@@ -122,7 +122,7 @@ export function HomeBrief({
       <Button
         type="button"
         variant="quiet"
-        icon="spark"
+        icon="sun"
         className="max-md:hidden"
         data-testid="home-brief"
         onClick={() => onOpenChange(true)}

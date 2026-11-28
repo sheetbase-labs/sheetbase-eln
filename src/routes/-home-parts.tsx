@@ -187,8 +187,10 @@ export function HomeHeader({
             <AskAiButton />
           ) : (
             <>
+              {briefButton}
               {openNotebookId ? (
                 <Button
+                  icon="file"
                   className="max-md:hidden"
                   nativeButton={false}
                   render={
@@ -203,13 +205,13 @@ export function HomeHeader({
               ) : null}
               <Button
                 variant="primary"
+                icon="plus"
                 className="max-md:hidden"
                 nativeButton={false}
                 render={<Link to="/experiments/new" />}
               >
                 {t('projects.home.newExperiment')}
               </Button>
-              {briefButton}
               <AskAiButton />
             </>
           )

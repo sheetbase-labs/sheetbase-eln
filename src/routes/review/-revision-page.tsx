@@ -1021,7 +1021,6 @@ function ReviewWorkspace({ embedded = false }: { embedded?: boolean }) {
             {submission ? (
               <ReviewNextStepPanel
                 step={nextStep}
-                currentRevisionId={revisionId}
                 action={
                   submission.state === 'approved' &&
                   !isLocked &&

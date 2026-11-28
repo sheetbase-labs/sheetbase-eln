@@ -36,6 +36,8 @@ describe('refreshAfterWrites', () => {
     qc.setQueryData(['work-items'], [1])
     qc.setQueryData(['notebook', 'blocks', 'r'], [1])
     qc.setQueryData(['sheet-instance', 'i'], [1])
+    qc.setQueryData(['rev-007', 'revision', 'r1'], { frozen: true })
+    qc.setQueryData(['rev-007', 'decisions', 's1'], [])
     const stop = refreshAfterWrites(qc, 50, 0)
 
     const rows = createDataClient(
@@ -52,6 +54,13 @@ describe('refreshAfterWrites', () => {
       false,
     )
     expect(qc.getQueryState(['sheet-instance', 'i'])?.isInvalidated).toBe(false)
+    // The frozen revision is sealed, so a blanket refresh leaves it alone.
+    expect(qc.getQueryState(['rev-007', 'revision', 'r1'])?.isInvalidated).toBe(
+      false,
+    )
+    expect(qc.getQueryState(['rev-007', 'decisions', 's1'])?.isInvalidated).toBe(
+      true,
+    )
     stop()
     vi.useRealTimers()
   })

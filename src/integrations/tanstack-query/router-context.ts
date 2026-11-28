@@ -41,6 +41,15 @@ const EDITING_CACHES = new Set([
 ])
 
 /** Sheet grids are edited in place too; refetching one mid-edit drops the selection. */
+/**
+ * A frozen revision and its sheet evidence are sealed when it is submitted, so
+ * a blanket refresh only redraws what cannot have changed. Writes that do
+ * change it (a new decision, a withdrawal) invalidate it by key.
+ */
+function isFrozenRevisionQuery(queryKey: readonly unknown[]): boolean {
+  return queryKey[0] === 'rev-007' && queryKey[1] === 'revision'
+}
+
 function isEditingCache(key: string): boolean {
   return (
     EDITING_CACHES.has(key) ||
@@ -86,7 +95,9 @@ export function refreshAfterWrites(
       timer = null
       lastRun = Date.now()
       void queryClient.invalidateQueries({
-        predicate: (query) => !isEditingCache(String(query.queryKey[0])),
+        predicate: (query) =>
+          !isEditingCache(String(query.queryKey[0])) &&
+          !isFrozenRevisionQuery(query.queryKey),
       })
 
       if (shellWanted && shellTimer === null) {

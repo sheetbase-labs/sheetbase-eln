@@ -906,7 +906,7 @@ describe('witness picker effective project authority', () => {
   })
 
   it('keeps the picker and the request button in place while the candidates refresh in the background', async () => {
-    let release: (value: unknown) => void = () => {}
+    let release: () => void = () => {}
 
     const rpc = vi
       .spyOn(reviewsDataClient, 'rpc')
@@ -921,8 +921,8 @@ describe('witness picker effective project authority', () => {
       ])
       .mockImplementationOnce(
         () =>
-          new Promise((resolve) => {
-            release = resolve
+          new Promise<never[]>((resolve) => {
+            release = () => resolve([])
           }),
       )
 
@@ -965,6 +965,7 @@ describe('witness picker effective project authority', () => {
         'Request a witness for this frozen revision',
       )
 
+      // SAFETY: the labelled control is the witness picker, which renders as a `<button>`; the assertion lets the suite read its `disabled` property.
       await waitFor(() =>
         expect((picker as HTMLButtonElement).disabled).toBe(false),
       )
@@ -981,10 +982,11 @@ describe('witness picker effective project authority', () => {
       await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3))
       // The refresh is still in flight: nothing on screen changes.
       expect(screen.queryByText(/loading/i)).toBeNull()
+      // SAFETY: the same witness picker `<button>` as above.
       expect((picker as HTMLButtonElement).disabled).toBe(false)
       expect(isDisabled('Request witness')).toBe(false)
       await act(async () => {
-        release([])
+        release()
       })
     } finally {
       queryClient.clear()

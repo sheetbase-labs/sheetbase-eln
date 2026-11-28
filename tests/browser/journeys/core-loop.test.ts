@@ -222,11 +222,10 @@ test('CORE-14 a reviewed notebook is signed from its own page', async ({
 }) => {
   await open(page, '/inbox')
   await page.getByRole('button', { name: /^reviews/i }).click()
-  // A row, not the "Collapse" button a group header can put first in the list.
+  // The reviews waiting on you lead the list, so the first row is one of them.
   await page
     .getByRole('list', { name: 'Inbox items' })
     .getByRole('listitem')
-    .filter({ hasText: /review requested/i })
     .first()
     .getByRole('button')
     .click()

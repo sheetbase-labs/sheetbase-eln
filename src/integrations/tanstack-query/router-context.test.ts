@@ -58,9 +58,9 @@ describe('refreshAfterWrites', () => {
     expect(qc.getQueryState(['rev-007', 'revision', 'r1'])?.isInvalidated).toBe(
       false,
     )
-    expect(qc.getQueryState(['rev-007', 'decisions', 's1'])?.isInvalidated).toBe(
-      true,
-    )
+    expect(
+      qc.getQueryState(['rev-007', 'decisions', 's1'])?.isInvalidated,
+    ).toBe(true)
     stop()
     vi.useRealTimers()
   })

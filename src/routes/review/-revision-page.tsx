@@ -15,7 +15,7 @@
  * remains the authority — every action also passes the digest the actor
  * viewed so a stale-action race surfaces as a recoverable error.
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Link,
   useNavigate,
@@ -3034,6 +3034,8 @@ export function SignaturePanel({
         ? fetchSignatureWitnessCandidates(reviewsDataClient, submission.id)
         : Promise.resolve([]),
     enabled: projectId !== null,
+    // A background refresh keeps the list on screen instead of blanking it.
+    placeholderData: keepPreviousData,
   })
 
   const canRequestWitness =
@@ -3162,7 +3164,7 @@ export function SignaturePanel({
       // REV-03: a witness who cannot read this record would never see the work
       // item, so the request is refused before it is made.
       !selectedWitness.can_read_record ||
-      members.isFetching ||
+      members.isLoading ||
       members.isError
     )
       return
@@ -3356,7 +3358,7 @@ export function SignaturePanel({
             id="signature-witness"
             value={witnessUserId}
             disabled={
-              requestingWitness || members.isFetching || members.isError
+              requestingWitness || members.isLoading || members.isError
             }
             onChange={(id) => setWitnessUserId(id)}
             clearLabel="Choose another permitted member"
@@ -3381,7 +3383,7 @@ export function SignaturePanel({
             <p className="text-xs text-muted-foreground">
               {t('projects.revisionPage.signing.witnessesFailed')}
             </p>
-          ) : members.isFetching ? (
+          ) : members.isLoading ? (
             <p className="text-xs text-muted-foreground">
               {t('projects.revisionPage.signing.witnessesLoading')}
             </p>
@@ -3407,7 +3409,7 @@ export function SignaturePanel({
               !selectedWitness ||
               !selectedWitness.can_read_record ||
               requestingWitness ||
-              members.isFetching ||
+              members.isLoading ||
               members.isError
             }
             onClick={() => void handleWitnessRequested()}

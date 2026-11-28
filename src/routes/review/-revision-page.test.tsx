@@ -905,6 +905,94 @@ describe('witness picker effective project authority', () => {
     }
   })
 
+  it('keeps the picker and the request button in place while the candidates refresh in the background', async () => {
+    let release: (value: unknown) => void = () => {}
+
+    const rpc = vi
+      .spyOn(reviewsDataClient, 'rpc')
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce([
+        {
+          user_id: 'view-only',
+          name: 'View only',
+          workspace_role: 'member',
+          can_read_record: true,
+        },
+      ])
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve
+          }),
+      )
+
+    const list = vi.spyOn(reviewsDataClient, 'list').mockResolvedValue([])
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <SignaturePanel
+            submission={submission()}
+            revision={{
+              id: 'rev-1',
+              record_id: 'rec-1',
+              structure_version: 1,
+              metadata_version: 1,
+              metadata_snapshot: {},
+              block_snapshot: [],
+              reason: 'submit',
+              superseded_by_revision_id: null,
+              created_at: '2026-10-04T12:00:00Z',
+              created_by_user_id: 'owner-a',
+            }}
+            projectId="exact-project"
+            signatures={[]}
+            integrityDigest={DIGEST}
+            currentUserId="owner-a"
+            currentUserName="Author"
+            open={false}
+            onOpenChange={vi.fn()}
+          />
+        </QueryClientProvider>,
+      )
+      const user = userEvent.setup()
+
+      const picker = await screen.findByLabelText(
+        'Request a witness for this frozen revision',
+      )
+
+      await waitFor(() =>
+        expect((picker as HTMLButtonElement).disabled).toBe(false),
+      )
+      await choose(
+        user,
+        'Request a witness for this frozen revision',
+        /View only/,
+      )
+      await act(async () => {
+        void queryClient.invalidateQueries({
+          queryKey: ['signature-witness-candidates'],
+        })
+      })
+      await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3))
+      // The refresh is still in flight: nothing on screen changes.
+      expect(screen.queryByText(/loading/i)).toBeNull()
+      expect((picker as HTMLButtonElement).disabled).toBe(false)
+      expect(isDisabled('Request witness')).toBe(false)
+      await act(async () => {
+        release([])
+      })
+    } finally {
+      queryClient.clear()
+      rpc.mockRestore()
+      list.mockRestore()
+    }
+  })
+
   it('offers the candidate list the server returns and disables a revoked selection without granting access', async () => {
     const rpc = vi
       .spyOn(reviewsDataClient, 'rpc')

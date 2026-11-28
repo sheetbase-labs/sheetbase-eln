@@ -498,16 +498,20 @@ test('independent certification, practice, password focus and exact-digest signi
     .getByRole('button', { name: /^Approve/ })
     .first()
     .click()
-  await expect(page.getByLabel('Signing password')).toBeFocused()
+  await expect(
+    page.getByLabel('Signing password').locator('visible=true'),
+  ).toBeFocused()
   await mkdir('.amp/in/artifacts', { recursive: true })
   for (const layout of [
     { name: 'wide', width: 1280, height: 900 },
     { name: 'narrow', width: 390, height: 844 },
   ]) {
     await page.setViewportSize({ width: layout.width, height: layout.height })
-    await expect(page.getByLabel('Signing password')).toBeVisible()
+    await expect(
+      page.getByLabel('Signing password').locator('visible=true'),
+    ).toBeVisible()
     for (const control of [
-      page.getByLabel('Signing password'),
+      page.getByLabel('Signing password').locator('visible=true'),
       page.getByLabel('Signature meaning'),
       page.getByLabel('Type your name to confirm'),
     ]) {
@@ -528,7 +532,10 @@ test('independent certification, practice, password focus and exact-digest signi
     })
   }
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.getByLabel('Signing password').fill(password)
+  await page
+    .getByLabel('Signing password')
+    .locator('visible=true')
+    .fill(password)
   await page.getByLabel(/Type your name/).fill(signerName)
   const signed = page.waitForResponse(
     (r) =>

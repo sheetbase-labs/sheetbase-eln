@@ -552,7 +552,7 @@ async function submitAndDecide(
           PROCESS,
           async (client) => {
             await client.query(
-              `select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)`,
+              `select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)`,
               [submission.revisionId, `${key}-checks`],
             )
           },

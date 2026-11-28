@@ -291,7 +291,7 @@ describe('reviewChecksGate', () => {
     expect(reviewChecksGate(null, DIGEST)).toBe('unknown')
     expect(checksGateReason('unknown')).toBeNull()
     expect(checksGateReason('passed')).toBeNull()
-    expect(checksGateReason('failed')).toMatch(/can’t be approved/)
+    expect(checksGateReason('failed')).toMatch(/fixed the failed check/)
   })
 })
 

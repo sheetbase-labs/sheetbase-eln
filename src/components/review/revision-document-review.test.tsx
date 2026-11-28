@@ -116,14 +116,13 @@ describe('RevisionDocumentReview', () => {
     expect(unchanged.querySelector('ins, del, [data-doc-gutter]')).toBeNull()
     expect(screen.getByText('Measure virus stability at 4 °C.')).toBeTruthy()
 
-    // One Δ per changed block, and the change card sits inside the block.
+    // One gutter bar per changed block, and the change card sits inside the block.
     expect(container.querySelectorAll('[data-doc-gutter]')).toHaveLength(3)
     expect(
       blockSection(container, 'block-method').querySelector(
         '[data-doc-location]',
       ),
     ).not.toBeNull()
-    expect(screen.getAllByText('Δ').length).toBe(3)
   })
 
   it('anchors a comment to its block and keeps it navigable both ways', () => {

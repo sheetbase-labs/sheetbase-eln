@@ -60,6 +60,11 @@ export type CommentPanelProps = (
   canCreate?: boolean
   className?: string
   /**
+   * Beside a document: no thread count above the threads and no empty-state
+   * card, so a panel with nothing to show shows nothing.
+   */
+  quiet?: boolean
+  /**
    * The workspace whose members can be @mentioned and whose people are named on
    * the comments. Without it authors read as "Reviewer" and there is no picker.
    */
@@ -114,6 +119,7 @@ export function CommentPanel(props: CommentPanelProps) {
     focusCommentId,
     canCreate = true,
     className,
+    quiet = false,
     blockId,
     isTargetAvailable,
     onDraftComment,
@@ -161,19 +167,21 @@ export function CommentPanel(props: CommentPanelProps) {
       aria-label={panelLabel(props)}
       className={cn('space-y-3', className)}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
-            {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
-          </Badge>
-          <span className="text-xs text-fg-muted">
-            {t('notebook.commentPanel.openResolved', {
-              openCount,
-              resolvedCount: threads.length - openCount,
-            })}
-          </span>
-        </div>
-      </header>
+      {quiet ? null : (
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
+              {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
+            </Badge>
+            <span className="text-xs text-fg-muted">
+              {t('notebook.commentPanel.openResolved', {
+                openCount,
+                resolvedCount: threads.length - openCount,
+              })}
+            </span>
+          </div>
+        </header>
+      )}
 
       {loadError ? (
         <Notice tone="bad">
@@ -186,12 +194,14 @@ export function CommentPanel(props: CommentPanelProps) {
           {t('notebook.commentPanel.loadingComments')}
         </p>
       ) : threads.length === 0 && !loadError ? (
-        <EmptyState
-          icon="comment"
-          className="py-2"
-          title={emptyTitle(props)}
-          description={t('notebook.commentPanel.description')}
-        />
+        quiet ? null : (
+          <EmptyState
+            icon="comment"
+            className="py-2"
+            title={emptyTitle(props)}
+            description={t('notebook.commentPanel.description')}
+          />
+        )
       ) : (
         <CommentThreadList
           threads={threads}

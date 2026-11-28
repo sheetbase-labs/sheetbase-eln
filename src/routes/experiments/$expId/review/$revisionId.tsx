@@ -1,16 +1,24 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { embeddedWorkspaceSearchSchema } from '#/routes/review/-workspace-search'
 
 /**
- * One submitted version of the experiment, reviewed in place: what changed,
- * the comments, the checks, the history, and Approve and sign. The review
- * workspace itself lives with the review route and loads on demand.
+ * A submitted version is read in the reading room, which takes the whole page.
+ * Links that still point here land there.
  */
 export const Route = createFileRoute('/experiments/$expId/review/$revisionId')({
   validateSearch: embeddedWorkspaceSearchSchema,
-  component: lazyRouteComponent(
-    () => import('#/routes/review/-revision-page'),
-    'ExperimentReviewRoute',
-  ),
+  beforeLoad: ({ params, search }) => {
+    throw redirect({
+      to: '/review/$revisionId',
+      params: { revisionId: params.revisionId },
+      search: {
+        comparisonRevisionId: search.comparisonRevisionId,
+        commentId: search.commentId,
+        signatureMeaning: search.signatureMeaning,
+        decide: search.decide,
+      },
+      replace: true,
+    })
+  },
 })

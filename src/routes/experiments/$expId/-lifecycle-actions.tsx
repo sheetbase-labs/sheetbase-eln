@@ -64,6 +64,7 @@ import {
   useSeriesMembership,
 } from '#/lib/experiment-series'
 import { FollowMenuItem } from '#/components/record-page/record-page'
+import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 type ExperimentRow = NonNullable<ReturnType<typeof useExperimentRecord>['data']>
@@ -476,8 +477,9 @@ function LifecycleHeaderButtons({
   const e = experiment
   const { primary, secondary } = nextStep
 
-  // On the review page the side panel already offers the decisions, so the
-  // header does not repeat them.
+  // On the review page the side panel already offers the decisions, so a wide
+  // header does not repeat them. A phone keeps Approve here, since its panel
+  // sits behind the Details button.
   const onReviewPage = useLocation({
     select: (location) => location.pathname.includes('/review/'),
   })
@@ -506,7 +508,10 @@ function LifecycleHeaderButtons({
   const decideLink = (decide: 'approve' | 'request_changes') => (
     <Button
       variant={decide === 'approve' ? 'primary' : 'secondary'}
-      className={decide === 'approve' ? undefined : 'max-md:hidden'}
+      className={cn(
+        decide === 'request_changes' && 'max-md:hidden',
+        onReviewPage && 'md:hidden',
+      )}
       nativeButton={false}
       render={
         <Link
@@ -524,7 +529,7 @@ function LifecycleHeaderButtons({
 
   return (
     <>
-      {nextStep.reviewing && reviewRevisionId && !onReviewPage ? (
+      {nextStep.reviewing && reviewRevisionId ? (
         <>
           {decideLink('request_changes')}
           {decideLink('approve')}

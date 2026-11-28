@@ -490,7 +490,7 @@ test('independent certification, practice, password focus and exact-digest signi
   // Approve opens one dialog that records the decision and the signature
   // together, so the password field is where the reviewer lands.
   await page
-    .getByRole('button', { name: 'Approve', exact: true })
+    .getByRole('button', { name: /^Approve/ })
     .first()
     .click()
   await expect(page.getByLabel('Signing password')).toBeFocused()

@@ -135,6 +135,18 @@ export function reviewNextStep(input: ReviewNextStepInput): ReviewNextStep {
   }
 }
 
+/** The kinds of item that wait on the reader's review, signature or witness. */
+const WAITING_REVIEW_KINDS: ReadonlySet<string> = new Set([
+  'review_requested',
+  'approval_unsigned',
+  'witness_requested',
+])
+
+/** Whether an Inbox item is a review, signature or witness waiting on the reader. */
+export function isWaitingOnReview(item: Pick<WorkItem, 'kind'>): boolean {
+  return WAITING_REVIEW_KINDS.has(item.kind)
+}
+
 /**
  * The next review waiting on the reader after the one on screen: the first
  * review, signature or witness item in Inbox order that is not this revision.
@@ -146,9 +158,7 @@ export function nextReviewItem(
   return (
     items.find(
       (item) =>
-        (item.kind === 'review_requested' ||
-          item.kind === 'approval_unsigned' ||
-          item.kind === 'witness_requested') &&
+        isWaitingOnReview(item) &&
         item.state !== 'following' &&
         item.revisionId != null &&
         item.revisionId !== currentRevisionId,

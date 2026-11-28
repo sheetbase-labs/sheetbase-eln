@@ -2194,20 +2194,6 @@ function ReviewInspector({
       </div>
 
       <div className="shrink-0 space-y-2 border-t p-3">
-        <Button
-          variant="secondary"
-          nativeButton={false}
-          className="w-full"
-          render={<Link to="/inbox" role="link" />}
-        >
-          <Icon
-            name="chevronRight"
-            size={16}
-            className="rotate-180"
-            aria-hidden
-          />
-          {t('projects.revisionPage.inspector.backToInbox')}
-        </Button>
         {submission && permission ? (
           <ActionButtons
             submission={submission}
@@ -2251,6 +2237,15 @@ function ReviewInspector({
             {t('projects.revisionPage.inspector.actionsAfterLoad')}
           </p>
         )}
+        <Button
+          variant="quiet"
+          nativeButton={false}
+          className="w-full"
+          render={<Link to="/inbox" role="link" />}
+        >
+          <Icon name="arrowLeft" size={16} aria-hidden />
+          {t('projects.revisionPage.inspector.backToInbox')}
+        </Button>
       </div>
     </div>
   )
@@ -2469,7 +2464,7 @@ export function ActionButtons({
           ? returnWithCommentsLabel(draftCommentCount)
           : t('projects.revisionPage.actions.requestChanges'),
       variant: 'secondary',
-      icon: 'arrowLeft',
+      icon: 'edit',
     },
     {
       kind: 'reject',
@@ -2483,7 +2478,7 @@ export function ActionButtons({
     <div className="space-y-2">
       {/* Only the people who can decide are offered the decisions: an author
           is not shown Approve and Reject greyed out. */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {(permission.canReview ? reviewActions : []).map((action) => {
           const waitingOnChecks =
             action.kind === 'approve' && approveBlockedReason !== null
@@ -2495,8 +2490,7 @@ export function ActionButtons({
               <Button
                 key={action.kind}
                 variant="primary"
-                size="sm"
-                className="h-9 text-xs"
+                className="col-span-2 w-full"
                 disabled={disabled}
                 onClick={onApproveAndSign}
                 title={waitingOnChecks ? approveBlockedReason : undefined}
@@ -2514,6 +2508,7 @@ export function ActionButtons({
               label={action.label}
               variant={action.variant}
               icon={action.icon}
+              wide={action.kind === 'approve'}
               disabled={disabled}
               blockedReason={permission.reviewBlockedReason ?? undefined}
               blockedText={waitingOnChecks ? approveBlockedReason : undefined}
@@ -2588,6 +2583,7 @@ function DecisionDialog({
   blockedReason,
   blockedText,
   draftCommentCount = 0,
+  wide = false,
   note,
   setNote,
   error,
@@ -2607,6 +2603,8 @@ function DecisionDialog({
   blockedText?: string
   /** REV-01.3: draft comments this return will publish together. */
   draftCommentCount?: number
+  /** Spans both columns of the decision grid (the main decision). */
+  wide?: boolean
   note: string
   setNote: (value: string) => void
   /** QA-182: why the decision failed, shown where the action was taken. */
@@ -2619,21 +2617,12 @@ function DecisionDialog({
 }) {
   const nextState = DECISION_NEXT_STATE[kind]
 
-  const triggerClass = cn(
-    'h-9 text-xs',
-    variant === 'default' &&
-      'bg-primary text-primary-foreground hover:bg-primary/90',
-    variant === 'danger' &&
-      'border-danger text-danger-text hover:bg-danger-wash',
-  )
-
   return (
     <ConfirmDialog open={open} onOpenChange={onOpenChange}>
       <ConfirmDialogTrigger asChild>
         <Button
-          variant={variant === 'default' ? 'primary' : 'secondary'}
-          size="sm"
-          className={triggerClass}
+          variant={variant === 'default' ? 'primary' : variant}
+          className={cn('w-full', wide && 'col-span-2')}
           disabled={disabled}
           onClick={onOpen}
           aria-label={label}

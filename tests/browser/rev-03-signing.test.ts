@@ -483,6 +483,11 @@ test('independent certification, practice, password focus and exact-digest signi
     ).rows[0].n,
   ).toBe(0)
   await page.goto(`/review/${submission.revisionId}`)
+  // The decisions live in the side panel; a narrower pane keeps it behind
+  // the Details button.
+  const details = page.getByRole('button', { name: 'Details', exact: true })
+  await details.waitFor({ timeout: 20_000 }).catch(() => undefined)
+  if (await details.isVisible()) await details.click()
   await page
     .getByRole('button', { name: /^Approve/ })
     .first()

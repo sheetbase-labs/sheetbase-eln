@@ -477,8 +477,8 @@ function LifecycleHeaderButtons({
   const e = experiment
   const { primary, secondary } = nextStep
 
-  // On the review page the side panel already offers the decisions, so a wide
-  // header does not repeat them. A narrower screen keeps both here, since its panel
+  // On the review page the side panel already offers the decisions, so a wider
+  // header does not repeat them. A phone keeps its Approve here, since its panel
   // sits behind the Details button.
   const onReviewPage = useLocation({
     select: (location) => location.pathname.includes('/review/'),
@@ -510,7 +510,7 @@ function LifecycleHeaderButtons({
       variant={decide === 'approve' ? 'primary' : 'secondary'}
       className={cn(
         decide === 'request_changes' && 'max-md:hidden',
-        onReviewPage && 'xl:hidden',
+        onReviewPage && 'md:hidden',
       )}
       nativeButton={false}
       render={

@@ -15,7 +15,11 @@
  * remains the authority — every action also passes the digest the actor
  * viewed so a stale-action race surfaces as a recoverable error.
  */
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import {
   Link,
   useNavigate,
@@ -3357,9 +3361,7 @@ export function SignaturePanel({
             noun="member"
             id="signature-witness"
             value={witnessUserId}
-            disabled={
-              requestingWitness || members.isLoading || members.isError
-            }
+            disabled={requestingWitness || members.isLoading || members.isError}
             onChange={(id) => setWitnessUserId(id)}
             clearLabel="Choose another permitted member"
             options={witnesses.map((member) => ({

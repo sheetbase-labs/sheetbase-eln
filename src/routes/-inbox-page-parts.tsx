@@ -356,6 +356,87 @@ function QueueLine({
   )
 }
 
+/** The control that opens or folds a repeat group. */
+function RepeatToggle({
+  entry,
+  open,
+  onExpandedRepeatsChange,
+}: {
+  entry: InboxEntry
+  open: boolean
+  onExpandedRepeatsChange: Dispatch<SetStateAction<Set<string>>>
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={
+        open
+          ? t('projects.inbox.repeats.hideAria', { count: entry.count })
+          : t('projects.inbox.repeats.showAria', { count: entry.count })
+      }
+      onClick={() =>
+        onExpandedRepeatsChange((current) => {
+          const next = new Set(current)
+
+          if (open) next.delete(entry.group)
+          else next.add(entry.group)
+
+          return next
+        })
+      }
+      className="mr-4 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border bg-surface px-2 text-label text-fg-muted hover:bg-surface-hover hover:text-fg md:mr-6"
+    >
+      <span className="num">
+        {t('projects.inbox.repeats.count', { count: entry.count })}
+      </span>
+      <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} />
+    </button>
+  )
+}
+
+/** The row's first cell: the type chip, or the ID in the reviews group. */
+function RowLead({
+  item,
+  queued,
+}: {
+  item: WorkItem
+  queued: boolean
+}): React.ReactElement {
+  return queued ? (
+    <span className="mono min-w-0 truncate text-label text-fg-muted max-md:col-span-2">
+      {item.identifier}
+    </span>
+  ) : (
+    <Status
+      tone={toneFor(item.kind)}
+      className="min-w-0 whitespace-normal max-md:col-span-2 max-md:justify-self-start"
+    >
+      {labelFor(item.kind)}
+    </Status>
+  )
+}
+
+/** The row's last cell: when it is due, or how long a waiting review has been sent. */
+function RowWhen({
+  item,
+  queue,
+}: {
+  item: WorkItem
+  queue: InboxQueue | undefined
+}): React.ReactElement {
+  return (
+    <span
+      className={cn(
+        'whitespace-nowrap text-right text-label text-fg-muted max-md:max-w-[9rem] max-md:whitespace-normal',
+        queue && 'max-md:hidden',
+      )}
+    >
+      {queue ? queueWhen(item, queue) : dueLabel(item.dueAt)}
+    </span>
+  )
+}
+
 /**
  * One listed work item: the checkbox that folds it into a repeat group, the row
  * itself and, for a folded group, the control that opens it.
@@ -454,18 +535,7 @@ export function InboxRow({
           entry.repeat && 'pl-8 md:pl-10',
         )}
       >
-        {queue ? (
-          <span className="mono min-w-0 truncate text-label text-fg-muted max-md:col-span-2">
-            {i.identifier}
-          </span>
-        ) : (
-          <Status
-            tone={toneFor(i.kind)}
-            className="min-w-0 whitespace-normal max-md:col-span-2 max-md:justify-self-start"
-          >
-            {labelFor(i.kind)}
-          </Status>
-        )}
+        <RowLead item={i} queued={queue !== undefined} />
         <span className="min-w-0">
           <span className="block truncate text-body font-medium text-fg">
             {!queue && i.identifier && !isMachineKey(i.identifier) ? (
@@ -484,41 +554,14 @@ export function InboxRow({
             {queue ? <QueueLine item={i} queue={queue} /> : rowReason(i)}
           </span>
         </span>
-        <span
-          className={cn(
-            'whitespace-nowrap text-right text-label text-fg-muted max-md:max-w-[9rem] max-md:whitespace-normal',
-            queue && 'max-md:hidden',
-          )}
-        >
-          {queue ? queueWhen(i, queue) : dueLabel(i.dueAt)}
-        </span>
+        <RowWhen item={i} queue={queue} />
       </button>
       {entry.count > 1 ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={
-            open
-              ? t('projects.inbox.repeats.hideAria', { count: entry.count })
-              : t('projects.inbox.repeats.showAria', { count: entry.count })
-          }
-          onClick={() =>
-            onExpandedRepeatsChange((current) => {
-              const next = new Set(current)
-
-              if (open) next.delete(entry.group)
-              else next.add(entry.group)
-
-              return next
-            })
-          }
-          className="mr-4 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border bg-surface px-2 text-label text-fg-muted hover:bg-surface-hover hover:text-fg md:mr-6"
-        >
-          <span className="num">
-            {t('projects.inbox.repeats.count', { count: entry.count })}
-          </span>
-          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} />
-        </button>
+        <RepeatToggle
+          entry={entry}
+          open={open}
+          onExpandedRepeatsChange={onExpandedRepeatsChange}
+        />
       ) : null}
     </li>
   )

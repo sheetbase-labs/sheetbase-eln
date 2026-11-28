@@ -99,14 +99,26 @@ export async function fetchReviewQueueFacts(
     if (!latestRun.has(run.revision_id)) latestRun.set(run.revision_id, run)
   }
 
+  const byRevision = new Map<string, SubmissionWire>()
+  const byRecord = new Map<string, SubmissionWire[]>()
+
+  for (const submission of submissions) {
+    byRevision.set(submission.revision_id, submission)
+
+    const ofRecord = byRecord.get(submission.record_id) ?? []
+
+    ofRecord.push(submission)
+    byRecord.set(submission.record_id, ofRecord)
+  }
+
   const facts = new Map<string, ReviewQueueFact>()
 
   for (const review of reviews) {
-    const own = submissions.find((s) => s.revision_id === review.revisionId)
+    const own = byRevision.get(review.revisionId)
 
     if (!own) continue
 
-    const ofRecord = submissions.filter((s) => s.record_id === review.recordId)
+    const ofRecord = byRecord.get(review.recordId) ?? []
     const run = latestRun.get(review.revisionId)
 
     facts.set(review.revisionId, {

@@ -22,22 +22,6 @@ const MEI = '00000000-0000-4000-8000-000000000312'
 test.setTimeout(180_000)
 test.use({ viewport: { width: 1280, height: 900 } })
 
-/** The review's actions live in its details panel, which folds behind a
- * Details button when the pane is narrow. */
-async function openDetails(page: import('playwright/test').Page) {
-  const details = page.getByRole('button', { name: 'Details', exact: true })
-  const request = page.getByRole('button', { name: 'Request changes' })
-  // Wait for the page: a wide pane shows the panel inline and has no button.
-  await details.or(request).first().waitFor({ timeout: 20_000 })
-  await waitForHydration(page)
-  // A click that lands before React has attached is lost, so press Details
-  // again until the panel is open.
-  await expect(async () => {
-    if (!(await request.isVisible())) await details.click({ timeout: 2_000 })
-    await expect(request).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 30_000 })
-}
-
 async function submitFor(
   page: import('playwright/test').Page,
   title: string,
@@ -80,7 +64,6 @@ test('REV-01 to REV-04 submit, review, return and see it come back', async ({
   // Picking the item in the Inbox opens its review.
   await page.getByText(title).first().click()
   await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
-  await openDetails(page)
   await page.getByRole('button', { name: 'Request changes' }).click()
   const confirm = page.getByRole('alertdialog')
   await confirm.getByRole('textbox').fill('Please add the dilution series.')
@@ -89,6 +72,66 @@ test('REV-01 to REV-04 submit, review, return and see it come back', async ({
     page.getByText(/returned|changes requested/i).first(),
   ).toBeVisible()
   // The author sees the returned work in their Inbox and on the notebook.
+  await signIn(page)
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(
+    page.getByText(/returned|changes requested/i).first(),
+  ).toBeVisible()
+})
+
+test('REV-02 the reviewer comments on the text in the reading room and sends it back with the comment', async ({
+  page,
+}) => {
+  await signIn(page)
+  const title = uniqueName('Comment me')
+  const id = await submitFor(page, title)
+  await signInAsDesignUser(page, MEI)
+  await open(page, '/inbox')
+  await page.getByText(title).first().click()
+  await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+
+  // One bar, the document at full width, and nothing else on the page.
+  const bar = page.getByRole('region', { name: 'Review', exact: true })
+  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+  await expect(
+    bar.getByRole('button', { name: 'Request changes' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Comments', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('complementary', { name: 'Comments' }),
+  ).toHaveCount(0)
+
+  // Selecting text offers one small Comment button, and only then a margin.
+  const block = page
+    .locator('[data-doc-block] p', { hasText: 'Titre doubled' })
+    .first()
+  await block.evaluate((node) => {
+    window.getSelection()?.selectAllChildren(node)
+  })
+  await page
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'Comment' })
+    .click()
+  const note = 'Please add the dilution series.'
+  await page.getByRole('textbox', { name: 'New comment body' }).fill(note)
+  await page
+    .getByRole('button', { name: 'Add draft comment', exact: true })
+    .click()
+  // The comment is a draft: it waits in the margin and goes with the decision.
+  await expect(page.getByText(note, { exact: true })).toBeVisible()
+  await expect(bar.getByText('1 draft comment')).toBeVisible()
+
+  await bar.getByRole('button', { name: /^Request changes/ }).click()
+  const popover = page.getByRole('alertdialog')
+  await expect(popover.getByText(note)).toBeVisible()
+  await popover.getByRole('button', { name: /^Request changes/ }).click()
+  await expect(
+    page.getByText(/returned|changes requested/i).first(),
+  ).toBeVisible()
+
+  // The author gets the comment with the returned work.
   await signIn(page)
   await open(page, `/experiments/${id}/notebook`)
   await expect(

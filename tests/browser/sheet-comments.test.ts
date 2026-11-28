@@ -501,20 +501,15 @@ test('review comments use submitted cells after live edits and never rewrite fro
   // button that is still moving, and a late render can drop the selection:
   // pick the cell again whenever it is lost, until the comment box opens.
   const commentButton = page.getByRole('button', {
-    name: 'Comment on frozen selection',
+    name: 'Comment on this cell',
   })
 
   await expect(async () => {
-    // A try that reached the comments without the cell goes back for it.
-    if (!(await frozenFour.isVisible()))
-      await page.getByRole('link', { name: 'Diff', exact: true }).click()
     // A second click on the chosen cell would clear it, so pick it only while
     // nothing is chosen.
-    if (await commentButton.isDisabled())
+    if (!(await commentButton.isVisible()))
       await frozenFour.click({ timeout: 5_000 })
-    await page
-      .getByRole('button', { name: 'Comment on frozen selection' })
-      .click({ timeout: 5_000 })
+    await commentButton.click({ timeout: 5_000 })
     await expect(
       page.getByRole('textbox', { name: 'New comment body' }),
     ).toBeVisible({ timeout: 3_000 })
@@ -537,41 +532,14 @@ test('review comments use submitted cells after live edits and never rewrite fro
     target: { instanceId: instance, rowKeys: [rows[1]], fieldIds: [field] },
     revision_id: revision.id,
   })
-  await page.getByRole('link', { name: 'Diff', exact: true }).click()
-  await frozenFour.click()
-  await page
-    .getByRole('combobox', { name: 'Frozen comment target' })
-    .selectOption('sheet_row')
-  await page
-    .getByRole('button', { name: 'Comment on frozen selection' })
-    .click()
-  const rowBody = 'SHEET-03 frozen row discussion'
-  await addComment(page, rowBody, true)
-  expect(
-    (
-      await admin.query(
-        'select target_kind,target from api.comments where revision_id=$1 and body=$2',
-        [revision.id, rowBody],
-      )
-    ).rows[0],
-  ).toEqual({
-    target_kind: 'sheet_row',
-    target: { instanceId: instance, rowKeys: [rows[1]], fieldIds: [] },
-  })
-  await page.getByRole('link', { name: 'Diff', exact: true }).click()
   await page.getByRole('button', { name: 'Select Recovery row 1' }).click()
   await page
     .getByRole('button', { name: 'Select Group row 3' })
     .click({ modifiers: ['Shift'] })
-  await page
-    .getByRole('combobox', { name: 'Frozen comment target' })
-    .selectOption('sheet_range')
   await page.screenshot({
     path: '.amp/in/artifacts/sheet03-frozen-range-selection.png',
   })
-  await page
-    .getByRole('button', { name: 'Comment on frozen selection' })
-    .click()
+  await page.getByRole('button', { name: 'Comment on these cells' }).click()
   const rangeBody = 'SHEET-03 frozen asymmetric range discussion'
   await addComment(page, rangeBody, true)
   expect(
@@ -614,7 +582,7 @@ test('review comments use submitted cells after live edits and never rewrite fro
     )
   ).rows[0]
   await page.goto(
-    `/review/${revision.id}?tab=comments&commentId=${frozenComment.id}`,
+    `/review/${revision.id}?commentId=${frozenComment.id}`,
   )
   await expect(
     page.locator(`[data-comment-id="${frozenComment.id}"]`),

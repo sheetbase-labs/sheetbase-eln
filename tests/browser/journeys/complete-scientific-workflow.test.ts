@@ -621,31 +621,15 @@ test('an imported plate analysis remains reconstructable after independent revie
     await expect(reviewerPage).toHaveURL(new RegExp(`${revisionPath}$`), {
       timeout: 30_000,
     })
-    await reviewerPage
-      .getByRole('link', { name: 'Checks', exact: true })
-      .click()
-    const checking = reviewerPage.waitForResponse((response) =>
-      response.url().endsWith('/rpc/run_revision_checks'),
-    )
-    await reviewerPage.getByRole('button', { name: 'Run checks' }).click()
-    const checked = await checking
-    expect(checked.status(), await checked.text()).toBe(200)
-    expect(await checked.json()).toMatchObject({
-      blockingFailureCount: 0,
-      overallStatus: 'pass',
+    // The reading room runs the reviewer checks itself: there is no Checks tab
+    // to open, and the bar says so once they have passed.
+    await expect(reviewerPage.getByText('Checks passed')).toBeVisible({
+      timeout: 30_000,
     })
-    // A wide pane shows the review inspector inline; a narrower one folds it
-    // behind Details.
     const approve = reviewerPage.getByRole('button', {
       name: 'Approve and sign',
       exact: true,
     })
-    const details = reviewerPage.getByRole('button', {
-      name: 'Details',
-      exact: true,
-    })
-    await expect(approve.or(details).first()).toBeVisible()
-    if (!(await approve.isVisible())) await details.click()
     await approve.click()
     // Approving and signing are one dialog: the decision, then the signature.
     const approving = reviewerPage.waitForResponse((response) =>

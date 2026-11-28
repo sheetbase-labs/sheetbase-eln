@@ -197,7 +197,7 @@ test.beforeAll(async () => {
     }
     await claims(signer)
     await actor.query(
-      "select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)",
+      "select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)",
       [submission.revisionId, `rev03-checks-${record}`],
     )
     // Checks-not-passed refusal: a submission with no check run at all.
@@ -260,7 +260,7 @@ test.beforeAll(async () => {
     )
     await claims(signer)
     await actor.query(
-      "select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)",
+      "select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)",
       [
         noPasswordSubmission.revisionId,
         `rev03-nopassword-checks-${noPasswordRecord}`,

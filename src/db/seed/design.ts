@@ -7831,7 +7831,7 @@ async function seedDesignReviewLifecycle(
           workspaceId,
           async (client) => {
             await client.query(
-              `select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)`,
+              `select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)`,
               [submission.revisionId, `${key}-checks`],
             )
           },
@@ -7855,7 +7855,7 @@ async function seedDesignReviewLifecycle(
           workspaceId,
           async (client) => {
             await client.query(
-              `select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)`,
+              `select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)`,
               [submission.revisionId, `${key}-checks`],
             )
 
@@ -8130,7 +8130,7 @@ export async function prepareDesignScenario(
       async (client) => {
         if (submission.state === 'submitted') {
           await client.query(
-            "select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)",
+            "select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)",
             [submission.revision_id, `${key}-checks`],
           )
           await client.query(

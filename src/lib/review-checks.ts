@@ -150,7 +150,7 @@ export function runRevisionChecks(
 }
 
 export const DEFAULT_CHECK_DEFINITION_KEY = 'default-scientific-checks'
-export const DEFAULT_CHECK_DEFINITION_VERSION = 1
+export const DEFAULT_CHECK_DEFINITION_VERSION = 2
 
 /**
  * Run the default check definition for a frozen revision. The RPC accepts any

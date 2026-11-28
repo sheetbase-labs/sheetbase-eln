@@ -62,7 +62,7 @@ export const AgainstPreviousRevision: Story = {}
 
 /** A first submission has nothing to mark against. */
 export const FirstSubmission: Story = {
-  args: { before: null, comparisonRevisionId: null, beforeLabel: undefined },
+  args: { before: null, comparisonRevisionId: null },
 }
 
 /** Anchored comments appear in the document margin. */
@@ -88,7 +88,3 @@ export const FocusedComment: Story = {
   args: { comments, focusCommentId: 'comment-1' },
 }
 
-/** Custom comparison labels for the gutter. */
-export const CustomLabels: Story = {
-  args: { beforeLabel: 'Returned revision', afterLabel: 'Resubmission' },
-}

@@ -67,8 +67,6 @@ export interface RevisionDocumentReviewProps {
   revisionId?: string | null
   /** The comparison revision the marks were computed against. */
   comparisonRevisionId?: string | null
-  beforeLabel?: string
-  afterLabel?: string
   /** Every comment fetched for the revision (roots and replies). */
   comments?: readonly CommentWire[]
   /** A comment to reveal when the route deep-links to it. */
@@ -81,6 +79,18 @@ export interface RevisionDocumentReviewProps {
   onSheetCommentTarget?: (anchor: SheetCommentAnchor) => void
   /** Human label for a revision id (for comments anchored to earlier rounds). */
   revisionLabels?: ReadonlyMap<string, string>
+  /**
+   * Whether the change marks show. Held by the page (its Whole record /
+   * Changes switch) when given; otherwise the document keeps its own switch.
+   */
+  marks?: boolean
+  /**
+   * Threads read in a margin beside the document instead of under the block
+   * they belong to, so the blocks carry only a count where one exists.
+   */
+  commentsInMargin?: boolean
+  /** Something to say under a block, such as a failed check about it. */
+  renderBlockNote?: (blockId: string) => React.ReactNode
   className?: string
 }
 
@@ -191,6 +201,7 @@ function findComment(root: HTMLElement | null, commentId: string) {
 // Change marks.
 // ---------------------------------------------------------------------------
 
+/** A changed block carries a bar in the gutter, and the bar jumps to its first change. */
 function ChangeGutter({
   entry,
   onSelect,
@@ -207,10 +218,8 @@ function ChangeGutter({
         count: entry.changes.length,
         label: entry.label,
       })}
-      className="absolute left-0 top-0 inline-flex size-7 items-center justify-center rounded-sm border border-review bg-review-wash text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring md:-left-[30px]"
-    >
-      Δ
-    </button>
+      className="absolute inset-y-1 -left-3 w-[3px] rounded-full bg-review outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    />
   )
 }
 
@@ -311,16 +320,19 @@ function FrozenBlockContent({
   entry,
   recordId,
   onSheetCommentTarget,
+  compact,
 }: {
   entry: DocumentBlockEntry
   recordId: string
   onSheetCommentTarget?: (anchor: SheetCommentAnchor) => void
+  compact: boolean
 }) {
   if (entry.type === 'sheet') {
     return entry.evidence ? (
       <FrozenSheetEvidencePanel
         evidence={entry.evidence}
         onCommentTarget={onSheetCommentTarget}
+        compact={compact}
       />
     ) : (
       <p
@@ -506,7 +518,7 @@ function ChangeCards({
           key={change.id}
           data-doc-location={change.id}
           tabIndex={-1}
-          className="outline-none"
+          className="group/change outline-none"
           onFocus={() => onActiveChange(change.id)}
         >
           <ChangeCard change={change} active={change.id === activeChangeId} />
@@ -514,7 +526,7 @@ function ChangeCards({
             <Button
               variant="quiet"
               size="sm"
-              className="mt-1"
+              className="mt-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/change:opacity-100 max-md:opacity-100"
               aria-label={t('projects.documentReview.commentOnChangeLabel', {
                 label: change.label,
               })}
@@ -543,23 +555,121 @@ function ChangeCards({
 
 const NO_COMMENTS: readonly CommentWire[] = []
 
+/**
+ * Selecting words in a block offers one small Comment button beside them, so
+ * commenting starts where the reviewer is reading. The comment anchors to the
+ * block the words are in.
+ */
+function SelectionCommentBar({
+  rootRef,
+  onCommentTarget,
+}: {
+  rootRef: React.RefObject<HTMLElement | null>
+  onCommentTarget?: (target: DocumentAnchorTarget) => void
+}) {
+  const [bar, setBar] = React.useState<{
+    top: number
+    left: number
+    blockId: string
+    label: string
+  } | null>(null)
+
+  React.useEffect(() => {
+    if (!onCommentTarget) return
+
+    function update() {
+      const root = rootRef.current
+      const selection = window.getSelection()
+
+      if (
+        !root ||
+        !selection ||
+        selection.isCollapsed ||
+        !selection.rangeCount
+      ) {
+        setBar(null)
+
+        return
+      }
+
+      const range = selection.getRangeAt(0)
+      const node = range.commonAncestorContainer
+      const element = node instanceof Element ? node : node.parentElement
+      const block = element?.closest<HTMLElement>('[data-doc-block]')
+
+      if (!block || !root.contains(block) || !block.dataset.docBlock) {
+        setBar(null)
+
+        return
+      }
+
+      const rect = range.getBoundingClientRect()
+      const base = root.getBoundingClientRect()
+
+      setBar({
+        top: rect.top - base.top - 40,
+        left: Math.max(0, rect.left - base.left),
+        blockId: block.dataset.docBlock,
+        label: block.getAttribute('aria-label') ?? '',
+      })
+    }
+
+    document.addEventListener('selectionchange', update)
+
+    return () => document.removeEventListener('selectionchange', update)
+  }, [onCommentTarget, rootRef])
+
+  if (!bar || !onCommentTarget) return null
+
+  return (
+    <div
+      role="toolbar"
+      aria-label={t('projects.reviewRoom.selection.commentOn', {
+        label: bar.label,
+      })}
+      style={{ top: bar.top, left: bar.left }}
+      className="absolute z-20 flex items-center gap-1 rounded-lg border border-border bg-popover p-1 shadow-overlay"
+    >
+      <Button
+        size="sm"
+        variant="quiet"
+        // Keeps the selection while the button is pressed.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          onCommentTarget({
+            targetKind: 'block',
+            target: { blockId: bar.blockId },
+          })
+          window.getSelection()?.removeAllRanges()
+          setBar(null)
+        }}
+      >
+        <Icon name="comment" size={12} aria-hidden="true" />
+        {t('projects.reviewRoom.selection.comment')}
+      </Button>
+    </div>
+  )
+}
+
 export function RevisionDocumentReview({
   after,
   before = null,
   revisionId = null,
   comparisonRevisionId = null,
-  beforeLabel = t('projects.documentReview.earlier'),
-  afterLabel = t('projects.documentReview.submitted'),
   comments = NO_COMMENTS,
   focusCommentId,
   onOpenComment,
   onCommentTarget,
   onSheetCommentTarget,
   revisionLabels,
+  marks,
+  commentsInMargin = false,
+  renderBlockNote,
   className,
 }: RevisionDocumentReviewProps) {
   const rootRef = React.useRef<HTMLElement>(null)
-  const [showMarks, setShowMarks] = React.useState(true)
+  const [ownMarks, setShowMarks] = React.useState(true)
+  const showMarks = marks ?? ownMarks
 
   const [activeChangeId, setActiveChangeId] = React.useState<string | null>(
     null,
@@ -678,7 +788,7 @@ export function RevisionDocumentReview({
   function renderAnchors(value: string, label: string) {
     const forLocation = anchorsFor(value)
 
-    if (forLocation.length === 0) return null
+    if (forLocation.length === 0 || commentsInMargin) return null
 
     return (
       <div
@@ -724,23 +834,27 @@ export function RevisionDocumentReview({
     comparisonRevisionId,
     onCommentTarget,
     onSheetCommentTarget,
+    commentsInMargin,
+    renderBlockNote,
+    marksControlled: marks !== undefined,
+    onOpenComment,
   }
 
   return renderDocumentContents({
     presentation,
     className,
-    beforeLabel,
-    afterLabel,
     renderUnplacedComments: () =>
-      renderUnplacedDocumentComments({
-        unmarked,
-        orphans,
-        orphanRegionRef,
-        revisionLabels,
-        highlightedComment,
-        showLocation,
-        onOpenComment,
-      }),
+      commentsInMargin
+        ? null
+        : renderUnplacedDocumentComments({
+            unmarked,
+            orphans,
+            orphanRegionRef,
+            revisionLabels,
+            highlightedComment,
+            showLocation,
+            onOpenComment,
+          }),
   })
 }
 
@@ -764,6 +878,11 @@ function renderDocumentBlocks({
     comparisonRevisionId: string | null
     onCommentTarget?: RevisionDocumentReviewProps['onCommentTarget']
     onSheetCommentTarget?: RevisionDocumentReviewProps['onSheetCommentTarget']
+    commentsInMargin: boolean
+    renderBlockNote?: RevisionDocumentReviewProps['renderBlockNote']
+    /** The page holds the marks switch, so the document draws none. */
+    marksControlled: boolean
+    onOpenComment?: RevisionDocumentReviewProps['onOpenComment']
   }
 }) {
   const {
@@ -781,6 +900,8 @@ function renderDocumentBlocks({
     comparisonRevisionId,
     onCommentTarget,
     onSheetCommentTarget,
+    renderBlockNote,
+    commentsInMargin,
   } = presentation
 
   function renderBlock(entry: DocumentBlockEntry) {
@@ -792,8 +913,11 @@ function renderDocumentBlocks({
         entry={entry}
         recordId={recordId}
         onSheetCommentTarget={onSheetCommentTarget}
+        compact={commentsInMargin}
       />
     )
+
+    const placedHere = anchorsFor(entry.id)
 
     return (
       <section
@@ -808,71 +932,75 @@ function renderDocumentBlocks({
             : entry.label
         }
         className={cn(
-          'relative flex min-w-0 flex-col rounded-lg border border-transparent px-6 py-4 outline-none md:px-10',
-          marked && 'border-border bg-surface/60',
+          'group/block relative flex min-w-0 flex-col rounded-md py-3 outline-none',
           highlightedLocation === entry.id && 'ring-2 ring-ring/40',
         )}
       >
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            {marked ? (
-              <ChangeGutter
-                entry={entry}
-                onSelect={() => {
-                  const first = entry.changes[0]
-                  setActiveChangeId(first.id)
-                  focusChange(findMarked(rootRef.current, first.id))
-                }}
-              />
-            ) : null}
-            {marked ? (
-              <span className="truncate text-xs text-fg-muted">
-                {entry.label}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {marked ? (
-              <KindBadge
-                kind={
-                  entry.presence === 'added'
-                    ? 'added'
-                    : entry.presence === 'removed'
-                      ? 'removed'
-                      : entry.changes.every((change) => change.kind === 'moved')
-                        ? 'moved'
-                        : 'modified'
-                }
-              />
-            ) : null}
-            {showMarks ? (
-              <CommentMarker
-                anchors={anchorsFor(entry.id)}
-                label={entry.label}
-                onShowComment={showComment}
-              />
-            ) : null}
-            {onCommentTarget ? (
-              <Button
-                variant="quiet"
-                size="sm"
-                aria-label={t('projects.documentReview.commentOn', {
-                  label: entry.label,
-                })}
-                onClick={() =>
-                  onCommentTarget({
-                    targetKind: 'block',
-                    target: { blockId: entry.id },
-                  })
-                }
-              >
-                <Icon name="comment" size={12} aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
+        {marked ? (
+          <ChangeGutter
+            entry={entry}
+            onSelect={() => {
+              const first = entry.changes[0]
+              setActiveChangeId(first.id)
+              focusChange(findMarked(rootRef.current, first.id))
+            }}
+          />
+        ) : null}
+        {/* One quiet gutter button, there when the block is hovered or has
+            focus, so the page carries no icon per block. */}
+        <div className="absolute -left-10 top-3 flex flex-col items-center gap-1 max-lg:hidden">
+          {onCommentTarget ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/block:opacity-100"
+              aria-label={t('projects.documentReview.commentOn', {
+                label: entry.label,
+              })}
+              onClick={() =>
+                onCommentTarget({
+                  targetKind: 'block',
+                  target: { blockId: entry.id },
+                })
+              }
+            >
+              <Icon name="comment" size={12} aria-hidden="true" />
+            </Button>
+          ) : null}
         </div>
+        {marked || placedHere.length > 0 ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {marked ? (
+                <span className="truncate text-xs text-fg-muted">
+                  {entry.label}
+                </span>
+              ) : null}
+              {marked ? (
+                <KindBadge
+                  kind={
+                    entry.presence === 'added'
+                      ? 'added'
+                      : entry.presence === 'removed'
+                        ? 'removed'
+                        : entry.changes.every(
+                              (change) => change.kind === 'moved',
+                            )
+                          ? 'moved'
+                          : 'modified'
+                  }
+                />
+              ) : null}
+            </div>
+            <CommentMarker
+              anchors={placedHere}
+              label={entry.label}
+              onShowComment={showComment}
+            />
+          </div>
+        ) : null}
 
-        <div className="mt-2 flex min-w-0 flex-col gap-2 lg:flex-row lg:items-start lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-start lg:gap-6">
           <div className="min-w-0 flex-1">
             {entry.presence === 'added' && marked ? (
               <ins className="block no-underline">{content}</ins>
@@ -886,6 +1014,7 @@ function renderDocumentBlocks({
                   <InlineMark key={change.id} change={change} />
                 ))
               : null}
+            {renderBlockNote ? renderBlockNote(entry.id) : null}
             {marked ? (
               <ChangeCards
                 changes={entry.changes}
@@ -895,13 +1024,6 @@ function renderDocumentBlocks({
                 comparisonRevisionId={comparisonRevisionId}
                 renderChangeAnchors={renderChangeAnchors}
               />
-            ) : null}
-            {!marked && changed ? (
-              <p className="mt-1 text-xs text-fg-muted">
-                {t('projects.documentReview.hidden', {
-                  count: entry.changes.length,
-                })}
-              </p>
             ) : null}
           </div>
           {renderAnchors(
@@ -914,7 +1036,7 @@ function renderDocumentBlocks({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col">
       {document.blocks.map(renderBlock)}
     </div>
   )
@@ -923,13 +1045,8 @@ function renderDocumentBlocks({
 function renderDocumentContents({
   presentation,
   className,
-  beforeLabel,
-  afterLabel,
   renderUnplacedComments,
-}: Pick<
-  RevisionDocumentReviewProps,
-  'className' | 'beforeLabel' | 'afterLabel'
-> & {
+}: Pick<RevisionDocumentReviewProps, 'className'> & {
   presentation: Parameters<typeof renderDocumentBlocks>[0]['presentation']
   renderUnplacedComments: () => React.ReactNode
 }) {
@@ -948,84 +1065,46 @@ function renderDocumentContents({
     renderChangeAnchors,
     comparisonRevisionId,
     onCommentTarget,
+    marksControlled,
   } = presentation
 
   return (
     <section
       ref={rootRef}
       aria-label={t('projects.documentReview.label')}
-      className={cn('min-w-0 space-y-4', className)}
+      className={cn('relative min-w-0 space-y-2', className)}
     >
       <header
         id="revision-document-header"
         data-doc-location="revision"
         tabIndex={-1}
         className={cn(
-          'flex flex-col gap-3 border-b border-border-subtle pb-4 outline-none',
+          'outline-none',
           highlightedLocation === 'revision' && 'ring-2 ring-ring/40',
         )}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            {document.comparison ? (
-              <p className="text-xs font-semibold text-fg-muted">
-                {t('projects.documentReview.annotated')}
-              </p>
-            ) : null}
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span>{afterLabel}</span>
-              {document.comparison ? (
-                <>
-                  <span aria-hidden="true" className="text-fg-muted">
-                    {t('projects.documentReview.against')}
-                  </span>
-                  <span>{beforeLabel}</span>
-                </>
-              ) : null}
-            </div>
-          </div>
-          {document.comparison ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-fg-muted" aria-live="polite">
-                {t('projects.documentReview.changes', { count: totalChanges })}{' '}
-                ·{' '}
-                {t('projects.documentReview.blocksMarked', {
-                  count: document.changedBlockCount,
-                })}
-              </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-pressed={showMarks}
-                aria-label={
-                  showMarks
-                    ? t('projects.documentReview.hideMarksLabel')
-                    : t('projects.documentReview.showMarksLabel')
-                }
-                onClick={() => setShowMarks((current) => !current)}
-              >
-                {showMarks
-                  ? t('projects.documentReview.hideMarks')
-                  : t('projects.documentReview.showMarks')}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-        <p className="text-xs text-fg-muted">
-          {t('projects.documentReview.readNote')}
-        </p>
-        {onCommentTarget ? (
-          <div>
+        {marksControlled ? null : document.comparison ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+            <span className="text-xs text-fg-muted" aria-live="polite">
+              {t('projects.documentReview.changes', { count: totalChanges })} ·{' '}
+              {t('projects.documentReview.blocksMarked', {
+                count: document.changedBlockCount,
+              })}
+            </span>
             <Button
-              variant="quiet"
+              variant="secondary"
               size="sm"
-              aria-label={t('projects.documentReview.commentOnWhole')}
-              onClick={() =>
-                onCommentTarget({ targetKind: 'revision', target: {} })
+              aria-pressed={showMarks}
+              aria-label={
+                showMarks
+                  ? t('projects.documentReview.hideMarksLabel')
+                  : t('projects.documentReview.showMarksLabel')
               }
+              onClick={() => setShowMarks((current) => !current)}
             >
-              <Icon name="comment" size={12} aria-hidden="true" />
-              {t('projects.documentReview.commentOnWhole')}
+              {showMarks
+                ? t('projects.documentReview.hideMarks')
+                : t('projects.documentReview.showMarks')}
             </Button>
           </div>
         ) : null}
@@ -1034,6 +1113,11 @@ function renderDocumentContents({
           t('projects.documentReview.commentsOnWhole'),
         )}
       </header>
+
+      <SelectionCommentBar
+        rootRef={rootRef}
+        onCommentTarget={onCommentTarget}
+      />
 
       {document.unchanged && document.comparison ? (
         <div role="status" className="text-sm">
@@ -1058,7 +1142,7 @@ function renderDocumentContents({
             label: table.label,
           })}
           className={cn(
-            'relative min-w-0 rounded-lg border border-border bg-surface/60 px-6 py-4 outline-none md:px-10',
+            'relative min-w-0 rounded-md border border-border-subtle px-4 py-3 outline-none',
             highlightedLocation === table.tableId && 'ring-2 ring-ring/40',
           )}
         >
@@ -1109,7 +1193,7 @@ function renderDocumentContents({
           data-doc-location={`area-${area.key}`}
           tabIndex={-1}
           aria-label={area.label}
-          className="min-w-0 rounded-lg border border-border bg-surface/60 px-6 py-4 outline-none md:px-10"
+          className="min-w-0 rounded-md border border-border-subtle px-4 py-3 outline-none"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-fg-muted">{area.label}</span>

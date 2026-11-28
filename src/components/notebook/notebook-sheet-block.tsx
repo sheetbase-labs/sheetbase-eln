@@ -144,15 +144,30 @@ function frozenCommentTarget({
 export function FrozenSheetEvidencePanel({
   evidence,
   onCommentTarget,
+  compact = false,
 }: {
   evidence: FrozenSheetEvidence
   onCommentTarget?: (anchor: SheetCommentAnchor) => void
+  /**
+   * The reading room: the grid alone, with one Comment button once a cell or a
+   * range is selected, instead of the provenance lines and the target picker.
+   */
+  compact?: boolean
 }) {
   const grid = frozenSheetGridFromEvidence(evidence)
   const [selection, setSelection] = useState<FrozenSheetSelection | null>(null)
 
-  const [targetKind, setTargetKind] =
+  const [pickedKind, setTargetKind] =
     useState<SheetCommentAnchor['targetKind']>('sheet_cell')
+
+  // Reading room: a single cell is a cell comment, a dragged range is a range.
+  const targetKind: SheetCommentAnchor['targetKind'] =
+    compact && selection
+      ? selection.start.row === selection.end.row &&
+        selection.start.column === selection.end.column
+        ? 'sheet_cell'
+        : 'sheet_range'
+      : pickedKind
 
   const target = frozenCommentTarget({
     instanceId: evidence.instanceId,
@@ -221,31 +236,47 @@ export function FrozenSheetEvidencePanel({
 
   return (
     <div
-      className="space-y-3 p-3"
+      className={compact ? 'space-y-2' : 'space-y-3 p-3'}
       role="region"
       aria-label={t('notebook.notebookSheetBlock.ariaLabel')}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-medium" role="status">
-          {t('notebook.notebookSheetBlock.frozenSubmittedSheetEvidence')}
+      {compact ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-medium" role="status">
+            {t('notebook.notebookSheetBlock.frozenSubmittedSheetEvidence')}
+          </p>
+          <Badge variant="add" className="text-xs">
+            {t('notebook.notebookSheetBlock.readOnly')}
+          </Badge>
+        </div>
+      )}
+      {compact ? null : (
+        <p className="text-xs text-fg-muted">
+          {t('notebook.notebookSheetBlock.reconstructed')} {origin}
+          {bindingCount > 0
+            ? ` · ${t('notebook.notebookSheetBlock.datasetBindings', { count: bindingCount })}`
+            : ''}
+          {evidence.instanceRevision > 0
+            ? t('notebook.notebookSheetBlock.revisionInstancerevision', {
+                instanceRevision: evidence.instanceRevision,
+              })
+            : ''}
+          .
         </p>
-        <Badge variant="add" className="text-xs">
-          {t('notebook.notebookSheetBlock.readOnly')}
-        </Badge>
-      </div>
-      <p className="text-xs text-fg-muted">
-        {t('notebook.notebookSheetBlock.reconstructed')} {origin}
-        {bindingCount > 0
-          ? ` · ${t('notebook.notebookSheetBlock.datasetBindings', { count: bindingCount })}`
-          : ''}
-        {evidence.instanceRevision > 0
-          ? t('notebook.notebookSheetBlock.revisionInstancerevision', {
-              instanceRevision: evidence.instanceRevision,
-            })
-          : ''}
-        .
-      </p>
-      {onCommentTarget ? (
+      )}
+      {compact && onCommentTarget && grid.rowKeys && target?.success ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onCommentTarget(target.data)}
+        >
+          <Icon name="comment" size={12} aria-hidden="true" />
+          {targetKind === 'sheet_cell'
+            ? t('projects.reviewRoom.cellComment')
+            : t('projects.reviewRoom.rangeComment')}
+        </Button>
+      ) : null}
+      {onCommentTarget && !compact ? (
         <FrozenCommentControls
           hasRowKeys={Boolean(grid.rowKeys)}
           targetKind={targetKind}

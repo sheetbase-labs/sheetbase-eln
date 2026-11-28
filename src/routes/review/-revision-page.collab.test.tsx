@@ -12,6 +12,7 @@
  * No review/workflow state is exercised here beyond rendering; reviewer
  * assignment, decisions and signatures remain Sheetbase RPC territory.
  */
+import type * as CommentsData from '#/lib/comments-data'
 import type * as roomHooks from '#/lib/collaboration/room-hooks'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -296,6 +297,32 @@ vi.mock('#/lib/collaboration/collaboration-enabled', () => ({
 vi.mock('#/components/audit', () => ({
   ApprovalStepper: () => <div />,
   RecordHistoryTimeline: () => <div />,
+}))
+
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Comments are read through a module-level function over the shared client; the margin only renders where a thread exists, so this suite answers with one.
+vi.mock('#/lib/comments-data', async (importOriginal) => ({
+  ...(await importOriginal<typeof CommentsData>()),
+  fetchCommentsForRevision: vi.fn(async () => [
+    {
+      id: 'c1',
+      workspace_id: 'w1',
+      revision_id: 'rev-1',
+      record_id: null,
+      sheet_instance_id: null,
+      root_id: 'c1',
+      parent_id: null,
+      target_kind: 'revision',
+      target: {},
+      body: 'Check the titration.',
+      mentions: [],
+      state: 'open',
+      resolved_at: null,
+      resolved_by_user_id: null,
+      author_user_id: 'u2',
+      created_at: '2026-11-28T10:00:00Z',
+      updated_at: '2026-11-28T10:00:00Z',
+    },
+  ]),
 }))
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The comment panel reads and writes through the shared client; this suite stubs it with the reply control its discussion assertion drives.

@@ -83,7 +83,7 @@ async function decideRetiredReviews(db: Db): Promise<void> {
         item.workspace_id,
         async (client) => {
           await client.query(
-            `select api.run_revision_checks($1,'default-scientific-checks',1,true,$2)`,
+            `select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)`,
             [item.revision_id, `demo-retired-${item.submission_id}-checks`],
           )
           await client.query('select api.approve_review($1,$2,$3,$4)', [

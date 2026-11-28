@@ -63,6 +63,7 @@ import type { Notification, NotificationTarget } from '#/components/types'
 import type { ShellCounts } from '#/lib/shell-counts.server'
 import { markNotificationsRead } from '#/lib/notifications-data'
 import { createMenuSearch } from './create-context'
+import { ShellFoldContext } from './shell-fold'
 import { workspaceInitials } from './workspace-initials'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
@@ -195,6 +196,14 @@ export function AppShell({
   const [createOpen, setCreateOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  /** Pages that ask for the width (a review being read) show the rail only. */
+  const [foldRequests, setFoldRequests] = useState(0)
+
+  const requestFold = useCallback(
+    (fold: boolean) =>
+      setFoldRequests((count) => Math.max(0, count + (fold ? 1 : -1))),
+    [],
+  )
   /** Phone only: the navigation opens as a drawer, since there is no room for a rail. */
   const [navOpen, setNavOpen] = useState(false)
   /** SHELL-01/03: a toggle the user has already made outranks the slower fetch. */
@@ -416,56 +425,58 @@ export function AppShell({
 
   return (
     <PageAiWorkspaceProvider value={data.workspace?.id ?? null}>
-      <ShortcutProvider definitions={globalShortcuts}>
-        <div className="print-shell flex h-[calc(100dvh-var(--session-banner-h,0px))] mt-[var(--session-banner-h,0px)] flex-col">
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
-          >
-            {t('settings.shell.appShell.skipContent')}
-          </a>
-          <TopBar
-            data={data}
-            unreadIds={unreadIds}
-            onMarkNotificationsRead={markNotifications}
-            onSearch={() => setSearch(true)}
-            createOpen={createOpen}
-            onCreateOpenChange={setCreateOpen}
-            onSwitchWorkspace={switchWorkspace}
-            workspaceMenuExtra={workspaceMenuExtra}
-            navCollapsed={collapsed}
-            onToggleNav={toggleCollapsed}
-            onOpenNav={() => setNavOpen(true)}
-          />
-          {banner}
-          <InstallPrompt />
-          <ShellNavigation
-            data={data}
-            navOpen={navOpen}
-            onNavOpenChange={setNavOpen}
-            drawerSwipe={drawerSwipe}
-            collapsed={collapsed}
-            primaryItems={primaryItems}
-            groups={groups}
-            folded={folded}
-            onToggleFold={toggleFold}
-            settingsTo={settingsTo}
-          >
-            {children}
-          </ShellNavigation>
-          <LazySearchPalette
-            open={search}
-            onOpenChange={setSearch}
-            role={data.me.role}
-            pathname={pathname}
-          />
-          <LazyShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
-          <AssistantPanel
-            workspaceId={data.workspace?.id ?? null}
-            role={data.me.role}
-          />
-        </div>
-      </ShortcutProvider>
+      <ShellFoldContext.Provider value={requestFold}>
+        <ShortcutProvider definitions={globalShortcuts}>
+          <div className="print-shell flex h-[calc(100dvh-var(--session-banner-h,0px))] mt-[var(--session-banner-h,0px)] flex-col">
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
+            >
+              {t('settings.shell.appShell.skipContent')}
+            </a>
+            <TopBar
+              data={data}
+              unreadIds={unreadIds}
+              onMarkNotificationsRead={markNotifications}
+              onSearch={() => setSearch(true)}
+              createOpen={createOpen}
+              onCreateOpenChange={setCreateOpen}
+              onSwitchWorkspace={switchWorkspace}
+              workspaceMenuExtra={workspaceMenuExtra}
+              navCollapsed={collapsed}
+              onToggleNav={toggleCollapsed}
+              onOpenNav={() => setNavOpen(true)}
+            />
+            {banner}
+            <InstallPrompt />
+            <ShellNavigation
+              data={data}
+              navOpen={navOpen}
+              onNavOpenChange={setNavOpen}
+              drawerSwipe={drawerSwipe}
+              collapsed={collapsed || foldRequests > 0}
+              primaryItems={primaryItems}
+              groups={groups}
+              folded={folded}
+              onToggleFold={toggleFold}
+              settingsTo={settingsTo}
+            >
+              {children}
+            </ShellNavigation>
+            <LazySearchPalette
+              open={search}
+              onOpenChange={setSearch}
+              role={data.me.role}
+              pathname={pathname}
+            />
+            <LazyShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+            <AssistantPanel
+              workspaceId={data.workspace?.id ?? null}
+              role={data.me.role}
+            />
+          </div>
+        </ShortcutProvider>
+      </ShellFoldContext.Provider>
     </PageAiWorkspaceProvider>
   )
 }

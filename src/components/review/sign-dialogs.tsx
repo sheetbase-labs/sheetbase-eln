@@ -30,8 +30,11 @@ export function SignatureDialog({
   cancelLabel,
   preSign,
   approving = false,
+  hideTrigger = false,
   onConfirm,
 }: {
+  /** Something else opens the dialog (the review bar), so it has no button of its own. */
+  hideTrigger?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   revision: RevisionWire
@@ -65,10 +68,12 @@ export function SignatureDialog({
 
   return (
     <>
-      <Button className="w-full" onClick={() => onOpenChange(true)}>
-        <Icon name="edit" size={14} aria-hidden />
-        {t('projects.signDialog.trigger')}
-      </Button>
+      {hideTrigger ? null : (
+        <Button className="w-full" onClick={() => onOpenChange(true)}>
+          <Icon name="edit" size={14} aria-hidden />
+          {t('projects.signDialog.trigger')}
+        </Button>
+      )}
       <ESignDialog
         open={open}
         onOpenChange={onOpenChange}

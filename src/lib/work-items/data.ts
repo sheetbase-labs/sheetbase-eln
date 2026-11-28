@@ -347,8 +347,13 @@ export async function fetchInboxPage(
   return { ...page, items: page.items.map((row) => toWorkItem(row)) }
 }
 
-export function useInboxPage(tab: InboxTab, type?: WorkItemType) {
+export function useInboxPage(
+  tab: InboxTab,
+  type?: WorkItemType,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useInfiniteQuery({
+    enabled,
     queryKey: ['work-items', 'page', tab, type],
     queryFn: ({ pageParam }) =>
       fetchInboxPage(notebookDataClient, tab, type, pageParam),

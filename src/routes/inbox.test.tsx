@@ -302,10 +302,12 @@ describe('Inbox witness presentation (REV-02)', () => {
     const { getByRole, queryByRole } = renderInbox()
     fireEvent.click(getByRole('button', { name: /^Reviews 2$/ }))
     const row = getByRole('button', { name: /Witness target/ })
+    // A waiting review leads the list in its own group, and a witness request
+    // still says what it is in its second line.
     expect(row.textContent).toContain('Witness requested')
-    expect(
-      row.querySelector('[data-slot="status"] .text-review'),
-    ).not.toBeNull()
+    expect(getByRole('list', { name: 'Inbox items' }).textContent).toContain(
+      'Waiting on your review',
+    )
     fireEvent.click(row)
     fireEvent.keyDown(window, { key: 'Enter' })
     expect(navigate).toHaveBeenCalledWith({
@@ -588,7 +590,10 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
   it('opens the Later rows when they are the only group the tab renders', () => {
     const base = items.slice(0, 2)
     items.length = 0
-    items.push(...base.map((i) => ({ ...i, dueAt: null })))
+    // Reviews lead in their own group, so the Later bucket holds other kinds.
+    items.push(
+      ...base.map((i) => ({ ...i, dueAt: null, kind: 'data_issue' as const })),
+    )
 
     try {
       const { getByRole, queryByRole } = renderInbox()

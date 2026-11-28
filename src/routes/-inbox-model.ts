@@ -17,13 +17,17 @@ import type {
 import { itemKey } from '#/lib/work-items/predicate'
 import type { InboxTab, WorkItemType } from '#/lib/work-items/predicate'
 import { rowKey } from '#/lib/work-items/inbox-rows'
-import { collapseRepeats } from '#/lib/work-items/repeats'
+import { collapseRepeats, repeatKey } from '#/lib/work-items/repeats'
 import type { InboxEntry } from '#/lib/work-items/repeats'
 
 export type InboxType = WorkItemType
 
-/** The due-date bucket a Needs-action row is listed under. */
-export type InboxGroup = 'overdue' | 'today' | 'nextSevenDays' | 'later'
+/**
+ * The bucket a Needs-action row is listed under: reviews waiting on the person
+ * first, then the due-date buckets.
+ */
+export type InboxGroup =
+  'reviews' | 'overdue' | 'today' | 'nextSevenDays' | 'later'
 
 /** One section of the list: its bucket (null for a single list), its rows and
  * the rows folded into repeat groups. */
@@ -242,18 +246,22 @@ export function inboxDueSections({
   visibleKeys,
   laterExpanded,
   shown,
+  reviewItems = [],
 }: {
   tab: InboxTab
   groups: WorkItemGroups
   visibleKeys: ReadonlySet<string>
   laterExpanded: boolean
   shown: WorkItem[]
+  /** The reviews waiting on the person, listed above every due date. */
+  reviewItems?: readonly WorkItem[]
 }): [InboxGroup | null, WorkItem[]][] {
   if (tab !== 'needs-action') return [[null, shown]]
 
   const inView = (item: WorkItem) => visibleKeys.has(itemKey(item))
 
   return [
+    ['reviews', [...reviewItems]],
     ['overdue', groups.overdue.filter(inView)],
     ['today', groups.today.filter(inView)],
     ['nextSevenDays', groups.nextSevenDays.filter(inView)],
@@ -269,7 +277,16 @@ export function inboxSections(
   return dueSections.map(([group, rows]) => [
     group,
     rows,
-    collapseRepeats(rows, expandedRepeats),
+    // Each waiting review is its own row: two reviews never fold into one.
+    group === 'reviews'
+      ? rows.map((item) => ({
+          item,
+          group: repeatKey(item),
+          count: 1,
+          members: [item],
+          repeat: false,
+        }))
+      : collapseRepeats(rows, expandedRepeats),
   ])
 }
 

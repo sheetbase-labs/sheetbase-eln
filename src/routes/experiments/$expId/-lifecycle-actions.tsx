@@ -2,7 +2,7 @@ import { ShareWithClientDialog } from '#/components/client-sharing/share-with-cl
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
@@ -476,6 +476,12 @@ function LifecycleHeaderButtons({
   const e = experiment
   const { primary, secondary } = nextStep
 
+  // On the review page the side panel already offers the decisions, so the
+  // header does not repeat them.
+  const onReviewPage = useLocation({
+    select: (location) => location.pathname.includes('/review/'),
+  })
+
   const submitLink = (variant: 'primary' | 'secondary') => {
     // SAFETY: the notebook route declares no search schema for one-shot
     // commands; its page reads `reopen` from the raw search with
@@ -518,7 +524,7 @@ function LifecycleHeaderButtons({
 
   return (
     <>
-      {nextStep.reviewing && reviewRevisionId ? (
+      {nextStep.reviewing && reviewRevisionId && !onReviewPage ? (
         <>
           {decideLink('request_changes')}
           {decideLink('approve')}

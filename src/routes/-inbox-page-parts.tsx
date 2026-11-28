@@ -16,6 +16,8 @@ import { Kbd } from '#/components/ui/kbd'
 import { Tabs } from '#/components/ui/tabs'
 import { ListHeader, PHONE_SCROLL_ROW } from '#/components/inventory/list'
 import { cn } from '#/lib/utils'
+import { formatAgo } from '#/lib/format-date'
+import type { ReviewQueueFact } from '#/lib/review-queue'
 import { dueLabel, isMachineKey } from '#/lib/work-items/data'
 import type { WorkItem } from '#/lib/work-items/data'
 import type { InboxTab } from '#/lib/work-items/predicate'
@@ -34,6 +36,12 @@ import {
 import type { InboxEntry } from '#/lib/work-items/repeats'
 import type { InboxSection, InboxType } from './-inbox-model'
 import type { InboxRows } from './-inbox-page-model'
+
+/** What the reviews group says about each review beyond the work item itself. */
+export interface InboxQueue {
+  facts: ReadonlyMap<string, ReviewQueueFact> | undefined
+  userLabel: (id: string) => string
+}
 
 /** The page header: what the Inbox is, its mark-seen action and its tabs. */
 export function InboxHeader({
@@ -198,6 +206,7 @@ export function InboxSections({
   onOpenItem,
   onSelectKey,
   onCollapseLater,
+  queue,
 }: {
   sections: InboxSection[]
   tab: InboxTab
@@ -210,6 +219,7 @@ export function InboxSections({
   onOpenItem: (item: WorkItem, where?: 'beside' | 'below') => Promise<void>
   onSelectKey: (key: string | null) => void
   onCollapseLater: () => void
+  queue: InboxQueue
 }): React.ReactElement {
   return (
     <ul aria-label={t('projects.inbox.items')} className="m-0 list-none p-0">
@@ -231,6 +241,7 @@ export function InboxSections({
                   fact. The tab's own group, with rows held back, keeps its
                   total. */}
               {g !== null &&
+              g !== 'reviews' &&
               sections.filter(([, groupRows]) => groupRows.length).length ===
                 1 ? null : (
                 <span className="num font-normal">
@@ -265,12 +276,83 @@ export function InboxSections({
                 onExpandedRepeatsChange={onExpandedRepeatsChange}
                 onOpenItem={onOpenItem}
                 onSelectKey={onSelectKey}
+                queue={g === 'reviews' ? queue : undefined}
               />
             ))}
           </div>
         )
       })}
     </ul>
+  )
+}
+
+/** How long the review has waited, or when it is due. */
+function queueWhen(item: WorkItem, queue: InboxQueue): string {
+  if (item.dueAt) return dueLabel(item.dueAt)
+
+  const fact = item.revisionId ? queue.facts?.get(item.revisionId) : undefined
+
+  const since = fact?.submittedAt ?? item.createdAt
+
+  return since ? t('projects.reviewQueue.sent', { ago: formatAgo(since) }) : ''
+}
+
+/**
+ * The second line of a waiting review: who sent it, which round, and whether
+ * the checks passed. Until the facts arrive it says what the item itself says.
+ */
+function QueueLine({
+  item,
+  queue,
+}: {
+  item: WorkItem
+  queue: InboxQueue
+}): React.ReactElement {
+  const fact = item.revisionId ? queue.facts?.get(item.revisionId) : undefined
+
+  // A review request needs no label in a group of reviews; a witness request
+  // or a signature to give says which it is.
+  const kind =
+    item.kind === 'review_requested' ? null : (
+      <>
+        {labelFor(item.kind)}
+        {' · '}
+      </>
+    )
+
+  if (!fact)
+    return (
+      <>
+        {kind}
+        {rowReason(item)}
+      </>
+    )
+
+  const author = queue.userLabel(fact.submittedBy)
+
+  return (
+    <>
+      {kind}
+      {author}
+      {' · '}
+      {t('projects.reviewQueue.round', { count: fact.round })}
+      {fact.failedChecks > 0 ? (
+        <>
+          {' · '}
+          <span className="text-warning-text">
+            {t('projects.reviewQueue.checksNeed', {
+              count: fact.failedChecks,
+              name: author.split(' ')[0] ?? author,
+            })}
+          </span>
+        </>
+      ) : fact.checked ? (
+        <>
+          {' · '}
+          {t('projects.reviewQueue.checksPassed')}
+        </>
+      ) : null}
+    </>
   )
 }
 
@@ -287,6 +369,7 @@ export function InboxRow({
   onExpandedRepeatsChange,
   onOpenItem,
   onSelectKey,
+  queue,
 }: {
   entry: InboxEntry
   selected: WorkItem | undefined
@@ -296,6 +379,8 @@ export function InboxRow({
   onExpandedRepeatsChange: Dispatch<SetStateAction<Set<string>>>
   onOpenItem: (item: WorkItem, where?: 'beside' | 'below') => Promise<void>
   onSelectKey: (key: string | null) => void
+  /** Set on a row of the reviews group, which says more than other rows. */
+  queue?: InboxQueue
 }): React.ReactElement {
   const i = entry.item
   const key = rowKey(i)
@@ -369,15 +454,21 @@ export function InboxRow({
           entry.repeat && 'pl-8 md:pl-10',
         )}
       >
-        <Status
-          tone={toneFor(i.kind)}
-          className="min-w-0 whitespace-normal max-md:col-span-2 max-md:justify-self-start"
-        >
-          {labelFor(i.kind)}
-        </Status>
+        {queue ? (
+          <span className="mono min-w-0 truncate text-label text-fg-muted max-md:col-span-2">
+            {i.identifier}
+          </span>
+        ) : (
+          <Status
+            tone={toneFor(i.kind)}
+            className="min-w-0 whitespace-normal max-md:col-span-2 max-md:justify-self-start"
+          >
+            {labelFor(i.kind)}
+          </Status>
+        )}
         <span className="min-w-0">
           <span className="block truncate text-body font-medium text-fg">
-            {i.identifier && !isMachineKey(i.identifier) ? (
+            {!queue && i.identifier && !isMachineKey(i.identifier) ? (
               <span className="mono mr-1.5 font-normal text-fg-muted">
                 {i.identifier}
               </span>
@@ -390,11 +481,16 @@ export function InboxRow({
             ) : null}
           </span>
           <span className="block truncate text-label text-fg-muted">
-            {rowReason(i)}
+            {queue ? <QueueLine item={i} queue={queue} /> : rowReason(i)}
           </span>
         </span>
-        <span className="whitespace-nowrap text-right text-label text-fg-muted max-md:max-w-[9rem] max-md:whitespace-normal">
-          {dueLabel(i.dueAt)}
+        <span
+          className={cn(
+            'whitespace-nowrap text-right text-label text-fg-muted max-md:max-w-[9rem] max-md:whitespace-normal',
+            queue && 'max-md:hidden',
+          )}
+        >
+          {queue ? queueWhen(i, queue) : dueLabel(i.dueAt)}
         </span>
       </button>
       {entry.count > 1 ? (
@@ -533,6 +629,7 @@ export function InboxList({
   type,
   typeLabel,
   onClearType,
+  queue,
 }: {
   query: InboxRows['query']
   rows: InboxRows
@@ -551,6 +648,7 @@ export function InboxList({
   type: InboxType | undefined
   typeLabel: string | undefined
   onClearType: () => void
+  queue: InboxQueue
 }): React.ReactElement {
   const { page } = rows
 
@@ -579,6 +677,7 @@ export function InboxList({
           onOpenItem={onOpenItem}
           onSelectKey={onSelectKey}
           onCollapseLater={onCollapseLater}
+          queue={queue}
         />
       )}
       {rows.hiddenLater > 0 && !rows.laterExpanded ? (

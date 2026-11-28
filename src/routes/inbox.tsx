@@ -5,6 +5,8 @@
  */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { useReviewQueueFacts } from '#/lib/review-queue'
+
 import { inboxSearchSchema, types } from './-inbox-model'
 import type { InboxSearch } from './-inbox-model'
 import {
@@ -52,6 +54,7 @@ function Inbox() {
     })
 
   const markSeen = useMarkInboxSeen()
+  const queue = useReviewQueueFacts(rows.reviewItems)
 
   const page = rows.page
   // QA2-Inbox-2: while the read is outstanding the counts are unknown, not
@@ -110,6 +113,7 @@ function Inbox() {
               : undefined
           }
           onClearType={() => view.selectType(undefined)}
+          queue={queue}
         />
       </div>
     </div>

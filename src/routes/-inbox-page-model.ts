@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { groupWorkItems, useInboxPage } from '#/lib/work-items/data'
+import { isWaitingOnReview } from '#/lib/review-next-step'
 import type { WorkItem } from '#/lib/work-items/data'
 import {
   itemLink,
@@ -177,36 +178,79 @@ export function useInboxRows({
   const query = useInboxPage(tab, type)
   const page = query.data?.pages.at(0)
 
-  const items = useMemo(
+  // The reviews waiting on the person lead the Needs action list. They are read
+  // on their own, so a review that sorts onto a later page still leads.
+  const leadsWithReviews =
+    tab === 'needs-action' && (type === undefined || type === 'reviews')
+
+  const reviewQuery = useInboxPage(tab, 'reviews', {
+    enabled: leadsWithReviews,
+  })
+
+  const pageItems = useMemo(
     () => query.data?.pages.flatMap((p) => p.items) ?? [],
     [query.data],
   )
 
+  const reviewItems = useMemo(() => {
+    if (!leadsWithReviews) return []
+
+    // Until the review read answers, the page's own review rows stand in, so
+    // the group does not blink in after the list.
+    const source = reviewQuery.data
+      ? reviewQuery.data.pages.flatMap((p) => p.items)
+      : pageItems
+
+    return source.filter(isWaitingOnReview)
+  }, [leadsWithReviews, pageItems, reviewQuery.data])
+
+  // Everything else is listed by due date, without the reviews above it.
+  const items = useMemo(
+    () =>
+      leadsWithReviews
+        ? pageItems.filter((item) => !isWaitingOnReview(item))
+        : pageItems,
+    [leadsWithReviews, pageItems],
+  )
+
   const groups = useMemo(() => groupWorkItems(items), [items])
-  const visible = items
+
+  const visible = useMemo(
+    () => [...reviewItems, ...items],
+    [reviewItems, items],
+  )
 
   const visibleKeys = useMemo(
-    () => new Set(visible.map((i) => itemKey(i))),
-    [visible],
+    () => new Set(items.map((i) => itemKey(i))),
+    [items],
   )
 
   const laterKeys = useMemo(() => new Set(groups.later), [groups.later])
 
-  const laterExpanded = later ?? laterHoldsEveryRow(visible, laterKeys)
+  const laterExpanded = later ?? laterHoldsEveryRow(items, laterKeys)
 
-  const shown = visibleInboxRows({ visible, laterExpanded, laterKeys })
+  const shown = visibleInboxRows({ visible: items, laterExpanded, laterKeys })
 
   const hiddenLater = groups.later.length
 
   const dueSections = useMemo(
-    () => inboxDueSections({ tab, groups, visibleKeys, laterExpanded, shown }),
-    [tab, groups, laterExpanded, shown, visibleKeys],
+    () =>
+      inboxDueSections({
+        tab,
+        groups,
+        visibleKeys,
+        laterExpanded,
+        shown,
+        reviewItems,
+      }),
+    [tab, groups, laterExpanded, shown, visibleKeys, reviewItems],
   )
 
   return {
     query,
     page,
     items,
+    reviewItems,
     visible,
     hiddenLater,
     laterExpanded,

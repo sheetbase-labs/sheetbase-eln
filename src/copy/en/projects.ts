@@ -1067,8 +1067,23 @@ export const projects = {
   },
   nextStep: {
     label: 'What happens next',
-    next: 'Next review: {name}',
-    none: 'No other reviews waiting for you',
+  },
+  reviewQueue: {
+    decided: {
+      approved: 'Approved',
+      returned: 'Sent back',
+      rejected: 'Rejected',
+    },
+    decidedNamed: '{decided} {name}',
+    next: '{said}. Next: {name}',
+    none: '{said}. No more reviews waiting',
+    round: 'Round {count}',
+    checksPassed: 'Checks passed',
+    checksNeed: {
+      one: '{count} check needs {name}',
+      other: '{count} checks need {name}',
+    },
+    sent: 'Sent {ago}',
   },
   signDialog: {
     trigger: 'Sign',
@@ -2170,6 +2185,7 @@ export const projects = {
     },
     calibrationReason: 'Record a new calibration to book it again',
     groups: {
+      reviews: 'Waiting on your review',
       overdue: 'Overdue',
       today: 'Today',
       nextSevenDays: 'Next 7 days',

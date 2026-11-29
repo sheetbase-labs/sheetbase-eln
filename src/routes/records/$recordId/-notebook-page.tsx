@@ -207,6 +207,7 @@ import {
 import { toCanonicalEnvelope } from '#/lib/review-workspace'
 import { useRecentViewTracking } from '#/lib/recents'
 import { PaneHeaderSlot } from '#/components/record-page/pane-header-slot'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { FollowToggle } from '#/components/follow/follow-toggle'
 import { PluginRecordPanel } from '#/components/plugins/plugin-record-panel'
 import { RelatedWorkPanel } from '#/components/related-work/related-work-panel'
@@ -1814,6 +1815,12 @@ function RecordHeaderControls({
       <span className="contents max-md:hidden">
         <PresenceStack />
       </span>
+      {/* FIND-02: deliberate pin for fast return; optimistic, never blocking. */}
+      {embedded ? null : (
+        <span className="contents max-md:hidden">
+          <FavouriteToggle kind="record" objectId={record.id} />
+        </span>
+      )}
       {embedded ? null : (
         <PaneHeaderSlot
           fallback={

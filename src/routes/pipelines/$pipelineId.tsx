@@ -11,6 +11,7 @@ import {
 import { useMemo } from 'react'
 
 import { t } from '#/copy'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { PageHeader } from '#/components/ui/layout'
 import { RecordPage } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
@@ -162,6 +163,7 @@ function PipelineLayout() {
           actionsOwnMenu
           actions={
             <>
+              <FavouriteToggle kind="pipeline" objectId={d.id} />
               <Button
                 icon="play"
                 disabled={

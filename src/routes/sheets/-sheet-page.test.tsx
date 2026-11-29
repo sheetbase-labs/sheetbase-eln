@@ -127,6 +127,11 @@ vi.mock('#/components/ui/layout', () => ({
   ),
 }))
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads and writes the person's favourites through the shared client and has its own suite; the sheet page is this suite's subject.
+vi.mock('#/components/favourites/favourite-toggle', () => ({
+  FavouriteToggle: () => null,
+}))
+
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster, which this render does not mount; the spy records what the page reported.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),

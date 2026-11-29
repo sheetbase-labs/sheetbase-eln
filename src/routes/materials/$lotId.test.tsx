@@ -14,6 +14,11 @@ import type * as MaterialSafetyLib from '#/lib/material-safety'
 import { Route } from './$lotId'
 import { movementChange } from './-lot-page-model'
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads the signed-in person's favourites through its own query; this suite is about the lot page's stock movements.
+vi.mock('#/components/favourites/favourite-toggle', () => ({
+  FavouriteToggle: () => null,
+}))
+
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the params the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),

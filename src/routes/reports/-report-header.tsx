@@ -12,6 +12,7 @@ import { PageHeader } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { PaneHeaderSlot } from '#/components/record-page/pane-header-slot'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { FollowToggle } from '#/components/follow/follow-toggle'
 import { reportStatus } from '#/lib/reports'
 import type { ReportDetail, ReportStatus } from '#/lib/reports'
@@ -78,6 +79,7 @@ export function ReportHeader({
       title={report.title}
       actions={
         <>
+          <FavouriteToggle kind="record" objectId={report.recordId} />
           <PaneHeaderSlot
             fallback={<FollowToggle kind="record" objectId={report.recordId} />}
           >

@@ -36,6 +36,7 @@ import {
 } from '#/components/notebook/record-actions'
 import type { RecordAction } from '#/components/notebook/record-actions'
 import type { NextStep } from '#/components/experiments/next-step'
+import { useFavouriteState } from '#/lib/favourites'
 import { bookInstrumentLink } from '#/components/experiments/book-instrument'
 import { SaveAsTemplateDialog } from '#/components/experiments/save-as-template-dialog'
 import {
@@ -129,6 +130,7 @@ export function ExperimentLifecycleActions({
     ? allOffered
     : allOffered.filter((action) => !AUTHOR_ACTIONS.has(action.id))
 
+  const favourite = useFavouriteState('record', e.id)
   const hosted = useRecordMainActionsHosted()
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<DialogKind>(null)
@@ -221,6 +223,11 @@ export function ExperimentLifecycleActions({
         isActive={isActive}
         isDraft={isDraft}
         locked={locked}
+        favourite={{
+          isFavourite: favourite.isFavourite,
+          pending: favourite.pending,
+          setFavourite: favourite.setFavourite,
+        }}
         membership={{ inSeries: Boolean(membership.data) }}
         seriesHead={{ isHead: Boolean(seriesHead.data) }}
         makeSeries={{
@@ -586,6 +593,7 @@ function LifecycleMenu({
   isActive,
   isDraft,
   locked,
+  favourite,
   membership,
   seriesHead,
   makeSeries,
@@ -601,6 +609,11 @@ function LifecycleMenu({
   isActive: boolean
   isDraft: boolean
   locked: boolean
+  favourite: {
+    isFavourite: boolean
+    pending: boolean
+    setFavourite: (next: boolean) => void
+  }
   membership: { inSeries: boolean }
   seriesHead: { isHead: boolean }
   makeSeries: { pending: boolean; start: () => void }
@@ -676,6 +689,7 @@ function LifecycleMenu({
           membership={membership}
           seriesHead={seriesHead}
           makeSeries={makeSeries}
+          favourite={favourite}
           onDialog={onDialog}
         />
       </DropdownMenuContent>
@@ -683,7 +697,7 @@ function LifecycleMenu({
   )
 }
 
-/** The menu's Manage group: following, the series and the record's own states. */
+/** The menu's Manage group: favourites, the series and the record's own states. */
 function LifecycleManageItems({
   recordId,
   items,
@@ -693,6 +707,7 @@ function LifecycleManageItems({
   membership,
   seriesHead,
   makeSeries,
+  favourite,
   onDialog,
 }: {
   recordId: string
@@ -703,6 +718,11 @@ function LifecycleManageItems({
   membership: { inSeries: boolean }
   seriesHead: { isHead: boolean }
   makeSeries: { pending: boolean; start: () => void }
+  favourite: {
+    isFavourite: boolean
+    pending: boolean
+    setFavourite: (next: boolean) => void
+  }
   onDialog: (kind: DialogKind) => void
 }) {
   return (
@@ -710,6 +730,15 @@ function LifecycleManageItems({
       <DropdownMenuLabel>
         {t('projects.lifecycle.menu.manage')}
       </DropdownMenuLabel>
+      <DropdownMenuItem
+        icon="pin"
+        disabled={favourite.pending}
+        onClick={() => favourite.setFavourite(!favourite.isFavourite)}
+      >
+        {favourite.isFavourite
+          ? t('projects.favouriteToggle.remove')
+          : t('projects.favouriteToggle.add')}
+      </DropdownMenuItem>
       <FollowMenuItem kind="record" objectId={recordId} />
       <RecordActionItems actions={items('manage')} />
       {author && !locked && !membership.inSeries && !seriesHead.isHead ? (

@@ -13,6 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import {
   RecordModelDetails,
   useRecordHeaderFacts,
@@ -164,6 +165,7 @@ function RecordShell({
       })}
       actions={
         <>
+          <FavouriteToggle kind="record" objectId={record.id} />
           <RecordMainActionsSlot />
         </>
       }

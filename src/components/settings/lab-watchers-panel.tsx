@@ -14,7 +14,7 @@ import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
-import { Muted, Section } from '#/components/ui/layout'
+import { Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { toast } from '#/components/ui/sonner'
@@ -133,9 +133,11 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
         )}
       </Section>
 
-      <Muted>
-        <Link to="/inbox">{t('agents.watchers.findingsInInbox')}</Link>
-      </Muted>
+      <div>
+        <Button nativeButton={false} render={<Link to="/inbox" />}>
+          {t('agents.watchers.findingsInInbox')}
+        </Button>
+      </div>
     </SettingsBody>
   )
 }

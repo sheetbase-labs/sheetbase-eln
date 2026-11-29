@@ -1,42 +1,32 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import {
-  AskAiButton,
-  AssistantTrigger,
-} from '#/components/assist/ask-ai-button'
+import { AssistantTrigger } from '#/components/assist/ask-ai-button'
 import { withPageAi } from './assist-fixtures'
 
 /**
- * The in-context entry points to the assistant. Both dispatch the shared open
- * event rather than owning assistant state, so a page header can mount one
- * without a provider. When AI is off for the workspace they render nothing.
- * The page-header button is hidden on a phone, where the assistant opens from
- * the navigation drawer.
+ * The one entry point to the assistant, in the top bar. It dispatches the
+ * shared open event rather than owning assistant state. When AI is off for the
+ * workspace it renders nothing.
  */
 const meta = {
   title: 'Assistant/Ask AI button',
-  component: AskAiButton,
+  component: AssistantTrigger,
   tags: ['autodocs'],
   decorators: [withPageAi('live')],
-} satisfies Meta<typeof AskAiButton>
+} satisfies Meta<typeof AssistantTrigger>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
 
-export const PageHeaderButton: Story = {}
-
 /** The shell-level trigger, next to search and help. */
-export const ShellTrigger: Story = {
-  render: () => <AssistantTrigger />,
-}
+export const ShellTrigger: Story = {}
 
-/** AI is off: neither control renders. */
+/** AI is off: the trigger does not render. */
 export const SilentWhenOff: Story = {
   decorators: [withPageAi('off')],
   render: () => (
     <div className="flex items-center gap-2 text-label text-fg-muted">
-      <AskAiButton />
       <AssistantTrigger />
       (nothing renders while AI is off)
     </div>

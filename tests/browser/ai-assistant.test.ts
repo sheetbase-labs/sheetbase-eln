@@ -157,7 +157,9 @@ test('assistant answers with a cited dataset and does not change it', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
-  await expect(page.getByTestId('ask-ai-button').first()).toBeVisible()
+  // One way into the assistant: the top bar's, not a second one in the page.
+  await expect(page.getByTestId('assistant-trigger')).toBeVisible()
+  await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await page.screenshot({
     path: '.amp/in/artifacts/ai-entry-points.png',
   })

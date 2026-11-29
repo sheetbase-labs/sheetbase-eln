@@ -84,9 +84,14 @@ test('DATA-04 a refused row is fixed by uploading a corrected file that keeps th
   const send = page.getByRole('button', { name: 'Import 3 rows' })
   await expect(send).toBeEnabled()
   await send.click()
-  await expect(page.getByText('Imported 3 rows')).toBeVisible({
-    timeout: 60_000,
-  })
+  // The page says so for a moment, then moves on to the import's receipt; the
+  // receipt is what lasts, so a slow run that misses the message passes too.
+  await expect(
+    page
+      .getByText('Imported 3 rows')
+      .or(page.getByText(/This import is committed/)),
+  ).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/3 added · 3 total/)).toBeVisible()
 })
 
 test('DATA-05 a wrong value is flagged, and Correct by re-import opens the import on the same dataset', async ({

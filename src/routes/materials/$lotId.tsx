@@ -229,6 +229,7 @@ function LotPage() {
           labelSource={labelSource}
           hazards={safety.data?.pictograms}
           replacement={replacementLink.data ?? null}
+          certificateId={certificate.data?.fileRecordId}
           onShowHistory={() => setTab('history')}
         />
       }

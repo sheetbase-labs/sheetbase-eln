@@ -26,9 +26,16 @@ test.use({ viewport: { width: 1280, height: 900 } })
  * Details button when the pane is narrow. */
 async function openDetails(page: import('playwright/test').Page) {
   const details = page.getByRole('button', { name: 'Details', exact: true })
+  const request = page.getByRole('button', { name: 'Request changes' })
   // Wait for the page: a wide pane shows the panel inline and has no button.
-  await details.waitFor({ timeout: 20_000 }).catch(() => undefined)
-  if (await details.isVisible()) await details.click()
+  await details.or(request).first().waitFor({ timeout: 20_000 })
+  await waitForHydration(page)
+  // A click that lands before React has attached is lost, so press Details
+  // again until the panel is open.
+  await expect(async () => {
+    if (!(await request.isVisible())) await details.click({ timeout: 2_000 })
+    await expect(request).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 30_000 })
 }
 
 async function submitFor(

@@ -6,6 +6,7 @@ import { Button } from './button'
 import { SectionLayoutContext } from './section-layout'
 import type { SectionLayoutMode } from './section-layout'
 import { Sheet, SheetContent } from './sheet'
+import { useTabRail } from './tab-rail'
 import { cn } from '#/lib/utils'
 
 // Page structure: header plane, content, inspector (right = properties and provenance).
@@ -213,16 +214,22 @@ function HeaderMeta({
   compact: boolean
   children?: React.ReactNode
 }) {
+  const rail = useRef<HTMLDivElement>(null)
+
+  useTabRail(rail)
+
   if (!children) return null
 
   return (
     <div
+      ref={rail}
       data-page-meta
+      data-fade-rail
       className={cn(
-        'col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 text-label text-fg-muted',
-        compact
-          ? 'max-md:group-data-[collapsed]/header:hidden'
-          : 'max-md:contents',
+        'col-span-2 row-start-2 flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
+        // On a phone the facts stay on one line and scroll sideways.
+        'max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto max-md:whitespace-nowrap max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0',
+        compact && 'max-md:group-data-[collapsed]/header:hidden',
       )}
     >
       {children}

@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useRef } from 'react'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { TabIndicator } from '#/components/ui/tab-indicator'
+import { useTabRail } from '#/components/ui/tab-rail'
 import { PhoneTabsWidth, phoneTabsThatFit } from '#/components/ui/phone-tabs'
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
@@ -76,7 +77,7 @@ export interface TabItem {
   end?: boolean
 }
 
-/** The far-end tab's push; a phone's wrapped row keeps every tab in order. */
+/** The far-end tab's push; on a phone the row scrolls, so every tab stays in order. */
 const END = 'md:ml-auto'
 
 /**
@@ -125,10 +126,10 @@ const ACTIVE_DATA: Record<TabVariant, string> = {
 /** The strip's own container: the rail for `strip` and `chip`, the control body for `segment`. */
 const LIST: Record<TabVariant, string> = {
   strip:
-    'relative flex gap-5 max-md:gap-x-4 max-md:gap-y-0 max-md:flex-wrap overflow-x-auto whitespace-nowrap [scrollbar-width:none] max-md:overflow-visible',
+    'relative flex gap-5 max-md:gap-x-4 overflow-x-auto whitespace-nowrap [scrollbar-width:none]',
   segment:
-    'relative flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-md border border-border bg-surface-muted p-0.5 [scrollbar-width:none] max-md:flex-wrap max-md:overflow-visible',
-  chip: 'flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] max-md:flex-wrap max-md:overflow-visible',
+    'relative flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-md border border-border bg-surface-muted p-0.5 [scrollbar-width:none]',
+  chip: 'flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]',
 }
 
 function TabCount({ count }: { count?: React.ReactNode }) {
@@ -160,8 +161,13 @@ export function TabsList({
   children,
   ...props
 }: TabsPrimitive.List.Props & { variant?: TabVariant }) {
+  const rail = useRef<HTMLDivElement>(null)
+
+  useTabRail(rail)
+
   return (
     <TabsPrimitive.List
+      ref={rail}
       // Arrow keys select as they move focus, for both modes' consumers: the
       // panels are cheap in-page content, which is the case the APG recommends
       // automatic activation for.
@@ -302,6 +308,9 @@ function UrlTabs({
   keepFilter = false,
 }: Extract<TabsProps, { mode: 'url' }>) {
   const phoneWidth = useContext(PhoneTabsWidth)
+  const rail = useRef<HTMLElement>(null)
+
+  useTabRail(rail)
 
   const phoneKeep =
     ownPhoneKeep ??
@@ -324,6 +333,7 @@ function UrlTabs({
 
   return (
     <nav
+      ref={rail}
       aria-label={label}
       data-tabs={variant}
       className={cn(LIST[variant], className)}

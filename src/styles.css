@@ -1381,3 +1381,21 @@
   ) {
   max-width: 16rem;
 }
+
+/* A tab strip that scrolls sideways fades the edge that still hides tabs
+   (set by useTabRail), so a cut-off row reads as "more this way". */
+:is([data-tabs], [data-fade-rail])[data-fade-end]:not([data-fade-start]) {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+:is([data-tabs], [data-fade-rail])[data-fade-start]:not([data-fade-end]) {
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+:is([data-tabs], [data-fade-rail])[data-fade-start][data-fade-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 28px,
+    #000 calc(100% - 28px),
+    transparent
+  );
+}

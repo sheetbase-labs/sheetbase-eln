@@ -68,9 +68,8 @@ test('REV-01 to REV-04 submit, review, return and see it come back', async ({
   const confirm = page.getByRole('alertdialog')
   await confirm.getByRole('textbox').fill('Please add the dilution series.')
   await confirm.getByRole('button', { name: 'Request changes' }).click()
-  await expect(
-    page.getByText(/returned|changes requested/i).first(),
-  ).toBeVisible()
+  // The decision is taken: the page says so and moves on to the next review.
+  await expect(page.getByText(/^Sent back/).first()).toBeVisible()
   // The author sees the returned work in their Inbox and on the notebook.
   await signIn(page)
   await open(page, `/experiments/${id}/notebook`)
@@ -127,9 +126,7 @@ test('REV-02 the reviewer comments on the text in the reading room and sends it 
   const popover = page.getByRole('alertdialog')
   await expect(popover.getByText(note)).toBeVisible()
   await popover.getByRole('button', { name: /^Request changes/ }).click()
-  await expect(
-    page.getByText(/returned|changes requested/i).first(),
-  ).toBeVisible()
+  await expect(page.getByText(/^Sent back/).first()).toBeVisible()
 
   // The author gets the comment with the returned work.
   await signIn(page)

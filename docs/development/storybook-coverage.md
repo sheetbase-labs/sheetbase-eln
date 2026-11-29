@@ -245,6 +245,7 @@ components call, so there is nothing for a story to render.
 | Module                                            | Why no story                                                                                                      |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `src/components/materials/reagent-order-model.ts` | The order status tone, its label and the open-order lookup; `ReagentOrders` stories render them through the grid. |
+| `src/components/shell/shell-fold.tsx`             | A context and hook through which a page asks the shell to fold its navigation to the rail; it renders nothing.    |
 
 ## Re-export aliases
 

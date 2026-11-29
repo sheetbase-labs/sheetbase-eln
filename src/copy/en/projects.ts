@@ -3294,8 +3294,8 @@ export const projects = {
     finding: {
       columnType: 'The column {name} has no valid type.',
       columnTypeUnnamed: 'A column has no valid type.',
-      formulaUnsupported: '{name} uses a formula that cannot be run.',
-      formulaUnsupportedUnnamed: 'A formula here cannot be run.',
+      formulaUnsupported: '{name} uses a formula that can’t be run.',
+      formulaUnsupportedUnnamed: 'A formula here can’t be run.',
       resultStale:
         '{name} is out of date. It was worked out before something it depends on changed.',
       resultStaleUnnamed: 'A result here is out of date.',

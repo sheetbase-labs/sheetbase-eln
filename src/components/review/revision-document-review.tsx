@@ -22,6 +22,8 @@ import { BlockPreview } from '#/components/notebook/block-preview'
 import { FrozenSheetEvidencePanel } from '#/components/notebook/notebook-sheet-block'
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
+import { useRegisterShortcuts } from '#/components/shortcuts/shortcut-provider'
+import { reviewShortcuts } from '#/lib/shortcut-scopes'
 import type {
   CommentTarget,
   CommentTargetKind,
@@ -763,13 +765,32 @@ export function RevisionDocumentReview({
     focusChange(findMarked(rootRef.current, id))
   }, [])
 
-  const showComment = React.useCallback((commentId: string) => {
-    setHighlightedComment(commentId)
-    setHighlightedLocation(null)
-    const element = findComment(rootRef.current, commentId)
+  const showComment = React.useCallback(
+    (commentId: string) => {
+      // The thread sits in the page's margin, outside this document: the page
+      // opens it there.
+      if (commentsInMargin && onOpenComment) {
+        onOpenComment(commentId)
 
-    if (element) focusChange(element)
-  }, [])
+        // Asking again for the thread already open changes nothing on the
+        // page, so bring focus to it here.
+        window.document
+          .querySelector<HTMLElement>(
+            `[data-comment-id="${CSS.escape(commentId)}"]`,
+          )
+          ?.focus()
+
+        return
+      }
+
+      setHighlightedComment(commentId)
+      setHighlightedLocation(null)
+      const element = findComment(rootRef.current, commentId)
+
+      if (element) focusChange(element)
+    },
+    [commentsInMargin, onOpenComment],
+  )
 
   React.useEffect(() => {
     if (!focusCommentId) return
@@ -784,6 +805,48 @@ export function RevisionDocumentReview({
   // oxlint-disable-next-line typescript/no-base-to-string -- Approved native frozen identity display: preserve String coercion/custom hooks and exceptions without narrowing the accepted identity.
   const recordId = String(document.revision.record.id ?? '')
   const totalChanges = document.diff.changes.length
+
+  // SHELL-03.3: N and P step through the changed places while changes are
+  // marked. Focusing a change's card makes it the active one and scrolls to it.
+  const changeIds = React.useMemo(
+    () => document.diff.changes.map((change) => change.id),
+    [document],
+  )
+
+  const stepChange = React.useCallback(
+    (delta: 1 | -1) => {
+      const at = activeChangeId ? changeIds.indexOf(activeChangeId) : -1
+
+      const target =
+        at < 0
+          ? delta > 0
+            ? 0
+            : changeIds.length - 1
+          : Math.min(Math.max(at + delta, 0), changeIds.length - 1)
+
+      const id = changeIds[target]
+
+      if (!id) return
+
+      rootRef.current
+        ?.querySelector<HTMLElement>(`[data-doc-location="${CSS.escape(id)}"]`)
+        ?.focus()
+    },
+    [activeChangeId, changeIds],
+  )
+
+  useRegisterShortcuts(
+    React.useMemo(
+      () =>
+        showMarks && changeIds.length > 0
+          ? reviewShortcuts({
+              nextChange: () => stepChange(1),
+              previousChange: () => stepChange(-1),
+            })
+          : [],
+      [showMarks, changeIds.length, stepChange],
+    ),
+  )
 
   function renderAnchors(value: string, label: string) {
     const forLocation = anchorsFor(value)

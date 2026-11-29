@@ -49,10 +49,6 @@ export function InstrumentSidePanel({
             mono: true,
           },
           {
-            label: t('library.instruments.record.qualifiedFor'),
-            value: i.qualifiedFor,
-          },
-          {
             label: t('library.instruments.record.createdField'),
             value: i.createdAt
               ? i.createdByUserId

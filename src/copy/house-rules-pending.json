@@ -20,7 +20,6 @@
   "automation.robot.jobs.couldNotStop": ["contraction:could not"],
   "automation.robot.jobs.resultFailed": ["contraction:did not"],
   "automation.robot.limitsOrder": ["contraction:cannot"],
-  "automation.robot.notSetUp": ["contraction:is not"],
   "automation.robot.send.couldNotSend": ["contraction:could not"],
   "automation.robot.send.noAgent": ["contraction:has not"],
   "automation.schedule.couldNotPlan": ["contraction:could not"],

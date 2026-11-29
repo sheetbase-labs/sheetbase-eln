@@ -368,7 +368,10 @@ describe('instrument qualification', () => {
     const user = userEvent.setup()
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }))
+    // Revoke sits in the row's menu, not as a red button on every row.
+    expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Revoke' }))
     expect(dataClient.rpc).not.toHaveBeenCalledWith(
       'revoke_instrument_qualification',
       expect.anything(),
@@ -662,7 +665,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
     automated({ status: 'committed', createdAt: new Date().toISOString() })
     renderPage()
 
-    await screen.findByText('Next booking')
+    await screen.findByText('Method')
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'More instrument actions' }))
@@ -677,7 +680,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
     automated({ status: 'committed', createdAt: new Date().toISOString() })
     renderPage()
 
-    await screen.findByText('Next booking')
+    await screen.findByText('Method')
     // A viewer has nothing under ⋯, so there is no menu to open.
     expect(
       screen.queryByRole('button', { name: 'More instrument actions' }),

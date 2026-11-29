@@ -236,11 +236,7 @@ export function RobotSection({
             </div>
           ) : null}
         </div>
-      ) : (
-        <p className="m-0 text-body text-fg-muted">
-          {t('automation.robot.notSetUp')}
-        </p>
-      )}
+      ) : null}
       {editing ? (
         <RobotSetupDialog
           instrument={instrument}

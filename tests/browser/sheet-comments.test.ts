@@ -323,7 +323,9 @@ for (const theme of ['light', 'dark']) {
     await expect(
       page.getByRole('gridcell', { name: '4', exact: true }),
     ).toHaveClass(/annotated/)
-    await page.unroute(commentsPattern)
+    // A later comments read can still be inside the handler; let it finish
+    // rather than pull the route out from under it.
+    await page.unrouteAll({ behavior: 'wait' })
     await expect(page.locator('[role="gridcell"].annotated')).toHaveCount(4)
     await page.screenshot({
       path: `.amp/in/artifacts/sheet03-marker-hydration-${theme}.png`,

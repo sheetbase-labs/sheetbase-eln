@@ -28,7 +28,7 @@ test('ADMIN-13 the bell lists what needs me and leads to the inbox and its setti
 }) => {
   await open(page, '/')
   await page.getByRole('button', { name: /^Notifications/ }).click()
-  await expect(page.getByText('Mark all read')).toBeVisible()
+  await expect(page.getByText('Mark all seen')).toBeVisible()
   await page.getByText('Notification settings').click()
   await expect(page).toHaveURL(/\/settings\/account\/notifications/)
   await page.keyboard.press('Escape')

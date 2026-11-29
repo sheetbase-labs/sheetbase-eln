@@ -7,7 +7,7 @@ import QRCode from 'qrcode'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Field, Input } from '#/components/ui/input'
-import { Muted, Section } from '#/components/ui/layout'
+import { Section } from '#/components/ui/layout'
 import { Secret } from '#/components/ui/secret'
 import { authClient } from '#/lib/auth-client'
 import {

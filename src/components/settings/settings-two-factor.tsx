@@ -46,6 +46,8 @@ export function SettingsTwoFactor() {
 
   const data = status.data
 
+  if (data && !data.available) return null
+
   return (
     <Section title={t('settings.twoFactor.twoFactorAuthentication')}>
       {status.isLoading ? (
@@ -54,8 +56,6 @@ export function SettingsTwoFactor() {
         <Notice tone="bad">
           {messageOf(status.error, t('settings.twoFactor.couldLoadStatus'))}
         </Notice>
-      ) : !data.available ? (
-        <Muted>{t('settings.twoFactor.environmentSignProtect')}</Muted>
       ) : (
         <TwoFactorControls data={data} />
       )}

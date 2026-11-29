@@ -730,7 +730,6 @@ export const settings = {
   },
   members: {
     membersRoles: 'Members and roles',
-    yourRole: 'Your role is {role}. {description}',
     onlyWorkspaceMembers: 'Only workspace members can see the roster',
     clientAccountShowsDescription:
       'This is a client account. It shows the records your CDMO team shares with your client, not the workspace’s own members and invitations.',

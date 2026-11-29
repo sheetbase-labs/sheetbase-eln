@@ -2,7 +2,7 @@ import { useAutoSave } from '#/components/settings/use-autosave'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { t } from '#/copy'
 import { useMemo, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
@@ -111,12 +111,7 @@ function Signatures() {
 
   return (
     <>
-      <SettingsHeader title={t('settings.signatures.electronicSignatures')}>
-        {t('settings.signatures.whichSignatureMeanings')}
-        <Link to="/settings/account/signature">
-          {t('settings.signatures.mySignature')}
-        </Link>
-      </SettingsHeader>
+      <SettingsHeader title={t('settings.signatures.electronicSignatures')} />
       <SettingsBody>
         <PolicySection
           key={settings.isSuccess ? 'loaded' : 'loading'}

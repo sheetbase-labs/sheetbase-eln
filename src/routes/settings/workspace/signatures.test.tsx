@@ -175,13 +175,11 @@ afterEach(() => {
 afterAll(() => vi.unstubAllGlobals())
 
 describe('electronic signature policy', () => {
-  it('points to the person’s own signature rather than hosting it', async () => {
+  it('does not host the person’s own signature or point to it in prose', async () => {
     renderRoute()
-    expect(
-      (await screen.findByRole('link', { name: 'My signature' })).getAttribute(
-        'href',
-      ),
-    ).toBe('/settings/account/signature')
+    await screen.findByRole('heading', { name: 'Electronic signatures' })
+    expect(screen.queryByRole('link', { name: 'My signature' })).toBeNull()
+    expect(screen.queryByText(/Your own signature is under/)).toBeNull()
     expect(screen.queryByText('Certify signature')).toBeNull()
   })
 

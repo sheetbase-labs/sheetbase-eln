@@ -98,16 +98,17 @@ function StandardSteps() {
               })
             : null}
         </span>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={
-            !editor.dirty || !editor.canSave || editor.saveDraft.isPending
-          }
-          onClick={() => editor.saveDraft.mutate()}
-        >
-          {t('data.stepList.saveDraft')}
-        </Button>
+        {/* Nothing to save until something has changed. */}
+        {editor.dirty ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!editor.canSave || editor.saveDraft.isPending}
+            onClick={() => editor.saveDraft.mutate()}
+          >
+            {t('data.stepList.saveDraft')}
+          </Button>
+        ) : null}
       </div>
 
       {editor.pythonUnavailable ? (

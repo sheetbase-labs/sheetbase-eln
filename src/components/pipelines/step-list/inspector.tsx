@@ -348,19 +348,21 @@ function DraftSection() {
 
   return (
     <InspectorSection title={t('data.stepList.draftSection')}>
-      <p className="m-0 text-label leading-[18px]">
-        {draft
-          ? `${t('data.stepList.draftSaved', {
-              version: draft.version,
-              when: formatNotebookDateTime(draft.updated_at, { zone: true }),
-            })} `
-          : null}
-        {current?.lifecycle !== 'published'
-          ? t('data.stepList.publishToRun')
-          : draft || editor.dirty
-            ? t('data.stepList.runsKeepUsing', { version: current.version })
-            : t('data.stepList.runsUse', { version: current.version })}
-      </p>
+      {/* With no draft and nothing changed there is nothing to say about
+          one: the header already names the published version. */}
+      {draft || editor.dirty || current?.lifecycle !== 'published' ? (
+        <p className="m-0 text-label leading-[18px]">
+          {draft
+            ? `${t('data.stepList.draftSaved', {
+                version: draft.version,
+                when: formatNotebookDateTime(draft.updated_at, { zone: true }),
+              })} `
+            : null}
+          {current?.lifecycle !== 'published'
+            ? t('data.stepList.publishToRun')
+            : t('data.stepList.runsKeepUsing', { version: current.version })}
+        </p>
+      ) : null}
       <div className="mt-3 text-xs">
         <label htmlFor="pipeline-description" className="muted">
           {t('data.pipelineSteps.description')}

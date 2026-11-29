@@ -3,7 +3,6 @@
  * the dataset holds without opening the grid, and its checks (value flags,
  * limits, units and the last import).
  */
-import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { DatasetIssueActions } from '#/components/datasets/dataset-inspector'
@@ -112,17 +111,6 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
             })
           : undefined
       }
-      action={
-        dataset.rows ? (
-          <Link
-            to="/datasets/$datasetId/rows"
-            params={{ datasetId: dataset.uuid }}
-            className="text-label text-link"
-          >
-            {t('data.datasetOverview.openAllRows')}
-          </Link>
-        ) : null
-      }
     >
       {rows.length && columns.length ? (
         <TableBox>
@@ -217,16 +205,19 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
               ? dataset.missingUnitFields.join(', ')
               : t('data.datasetOverview.none'),
           ],
-          [
-            t('data.datasetOverview.lastImport'),
-            lastRow
-              ? t('data.datasetOverview.lastImportLine', {
-                  when: lastRow.when,
-                  count: lastRow.rows,
-                  result: lastRow.result.label,
-                })
-              : t('data.datasetOverview.noImportYet'),
-          ],
+          // The Imports tab lists them; with none there is nothing to say.
+          ...(lastRow
+            ? [
+                [
+                  t('data.datasetOverview.lastImport'),
+                  t('data.datasetOverview.lastImportLine', {
+                    when: lastRow.when,
+                    count: lastRow.rows,
+                    result: lastRow.result.label,
+                  }),
+                ] as [React.ReactNode, React.ReactNode],
+              ]
+            : []),
         ]}
       />
       {dataset.issues ? <DatasetIssueActions dataset={dataset} /> : null}

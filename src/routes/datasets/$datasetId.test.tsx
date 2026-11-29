@@ -302,7 +302,8 @@ describe('dataset detail tab search parameter', () => {
     expect(await screen.findByText('S-0042')).toBeTruthy()
     expect(screen.getByText('Titre')).toBeTruthy()
     expect(screen.getByText('1 of 31')).toBeTruthy()
-    expect(screen.getByText('Open all rows')).toBeTruthy()
+    // The Data tab is the way to every row; the overview does not repeat it.
+    expect(screen.queryByText('Open all rows')).toBeNull()
     expect(screen.getByText('Checks')).toBeTruthy()
     expect(screen.getByText('None open')).toBeTruthy()
   })

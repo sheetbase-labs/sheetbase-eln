@@ -169,15 +169,15 @@ export function VersionFileEditor() {
             : ''}
         </span>
         <span style={{ flexGrow: 1 }} />
-        <BoardButton
-          size="sm"
-          disabled={
-            !editor.dirty || !editor.canSave || editor.saveDraft.isPending
-          }
-          onClick={() => editor.saveDraft.mutate()}
-        >
-          {t('data.stepList.saveDraft')}
-        </BoardButton>
+        {editor.dirty ? (
+          <BoardButton
+            size="sm"
+            disabled={!editor.canSave || editor.saveDraft.isPending}
+            onClick={() => editor.saveDraft.mutate()}
+          >
+            {t('data.stepList.saveDraft')}
+          </BoardButton>
+        ) : null}
         <span className="muted mono" style={{ fontSize: 11 }}>
           {t('features.pipelineVersionFile.editor.fileLines', {
             name: fileName,

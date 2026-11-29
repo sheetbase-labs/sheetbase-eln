@@ -423,7 +423,7 @@ describe('registering a first lot', () => {
     expect(await screen.findByText('No lots in stock')).toBeTruthy()
     // Receiving stock needs a lot to receive it into; Register does not.
     expect(screen.queryByRole('button', { name: 'Receive stock' })).toBeNull()
-    await user.click(screen.getAllByRole('button', { name: 'Register lot' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Receive lot' })[0])
     const dialog = await screen.findByRole('dialog')
     await choose(user, /^Project/, 'Project A')
     await user.type(within(dialog).getByLabelText(/Material/), 'Sodium acetate')
@@ -449,7 +449,7 @@ describe('registering a first lot', () => {
     renderRoute()
 
     await screen.findByText('No lots in stock')
-    await user.click(screen.getAllByRole('button', { name: 'Register lot' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Receive lot' })[0])
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Register' }))
 

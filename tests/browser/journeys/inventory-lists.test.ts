@@ -8,7 +8,7 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { open, signIn } from './helpers'
+import { open, pickRecord, signIn } from './helpers'
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -52,45 +52,54 @@ async function inspect(page: Page, inspector: Locator): Promise<void> {
   await expect(inspector).toBeVisible()
 }
 
-test('INV-01 Materials: Register lot is the one primary, stock is received from the inspector', async ({
+test('INV-01 Materials: one Receive lot door, a lot is chosen in the dialog and its stock rises', async ({
   page,
 }) => {
   await open(page, '/materials')
-  await expect(page.getByRole('button', { name: 'Register lot' })).toBeVisible()
-  // Receiving is no longer a second button beside Register lot.
-  await expect(page.getByRole('button', { name: 'Receive lot' })).toHaveCount(0)
-  // Orders and Spend are other views, not filters of the lots.
+  await rowsLoaded(page)
+  await expect(page.getByRole('button', { name: 'Receive lot' })).toBeVisible()
+  // Registering and receiving are one action, and Orders and Spend are other
+  // views, not filters of the lots.
+  await expect(page.getByRole('button', { name: 'Register lot' })).toHaveCount(
+    0,
+  )
   await expect(page.getByRole('link', { name: /^Orders/ })).toBeVisible()
 
-  // Pick a lot: its inspector offers Receive stock, and no "Open lot" button.
+  // The lot to receive into: the first row, named by its ID and its link.
+  const row = page.getByRole('row').nth(1)
+  const lotId = (await row.getByRole('link').first().innerText()).trim()
+
+  const lotUuid = (await row.getByRole('link').first().getAttribute('href'))
+    ?.split('/')
+    .at(-1)
+
+  // Its stock, before: read from the lot's own inspector.
+  await open(page, `/materials?selected=${lotUuid}`)
   const inspector = page.getByRole('complementary', { name: 'Material lot' })
-  await inspect(page, inspector)
   await expect(
     inspector.getByRole('button', { name: 'Receive stock' }),
   ).toBeVisible()
   await expect(inspector.getByRole('link', { name: 'Open lot' })).toHaveCount(0)
-  await expect(
-    inspector.getByRole('button', { name: 'Register replacement lot' }),
-  ).toBeVisible()
+  const stock = inspector.getByText(/^\d+(\.\d+)? of \d+/).first()
+  const before = await stock.innerText()
 
-  const before = await inspector
-    .getByText(/^\d+(\.\d+)? of \d+/)
-    .first()
-    .innerText()
-  await inspector.getByRole('button', { name: 'Receive stock' }).click()
-  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Receive lot' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Receive lot' })
+  // It starts on a new lot, with that lot's form.
+  await expect(dialog.getByLabel(/^Material/)).toBeVisible()
+  await pickRecord(
+    page,
+    dialog.getByRole('button', { name: /^Lot/ }),
+    new RegExp(lotId),
+  )
+  // Choosing a lot in stock swaps the form for the quantity received.
+  await expect(dialog.getByLabel(/^Material/)).toHaveCount(0)
   await dialog.getByLabel(/^Quantity/).fill('1')
   await dialog.getByRole('button', { name: 'Receive', exact: true }).click()
   await expect(dialog).toBeHidden()
+
   // The stock the inspector states has changed.
-  await expect
-    .poll(async () =>
-      inspector
-        .getByText(/^\d+(\.\d+)? of \d+/)
-        .first()
-        .innerText(),
-    )
-    .not.toBe(before)
+  await expect.poll(async () => stock.innerText()).not.toBe(before)
 })
 
 test('INV-02 Samples: one Import door with two ways in, labels print from the selection', async ({

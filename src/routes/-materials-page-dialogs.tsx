@@ -443,21 +443,159 @@ export function ReceiveForm({
   )
 }
 
+/** The choice that registers a lot nobody has stocked before. */
+const NEW_LOT = 'new'
+
+/**
+ * Receiving a lot is one dialog: choose a new lot, or a lot already in stock,
+ * and the form that follows is the one for that choice.
+ */
+function ReceiveLotDialog({
+  open,
+  onOpenChange,
+  initialLot,
+  lots,
+  projects,
+  registerBusy,
+  receiveBusy,
+  onRegister,
+  onReceive,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialLot: string
+  lots: MaterialListRow[]
+  projects: Map<string, string>
+  registerBusy: boolean
+  receiveBusy: boolean
+  onRegister: (input: RegisterLotInput) => void
+  onReceive: (input: {
+    lot: MaterialListRow
+    quantity: number
+    reason?: string
+  }) => void
+}): React.ReactElement {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+        <ReceiveLotContent
+          // A fresh choice each time the dialog opens.
+          key={initialLot}
+          initialLot={initialLot}
+          lots={lots}
+          projects={projects}
+          registerBusy={registerBusy}
+          receiveBusy={receiveBusy}
+          onRegister={onRegister}
+          onReceive={onReceive}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ReceiveLotContent({
+  initialLot,
+  lots,
+  projects,
+  registerBusy,
+  receiveBusy,
+  onRegister,
+  onReceive,
+}: {
+  initialLot: string
+  lots: MaterialListRow[]
+  projects: Map<string, string>
+  registerBusy: boolean
+  receiveBusy: boolean
+  onRegister: (input: RegisterLotInput) => void
+  onReceive: (input: {
+    lot: MaterialListRow
+    quantity: number
+    reason?: string
+  }) => void
+}): React.ReactElement {
+  const [choice, setChoice] = useState(initialLot)
+  const lot = lots.find((row) => row.uuid === choice)
+  const busy = lot ? receiveBusy : registerBusy
+
+  return (
+    <>
+      <DialogHeader title={t('library.materials.page.receiveLotTitle')} />
+      <DialogBody>
+        <div className="flex flex-col gap-4">
+          <Field label={t('library.materials.page.whichLot')}>
+            <SearchableSelect
+              noun="lot"
+              value={choice}
+              onValueChange={setChoice}
+            >
+              <option value={NEW_LOT}>
+                {t('library.materials.page.aNewLot')}
+              </option>
+              {lots.map((row) => (
+                <option key={row.uuid} value={row.uuid}>
+                  {t('library.materials.page.lotChoice', {
+                    id: row.id,
+                    name: row.name,
+                    lot: row.lot,
+                  })}
+                </option>
+              ))}
+            </SearchableSelect>
+          </Field>
+          {lot ? (
+            <ReceiveForm
+              busy={receiveBusy}
+              onSubmit={(input) => onReceive({ lot, ...input })}
+            />
+          ) : (
+            <RegisterLotForm
+              busy={registerBusy}
+              projects={projects}
+              onSubmit={onRegister}
+            />
+          )}
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogClose render={<Button />}>
+          {t('common.actions.cancel')}
+        </DialogClose>
+        <Button
+          variant="primary"
+          type="submit"
+          form={lot ? 'receive-lot-form' : 'register-lot-form'}
+          disabled={busy}
+        >
+          {lot
+            ? receiveBusy
+              ? t('library.materials.page.receiving')
+              : t('library.materials.page.receive')
+            : registerBusy
+              ? t('library.materials.page.registering')
+              : t('library.materials.page.register')}
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
 /** Every dialog the list opens: reorder, receive, solution, register,
  * replacement and quarantine. */
 export function MaterialsDialogs({
   sel,
+  lots,
   projects,
   reorderOpen,
   onReorderOpenChange,
   receiveOpen,
-  onReceiveOpenChange,
   receiveBusy,
   onReceive,
   solutionOpen,
   onSolutionOpenChange,
   registerOpen,
-  onRegisterOpenChange,
+  onReceiveLotOpenChange,
   registerBusy,
   onRegister,
   replacementOpen,
@@ -472,17 +610,24 @@ export function MaterialsDialogs({
   onQuarantine,
 }: {
   sel: MaterialListRow | undefined
+  /** The lots stock can be received into. */
+  lots: MaterialListRow[]
   projects: Map<string, string>
   reorderOpen: boolean
   onReorderOpenChange: (open: boolean) => void
+  /** Opened from a lot's inspector: that lot is chosen already. */
   receiveOpen: boolean
-  onReceiveOpenChange: (open: boolean) => void
   receiveBusy: boolean
-  onReceive: (input: { quantity: number; reason?: string }) => void
+  onReceive: (input: {
+    lot: MaterialListRow
+    quantity: number
+    reason?: string
+  }) => void
   solutionOpen: boolean
   onSolutionOpenChange: (open: boolean) => void
+  /** Opened from the page's Receive lot: a new lot is chosen already. */
   registerOpen: boolean
-  onRegisterOpenChange: (open: boolean) => void
+  onReceiveLotOpenChange: (open: boolean) => void
   registerBusy: boolean
   onRegister: (input: RegisterLotInput) => void
   replacementOpen: boolean
@@ -514,67 +659,22 @@ export function MaterialsDialogs({
         }
       />
 
-      <Dialog open={receiveOpen} onOpenChange={onReceiveOpenChange}>
-        <DialogContent className="w-[min(440px,calc(100vw-32px))]">
-          <DialogHeader
-            title={t('library.materials.page.receiveLot')}
-            description={sel ? `${sel.id} · ${sel.name}` : undefined}
-          />
-          <DialogBody>
-            <ReceiveForm busy={receiveBusy} onSubmit={onReceive} />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button />}>
-              {t('common.actions.cancel')}
-            </DialogClose>
-            <Button
-              variant="primary"
-              type="submit"
-              form="receive-lot-form"
-              disabled={receiveBusy}
-            >
-              {receiveBusy
-                ? t('library.materials.page.receiving')
-                : t('library.materials.page.receive')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <MakeSolutionDialog
         open={solutionOpen}
         onOpenChange={onSolutionOpenChange}
       />
 
-      <Dialog open={registerOpen} onOpenChange={onRegisterOpenChange}>
-        <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-          <DialogHeader
-            title={t('library.materials.page.registerMaterialLot')}
-          />
-          <DialogBody>
-            <RegisterLotForm
-              busy={registerBusy}
-              projects={projects}
-              onSubmit={onRegister}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button />}>
-              {t('common.actions.cancel')}
-            </DialogClose>
-            <Button
-              variant="primary"
-              type="submit"
-              form="register-lot-form"
-              disabled={registerBusy}
-            >
-              {registerBusy
-                ? t('library.materials.page.registering')
-                : t('library.materials.page.register')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ReceiveLotDialog
+        open={registerOpen || receiveOpen}
+        onOpenChange={onReceiveLotOpenChange}
+        initialLot={receiveOpen && sel ? sel.uuid : NEW_LOT}
+        lots={lots}
+        projects={projects}
+        registerBusy={registerBusy}
+        receiveBusy={receiveBusy}
+        onRegister={onRegister}
+        onReceive={onReceive}
+      />
 
       <Dialog open={replacementOpen} onOpenChange={onReplacementOpenChange}>
         <DialogContent className="w-[min(440px,calc(100vw-32px))]">

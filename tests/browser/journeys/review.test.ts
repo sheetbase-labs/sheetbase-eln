@@ -8,8 +8,10 @@
 import { expect, test } from 'playwright/test'
 
 import {
+  createCertifiedSigner,
   createExperiment,
   open,
+  pickRecord,
   signIn,
   uniqueName,
   waitForHydration,
@@ -26,6 +28,7 @@ test.use({ viewport: { width: 1280, height: 900 } })
 async function submitFor(
   page: import('playwright/test').Page,
   title: string,
+  reviewer: RegExp = /Mei/,
 ): Promise<string> {
   const id = await createExperiment(page, AAV9_PROJECT, title)
   await waitForHydration(page)
@@ -45,7 +48,7 @@ async function submitFor(
     .click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('checkbox', { name: /Mei/ }).check()
+  await dialog.getByRole('checkbox', { name: reviewer }).check()
   const send = dialog.getByRole('button', { name: 'Submit', exact: true })
   await expect(send).toBeEnabled()
   await send.click()
@@ -246,6 +249,127 @@ test('REV-16 comment twice, send it back: it stays not approved, the comments ar
     page.getByText(/returned|changes requested/i).first(),
   ).toBeVisible()
   expect(await submissionState(id)).toBe('returned')
+})
+
+test('REV-17 comment, send back, resubmit, approve and sign: the status is right at every step', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const password = 'review-journey-signing-password-2026'
+  const signer = await createCertifiedSigner(
+    page,
+    browser,
+    baseURL,
+    uniqueName('Review signer'),
+    password,
+  )
+
+  try {
+    // The signer may review work in the AAV9 project.
+    await signIn(page)
+    await open(page, `${AAV9_PROJECT}/settings`)
+    await page.getByRole('button', { name: 'Add people', exact: true }).click()
+    const people = page.getByRole('dialog')
+    await pickRecord(page, people.getByLabel('Person'), { id: signer.user.id })
+    await people.getByLabel('Project access').selectOption('reviewer')
+    await people.getByRole('button', { name: 'Add to project' }).click()
+    await expect(page.getByText('Added to project')).toBeVisible()
+
+    const title = uniqueName('Sign me')
+    const id = await submitFor(page, title, new RegExp(signer.user.name))
+    expect(await submissionState(id)).toBe('submitted')
+
+    // The signer reads it, comments and sends it back.
+    const reviewer = signer.page
+    await open(reviewer, '/inbox')
+    await reviewer.getByText(title).first().click()
+    await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    const reviewUrl = reviewer.url()
+    const bar = reviewer.getByRole('region', { name: 'Review', exact: true })
+    await expect(bar.getByText('Checks passed')).toBeVisible({
+      timeout: 30_000,
+    })
+    await reviewer
+      .locator('[data-doc-block] p', { hasText: 'Titre doubled' })
+      .first()
+      .evaluate((node) => {
+        window.getSelection()?.selectAllChildren(node)
+      })
+    await reviewer
+      .getByRole('toolbar')
+      .getByRole('button', { name: 'Comment' })
+      .click()
+    await reviewer
+      .getByRole('textbox', { name: 'New comment body' })
+      .fill('Please add the dilution series.')
+    await reviewer
+      .getByRole('button', { name: 'Add draft comment', exact: true })
+      .click()
+    await expect(bar.getByText('1 draft comment')).toBeVisible()
+    await bar.getByRole('button', { name: /^Request changes/ }).click()
+    await reviewer
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /^Request changes/ })
+      .click()
+    await expect(reviewer.getByText(/^Sent back/).first()).toBeVisible()
+    expect(await submissionState(id)).toBe('returned')
+    await expect.poll(() => commentCount(id)).toBe(1)
+
+    // The author finds the comment, resolves it and resubmits.
+    await open(page, `/experiments/${id}/notebook`)
+    expect(await submissionState(id)).toBe('returned')
+    await page.getByRole('button', { name: 'Read the comments' }).click()
+    await page.getByRole('button', { name: 'Resolve thread' }).click()
+    await page.getByRole('link', { name: 'Resubmit', exact: true }).click()
+    await page
+      .getByRole('button', { name: /^Resubmit/ })
+      .first()
+      .click()
+    const again = page.getByRole('dialog')
+    await again.getByRole('checkbox', { name: /Mei/ }).uncheck()
+    await again
+      .getByRole('checkbox', { name: new RegExp(signer.user.name) })
+      .check()
+    await again.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect.poll(() => submissionState(id)).toBe('submitted')
+
+    // The signer reviews the new round and approves and signs in one dialog.
+    await open(reviewer, '/inbox')
+    await reviewer.getByText(title).first().click()
+    await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    expect(reviewer.url()).not.toBe(reviewUrl)
+    await expect(bar.getByText('Checks passed')).toBeVisible({
+      timeout: 30_000,
+    })
+    expect(await submissionState(id)).toBe('submitted')
+    await reviewer
+      .getByRole('button', { name: 'Approve and sign', exact: true })
+      .click()
+    await reviewer.getByLabel('Signing password').fill(password)
+    await reviewer.getByLabel(/Type your name/).fill(signer.user.name)
+    await reviewer.getByRole('button', { name: 'Sign', exact: true }).click()
+    await expect.poll(() => submissionState(id)).toBe('approved')
+    // Signing locks the record, and the author sees it locked and not editable.
+    await expect
+      .poll(() =>
+        withAdminDb(async (client) => {
+          const found = await client.query<{ locked: boolean }>(
+            'select locked_at is not null as locked from api.records where id = $1',
+            [id],
+          )
+
+          return found.rows[0]?.locked
+        }),
+      )
+      .toBe(true)
+    await open(page, `/experiments/${id}/notebook`)
+    await expect(
+      page.getByRole('status').filter({ hasText: /^Locked since / }),
+    ).toBeVisible()
+  } finally {
+    await signer.close()
+  }
 })
 
 test('REV-15 the reviewer suggests an edit to the text and the author sees the old words struck beside the new', async ({

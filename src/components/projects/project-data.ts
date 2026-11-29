@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import { useQuery } from '@tanstack/react-query'
 
@@ -186,19 +188,17 @@ export interface ProjectActivityEvent extends AuditEventWire {
   currentRecord: { id: string; identifier: string; title: string } | null
 }
 
+const accessGrantSchema = z.object({
+  after: z.object({ user_id: z.string() }),
+})
+
 /** The person an access grant event gave access to, if it names one. */
-function accessUserId(payload: unknown): string | null {
-  const after =
-    payload && typeof payload === 'object' && 'after' in payload
-      ? payload.after
-      : null
+function accessUserId(
+  payload: ChangeEventRecordWire['payload'],
+): string | null {
+  const grant = accessGrantSchema.safeParse(payload)
 
-  const userId =
-    after && typeof after === 'object' && 'user_id' in after
-      ? after.user_id
-      : null
-
-  return typeof userId === 'string' ? userId : null
+  return grant.success ? grant.data.after.user_id : null
 }
 
 export async function fetchProjectActivity(

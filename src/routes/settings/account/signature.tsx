@@ -409,90 +409,90 @@ function MySignature() {
             {t('settings.mySignature.environmentRunsWithout')}
           </Notice>
         )}
-        <IdentityVerification {...signature} />
-        <CredentialEnrollment
-          workspaceId={workspaceId}
-          verified={Boolean(mine?.identityVerifiedAt)}
-          available={signInAvailable}
-          onChanged={invalidate}
-        />
-        <Section
-          title={t('settings.mySignature.signature')}
-          count={
-            current ? (
-              <Status tone="ok">{t('settings.mySignature.certified')}</Status>
-            ) : (
-              <Status tone="warn">
-                {t('settings.mySignature.certified2')}
-              </Status>
-            )
-          }
-        >
-          {current ? (
-            <div className="flex flex-col gap-2 text-body">
-              <p className="m-0">
-                {t('settings.mySignature.certifiedAgainst', {
-                  when: formatDate(mine?.certifiedAt),
-                  version: mine?.statementVersion ?? '',
-                })}
-              </p>
-              <div className="flex gap-1.5">
-                <Button
-                  size="sm"
-                  disabled={!signInAvailable || withdraw.isPending}
-                  onClick={() => setConfirmWithdraw(true)}
-                >
-                  {t('settings.mySignature.withdrawCertification')}
-                </Button>
-              </div>
-              {!signInAvailable ? (
-                <span className="text-label text-fg-muted">
-                  {t('settings.mySignature.certificationCannotEstablished')}
-                </span>
-              ) : null}
-              <Field
-                label={t('settings.mySignature.signingPassword')}
-                hint={t('settings.mySignature.enterAgainPracticeHint')}
-              >
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  disabled={!signInAvailable}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </Field>
-              <Button
-                className="self-start"
-                size="sm"
-                disabled={!signInAvailable || !password || practice.isPending}
-                onClick={() => practice.mutate()}
-              >
-                {t('settings.mySignature.tryPracticeSignature')}
-              </Button>
-              {practice.error ? (
-                <Notice tone="bad">{practice.error.message}</Notice>
-              ) : null}
-            </div>
-          ) : (
-            <SignatureCertificationForm {...signature} />
-          )}
-        </Section>
-
-        <Section
-          title={t('settings.mySignature.signatureMeanings')}
-          count={MEANING_ROWS.length}
-        >
-          <TableBox>
-            <RegistryGrid
-              label={t('settings.mySignature.signatureMeanings')}
-              rows={[...MEANING_ROWS]}
-              columns={signatureMeaningColumns}
-              getRowId={(meaning) => meaning.meaning}
-              selectable={false}
+        {signInAvailable ? (
+          <>
+            <IdentityVerification {...signature} />
+            <CredentialEnrollment
+              workspaceId={workspaceId}
+              verified={Boolean(mine?.identityVerifiedAt)}
+              available={signInAvailable}
+              onChanged={invalidate}
             />
-          </TableBox>
-        </Section>
+            <Section
+              title={t('settings.mySignature.signature')}
+              count={
+                current ? (
+                  <Status tone="ok">
+                    {t('settings.mySignature.certified')}
+                  </Status>
+                ) : (
+                  <Status tone="warn">
+                    {t('settings.mySignature.certified2')}
+                  </Status>
+                )
+              }
+            >
+              {current ? (
+                <div className="flex flex-col gap-2 text-body">
+                  <p className="m-0">
+                    {t('settings.mySignature.certifiedAgainst', {
+                      when: formatDate(mine?.certifiedAt),
+                      version: mine?.statementVersion ?? '',
+                    })}
+                  </p>
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      disabled={withdraw.isPending}
+                      onClick={() => setConfirmWithdraw(true)}
+                    >
+                      {t('settings.mySignature.withdrawCertification')}
+                    </Button>
+                  </div>
+                  <Field
+                    label={t('settings.mySignature.signingPassword')}
+                    hint={t('settings.mySignature.enterAgainPracticeHint')}
+                  >
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                  </Field>
+                  <Button
+                    className="self-start"
+                    size="sm"
+                    disabled={!password || practice.isPending}
+                    onClick={() => practice.mutate()}
+                  >
+                    {t('settings.mySignature.tryPracticeSignature')}
+                  </Button>
+                  {practice.error ? (
+                    <Notice tone="bad">{practice.error.message}</Notice>
+                  ) : null}
+                </div>
+              ) : (
+                <SignatureCertificationForm {...signature} />
+              )}
+            </Section>
+
+            <Section
+              title={t('settings.mySignature.signatureMeanings')}
+              count={MEANING_ROWS.length}
+            >
+              <TableBox>
+                <RegistryGrid
+                  label={t('settings.mySignature.signatureMeanings')}
+                  rows={[...MEANING_ROWS]}
+                  columns={signatureMeaningColumns}
+                  getRowId={(meaning) => meaning.meaning}
+                  selectable={false}
+                />
+              </TableBox>
+            </Section>
+          </>
+        ) : null}
       </SettingsBody>
       <ConfirmDialog open={confirmWithdraw} onOpenChange={setConfirmWithdraw}>
         <ConfirmDialogContent>

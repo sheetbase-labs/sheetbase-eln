@@ -236,7 +236,6 @@ export function SettingsCredentials({
         visibleRows={visibleRows}
         onConfirm={setConfirming}
         onCreate={openCreate}
-        onShowInactive={() => setShowInactive(true)}
       />
       {createOpen ? (
         <CredentialCreateDialog
@@ -394,14 +393,12 @@ function CredentialRows({
   visibleRows,
   onConfirm,
   onCreate,
-  onShowInactive,
 }: {
   copy: CredentialPanelCopy
   tokens: CredentialRow[]
   visibleRows: CredentialRow[]
   onConfirm: (request: CredentialConfirmationRequest) => void
   onCreate: () => void
-  onShowInactive: () => void
 }) {
   const columns: RegistryColumn<CredentialRow>[] = [
     {
@@ -628,11 +625,7 @@ function CredentialRows({
           <Button variant="primary" icon="plus" onClick={onCreate}>
             {copy.create.open}
           </Button>
-        ) : (
-          <Button variant="secondary" onClick={onShowInactive}>
-            {t('settings.credentials.showInactive2')}
-          </Button>
-        )
+        ) : undefined
       }
     />
   )

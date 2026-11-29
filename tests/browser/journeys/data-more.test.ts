@@ -63,7 +63,8 @@ test('DATA-14 a new kind of record is defined as a draft model and opens', async
   await page.getByRole('link', { name, exact: true }).first().click()
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   await expect(
-    page.getByRole('link', { name: 'Versions', exact: true }),
+    // The link carries its count once the versions load: "Versions 0".
+    page.getByRole('link', { name: /^Versions\b/ }),
   ).toBeVisible()
 })
 

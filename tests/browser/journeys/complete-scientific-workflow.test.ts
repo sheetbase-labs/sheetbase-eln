@@ -157,6 +157,11 @@ test('an imported plate analysis remains reconstructable after independent revie
         /ELISA and turbidity.*Version 2/,
         2_000,
       )
+      // A remount after the pick puts the target back to its default and the
+      // name field goes; only a choice that still shows the field has held.
+      await expect(page.getByLabel('New dataset name')).toBeVisible({
+        timeout: 2_000,
+      })
     }).toPass()
     await page.getByLabel('New dataset name').fill(datasetName)
     // Consecutive observations 1..96 in ×10¹¹ cp/mL have n=96 and mean/median=48.5.

@@ -324,7 +324,9 @@ for (const [device, viewport] of [
 
     await openAgent(page)
 
-    const list = page.getByRole('log').first()
+    // Not getByRole('log'): other live regions (toasts) share that role, and one
+    // appearing first would be measured instead of the chat.
+    const list = page.getByTestId('conversation')
     const scroller = list.locator('> div').first()
 
     const fromBottom = () =>
@@ -353,11 +355,19 @@ for (const [device, viewport] of [
     await expect.poll(fromBottom).toBeGreaterThan(200)
     const button = page.getByTestId('assistant-scroll-latest')
     await expect(button).toBeVisible()
-    // Let the wheel's own smooth scroll finish before measuring.
-    await page.waitForTimeout(1000)
-    const held = await fromBottom()
+    // The position settles where the wheel left it and stays there.
+    let held = -1
+    await expect
+      .poll(async () => {
+        const now = await fromBottom()
+        const settled = now === held
+        held = now
+
+        return settled
+      })
+      .toBe(true)
     await page.waitForTimeout(500)
-    expect(Math.abs((await fromBottom()) - held)).toBeLessThan(2)
+    expect(await fromBottom()).toBe(held)
 
     await button.click()
     await expect.poll(fromBottom).toBeLessThan(24)

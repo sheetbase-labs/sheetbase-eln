@@ -186,6 +186,7 @@ export function Conversation({
       <div
         className={cn('relative min-h-0 flex-1 overflow-hidden', className)}
         role="log"
+        data-testid="conversation"
         {...props}
       >
         {children}

@@ -990,8 +990,6 @@ export const settings = {
     certified: 'Certified',
     certified2: 'Not certified',
     withdrawCertification: 'Withdraw certification',
-    certificationCannotEstablished:
-      'Certification can’t be established again without sign-in, so withdrawing it is unavailable here.',
     signingPassword: 'Signing password',
     enterAgainPracticeHint:
       'Enter it again for a practice signature. No real record signature is stored.',
@@ -2953,8 +2951,6 @@ export const settings = {
     certified: 'Certified',
     certified2: 'Not certified',
     withdrawCertification: 'Withdraw certification',
-    certificationCannotEstablished:
-      'Certification can’t be established again without sign-in, so withdrawing it is unavailable here.',
     signingPassword: 'Signing password',
     enterAgainPracticeHint:
       'Enter it again for a practice signature. No real record signature is stored.',

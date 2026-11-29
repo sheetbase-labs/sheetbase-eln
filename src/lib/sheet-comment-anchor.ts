@@ -85,3 +85,8 @@ export function sheetCommentCells(
       : [],
   )
 }
+
+/** Words (or a cell value) a reviewer is suggesting a replacement for. */
+export interface SuggestedEdit {
+  quote: string
+}

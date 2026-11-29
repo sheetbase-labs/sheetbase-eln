@@ -35,7 +35,10 @@ import {
   sheetCommentAnchorSchema,
   sheetCommentCells,
 } from '#/lib/sheet-comment-anchor'
-import type { SheetCommentAnchor } from '#/lib/sheet-comment-anchor'
+import type {
+  SheetCommentAnchor,
+  SuggestedEdit,
+} from '#/lib/sheet-comment-anchor'
 import {
   fetchSheetInstance,
   sheetInstanceDataClient,
@@ -148,7 +151,10 @@ export function FrozenSheetEvidencePanel({
   compact = false,
 }: {
   evidence: FrozenSheetEvidence
-  onCommentTarget?: (anchor: SheetCommentAnchor) => void
+  onCommentTarget?: (
+    anchor: SheetCommentAnchor,
+    suggest?: SuggestedEdit,
+  ) => void
   /**
    * The reading room: the grid alone, with one Comment button once a cell or a
    * range is selected, instead of the provenance lines and the target picker.
@@ -176,6 +182,19 @@ export function FrozenSheetEvidencePanel({
     selection,
     targetKind,
   })
+
+  // The reading room also comments on the whole row the selection ends in.
+  const rowTarget = frozenCommentTarget({
+    instanceId: evidence.instanceId,
+    grid,
+    selection,
+    targetKind: 'sheet_row',
+  })
+
+  const singleCell =
+    selection !== null &&
+    selection.start.row === selection.end.row &&
+    selection.start.column === selection.end.column
 
   const selectedCells = new Set(
     target?.success
@@ -266,16 +285,43 @@ export function FrozenSheetEvidencePanel({
         </p>
       )}
       {compact && onCommentTarget && grid.rowKeys && target?.success ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => onCommentTarget(target.data)}
-        >
-          <Icon name="comment" size={12} aria-hidden="true" />
-          {targetKind === 'sheet_cell'
-            ? t('projects.reviewRoom.cellComment')
-            : t('projects.reviewRoom.rangeComment')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => onCommentTarget(target.data)}
+          >
+            <Icon name="comment" size={12} aria-hidden="true" />
+            {targetKind === 'sheet_cell'
+              ? t('projects.reviewRoom.cellComment')
+              : t('projects.reviewRoom.rangeComment')}
+          </Button>
+          {rowTarget?.success ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onCommentTarget(rowTarget.data)}
+            >
+              <Icon name="comment" size={12} aria-hidden="true" />
+              {t('projects.reviewRoom.rowComment')}
+            </Button>
+          ) : null}
+          {singleCell && selection ? (
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() =>
+                onCommentTarget(target.data, {
+                  quote:
+                    grid.rows[selection.end.row]?.[selection.end.column] ?? '',
+                })
+              }
+            >
+              <Icon name="edit" size={12} aria-hidden="true" />
+              {t('projects.reviewRoom.suggestion.suggestCell')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {onCommentTarget && !compact ? (
         <FrozenCommentControls

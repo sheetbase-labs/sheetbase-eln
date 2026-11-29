@@ -47,17 +47,23 @@ import type {
   DocumentLocation,
   RevisionDocument,
 } from '#/lib/revision-document'
-import type { SheetCommentAnchor } from '#/lib/sheet-comment-anchor'
+import type {
+  SheetCommentAnchor,
+  SuggestedEdit,
+} from '#/lib/sheet-comment-anchor'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 import { KindBadge, ChangeCard } from './revision-diff-review'
 import { focusChange } from './review-focus'
+import { SuggestionBody } from '#/components/comments/suggestion-body'
 
 /** A comment target a reviewer can create from the document itself. */
 export interface DocumentAnchorTarget {
   targetKind: CommentTargetKind
   target: CommentTarget
+  /** Set when the reviewer is suggesting words in place of these. */
+  suggest?: SuggestedEdit
 }
 
 export interface RevisionDocumentReviewProps {
@@ -78,7 +84,10 @@ export interface RevisionDocumentReviewProps {
   /** Start a comment anchored to a block or a change. */
   onCommentTarget?: (target: DocumentAnchorTarget) => void
   /** Start a comment on a frozen Sheet selection (the grid supplies the anchor). */
-  onSheetCommentTarget?: (anchor: SheetCommentAnchor) => void
+  onSheetCommentTarget?: (
+    anchor: SheetCommentAnchor,
+    suggest?: SuggestedEdit,
+  ) => void
   /** Human label for a revision id (for comments anchored to earlier rounds). */
   revisionLabels?: ReadonlyMap<string, string>
   /**
@@ -326,7 +335,10 @@ function FrozenBlockContent({
 }: {
   entry: DocumentBlockEntry
   recordId: string
-  onSheetCommentTarget?: (anchor: SheetCommentAnchor) => void
+  onSheetCommentTarget?: (
+    anchor: SheetCommentAnchor,
+    suggest?: SuggestedEdit,
+  ) => void
   compact: boolean
 }) {
   if (entry.type === 'sheet') {
@@ -428,7 +440,7 @@ function CommentCard({
         ) : null}
       </div>
       <p className="m-0 whitespace-pre-wrap break-words text-sm leading-6">
-        {comment.body}
+        <SuggestionBody body={comment.body} />
       </p>
       {orphanReason ? (
         <p className="m-0 text-xs text-fg-muted">
@@ -574,6 +586,7 @@ function SelectionCommentBar({
     left: number
     blockId: string
     label: string
+    quote: string
   } | null>(null)
 
   React.useEffect(() => {
@@ -613,6 +626,7 @@ function SelectionCommentBar({
         left: Math.max(0, rect.left - base.left),
         blockId: block.dataset.docBlock,
         label: block.getAttribute('aria-label') ?? '',
+        quote: selection.toString(),
       })
     }
 
@@ -648,6 +662,26 @@ function SelectionCommentBar({
       >
         <Icon name="comment" size={12} aria-hidden="true" />
         {t('projects.reviewRoom.selection.comment')}
+      </Button>
+      <Button
+        size="sm"
+        variant="quiet"
+        aria-label={t('projects.reviewRoom.suggestion.suggestOn', {
+          label: bar.label,
+        })}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          onCommentTarget({
+            targetKind: 'block',
+            target: { blockId: bar.blockId },
+            suggest: { quote: bar.quote },
+          })
+          window.getSelection()?.removeAllRanges()
+          setBar(null)
+        }}
+      >
+        <Icon name="edit" size={12} aria-hidden="true" />
+        {t('projects.reviewRoom.suggestion.suggest')}
       </Button>
     </div>
   )

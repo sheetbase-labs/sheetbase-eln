@@ -171,6 +171,7 @@ type ShellData = {
  * UI port (branch roadmap-4/ui-app3): sheetbase-app-3's shell, adapted to the
  * ELN's route tree. The ⌘K search palette reads the real search RPC.
  */
+// react-doctor-disable-next-line react-doctor/no-giant-component -- the shell owns the one set of layout state (rail, drawer, panes, fold requests) its children read; splitting it would pass that state down through props.
 export function AppShell({
   data,
   banner,

@@ -141,6 +141,7 @@ function frozenCommentTarget({
     : null
 }
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one frozen sheet and its selection; the compact reading-room mode only chooses which controls show beside the same grid.
 export function FrozenSheetEvidencePanel({
   evidence,
   onCommentTarget,

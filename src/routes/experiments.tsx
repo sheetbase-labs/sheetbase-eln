@@ -53,7 +53,6 @@ import {
   ListToolbar,
   ReadOnlyNote,
 } from '#/components/inventory/list'
-import { PlanWithAi } from '#/components/planner/plan-with-ai'
 import { MobileList, stickyCol } from '#/components/projects/mobile-list'
 import {
   EXPERIMENT_FILTER_COLUMNS,
@@ -1017,7 +1016,6 @@ function ExperimentsHeader({
               workspaceId={workspaceId}
               actions={<RepeatExperimentDialog workspaceId={workspaceId} />}
             />
-            <PlanWithAi />
             <Button
               variant="primary"
               icon="plus"

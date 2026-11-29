@@ -9,8 +9,6 @@ import { InspectorSection, Muted } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { ChartRenderer } from '#/components/viz/chart-renderer'
-import { ExplainThis } from '#/components/assist/explain-this'
-import { chartFacts } from '#/lib/ai-explain-data'
 import { axisTitle, chartTitle, numericColumns } from '#/lib/analysis-charts'
 import { describeAnalysisChange } from '#/lib/analysis-versions'
 import type { AnalysisVersionWire } from '#/lib/analysis-versions'
@@ -168,7 +166,6 @@ export function ChartStack({
     <div className="flex flex-col gap-3">
       {entries.map(({ spec, index: i, key }) => {
         const materialised = materialiseLiveChart(spec, dataset)
-        const chartFactsText = chartFacts(chartTitle(spec), materialised)
 
         return (
           <div
@@ -189,9 +186,6 @@ export function ChartStack({
               <h2 className="m-0 font-sans text-label font-semibold">
                 {i + 1} · {chartTitle(spec)}
               </h2>
-              {chartFactsText ? (
-                <ExplainThis subject="chart" facts={chartFactsText} />
-              ) : null}
             </div>
             <ChartRenderer
               title={title}

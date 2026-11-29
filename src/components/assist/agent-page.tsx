@@ -33,6 +33,7 @@ import {
 } from '#/lib/agent-conversations'
 import { AgentHistory } from './agent-history'
 import { ChatMessage, ThinkingRow } from './assistant-chat'
+import { generalSuggestions } from './assistant-page'
 import { errorText, isWaitingForAnswer } from './chat/chat-status'
 import {
   Conversation,
@@ -513,13 +514,6 @@ function ChatBody({
   )
 }
 
-const SUGGESTIONS = [
-  'suggestHoldUps',
-  'suggestInbox',
-  'suggestSchedule',
-  'suggestReagents',
-] as const
-
 /**
  * The empty chat: one plain line on what the agent is for and a few questions
  * to start with, set just above the prompt where the answer will appear.
@@ -537,11 +531,9 @@ function AgentEmpty({ onAsk }: { onAsk: (question: string) => void }) {
         <Muted>{t('features.assistantConversations.page.emptyBody')}</Muted>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
-        {SUGGESTIONS.map((key) => {
-          const text = t(`features.assistantConversations.page.${key}`)
-
+        {generalSuggestions().map((text) => {
           return (
-            <li key={key} className="border-t border-border-subtle">
+            <li key={text} className="border-t border-border-subtle">
               <button
                 type="button"
                 onClick={() => onAsk(text)}

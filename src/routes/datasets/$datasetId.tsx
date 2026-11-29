@@ -14,7 +14,6 @@ import { t } from '#/copy'
 import { PublishDialog } from '#/components/plugins/publish-dialog'
 import type { PublisherItem } from '#/components/plugins/publish-dialog'
 import { AskAiButton } from '#/components/assist/ask-ai-button'
-import { ExplainThis } from '#/components/assist/explain-this'
 import { PageHeader } from '#/components/ui/layout'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { Button } from '#/components/ui/button'
@@ -591,12 +590,6 @@ function DatasetActions({
           </Button>
         </>
       ) : null}
-      <ExplainThis
-        subject="dataset"
-        facts={`Dataset "${dataset.name}" (schema ${dataset.model}): ${dataset.rows} rows, ${dataset.issues} unresolved flags.`}
-        objectRefs={[{ kind: 'dataset', id: dataset.uuid }]}
-        className="max-md:hidden"
-      />
       <AskAiButton />
     </>
   )

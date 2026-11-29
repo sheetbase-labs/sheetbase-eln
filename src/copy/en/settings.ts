@@ -133,6 +133,10 @@ export const settings = {
     '50000MicroHint': '50,000 micro-USD = $0.05.',
     maximumCostPerAria: 'Maximum cost per call in micro-USD',
     agentAccess: 'What connected agents may do',
+    agentWork: 'Agent proposals and policies',
+    agentWorkBody:
+      'What agents have proposed for people to decide, the workflows that make them, and the policy each agent runs under.',
+    openAgentWork: 'Open agent proposals',
     connectedCodingAgents:
       'Coding agents sign in with a personal token and see only what it allows. They suggest changes; only people approve or sign.',
     flagsOnlyReduce:
@@ -1734,6 +1738,9 @@ export const settings = {
   v3HelpContextHelp: {
     helpPageAria: 'Help for this page',
     helpShortcuts: 'Help and shortcuts',
+    generalTitle: 'Help',
+    generalText:
+      'Guides for each part of Sheetbase and the keyboard shortcuts are in the Help centre.',
   },
   shell: {
     nav: {
@@ -1789,6 +1796,7 @@ export const settings = {
       workspace: 'No workspace',
       workspaces: 'Workspaces',
       experiment: 'Experiment',
+      experimentFromPlan: 'Experiment from a plan',
       sample: 'Sample',
       project: 'Project',
       workingSheet: 'Working sheet',
@@ -1805,7 +1813,7 @@ export const settings = {
         'The notifications couldn’t be marked read. Try again.',
       notificationsUnread: 'Notifications, {unread} unread',
       notifications: 'Notifications',
-      markRead: 'Mark all read',
+      markRead: 'Mark all seen',
       nothingNewRight: 'Nothing new right now',
       unreadAria: 'Unread',
       openInbox: 'Open inbox',

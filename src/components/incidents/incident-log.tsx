@@ -5,6 +5,7 @@
  */
 import { useRowFilter } from '#/components/inventory/row-filter'
 import { useMemo, useState } from 'react'
+import { z } from 'zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -57,10 +58,22 @@ import type { IncidentEntry, IncidentModel } from '#/lib/result-quality'
 
 const client = notebookDataClient
 
-/** The statuses the list can show, in the order the toolbar offers them. */
-const STATUS_FILTERS = ['active', 'archived', 'all'] as const
+/** The views of the list: what is still being dealt with, what is done, and both. */
+const INCIDENT_TABS = ['open', 'closed', 'all'] as const
 
-type StatusFilter = (typeof STATUS_FILTERS)[number]
+type IncidentTab = (typeof INCIDENT_TABS)[number]
+
+/** Whether an incident is done with: closed, approved or archived. */
+function isClosed(entry: IncidentEntry): boolean {
+  if (entry.archived_at) return true
+
+  if (/approve|sign|clos|archiv/i.test(entry.status)) return true
+
+  return (
+    z.string().safeParse(entry.custom_fields?.stage).data?.toLowerCase() ===
+    'closed'
+  )
+}
 
 function entryText(entry: IncidentEntry): string {
   return [entry.identifier, entry.title, incidentSummary(entry)]
@@ -82,8 +95,7 @@ export function IncidentLog({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [kind, setKind] = useState('all')
-  const [status, setStatus] = useState<StatusFilter>('active')
+  const [tab, setTab] = useState<IncidentTab>('open')
   const [q, setQ] = useState('')
   const [choosing, setChoosing] = useState(false)
 
@@ -110,24 +122,17 @@ export function IncidentLog({
 
   const all = useMemo(() => entries.data ?? [], [entries.data])
 
-  const inStatus = all.filter(
-    (e) =>
-      status === 'all' ||
-      (status === 'archived' ? e.archived_at : !e.archived_at),
-  )
-
   const needle = q.trim().toLowerCase()
 
-  const inKind = useMemo(
+  const inTab = useMemo(
     () =>
-      all.filter(
-        (e) =>
-          (status === 'all' ||
-            (status === 'archived' ? e.archived_at : !e.archived_at)) &&
-          (kind === 'all' || e.kind === kind) &&
-          entryMatches(e, needle),
-      ),
-    [all, status, kind, needle],
+      all.filter((e) => tab === 'all' || (tab === 'closed') === isClosed(e)),
+    [all, tab],
+  )
+
+  const inKind = useMemo(
+    () => inTab.filter((e) => entryMatches(e, needle)),
+    [inTab, needle],
   )
 
   const { filter, rows: visible } = useRowFilter(inKind)
@@ -232,7 +237,7 @@ export function IncidentLog({
     })
 
   function report() {
-    const only = kind !== 'all' ? kind : logs.length === 1 ? logs[0].key : null
+    const only = logs.length === 1 ? logs[0].key : null
 
     if (only) {
       void navigate({
@@ -253,31 +258,40 @@ export function IncidentLog({
 
   const noLogs = models.isSuccess && logs.length === 0
 
-  const countsByKind = useMemo(() => {
-    const counts = new Map<string, number>()
-
-    for (const entry of inStatus) {
-      counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1)
-    }
-
-    return counts
-  }, [inStatus])
+  const counts = useMemo(
+    () => ({
+      open: all.filter((e) => !isClosed(e)).length,
+      closed: all.filter(isClosed).length,
+      all: all.length,
+    }),
+    [all],
+  )
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('quality.incidents.title')}
-        total={entries.data ? inStatus.length : undefined}
+        total={entries.data ? inTab.length : undefined}
         actions={reportButton}
         tabs={
-          <IncidentTabs
-            logs={logs}
-            kind={kind}
-            onKindChange={setKind}
-            isPending={entries.isPending}
-            total={inStatus.length}
-            countsByKind={countsByKind}
-          />
+          noLogs ? undefined : (
+            <Tabs
+              mode="state"
+              variant="strip"
+              label={t('quality.incidents.filterLabel')}
+              value={tab}
+              onValueChange={(value) => {
+                const next = INCIDENT_TABS.find((key) => key === value)
+
+                if (next) setTab(next)
+              }}
+              items={INCIDENT_TABS.map((key) => ({
+                key,
+                label: t(`quality.incidents.tabs.${key}`),
+                count: entries.isPending ? undefined : counts[key],
+              }))}
+            />
+          )
         }
       />
       {noLogs ? null : (
@@ -288,7 +302,6 @@ export function IncidentLog({
           label={t('quality.incidents.searchPlaceholder')}
           filter={filter}
           arrange={arrange}
-          right={<StatusSelect status={status} onChange={setStatus} />}
         />
       )}
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
@@ -315,47 +328,6 @@ export function IncidentLog({
       </div>
       <ChooseLog open={choosing} onOpenChange={setChoosing} logs={logs} />
     </div>
-  )
-}
-
-/** The model tabs, shown once there is more than one incident log. */
-function IncidentTabs({
-  logs,
-  kind,
-  onKindChange,
-  isPending,
-  total,
-  countsByKind,
-}: {
-  logs: readonly IncidentModel[]
-  kind: string
-  onKindChange: (kind: string) => void
-  isPending: boolean
-  total: number
-  countsByKind: ReadonlyMap<string, number>
-}) {
-  if (logs.length <= 1) return null
-
-  return (
-    <Tabs
-      mode="state"
-      variant="strip"
-      label={t('quality.incidents.filterLabel')}
-      value={kind}
-      onValueChange={onKindChange}
-      items={[
-        {
-          key: 'all',
-          label: t('quality.incidents.all'),
-          count: isPending ? undefined : total,
-        },
-        ...logs.map((m) => ({
-          key: m.key,
-          label: m.name,
-          count: isPending ? undefined : (countsByKind.get(m.key) ?? 0),
-        })),
-      ]}
-    />
   )
 }
 
@@ -520,37 +492,6 @@ function ChoiceOptions({
         </option>
       ))}
     </>
-  )
-}
-
-/** The Active/Archived/All select: the statuses the list can show. */
-function StatusSelect({
-  status,
-  onChange,
-}: {
-  status: StatusFilter
-  onChange: (status: StatusFilter) => void
-}) {
-  return (
-    <Select
-      size="sm"
-      aria-label={t('quality.incidents.statusLabel')}
-      value={status}
-      onChange={(e) => {
-        const next = STATUS_FILTERS.find(
-          (candidate) => candidate === e.target.value,
-        )
-
-        if (next) onChange(next)
-      }}
-    >
-      <ChoiceOptions
-        choices={STATUS_FILTERS.map((key) => ({
-          value: key,
-          label: t(`quality.incidents.statusFilters.${key}`),
-        }))}
-      />
-    </Select>
   )
 }
 

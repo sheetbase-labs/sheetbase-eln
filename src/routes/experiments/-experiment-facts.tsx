@@ -68,6 +68,8 @@ export function experimentFacts({
   return facts.filter((fact): fact is RecordFact => fact !== null)
 }
 
+const NOT_YET_SUBMITTED = new Set(['draft', 'planned', 'in_progress'])
+
 /**
  * Notebook first, then Summary (or Series for a series' parent), Samples,
  * Data and Review, and History at the far end.
@@ -77,11 +79,14 @@ export function experimentTabs({
   seriesHead,
   links,
   plateRunCount,
+  status,
 }: {
   expId: string
   seriesHead: boolean
   links: readonly RecordLinkWire[]
   plateRunCount: number
+  /** The experiment's status: Review appears once it has been submitted. */
+  status: string
 }): TabsProps {
   const params = { expId }
 
@@ -118,10 +123,15 @@ export function experimentTabs({
         count: dataCount,
         link: { to: '/experiments/$expId/data', params },
       },
-      {
-        label: t('projects.experimentPage.tabs.review'),
-        link: { to: '/experiments/$expId/review', params },
-      },
+      // Before it is sent for review there is nothing to read here.
+      ...(NOT_YET_SUBMITTED.has(status)
+        ? []
+        : [
+            {
+              label: t('projects.experimentPage.tabs.review'),
+              link: { to: '/experiments/$expId/review' as const, params },
+            },
+          ]),
       {
         label: t('projects.experimentPage.section.history'),
         end: true,

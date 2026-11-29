@@ -189,10 +189,8 @@ import { defaultPayloadFor } from '#/lib/blocks/registry'
 import {
   fetchNotebookTemplate,
   fetchNotebookTemplateVersion,
-  fetchNotebookTemplateVersions,
   notebookTemplateDataClient,
 } from '#/lib/notebook-template-data'
-import { notebookTemplateUpgradeAvailability } from '#/lib/reuse-upgrade'
 import {
   fetchSheetInstances,
   sheetInstanceDataClient,
@@ -3968,26 +3966,6 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
       ),
   })
 
-  const versions = useQuery({
-    queryKey: ['notebook-template-versions', version.data?.templateId],
-    enabled: Boolean(version.data?.templateId),
-    queryFn: () =>
-      fetchNotebookTemplateVersions(
-        version.data!.templateId,
-        notebookTemplateDataClient,
-      ),
-  })
-
-  // REUSE-03: governed pin vs published lineage. Badge-only: never
-  // auto-applies, never an error style, silent unless a newer published
-  // version exists.
-  const availability = notebookTemplateUpgradeAvailability(
-    version.data
-      ? { id: version.data.id, version: version.data.version }
-      : null,
-    versions.data ?? [],
-  )
-
   if (version.isLoading || template.isLoading) {
     return (
       <span className="text-xs text-muted-foreground" role="status">
@@ -4015,14 +3993,6 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
           version: version.data.version,
         })}
       </span>
-      {availability.status === 'upgrade-available' &&
-      availability.latestVersion ? (
-        <Badge variant="chg" className="text-xs">
-          {t('notebook.notebookPage.upgradeAvailableVVersion', {
-            version: availability.latestVersion.version,
-          })}
-        </Badge>
-      ) : null}
     </span>
   )
 }
@@ -4455,7 +4425,9 @@ function notebookProperties({
           myUserId={currentUserId ?? null}
         />
       )}
-      {isHistorical ? null : <RelatedWorkPanel kind="record" id={record.id} />}
+      {isHistorical ? null : (
+        <RelatedWorkPanel kind="record" id={record.id} limit={5} />
+      )}
       {/* KNOW-01: complete bidirectional typed traversal. Related work
               above is ranked discovery with reasons; this panel is the full
               incoming/outgoing edge list with lifecycle states. Historical

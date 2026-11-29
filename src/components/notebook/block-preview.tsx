@@ -219,16 +219,18 @@ const checklistItems = z
 export function OpenLink({
   to,
   children,
+  className = 'text-xs text-link underline underline-offset-2',
 }: {
   to: string
   children: React.ReactNode
+  className?: string
 }) {
   const workspace = useWorkspaceNavigation()
 
   return (
     <Link
       to={to}
-      className="text-xs text-link underline underline-offset-2"
+      className={className}
       onClick={(event) => {
         event.stopPropagation()
         openBesideOnAlt(workspace, to, event)
@@ -840,7 +842,20 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
               className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-fg">{item.title}</p>
+                {/* The name is the link, as it is everywhere else; it stays
+                    plain while the record cannot be resolved. */}
+                <p className="text-sm font-medium text-fg">
+                  {currentRecord ? (
+                    <OpenLink
+                      to={recordDestination(item.kind, item.materialRecordId)}
+                      className="text-fg hover:text-link hover:underline"
+                    >
+                      {item.title}
+                    </OpenLink>
+                  ) : (
+                    item.title
+                  )}
+                </p>
                 <p className="font-mono text-xs text-fg-muted">
                   {item.identifier}
                 </p>
@@ -865,16 +880,6 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
                     {alert.label}
                   </Badge>
                 ))}
-                {/* NOTE-03: open the material's canonical Record (Sample or
-                Material) by stable UUID. Suppressed while the record cannot
-                be resolved — an unresolvable link would be dishonest. */}
-                {currentRecord ? (
-                  <OpenLink
-                    to={recordDestination(item.kind, item.materialRecordId)}
-                  >
-                    {t('common.actions.open')}
-                  </OpenLink>
-                ) : null}
               </div>
             </div>
           )

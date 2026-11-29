@@ -306,7 +306,7 @@ export function FrozenSheetEvidencePanel({
               {t('projects.reviewRoom.rowComment')}
             </Button>
           ) : null}
-          {singleCell && selection ? (
+          {singleCell ? (
             <Button
               size="sm"
               variant="quiet"

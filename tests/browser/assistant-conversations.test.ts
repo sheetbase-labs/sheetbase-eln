@@ -347,6 +347,9 @@ for (const [device, viewport] of [
     await expect(page.getByTestId('assistant-answer').last()).toContainText(
       'Line 40',
     )
+    // Following means the list never let go; if this fails the person-only
+    // release fired by itself, and the distance below is the symptom.
+    await expect(list).toHaveAttribute('data-following', 'true')
     await expect.poll(fromBottom).toBeLessThan(24)
 
     // Scrolling up to read stops the following and shows the way back.

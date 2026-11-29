@@ -71,6 +71,8 @@ export function Conversation({
   const pinned = useRef(true)
   const intent = useRef(false)
   const [away, setAway] = useState(false)
+  // Whether the list is following the newest message (for tests and styling).
+  const [following, setFollowing] = useState(true)
 
   const follow = useCallback(() => {
     const scroller = scrollerRef.current
@@ -82,6 +84,7 @@ export function Conversation({
     const scroller = scrollerRef.current
     pinned.current = true
     setAway(false)
+    setFollowing(true)
 
     if (scroller) jump(scroller)
   }, [])
@@ -98,10 +101,21 @@ export function Conversation({
     const observer = new ResizeObserver(follow)
     observer.observe(contentEl)
     observer.observe(scrollerEl)
+    // Text and cards arriving can change the list without a resize event
+    // reaching us first; follow those too.
+    const mutations = new MutationObserver(follow)
+    mutations.observe(contentEl, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
     // Start on the newest message.
     follow()
 
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      mutations.disconnect()
+    }
   }, [follow, scrollerEl, contentEl])
 
   // The person scrolling on purpose is the only thing that lets go.
@@ -112,6 +126,7 @@ export function Conversation({
 
     const release = () => {
       pinned.current = false
+      setFollowing(false)
     }
 
     const onWheel = (event: WheelEvent) => {
@@ -136,6 +151,15 @@ export function Conversation({
       if (distance <= AT_BOTTOM_PX) {
         pinned.current = true
         setAway(false)
+        setFollowing(true)
+
+        return
+      }
+
+      // Something other than the person moved the list off the end (the
+      // browser keeping a position as content above changes): go back.
+      if (pinned.current && !intent.current) {
+        jump(scroller)
 
         return
       }
@@ -187,6 +211,7 @@ export function Conversation({
         className={cn('relative min-h-0 flex-1 overflow-hidden', className)}
         role="log"
         data-testid="conversation"
+        data-following={following}
         {...props}
       >
         {children}

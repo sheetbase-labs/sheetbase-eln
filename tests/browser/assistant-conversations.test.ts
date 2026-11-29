@@ -353,6 +353,8 @@ for (const [device, viewport] of [
     await expect.poll(fromBottom).toBeGreaterThan(200)
     const button = page.getByTestId('assistant-scroll-latest')
     await expect(button).toBeVisible()
+    // Let the wheel's own smooth scroll finish before measuring.
+    await page.waitForTimeout(1000)
     const held = await fromBottom()
     await page.waitForTimeout(500)
     expect(Math.abs((await fromBottom()) - held)).toBeLessThan(2)

@@ -181,7 +181,24 @@ export async function fetchProjectMembers(
 
 export interface ProjectActivityEvent extends AuditEventWire {
   currentActorName: string | null
+  /** Who a project access grant went to, when it went to one person. */
+  currentAccessName: string | null
   currentRecord: { id: string; identifier: string; title: string } | null
+}
+
+/** The person an access grant event gave access to, if it names one. */
+function accessUserId(payload: unknown): string | null {
+  const after =
+    payload && typeof payload === 'object' && 'after' in payload
+      ? payload.after
+      : null
+
+  const userId =
+    after && typeof after === 'object' && 'user_id' in after
+      ? after.user_id
+      : null
+
+  return typeof userId === 'string' ? userId : null
 }
 
 export async function fetchProjectActivity(
@@ -199,7 +216,9 @@ export async function fetchProjectActivity(
     .map((event) => event.entity_uuid)
 
   const [actors, records] = await Promise.all([
-    events.some((event) => event.actor_user_id)
+    events.some(
+      (event) => event.actor_user_id || event.entity_type === 'project_access',
+    )
       ? fetchWorkspaceMemberIdentities()
       : Promise.resolve([]),
     recordIds.length
@@ -233,6 +252,11 @@ export async function fetchProjectActivity(
     currentActorName:
       actors.find((actor) => actor.user_id === event.actor_user_id)?.name ??
       null,
+    currentAccessName:
+      event.entity_type === 'project_access'
+        ? (actors.find((actor) => actor.user_id === accessUserId(event.payload))
+            ?.name ?? null)
+        : null,
     currentRecord:
       records.find((record) => record.id === event.entity_uuid) ?? null,
   }))

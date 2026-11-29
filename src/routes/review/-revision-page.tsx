@@ -580,8 +580,11 @@ function ReviewWorkspace() {
 
   const isLocked = Boolean(record?.locked_at)
 
-  // The pane tab says the record is signed and locked, not still in review.
-  useReportFrozen(isLocked ? 'approved' : false)
+  // The pane tab never says "In review" over an approved review, whether the
+  // record is locked yet or still waits for a signature.
+  useReportFrozen(
+    isLocked || submission?.state === 'approved' ? 'approved' : false,
+  )
 
   const project = useMemo(() => {
     const map = projectsQuery.data ?? new Map()

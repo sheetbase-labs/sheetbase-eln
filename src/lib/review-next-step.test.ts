@@ -63,7 +63,7 @@ describe('reviewNextStep', () => {
       input({ state: 'approved', isAssignedReviewer: true }),
     )
 
-    expect(step.headline).toBe('Approved, waiting for your signature')
+    expect(step.headline).toBe('Waiting for your signature')
     expect(step.detail).toMatch(/Sign later/)
   })
 

@@ -2457,6 +2457,7 @@ export const data = {
     regressionFit: 'Regression fit',
     run: 'Run',
     ariaAnalysisName: 'Analysis name',
+    nameLabel: 'Name',
     placeholderNameAnalysis: 'Name this analysis…',
     update: 'Update',
     citeNotebook: 'Cite in a notebook…',

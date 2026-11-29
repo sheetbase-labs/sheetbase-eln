@@ -384,6 +384,11 @@ describe('AnalysisPanel', () => {
           />
         </TestQueryProvider>,
       )
+      // The name box says what it is, so it does not read as a button.
+      expect(await screen.findByText('Name')).toBeTruthy()
+      expect(
+        screen.getByRole('textbox', { name: 'Analysis name' }),
+      ).toBeTruthy()
       fireEvent.click(
         await screen.findByRole('button', { name: /Cite in a notebook/ }),
       )

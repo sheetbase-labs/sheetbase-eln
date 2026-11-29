@@ -1511,7 +1511,6 @@ export const library = {
       loadingFields: 'Loading fields…',
       usedBy: 'Used by',
       aRecordNotVisibleIn: 'A record not visible in this workspace',
-      noRecordsLinkToThis: 'No records link to this one yet',
       history: 'History',
       integrations: 'Integrations',
       resultsFromQcLimsAnd:

@@ -19,25 +19,22 @@ export type RecordShellTab =
   | 'history'
 
 /**
- * The fields the record's model chooses for the header come first; type,
- * project, owner and last change fill the room that is left.
+ * The fields the record's model chooses for the header come first; project,
+ * owner and last change fill the room that is left. The model's name is the
+ * breadcrumb, so it is not a fact.
  */
 export function recordShellFacts({
   record,
-  modelName,
   projectTitle,
   ownerName,
   modelFacts = [],
 }: {
   record: NotebookRecord
-  modelName: string
   projectTitle: string | null
   ownerName: string
   modelFacts?: readonly RecordFact[]
 }): RecordFact[] {
-  const facts: RecordFact[] = [
-    { label: t('notebook.recordPage.typeFact'), value: modelName },
-  ]
+  const facts: RecordFact[] = []
 
   if (projectTitle) {
     facts.push({
@@ -82,22 +79,32 @@ export function recordShellTabs({
     items: [
       { key: 'details', label: t('notebook.recordPage.detailsTab') },
       { key: 'notebook', label: t('notebook.recordPage.notebookTab') },
-      {
-        key: 'links',
-        label: t('notebook.notebookPage.linksLabel'),
-        count: links,
-      },
-      { key: 'sequences', label: t('sequences.title'), count: sequences },
-      {
-        key: 'revisions',
-        label: t('notebook.notebookPage.revisionsLabel'),
-        count: revisions,
-      },
-      {
-        key: 'signatures',
-        label: t('notebook.notebookPage.signaturesLabel'),
-        count: signatures,
-      },
+      // A record shows the sections it uses: Links, Sequences, Revisions and
+      // Signatures appear once it has any (or while the reader is on one).
+      ...(
+        [
+          {
+            key: 'links',
+            label: t('notebook.notebookPage.linksLabel'),
+            count: links,
+          },
+          {
+            key: 'sequences',
+            label: t('sequences.title'),
+            count: sequences,
+          },
+          {
+            key: 'revisions',
+            label: t('notebook.notebookPage.revisionsLabel'),
+            count: revisions,
+          },
+          {
+            key: 'signatures',
+            label: t('notebook.notebookPage.signaturesLabel'),
+            count: signatures,
+          },
+        ] as const
+      ).filter((item) => item.count > 0 || item.key === tab),
       { key: 'history', label: t('notebook.recordPage.history'), end: true },
     ],
   }

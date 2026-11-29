@@ -60,6 +60,7 @@ export function formatNumberByWorkspace(
 
   if (format === 'scientific' && magnitude !== 0) {
     if (magnitude < 1000 && magnitude >= 0.001) return String(value)
+
     const [mantissa = '', exponent = '0'] = value
       .toExponential(2)
       .replace(/\.?0+e/, 'e')
@@ -67,7 +68,8 @@ export function formatNumberByWorkspace(
 
     const power = Number(exponent)
 
-    const digits = [...String(Math.abs(power))]
+    const digits = String(Math.abs(power))
+      .split('')
       .map((digit) => SUPERSCRIPT.charAt(Number(digit)))
       .join('')
 
@@ -83,12 +85,14 @@ export function formatDatasetValue(
   people?: ReadonlyMap<string, string>,
   numberFormat?: 'decimal' | 'scientific',
 ): string {
+  const number = z.number().safeParse(value)
+
   if (
     numberFormat &&
-    typeof value === 'number' &&
+    number.success &&
     (logicalType === 'integer' || logicalType === 'decimal')
   )
-    return formatNumberByWorkspace(value, numberFormat)
+    return formatNumberByWorkspace(number.data, numberFormat)
 
   if (value != null && (logicalType === 'time' || logicalType === 'duration'))
     return displayTimeOrDuration(logicalType, value)

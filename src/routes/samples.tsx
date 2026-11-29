@@ -68,7 +68,6 @@ import { Tabs } from '#/components/ui/tabs'
 import { BulkRegisterDialog } from '#/components/samples/bulk-register-dialog'
 import { SampleInspector } from '#/components/samples/sample-inspector'
 import { PlaceField } from '#/components/samples/place-field'
-import { PrintLabelsDialog } from '#/components/samples/sample-label-sheet'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
 import {
@@ -460,20 +459,27 @@ function SamplesEmpty({
   )
 }
 
-/** The list's header actions: scan, import, print, register and the phone's More menu. */
+/** The list's header actions: scan, import, register and the phone's More menu. */
 function SamplesListActions({
   canWrite,
-  hasRows,
-  onPrint,
   onRegisterFromList,
   onRegisterSample,
 }: {
   canWrite: boolean
-  hasRows: boolean
-  onPrint: () => void
   onRegisterFromList: () => void
   onRegisterSample: () => void
 }) {
+  const importChoices = (
+    <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuLinkItem render={<Link to="/import" />}>
+        {t('library.samples.list.importFromFile')}
+      </DropdownMenuLinkItem>
+      <DropdownMenuItem onClick={onRegisterFromList}>
+        {t('library.samples.list.registerFromList')}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
+
   return (
     <>
       <IconButton
@@ -483,51 +489,35 @@ function SamplesListActions({
         nativeButton={false}
         render={<Link to="/scan" />}
       />
-      {/* A phone has room for two actions: the rest sit in More. */}
+      {/* Import is one door with two ways in: a file, or rows pasted from a
+          list. A phone has room for two actions: Import sits in More. */}
       {canWrite ? (
-        <Button
-          className="max-md:hidden"
-          nativeButton={false}
-          render={<Link to="/import" />}
-        >
-          {t('common.actions.import')}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button className="max-md:hidden">
+                {t('common.actions.import')}
+              </Button>
+            }
+          />
+          {importChoices}
+        </DropdownMenu>
       ) : null}
-      <Button className="max-md:hidden" disabled={!hasRows} onClick={onPrint}>
-        {t('library.samples.list.printLabels')}
-      </Button>
       {canWrite ? (
-        <Button className="max-md:hidden" onClick={onRegisterFromList}>
-          {t('library.samples.list.registerFromList')}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <IconButton
+                variant="secondary"
+                className="md:hidden"
+                icon="more"
+                label={t('common.actions.more')}
+              />
+            }
+          />
+          {importChoices}
+        </DropdownMenu>
       ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <IconButton
-              variant="secondary"
-              className="md:hidden"
-              icon="more"
-              label={t('common.actions.more')}
-            />
-          }
-        />
-        <DropdownMenuContent align="end" className="w-56">
-          {canWrite ? (
-            <DropdownMenuLinkItem render={<Link to="/import" />}>
-              {t('common.actions.import')}
-            </DropdownMenuLinkItem>
-          ) : null}
-          <DropdownMenuItem disabled={!hasRows} onClick={onPrint}>
-            {t('library.samples.list.printLabels')}
-          </DropdownMenuItem>
-          {canWrite ? (
-            <DropdownMenuItem onClick={onRegisterFromList}>
-              {t('library.samples.list.registerFromList')}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
       {canWrite ? (
         <Button variant="primary" icon="plus" onClick={onRegisterSample}>
           {t('library.samples.list.registerSample')}
@@ -663,8 +653,6 @@ function SamplesListHeader({
   searchQuery,
   filterParam,
   canWrite,
-  hasRows,
-  onPrint,
   onRegisterFromList,
   onRegisterSample,
 }: {
@@ -673,8 +661,6 @@ function SamplesListHeader({
   searchQuery: string
   filterParam: FilterParam | undefined
   canWrite: boolean
-  hasRows: boolean
-  onPrint: () => void
   onRegisterFromList: () => void
   onRegisterSample: () => void
 }) {
@@ -685,8 +671,6 @@ function SamplesListHeader({
       actions={
         <SamplesListActions
           canWrite={canWrite}
-          hasRows={hasRows}
-          onPrint={onPrint}
           onRegisterFromList={onRegisterFromList}
           onRegisterSample={onRegisterSample}
         />
@@ -762,7 +746,6 @@ function SamplesList() {
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
   const tab: SampleTab = search.tab ?? 'instock'
   const [selected, setSelected] = useState<string | null>(null)
-  const [printOpen, setPrintOpen] = useState(false)
   const bulk = useBulkSelection()
   const [limit, setLimit] = useState(SAMPLE_LIST_PAGE_SIZE)
   const q = (search.q ?? '').trim()
@@ -817,7 +800,6 @@ function SamplesList() {
 
   const addedFields = useBuiltInModelFields('sample')
   const owners = useOwnerNames()
-  const printable = visible.flatMap((r) => recordsById.get(r.uuid) ?? [])
 
   const writableProjects = useWritableProjectNames()
 
@@ -907,8 +889,6 @@ function SamplesList() {
           searchQuery={q}
           filterParam={search.filter}
           canWrite={canWrite}
-          hasRows={visible.length > 0}
-          onPrint={() => setPrintOpen(true)}
           onRegisterFromList={() =>
             navigate({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
           }
@@ -970,10 +950,6 @@ function SamplesList() {
         workspace={context.workspace}
         busy={create.isPending}
         onRegister={create.mutate}
-        printOpen={printOpen}
-        onPrintOpenChange={setPrintOpen}
-        printable={printable}
-        tabName={tabLabel[tab]}
         queryClient={queryClient}
       />
     </div>
@@ -1128,10 +1104,6 @@ function SamplesOverlays({
   workspace,
   busy,
   onRegister,
-  printOpen,
-  onPrintOpenChange,
-  printable,
-  tabName,
   queryClient,
 }: {
   selectedSample: SampleRecordValue | undefined
@@ -1143,10 +1115,6 @@ function SamplesOverlays({
   workspace: CurrentWorkspace
   busy: boolean
   onRegister: RegisterSampleInputHandler
-  printOpen: boolean
-  onPrintOpenChange: (open: boolean) => void
-  printable: SampleRecordValue[]
-  tabName: string
   queryClient: QueryClient
 }) {
   return (
@@ -1191,20 +1159,6 @@ function SamplesOverlays({
             })
         }}
         onRegistered={() =>
-          void queryClient.invalidateQueries({
-            queryKey: sampleListQueryKeys.page,
-          })
-        }
-      />
-      <PrintLabelsDialog
-        open={printOpen}
-        onOpenChange={onPrintOpenChange}
-        records={printable}
-        scope={t('library.samples.list.theCountTablabelSamples', {
-          count: printable.length,
-          tabLabel: tabName.toLowerCase(),
-        })}
-        onPrinted={() =>
           void queryClient.invalidateQueries({
             queryKey: sampleListQueryKeys.page,
           })

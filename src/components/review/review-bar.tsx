@@ -139,11 +139,7 @@ function ChecksLine({
           : 'text-fg-muted',
       )}
     >
-      <Icon
-        name="check"
-        size={12}
-        aria-hidden
-      />
+      <Icon name="check" size={12} aria-hidden />
       {checks.state === 'passed'
         ? t('projects.reviewRoom.checksPassed')
         : t('projects.reviewRoom.checksRunning')}

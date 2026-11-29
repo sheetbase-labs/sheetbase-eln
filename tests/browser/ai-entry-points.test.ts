@@ -140,7 +140,7 @@ test('Home: no Brief me button; the brief is the first question in the assistant
   await expect(page.getByTestId('assistant-trigger')).toHaveCount(1)
 
   const suggestion =
-    'Brief me: what needs me today, and the next step on each project'
+    'Brief me: what needs me today, and the next step for each of my projects'
   await askSuggestion(page, suggestion, 'Two reviews are waiting on you.')
 })
 

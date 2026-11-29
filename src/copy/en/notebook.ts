@@ -3070,7 +3070,6 @@ export const notebook = {
     loadingTemplate: 'Loading template…',
     notebookTemplate: 'Notebook template',
     nameVersionVersion: '{name} · version {version}',
-    upgradeAvailableVVersion: 'Upgrade available · v{version}',
     notebookTagsAriaLabel: 'Notebook tags',
     addTag: 'Add a tag',
     removeTag: 'Remove tag {tag}',

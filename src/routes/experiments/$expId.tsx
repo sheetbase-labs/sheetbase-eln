@@ -261,6 +261,7 @@ function ExperimentLayout() {
           seriesHead: Boolean(seriesHead.data),
           links: rows,
           plateRunCount,
+          status: e.status,
         })}
       >
         <Outlet />

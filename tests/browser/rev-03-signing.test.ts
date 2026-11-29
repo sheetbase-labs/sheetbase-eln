@@ -1245,9 +1245,10 @@ test('controlled author submission certifies and signs atomically through the re
     )
     await witnessPage.goto('/inbox')
     expect((await completedInbox).status()).toBe(200)
+    // Nothing is left to review, so the Inbox no longer offers that type.
     await expect(
-      witnessPage.getByRole('button', { name: /^Reviews 0$/ }),
-    ).toBeVisible()
+      witnessPage.getByRole('button', { name: /^Reviews/ }),
+    ).toHaveCount(0)
     await expect(
       witnessPage.getByRole('button', {
         name: /Atomic author submission acceptance/,

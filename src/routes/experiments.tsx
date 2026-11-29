@@ -15,7 +15,6 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 
-import { Skeleton } from '#/components/ui/skeleton'
 import { Button } from '#/components/ui/button'
 import {
   openBesideOnAlt,
@@ -303,14 +302,13 @@ function Experiments() {
     !search.older,
   )
 
-  // And with no search or filter, so the footer can say how many they hide.
-  const searching = Boolean(q || columnFilter)
-
-  const unfilteredCounts = useExperimentTabCounts(
-    context.user.id,
-    { projectId: search.project, since },
-    searching,
-  )
+  const hidden = useHiddenExperiments({
+    userId: context.user.id,
+    scope: { projectId: search.project, since },
+    searching: Boolean(q || columnFilter),
+    tab,
+    shown: tabCounts.data?.[tab],
+  })
 
   const openIssues = useExperimentOpenIssues(context.workspace?.id)
 
@@ -535,15 +533,34 @@ function Experiments() {
           onClearSearch={() => setSearch({ q: undefined })}
         />
       </div>
-      <ListFooter
-        hidden={
-          searching && counts && unfilteredCounts.data
-            ? hiddenCount(unfilteredCounts.data[tab], counts[tab])
-            : 0
-        }
-      />
+      <ListFooter hidden={hidden} />
     </div>
   )
+}
+
+/**
+ * How many of the tab's experiments a search or filter hides: the tab counted
+ * once with neither applied, less the count the list shows. The list is paged,
+ * so the rows on screen cannot say it.
+ */
+function useHiddenExperiments({
+  userId,
+  scope,
+  searching,
+  tab,
+  shown,
+}: {
+  userId: string
+  scope: ExperimentListScope
+  searching: boolean
+  tab: Tab
+  shown: number | undefined
+}) {
+  const unfiltered = useExperimentTabCounts(userId, scope, searching)
+
+  if (!searching || shown == null) return 0
+
+  return hiddenCount(unfiltered.data?.[tab], shown)
 }
 
 /** Everything the list's toolbar reads and writes: sort, filters and search. */

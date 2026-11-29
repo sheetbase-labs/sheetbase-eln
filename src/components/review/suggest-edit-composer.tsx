@@ -41,7 +41,7 @@ export function SuggestEditComposer({
       <label className="block text-xs font-medium">
         {t('projects.reviewRoom.suggestion.replaceWith')}
         <textarea
-          className="mt-1 min-h-[64px] w-full rounded-md border bg-surface px-3 py-2 text-sm font-normal leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-1 min-h-[64px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-sm font-normal leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           value={replacement}
           onChange={(event) => setReplacement(event.target.value)}
         />
@@ -52,7 +52,7 @@ export function SuggestEditComposer({
       <textarea
         aria-label={t('projects.reviewRoom.suggestion.note')}
         placeholder={t('projects.reviewRoom.suggestion.note')}
-        className="min-h-[40px] w-full rounded-md border bg-surface px-3 py-2 text-sm leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-[40px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-sm leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />

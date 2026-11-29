@@ -93,7 +93,7 @@ function ChangeValue({
   unit?: string
 }) {
   return (
-    <div className="min-w-0 rounded-md border bg-surface px-3 py-2">
+    <div className="min-w-0 rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint">
       <p className="text-xs font-semibold text-fg-muted">{label}</p>
       <pre className="mt-1 whitespace-pre-wrap break-words font-sans text-xs leading-5 text-fg">
         {exactText(value)}

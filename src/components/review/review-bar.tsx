@@ -132,12 +132,16 @@ function ChecksLine({
   return (
     <span
       role="status"
-      className="inline-flex items-center gap-1.5 text-label text-fg-muted"
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-label',
+        checks.state === 'passed'
+          ? 'bg-success-wash text-success-text'
+          : 'text-fg-muted',
+      )}
     >
       <Icon
         name="check"
         size={12}
-        className={checks.state === 'passed' ? 'text-success-text' : undefined}
         aria-hidden
       />
       {checks.state === 'passed'

@@ -101,6 +101,14 @@ const SUPPLIER_FIELDS = JSON.stringify([
   { field_name: 'email', label: 'Email' },
 ])
 
+/** A payload as text with its ids taken out, so amounts can be looked for. */
+function withoutIds(payload: unknown): string {
+  return JSON.stringify(payload).replace(
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+    '',
+  )
+}
+
 describe('suppliers and prices', () => {
   it('sets up a supplier model, takes an order against a supplier record, and keeps the price private', async () => {
     const steward = await actor(STEWARD)
@@ -511,7 +519,8 @@ describe('change events', () => {
       'delete',
     ])
     for (const event of priceEvents) {
-      expect(JSON.stringify(event.payload)).not.toMatch(/99\.5|120/)
+      // Ids are random hex, so "120" can turn up inside one; look past them.
+      expect(withoutIds(event.payload)).not.toMatch(/99\.5|120/)
     }
 
     await steward.query(`SELECT api.set_instrument_rate($1, 18, 'GBP')`, [
@@ -525,7 +534,7 @@ describe('change events', () => {
       'update',
       'delete',
     ])
-    expect(JSON.stringify(rateEvents.at(-2)?.payload)).not.toContain('18')
+    expect(withoutIds(rateEvents.at(-2)?.payload)).not.toContain('18')
   })
 
   it('announces a schedule being set up and changed, not each send', async () => {

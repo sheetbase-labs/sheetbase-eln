@@ -19,7 +19,10 @@ import type {
 } from '#/components/instruments/instruments-data'
 import { ownerColumn, updatedColumn } from '#/components/inventory/list-columns'
 import { calibrationState } from '#/components/instruments/calibration-standing'
-import { instrumentTypeLabel } from '#/lib/instrument-type-label'
+import {
+  instrumentTypeLabel,
+  instrumentTypeOrNothing,
+} from '#/lib/instrument-type-label'
 import type { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -87,10 +90,12 @@ export function instrumentColumns(evidence: {
             </Link>
           </span>
           <span className="block text-label text-fg-muted">
-            {instrumentTypeLabel(row.original.instrumentType)}
+            {instrumentTypeOrNothing(row.original.instrumentType)}
             {isOutOfService(row.original) ? (
               <>
-                {' · '}
+                {instrumentTypeOrNothing(row.original.instrumentType)
+                  ? ' · '
+                  : null}
                 <span className="text-warning-text">
                   {t('library.instruments.outOfService.status')}
                 </span>

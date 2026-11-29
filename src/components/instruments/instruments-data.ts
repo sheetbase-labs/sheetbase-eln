@@ -140,7 +140,7 @@ interface InstrumentStatus {
 export function intakeDeliveryProblem(
   label: string,
 ): 'failed' | 'stale' | 'waiting' | null {
-  if (label === 'Last import failed') return 'failed'
+  if (label === 'Import failed') return 'failed'
 
   if (label.startsWith('No data for')) return 'stale'
 
@@ -186,8 +186,7 @@ export function intakeHealth(
 
   if (!last) return { tone: 'draft', label: 'Waiting for first data' }
 
-  if (last.status === 'failed')
-    return { tone: 'bad', label: 'Last import failed' }
+  if (last.status === 'failed') return { tone: 'bad', label: 'Import failed' }
 
   if (last.status !== 'committed')
     return { tone: 'draft', label: 'Waiting for first data' }

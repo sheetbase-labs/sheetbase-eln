@@ -14,7 +14,6 @@ import { t } from '#/copy'
 import { Dot } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
-import { Select } from '#/components/ui/select'
 import { Tabs } from '#/components/ui/tabs'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import {
@@ -25,12 +24,9 @@ import {
 } from '#/components/inventory/list'
 import { WorkspaceAdminsLine } from '#/components/settings/workspace-admins-line'
 import {
-  CALIBRATION_DUE_SOON_DAYS,
-  INTAKE_METHODS,
   intakeMethodLabel,
   isOutOfService,
 } from '#/components/instruments/instruments-data'
-import { instrumentTypeLabel } from '#/lib/instrument-type-label'
 import { RegisterInstrument } from './-instruments-register'
 import type { InstrumentsListModel } from './-instruments-model'
 import { tabCountLabels, tabLabels } from './-instruments-model'
@@ -107,6 +103,9 @@ export function InstrumentsHeader({
           ).map((key) => ({
             key,
             label: tabLabels[key],
+            // Usage is a different view of the instruments, not a filter of
+            // them: it sits apart at the far end.
+            end: key === 'usage',
             count: query.isPending || key === 'usage' ? undefined : counts[key],
             link: {
               to: '/instruments',
@@ -123,9 +122,9 @@ export function InstrumentsHeader({
   )
 }
 
-/** Search, and the three registry filters, in the list toolbar. */
+/** Search and the column filter, in the list toolbar. */
 export function InstrumentsFilters({ list }: { list: InstrumentsListModel }) {
-  const { search, types, setParam, navigate, filter, arrange } = list
+  const { search, navigate, filter, arrange } = list
 
   return (
     <ListToolbar
@@ -140,64 +139,6 @@ export function InstrumentsFilters({ list }: { list: InstrumentsListModel }) {
           search: (s) => ({ ...s, q: next || undefined }),
           replace: true,
         })
-      }
-      right={
-        <div className="flex shrink-0 items-center gap-1 max-md:hidden">
-          <label className="flex items-center gap-1 text-label text-fg-muted">
-            {t('library.instruments.list.type')}
-            <Select
-              aria-label={t('library.instruments.list.filterByType')}
-              className="h-[26px] w-32 text-label"
-              value={search.type ?? ''}
-              onChange={(e) => setParam('type')(e.target.value)}
-            >
-              <option value="">{t('library.instruments.list.any')}</option>
-              {types.map((item) => (
-                <option key={item} value={item}>
-                  {instrumentTypeLabel(item)}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="flex items-center gap-1 text-label text-fg-muted">
-            {t('library.instruments.list.howDataGetsIn')}
-            <Select
-              aria-label={t('library.instruments.list.filterByHowDataGets')}
-              className="h-[26px] w-32 text-label"
-              value={search.connection ?? ''}
-              onChange={(e) => setParam('connection')(e.target.value)}
-            >
-              <option value="">{t('library.instruments.list.any')}</option>
-              {INTAKE_METHODS.map((method) => (
-                <option key={method.value} value={method.value}>
-                  {method.title}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="flex items-center gap-1 text-label text-fg-muted">
-            {t('library.instruments.list.calibration')}
-            <Select
-              aria-label={t('library.instruments.list.filterByCalibration')}
-              className="h-[26px] w-32 text-label"
-              value={search.calibration ?? ''}
-              onChange={(e) => setParam('calibration')(e.target.value)}
-            >
-              <option value="">{t('library.instruments.list.any')}</option>
-              <option value="ok">
-                {t('library.instruments.list.current')}
-              </option>
-              <option value="soon">
-                {t('library.instruments.list.dueInDays', {
-                  calibrationDueSoonDays: CALIBRATION_DUE_SOON_DAYS,
-                })}
-              </option>
-              <option value="overdue">
-                {t('library.instruments.list.overdue')}
-              </option>
-            </Select>
-          </label>
-        </div>
       }
     />
   )

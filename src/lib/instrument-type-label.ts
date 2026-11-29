@@ -15,3 +15,8 @@ export function instrumentTypeLabel(type: string): string {
 
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : type
 }
+
+/** The type under a name or id, left out when it only says "Other". */
+export function instrumentTypeOrNothing(type: string): string {
+  return type.toLowerCase() === 'other' ? '' : instrumentTypeLabel(type)
+}

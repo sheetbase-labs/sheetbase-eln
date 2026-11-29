@@ -31,7 +31,6 @@ import {
   ListToolbar,
   footerCount,
 } from '#/components/inventory/list'
-import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Tabs } from '#/components/ui/tabs'
 import { useRowFocus } from '#/components/inventory/registry-grid'
@@ -235,9 +234,8 @@ function AnalysisHome() {
         header: t('data.analysisList.kind'),
         size: 200,
         accessorFn: kindLabel,
-        cell: ({ row }) => (
-          <Status tone="analysis">{kindLabel(row.original)}</Status>
-        ),
+        // The same coloured dot on every row said nothing; the words do.
+        cell: ({ row }) => <span>{kindLabel(row.original)}</span>,
       },
       {
         id: 'source',

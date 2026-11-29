@@ -74,8 +74,8 @@ function describeTarget(
 
   if (kind === 'record') return TARGET_KIND_LABEL.record
 
-  if (kind === 'block')
-    return `${TARGET_KIND_LABEL.block} ${target.blockId ?? ''}`.trim()
+  // A block's id means nothing to a reader; the comment sits beside the block.
+  if (kind === 'block') return TARGET_KIND_LABEL.block
 
   if (kind === 'sheet_cell' || kind === 'sheet_row' || kind === 'sheet_range') {
     const rows = t('common.counts.rows', { count: target.rowKeys?.length ?? 0 })

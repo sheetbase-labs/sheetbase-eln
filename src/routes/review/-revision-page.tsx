@@ -439,6 +439,10 @@ function ReviewWorkspace() {
   const queryClient = useQueryClient()
   const { revisionId, search } = useWorkspaceLocation()
 
+  const currentUserId = auth?.user.id ?? ''
+  const currentUserName = auth?.user.name ?? ''
+  const commentsPanelRef = useRef<HTMLDivElement>(null)
+
   const [commentSelection, setCommentSelection] = useState<{
     revisionId: string
     anchor: ReviewCommentTarget
@@ -1047,9 +1051,7 @@ function ReviewWorkspace() {
               className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-muted/40 px-3 py-2"
             >
               <span className="line-clamp-2 text-fg">{draft.body}</span>
-              <span className="text-fg-muted">
-                {commentTargetLabel(draft)}
-              </span>
+              <span className="text-fg-muted">{commentTargetLabel(draft)}</span>
             </li>
           ))}
         </ul>
@@ -1903,7 +1905,7 @@ function ReviewMargin({
     <aside
       ref={ref}
       aria-label={t('projects.reviewRoom.margin')}
-      className="flex w-full shrink-0 flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-8rem)] lg:w-[320px] lg:self-start lg:overflow-y-auto"
+      className="flex w-full shrink-0 flex-col gap-3 lg:sticky lg:top-0 lg:-mx-1 lg:max-h-[calc(100dvh-8rem)] lg:w-[328px] lg:self-start lg:overflow-y-auto lg:px-1 lg:py-1"
     >
       {commentAnchor ? (
         <div className="flex items-start justify-between gap-3">
@@ -1952,8 +1954,20 @@ function ReviewMargin({
         currentUserId={currentUserId}
         currentUserName={currentUserName}
         canComment={canComment}
-        canCreate={commentAnchor !== null && !commentAnchor.suggest}
-        onDraftComment={canDraft ? drafts.addDraft : undefined}
+        canCreate={!commentAnchor?.suggest}
+        onDraftComment={
+          canDraft
+            ? (input) => {
+                const added = drafts.addDraft(input)
+
+                // The next comment starts fresh, on the revision, not stuck on
+                // the block the last one was about.
+                onCancelAnchor()
+
+                return added
+              }
+            : undefined
+        }
       />
     </aside>
   )

@@ -162,8 +162,16 @@ test('an imported plate analysis remains reconstructable after independent revie
       await expect(page.getByLabel('New dataset name')).toBeVisible({
         timeout: 2_000,
       })
-    }).toPass()
-    await page.getByLabel('New dataset name').fill(datasetName)
+      // The block can remount again while it saves and replace the field, so
+      // the name is typed inside the retry and kept only if it is still there.
+      await page
+        .getByLabel('New dataset name')
+        .fill(datasetName, { timeout: 2_000 })
+      await expect(page.getByLabel('New dataset name')).toHaveValue(
+        datasetName,
+        { timeout: 1_000 },
+      )
+    }).toPass({ timeout: 30_000 })
     // Consecutive observations 1..96 in ×10¹¹ cp/mL have n=96 and mean/median=48.5.
     // The expectation is independent of the application's statistics code.
     const csv = [

@@ -85,7 +85,7 @@ describe('CommentThread', () => {
         target: { blockId: 'block-42' },
       }),
     })
-    expect(screen.getByText(/Anchored to Block block-42/)).toBeTruthy()
+    expect(screen.getByText(/Anchored to Block$/)).toBeTruthy()
   })
 
   it('retains the original cell thread when its target is unavailable instead of relocating it', () => {

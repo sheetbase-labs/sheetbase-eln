@@ -807,10 +807,26 @@ test('controlled author submission certifies and signs atomically through the re
   await expect(
     page.getByText(/Verified by Verification Fixture Admin/),
   ).toBeVisible()
-  await page
-    .getByRole('checkbox', { name: 'I have read and agree to this statement' })
-    .check()
-  await page.getByLabel(/Enter your signing password to certify/).fill(password)
+  // The form can re-render as the verification arrives and replace the
+  // checkbox, which drops the first answers; set both until they hold.
+  await expect(async () => {
+    await page
+      .getByRole('checkbox', {
+        name: 'I have read and agree to this statement',
+      })
+      .check({ timeout: 2_000 })
+    await page
+      .getByLabel(/Enter your signing password to certify/)
+      .fill(password, { timeout: 2_000 })
+    await expect(
+      page.getByRole('checkbox', {
+        name: 'I have read and agree to this statement',
+      }),
+    ).toBeChecked({ timeout: 1_000 })
+    await expect(
+      page.getByRole('button', { name: 'Certify signature' }),
+    ).toBeEnabled({ timeout: 1_000 })
+  }).toPass({ timeout: 30_000 })
   const certified = page.waitForResponse((r) =>
     r.url().endsWith('/rpc/certify_signature'),
   )

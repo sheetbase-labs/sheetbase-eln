@@ -240,9 +240,6 @@ function DatasetsList() {
       {
         id: 'name',
         header: t('data.datasetsList.name'),
-        // Wide enough for the whole name before the Model column, which says
-        // nearly the same, takes any of the room.
-        size: 320,
         accessorFn: (d) => d.name,
         cell: ({ row }) => (
           <Link
@@ -257,7 +254,6 @@ function DatasetsList() {
       {
         id: 'model',
         header: t('data.datasetsList.model'),
-        size: 180,
         accessorFn: (d) => d.model,
       },
       {

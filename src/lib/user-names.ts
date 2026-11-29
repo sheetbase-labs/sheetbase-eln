@@ -7,7 +7,7 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 const resolveUserNamesFn = createServerFn({ method: 'POST' })
   .validator((userIds: string[]) => userIds)
@@ -49,9 +49,13 @@ export function useUserNames(
     return map
   }, [currentUser, query.data])
 
-  function userLabel(userId: string): string {
-    return names[userId] ?? (userId.length <= 8 ? userId : userId.slice(0, 8))
-  }
+  // One identity per set of names, so a memo that depends on it does not
+  // rebuild on every render.
+  const userLabel = useCallback(
+    (userId: string): string =>
+      names[userId] ?? (userId.length <= 8 ? userId : userId.slice(0, 8)),
+    [names],
+  )
 
-  return { names, userLabel }
+  return useMemo(() => ({ names, userLabel }), [names, userLabel])
 }

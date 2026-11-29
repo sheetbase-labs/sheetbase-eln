@@ -18,7 +18,6 @@ import { FileDrop } from '#/components/ui/file-drop'
 import { Muted, Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { useInstruments } from '#/components/instruments/instruments-data'
-import { InstrumentParserTable } from './instrument-parser-table'
 import { PluginParserTable } from './plugin-parser-table'
 import { createDataClient } from '#/lib/data-client'
 import { formatDate } from '#/lib/format-date'
@@ -315,13 +314,6 @@ export function ParserSettings({
         canEdit={canEdit}
         role={role}
       />
-      <Section title={t('settings.parserSettings.instruments')}>
-        <InstrumentParserTable
-          parsers={parsers.data ?? []}
-          selectedInstrumentId={shownInstrumentId || null}
-          onSelect={(id) => setShownInstrumentId(id ?? '')}
-        />
-      </Section>
       <PluginParserTable />
       <ParserCatalogue
         shownInstrument={shownInstrument}

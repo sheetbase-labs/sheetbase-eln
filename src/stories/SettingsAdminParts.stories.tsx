@@ -1,8 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import { instrumentQueryKeys } from '#/components/instruments/instruments-data'
-import type { InstrumentRow } from '#/components/instruments/instruments-data'
 import { ApiExample } from '#/components/settings/api-example'
 import {
   AuditIntegrityLine,
@@ -11,7 +9,6 @@ import {
 } from '#/components/settings/audit-retention'
 import { BoxOccupancy } from '#/components/settings/box-occupancy'
 import { DataAccessRoles } from '#/components/settings/data-access-roles'
-import { InstrumentParserTable } from '#/components/settings/instrument-parser-table'
 import { HandoverDialog } from '#/components/settings/handover-dialog'
 import { JoinDomainsSection } from '#/components/settings/join-domains'
 import { DirectorySyncSection } from '#/components/settings/directory-sync'
@@ -214,39 +211,6 @@ export const DataAccessViewOnly: Story = {
   render: () => <DataAccessRoles workspaceId={WS} canManage={false} />,
 }
 
-const instruments: InstrumentRow[] = [
-  {
-    id: 'inst-1',
-    displayId: 'INST-2026-0003',
-    name: 'Turbidimeter TB-02',
-    instrumentType: 'turbidimeter',
-    model: 'TB-02',
-    serialNumber: 'TB02-9931',
-    vendor: 'Vendor',
-    location: 'Bench 2',
-    ownerId: 'u-1',
-    retiredAt: null,
-    intakeMethod: 'automated',
-    position: 1,
-    updatedAt: '2026-10-01T09:00:00.000Z',
-  },
-  {
-    id: 'inst-2',
-    displayId: 'INST-2026-0004',
-    name: 'Plate reader PR-1',
-    instrumentType: 'plate_reader',
-    model: 'PR-1',
-    serialNumber: null,
-    vendor: null,
-    location: 'Bench 4',
-    ownerId: 'u-1',
-    retiredAt: null,
-    intakeMethod: 'manual',
-    position: 2,
-    updatedAt: '2026-10-01T09:00:00.000Z',
-  },
-]
-
 const parsers: ParserSettingsRow[] = [
   {
     id: 'parser-1',
@@ -281,47 +245,6 @@ const parsers: ParserSettingsRow[] = [
     ],
   },
 ]
-
-function instrumentProvider() {
-  const client = screenQueryClient({
-    data: [
-      {
-        key: ['ui-port', 'instruments', 'last-import', 'all'],
-        value: new Map(),
-      },
-      {
-        key: ['ui-port', 'instruments', 'calibrations', 'all'],
-        value: new Map(),
-      },
-      {
-        key: ['ui-port', 'instruments', 'parsers', 'all'],
-        value: new Map([['inst-1', true]]),
-      },
-    ],
-  })
-
-  client.setQueryData(instrumentQueryKeys.list, instruments, {
-    updatedAt: Date.now() + 60 * 60 * 1000,
-  })
-
-  return (Story: () => React.ReactNode) => (
-    <QueryClientProvider client={client}>
-      <Story />
-    </QueryClientProvider>
-  )
-}
-
-/** Each instrument in service with its parser, status and calibration. */
-export const InstrumentsAndParsers: Story = {
-  decorators: [instrumentProvider()],
-  render: () => (
-    <InstrumentParserTable
-      parsers={parsers}
-      selectedInstrumentId="inst-1"
-      onSelect={() => {}}
-    />
-  ),
-}
 
 /** The parser versions as persisted, one row per version. */
 export const ParserVersionList: Story = {

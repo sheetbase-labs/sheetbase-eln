@@ -1,6 +1,5 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { Button } from '#/components/ui/button'
 import {
   SettingsBody,
   SettingsHeader,
@@ -28,22 +27,7 @@ function Instruments() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-      <SettingsHeader
-        title={t('settings.instruments.instrumentsParsers')}
-        actions={
-          <>
-            <Button nativeButton={false} render={<Link to="/instruments" />}>
-              {t('settings.instruments.openInstruments')}
-            </Button>
-            <Button
-              nativeButton={false}
-              render={<Link to="/settings/workspace/integrations" />}
-            >
-              {t('settings.instruments.manageConnections')}
-            </Button>
-          </>
-        }
-      >
+      <SettingsHeader title={t('settings.instruments.instrumentsParsers')}>
         {t('settings.instruments.manageHowEach')}
       </SettingsHeader>
       <SettingsBody>

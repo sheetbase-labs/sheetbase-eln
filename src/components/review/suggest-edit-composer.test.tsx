@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { parseSuggestion } from '#/lib/review-suggestion'
+import { SuggestionBody } from '#/components/comments/suggestion-body'
+import { encodeSuggestion, parseSuggestion } from '#/lib/review-suggestion'
 
 import { SuggestEditComposer } from './suggest-edit-composer'
 
@@ -49,5 +50,26 @@ describe('SuggestEditComposer', () => {
     expect(parseSuggestion(String(onAdd.mock.calls[0][0]))?.replacement).toBe(
       '',
     )
+  })
+})
+
+describe('SuggestionBody', () => {
+  it('shows the old words struck beside the new, and a plain comment as it is', () => {
+    render(
+      <>
+        <SuggestionBody
+          body={encodeSuggestion({
+            quote: 'old words',
+            replacement: 'new words',
+            note: '',
+          })}
+        />
+        <SuggestionBody body="Just a comment" />
+      </>,
+    )
+
+    expect(screen.getByText('old words').tagName).toBe('DEL')
+    expect(screen.getByText('new words').tagName).toBe('INS')
+    expect(screen.getByText('Just a comment')).toBeTruthy()
   })
 })

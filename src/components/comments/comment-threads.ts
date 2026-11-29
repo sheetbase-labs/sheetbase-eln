@@ -74,14 +74,13 @@ export function useCommentThreads(props: CommentPanelProps) {
     enabled: Boolean(workspaceId) && canComment,
   })
 
-  const peopleIds = workspaceId
-    ? [
-        ...(commentsQuery.data ?? []).map(
-          (comment) => comment.author_user_id ?? '',
-        ),
-        ...(members.data ?? []).map((member) => member.userId),
-      ]
-    : []
+  // Authors are named whether or not the viewer can list the workspace.
+  const peopleIds = [
+    ...(commentsQuery.data ?? []).map(
+      (comment) => comment.author_user_id ?? '',
+    ),
+    ...(members.data ?? []).map((member) => member.userId),
+  ]
 
   const { names } = useUserNames(peopleIds)
 

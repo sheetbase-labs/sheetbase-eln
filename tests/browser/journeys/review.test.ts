@@ -320,6 +320,11 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
     await open(page, `/experiments/${id}/notebook`)
     expect(await submissionState(id)).toBe('returned')
     await page.getByRole('button', { name: 'Read the comments' }).click()
+    // The comment is signed with the reviewer's real name.
+    await expect(
+      page.locator('article[data-comment-id]').getByText(signer.user.name),
+    ).toBeVisible()
+    await expect(page.getByText('Someone', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Resolve thread' }).click()
     await page.getByRole('link', { name: 'Resubmit', exact: true }).click()
     await page
@@ -327,10 +332,12 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
       .first()
       .click()
     const again = page.getByRole('dialog')
+    // Last round's reviewers are already chosen.
+    await expect(
+      again.getByRole('checkbox', { name: new RegExp(signer.user.name) }),
+    ).toBeChecked()
+    await expect(again.getByRole('checkbox', { name: /Mei/ })).toBeChecked()
     await again.getByRole('checkbox', { name: /Mei/ }).uncheck()
-    await again
-      .getByRole('checkbox', { name: new RegExp(signer.user.name) })
-      .check()
     await again.getByRole('button', { name: 'Submit', exact: true }).click()
     await expect.poll(() => submissionState(id)).toBe('submitted')
 

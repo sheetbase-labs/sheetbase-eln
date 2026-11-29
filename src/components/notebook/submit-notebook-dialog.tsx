@@ -9,7 +9,7 @@ import { rich, t } from '#/copy'
 import { returnToHere } from '#/lib/return-to'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Person } from '#/components/ui/person'
@@ -186,7 +186,7 @@ function useNotebookSubmission({
     canReview,
     shownReviewers,
     reviewersSettled,
-    automaticReviewerId,
+    automaticReviewerIds,
     reviewerNames,
     absences,
   } = useSubmissionCandidates({
@@ -273,8 +273,9 @@ function useNotebookSubmission({
   useEffect(() => {
     if (!open || reviewerTouched.current || !reviewersSettled) return
 
-    if (automaticReviewerId) setSelectedReviewerIds([automaticReviewerId])
-  }, [open, reviewersSettled, automaticReviewerId])
+    if (automaticReviewerIds.length > 0)
+      setSelectedReviewerIds(automaticReviewerIds)
+  }, [open, reviewersSettled, automaticReviewerIds])
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -646,6 +647,25 @@ function useSubmissionCandidates({
     staleTime: 30_000,
   })
 
+  const previousRound = useQuery({
+    queryKey: ['ui-port', 'submit-previous-reviewers', recordId],
+    queryFn: async () => {
+      const last = (
+        await notebookDataClient.list<{
+          state: string
+          assigned_reviewer_user_ids: string[]
+        }>(
+          'review_submissions',
+          `?record_id=eq.${recordId}&order=submitted_at.desc&limit=1&select=state,assigned_reviewer_user_ids`,
+        )
+      ).at(0)
+
+      return last?.state === 'returned' ? last.assigned_reviewer_user_ids : []
+    },
+    enabled: open,
+    staleTime: 0,
+  })
+
   const absences = useQuery({
     queryKey: absenceKeys.all(workspaceId ?? 'none'),
     queryFn: () => fetchAbsences(notebookDataClient, workspaceId!),
@@ -689,13 +709,33 @@ function useSubmissionCandidates({
         : [{ userId: reviewerUserId, role: 'member', suspendedAt: null }]
 
   const defaultReviewerId = defaultReviewer.data ?? null
-  const reviewersSettled = !members.isFetching && !defaultReviewer.isFetching
+
+  const reviewersSettled =
+    !members.isFetching &&
+    !defaultReviewer.isFetching &&
+    !previousRound.isFetching
 
   const automaticReviewerId = automaticSubmissionReviewer({
     defaultReviewerId,
     reviewerUserId,
     others,
   })
+
+  // A resubmission goes back to the people who sent it back, as long as they
+  // can still review it; the author can change that like any other choice.
+  const previousReviewerIds = (previousRound.data ?? []).filter((id) =>
+    shownReviewers.some((member) => member.userId === id),
+  )
+
+  const automaticReviewerIds = useMemo(
+    () =>
+      previousReviewerIds.length > 0
+        ? previousReviewerIds
+        : automaticReviewerId
+          ? [automaticReviewerId]
+          : [],
+    [previousReviewerIds.join(','), automaticReviewerId],
+  )
 
   const { names: reviewerNames } = useUserNames([
     ...shownReviewers.map((member) => member.userId),
@@ -708,7 +748,7 @@ function useSubmissionCandidates({
     canReview,
     shownReviewers,
     reviewersSettled,
-    automaticReviewerId,
+    automaticReviewerIds,
     reviewerNames,
     absences,
   }

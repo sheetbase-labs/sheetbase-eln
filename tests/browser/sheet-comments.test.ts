@@ -515,7 +515,7 @@ test('review comments use submitted cells after live edits and never rewrite fro
     ).toBeVisible({ timeout: 3_000 })
     // The comment box is there for a whole-revision comment too: the cell is
     // only the target once the page says so. A late render can drop it.
-    await expect(page.getByText(/^New comment target: /)).toBeVisible({
+    await expect(page.getByText(/^Commenting on /)).toBeVisible({
       timeout: 3_000,
     })
   }).toPass({ timeout: 40_000 })

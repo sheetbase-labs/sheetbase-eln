@@ -12,7 +12,6 @@ import { Button } from '#/components/ui/button'
 import { LoadMore } from '#/components/ui/load-more'
 import { Dot, Status } from '#/components/ui/status'
 import { Checkbox } from '#/components/ui/checkbox'
-import { Kbd } from '#/components/ui/kbd'
 import { Tabs } from '#/components/ui/tabs'
 import { ListHeader, PHONE_SCROLL_ROW } from '#/components/inventory/list'
 import { cn } from '#/lib/utils'
@@ -22,7 +21,7 @@ import { dueLabel, isMachineKey } from '#/lib/work-items/data'
 import type { WorkItem } from '#/lib/work-items/data'
 import type { InboxTab } from '#/lib/work-items/predicate'
 import { rowKey } from '#/lib/work-items/inbox-rows'
-import { rich, t } from '#/copy'
+import { t } from '#/copy'
 
 import {
   isInboxTab,
@@ -66,7 +65,6 @@ export function InboxHeader({
   return (
     <ListHeader
       title={t('projects.inbox.title')}
-      subtitle={t('projects.inbox.subtitle')}
       actions={
         <>
           <Button
@@ -146,24 +144,30 @@ export function InboxToolbar({
         >
           {t('projects.inbox.allTypes')}
         </Button>
-        {types.map(([name, label, tone]) => (
-          <Button
-            key={name}
-            size="sm"
-            variant="quiet"
-            aria-pressed={type === name}
-            className={
-              type === name ? 'bg-selection hover:bg-selection' : undefined
-            }
-            onClick={() => onSelectType(type === name ? undefined : name)}
-          >
-            <Dot tone={tone} />
-            {label}{' '}
-            <span className="num font-normal text-fg-muted">
-              {countsKnown ? typeCount(name) : '—'}
-            </span>
-          </Button>
-        ))}
+        {types
+          // A type with nothing in it is no choice, unless it is the one
+          // already picked: the list must still say what it is showing.
+          .filter(
+            ([name]) => !countsKnown || typeCount(name) > 0 || type === name,
+          )
+          .map(([name, label, tone]) => (
+            <Button
+              key={name}
+              size="sm"
+              variant="quiet"
+              aria-pressed={type === name}
+              className={
+                type === name ? 'bg-selection hover:bg-selection' : undefined
+              }
+              onClick={() => onSelectType(type === name ? undefined : name)}
+            >
+              <Dot tone={tone} />
+              {label}{' '}
+              <span className="num font-normal text-fg-muted">
+                {countsKnown ? typeCount(name) : '—'}
+              </span>
+            </Button>
+          ))}
       </div>
       <span className="flex-1" />
       {selectedCount > 0 ? (
@@ -184,11 +188,6 @@ export function InboxToolbar({
           </Button>
         </>
       ) : null}
-      <span className="shrink-0 whitespace-nowrap text-label text-fg-muted max-lg:hidden">
-        {rich('projects.inbox.sorted', {
-          kbd: (key) => <Kbd>{key}</Kbd>,
-        })}
-      </span>
     </div>
   )
 }
@@ -334,8 +333,12 @@ function QueueLine({
     <>
       {kind}
       {author}
-      {' · '}
-      {t('projects.reviewQueue.round', { count: fact.round })}
+      {fact.round > 1 ? (
+        <>
+          {' · '}
+          {t('projects.reviewQueue.round', { count: fact.round })}
+        </>
+      ) : null}
       {fact.failedChecks > 0 ? (
         <>
           {' · '}

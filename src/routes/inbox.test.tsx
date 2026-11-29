@@ -694,12 +694,13 @@ describe('Inbox marking and empty state (QA3-inbox-1, QA3-inbox-2)', () => {
     ).toBe(true)
   })
 
-  it('names the type filter that emptied the list and offers to clear it', () => {
-    const { getByRole, getByText } = renderInbox()
-    fireEvent.click(getByRole('button', { name: /^Materials 0$/ }))
-    expect(getByText('No Materials items in this tab.')).toBeTruthy()
-    fireEvent.click(getByRole('button', { name: 'Clear filter' }))
-    expect(getByRole('button', { name: /First review/ })).toBeTruthy()
+  it('offers only the types that have something in them, and says nothing the page shows twice', () => {
+    const { queryByRole, queryByText } = renderInbox()
+    expect(queryByRole('button', { name: /^Materials/ })).toBeNull()
+    expect(queryByRole('button', { name: /^Access & admin/ })).toBeNull()
+    expect(queryByRole('button', { name: /^Reviews 1$/ })).toBeTruthy()
+    expect(queryByText('Everything waiting on you, across projects')).toBeNull()
+    expect(queryByText(/Sorted by due date/)).toBeNull()
   })
 
   it('does not claim nothing needs action on the Done today tab', () => {

@@ -27,6 +27,9 @@ export function SamplePropertySections({
   const hideEmpty = (items: PropertyItem[]) =>
     showEmpty ? items : items.filter(([, value]) => value !== '—')
 
+  const shownProperties = hideEmpty(propertyItems)
+  const shownStorage = hideEmpty(storageItems)
+
   const emptyCount = [...propertyItems, ...storageItems].filter(
     ([, value]) => value === '—',
   ).length
@@ -34,12 +37,18 @@ export function SamplePropertySections({
   return (
     <>
       <div className="grid gap-x-10 gap-y-[26px] md:grid-cols-2">
-        <Section title={t('library.samples.summary.properties')}>
-          <DescriptionList labelWidth={104} items={hideEmpty(propertyItems)} />
-        </Section>
-        <Section title={t('library.samples.summary.storageAndRelease')}>
-          <DescriptionList labelWidth={104} items={hideEmpty(storageItems)} />
-        </Section>
+        {/* A heading with nothing under it says nothing: a group whose
+            values are all empty waits behind the toggle with them. */}
+        {shownProperties.length > 0 ? (
+          <Section title={t('library.samples.summary.properties')}>
+            <DescriptionList labelWidth={104} items={shownProperties} />
+          </Section>
+        ) : null}
+        {shownStorage.length > 0 ? (
+          <Section title={t('library.samples.summary.storageAndRelease')}>
+            <DescriptionList labelWidth={104} items={shownStorage} />
+          </Section>
+        ) : null}
         <AddedFields
           modelKey="sample"
           objectId={sampleId}

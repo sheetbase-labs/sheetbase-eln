@@ -31,7 +31,6 @@ import {
   storageLocationsQueryKey,
 } from '#/components/samples/samples-data'
 import { MoveSampleDialog } from '#/components/samples/move-dialog'
-import { LabelTemplatePicker } from '#/components/samples/label-template-picker'
 import { useLabelTemplateChoice } from '#/components/samples/use-label-template-choice'
 import { SampleLabelCard } from '#/components/samples/sample-label-card'
 import {
@@ -615,6 +614,9 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const state = sampleStateKind(sample)
   const terminal = isTerminalSampleStatus(sample.status)
   const withdrawable = canWithdrawSample(sample.status)
+  // A sample with no volume has nothing to withdraw: it needs a place, or stock.
+  const noVolume = sample.quantity == null || Number(sample.quantity) <= 0
+  const placed = Boolean(sample.storageLocation)
   // A reading on record settles "Awaiting measurement" for a reserved sample.
   const hasReading = (measurements.data?.length ?? 0) > 0
   const awaitingReading = status.tone === 'progress' && !hasReading
@@ -673,6 +675,8 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
     state,
     terminal,
     withdrawable,
+    noVolume,
+    placed,
     hasReading,
     awaitingReading,
     allowRelease,
@@ -689,7 +693,13 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
 
 /** The one main action the sample's state earns. */
 type SampleMainAction =
-  'restore' | 'export' | 'release' | 'withdraw' | 'reading'
+  | 'restore'
+  | 'export'
+  | 'release'
+  | 'withdraw'
+  | 'place'
+  | 'receive'
+  | 'reading'
 
 function sampleMainAction(
   flags: ReturnType<typeof samplePageFlags>,
@@ -699,6 +709,12 @@ function sampleMainAction(
   if (flags.terminal) return 'export'
 
   if (flags.showRelease) return 'release'
+
+  if (flags.withdrawable && flags.noVolume && !flags.awaitingReading) {
+    if (!flags.placed) return 'place'
+
+    if (flags.allowEdit) return 'receive'
+  }
 
   return flags.withdrawable && !flags.awaitingReading ? 'withdraw' : 'reading'
 }
@@ -789,6 +805,18 @@ function mainActionSpec(
         variant: 'primary',
         onClick: () => onDialog('withdraw'),
       }
+    case 'place':
+      return {
+        label: t('library.samples.record.placeInStorage'),
+        variant: 'primary',
+        onClick: () => onDialog('move'),
+      }
+    case 'receive':
+      return {
+        label: t('library.samples.record.receiveStock'),
+        variant: 'primary',
+        onClick: () => onDialog('receive'),
+      }
     case 'reading':
       return {
         label: t('library.samples.record.recordReading'),
@@ -836,9 +864,11 @@ function SampleMoreItems({
       >
         {t('library.samples.record.newExperiment')}
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => onDialog('move')}>
-        {t('library.samples.record.move')}
-      </DropdownMenuItem>
+      {main === 'place' ? null : (
+        <DropdownMenuItem onClick={() => onDialog('move')}>
+          {t('library.samples.record.move')}
+        </DropdownMenuItem>
+      )}
       {withdrawable ? (
         <DropdownMenuItem onClick={() => onDialog('aliquot')}>
           {t('library.samples.record.aliquot')}
@@ -854,9 +884,11 @@ function SampleMoreItems({
           <DropdownMenuItem onClick={() => onDialog('edit')}>
             {t('library.samples.record.editDetails')}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onDialog('receive')}>
-            {t('library.samples.record.receiveStock')}
-          </DropdownMenuItem>
+          {main === 'receive' ? null : (
+            <DropdownMenuItem onClick={() => onDialog('receive')}>
+              {t('library.samples.record.receiveStock')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => onDialog('archive')}>
             {t('library.samples.record.archive')}
           </DropdownMenuItem>
@@ -1096,11 +1128,6 @@ function SampleSidePanel({
             action={<PrintLabelButton record={sample} onPrinted={invalidate} />}
           >
             <SampleLabelCard record={sample} template={labelChoice.chosen} />
-            <LabelTemplatePicker
-              templates={labelChoice.templates}
-              chosen={labelChoice.chosen}
-              onChoose={labelChoice.choose}
-            />
           </InspectorSection>
           {state === 'quarantined' ? (
             <InspectorSection title={t('library.samples.record.releaseChecks')}>

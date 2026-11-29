@@ -89,6 +89,13 @@ function SettingsLayout() {
     }
   }, [role, access, pluginPages])
 
+  const [pickerOpen, setPickerOpen] = React.useState(false)
+
+  // The section picker closes when the page changes, however the link was activated.
+  React.useEffect(() => {
+    setPickerOpen(false)
+  }, [pathname])
+
   const current =
     settingsItemForPath(pathname) ??
     nav.workspace.find((item) => item.match(pathname))
@@ -196,7 +203,7 @@ function SettingsLayout() {
           ))}
         </nav>
         <div className="shrink-0 border-b border-border-subtle px-4 py-2 md:px-6 lg:hidden">
-          <DropdownMenu>
+          <DropdownMenu open={pickerOpen} onOpenChange={setPickerOpen}>
             <DropdownMenuTrigger
               render={
                 <Button
@@ -229,18 +236,13 @@ function SettingsLayout() {
                     <DropdownMenuLinkItem
                       key={i.label}
                       render={<Link {...i.link} />}
+                      icon={i.icon}
+                      onClick={() => setPickerOpen(false)}
                       aria-current={i.match(pathname) ? 'page' : undefined}
                       className={cn(
                         i.match(pathname) && 'bg-nav-selected font-medium',
                       )}
                     >
-                      {i.icon ? (
-                        <Icon
-                          name={i.icon}
-                          size={15}
-                          className="shrink-0 text-fg-muted"
-                        />
-                      ) : null}
                       {i.label}
                     </DropdownMenuLinkItem>
                   ))}

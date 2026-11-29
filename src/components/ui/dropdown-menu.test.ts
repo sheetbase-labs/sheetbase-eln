@@ -62,3 +62,38 @@ describe('dropdown menu labels', () => {
     expect(offenders).toEqual([])
   })
 })
+
+/** Whether any menu item opens with an `<Icon>` child (read past the item's own props by brace depth). */
+function iconChildren(source: string): boolean {
+  for (const start of source.matchAll(/<DropdownMenu(?:Link)?Item\b/g)) {
+    let depth = 0
+    let at = start.index + start[0].length
+
+    for (; at < source.length; at += 1) {
+      const ch = source[at]
+
+      if (ch === '{') depth += 1
+      else if (ch === '}') depth -= 1
+      else if (ch === '>' && depth === 0 && source[at - 1] !== '=') break
+    }
+
+    if (/^\s*(?:\{[^<]{0,40}<Icon\b|<Icon\b)/.test(source.slice(at + 1)))
+      return true
+  }
+
+  return false
+}
+
+describe('menu item icons', () => {
+  it('are passed as the icon prop, never as children (children render on a line of their own)', () => {
+    const offenders: string[] = []
+
+    for (const file of sourceFiles('src')) {
+      const source = readFileSync(file, 'utf8')
+
+      if (iconChildren(source)) offenders.push(file)
+    }
+
+    expect(offenders).toEqual([])
+  })
+})

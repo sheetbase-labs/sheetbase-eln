@@ -730,11 +730,12 @@ function RecordRelated({
 }) {
   const { usedBy, timeline, timelineQuery, modelKey, model } = page
 
-  if (inShell) return <RecordUsedBy usedBy={usedBy} />
+  // On the shared page the side panel's Links already say what links here.
+  if (inShell) return null
 
   return (
     <>
-      <RecordUsedBy usedBy={usedBy} />
+      {usedBy.length ? <RecordUsedBy usedBy={usedBy} /> : null}
 
       <Section title={t('library.models.recordModelRecord.history')}>
         <RecordHistoryTimeline
@@ -794,35 +795,29 @@ function RecordUsedBy({ usedBy }: { usedBy: RecordPage['usedBy'] }) {
       title={t('library.models.recordModelRecord.usedBy')}
       count={usedBy.length}
     >
-      {usedBy.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-label">
-          {usedBy.map((link) => (
-            <li key={`${link.source?.id ?? 'unknown'}-${link.createdAt}`}>
-              {link.source ? (
-                <Link
-                  to="/records/$recordId"
-                  params={{ recordId: link.source.id }}
-                  className="text-link"
-                >
-                  {link.source.identifier} · {link.source.title}
-                </Link>
-              ) : (
-                <span className="text-fg-muted">
-                  {t('library.models.recordModelRecord.aRecordNotVisibleIn')}
-                </span>
-              )}
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-label">
+        {usedBy.map((link) => (
+          <li key={`${link.source?.id ?? 'unknown'}-${link.createdAt}`}>
+            {link.source ? (
+              <Link
+                to="/records/$recordId"
+                params={{ recordId: link.source.id }}
+                className="text-link"
+              >
+                {link.source.identifier} · {link.source.title}
+              </Link>
+            ) : (
               <span className="text-fg-muted">
-                {' '}
-                · {link.linkType} · {formatDate(link.createdAt)}
+                {t('library.models.recordModelRecord.aRecordNotVisibleIn')}
               </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 text-label text-fg-muted">
-          {t('library.models.recordModelRecord.noRecordsLinkToThis')}
-        </p>
-      )}
+            )}
+            <span className="text-fg-muted">
+              {' '}
+              · {link.linkType} · {formatDate(link.createdAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Section>
   )
 }

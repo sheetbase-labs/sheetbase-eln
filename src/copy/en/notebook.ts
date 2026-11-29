@@ -1988,7 +1988,6 @@ export const notebook = {
     detailsTab: 'Details',
     notebookTab: 'Notebook',
     sections: 'Record sections',
-    typeFact: 'Type',
     projectFact: 'Project',
     ownerFact: 'Owner',
     updatedFact: 'Updated',

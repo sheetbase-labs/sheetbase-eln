@@ -41,6 +41,7 @@ import {
   fetchRecord,
   notebookDataClient,
   notebookQueryKeys,
+  recordKindLabel,
 } from '#/lib/notebook-data'
 import type { NotebookRecord } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
@@ -97,7 +98,9 @@ export function RecordNotebookRoute() {
     return <RecordNotebookPage context={context} recordId={recordId} />
 
   return (
-    <RecordActionsProvider>
+    // A registry entry, incident or request is edited in place: sending it for
+    // review is possible, but it is not the page's one main action.
+    <RecordActionsProvider submitVariant="secondary">
       <RecordShell context={context} record={record.data} />
     </RecordActionsProvider>
   )
@@ -135,7 +138,7 @@ function RecordShell({
     enabled: Boolean(record.projectId),
   })
 
-  const modelName = model.data?.name ?? record.kind
+  const modelName = model.data?.name ?? recordKindLabel(record.kind)
   const onNotebook = tab === 'notebook'
 
   return (
@@ -156,7 +159,6 @@ function RecordShell({
       status={recordShellStatus(record)}
       facts={recordShellFacts({
         record,
-        modelName,
         projectTitle: project.data?.title ?? null,
         ownerName: userLabel(record.createdByUserId),
         modelFacts,

@@ -59,14 +59,17 @@ function requestColumns({
   formByKey,
   names,
   handled,
+  tab,
   onDecide,
 }: {
   formByKey: ReadonlyMap<string, { name: string }>
   names: ReadonlyMap<string, string> | undefined
   handled: ReadonlySet<string>
+  /** The tab in view: your own requests are not yours to handle. */
+  tab: RequestTab
   onDecide: (request: RequestRow) => void
 }): RegistryColumn<RequestRow>[] {
-  return [
+  const columns: RegistryColumn<RequestRow>[] = [
     {
       id: 'number',
       header: t('requests.columns.number'),
@@ -144,9 +147,11 @@ function requestColumns({
     {
       id: 'handle',
       header: '',
-      size: 90,
+      size: 110,
       cell: ({ row }) =>
-        handled.has(row.original.kind) && isOpenRequest(row.original.status) ? (
+        tab !== 'mine' &&
+        handled.has(row.original.kind) &&
+        isOpenRequest(row.original.status) ? (
           <Button
             size="sm"
             onClick={(event) => {
@@ -159,6 +164,11 @@ function requestColumns({
         ) : null,
     },
   ]
+
+  // With one kind of request the Form column reads the same on every row.
+  return formByKey.size > 1
+    ? columns
+    : columns.filter((column) => column.id !== 'form')
 }
 
 /** What the empty list says for the tab it is on. */
@@ -518,8 +528,9 @@ export function RequestsPage({
   })
 
   const columns = useMemo(
-    () => requestColumns({ formByKey, names, handled, onDecide: setDeciding }),
-    [formByKey, names, handled],
+    () =>
+      requestColumns({ formByKey, names, handled, tab, onDecide: setDeciding }),
+    [formByKey, names, handled, tab],
   )
 
   const arrange = useListArrange({ rows: visible, columns })

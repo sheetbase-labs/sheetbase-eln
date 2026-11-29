@@ -24,6 +24,7 @@ import {
 import { useSheetDefinitions } from '#/components/templates/templates-data'
 import type { PartProgress } from '#/lib/experiment-parts'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
+import { StepTimersPreviewProvider } from '#/components/notebook/step-timer'
 import type {
   NotebookTemplate,
   NotebookTemplateVersion,
@@ -261,80 +262,82 @@ export function TemplateNotebook({
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-16 md:px-6 lg:pl-10">
-        {dirty ? (
-          <DraftBar
-            nextVersion={nextVersion}
-            saving={draft.saving}
-            onDiscard={() => {
-              draft.stopEditing()
-              setEdits(new Map())
-            }}
-            onSave={draft.saveDraft}
-          />
-        ) : null}
-        {draft.saveError ? (
-          <Notice
-            tone="bad"
-            className="my-3"
-            title={t('library.templates.overview.couldNotSaveTheNew2')}
-          >
-            {draft.saveError}
-          </Notice>
-        ) : null}
-        {shownProgress ? (
-          <PartsStrip
-            expId={templateId}
-            parts={partList}
-            shown={shownProgress}
-            startedAt={template.createdAt}
-            planned
-            label={t('library.templates.notebook.daysLabel')}
-            onPick={(part) => setPickedPartId(part.id)}
-            actions={
-              canEdit ? (
-                <IconButton
-                  icon="edit"
-                  label={t('library.templates.notebook.editParts')}
-                  onClick={() => openDialog('parts')}
-                />
-              ) : undefined
-            }
-          />
-        ) : null}
-        <div className="mx-auto w-full max-w-[920px]">
-          <TemplateBlocks
-            key={shownPart?.id ?? 'all'}
-            record={record}
-            blocks={shownBlocks}
-            readOnly={readOnly}
-            partId={shownPart?.id ?? null}
-            renderBlock={renderBlock}
-            change={change}
-          />
+    <StepTimersPreviewProvider value>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-16 md:px-6 lg:pl-10">
+          {dirty ? (
+            <DraftBar
+              nextVersion={nextVersion}
+              saving={draft.saving}
+              onDiscard={() => {
+                draft.stopEditing()
+                setEdits(new Map())
+              }}
+              onSave={draft.saveDraft}
+            />
+          ) : null}
+          {draft.saveError ? (
+            <Notice
+              tone="bad"
+              className="my-3"
+              title={t('library.templates.overview.couldNotSaveTheNew2')}
+            >
+              {draft.saveError}
+            </Notice>
+          ) : null}
+          {shownProgress ? (
+            <PartsStrip
+              expId={templateId}
+              parts={partList}
+              shown={shownProgress}
+              startedAt={template.createdAt}
+              planned
+              label={t('library.templates.notebook.daysLabel')}
+              onPick={(part) => setPickedPartId(part.id)}
+              actions={
+                canEdit ? (
+                  <IconButton
+                    icon="edit"
+                    label={t('library.templates.notebook.editParts')}
+                    onClick={() => openDialog('parts')}
+                  />
+                ) : undefined
+              }
+            />
+          ) : null}
+          <div className="mx-auto w-full max-w-[920px]">
+            <TemplateBlocks
+              key={shownPart?.id ?? 'all'}
+              record={record}
+              blocks={shownBlocks}
+              readOnly={readOnly}
+              partId={shownPart?.id ?? null}
+              renderBlock={renderBlock}
+              change={change}
+            />
+          </div>
         </div>
+        <TemplateVersionInspector version={version} versions={versions}>
+          <PartsSummary
+            parts={parts}
+            canEdit={canEdit && !readOnly}
+            onEdit={() => openDialog('parts')}
+          />
+          <SettingsSummary
+            config={config}
+            canEdit={canEdit && !readOnly}
+            onEdit={() => openDialog('settings')}
+          />
+        </TemplateVersionInspector>
+        <TemplateDialog
+          dialog={dialog}
+          draft={draft}
+          version={version}
+          regulated={regulated}
+          onClose={() => setDialog(null)}
+        />
       </div>
-      <TemplateVersionInspector version={version} versions={versions}>
-        <PartsSummary
-          parts={parts}
-          canEdit={canEdit && !readOnly}
-          onEdit={() => openDialog('parts')}
-        />
-        <SettingsSummary
-          config={config}
-          canEdit={canEdit && !readOnly}
-          onEdit={() => openDialog('settings')}
-        />
-      </TemplateVersionInspector>
-      <TemplateDialog
-        dialog={dialog}
-        draft={draft}
-        version={version}
-        regulated={regulated}
-        onClose={() => setDialog(null)}
-      />
-    </div>
+    </StepTimersPreviewProvider>
   )
 }
 

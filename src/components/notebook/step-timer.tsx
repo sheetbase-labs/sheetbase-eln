@@ -62,6 +62,14 @@ function useNow(active: boolean): number {
   return now
 }
 
+const StepTimersPreviewContext = React.createContext(false)
+
+/**
+ * Inside a template there is no run to time, so a step's timer is shown as its
+ * length ("Runs for 30 min") instead of a button that cannot start.
+ */
+export const StepTimersPreviewProvider = StepTimersPreviewContext.Provider
+
 function useTimerActions() {
   const queryClient = useQueryClient()
 
@@ -111,7 +119,8 @@ export function StepTimerControl({
   durationSeconds: number
   className?: string
 }) {
-  const timers = useStepTimers()
+  const preview = React.useContext(StepTimersPreviewContext)
+  const timers = useStepTimers(!preview)
   const { start, end } = useTimerActions()
 
   const timer = timers.data?.find(
@@ -124,6 +133,21 @@ export function StepTimerControl({
   const length = formatDuration(durationSeconds)
   const left = timer ? remainingMs(timer, now) : 0
   const done = Boolean(timer) && left === 0
+
+  if (preview) {
+    return (
+      <p
+        className={cn(
+          'inline-flex items-center gap-1.5 text-xs text-fg-muted',
+          className,
+        )}
+        data-testid="step-timer-preview"
+      >
+        <Icon name="clock" size={12} />
+        {t('notebook.stepTimers.runsFor', { length })}
+      </p>
+    )
+  }
 
   return (
     <div

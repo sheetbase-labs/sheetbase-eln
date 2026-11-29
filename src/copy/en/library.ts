@@ -1229,8 +1229,8 @@ export const library = {
         'A record type: things you register and track, such as cell banks, each with its own records and links.',
       rowsOfObservationsSuchAs:
         'A measurement table: results you record as rows in datasets, such as cell bank readings.',
-      measurementTableDatasetSchema: 'Kind of result',
-      recordTypeRecordModel: 'Kind of thing',
+      measurementTableDatasetSchema: 'Measurement table',
+      recordTypeRecordModel: 'Record type',
       recordIdPrefix: 'Record ID prefix',
       uniqueInThisWorkspaceE:
         'Unique in this workspace, e.g. CB for cell banks.',
@@ -1670,10 +1670,10 @@ export const library = {
       recordIds: 'Record IDs',
       yourWorkspaceRoleCannotCreate:
         'Your role can’t create models. Ask an admin or data steward.',
-      builtInRecordType: 'Built-in kind of thing',
+      builtInRecordType: 'Built in',
       subtypeOf: 'Subtype of {parentName}',
-      recordType: 'Kind of thing',
-      measurementTable: 'Kind of result',
+      recordType: 'Record type',
+      measurementTable: 'Measurement table',
       noActiveWorkspace: 'No active workspace',
       modelCreated: 'Model “{name}” created',
       recordTypeCreatedOpenVersions:
@@ -1681,7 +1681,7 @@ export const library = {
       v1IsADraftAdd: 'v1 is a draft. Add its fields, then publish it.',
       id: 'ID',
       name: 'Name',
-      captureStructure: 'Capture structure',
+      captureStructure: 'Type',
       version: 'Version',
       fields: 'Fields',
       usedBy: 'Used by',
@@ -2407,7 +2407,7 @@ export const library = {
       submitting: 'Submitting…',
     },
     protocolsRegistryGrid: {
-      active: 'Active',
+      active: 'Effective',
       inReview: 'In review',
       draft: 'Draft',
       archived: 'Archived',

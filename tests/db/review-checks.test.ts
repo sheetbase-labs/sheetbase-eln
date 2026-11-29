@@ -435,10 +435,10 @@ describe('REV-005 reviewer check definitions and results', () => {
     const owner = await authenticated(OWNER_A, WS_A)
     const rev = await insertRevision(RECORD_A, WS_A, failingSnapshot())
 
-    // Insert a v2 definition with only the title check (blocking).
+    // Insert a v3 definition with only the title check (blocking).
     await migrator!.query(
       `INSERT INTO internal.review_check_definitions (definition_key, version, definition)
-       VALUES ('default-scientific-checks', 2, $1)`,
+       VALUES ('default-scientific-checks', 3, $1)`,
       [
         JSON.stringify({
           checks: [
@@ -460,10 +460,10 @@ describe('REV-005 reviewer check definitions and results', () => {
       rev.id,
       'check-v2',
       'default-scientific-checks',
-      2,
+      3,
     )
 
-    // V1 checks 6 items; V2 checks only 1.
+    // V1 checks 6 items; this one checks only 1.
     expect(resultV1.results).toHaveLength(6)
     expect(resultV2.results).toHaveLength(1)
 
@@ -478,10 +478,32 @@ describe('REV-005 reviewer check definitions and results', () => {
       [resultV1.id, resultV2.id],
     )
     const v1Row = rows.find((r) => r.check_definition_version === 1)
-    const v2Row = rows.find((r) => r.check_definition_version === 2)
+    const v2Row = rows.find((r) => r.check_definition_version === 3)
     expect(v1Row.check_definition_digest).not.toBe(
       v2Row.check_definition_digest,
     )
+  })
+
+  it('version 2 of the default checks keeps the three rules the reading room shows, and stale results block', async () => {
+    const owner = await authenticated(OWNER_A, WS_A)
+    const rev = await insertRevision(RECORD_A, WS_A, failingSnapshot())
+    const result = await runChecks(
+      owner,
+      rev.id,
+      'check-default-v2',
+      'default-scientific-checks',
+      2,
+    )
+
+    expect(result.results.map((r) => r.key).sort()).toEqual([
+      'formula-no-stale-results',
+      'formula-supported',
+      'schema-valid-columns',
+    ])
+    expect(
+      result.results.find((r) => r.key === 'formula-no-stale-results')
+        ?.severity,
+    ).toBe('blocking')
   })
 
   it('returns the same result for an idempotent retry', async () => {

@@ -137,12 +137,13 @@ test('a list says its count once, and its inspector waits to be asked', async ({
   await title.click()
   await expect(page).toHaveURL(/\/protocols\/[^/?]+/)
 
-  // The record's header has one pin (the pane's), no second AI button and
-  // no Editing badge: editing is the normal state of what a person can change.
+  // The record's header keeps Pin to the sidebar (the only way onto the
+  // sidebar's pinned list), has no second AI button and no Editing badge:
+  // editing is the normal state of what a person can change.
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Pin to the sidebar' }),
-  ).toHaveCount(0)
+    page.getByRole('button', { name: 'Pin to the sidebar' }).first(),
+  ).toBeVisible()
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await expect(page.locator('[data-pane-mode=editing]')).toHaveCount(0)
 })

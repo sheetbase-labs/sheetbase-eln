@@ -1,19 +1,22 @@
 import { t } from '#/copy'
 import { PageHeader } from '#/components/ui/layout'
 import { CopyButton } from '#/components/ui/copy-button'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
 
 /**
  * The sheet page's header: the instance's name and revision in the middle, and
- * the share action on the right.
+ * the pin and share actions on the right.
  */
 export function SheetPageHeader({
   trail,
   instance,
+  sheetId,
 }: {
   trail: Crumb[]
   instance: SheetInstance | null
+  sheetId: string
 }) {
   return (
     <PageHeader
@@ -40,6 +43,7 @@ export function SheetPageHeader({
       }
       actions={
         <>
+          <FavouriteToggle kind="sheet" objectId={sheetId} />
           {/* NAV-02 Share: the control reports the actual outcome — claiming
               "Link copied" when nothing reached the clipboard would leave the
               user with an empty paste and no explanation. */}

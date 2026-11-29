@@ -852,6 +852,11 @@ export const projects = {
     someone: 'Someone',
     saved: 'saved {date}',
   },
+  favouriteToggle: {
+    remove: 'Unpin from the sidebar',
+    add: 'Pin to the sidebar',
+    failed: 'Couldn’t save the pin',
+  },
   relatedWork: {
     title: 'Related work',
     loading: 'Loading related work…',

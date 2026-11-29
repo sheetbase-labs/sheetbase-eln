@@ -13,6 +13,7 @@ import {
   FieldsPane,
 } from '#/components/analysis/analysis-document'
 import { exclusionCounts } from '#/components/analysis/analysis-exclusions'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { toast } from '#/components/ui/sonner'
 import {
   ANALYSIS_MAX_CHARTS,
@@ -148,6 +149,7 @@ function AnalysisActions({
 
   return (
     <>
+      <FavouriteToggle kind="analysis_view" objectId={view.id} />
       <Button
         icon="play"
         onClick={() => {

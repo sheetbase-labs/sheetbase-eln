@@ -69,6 +69,11 @@ const mocks = vi.hoisted(() => {
   }
 })
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads the signed-in person's favourites through its own query; this suite is about the read-only view.
+vi.mock('#/components/favourites/favourite-toggle', () => ({
+  FavouriteToggle: () => null,
+}))
+
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the params and context the shell would supply.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()

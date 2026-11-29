@@ -82,6 +82,11 @@ vi.mock('#/lib/notebook-data', () => ({
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Recent-view tracking posts to the server from an effect; a jsdom render has no server runtime and the header does not read it.
 vi.mock('#/lib/recents', () => ({ useRecentViewTracking: () => undefined }))
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The toggle reads and writes favourites through the shared client; the protocol header is this suite's subject.
+vi.mock('#/components/favourites/favourite-toggle', () => ({
+  FavouriteToggle: () => null,
+}))
+
 // oxlint-disable-next-line anti-slop/no-module-mocking -- User names come from a server function, which needs the request runtime a jsdom render has none of.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => id }),

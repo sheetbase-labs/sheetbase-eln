@@ -7,6 +7,7 @@ import type { ComponentProps } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import {
   HazardPictograms,
   SignalWordBadge,
@@ -111,14 +112,17 @@ export function LotStateLine({
 
 /** Use is the lot's main action; it is shut while the lot can't be used. */
 export function LotActions({
+  recordId,
   usable,
   onUse,
 }: {
+  recordId: string
   usable: boolean
   onUse: () => void
 }) {
   return (
     <>
+      <FavouriteToggle kind="record" objectId={recordId} />
       <Button
         variant="primary"
         disabled={!usable}

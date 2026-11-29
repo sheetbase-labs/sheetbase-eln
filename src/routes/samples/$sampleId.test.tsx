@@ -202,6 +202,11 @@ vi.mock('#/lib/samples', async () => ({
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Recent-view tracking posts to the server from an effect; a jsdom render has no server runtime and the screen does not read what it records.
 vi.mock('#/lib/recents', () => ({ useRecentViewTracking: () => undefined }))
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads and writes the signed-in person's favourites through the shared client; the sample screen is this suite's subject, and the toggle is covered by its own suite.
+vi.mock('#/components/favourites/favourite-toggle', () => ({
+  FavouriteToggle: () => null,
+}))
+
 // oxlint-disable-next-line anti-slop/no-module-mocking -- User names come from a server function, which needs the request runtime a jsdom render has none of; these names are the ones the screen prints.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({

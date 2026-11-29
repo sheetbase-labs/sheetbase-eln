@@ -100,7 +100,7 @@ export function ReviewBar({
   )
 }
 
-/** Says nothing is wrong, or what needs the author; a failure scrolls to it. */
+/** Says nothing unless something is wrong; a failure scrolls to it. */
 function ChecksLine({
   checks,
   onShowFinding,
@@ -108,41 +108,23 @@ function ChecksLine({
   checks: { state: ReviewChecksState; count: number; authorName: string }
   onShowFinding?: () => void
 }) {
-  if (checks.state === 'unknown') return null
-
-  if (checks.state === 'failed') {
-    return (
-      <button
-        type="button"
-        onClick={onShowFinding}
-        className={cn(
-          'inline-flex h-7 items-center gap-1.5 rounded-md bg-warning-wash px-2 text-label font-medium text-warning-text outline-none',
-          'focus-visible:ring-2 focus-visible:ring-ring',
-        )}
-      >
-        <Icon name="warn" size={12} aria-hidden />
-        {t('projects.reviewRoom.checksNeedAuthor', {
-          count: checks.count,
-          name: checks.authorName,
-        })}
-      </button>
-    )
-  }
+  // Nothing wrong, or still running: say nothing.
+  if (checks.state !== 'failed') return null
 
   return (
-    <span
-      role="status"
+    <button
+      type="button"
+      onClick={onShowFinding}
       className={cn(
-        'inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-label',
-        checks.state === 'passed'
-          ? 'bg-success-wash text-success-text'
-          : 'text-fg-muted',
+        'inline-flex h-7 items-center gap-1.5 rounded-md bg-warning-wash px-2 text-label font-medium text-warning-text outline-none',
+        'focus-visible:ring-2 focus-visible:ring-ring',
       )}
     >
-      <Icon name="check" size={12} aria-hidden />
-      {checks.state === 'passed'
-        ? t('projects.reviewRoom.checksPassed')
-        : t('projects.reviewRoom.checksRunning')}
-    </span>
+      <Icon name="warn" size={12} aria-hidden />
+      {t('projects.reviewRoom.checksNeedAuthor', {
+        count: checks.count,
+        name: checks.authorName,
+      })}
+    </button>
   )
 }

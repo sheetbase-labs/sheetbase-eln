@@ -346,11 +346,6 @@ function QueueLine({
             })}
           </span>
         </>
-      ) : fact.checked ? (
-        <>
-          {' · '}
-          {t('projects.reviewQueue.checksPassed')}
-        </>
       ) : null}
     </>
   )

@@ -173,7 +173,7 @@ test('inbox leads with the reviews waiting on you, each saying who, which round 
   const list = page.getByRole('list', { name: 'Inbox items' })
   await expect(list.getByText('Waiting on your review')).toBeVisible()
   await expect(list.getByText('Round 2')).toBeVisible()
-  await expect(list.getByText('Checks passed')).toBeVisible()
+  await expect(list.getByText('Checks passed')).toHaveCount(0)
 
   // The review comes first, above the dated item, and the group says so once.
   const order = await list.locator('li').allInnerTexts()

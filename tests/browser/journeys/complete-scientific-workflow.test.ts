@@ -635,10 +635,8 @@ test('an imported plate analysis remains reconstructable after independent revie
       timeout: 30_000,
     })
     // The reading room runs the reviewer checks itself: there is no Checks tab
-    // to open, and the bar says so once they have passed.
-    await expect(reviewerPage.getByText('Checks passed')).toBeVisible({
-      timeout: 30_000,
-    })
+    // to open, and the bar says nothing unless one fails.
+    await expect(reviewerPage.getByText('Checks passed')).toHaveCount(0)
     const approve = reviewerPage.getByRole('button', {
       name: 'Approve and sign',
       exact: true,

@@ -189,6 +189,7 @@ function renderMembers() {
   })
 
   return {
+    client,
     ...render(
       <QueryClientProvider client={client}>
         <RouterProvider router={router} />
@@ -249,8 +250,17 @@ describe('SET-02 members status', () => {
     expect(await within(old).findByText('2 to read')).toBeTruthy()
     expect(await within(revoked).findByText('Revoked')).toBeTruthy()
     expect(await within(revoked).findByText('1 overdue')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Groups' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Invite people' })).toBeNull()
+    // "Groups" is also a column header now, so look in the page's actions.
+
+    const actions = document.querySelector<HTMLElement>(
+      '[data-settings-actions]',
+    )
+
+    if (!actions) throw new Error('Header actions required')
+    expect(within(actions).queryByRole('button', { name: 'Groups' })).toBeNull()
+    expect(
+      within(actions).queryByRole('button', { name: 'Invite people' }),
+    ).toBeNull()
   })
 
   it('keeps a body state in the members table while the members load', async () => {
@@ -270,6 +280,43 @@ describe('SET-02 members status', () => {
     expect(await screen.findByText('current')).toBeTruthy()
   })
 
+  it('lists a thousand members and search narrows them', async () => {
+    const user = userEvent.setup()
+    const ids = Array.from({ length: 1000 }, (_, i) => `u${i}`)
+
+    routeRef.members = ids.map((userId) => ({
+      id: userId,
+      workspace_id: 'ws',
+      user_id: userId,
+      role: 'scientist',
+      suspended_at: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+    }))
+
+    const view = renderMembers()
+
+    view.client.setQueryData(
+      ['user-names', ids],
+      Object.fromEntries(ids.map((id) => [id, id])),
+    )
+
+    const box = await screen.findByRole('searchbox', {
+      name: 'Search members',
+    })
+
+    await waitFor(() =>
+      expect(box.getAttribute('placeholder')).toBe('Search 1,000 members'),
+    )
+    await screen.findByText('u0')
+
+    await user.type(box, 'u99')
+    await waitFor(() => {
+      expect(screen.queryByText('u0')).toBeNull()
+    })
+    expect(screen.getByText('u990')).toBeTruthy()
+  })
+
   it('states the empty members copy once the load returns no members', async () => {
     routeRef.members = []
     renderMembers()
@@ -287,8 +334,11 @@ describe('SET-02 members status', () => {
     routeRef.role = 'owner'
     renderMembers()
 
-    await user.click(await screen.findByRole('button', { name: 'Manage old' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Suspend' }))
+    // A row opens the member; the actions are in its dialog.
+    await user.click(await screen.findByText('old'))
+
+    const detail = await screen.findByRole('dialog')
+    await user.click(within(detail).getByRole('button', { name: 'Suspend' }))
     expect(suspendMock).not.toHaveBeenCalled()
 
     const dialog = await screen.findByRole('alertdialog')

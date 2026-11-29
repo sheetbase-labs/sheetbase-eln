@@ -19,7 +19,10 @@ export function useTabRail(ref: RefObject<HTMLElement | null>) {
       const max = rail.scrollWidth - rail.clientWidth
 
       rail.toggleAttribute('data-fade-start', rail.scrollLeft > 1)
-      rail.toggleAttribute('data-fade-end', max > 1 && rail.scrollLeft < max - 1)
+      rail.toggleAttribute(
+        'data-fade-end',
+        max > 1 && rail.scrollLeft < max - 1,
+      )
     }
 
     const reveal = () => {

@@ -291,7 +291,7 @@ describe('results recorded for a run', () => {
     )
     expect(mine.rows[0].r.passed).toBe(true)
     // The reading is also a measurement of the sample, in the one dataset every
-    // measurement goes to, with the run as its method.
+    // measurement goes to, with the instrument as its method.
     const reading = await owner.query(
       `select name, value::float as value, unit, method from api.sample_measurements where sample_record_id = $1`,
       [s.id],
@@ -301,7 +301,7 @@ describe('results recorded for a run', () => {
         name: 'Turbidity',
         value: 12.4,
         unit: 'NTU',
-        method: expect.stringContaining('run-1'),
+        method: 'Reader',
       },
     ])
     // The same run says nothing about the other sample.

@@ -275,12 +275,14 @@ test('Inbox says nothing twice: no subtitle, no sort hint, no empty type chips',
   ).toHaveCount(0)
   await expect(page.getByText(/Sorted by due date/)).toHaveCount(0)
 
-  // Every chip offered has something behind it: its count is not 0.
+  // Every chip offered has something behind it: its count is not 0. The
+  // counts arrive after the rows, so wait until none still reads as unknown.
   const chips = page.getByRole('toolbar', { name: 'Filter by type' })
-  const buttons = chips.getByRole('button')
-  const count = await buttons.count()
-  for (let i = 0; i < count; i++) {
-    await expect(buttons.nth(i)).not.toHaveText(/\b0$/)
+  await expect(chips).not.toContainText('—')
+  const labels = await chips.getByRole('button').allInnerTexts()
+  expect(labels.length).toBeGreaterThan(1)
+  for (const label of labels.slice(1)) {
+    expect(label.trim(), label).not.toMatch(/\s0$/)
   }
 })
 

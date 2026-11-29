@@ -37,7 +37,7 @@ test('inbox lists work items, filters by type and fits the phone width', async (
         total: 1,
         offset: 0,
         tabs: { needs_action: 1 },
-        types: { review_requested: 1 },
+        types: { reviews: 1 },
       }
     else if (path.endsWith('/my_work_items')) body = [item]
     await route.fulfill({
@@ -133,7 +133,7 @@ test('inbox leads with the reviews waiting on you, each saying who, which round 
         total: items.length,
         offset: 0,
         tabs: { needs_action: 2 },
-        types: { review_requested: 1 },
+        types: { reviews: 1 },
       }
     } else if (path.endsWith('/review_submissions'))
       body = [

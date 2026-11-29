@@ -43,7 +43,6 @@ export function ProjectsListBody({
         group={group}
         hidden={hidden}
         filter={filter}
-        archived={archived}
         search={search}
         setSearch={setSearch}
       />

@@ -92,7 +92,7 @@ export const projects = {
   },
   projectsPage: {
     tabs: {
-      all: 'All',
+      all: 'Current',
       mine: 'Mine',
       inprogress: 'In progress',
       inreview: 'In review',
@@ -142,7 +142,6 @@ export const projects = {
     loadFailed: 'Couldn’t load projects',
     loading: 'Loading projects…',
     filters: {
-      statusNotArchived: 'Status isn’t Archived',
       removeStage: 'Remove filter: stage is {value}',
       chipStage: 'Stage is <b>{value}</b>',
       remove: {
@@ -161,10 +160,6 @@ export const projects = {
     search: 'Search projects',
     fields: 'Fields',
     showColumns: 'Show columns',
-    moreOptions: 'More options',
-    copyLink: 'Copy link to this view',
-    linkCopied: 'Link to this view copied',
-    linkCopyFailed: 'Couldn’t copy the link. Copy it from the address bar.',
     selectAll: 'Select all projects',
     select: 'Select {id}',
     open: 'Open {name}',
@@ -2009,6 +2004,7 @@ export const projects = {
       drafts: 'No draft experiments',
       archived: 'No archived experiments',
     },
+    openIssues: { one: '{count} open issue', other: '{count} open issues' },
     columns: {
       id: 'ID',
       experiment: 'Experiment',
@@ -2019,7 +2015,6 @@ export const projects = {
       status: 'Status',
       nextStep: 'Next step',
       due: 'Due',
-      issues: 'Open issues',
       started: 'Started',
       updated: 'Updated',
     },

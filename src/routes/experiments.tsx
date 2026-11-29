@@ -86,8 +86,8 @@ import { withAddedColumns } from '#/components/models/added-field-columns'
 
 const tabs = [
   'open',
-  'all',
   'mine',
+  'all',
   'inprogress',
   'onhold',
   'inreview',
@@ -98,6 +98,16 @@ const tabs = [
 ] as const satisfies readonly ExperimentTabKey[]
 
 type Tab = (typeof tabs)[number]
+
+/** The views a person switches between. The status tabs are not offered: the
+ * list already groups by status and Filter does what each of them did. A link
+ * that still carries one (`?tab=inreview`) keeps working, and its tab shows. */
+const STRIP_TABS = [
+  'open',
+  'mine',
+  'all',
+  'archived',
+] as const satisfies readonly Tab[]
 
 /** The experiments list's search, as the URL carries it. */
 interface ExperimentsSearch {
@@ -400,20 +410,17 @@ function Experiments() {
         openExperiment,
         openBeside,
         userId: context.user.id,
-        issuesPending: openIssues.isPending,
       }),
-    [
-      issueCount,
-      openExperiment,
-      openBeside,
-      context.user.id,
-      openIssues.isPending,
-    ],
+    [issueCount, openExperiment, openBeside, context.user.id],
   )
 
+  // Grouped by status, each band already says it, so the column would repeat it.
   const columns = useMemo(
-    () => withColumnWidths(withAddedColumns(baseColumns, addedColumns)),
-    [baseColumns, addedColumns],
+    () =>
+      withColumnWidths(withAddedColumns(baseColumns, addedColumns)).filter(
+        (column) => !(group === 'status' && column.id === 'status'),
+      ),
+    [baseColumns, addedColumns, group],
   )
 
   const view = useExperimentsView()
@@ -772,7 +779,6 @@ const COLUMN_WIDTHS = new Map<string, number>([
   ['status', 120],
   ['next', 170],
   ['due', 128],
-  ['issues', 110],
   ['created', 90],
   ['updated', 90],
 ])
@@ -787,19 +793,25 @@ function withColumnWidths(
   }))
 }
 
+/** The next move, only when it is the viewer's to make: "Waiting for review"
+ * beside an In review status says nothing the status has not. */
+function yourNextStep(row: ExperimentListRow, userId: string): string {
+  const next = listNextStep(row, userId)
+
+  return next?.yours ? next.label : ''
+}
+
 /** The list's own columns, before any the workspace added to experiments. */
 function experimentColumns({
   issueCount,
   openExperiment,
   openBeside,
   userId,
-  issuesPending,
 }: {
   issueCount: (recordId: string) => number
   openExperiment: (row: ExperimentListRow, event?: React.MouseEvent) => void
   openBeside: (row: ExperimentListRow) => void
   userId: string
-  issuesPending: boolean
 }): RegistryColumn<ExperimentListRow>[] {
   return [
     {
@@ -857,6 +869,13 @@ function experimentColumns({
           <span className="mono block text-[11px] text-fg-muted xl:hidden">
             {row.original.id}
           </span>
+          {issueCount(row.original.uuid) > 0 ? (
+            <span className="block text-label text-warning-text">
+              {t('projects.experimentsList.openIssues', {
+                count: issueCount(row.original.uuid),
+              })}
+            </span>
+          ) : null}
         </RowHoverActions>
       ),
     },
@@ -873,19 +892,13 @@ function experimentColumns({
     {
       id: 'next',
       header: t('projects.experimentsList.columns.nextStep'),
-      accessorFn: (e) => listNextStep(e, userId)?.label ?? '',
+      accessorFn: (e) => yourNextStep(e, userId),
       cell: ({ row }) => {
-        const next = listNextStep(row.original, userId)
+        const label = yourNextStep(row.original, userId)
 
-        if (!next) return <span className="text-fg-muted">—</span>
+        if (!label) return <span className="text-fg-muted">—</span>
 
-        return (
-          <span
-            className={next.yours ? 'font-medium text-fg' : 'text-fg-muted'}
-          >
-            {next.label}
-          </span>
-        )
+        return <span className="font-medium text-fg">{label}</span>
       },
     },
     {
@@ -948,27 +961,6 @@ function experimentColumns({
           />
         ) : (
           <span className="text-fg-muted">—</span>
-        ),
-    },
-    {
-      id: 'issues',
-      header: t('projects.experimentsList.columns.issues'),
-      accessorFn: (e) => issueCount(e.uuid),
-      cell: ({ row }) =>
-        issuesPending ? (
-          <Skeleton className="h-3 w-6" />
-        ) : (
-          <span
-            className={
-              issueCount(row.original.uuid) > 0
-                ? 'text-warning-text'
-                : 'text-fg-muted'
-            }
-          >
-            {issueCount(row.original.uuid) > 0
-              ? issueCount(row.original.uuid)
-              : '—'}
-          </span>
         ),
     },
     {
@@ -1049,7 +1041,10 @@ function ExperimentsHeader({
           value={tab}
           label={t('projects.experimentsList.views')}
           phoneKeep={3}
-          items={tabs.map((name) => ({
+          items={(STRIP_TABS.some((name) => name === tab)
+            ? STRIP_TABS
+            : [...STRIP_TABS, tab]
+          ).map((name) => ({
             key: name,
             label: tabLabel[name],
             count: !counts ? undefined : counts[name],

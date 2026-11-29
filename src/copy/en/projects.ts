@@ -3578,9 +3578,9 @@ export const projects = {
     withdrawn: 'Withdrawn',
     theAuthorTookThisBack:
       'The author took this back out of review. Nothing is waiting on you; if they submit again you will be asked then.',
-    approvedWaitingForYourSignature: 'Approved, waiting for your signature',
+    approvedWaitingForYourSignature: 'Waiting for your signature',
     signToLockTheRecord:
-      'Sign to lock the record. Until you sign the evidence stays open; choose Sign later and it waits in your Inbox.',
+      'Approved. Sign to lock it, or choose Sign later and it waits in your Inbox.',
     approvedWaitingForSignatures: 'Approved, waiting for signatures',
     notSubmittedForReview: 'Not submitted for review',
     thisRevisionHasNoReview:

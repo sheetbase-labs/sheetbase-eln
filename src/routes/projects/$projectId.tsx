@@ -25,7 +25,6 @@ import {
   useProjectRecordCount,
 } from '#/components/projects/project-lists'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { useRecentViewTracking } from '#/lib/recents'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
@@ -131,7 +130,6 @@ function ProjectActions({
 }) {
   return (
     <>
-      <FavouriteToggle kind="project" objectId={live ? projectId : null} />
       {live && canWrite ? (
         <Button
           variant="primary"

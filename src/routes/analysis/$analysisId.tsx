@@ -13,7 +13,6 @@ import {
   FieldsPane,
 } from '#/components/analysis/analysis-document'
 import { exclusionCounts } from '#/components/analysis/analysis-exclusions'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { toast } from '#/components/ui/sonner'
 import {
   ANALYSIS_MAX_CHARTS,
@@ -33,7 +32,6 @@ import {
 } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
-import { AskAiButton } from '#/components/assist/ask-ai-button'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { resolveChartDataset, materialiseLiveChart } from '#/lib/chart-data'
@@ -150,7 +148,6 @@ function AnalysisActions({
 
   return (
     <>
-      <FavouriteToggle kind="analysis_view" objectId={view.id} />
       <Button
         icon="play"
         onClick={() => {
@@ -195,7 +192,6 @@ function AnalysisActions({
           {t('data.analysisPage.saveV', { value: view.version + 1 })}
         </Button>
       ) : null}
-      <AskAiButton />
     </>
   )
 }

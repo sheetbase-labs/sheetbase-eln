@@ -658,7 +658,7 @@
   opacity: 0.3;
   cursor: default;
 }
-/* A narrow pane moves pin and maximise into the more menu. */
+/* A narrow pane moves pin into the more menu; maximise keeps its button. */
 @container mx-pane (max-width: 479px) {
   .mx-ph {
     gap: 6px;

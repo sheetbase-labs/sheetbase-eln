@@ -159,13 +159,7 @@ function LotPage() {
           pictograms={safety.data?.pictograms ?? []}
         />
       }
-      actions={
-        <LotActions
-          recordId={reagent.id}
-          usable={usable}
-          onUse={() => setUseOpen(true)}
-        />
-      }
+      actions={<LotActions usable={usable} onUse={() => setUseOpen(true)} />}
       moreLabel={t('library.materials.lot.moreLotActions')}
       more={
         <LotMoreItems

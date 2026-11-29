@@ -106,11 +106,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads its own workspace queries; the page under test only needs the slot to render empty.
-vi.mock('#/components/favourites/favourite-toggle', () => ({
-  FavouriteToggle: () => null,
-}))
-
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The page takes its params, search and route context from the router at render time, so it is rendered through a router double.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: RouteConfig) => {

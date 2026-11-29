@@ -201,6 +201,7 @@ function WorkspacePaneHeader({
       newer={session.newer[pane.id]}
       onShelf={session.shelfHrefs.has(pane.href)}
       maximized={session.solo && focused && !session.narrow}
+      alone={tab.panes.length === 1}
       canClose={tab.panes.length > 1 || session.state.tabs.length > 1}
       canLink={!!neighbourOf(tab.tree, pane.id)}
       onFocus={() => session.focus(pane.id)}

@@ -303,7 +303,7 @@ describe('receive lot dialog', () => {
     renderRoute()
 
     await screen.findAllByText('MAT-0001')
-    await user.click(screen.getByRole('button', { name: 'Receive lot' }))
+    await user.click(screen.getByRole('button', { name: 'Receive stock' }))
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
     expect(recordReagentMovement).not.toHaveBeenCalled()
@@ -320,7 +320,7 @@ describe('receive lot dialog', () => {
     renderRoute()
 
     await screen.findAllByText('MAT-0001')
-    await user.click(screen.getByRole('button', { name: 'Receive lot' }))
+    await user.click(screen.getByRole('button', { name: 'Receive stock' }))
     await user.type(screen.getByLabelText(/Quantity/), '0')
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
@@ -335,7 +335,7 @@ describe('receive lot dialog', () => {
     renderRoute()
 
     await screen.findAllByText('MAT-0001')
-    await user.click(screen.getByRole('button', { name: 'Receive lot' }))
+    await user.click(screen.getByRole('button', { name: 'Receive stock' }))
     await user.type(screen.getByLabelText(/Quantity/), '3')
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
@@ -421,12 +421,8 @@ describe('registering a first lot', () => {
     renderRoute()
 
     expect(await screen.findByText('No lots in stock')).toBeTruthy()
-    // Receive needs a selected lot; Register does not.
-    expect(
-      screen
-        .getByRole('button', { name: 'Receive lot' })
-        .hasAttribute('disabled'),
-    ).toBe(true)
+    // Receiving stock needs a lot to receive it into; Register does not.
+    expect(screen.queryByRole('button', { name: 'Receive stock' })).toBeNull()
     await user.click(screen.getAllByRole('button', { name: 'Register lot' })[0])
     const dialog = await screen.findByRole('dialog')
     await choose(user, /^Project/, 'Project A')

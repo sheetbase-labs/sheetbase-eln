@@ -73,8 +73,8 @@ describe('checkFindings', () => {
       ]),
     )
 
-    expect(finding?.blockId).toBe('block-1')
-    expect(finding?.text).toBe('The column Viability has no valid type.')
+    expect(finding.blockId).toBe('block-1')
+    expect(finding.text).toBe('The column Viability has no valid type.')
   })
 
   it('names a stale calculation through its label, and says it plainly without one', () => {
@@ -90,8 +90,8 @@ describe('checkFindings', () => {
     )
 
     expect(labelled.map((f) => f.blockId)).toEqual(['block-2', 'block-2'])
-    expect(labelled[0]?.text).toContain('Mean is out of date')
-    expect(labelled[1]?.text).toBe('A result here is out of date.')
+    expect(labelled[0].text).toContain('Mean is out of date')
+    expect(labelled[1].text).toBe('A result here is out of date.')
   })
 
   it('shows only the rules a reviewer is shown and skips informational ones', () => {
@@ -110,8 +110,8 @@ describe('checkFindings', () => {
       result([item('formula-supported', { unsupportedFormulas: [] })]),
     )
 
-    expect(finding?.blockId).toBeNull()
-    expect(finding?.text).toBe('Failed: formula-supported.')
+    expect(finding.blockId).toBeNull()
+    expect(finding.text).toBe('Failed: formula-supported.')
   })
 
   it('does not fall over on evidence of an unexpected shape', () => {

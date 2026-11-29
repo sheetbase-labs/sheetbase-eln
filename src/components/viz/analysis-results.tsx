@@ -99,8 +99,8 @@ async function copyMethodsText(result: AnalysisResult): Promise<void> {
 }
 
 /**
- * The method panel: what ran, under which method-definition version and
- * runner, and the statement of what it assumes. A result is never shown
+ * The method panel: what ran, under which method version, and the statement
+ * of what it assumes (the copied methods text names the runner). A result is never shown
  * without it.
  */
 function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
@@ -109,12 +109,10 @@ function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium">{result.method.label}</span>
         <Badge variant="kind">
-          {t('data.analysisPanel.methodV')}
-          {result.method.version}
+          {t('data.analysisPanel.methodVersion', {
+            version: result.method.version,
+          })}
         </Badge>
-        <span className="font-mono text-xs text-fg-muted">
-          {result.method.runner}
-        </span>
         <span className="flex-1" />
         <Button
           type="button"

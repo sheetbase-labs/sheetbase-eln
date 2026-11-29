@@ -247,7 +247,7 @@ describe('analysis block preview', () => {
     }
     renderPreview({ title: 'Recovery', definitionId: 'def-1', frozen: FROZEN })
     expect(await screen.findByText('Descriptive statistics')).toBeTruthy()
-    expect(screen.getByText('method v1')).toBeTruthy()
+    expect(screen.getByText('Method version 1')).toBeTruthy()
     expect(screen.getByText(/taken before methods were recorded/)).toBeTruthy()
   })
 

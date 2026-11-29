@@ -291,10 +291,11 @@ describe('SCI-002 materials preview', () => {
     expect(screen.getByText('Unavailable')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
-    // NOTE-03: each material stays openable on its canonical surface by
+    // NOTE-03: each material's name opens it on its canonical surface by
     // stable UUID — materials via /materials, samples via /samples. The
     // unresolvable record ("Unavailable") deliberately offers no link.
-    const openLinks = screen.getAllByRole('link', { name: 'Open' })
+    expect(screen.queryByRole('link', { name: 'Open' })).toBeNull()
+    const openLinks = screen.getAllByRole('link')
     expect(openLinks).toHaveLength(2)
     expect(openLinks.map((link) => link.getAttribute('href'))).toEqual([
       '/materials/record-1',

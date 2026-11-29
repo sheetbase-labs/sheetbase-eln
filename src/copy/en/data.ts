@@ -633,7 +633,6 @@ export const data = {
     link: 'Link',
     firstRows: 'First rows',
     firstRowsCount: '{shown} of {total}',
-    openAllRows: 'Open all rows',
     noRowsYet: 'No rows yet. Import a file or add rows in a sheet.',
     checks: 'Checks',
     valueFlags: 'Value flags',
@@ -643,7 +642,6 @@ export const data = {
     none: 'None',
     lastImport: 'Last import',
     lastImportLine: '{when}, {count} rows, {result}',
-    noImportYet: 'No import yet',
     created: 'Created',
   },
   datasetRows: {
@@ -1673,7 +1671,7 @@ export const data = {
     publishSavesFirst: 'Your unsaved changes are saved first.',
     publishConfirm: 'Publish v{version}',
     startsAndRuns: 'Starts and runs',
-    activity: 'Activity',
+    activity: 'History',
     publishedFact: 'Published',
     ownerFact: 'Owner',
     modeFact: 'Editor',
@@ -1812,8 +1810,6 @@ export const data = {
     showRows: 'Show rows',
     draftSection: 'Draft',
     draftSaved: 'Draft saved as version {version}, {when}.',
-    runsUse:
-      'Runs use version {version}. Change a step and the changes are kept as a draft until you publish.',
     runsKeepUsing: 'Runs keep using version {version} until you publish.',
     publishToRun: 'Publish it before it can run.',
     stepName: 'Name',
@@ -2501,7 +2497,7 @@ export const data = {
     methodsTextCopied: 'Methods text copied',
     pasteIntoNotebookS: 'Paste it into the notebook’s Methods section.',
     clipboardRejectedWrite: 'The clipboard rejected the write',
-    methodV: 'method v',
+    methodVersion: 'Method version {version}',
     copyMethodsText: 'Copy methods text',
     assumptionsCheckedModelFitted:
       'No assumptions are checked: no model is fitted, so none apply',

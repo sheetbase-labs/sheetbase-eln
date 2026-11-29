@@ -920,11 +920,10 @@ describe('AnalysisPanel', () => {
 
   it('states the method and its checks alongside the numbers', async () => {
     await runDescriptive()
-    // R5-STUDIO-01: the result names the model it ran, its version and its
-    // runner before any number is read.
+    // R5-STUDIO-01: the result names the model it ran and its version before
+    // any number is read.
     expect(screen.getByText('One-way ANOVA')).toBeTruthy()
-    expect(screen.getByText('method v1')).toBeTruthy()
-    expect(screen.getByText('sheetbase-analysis-kernel@1')).toBeTruthy()
+    expect(screen.getByText('Method version 1')).toBeTruthy()
     expect(screen.getByText('Between groups')).toBeTruthy()
     expect(screen.getByText('Assumption checks')).toBeTruthy()
     // Four observations cannot support Jarque–Bera; the check says so rather

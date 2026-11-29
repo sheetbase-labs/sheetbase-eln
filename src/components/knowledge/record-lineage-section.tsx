@@ -131,8 +131,8 @@ export function RecordLineageList({
 
 /**
  * Live per-object lineage section for the record inspector. Silent while
- * loading via a hint; honest on error; empty hint when the seed has no
- * lineage neighbours.
+ * loading via a hint; honest on error; absent when the seed has no lineage
+ * neighbours.
  */
 export function RecordLineageSection({ recordId }: { recordId: string }) {
   const lineageQuery = useQuery({
@@ -143,6 +143,12 @@ export function RecordLineageSection({ recordId }: { recordId: string }) {
   })
 
   const graph = lineageQuery.data ?? null
+
+  // A section that has nothing to say stays out of the page.
+  const hasNeighbours = graph?.nodes.some((node) => node.id !== recordId)
+
+  if (!lineageQuery.isLoading && !lineageQuery.error && !hasNeighbours)
+    return null
 
   return (
     <InspectorSection
@@ -157,13 +163,9 @@ export function RecordLineageSection({ recordId }: { recordId: string }) {
           {t('settings.knowledgeRecordLineageSection.couldLoadLineage')}
           {lineageQuery.error.message}
         </p>
-      ) : !graph ? (
-        <EmptyHint>
-          {t('settings.knowledgeRecordLineageSection.lineageLinksYet')}
-        </EmptyHint>
-      ) : (
+      ) : graph ? (
         <RecordLineageList graph={graph} seedRecordId={recordId} />
-      )}
+      ) : null}
     </InspectorSection>
   )
 }

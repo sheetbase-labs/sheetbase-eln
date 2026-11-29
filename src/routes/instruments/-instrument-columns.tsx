@@ -3,6 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { Progress } from '#/components/ui/progress'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { rightAligned } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import {
@@ -212,13 +218,27 @@ export function qualificationColumnsOf({
               </span>
             ),
             cell: ({ row }: { row: { original: QualificationRow } }) => (
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => onRevoke(row.original)}
-              >
-                {t('library.instruments.record.revoke')}
-              </Button>
+              // One quiet menu per row: four red buttons read as alarms.
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      size="sm"
+                      variant="quiet"
+                      icon="more"
+                      aria-label={t('library.instruments.record.actions')}
+                    />
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    danger
+                    onClick={() => onRevoke(row.original)}
+                  >
+                    {t('library.instruments.record.revoke')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ),
             meta: rightAligned<QualificationRow>().meta,
           } satisfies RegistryColumn<QualificationRow>,

@@ -86,26 +86,23 @@ export function needsParserOf(intakeMethod: string): boolean {
 }
 
 /**
- * The intake description list: method, next booking and parser. Health and
+ * The intake description list: method and parser. Health and
  * last data are in the facts beside the instrument's name, so they are not
  * said again here.
  */
 export function intakeItemsOf({
   intakeMethod,
-  nextBooking,
   parserLabel,
   connector,
 }: {
   intakeMethod: string
   health: InstrumentStatus
   lastDataAt: string | null
-  nextBooking: string
   parserLabel: string
   connector: ConnectorWire | null
 }): Array<[ReactNode, ReactNode]> {
   const items: Array<[ReactNode, ReactNode]> = [
     ['Method', intakeMethodLabel(intakeMethod)],
-    [t('library.instruments.record.nextBooking'), nextBooking],
     ['Parser', parserLabel],
   ]
 
@@ -212,7 +209,6 @@ export function instrumentIntake({
       intakeMethod,
       health,
       lastDataAt,
-      nextBooking,
       parserLabel: parserLabelOf({
         connector,
         intakeParsers,

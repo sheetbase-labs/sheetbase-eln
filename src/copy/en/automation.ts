@@ -7,7 +7,6 @@ export const automation = {
     title: 'Robot',
     explain:
       'Send a worklist to this instrument, and it is put on the robot for you. A person presses Start. What the robot did comes back as the worklist’s transfers, with the stock it used.',
-    notSetUp: 'This instrument is not set up as a robot.',
     setUp: 'Set up robot',
     edit: 'Edit',
     remove: 'Remove robot',

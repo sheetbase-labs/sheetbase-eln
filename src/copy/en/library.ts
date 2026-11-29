@@ -560,8 +560,6 @@ export const library = {
       lastData: 'Last data',
       nothingReceived: 'Nothing received',
       nextBooking: 'Next booking',
-      howDataGetsInIs:
-        'Change how data gets in from this instrument’s <link>entry in the instrument list</link>. Data already imported isn’t changed.',
       calibration: 'Calibration',
       lastPerformed: 'Last performed',
       nextDue: 'Next due',
@@ -2952,6 +2950,7 @@ export const library = {
       manage: 'Manage',
       editDetails: 'Edit details…',
       receiveStock: 'Receive stock…',
+      placeInStorage: 'Place in storage…',
       archive: 'Archive…',
       recentHistory: 'Recent history',
       archive2: 'Archive {identifier}',

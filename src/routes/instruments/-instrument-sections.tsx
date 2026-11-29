@@ -1,5 +1,3 @@
-import { Link } from '@tanstack/react-router'
-
 import {
   PageHeader,
   DescriptionList,
@@ -26,7 +24,7 @@ import type {
   ParserFollowUp,
 } from '#/components/instruments/instruments-data'
 import type { ConnectorWire } from '#/lib/connectors/types'
-import { rich, t } from '#/copy'
+import { t } from '#/copy'
 
 /** The not-found frame: the crumb, a title that says which state, and why. */
 export function InstrumentUnavailable({
@@ -152,21 +150,7 @@ export function IntakeSection({
           canImport={canRecord}
           onSetUp={canSetUpIntake && !connector ? () => onSetUp(1) : undefined}
         />
-      ) : (
-        <Muted className="mt-1.5">
-          {rich('library.instruments.record.howDataGetsInIs', {
-            link: (text) => (
-              <Link
-                to="/instruments"
-                search={{ selected: i.id }}
-                className="text-link hover:underline"
-              >
-                {text}
-              </Link>
-            ),
-          })}
-        </Muted>
-      )}
+      ) : null}
     </Section>
   )
 }

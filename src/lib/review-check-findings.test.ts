@@ -14,7 +14,7 @@ function item(
 ): CheckItemResult {
   return {
     key,
-    category: 'integrity',
+    category: 'schema',
     severity: 'blocking',
     label: key,
     status: 'fail',

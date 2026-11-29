@@ -2194,6 +2194,7 @@ export function checksGateReason(gate: ReviewChecksGate): string | null {
   return null
 }
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function, react-doctor/no-giant-component -- the decision bar and its dialogs share one pending decision, one note and one error; they are one state machine drawn two ways (bar and panel).
 export function ActionButtons({
   submission,
   permission,
@@ -2275,7 +2276,9 @@ export function ActionButtons({
   useEffect(() => {
     if (openRequest === 0 || openRequest === askedFor.current) return
     askedFor.current = openRequest
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- the count is an event (the menu was pressed), not a value the state mirrors; pressing again must open the dialog again.
     setNote('')
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- same event as above.
     setPendingKind('request_changes')
   }, [openRequest])
 

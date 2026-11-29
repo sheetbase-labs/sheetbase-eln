@@ -33,7 +33,31 @@ test('splits compose a grid of real pages and survive a reload', async ({
   const panes = workspace.locator('[data-workspace-pane]')
   await expect(panes).toHaveCount(1)
 
+  // One pane: nothing to number, nothing to close.
+  const onlyHeader = panes.nth(0).locator('[data-pane-header]')
+  await expect(
+    onlyHeader.getByRole('button', { name: /^Focus pane/ }),
+  ).toHaveCount(0)
+  await expect(
+    onlyHeader.getByRole('button', { name: /^Close .* pane$/ }),
+  ).toHaveCount(0)
+  await onlyHeader.getByRole('button', { name: /^More actions for/ }).click()
+  await expect(page.getByRole('menuitem', { name: 'Close pane' })).toHaveCount(
+    0,
+  )
+  await page.keyboard.press('Escape')
+
   await menu(page, panes.nth(0), /^Split right/)
+  // Two panes: each is numbered and can close.
+  await expect(
+    onlyHeader.getByRole('button', { name: /^Focus pane 1/ }),
+  ).toBeVisible()
+  await expect(
+    panes
+      .nth(1)
+      .locator('[data-pane-header]')
+      .getByRole('button', { name: /^Close .* pane$/ }),
+  ).toBeVisible()
   await menu(page, panes.nth(0), /^Split below/)
   await menu(page, panes.nth(2), /^Split below/)
   await expect(panes).toHaveCount(4)
@@ -146,8 +170,18 @@ test('actual pages stay independent through splitting, navigation, resizing and 
     workspace.getByRole('heading', { name: dataset.name, exact: true }),
   ).toHaveCount(1)
 
-  await menu(page, panes.nth(0), /^Maximise|^Restore layout/)
-  await menu(page, panes.nth(0), /^Restore layout/)
+  // Maximise is the header's button; the More menu does not repeat it.
+  await panes
+    .nth(0)
+    .getByRole('button', { name: /^More actions for/ })
+    .click()
+  await expect(page.getByRole('menuitem', { name: /^Maximise/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const header = panes.nth(0).locator('[data-pane-header]')
+  await header.getByRole('button', { name: 'Maximise', exact: true }).click()
+  await header
+    .getByRole('button', { name: 'Restore layout', exact: true })
+    .click()
   await page.reload()
   await waitForHydration(page)
   await expect(panes).toHaveCount(2)

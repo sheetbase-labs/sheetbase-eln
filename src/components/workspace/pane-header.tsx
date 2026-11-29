@@ -34,6 +34,8 @@ export interface PaneHeaderLink {
 export interface PaneHeaderProps {
   pane: WorkspacePane
   number: number
+  /** The only pane in its tab: it has no number to tell it apart. */
+  alone?: boolean
   focused: boolean
   primary: boolean
   mode: PaneMode
@@ -90,18 +92,21 @@ export function PaneHeader(props: PaneHeaderProps) {
 
   return (
     <div className="mx-ph" data-pane-header>
-      <button
-        type="button"
-        className="mx-num"
-        aria-label={t('projects.paneHeader.focus', { number: props.number })}
-        title={t('projects.paneHeader.focusTitle', {
-          number: props.number,
-          shortcut: key(`mod+${props.number}`),
-        })}
-        onClick={props.onFocus}
-      >
-        {props.number}
-      </button>
+      {/* With one pane there is nothing to number or focus. */}
+      {props.alone ? null : (
+        <button
+          type="button"
+          className="mx-num"
+          aria-label={t('projects.paneHeader.focus', { number: props.number })}
+          title={t('projects.paneHeader.focusTitle', {
+            number: props.number,
+            shortcut: key(`mod+${props.number}`),
+          })}
+          onClick={props.onFocus}
+        >
+          {props.number}
+        </button>
+      )}
       <span className="mx-type" title={kind.label}>
         <Icon name={kind.icon} size={16} />
       </span>
@@ -260,9 +265,10 @@ function PaneActions({
           <Icon name="edit" size={14} />
         </button>
       ) : null}
+      {/* Maximise stays even in a narrow pane: the More menu does not repeat it. */}
       <button
         type="button"
-        className="mx-act is-opt"
+        className="mx-act"
         aria-pressed={props.maximized}
         aria-label={
           props.maximized
@@ -289,24 +295,27 @@ function PaneActions({
         onSplit={onSplit}
         splitting={splitting}
       />
-      <button
-        type="button"
-        className="mx-act"
-        aria-label={t('projects.paneHeader.closeLabel', { title })}
-        title={t('projects.paneHeader.shortcutTitle', {
-          label: t('projects.paneHeader.closePane'),
-          shortcut: key('mod+w'),
-        })}
-        disabled={!props.canClose}
-        onClick={props.onClose}
-      >
-        <Icon name="x" size={14} aria-hidden="true" />
-      </button>
+      {/* The last pane cannot close, so it shows no close button. */}
+      {props.canClose ? (
+        <button
+          type="button"
+          className="mx-act"
+          aria-label={t('projects.paneHeader.closeLabel', { title })}
+          title={t('projects.paneHeader.shortcutTitle', {
+            label: t('projects.paneHeader.closePane'),
+            shortcut: key('mod+w'),
+          })}
+          onClick={props.onClose}
+        >
+          <Icon name="x" size={14} aria-hidden="true" />
+        </button>
+      ) : null}
     </span>
   )
 }
 
-/** The pane's overflow menu: splitting, pinning, history, sharing and closing. */
+/** The pane's overflow menu: splitting, pinning, history, sharing and closing.
+ * Maximise is not repeated here: the header's own button does it. */
 function PaneMoreMenu({
   props,
   title,
@@ -372,14 +381,6 @@ function PaneMoreMenu({
             ? t('projects.paneHeader.unlink')
             : t('projects.paneHeader.linkNext')}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={props.onMaximize}
-          hint={key('mod+shift+enter')}
-        >
-          {props.maximized
-            ? t('projects.paneHeader.restore')
-            : t('projects.paneHeader.maximise')}
-        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={props.onBack}
@@ -413,14 +414,14 @@ function PaneMoreMenu({
               })
             : t('projects.paneHeader.saveTrail')}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={props.onClose}
-          disabled={!props.canClose}
-          hint={key('mod+w')}
-        >
-          {t('projects.paneHeader.closePane')}
-        </DropdownMenuItem>
+        {props.canClose ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={props.onClose} hint={key('mod+w')}>
+              {t('projects.paneHeader.closePane')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -436,14 +437,9 @@ export function ModeBadge({ mode }: { mode: PaneMode }) {
   const label = modeLabel(mode)
   const [lead, revision] = label.split(' · ')
 
-  if (mode.kind === 'editing') {
-    return (
-      <span className="mx-mode is-edit" data-pane-mode="editing">
-        <Icon name="edit" size={12} />
-        {label}
-      </span>
-    )
-  }
+  // Editing is the normal state of anything a person can change, so the pane
+  // does not label it: only states that stop or limit editing are named.
+  if (mode.kind === 'editing') return null
 
   if (mode.kind === 'reviewing') {
     return (

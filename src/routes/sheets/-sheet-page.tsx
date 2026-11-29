@@ -63,7 +63,7 @@ export function ComposedSheetRoute() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <SheetPageHeader trail={trail} instance={instance} sheetId={sheetId} />
+      <SheetPageHeader trail={trail} instance={instance} />
       <div className="px-4 empty:hidden">
         <ColumnPromotionsPanel
           instanceId={sheetId}

@@ -5,7 +5,6 @@
  */
 import { Link } from '@tanstack/react-router'
 
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import {
   calibrationStatus,
   formatInstrumentDay,
@@ -31,7 +30,6 @@ export function InstrumentActions({
 
   return (
     <>
-      <FavouriteToggle kind="instrument" objectId={instrument.id} />
       {bookable ? (
         <Button
           variant="primary"

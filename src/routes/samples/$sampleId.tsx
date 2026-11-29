@@ -3,7 +3,6 @@ import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { Button } from '#/components/ui/button'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { useRecentViewTracking } from '#/lib/recents'
@@ -748,7 +747,6 @@ function SampleActions({
 
   return (
     <>
-      <FavouriteToggle kind="record" objectId={sample.id} />
       {spec ? (
         <Button
           variant={spec.variant}

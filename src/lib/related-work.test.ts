@@ -353,7 +353,8 @@ describe('fetchRelatedWork for records', () => {
     expect(byId.get('rec-3')?.reason).toBe('Used as template in EXP-3')
     expect(byId.get('ds-1')?.reason).toBe('Derived from dataset Assay data')
     expect(byId.get('sheet-1')?.reason).toBe('Sheet for this record')
-    expect(byId.get('rec-6')?.reason).toBe('Same project')
+    // Records that only share the project are not links.
+    expect(byId.has('rec-6')).toBe(false)
 
     // Invisible and archived sources are dropped, never rendered as stubs.
     expect(byId.has('rec-hidden')).toBe(false)
@@ -362,10 +363,9 @@ describe('fetchRelatedWork for records', () => {
     // The object itself is never listed as its own related work.
     expect(byId.has('rec-1')).toBe(false)
 
-    // Direct links outrank provenance, which outranks the cohort.
+    // Direct links outrank provenance.
     const order = items.map((i) => i.id)
     expect(order.indexOf('rec-2')).toBeLessThan(order.indexOf('ds-1'))
-    expect(order.indexOf('ds-1')).toBeLessThan(order.indexOf('rec-6'))
   })
 
   it('returns [] for an unresolvable seed and never throws', async () => {

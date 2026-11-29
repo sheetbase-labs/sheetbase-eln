@@ -38,7 +38,8 @@ const COLUMN_SIZE: Record<ProjectColumnKey, number> = {
 const KEEP_COLUMNS = ['status', 'owner', 'updated']
 
 /** Who leads a project: the person when the server names one, else the name. */
-const leadKey = (p: ProjectRow) => p.leadUserId ?? p.lead
+const leadKey = (p: ProjectRow) =>
+  p.leadUserId ?? (p.lead === '—' ? '' : p.lead)
 
 /**
  * The projects list: a phone list below the medium breakpoint and the shared
@@ -170,7 +171,7 @@ export function ProjectsTable({
       ? [
           ownerColumn(
             leadKey,
-            new Map(rows.map((p) => [leadKey(p), p.lead])),
+            new Map(rows.map((p) => [leadKey(p), leadKey(p) ? p.lead : ''])),
             t('projects.projectsPage.columns.lead'),
           ),
         ]

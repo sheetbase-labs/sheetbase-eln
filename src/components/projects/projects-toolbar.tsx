@@ -1,5 +1,4 @@
 import { Button } from '#/components/ui/button'
-import { copyText } from '#/components/ui/copy-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,18 +7,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { Icon } from '#/components/icons'
 import { ListToolbar } from '#/components/inventory/list'
 import { GroupMenu, SortMenu } from '#/components/inventory/list-arrange'
 import type { ListFilter } from '#/components/inventory/list-filter'
 import { t } from '#/copy'
 
 import { projectColumnKeys, sortLabel, sorts } from './projects-page-model'
-import type {
-  ArchivedMode,
-  ProjectsSearch,
-  ProjectsSort,
-} from './projects-page-model'
+import type { ProjectsSearch, ProjectsSort } from './projects-page-model'
 
 const groups = ['stage', 'lead'] as const
 
@@ -34,7 +28,6 @@ export function ProjectsToolbar({
   group,
   hidden,
   filter,
-  archived,
   search,
   setSearch,
 }: {
@@ -42,7 +35,6 @@ export function ProjectsToolbar({
   group: 'none' | 'stage' | 'lead'
   hidden: ReadonlySet<string>
   filter: ListFilter
-  archived: ArchivedMode
   search: ProjectsSearch
   setSearch: (patch: Partial<ProjectsSearch>) => void
 }) {
@@ -86,45 +78,6 @@ export function ProjectsToolbar({
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon"
-                  className="max-md:hidden"
-                  aria-label={t('projects.projectsPage.moreOptions')}
-                />
-              }
-            >
-              <Icon name="more" size={14} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[220px]">
-              <DropdownMenuItem
-                closeOnClick={false}
-                icon={archived === 'exclude' ? 'check' : undefined}
-                className={archived === 'exclude' ? '' : 'pl-[30px]'}
-                onClick={() =>
-                  setSearch({
-                    archived: archived === 'exclude' ? 'include' : 'exclude',
-                  })
-                }
-              >
-                {t('projects.projectsPage.filters.statusNotArchived')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                icon="copy"
-                onClick={() =>
-                  void copyText(window.location.href, {
-                    copiedMessage: t('projects.projectsPage.linkCopied'),
-                    failedMessage: t('projects.projectsPage.linkCopyFailed'),
-                  })
-                }
-              >
-                {t('projects.projectsPage.copyLink')}
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </>

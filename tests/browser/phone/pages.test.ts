@@ -78,6 +78,7 @@ async function detailPages(): Promise<string[]> {
     return [
       experiment && `/experiments/${experiment}/notebook`,
       experiment && `/experiments/${experiment}/summary`,
+      experiment && `/experiments/${experiment}/history`,
       project && `/projects/${project}`,
       sample && `/samples/${sample}`,
       dataset && `/datasets/${dataset}`,
@@ -189,6 +190,43 @@ async function pageTabProblems(page: Page): Promise<string[]> {
         tabs.getBoundingClientRect().bottom
       if (Math.abs(gap) > 1)
         out.push(`${Math.round(gap)}px gap under the tab strip`)
+    }
+    return out
+  })
+}
+
+/**
+ * Every tab strip and header fact row stays on one line on a phone, and the
+ * current tab is wholly inside its strip, so no tab is stacked under another,
+ * clipped or scrolled out of view.
+ */
+async function oneRowProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    const rails = document.querySelectorAll<HTMLElement>(
+      '[data-tabs], [data-page-meta]',
+    )
+    for (const rail of Array.from(rails)) {
+      if (rail.getBoundingClientRect().height === 0) continue
+      const name = rail.getAttribute('aria-label') ?? rail.tagName
+      const items = Array.from(rail.children).filter(
+        (c): c is HTMLElement =>
+          c instanceof HTMLElement &&
+          !c.classList.contains('sb-tab-indicator') &&
+          c.getBoundingClientRect().height > 0,
+      )
+      const tops = items.map((c) => Math.round(c.offsetTop))
+      if (new Set(tops.map((t) => Math.round(t / 4))).size > 1)
+        out.push(`"${name}" wraps onto ${new Set(tops).size} rows`)
+      const current = rail.querySelector<HTMLElement>(
+        ':scope > [aria-current="page"], :scope > [data-active]',
+      )
+      if (current) {
+        const r = rail.getBoundingClientRect()
+        const c = current.getBoundingClientRect()
+        if (c.left < r.left - 1 || c.right > r.right + 1)
+          out.push(`"${name}": current tab is out of view`)
+      }
     }
     return out
   })
@@ -340,6 +378,7 @@ test.describe('phone sweep', () => {
         ...(await findOverflow(page)),
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
+        ...(await oneRowProblems(page)),
         ...(await sweepPopups(page, path)),
       ]
       expect(problems, `${path} on a phone`).toEqual([])
@@ -412,6 +451,7 @@ test.describe('phone sweep', () => {
         ...(await findOverflow(page)),
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
+        ...(await oneRowProblems(page)),
         ...(await sweepPopups(page, path)),
       ])
         problems.push(`${path}: ${p}`)

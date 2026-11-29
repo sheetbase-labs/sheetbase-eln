@@ -640,11 +640,9 @@ export const library = {
       lotReceived: 'Lot received',
       couldNotReceiveLot: 'Couldn’t receive lot',
       materials: 'Materials',
-      scanLabel: 'Scan label',
+      scanLabel: 'Scan',
       registerLot: 'Register lot',
-      selectALotToReceive:
-        'Select a lot to receive more stock into it, or register a new lot.',
-      receiveLot: 'Receive lot',
+      receiveLot: 'Receive stock',
       materialLists: 'Material lists',
       filter: {
         id: 'ID',
@@ -2859,9 +2857,9 @@ export const library = {
         'It couldn’t be linked to the experiment: {linkError}',
       isLinkedTo: '{identifier} is linked to {identifier2}.',
       samples: 'Samples',
-      scanLabel: 'Scan label',
-      printLabels: 'Print labels',
-      registerFromList: 'Register from list',
+      scanLabel: 'Scan',
+      importFromFile: 'Import a file',
+      registerFromList: 'Paste a list',
       registerSample: 'Register sample',
       noPermission:
         'Only members who can edit a project can register samples in it.',
@@ -2888,7 +2886,6 @@ export const library = {
       theExperiment: 'the experiment',
       '1Selected': '1 selected',
       loadMore: 'Load more',
-      theCountTablabelSamples: 'the {count} {tabLabel} samples shown',
     },
     record: {
       volumeFact: 'Volume',

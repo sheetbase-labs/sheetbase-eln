@@ -59,7 +59,7 @@ test('LAB-J09 a reagent lot is received and the stock rises', async ({
   page,
 }) => {
   await open(page, '/materials')
-  await page.getByRole('button', { name: 'Receive lot' }).click()
+  await page.getByRole('button', { name: 'Receive stock' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Quantity/).fill('1')
   await dialog.getByRole('button', { name: 'Receive', exact: true }).click()

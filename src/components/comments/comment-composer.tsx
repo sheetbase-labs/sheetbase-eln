@@ -52,7 +52,7 @@ export function CommentComposer({
     <>
       <form onSubmit={onSubmit} className="space-y-2 border-t pt-3">
         <MentionTextarea
-          className="min-h-[70px] w-full rounded-md border bg-surface px-3 py-2 text-xs leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-[70px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           placeholder={placeholder}
           value={newBody}
           onChange={onChange}

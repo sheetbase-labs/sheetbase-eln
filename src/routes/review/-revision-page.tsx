@@ -72,7 +72,6 @@ import { SuggestionBody } from '#/components/comments/suggestion-body'
 import type { SuggestedEdit } from '#/lib/sheet-comment-anchor'
 import { ReviewBar } from '#/components/review/review-bar'
 import type { ReviewChecksState } from '#/components/review/review-bar'
-import { useFoldNavigation } from '#/components/shell/shell-fold'
 import {
   calculationLabelResolver,
   checkFindings,
@@ -439,14 +438,6 @@ function ReviewWorkspace() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { revisionId, search } = useWorkspaceLocation()
-
-  // Reading a review is the one job here, so the sidebar folds to its rail and
-  // the document gets the width.
-  useFoldNavigation()
-
-  const currentUserId = auth?.user.id ?? ''
-  const currentUserName = auth?.user.name ?? ''
-  const commentsPanelRef = useRef<HTMLDivElement>(null)
 
   const [commentSelection, setCommentSelection] = useState<{
     revisionId: string
@@ -1045,17 +1036,24 @@ function ReviewWorkspace() {
 
   const draftList =
     commentDrafts.drafts.length > 0 ? (
-      <ul className="mx-5 mt-1 flex list-none flex-col gap-1.5 p-0 text-label">
-        <li className="text-fg-muted">{t('projects.reviewRoom.goesWithIt')}</li>
-        {commentDrafts.drafts.map((draft) => (
-          <li key={draft.id} className="flex gap-2">
-            <span className="min-w-0 flex-1 truncate">{draft.body}</span>
-            <span className="shrink-0 text-fg-muted">
-              {commentTargetLabel(draft)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="mx-5 mt-1 flex flex-col gap-2 text-label">
+        <p className="m-0 font-medium text-fg-muted">
+          {t('projects.reviewRoom.goesWithIt')}
+        </p>
+        <ul className="m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-y-auto p-0">
+          {commentDrafts.drafts.map((draft) => (
+            <li
+              key={draft.id}
+              className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-muted/40 px-3 py-2"
+            >
+              <span className="line-clamp-2 text-fg">{draft.body}</span>
+              <span className="text-fg-muted">
+                {commentTargetLabel(draft)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     ) : null
 
   const actions =
@@ -1637,17 +1635,13 @@ function DraftCommentRow({
 
   return (
     <li className="rounded-md border bg-card p-2 text-xs">
-      <div className="mb-1 flex flex-wrap items-center gap-2">
+      <div className="mb-1.5 flex items-center gap-2">
         <span className="font-medium text-foreground">
           {t('projects.revisionPage.drafts.you')}
         </span>
-        <span className="text-fg-muted">
+        <span className="min-w-0 flex-1 truncate text-fg-muted">
           {t('projects.revisionPage.drafts.notSent')}
         </span>
-        <span className="text-fg-muted">
-          {t('projects.revisionPage.drafts.anchoredTo', { target })}
-        </span>
-        <span className="flex-1" />
         {!editing ? (
           <>
             <Button
@@ -1669,10 +1663,13 @@ function DraftCommentRow({
           </>
         ) : null}
       </div>
+      <p className="mb-1.5 text-fg-muted">
+        {t('projects.revisionPage.drafts.anchoredTo', { target })}
+      </p>
       {editing ? (
         <div className="space-y-2">
           <textarea
-            className="min-h-[60px] w-full rounded-md border bg-surface px-3 py-2 text-xs leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
             aria-label={t('projects.revisionPage.drafts.bodyLabel')}
             value={body}
             onChange={(event) => setBody(event.target.value)}
@@ -1909,13 +1906,18 @@ function ReviewMargin({
       className="flex w-full shrink-0 flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-8rem)] lg:w-[320px] lg:self-start lg:overflow-y-auto"
     >
       {commentAnchor ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="m-0 text-xs text-fg-muted">
+        <div className="flex items-start justify-between gap-3">
+          <p className="m-0 min-w-0 text-xs text-fg-muted">
             {t('projects.revisionPage.newCommentTarget', {
               target: commentTargetLabel(commentAnchor),
             })}
           </p>
-          <Button size="sm" variant="quiet" onClick={onCancelAnchor}>
+          <Button
+            size="sm"
+            variant="quiet"
+            className="shrink-0"
+            onClick={onCancelAnchor}
+          >
             {t('projects.revisionPage.actions.cancel')}
           </Button>
         </div>

@@ -3352,7 +3352,7 @@ export const projects = {
       history: 'History',
     },
     newCommentTarget:
-      'New comment target: {target}. Submitted identities only.',
+      'Commenting on {target}',
     commentOnWhole: 'Comment on whole revision',
     commentsAfterLoad: 'Comments are available once the revision is loaded.',
     header: {
@@ -3387,7 +3387,7 @@ export const projects = {
     drafts: {
       you: 'You',
       notSent: 'draft · not sent',
-      anchoredTo: 'anchored to {target}',
+      anchoredTo: 'On {target}',
       wholeRevision: 'whole revision',
       editLabel: 'Edit draft comment',
       edit: 'Edit',

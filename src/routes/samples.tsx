@@ -698,22 +698,27 @@ function SamplesListHeader({
   )
 }
 
-/** The list footer: how many of the tab's samples the search or filter
- * hides. `all` counts each tab with neither applied. */
-function SamplesListFooter({
-  counts,
-  all,
+/**
+ * How many of the tab's samples a search or filter hides: the tab counted with
+ * neither applied, less the count the list shows. The list is paged, so the
+ * rows on screen cannot say it.
+ */
+function useHiddenSamples({
+  userId,
+  searching,
   tab,
+  shown,
 }: {
-  counts: ReturnType<typeof useSampleTabCounts>['data']
-  all: ReturnType<typeof useSampleTabCounts>['data']
+  userId: string
+  searching: boolean
   tab: SampleTab
+  shown: number | undefined
 }) {
-  return (
-    <ListFooter
-      hidden={counts && all ? hiddenCount(all[tab], counts[tab]) : 0}
-    />
-  )
+  const all = useSampleTabCounts(userId, undefined)
+
+  if (!searching || shown == null) return 0
+
+  return hiddenCount(all.data?.[tab], shown)
 }
 
 function SamplesList() {
@@ -761,9 +766,12 @@ function SamplesList() {
 
   const counts = tabCounts.data
 
-  // The same totals with no search or filter, so the footer can say how many
-  // samples they hide.
-  const allCounts = useSampleTabCounts(context.user.id, undefined)
+  const hidden = useHiddenSamples({
+    userId: context.user.id,
+    searching: Boolean(q || filterClause),
+    tab,
+    shown: counts?.[tab],
+  })
 
   const onScrollLoad = useScrollLoad({
     hasMore: Boolean(counts && limit < counts[tab] && !page.isFetching),
@@ -920,11 +928,7 @@ function SamplesList() {
           onScrollLoad={onScrollLoad}
           canWrite={canWrite}
         />
-        <SamplesListFooter
-          counts={counts}
-          all={q || filterClause ? allCounts.data : counts}
-          tab={tab}
-        />
+        <ListFooter hidden={hidden} />
       </div>
 
       <SamplesOverlays

@@ -31,7 +31,7 @@ import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
 import { t } from '#/copy'
 
-export { nameSorts, sortByName } from './list-data'
+export { hiddenCount, nameSorts, sortByName } from './list-data'
 
 export type { NameSort } from './list-data'
 
@@ -555,11 +555,6 @@ function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
       {t('common.list.showAll')}
     </button>
   )
-}
-
-/** How many rows a search or filter hides from the tab in view. */
-export function hiddenCount(inTab: number | undefined, shown: number) {
-  return inTab == null ? 0 : Math.max(0, inTab - shown)
 }
 
 /** Rows of skeleton for a list's pendingComponent. */

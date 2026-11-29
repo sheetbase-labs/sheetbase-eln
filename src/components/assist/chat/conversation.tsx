@@ -40,14 +40,8 @@ function distanceFromBottom(el: HTMLElement) {
   return el.scrollHeight - el.scrollTop - el.clientHeight
 }
 
-function jump(el: HTMLElement, smooth: boolean) {
-  el.scrollTo({
-    top: el.scrollHeight,
-    behavior:
-      smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'smooth'
-        : 'instant',
-  })
+function jump(el: HTMLElement) {
+  el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
 }
 
 /**
@@ -81,7 +75,7 @@ export function Conversation({
   const follow = useCallback(() => {
     const scroller = scrollerRef.current
 
-    if (scroller && pinned.current) jump(scroller, false)
+    if (scroller && pinned.current) jump(scroller)
   }, [])
 
   const scrollToBottom = useCallback(() => {
@@ -89,7 +83,7 @@ export function Conversation({
     pinned.current = true
     setAway(false)
 
-    if (scroller) jump(scroller, true)
+    if (scroller) jump(scroller)
   }, [])
 
   const bindScroller = useCallback((element: HTMLDivElement | null) => {

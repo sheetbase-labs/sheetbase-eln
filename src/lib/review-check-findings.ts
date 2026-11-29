@@ -6,6 +6,8 @@
  * than as a table of rules. Three rules are left: column types, formulas the
  * engine can run, and formula results that no longer match their inputs.
  */
+import { z } from 'zod'
+
 import { t } from '#/copy'
 
 import type { CheckItemResult, ReviewCheckResultWire } from './review-checks'
@@ -28,25 +30,44 @@ export const SHOWN_CHECK_KEYS: ReadonlySet<string> = new Set([
   'formula-no-stale-results',
 ])
 
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
+const nameSchema = z.string().min(1)
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
+const columnsEvidence = z.object({
+  invalidColumns: z
+    .array(
+      z.object({
+        tableId: nameSchema.nullish().catch(null),
+        fieldName: nameSchema.nullish().catch(null),
+        columnId: nameSchema.nullish().catch(null),
+      }),
+    )
+    .catch([]),
+})
 
-function field(value: unknown, name: string): unknown {
-  return typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)[name]
-    : undefined
+const formulaId = z.object({ id: nameSchema.nullish().catch(null) })
+
+const formulasEvidence = z.object({
+  unsupportedFormulas: z.array(formulaId).catch([]),
+  staleFormulas: z.array(formulaId).catch([]),
+  missingResults: z.array(formulaId).catch([]),
+})
+
+const calculationsSchema = z
+  .array(
+    z.object({
+      id: nameSchema.nullish().catch(null),
+      label: nameSchema.nullish().catch(null),
+    }),
+  )
+  .catch([])
+
+interface FormulaPlace {
+  blockId: string | null
+  calculation: string | null
 }
 
 /** A formula id reads `<block id>:<calculation id>`. */
-function splitFormulaId(id: string | null): {
-  blockId: string | null
-  calculation: string | null
-} {
+function splitFormulaId(id: string | null | undefined): FormulaPlace {
   if (!id) return { blockId: null, calculation: null }
   const at = id.indexOf(':')
 
@@ -62,10 +83,9 @@ function findingsFor(
   const found: CheckFinding[] = []
 
   if (item.key === 'schema-valid-columns') {
-    for (const column of list(item.evidence.invalidColumns)) {
-      const blockId = text(field(column, 'tableId'))
-      const name =
-        text(field(column, 'fieldName')) ?? text(field(column, 'columnId'))
+    for (const column of columnsEvidence.parse(item.evidence).invalidColumns) {
+      const blockId = column.tableId ?? null
+      const name = column.fieldName ?? column.columnId ?? null
 
       found.push({
         id: `${item.key}:${blockId ?? ''}:${name ?? ''}`,
@@ -79,10 +99,10 @@ function findingsFor(
   }
 
   if (item.key === 'formula-supported') {
-    for (const formula of list(item.evidence.unsupportedFormulas)) {
-      const { blockId, calculation } = splitFormulaId(
-        text(field(formula, 'id')),
-      )
+    for (const formula of formulasEvidence.parse(item.evidence)
+      .unsupportedFormulas) {
+      const { blockId, calculation } = splitFormulaId(formula.id)
+
       const label =
         blockId && calculation ? calculationLabel(blockId, calculation) : null
 
@@ -98,13 +118,14 @@ function findingsFor(
   }
 
   if (item.key === 'formula-no-stale-results') {
+    const evidence = formulasEvidence.parse(item.evidence)
+
     for (const formula of [
-      ...list(item.evidence.staleFormulas),
-      ...list(item.evidence.missingResults),
+      ...evidence.staleFormulas,
+      ...evidence.missingResults,
     ]) {
-      const { blockId, calculation } = splitFormulaId(
-        text(field(formula, 'id')),
-      )
+      const { blockId, calculation } = splitFormulaId(formula.id)
+
       const label =
         blockId && calculation ? calculationLabel(blockId, calculation) : null
 
@@ -175,10 +196,10 @@ export function calculationLabelResolver(
   return (blockId, calculationId) => {
     const sheet = evidence?.find((item) => item.blockId === blockId)
 
-    for (const calculation of list(sheet?.composedGrid?.calculations)) {
-      if (text(field(calculation, 'id')) === calculationId) {
-        return text(field(calculation, 'label'))
-      }
+    for (const calculation of calculationsSchema.parse(
+      sheet?.composedGrid?.calculations,
+    )) {
+      if (calculation.id === calculationId) return calculation.label ?? null
     }
 
     return null

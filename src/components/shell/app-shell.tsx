@@ -204,6 +204,7 @@ export function AppShell({
       setFoldRequests((count) => Math.max(0, count + (fold ? 1 : -1))),
     [],
   )
+
   /** Phone only: the navigation opens as a drawer, since there is no room for a rail. */
   const [navOpen, setNavOpen] = useState(false)
   /** SHELL-01/03: a toggle the user has already made outranks the slower fetch. */

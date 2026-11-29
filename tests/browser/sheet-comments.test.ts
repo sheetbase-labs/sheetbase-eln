@@ -581,9 +581,7 @@ test('review comments use submitted cells after live edits and never rewrite fro
       [revision.id, body],
     )
   ).rows[0]
-  await page.goto(
-    `/review/${revision.id}?commentId=${frozenComment.id}`,
-  )
+  await page.goto(`/review/${revision.id}?commentId=${frozenComment.id}`)
   await expect(
     page.locator(`[data-comment-id="${frozenComment.id}"]`),
   ).toBeFocused()

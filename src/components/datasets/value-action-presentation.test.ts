@@ -308,6 +308,26 @@ describe('value action presentation', () => {
   })
 })
 
+describe('formatDatasetValue and the workspace number format', () => {
+  it('writes a large number as the workspace asks', () => {
+    expect(
+      formatDatasetValue('decimal', 4_600_000_000_000, undefined, 'scientific'),
+    ).toBe('4.6×10¹²')
+    expect(
+      formatDatasetValue('decimal', 4_600_000_000_000, undefined, 'decimal'),
+    ).toBe('4,600,000,000,000')
+    expect(formatDatasetValue('decimal', 13.1, undefined, 'scientific')).toBe(
+      '13.1',
+    )
+    expect(
+      formatDatasetValue('decimal', 0.00012, undefined, 'scientific'),
+    ).toBe('1.2×10⁻⁴')
+    expect(formatDatasetValue('text', 'abc', undefined, 'scientific')).toBe(
+      'abc',
+    )
+  })
+})
+
 describe('formatDatasetValue', () => {
   it('shows times and durations the way people read them', () => {
     expect(formatDatasetValue('time', '09:18:00')).toBe('09:18')

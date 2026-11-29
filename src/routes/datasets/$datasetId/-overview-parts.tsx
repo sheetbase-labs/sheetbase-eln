@@ -18,6 +18,10 @@ import type { DatasetRowValues } from '#/lib/dataset-product'
 import { fetchDatasetImports, importQueryKeys } from '#/lib/import/data'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { linkedRecordIds, useRecordLinkLabels } from '#/lib/record-link-labels'
+import {
+  fetchWorkspaceGeneral,
+  workspaceGeneralQueryKey,
+} from '#/lib/workspace-general'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
@@ -96,6 +100,12 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
 
   const labels = useRecordLinkLabels(linkIds).data ?? {}
 
+  // The workspace's number format applies here as it does in the grid.
+  const general = useQuery({
+    queryKey: workspaceGeneralQueryKey,
+    queryFn: () => fetchWorkspaceGeneral(),
+  })
+
   const people = usePersonNames(
     columns.some((f) => f.logical_type === 'person'),
   )
@@ -154,6 +164,7 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
                           field.logical_type,
                           row.values[field.field_id],
                           people,
+                          general.data?.numberFormat,
                         )
                       )}
                     </td>

@@ -447,20 +447,15 @@ export const projects = {
     milestones: {
       title: 'Milestones',
       label: 'Project milestones',
-      empty: {
-        title: 'No milestones yet',
-        body: 'Milestones are the project’s deliverables with a target date, linked to the records that evidence them.',
-      },
       add: 'Add a milestone',
+    },
+    nothingYet: {
+      title: 'Nothing here yet',
+      body: 'Start an experiment from the button above, or plan the first milestone.',
     },
     experiments: {
       title: 'Recent experiments',
       export: 'Export as .eln',
-      empty: {
-        title: 'No experiments yet',
-        body: 'Experiments you start in this project appear here.',
-      },
-      create: 'Create an experiment',
     },
     inspector: 'Project details',
     detailsTitle: 'Details',

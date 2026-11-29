@@ -185,7 +185,7 @@ test('PIPE-01 a pipeline offers Publish only when there is something new', async
   // Nothing changed since version 1: try it, nothing to publish.
   await expect(page.getByRole('button', { name: 'Try it' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Publish v/ })).toHaveCount(0)
-  await expect(page.getByText(/Runs use version 1\./)).toBeVisible()
+  await expect(page.getByText(/Runs use version 1\./)).toHaveCount(0)
 
   // The description wraps instead of being cut off.
   const description = page.getByLabel('Description', { exact: true })

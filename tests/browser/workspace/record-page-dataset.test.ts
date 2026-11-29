@@ -46,7 +46,9 @@ test('opens on the first rows and the checks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible()
   await expect(page.getByText('Glucose, Osmolality')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Open all rows' }).click()
+  // The Rows tab is the way to every row, so no second link says so.
+  await expect(page.getByRole('link', { name: 'Open all rows' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Rows', exact: true }).click()
   await expect(page).toHaveURL(/\/datasets\/[^/]+\/rows/)
 })
 

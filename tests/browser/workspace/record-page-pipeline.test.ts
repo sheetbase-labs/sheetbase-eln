@@ -1,7 +1,7 @@
 /**
  * The shared record page on a pipeline of the design seed: the header says
  * its ID, version status and facts once, the page opens on its steps, and
- * Activity sits at the far end of the tabs.
+ * History sits at the far end of the tabs.
  */
 import { expect, test } from 'playwright/test'
 
@@ -28,7 +28,7 @@ test('opens the pipeline on its steps with its header said once', async ({
   const tabs = page.locator('[data-record-page] [data-page-tabs] a')
 
   await expect(tabs.first()).toHaveText(/^Steps/)
-  await expect(tabs.last()).toHaveText('Activity')
+  await expect(tabs.last()).toHaveText('History')
 
   await page.getByRole('button', { name: 'More for pipeline PL-0007' }).click()
   await expect(page.getByRole('menuitem', { name: 'Run now' })).toBeVisible()

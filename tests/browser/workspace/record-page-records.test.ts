@@ -72,7 +72,8 @@ test('an incident keeps its links and activity beside the details', async ({
 
   const side = page.locator('[data-local-inspector]')
 
-  await expect(side.getByRole('heading', { name: 'Links' })).toBeVisible()
+  // Nothing links to this incident, so there is no empty Links section.
+  await expect(side.getByRole('heading', { name: 'Links' })).toHaveCount(0)
   await expect(side.getByRole('heading', { name: 'Activity' })).toBeVisible()
   await expect(
     page.getByText('Door latch worn.', { exact: false }),

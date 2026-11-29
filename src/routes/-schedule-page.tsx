@@ -1,9 +1,4 @@
-import {
-  formatDate,
-  formatDay,
-  formatLongDay,
-  formatWeekday,
-} from '#/lib/format-date'
+import { formatDay, formatLongDay, formatWeekday } from '#/lib/format-date'
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
@@ -18,10 +13,8 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Dot } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Muted } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Icon } from '#/components/icons'
 import { toast } from '#/components/ui/sonner'
@@ -41,7 +34,6 @@ import type {
   ScheduleInstrument,
 } from '#/components/schedule/schedule-data'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
-import { useWorkItems } from '#/lib/work-items/data'
 import { homeIsoDay } from '#/lib/home-quiet'
 import { cancelBooking, describeCalendarError } from '#/lib/calendar'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -264,12 +256,6 @@ function useScheduleScreen({
     queryFn: () => fetchPartsInRange(notebookDataClient, rangeFrom, rangeTo),
   })
 
-  const workItemsQuery = useWorkItems()
-
-  const reviews = (workItemsQuery.data ?? []).filter(
-    (i) => i.kind === 'review_requested',
-  )
-
   const go = (dir: -1 | 0 | 1) => {
     setAnchor(
       dir === 0 ? today : addDays(weekStart, dir * (view === 'day' ? 1 : 7)),
@@ -349,7 +335,6 @@ function useScheduleScreen({
     instrumentNames,
     instruments: instrumentsQuery.data ?? [],
     partsDue,
-    reviews,
     bookingSamples,
     phoneDay,
     weekStart,
@@ -428,13 +413,6 @@ export function Schedule() {
           screen.setAnchor(day)
         }}
         parts={screen.partsDue.data ?? []}
-        reviews={screen.reviews.map((r) => ({
-          id: r.identifier ?? '—',
-          title: r.title,
-          recordId: r.recordId,
-          due: formatDate(r.dueAt),
-          urgent: r.state === 'overdue',
-        }))}
         materials={screen.bookingSamples.data ?? []}
       />
 
@@ -576,7 +554,6 @@ function ScheduleBody({
   onSelect,
   onDay,
   parts,
-  reviews,
   materials,
 }: {
   instruments: ScheduleInstrument[]
@@ -592,8 +569,7 @@ function ScheduleBody({
   onSelect: (id: string) => void
   onDay: (day: string) => void
   parts: Awaited<ReturnType<typeof fetchPartsInRange>>
-  reviews: React.ComponentProps<typeof Below>['reviews']
-  materials: React.ComponentProps<typeof Below>['materials']
+  materials: BookingSample[]
 }) {
   return (
     <>
@@ -644,7 +620,7 @@ function ScheduleBody({
       <PartsDue parts={parts} today={today} />
 
       {bookings.length > 0 ? (
-        <Below reviews={reviews} materials={materials} />
+        <Materials materials={materials} />
       ) : bookingsLoaded ? (
         <p className="m-0 text-label text-fg-muted">
           {t('projects.schedulePage.nothingBooked')}
@@ -1436,105 +1412,39 @@ function PartsDue({
   )
 }
 
-function Below({
-  reviews,
-  materials,
-}: {
-  reviews: {
-    id: string
-    title: string
-    recordId: string | null
-    due: string
-    urgent: boolean
-  }[]
-  materials: BookingSample[]
-}) {
+function Materials({ materials }: { materials: BookingSample[] }) {
+  // Nothing to show is no section: the day's bookings above say the rest.
+  if (materials.length === 0) return null
+
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-      <section>
-        <div className="mb-1 flex items-baseline gap-2">
-          <h2 className="text-body">{t('projects.schedulePage.reviewsDue')}</h2>
-          <span className="num text-body text-fg-muted">{reviews.length}</span>
-          <Link to="/inbox" className="ml-auto text-label">
-            {t('projects.schedulePage.inbox')}
-          </Link>
-        </div>
-        {reviews.length ? (
-          reviews.map((r, i) => (
-            <div
-              key={r.id}
-              className={cn(
-                'grid grid-cols-[12px_1fr_auto] items-center gap-2 py-2 text-body',
-                i < reviews.length - 1 && 'border-b border-border-subtle',
-              )}
+    <section>
+      <div className="mb-1 flex items-baseline gap-2">
+        <h2 className="text-body">{t('projects.schedulePage.materials')}</h2>
+        <span className="num text-body text-fg-muted">{materials.length}</span>
+      </div>
+      {materials.map((m, i) => (
+        <div
+          key={m.id}
+          className={cn(
+            'grid grid-cols-[76px_1fr_auto] items-center gap-2 py-2 text-body',
+            i < materials.length - 1 && 'border-b border-border-subtle',
+          )}
+        >
+          {m.sampleRecordId ? (
+            <Link
+              to="/samples/$sampleId"
+              params={{ sampleId: m.sampleRecordId }}
+              className="mono"
             >
-              <Dot tone="review" />
-              <span>
-                {r.recordId ? (
-                  <Link
-                    to="/records/$recordId"
-                    params={{ recordId: r.recordId }}
-                  >
-                    <span className="mono text-fg-muted">{r.id}</span> {r.title}
-                  </Link>
-                ) : (
-                  <>
-                    <span className="mono text-fg-muted">{r.id}</span> {r.title}
-                  </>
-                )}
-              </span>
-              {r.due && r.due !== '—' ? (
-                <span
-                  className={
-                    r.urgent ? 'text-danger-text' : 'num text-fg-muted'
-                  }
-                >
-                  {r.due}
-                </span>
-              ) : (
-                <span />
-              )}
-            </div>
-          ))
-        ) : (
-          <Muted>{t('projects.schedulePage.nothingDue')}</Muted>
-        )}
-      </section>
-      <section>
-        <div className="mb-1 flex items-baseline gap-2">
-          <h2 className="text-body">{t('projects.schedulePage.materials')}</h2>
-          <span className="num text-body text-fg-muted">
-            {materials.length}
-          </span>
+              {m.identifier}
+            </Link>
+          ) : (
+            <span className="mono text-fg-muted">{m.identifier}</span>
+          )}
+          <span>{m.title}</span>
+          <span className="num text-fg-muted">{m.left}</span>
         </div>
-        {materials.length ? (
-          materials.map((m, i) => (
-            <div
-              key={m.id}
-              className={cn(
-                'grid grid-cols-[76px_1fr_auto] items-center gap-2 py-2 text-body',
-                i < materials.length - 1 && 'border-b border-border-subtle',
-              )}
-            >
-              {m.sampleRecordId ? (
-                <Link
-                  to="/samples/$sampleId"
-                  params={{ sampleId: m.sampleRecordId }}
-                  className="mono"
-                >
-                  {m.identifier}
-                </Link>
-              ) : (
-                <span className="mono text-fg-muted">{m.identifier}</span>
-              )}
-              <span>{m.title}</span>
-              <span className="num text-fg-muted">{m.left}</span>
-            </div>
-          ))
-        ) : (
-          <Muted>{t('projects.schedulePage.noMaterials')}</Muted>
-        )}
-      </section>
-    </div>
+      ))}
+    </section>
   )
 }

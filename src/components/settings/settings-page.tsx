@@ -2,12 +2,18 @@ import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { t } from '#/copy'
+import { usePhone } from '#/lib/use-phone'
+import {
+  MoreListActions,
+  PHONE_FOLD_ACTIONS,
+} from '#/components/inventory/list'
 
 // UI port (roadmap-4/ui-app3): the header and body chrome every settings page
 // shares; the section nav lives in the settings layout route.
 export function SettingsHeader({
   title,
   count,
+  countClassName,
   actions,
   children,
   border = true,
@@ -16,6 +22,8 @@ export function SettingsHeader({
 }: {
   title: React.ReactNode
   count?: React.ReactNode
+  /** Extra classes for the count, e.g. `max-md:hidden` where it is said elsewhere. */
+  countClassName?: string
   actions?: React.ReactNode
   children?: React.ReactNode
   border?: boolean
@@ -25,8 +33,10 @@ export function SettingsHeader({
    * after the fields it saves, not above them: `bottom` pins it to the foot of
    * the screen there, clear of the assistant button.
    */
-  phoneActions?: 'top' | 'bottom'
+  phoneActions?: 'top' | 'bottom' | 'fold'
 }) {
+  const phone = usePhone()
+
   return (
     <header
       className={cn(
@@ -35,25 +45,43 @@ export function SettingsHeader({
         className,
       )}
     >
-      <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-2">
-        <h1 className="text-title max-md:text-[18px] max-md:leading-6">
+      <div
+        className={cn(
+          'flex min-h-7 flex-wrap items-center gap-x-2 gap-y-2',
+          phoneActions === 'fold' && 'max-md:min-h-10 max-md:flex-nowrap',
+        )}
+      >
+        <h1
+          className={cn(
+            'text-title max-md:text-[18px] max-md:leading-6',
+            phoneActions === 'fold' && 'max-md:min-w-0 max-md:truncate',
+          )}
+        >
           {title}
         </h1>
         {count != null ? (
-          <span className="num text-body text-fg-muted">{count}</span>
+          <span className={cn('num text-body text-fg-muted', countClassName)}>
+            {count}
+          </span>
         ) : null}
         <span className="flex-1" />
         {actions ? (
           <div
             data-settings-actions={phoneActions}
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 max-md:basis-full',
+              'flex shrink-0 flex-wrap items-center gap-2',
+              phoneActions === 'fold'
+                ? PHONE_FOLD_ACTIONS
+                : 'max-md:basis-full',
               phoneActions === 'bottom' &&
                 'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:flex-nowrap max-md:border-t max-md:border-border max-md:bg-surface max-md:py-3 max-md:pb-[calc(12px+env(safe-area-inset-bottom))] max-md:pl-[76px] max-md:pr-4 max-md:[&>*]:flex-1',
             )}
           >
             {actions}
           </div>
+        ) : null}
+        {actions && phone && phoneActions === 'fold' ? (
+          <MoreListActions>{actions}</MoreListActions>
         ) : null}
       </div>
       {children ? (

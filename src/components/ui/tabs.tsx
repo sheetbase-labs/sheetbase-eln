@@ -81,6 +81,14 @@ export interface TabItem {
 const END = 'md:ml-auto'
 
 /**
+ * The push for one item: only the first far-end tab takes it, so several
+ * far-end tabs sit together at the end rather than spreading across the row.
+ */
+function endPush(items: readonly { end?: boolean }[], index: number) {
+  return items.findIndex((item) => item.end) === index ? END : undefined
+}
+
+/**
  * How a strip is drawn: `strip` is the section row that sits under a page
  * header, `segment` a compact "one of N" control inside a toolbar, and `chip`
  * the rounded pill row the phone layouts scroll sideways.
@@ -258,12 +266,12 @@ function StateTabs({
       className="flex min-w-0 flex-col"
     >
       <TabsList variant={variant} aria-label={label} className={className}>
-        {items.map((item) => (
+        {items.map((item, index) => (
           <TabsTab
             key={item.key}
             value={item.key}
             variant={variant}
-            className={item.end ? END : undefined}
+            className={item.end ? endPush(items, index) : undefined}
           >
             {item.label}
             <TabCount count={item.count} />
@@ -350,7 +358,7 @@ function UrlTabs({
             className={cn(
               ITEM[variant],
               ACTIVE_LINK[variant],
-              item.end && END,
+              item.end && endPush(items, index),
               tucked.has(item) && 'max-md:hidden',
             )}
             // Where the caller names the current key, only that key is current:

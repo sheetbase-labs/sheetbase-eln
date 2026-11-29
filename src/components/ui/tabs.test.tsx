@@ -134,6 +134,26 @@ describe('Tabs — state mode is a tablist', () => {
     expect(tabs()[0].textContent).toBe('Chart builder')
   })
 
+  it('pushes only the first far-end tab to the end, so several sit together', () => {
+    render(
+      <Tabs
+        mode="state"
+        label="Plate views"
+        value="runs"
+        onValueChange={() => {}}
+        items={[
+          { key: 'runs', label: 'Runs' },
+          { key: 'potency', label: 'Potency', end: true },
+          { key: 'quality', label: 'Quality', end: true },
+        ]}
+      />,
+    )
+
+    const pushed = tabs().map((tab) => tab.className.includes('md:ml-auto'))
+
+    expect(pushed).toEqual([false, true, false])
+  })
+
   it('hands the new key to the caller, and only when it changes', async () => {
     const user = userEvent.setup()
     const onValueChange = vi.fn()

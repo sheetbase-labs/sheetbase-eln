@@ -15,7 +15,7 @@ import { t } from '#/copy'
 
 import type { SearchPageSearch } from './-search-page-model'
 
-/** The page's title, count, subtitle, saved searches and type tabs. */
+/** The results' title, count, subtitle and type tabs. */
 export function SearchHeader({
   active,
   q,
@@ -23,7 +23,6 @@ export function SearchHeader({
   morePending,
   shownCount,
   typeFilterCount,
-  saved,
   typeTabs,
 }: {
   active: boolean
@@ -32,7 +31,6 @@ export function SearchHeader({
   morePending: boolean
   shownCount: number
   typeFilterCount: number
-  saved: React.ReactNode
   typeTabs: React.ReactNode
 }) {
   return (
@@ -53,7 +51,6 @@ export function SearchHeader({
             })
           : undefined
       }
-      actions={saved}
       tabs={typeTabs}
     />
   )

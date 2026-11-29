@@ -28,6 +28,8 @@ export interface SearchControlsModel {
   closeBuilder: () => void
   openBuilder: () => void
   toggleBuilder: () => void
+  /** The saved searches menu, beside Add filter. */
+  saved?: React.ReactNode
 }
 
 /**
@@ -79,6 +81,7 @@ export function SearchControls({
         onMeaningChange={onMeaningChange}
         builderOpen={controls.builderOpen}
         onBuilderToggle={controls.toggleBuilder}
+        saved={controls.saved}
         ai={controls.ai.ai}
         aiPhase={controls.ai.state.phase}
         onAskAi={() => void controls.ai.ask()}

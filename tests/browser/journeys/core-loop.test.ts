@@ -229,8 +229,9 @@ test('CORE-14 a reviewed notebook is signed from its own page', async ({
     .first()
     .getByRole('button')
     .click()
-  await page.getByRole('link', { name: 'Open the review' }).click()
+  // The row opens the submitted revision itself, in the reading room.
   await expect(page).toHaveURL(/\/review\//)
-  // The review is part of the experiment page, so its Notebook tab is there.
-  await expect(action(page, /^notebook$/i)).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Review', exact: true }),
+  ).toBeVisible()
 })

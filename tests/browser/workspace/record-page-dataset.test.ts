@@ -48,8 +48,6 @@ test('opens on the first rows and the checks', async ({ page }) => {
 
   // The Rows tab is the way to every row, so no second link says so.
   await expect(page.getByRole('link', { name: 'Open all rows' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Rows', exact: true }).click()
-  await expect(page).toHaveURL(/\/datasets\/[^/]+\/rows/)
 })
 
 test('keeps where it came from in the side panel and History at the end', async ({

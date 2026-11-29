@@ -71,6 +71,13 @@ const tabs = ['all', 'active', 'retired'] as const
 
 type TemplateTab = (typeof tabs)[number]
 
+/** The views offered. "All" held the same templates as Active until one is
+ * retired, so it is not a tab; an old link that names it still works. */
+const STRIP_TABS = [
+  'active',
+  'retired',
+] as const satisfies readonly TemplateTab[]
+
 const tabLabel: Record<TemplateTab, string> = {
   all: t('library.templates.list.all'),
   active: t('library.templates.list.active'),
@@ -121,7 +128,7 @@ function TemplatesRoute() {
 function inTab(item: TemplateRow, tab: TemplateTab): boolean {
   if (tab === 'all') return true
 
-  if (tab === 'active') return item.lifecycle === 'active'
+  if (tab === 'active') return item.lifecycle !== 'retired'
 
   return item.lifecycle === 'retired'
 }
@@ -146,7 +153,7 @@ function TemplatesList() {
     [members.data],
   )
 
-  const tab: TemplateTab = search.tab ?? 'all'
+  const tab: TemplateTab = search.tab ?? 'active'
   const [selected, setSelected] = useState<string | null>(null)
   const view = useListView('templates')
 
@@ -218,14 +225,17 @@ function TemplatesList() {
               label={t('library.templates.list.templateLists')}
               keepFilter
               value={tab}
-              items={tabs.map((item) => ({
+              items={(STRIP_TABS.some((item) => item === tab)
+                ? STRIP_TABS
+                : [...STRIP_TABS, tab]
+              ).map((item) => ({
                 key: item,
                 label: tabLabel[item],
                 count: query.isPending ? undefined : counts[item],
                 link: {
                   to: '/templates',
                   search: {
-                    tab: item === 'all' ? undefined : item,
+                    tab: item === 'active' ? undefined : item,
                     q: search.q ?? '',
                   },
                 },
@@ -420,7 +430,7 @@ function TemplateEmptyState({
             ? t('library.templates.list.noTemplatesMatch', {
                 q: queryText ?? '',
               })
-            : tab === 'all'
+            : tab === 'all' || tab === 'active'
               ? t('library.templates.list.noTemplatesYet')
               : t('library.templates.list.noTemplatesIn', {
                   tab: tabLabel[tab],
@@ -445,6 +455,14 @@ function TemplateEmptyState({
         }
       />
     </div>
+  )
+}
+
+/** What a row's status says: an active template nobody has published a version
+ * of is a draft, which is what its "v1 draft" version already says. */
+function rowLifecycle(item: TemplateRow) {
+  return templateLifecycle(
+    item.lifecycle === 'active' && !item.published ? 'draft' : item.lifecycle,
   )
 }
 
@@ -480,6 +498,7 @@ function useTemplateColumns({
       {
         id: 'template',
         header: t('library.templates.list.template'),
+        size: 320,
         accessorFn: (item) => item.name,
         cell: ({ row }) => (
           <Link
@@ -537,9 +556,9 @@ function useTemplateColumns({
       {
         id: 'status',
         header: t('library.templates.list.status'),
-        accessorFn: (item) => templateLifecycle(item.lifecycle).label,
+        accessorFn: (item) => rowLifecycle(item).label,
         cell: ({ row }) => {
-          const status = templateLifecycle(row.original.lifecycle)
+          const status = rowLifecycle(row.original)
 
           return <Status tone={status.tone}>{status.label}</Status>
         },

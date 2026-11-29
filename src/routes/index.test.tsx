@@ -34,7 +34,6 @@ interface HomeFixture {
   datasetsWithErrors: number
   unread: number
   hasRecents: boolean
-  shellInbox: string | null
   failing: string[]
 }
 
@@ -44,7 +43,6 @@ const fixture = vi.hoisted<HomeFixture>(() => ({
   datasetsWithErrors: 0,
   unread: 0,
   hasRecents: true,
-  shellInbox: null,
   failing: [],
 }))
 
@@ -401,7 +399,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
           user: { id: 'user-1' },
           workspace: { id: 'ws-1', name: 'Process Development' },
         },
-        shellCounts: fixture.shellInbox ? { inbox: fixture.shellInbox } : {},
+        shellCounts: {},
       }),
     }),
     redirect: (options: { to: string }) => options,
@@ -449,7 +447,6 @@ beforeEach(() => {
   fixture.datasetsWithErrors = 0
   fixture.unread = 0
   fixture.hasRecents = true
-  fixture.shellInbox = null
   fixture.failing = []
 })
 
@@ -501,7 +498,6 @@ describe('Home degrades one section at a time', () => {
     expect(
       await screen.findByText('Part of Home couldn’t be loaded.'),
     ).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: 'Summary' })).toBeTruthy()
     expect(
       screen.getByRole('heading', { name: 'Awaiting your review' }),
     ).toBeTruthy()
@@ -631,41 +627,28 @@ describe('Home pace', () => {
     expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
   })
 
-  it('renders the busy Home with its exact totals when several things are waiting', async () => {
+  it('renders the busy Home with one way into each job when several things are waiting', async () => {
     fixture.inbox = 3
     fixture.reviews = 2
     renderHome()
 
-    const summary = await screen.findByRole('navigation', { name: 'Summary' })
-    expect(summary.textContent).toContain('3 items')
+    expect(
+      (await screen.findAllByText(/Stability hold/)).length,
+    ).toBeGreaterThan(0)
     expect(screen.queryByText('Nothing is waiting on you')).toBeNull()
     expect(screen.queryByText('One thing is waiting on you')).toBeNull()
-    expect(
-      screen.getByRole('heading', { name: 'Awaiting your review' }),
-    ).toBeTruthy()
-    // The table has a Review button; the phone list is one whole-row link per
-    // review, and CSS shows whichever fits.
-    expect(screen.getAllByRole('button', { name: 'Review' })).toHaveLength(1)
 
-    // QA2-Home-1: every chip opens the set it counts, filtered.
-    expect(
-      within(summary)
-        .getByRole('link', { name: /to review/ })
-        .getAttribute('href'),
-    ).toBe('/inbox?type=reviews')
-    expect(
-      within(summary)
-        .getByRole('link', { name: /datasets with errors/ })
-        .getAttribute('href'),
-    ).toBe('/datasets?tab=issues')
-    expect(
-      within(summary)
-        .getByRole('link', { name: /experiments in progress/ })
-        .getAttribute('href'),
-    ).toBe('/experiments?tab=inprogress')
+    // No counts row repeating the sections, no second New, notebook or AI
+    // button, and no extra Inbox links: the top bar and sidebar own those.
+    expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open notebook' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'New experiment' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Brief me' })).toBeNull()
+    expect(screen.queryByText(/Open inbox/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Inbox' })).toBeNull()
 
-    // QA2-Home-3: the awaiting row's name opens the review, like Continue
-    // working's rows.
+    // The whole review row opens the review; there is no Review button.
+    expect(screen.queryAllByRole('button', { name: 'Review' })).toHaveLength(0)
     expect(screen.getAllByText(/Stability hold/)[0].closest('a')).not.toBeNull()
   })
 
@@ -673,24 +656,10 @@ describe('Home pace', () => {
     fixture.inbox = 2
     renderHome()
 
-    await screen.findByRole('navigation', { name: 'Summary' })
+    await screen.findByRole('heading', { name: 'Recent activity' })
     // The fake event names no canonical product route, so the entry opens its
     // authoritative history rather than standing inert.
     expect(screen.getByRole('button', { name: /History/ })).toBeTruthy()
-  })
-
-  it('states the same inbox total as the sidebar badge, not the narrower home count', async () => {
-    // The shell counts `state <> 'following'` (which includes done-today); the
-    // home read counts only needs_action/overdue. One screen must not show two
-    // numbers for the same work, so the shell's total wins.
-    fixture.inbox = 3
-    fixture.reviews = 2
-    fixture.shellInbox = '7'
-    renderHome()
-
-    const summary = await screen.findByRole('navigation', { name: 'Summary' })
-    expect(summary.textContent).toContain('7 items')
-    expect(summary.textContent).not.toContain('3 items')
   })
 
   it('keeps the calm page keyboard reachable, with no negative tabindex', async () => {

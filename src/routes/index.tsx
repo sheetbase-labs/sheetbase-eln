@@ -1,7 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { useState } from 'react'
-
 import { PluginWidgets } from '#/components/extensions/plugin-widgets'
 import { LabSetupDialog } from '#/components/setup/lab-setup-dialog'
 import { HomeQuiet } from '#/components/home/home-quiet'
@@ -9,7 +7,6 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 
 import { homeGreeting, useHomeModel, useLabSetupPrompt } from './-home-model'
 import {
-  HomeBriefButton,
   HomeBusySections,
   HomeFirstRunSections,
   HomeHeader,
@@ -52,11 +49,9 @@ export const Route = createFileRoute('/')({
 })
 
 export function Home() {
-  const { context, shellCounts } = Route.useRouteContext()
+  const { context } = Route.useRouteContext()
   const { setup: forceSetup } = Route.useSearch()
-  const [briefOpen, setBriefOpen] = useState(false)
-
-  const model = useHomeModel({ context, shellCounts, briefOpen })
+  const model = useHomeModel({ context })
 
   const setup = useLabSetupPrompt({
     workspaceId: model.workspaceId,
@@ -72,20 +67,9 @@ export function Home() {
 
   const header = (
     <HomeHeader
-      showFirstRun={model.showFirstRun}
       greeting={homeGreeting(context.user.name, model.timeZone)}
       today={model.today}
-      workspaceName={model.headerWorkspaceName}
       joinedToday={model.joinedToday}
-      openNotebookId={model.openNotebookId}
-      briefButton={
-        <HomeBriefButton
-          open={briefOpen}
-          onOpenChange={setBriefOpen}
-          ready={model.briefReady}
-          input={model.briefInput}
-        />
-      }
       unavailable={model.unavailable}
       onRetryUnavailable={model.retryUnavailable}
     />
@@ -139,8 +123,7 @@ export function Home() {
             timeZone={model.timeZone}
             bookingsFailed={model.sectionFailed(model.bookingsQuery)}
             onRetryBookings={model.retrySection(model.bookingsQuery)}
-            counts={model.counts}
-            inboxCount={model.inboxCount}
+            reviewCount={model.counts?.reviews}
             reviewsSettledEmpty={model.readWork.reviewsSettledEmpty}
             reviews={model.readWork.reviews}
             reviewsFailed={model.sectionFailed(

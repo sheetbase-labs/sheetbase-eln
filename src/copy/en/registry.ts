@@ -9,7 +9,6 @@ export const registry = {
   registerChooseLabel: 'Registry',
   tableLabel: 'Registry entries',
   filterLabel: 'Registry',
-  statusLabel: 'Status',
   searchPlaceholder: 'Search by number, name or details…',
   readOnly: 'You can look things up here but not register new ones.',
   loadError: 'The registry couldn’t be loaded.',
@@ -17,11 +16,6 @@ export const registry = {
   statuses: {
     active: 'Active',
     retired: 'Retired',
-  },
-  statusFilters: {
-    active: 'Active',
-    retired: 'Retired',
-    all: 'All',
   },
   columns: {
     number: 'Number',

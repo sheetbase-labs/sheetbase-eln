@@ -40,7 +40,6 @@ import {
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
-import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
@@ -57,19 +56,20 @@ import {
   registryKeys,
 } from '#/lib/bio-registry'
 import type { RegistryEntry, RegistryModel } from '#/lib/bio-registry'
+import type { FilterNode } from '@sheetbase-labs/sheetbase-shared'
 
 import { COMPOUND_STARTER, createCompoundStarter } from '#/lib/compound-starter'
 import { entryStatus, entrySummary, entryText } from './registry-shared'
 
 const client = notebookDataClient
 
-const STATUS_FILTERS = ['active', 'retired', 'all'] as const
+/** Whether a filter has a condition on the entry's status. */
+function filtersByStatus(node: FilterNode | undefined): boolean {
+  if (!node) return false
 
-type StatusFilter = (typeof STATUS_FILTERS)[number]
+  if (node.type === 'condition') return node.field === 'status'
 
-/** Whether a `<select>` value is one of the status filters the list offers. */
-function isStatusFilter(value: string): value is StatusFilter {
-  return STATUS_FILTERS.some((filter) => filter === value)
+  return node.children.some(filtersByStatus)
 }
 
 /** What a workspace with no registries yet sees: set up the starters it may have. */
@@ -380,8 +380,10 @@ function registryColumns(
   parentsOf: Map<string, string[]>,
   modelByKey: Map<string, RegistryModel>,
   owners: ReadonlyMap<string, string> | undefined,
+  /** Which of the optional columns say something here. */
+  show: { kind: boolean; status: boolean },
 ): RegistryColumn<RegistryEntry>[] {
-  return [
+  const columns: RegistryColumn<RegistryEntry>[] = [
     {
       id: 'number',
       header: t('registry.columns.number'),
@@ -470,6 +472,14 @@ function registryColumns(
     ownerColumn((e) => e.created_by_user_id, owners),
     updatedColumn((e) => e.updated_at),
   ]
+
+  // The type is the tab on a type's own tab, and every entry is active until
+  // the list is asked about status: neither column says anything then.
+  return columns.filter(
+    (column) =>
+      (column.id !== 'kind' || show.kind) &&
+      (column.id !== 'status' || show.status),
+  )
 }
 
 /** Whether the entry's searchable text carries the (lowercased) needle. */
@@ -487,7 +497,6 @@ export function RegistryList({
   const queryClient = useQueryClient()
   const bulk = useBulkSelection()
   const [kind, setKind] = useState('all')
-  const [status, setStatus] = useState<StatusFilter>('active')
   const [q, setQ] = useState('')
   const [choosing, setChoosing] = useState(false)
 
@@ -547,19 +556,17 @@ export function RegistryList({
 
   const needle = q.trim().toLowerCase()
 
-  const inStatus = all.filter(
-    (e) => status === 'all' || entryStatus(e) === status,
+  const active = useMemo(
+    () => all.filter((e) => entryStatus(e) === 'active'),
+    [all],
   )
 
   const inKind = useMemo(
     () =>
       all.filter(
-        (e) =>
-          (status === 'all' || entryStatus(e) === status) &&
-          (kind === 'all' || e.kind === kind) &&
-          entryMatches(e, needle),
+        (e) => (kind === 'all' || e.kind === kind) && entryMatches(e, needle),
       ),
-    [all, status, kind, needle],
+    [all, kind, needle],
   )
 
   const filterFields = useRegistryFilterFields(registries, inKind)
@@ -576,10 +583,21 @@ export function RegistryList({
     [],
   )
 
-  const { filter, rows: visible } = useClientFilter(
+  const { filter, rows: filtered } = useClientFilter(
     filterFields,
     inKind,
     toFilterRecord,
+  )
+
+  // Retired entries stay out of the way until the filter asks about status.
+  const showStatus = filtersByStatus(filter.tree)
+
+  const visible = useMemo(
+    () =>
+      showStatus
+        ? filtered
+        : filtered.filter((e) => entryStatus(e) === 'active'),
+    [filtered, showStatus],
   )
 
   const { setUp, setUpCompounds } = useRegistryStarters()
@@ -587,8 +605,12 @@ export function RegistryList({
   const owners = useOwnerNames()
 
   const columns = useMemo(
-    () => registryColumns(parentsOf, modelByKey, owners),
-    [parentsOf, modelByKey, owners],
+    () =>
+      registryColumns(parentsOf, modelByKey, owners, {
+        kind: kind === 'all',
+        status: showStatus,
+      }),
+    [parentsOf, modelByKey, owners, kind, showStatus],
   )
 
   const arrange = useListArrange({
@@ -609,8 +631,8 @@ export function RegistryList({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('registry.title')}
-        total={entries.data ? inStatus.length : undefined}
-        countNoun={t('registry.countNoun', { count: inStatus.length })}
+        total={entries.data ? active.length : undefined}
+        countNoun={t('registry.countNoun', { count: active.length })}
         actions={
           <RegistryHeaderActions
             canWrite={canWrite}
@@ -634,15 +656,19 @@ export function RegistryList({
                 {
                   key: 'all',
                   label: t('registry.all'),
-                  count: entries.isPending ? undefined : inStatus.length,
+                  count: entries.isPending ? undefined : active.length,
                 },
-                ...registries.map((m) => ({
-                  key: m.key,
-                  label: m.name,
-                  count: entries.isPending
-                    ? undefined
-                    : inStatus.filter((e) => e.kind === m.key).length,
-                })),
+                ...registries
+                  .map((m) => ({
+                    key: m.key,
+                    label: m.name,
+                    count: entries.isPending
+                      ? undefined
+                      : active.filter((e) => e.kind === m.key).length,
+                  }))
+                  // A type with nothing in it is not worth a tab, unless it
+                  // is the one open.
+                  .filter((tab) => tab.count !== 0 || tab.key === kind),
               ]}
             />
           ) : undefined
@@ -657,23 +683,6 @@ export function RegistryList({
             label={t('registry.searchPlaceholder')}
             filter={filter}
             arrange={arrange}
-            right={
-              <Select
-                size="sm"
-                aria-label={t('registry.statusLabel')}
-                value={status}
-                onChange={(event) => {
-                  if (isStatusFilter(event.target.value))
-                    setStatus(event.target.value)
-                }}
-              >
-                {STATUS_FILTERS.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`registry.statusFilters.${key}`)}
-                  </option>
-                ))}
-              </Select>
-            }
           />
         )}
         <RecordBulkBar

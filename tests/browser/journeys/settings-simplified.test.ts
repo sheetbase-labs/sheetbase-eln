@@ -80,6 +80,6 @@ test('lab watchers send findings to the inbox instead of listing them', async ({
 }) => {
   await open(page, '/settings/account/watchers')
   await expect(page.getByText('Open findings')).toHaveCount(0)
-  await page.getByRole('link', { name: 'See findings in your Inbox' }).click()
+  await page.getByText('See findings in your Inbox').click()
   await expect(page).toHaveURL(/\/inbox/)
 })

@@ -384,7 +384,10 @@ function renderChecklist(
           const checked = item.checked === true
 
           return (
-            <li key={key} className="flex items-start gap-2.5">
+            <li
+              key={key}
+              className="flex flex-wrap items-start gap-2.5 md:flex-nowrap"
+            >
               <span
                 aria-hidden="true"
                 className={cn(
@@ -400,7 +403,7 @@ function renderChecklist(
               </span>
               <span
                 className={cn(
-                  'text-sm leading-6',
+                  'min-w-0 flex-1 text-sm leading-6',
                   checked ? 'text-fg-muted line-through' : 'text-fg',
                 )}
               >
@@ -414,7 +417,7 @@ function renderChecklist(
                   blockId={blockId}
                   itemId={item.id}
                   durationSeconds={stepDurationSeconds(item) ?? 0}
-                  className="ml-auto"
+                  className="ml-auto max-md:order-last max-md:basis-full max-md:pl-7"
                 />
               ) : null}
             </li>

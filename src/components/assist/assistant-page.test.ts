@@ -22,4 +22,9 @@ describe('pageFromPathname', () => {
       'Book an instrument for me',
     )
   })
+  it('offers the brief first on Home, where the brief used to be a button', () => {
+    expect(pageSuggestions({ path: '/', title: 'Home' })[0]).toMatch(
+      /^Brief me/,
+    )
+  })
 })

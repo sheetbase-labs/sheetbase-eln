@@ -1,7 +1,7 @@
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect } from 'playwright/test'
-import type { Locator, Page } from 'playwright/test'
+import type { Browser, Locator, Page } from 'playwright/test'
 
 import { signInAsDesignUser } from '../../visual/sign-in'
 
@@ -303,4 +303,77 @@ export async function createPublishedModel(name: string): Promise<void> {
       [version.rows[0]?.id],
     )
   })
+}
+
+/**
+ * A reviewer who can sign: a member of the design workspace with a signing
+ * password, verified independently by the workspace owner and certified. The
+ * account and password are fixtures; verification and certification go
+ * through the real screens.
+ */
+export async function createCertifiedSigner(
+  owner: Page,
+  browser: Browser,
+  baseURL: string | undefined,
+  name: string,
+  password: string,
+): Promise<{ user: FixtureUser; page: Page; close: () => Promise<void> }> {
+  const user = await createUser(name)
+
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id,user_id,role)
+       values ('00000000-0000-4000-8000-000000000300',$1,'member')`,
+      [user.id],
+    ),
+  )
+
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+
+  await signInAs(page, user)
+  await open(page, '/settings/account/signature')
+
+  const cookies = await context.cookies()
+  const { createAuth } = await import('#/lib/auth')
+  const { drizzle } = await import('drizzle-orm/node-postgres')
+  const schema = await import('#/db/schema')
+
+  await withAdminDb((client) =>
+    createAuth(drizzle(client, { schema })).api.setPassword({
+      headers: new Headers({
+        cookie: cookies.map(({ name, value }) => `${name}=${value}`).join('; '),
+      }),
+      body: { newPassword: password },
+    }),
+  )
+  await page
+    .getByRole('button', { name: 'Request identity verification', exact: true })
+    .click()
+  await expect(
+    page.getByText('Awaiting independent admin verification.'),
+  ).toBeVisible()
+
+  await signIn(owner)
+  await open(owner, '/settings/workspace/signatures')
+  await owner.getByText(`Verify ${user.name} independently`).click()
+  await owner
+    .getByLabel('Independently verified email')
+    .fill(`${user.id}@sheetbase.test`)
+  await owner
+    .getByRole('checkbox', { name: /I have independently confirmed/ })
+    .check()
+  await owner.getByRole('button', { name: 'Confirm verified identity' }).click()
+
+  await open(page, '/settings/account/signature')
+  await page
+    .getByRole('checkbox', { name: 'I have read and agree to this statement' })
+    .check()
+  await page.getByLabel(/Enter your signing password to certify/).fill(password)
+  await page.getByRole('button', { name: 'Certify signature' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Try a practice signature' }),
+  ).toBeVisible()
+
+  return { user, page, close: () => context.close() }
 }

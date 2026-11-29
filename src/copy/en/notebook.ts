@@ -54,6 +54,8 @@ export const notebook = {
     noStableObjectOn: 'No record on this page',
     onPage: 'On {page}',
     pageSuggest: {
+      briefMe:
+        'Brief me: what needs me today, and the next step for each of my projects',
       myBookings: 'What have I got booked this week?',
       freeTomorrow: 'When is an instrument free tomorrow morning?',
       bookForMe: 'Book an instrument for me',

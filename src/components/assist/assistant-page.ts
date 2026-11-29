@@ -51,6 +51,7 @@ export function pageFromPathname(
 export function pageSuggestions(page: AssistantPage | null): string[] {
   const say = (
     key:
+      | 'briefMe'
       | 'myBookings'
       | 'freeTomorrow'
       | 'bookForMe'
@@ -61,6 +62,8 @@ export function pageSuggestions(page: AssistantPage | null): string[] {
   ) => t(`notebook.assistantPanel.pageSuggest.${key}`)
 
   switch (page?.title) {
+    case 'Home':
+      return [say('briefMe'), say('myBookings'), say('openRequests')]
     case 'Schedule':
     case 'Instruments':
       return [say('myBookings'), say('freeTomorrow'), say('bookForMe')]

@@ -229,16 +229,15 @@ function SearchPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <SearchHeader
-        active={facetsState.active}
-        q={q}
-        matchCount={resultsModel.matchCount}
-        morePending={resultsModel.morePending}
-        shownCount={resultsModel.results.length}
-        typeFilterCount={facetsState.typeFilter.length}
-        saved={savedEl}
-        typeTabs={
-          facetsState.active ? (
+      {facetsState.active ? (
+        <SearchHeader
+          active={facetsState.active}
+          q={q}
+          matchCount={resultsModel.matchCount}
+          morePending={resultsModel.morePending}
+          shownCount={resultsModel.results.length}
+          typeFilterCount={facetsState.typeFilter.length}
+          typeTabs={
             <SearchTypeTabs
               search={search}
               facets={resultsModel.facets}
@@ -246,9 +245,9 @@ function SearchPage() {
               activeType={facetsState.activeType}
               partial={resultsModel.partial}
             />
-          ) : undefined
-        }
-      />
+          }
+        />
+      ) : null}
       <SearchControls
         search={search}
         setSearch={setSearch}
@@ -278,6 +277,7 @@ function SearchPage() {
           openBuilder: () => setBuilderOpen(true),
           toggleBuilder: () =>
             builderOpen ? closeBuilder() : setBuilderOpen(true),
+          saved: savedEl,
         }}
       />
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">

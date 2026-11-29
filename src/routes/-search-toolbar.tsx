@@ -53,6 +53,7 @@ export function SearchToolbar({
   onMeaningChange,
   builderOpen,
   onBuilderToggle,
+  saved,
   ai,
   aiPhase,
   onAskAi,
@@ -76,6 +77,7 @@ export function SearchToolbar({
   onMeaningChange: (on: boolean) => void
   builderOpen: boolean
   onBuilderToggle: () => void
+  saved?: React.ReactNode
   ai: PageAi
   aiPhase: 'idle' | 'running' | 'done' | 'failed'
   onAskAi: () => void
@@ -149,6 +151,7 @@ export function SearchToolbar({
               ? t('projects.searchFilter.editFilters')
               : t('projects.searchFilter.addFilter')}
         </Button>
+        {saved}
       </div>
     </div>
   )

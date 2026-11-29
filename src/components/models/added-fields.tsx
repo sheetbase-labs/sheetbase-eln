@@ -99,7 +99,11 @@ function useAddedFieldsRecord({
   modelKey: string
   objectId: string
   /** `inspector` for a side panel, `section` for the page body. */
-  variant?: 'inspector' | 'section'
+  /**
+   * `bare` lays the fields out with no heading of their own, for a caller
+   * that already has a section they belong in.
+   */
+  variant?: 'inspector' | 'section' | 'bare'
   labelWidth?: number
   editable?: boolean
   /** Field keys the page already shows in its own layout. */
@@ -217,7 +221,14 @@ export function AddedFields(props: Parameters<typeof useAddedFieldsRecord>[0]) {
   return (
     <>
       {shown.map((group, index) =>
-        variant === 'section' ? (
+        variant === 'bare' ? (
+          <div key={group.heading}>
+            {body(group, index)}
+            {index === shown.length - 1 && actions ? (
+              <div className="mt-2">{actions}</div>
+            ) : null}
+          </div>
+        ) : variant === 'section' ? (
           <Section
             key={group.heading}
             title={group.heading}

@@ -39,22 +39,24 @@ export function SamplePropertySections({
       <div className="grid gap-x-10 gap-y-[26px] md:grid-cols-2">
         {/* A heading with nothing under it says nothing: a group whose
             values are all empty waits behind the toggle with them. */}
-        {shownProperties.length > 0 ? (
-          <Section title={t('library.samples.summary.properties')}>
+        {/* The model's own fields sit in the same group as the built-in
+            ones, so a sample has one Properties list, not two. */}
+        <Section title={t('library.samples.summary.properties')}>
+          {shownProperties.length > 0 ? (
             <DescriptionList labelWidth={104} items={shownProperties} />
-          </Section>
-        ) : null}
+          ) : null}
+          <AddedFields
+            modelKey="sample"
+            objectId={sampleId}
+            variant="bare"
+            labelWidth={104}
+          />
+        </Section>
         {shownStorage.length > 0 ? (
           <Section title={t('library.samples.summary.storageAndRelease')}>
             <DescriptionList labelWidth={104} items={shownStorage} />
           </Section>
         ) : null}
-        <AddedFields
-          modelKey="sample"
-          objectId={sampleId}
-          variant="section"
-          labelWidth={104}
-        />
       </div>
 
       {emptyCount > 0 ? (

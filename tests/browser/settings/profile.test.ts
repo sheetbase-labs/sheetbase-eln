@@ -61,13 +61,12 @@ const writeSchema = z.object({
   p_job_title: z.string().nullable().optional(),
 })
 
-test('shows a read-only username and saves initials and job title', async ({
+test('shows the username as plain text and saves initials and job title', async ({
   page,
 }) => {
   const transport = await profile(page)
-  await expect(
-    page.getByRole('textbox', { name: /Username/ }),
-  ).toHaveJSProperty('readOnly', true)
+  await expect(page.getByText('Username', { exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /Username/ })).toHaveCount(0)
   await page.getByRole('textbox', { name: /Job title/ }).fill('Chemist')
   await expect(page.getByText('Changes saved', { exact: true })).toBeVisible()
   expect(transport.writes).toEqual([

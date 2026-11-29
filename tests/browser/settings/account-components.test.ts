@@ -196,12 +196,14 @@ async function twoFactor(
   }
 }
 
-test('two-factor explains an auth-free environment has nothing to protect', async ({
+test('two-factor is left out of an auth-free environment that has nothing to protect', async ({
   page,
 }) => {
   const transport = await twoFactor(page, { available: false })
-  await expect(page.getByText(/Sign-in isn’t set up here/i)).toBeVisible()
   await expect(page.getByRole('button', { name: /Set up/ })).toHaveCount(0)
+  await expect(
+    page.getByRole('heading', { name: 'Two-factor authentication' }),
+  ).toHaveCount(0)
   expect(transport.calls.map((call) => call.name)).toEqual([
     'getTwoFactorStatusFn',
   ])

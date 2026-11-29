@@ -184,7 +184,7 @@ test('shows the empty state when nothing has failed', async ({ page }) => {
   transport.assertExpected()
 })
 
-test('keeps unmeasured checks saying so instead of healthy', async ({
+test('hides the connector row it cannot measure and keeps webhooks saying so instead of healthy', async ({
   page,
 }) => {
   const transport = await openDiagnostics(
@@ -194,14 +194,12 @@ test('keeps unmeasured checks saying so instead of healthy', async ({
     new Error('not available'),
   )
 
-  await expect(
-    checkRow(page, 'Connector deliveries').getByText('Not monitored'),
-  ).toBeVisible()
+  await expect(page.getByText('Connector deliveries')).toHaveCount(0)
   await expect(
     checkRow(page, 'Webhook deliveries').getByText('Not monitored'),
   ).toBeVisible()
   await expect(
-    checkRow(page, 'Connector deliveries').getByText(
+    checkRow(page, 'Webhook deliveries').getByText(
       /No check exists for this yet/,
     ),
   ).toBeVisible()

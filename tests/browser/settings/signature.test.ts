@@ -157,9 +157,11 @@ async function signature(
     'signature',
     options.returnTo ? `&returnTo=${encodeURIComponent(options.returnTo)}` : '',
   )
-  await expect(
-    page.getByRole('heading', { name: 'Your signature', exact: true }),
-  ).toBeVisible()
+  if (options.signInAvailable !== false) {
+    await expect(
+      page.getByRole('heading', { name: 'Your signature', exact: true }),
+    ).toBeVisible()
+  }
 
   return {
     calls,
@@ -321,7 +323,7 @@ test('shows failed secure delivery without a browser secret or credential write'
   transport.assertExpected()
 })
 
-test('disables withdrawal when certification cannot be regained without sign-in', async ({
+test('shows only the notice, not unusable controls, when sign-in is not set up', async ({
   page,
 }) => {
   const transport = await signature(page, {
@@ -330,18 +332,17 @@ test('disables withdrawal when certification cannot be regained without sign-in'
   })
 
   await expect(
-    page.getByRole('button', { name: 'Try a practice signature' }),
+    page.getByText('Signing needs a signed-in account'),
   ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Try a practice signature' }),
+  ).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: 'Withdraw certification' }),
-  ).toBeDisabled()
-  await expect(
-    page.getByText(/withdrawing it is unavailable here/),
-  ).toBeVisible()
+  ).toHaveCount(0)
   expect(
     transport.bodies('/api/db/rpc/withdraw_signature_certification'),
   ).toEqual([])
-  transport.assertExpected()
 })
 
 test('asks before withdrawing a certification that revokes signing eligibility', async ({

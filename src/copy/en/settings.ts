@@ -373,7 +373,7 @@ export const settings = {
     webhookDelivery: 'Webhook delivery',
     runningChecks: 'Running checks…',
     runChecks: 'Run checks',
-    developmentBuild: 'Development build',
+    developmentBuild: 'Not validated',
     postgresqlMs: 'PostgreSQL · {latencyMs} ms',
     postgrestMs: 'PostgREST · {latencyMs} ms',
     expected: 'Expected {expected}',
@@ -385,7 +385,7 @@ export const settings = {
     checksRunLive: 'Checks run live against this workspace ·',
     respondsMs: 'Responds in {latencyMs} ms',
     buildReportSchema: 'This build doesn’t report a schema version',
-    releaseSchema: 'Release schema {expected}',
+    releaseSchema: 'Matches this release',
   },
   home: {
     general: 'General',
@@ -399,8 +399,6 @@ export const settings = {
     manageHowEach:
       'Manage how each instrument’s files are read, and approve the changes. Connections and calibration are on the instrument page.',
     instrumentsParsers: 'Instruments and parsers',
-    openInstruments: 'Open instruments',
-    manageConnections: 'Manage connections',
     gateTitle: 'Data from instruments that aren’t ready',
     gateBody:
       'An instrument that is overdue for calibration, retired, or not qualified for the person using it can’t be booked. This decides what happens when it takes new data anyway, through a run, an upload or a folder agent.',
@@ -1072,7 +1070,6 @@ export const settings = {
       'Signing password enrolled. Agree to the statement and enter it again to certify.',
     recoverSigningPassword: 'Recover signing password',
     enrollSigningPassword: 'Enroll signing password',
-    whichSignatureMeanings: 'Your own signature is under ',
     mySignature: 'My signature',
     everyoneWhoSign: 'Everyone who can sign has certified their signature.',
     signatureMeaningUse2: '{m}',
@@ -1412,7 +1409,6 @@ export const settings = {
     rotate: 'Rotate',
     revoke: 'Revoke',
     activeCredentials: 'No active credentials',
-    showInactive2: 'Show inactive',
     fullSecretShownDescription:
       'The full secret is shown once. Choose only the scopes this token needs; scroll the list to review every group.',
     expiresOptional: 'Expires (optional)',
@@ -1563,8 +1559,6 @@ export const settings = {
     codeAccepted: 'That code wasn’t accepted.',
     couldTurnOff: 'Couldn’t turn it off.',
     twoFactorAuthentication: 'Two-factor authentication',
-    environmentSignProtect:
-      'Sign-in isn’t set up here, so two-factor isn’t offered.',
     signingGithubCompany:
       'Signing in with GitHub or company SSO follows that provider’s own multi-factor policy.',
     asksCodeAuthenticator:
@@ -2093,7 +2087,7 @@ export const settings = {
       'No sign-in method is set up for this environment yet. Ask the person who runs your deployment to set one up.',
     signingOutEnds:
       'Signing out ends this browser session. Signing a record always asks for your password again.',
-    developmentBuild: 'Development build',
+    developmentBuild: 'Not validated',
     openPreviewEnvironment: 'Open preview environment — not a validated system',
     authorisedUsersOnly: 'Authorised users only; activity is recorded',
     twoFactor: {

@@ -23,7 +23,6 @@ import {
 import { TimestampsDialog } from '#/components/settings/audit-timestamps'
 import { adminQueryKeys, fetchWorkspaceMembers } from '#/lib/workspace-admin'
 import { canManageSettings } from '#/lib/settings-access'
-import { useRegulatedLab } from '#/lib/regulated-lab'
 import { useUserNames } from '#/lib/user-names'
 import {
   ACTION_LABELS,
@@ -135,22 +134,18 @@ type AuditActivity = ReturnType<typeof useAuditEvents>['activity']
 function AuditActions({
   workspaceId,
   canManage,
-  regulated,
   exporting,
   canExport,
   onRetention,
   onTimestamps,
-  onRefresh,
   onExport,
 }: {
   workspaceId: string
   canManage: boolean
-  regulated: boolean
   exporting: boolean
   canExport: boolean
   onRetention: () => void
   onTimestamps: () => void
-  onRefresh: () => void
   onExport: () => void
 }) {
   return (
@@ -159,16 +154,7 @@ function AuditActions({
         {t('settings.audit.retentionPolicy')}
       </Button>
       <Button onClick={onTimestamps}>{t('settings.timestamps.button')}</Button>
-      {regulated ? (
-        <Button
-          nativeButton={false}
-          render={<Link to="/settings/workspace/validation" />}
-        >
-          {t('settings.validation.button')}
-        </Button>
-      ) : null}
       {canManage ? <CheckNowButton workspaceId={workspaceId} /> : null}
-      <Button onClick={onRefresh}>{t('common.actions.refresh')}</Button>
       <Button
         variant="primary"
         disabled={exporting || !canExport}
@@ -268,7 +254,6 @@ function Audit() {
   const [retentionOpen, setRetentionOpen] = useState(false)
   const [timestampsOpen, setTimestampsOpen] = useState(false)
   const canManage = canManageSettings(context.workspace, 'audit')
-  const { regulated } = useRegulatedLab(workspaceId)
 
   // The box holds the typed term and the grid reads the settled one.
   const {
@@ -338,12 +323,10 @@ function Audit() {
           <AuditActions
             workspaceId={workspaceId}
             canManage={canManage}
-            regulated={regulated}
             exporting={exporting}
             canExport={rows.length > 0}
             onRetention={() => setRetentionOpen(true)}
             onTimestamps={() => setTimestampsOpen(true)}
-            onRefresh={() => void activity.refetch()}
             onExport={() => void exportCsv()}
           />
         }

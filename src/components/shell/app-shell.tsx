@@ -63,7 +63,7 @@ import {
 import { createGlobalShortcuts } from '#/lib/global-shortcuts'
 import type { GlobalShortcutDestination } from '#/lib/global-shortcuts'
 import { OPEN_SHORTCUTS_EVENT } from '#/lib/shortcuts-dialog'
-import { PageAiWorkspaceProvider } from '#/lib/use-page-ai'
+import { PageAiWorkspaceProvider, usePageAi } from '#/lib/use-page-ai'
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 import type { ThemePref } from '#/components/lib/theme'
 import { cn } from '#/lib/utils'
@@ -88,7 +88,6 @@ import { ContextHelp } from '#/components/help/context-help'
 import { useEdgeSwipeOpen, useSwipeToClose } from '#/lib/pwa/edge-swipe'
 import { InstallPrompt } from '#/components/pwa/install-prompt'
 import { AssistantTrigger } from '#/components/assist/ask-ai-button'
-import { usePageAi } from '#/lib/use-page-ai'
 import { AssistantPanel } from '#/components/assist/assistant-panel'
 import { authClient } from '#/lib/auth-client'
 import { Notice } from '#/components/ui/alert'
@@ -946,7 +945,9 @@ function NewMenu({
   onOpenChange: (open: boolean) => void
 }) {
   const ai = usePageAi()
+
   const [planOpen, setPlanOpen] = useState(false)
+
   // The create routes prefill whatever the page behind this menu is about.
   const pathname = useRouterState({
     select: (state) => state.location.pathname,

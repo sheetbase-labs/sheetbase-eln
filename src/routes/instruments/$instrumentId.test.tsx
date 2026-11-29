@@ -633,7 +633,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
     intake.lastImport = lastImport
   }
 
-  it('turns "Last import failed" into a retry through the import page for this instrument', async () => {
+  it('turns "Import failed" into a retry through the import page for this instrument', async () => {
     automated({ status: 'failed', createdAt: new Date().toISOString() })
     renderPage()
 

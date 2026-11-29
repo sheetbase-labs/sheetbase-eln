@@ -14,13 +14,18 @@ import { Dot } from '#/components/ui/status'
 import { Notice } from '#/components/ui/alert'
 import { DescriptionList, Inspector } from '#/components/ui/layout'
 import { Button } from '#/components/ui/button'
-import { Select } from '#/components/ui/select'
+import { IconButton } from '#/components/ui/icon-button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { toast } from '#/components/ui/sonner'
 import { CalibrationOverdueNotice } from '#/components/instruments/calibration-overdue'
 import { IntakeDeliveryNotice } from '#/components/instruments/intake-delivery-notice'
 import { ParserFollowUpNotice } from '#/components/instruments/parser-follow-up'
 import {
-  INTAKE_METHODS,
   formatInstrumentDay,
   intakeDeliveryProblem,
   intakeHealth,
@@ -28,7 +33,6 @@ import {
   intakeMethodNeedsParser,
   isOutOfService,
   parserFollowUp,
-  setInstrumentIntakeMethod,
   setInstrumentRetired,
   useInstrumentLastImport,
   useInstrumentNextBooking,
@@ -37,14 +41,12 @@ import {
 import type {
   InstrumentRow,
   InstrumentNextBooking,
-  IntakeMethod,
 } from '#/components/instruments/instruments-data'
 import type { CalibrationState } from '#/components/instruments/calibration-standing'
 import type { InstrumentGateMode } from '#/lib/workspace-admin'
-import { instrumentTypeLabel } from '#/lib/instrument-type-label'
+import { instrumentTypeOrNothing } from '#/lib/instrument-type-label'
 import { cn } from '#/lib/utils'
 import { undoToast } from '#/lib/undo-toast'
-import { intakeMethodOf } from './-instruments-model'
 import { formatDate } from '#/lib/format-date'
 
 /** The calibration standing the list already worked out for this instrument. */
@@ -111,21 +113,6 @@ function useInstrumentInspector(instrument: InstrumentRow) {
       toast.error(t('library.instruments.list.couldNotChangeTheInstrument')),
   })
 
-  const changeMethod = useMutation({
-    mutationFn: (method: IntakeMethod) =>
-      setInstrumentIntakeMethod(instrument.id, method),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['ui-port', 'instruments'],
-      })
-      toast(t('library.instruments.list.howDataGetsInUpdated'), {
-        description: t('library.instruments.list.dataAlreadyImportedIsNot'),
-      })
-    },
-    onError: () =>
-      toast.error(t('library.instruments.list.couldNotChangeHowData')),
-  })
-
   return {
     health,
     needsParser,
@@ -135,7 +122,6 @@ function useInstrumentInspector(instrument: InstrumentRow) {
     nextBooking,
     parserLabel,
     retire,
-    changeMethod,
   }
 }
 
@@ -220,6 +206,8 @@ export function InstrumentInspector({
       <InstrumentInspectorHeader
         instrument={instrument}
         canRecordCalibration={canRecordCalibration}
+        canManage={canManage}
+        retire={view.retire}
       />
       <div className="flex flex-col gap-5 px-4 py-3.5">
         <InstrumentNotices
@@ -237,9 +225,6 @@ export function InstrumentInspector({
           health={view.health}
           lastDataAt={view.lastDataAt}
           parserLabel={view.parserLabel}
-          needsParser={view.needsParser}
-          canManage={canManage}
-          changeMethod={view.changeMethod}
         />
         <UseSection
           instrument={instrument}
@@ -247,19 +232,6 @@ export function InstrumentInspector({
           ownerLabel={ownerLabel}
         />
         <CalibrationSection calibration={calibration} />
-        {canManage ? (
-          <RegistrySection title={t('library.instruments.list.registry')}>
-            <Button
-              size="sm"
-              disabled={view.retire.isPending}
-              onClick={() => view.retire.mutate(!instrument.retiredAt)}
-            >
-              {instrument.retiredAt
-                ? t('library.instruments.list.reinstateInstrument')
-                : t('library.instruments.list.retireInstrument')}
-            </Button>
-          </RegistrySection>
-        ) : null}
       </div>
     </Inspector>
   )
@@ -269,15 +241,23 @@ export function InstrumentInspector({
 function InstrumentInspectorHeader({
   instrument,
   canRecordCalibration,
+  canManage,
+  retire,
 }: {
   instrument: InstrumentRow
   canRecordCalibration: boolean
+  canManage: boolean
+  retire: { isPending: boolean; mutate: (retired: boolean) => void }
 }) {
   return (
     <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
       <span className="mono text-fg-muted">
-        {instrument.displayId ?? instrument.id.slice(0, 8)} ·{' '}
-        {instrumentTypeLabel(instrument.instrumentType)}
+        {[
+          instrument.displayId ?? instrument.id.slice(0, 8),
+          instrumentTypeOrNothing(instrument.instrumentType),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </span>
       <div className="font-heading text-doc font-semibold">
         {instrument.name}
@@ -287,19 +267,6 @@ function InstrumentInspectorHeader({
         {t('library.instruments.list.serial')} {instrument.serialNumber ?? '—'}
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
-        <Button
-          size="sm"
-          variant="primary"
-          nativeButton={false}
-          render={
-            <Link
-              to="/instruments/$instrumentId"
-              params={{ instrumentId: instrument.id }}
-            />
-          }
-        >
-          {t('library.instruments.list.openRecord')}
-        </Button>
         {canRecordCalibration ? (
           <Button
             size="sm"
@@ -322,6 +289,25 @@ function InstrumentInspectorHeader({
           >
             {t('library.instruments.list.book')}
           </Button>
+        ) : null}
+        {canManage ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <IconButton icon="more" label={t('common.actions.more')} />
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                disabled={retire.isPending}
+                onClick={() => retire.mutate(!instrument.retiredAt)}
+              >
+                {instrument.retiredAt
+                  ? t('library.instruments.list.reinstateInstrument')
+                  : t('library.instruments.list.retireInstrument')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
     </div>
@@ -422,20 +408,11 @@ function IntakeSection({
   health,
   lastDataAt,
   parserLabel,
-  needsParser,
-  canManage,
-  changeMethod,
 }: {
   instrument: InstrumentRow
   health: ReturnType<typeof intakeHealth>
   lastDataAt: string | null
   parserLabel: string
-  needsParser: boolean
-  canManage: boolean
-  changeMethod: {
-    isPending: boolean
-    mutate: (method: IntakeMethod) => void
-  }
 }) {
   return (
     <RegistrySection title={t('library.instruments.list.howDataGetsIn')}>
@@ -459,36 +436,6 @@ function IntakeSection({
           ['Parser', parserLabel],
         ]}
       />
-      {needsParser ? (
-        <Link
-          to="/settings/lab/instruments"
-          search={{ instrumentId: instrument.id }}
-          className="mt-1.5 inline-block text-label text-link hover:underline"
-        >
-          {t('library.instruments.list.parserAndImports')}
-        </Link>
-      ) : null}
-      {canManage ? (
-        <div className="mt-3 flex flex-col gap-1">
-          <Select
-            aria-label={t('library.instruments.list.howDataGetsIn')}
-            className="h-[26px] text-label"
-            value={instrument.intakeMethod}
-            disabled={changeMethod.isPending}
-            onChange={(e) => {
-              const method = intakeMethodOf(e.target.value)
-
-              if (method) changeMethod.mutate(method)
-            }}
-          >
-            {INTAKE_METHODS.map((method) => (
-              <option key={method.value} value={method.value}>
-                {method.title}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : null}
     </RegistrySection>
   )
 }

@@ -21,10 +21,8 @@ interface ConversationContextValue {
   /** Whether the "jump to latest" control should show. */
   away: boolean
   scrollToBottom: () => void
-  attach: (
-    scroller: HTMLDivElement | null,
-    content: HTMLDivElement | null,
-  ) => void
+  bindScroller: (element: HTMLDivElement | null) => void
+  bindContent: (element: HTMLDivElement | null) => void
 }
 
 const ConversationContext = createContext<ConversationContextValue | null>(null)
@@ -72,7 +70,10 @@ export function Conversation({
   ...props
 }: ComponentProps<'div'> & { pinKey?: unknown }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const contentRef = useRef<HTMLDivElement | null>(null)
+  // The elements are state so that a list that is rebuilt (a boundary
+  // remounting it) is picked up again, listeners and all.
+  const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null)
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null)
   const pinned = useRef(true)
   const intent = useRef(false)
   const [away, setAway] = useState(false)
@@ -91,31 +92,27 @@ export function Conversation({
     if (scroller) jump(scroller, true)
   }, [])
 
-  const attach = useCallback(
-    (scroller: HTMLDivElement | null, content: HTMLDivElement | null) => {
-      scrollerRef.current = scroller
-      contentRef.current = content
-    },
-    [],
-  )
+  const bindScroller = useCallback((element: HTMLDivElement | null) => {
+    scrollerRef.current = element
+    setScrollerEl(element)
+  }, [])
 
   // Content or viewport changed size: stay on the end while pinned.
   useEffect(() => {
-    const scroller = scrollerRef.current
-    const content = contentRef.current
-
-    if (!scroller || !content) return
+    if (!scrollerEl || !contentEl) return
 
     const observer = new ResizeObserver(follow)
-    observer.observe(content)
-    observer.observe(scroller)
+    observer.observe(contentEl)
+    observer.observe(scrollerEl)
+    // Start on the newest message.
+    follow()
 
     return () => observer.disconnect()
-  }, [follow])
+  }, [follow, scrollerEl, contentEl])
 
   // The person scrolling on purpose is the only thing that lets go.
   useEffect(() => {
-    const scroller = scrollerRef.current
+    const scroller = scrollerEl
 
     if (!scroller) return
 
@@ -173,7 +170,7 @@ export function Conversation({
       window.removeEventListener('pointerup', letGo)
       scroller.removeEventListener('scroll', onScroll)
     }
-  }, [])
+  }, [scrollerEl])
 
   // Asking something brings the list back to the end.
   const lastPinKey = useRef(pinKey)
@@ -186,8 +183,8 @@ export function Conversation({
   }, [pinKey, follow])
 
   const value = useMemo(
-    () => ({ away, scrollToBottom, attach }),
-    [away, scrollToBottom, attach],
+    () => ({ away, scrollToBottom, bindScroller, bindContent: setContentEl }),
+    [away, scrollToBottom, bindScroller],
   )
 
   return (
@@ -207,27 +204,15 @@ export function ConversationContent({
   className,
   ...props
 }: ComponentProps<'div'>) {
-  const { attach } = useConversationContext()
-  const scroller = useRef<HTMLDivElement | null>(null)
-  const content = useRef<HTMLDivElement | null>(null)
-
-  // Hand the elements up before the parent's effects look for them, and start
-  // on the newest message.
-  useLayoutEffect(() => {
-    attach(scroller.current, content.current)
-
-    if (scroller.current) jump(scroller.current, false)
-
-    return () => attach(null, null)
-  }, [attach])
+  const { bindScroller, bindContent } = useConversationContext()
 
   return (
     <div
-      ref={scroller}
+      ref={bindScroller}
       className="h-full w-full overflow-y-auto overscroll-contain [scroll-behavior:auto]"
     >
       <div
-        ref={content}
+        ref={bindContent}
         className={cn('flex flex-col gap-5 px-4 py-4', className)}
         {...props}
       />

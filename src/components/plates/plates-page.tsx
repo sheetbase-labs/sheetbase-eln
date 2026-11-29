@@ -82,7 +82,7 @@ export function PlatesPage({
     worklistMatches(w, needle),
   )
 
-  const runColumns = usePlateRunColumns()
+  const runColumns = usePlateRunColumns(all)
 
   const { filter, rows: visibleRuns } = useColumnFilter(
     runColumns,
@@ -153,11 +153,12 @@ export function PlatesPage({
                 label: t('plates.tabs.runs'),
                 count: runs.isPending ? undefined : all.length,
               },
-              { key: 'potency', label: t('plates.tabs.potency') },
-              { key: 'quality', label: t('plates.tabs.quality') },
+              { key: 'potency', label: t('plates.tabs.potency'), end: true },
+              { key: 'quality', label: t('plates.tabs.quality'), end: true },
               {
                 key: 'worklists',
                 label: t('plates.tabs.worklists'),
+                end: true,
                 count: worklists.isPending
                   ? undefined
                   : (worklists.data ?? []).length,

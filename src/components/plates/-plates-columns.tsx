@@ -54,11 +54,15 @@ function WorklistRobot({ worklistId }: { worklistId: string }) {
   )
 }
 
-export function usePlateRunColumns(): RegistryColumn<PlateRunRow>[] {
+export function usePlateRunColumns(
+  runs: readonly PlateRunRow[],
+): RegistryColumn<PlateRunRow>[] {
   const owners = useOwnerNames()
+  // Z′ is a column only once some run has one: a column of blanks says nothing.
+  const hasZPrime = runs.some((r) => r.results?.qc.zPrime != null)
 
-  return useMemo<RegistryColumn<PlateRunRow>[]>(
-    () => [
+  return useMemo<RegistryColumn<PlateRunRow>[]>(() => {
+    const columns: RegistryColumn<PlateRunRow>[] = [
       {
         id: 'number',
         header: t('plates.columns.number'),
@@ -149,9 +153,10 @@ export function usePlateRunColumns(): RegistryColumn<PlateRunRow>[] {
         ),
       },
       ownerColumn((r) => r.created_by, owners),
-    ],
-    [owners],
-  )
+    ]
+
+    return columns.filter((column) => column.id !== 'zprime' || hasZPrime)
+  }, [owners, hasZPrime])
 }
 
 export function usePlateWorklistColumns(): RegistryColumn<PlateWorklistRow>[] {

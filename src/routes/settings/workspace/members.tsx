@@ -13,12 +13,6 @@ import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Muted, Section } from '#/components/ui/layout'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '#/components/ui/dropdown-menu'
-import {
   ConfirmDialog,
   ConfirmDialogAction,
   ConfirmDialogCancel,
@@ -38,6 +32,17 @@ import {
 } from '#/components/ui/dialog'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
+import { ListToolbar, MobileList } from '#/components/inventory/list'
+import { usePhone } from '#/lib/use-phone'
+import { LoadMore } from '#/components/ui/load-more'
+import { isBand } from '#/components/inventory/registry-grid-data'
+import type { RegistryRow } from '#/components/inventory/registry-grid-data'
+import { useListArrange } from '#/components/inventory/list-arrange'
+import { useRowFilter } from '#/components/inventory/row-filter'
+import {
+  statusColumn,
+  updatedColumn,
+} from '#/components/inventory/list-columns'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { toast } from '#/components/ui/sonner'
 import {
@@ -63,6 +68,7 @@ import {
   HandoverDialog,
   OpenWorkNotice,
 } from '#/components/settings/handover-dialog'
+import type { WorkspaceCertification } from '#/lib/signature-certification'
 import {
   fetchWorkspaceCertifications,
   isCurrentStatement,
@@ -117,6 +123,40 @@ export const Route = createFileRoute('/settings/workspace/members')({
 
 const dataClient = createDataClient()
 const roles = [...ASSIGNABLE_WORKSPACE_ROLES]
+
+/** One member as the list reads them: flat words, so the filter, search, sort
+ * and group all work from the same values the columns show. */
+interface MemberRow {
+  id: string
+  /** The person's user id; `memberId` so the filter does not offer it. */
+  memberId: string
+  name: string
+  username: string
+  role: string
+  groups: string
+  training: string
+  trainingBehind: boolean
+  signature: string
+  lastActive: string
+  suspended: boolean
+}
+
+function signatureWord(
+  certification: WorkspaceCertification | undefined,
+  loaded: boolean,
+): string {
+  if (!loaded) return ''
+
+  return certification?.revokedAt
+    ? t('settings.members.signatureRevoked')
+    : isCurrentStatement(certification)
+      ? t('settings.members.signatureCertified')
+      : certification?.verificationRequested
+        ? t('settings.members.pendingVerification')
+        : certification?.identityVerifiedAt
+          ? t('settings.members.identityVerifiedCertified')
+          : t('settings.members.certified')
+}
 
 type SendInvitation = (
   input: Parameters<typeof emailInvitationFn>[0],
@@ -267,26 +307,8 @@ function useMemberDirectory({
     (clients.data ?? []).find((c) => c.id === clientId)?.name ?? '—'
 
   const rows = useMemo(() => members.data ?? [], [members.data])
-  const [roleFilter, setRoleFilter] = useState('')
-  const [trainingFilter, setTrainingFilter] = useState('')
-
-  const trainingOf = (userId: string) => {
-    const status = memberStatus.data?.find((s) => s.user_id === userId)
-
-    if (!status) return null
-
-    return status.training_overdue
-      ? 'overdue'
-      : status.training_required
-        ? 'to-read'
-        : 'current'
-  }
-
-  const shownRows = rows.filter(
-    (m) =>
-      (!roleFilter || m.role === roleFilter) &&
-      (!trainingFilter || trainingOf(m.userId) === trainingFilter),
-  )
+  const [q, setQ] = useState('')
+  const [detailId, setDetailId] = useState<string | null>(null)
 
   const names = useUserNames(
     rows.map((m) => m.userId),
@@ -323,201 +345,195 @@ function useMemberDirectory({
     [rows, context.user.id],
   )
 
-  const memberColumns: RegistryColumn<(typeof rows)[number]>[] = [
-    {
-      id: 'name',
-      header: 'Name',
-      cell: ({ row }) => (
-        <>
-          <Person
-            userId={row.original.userId}
-            name={names.userLabel(row.original.userId)}
-            className="mr-1.5 align-middle"
-          />
-          {row.original.userId === context.user.id ? (
-            <span className="text-fg-muted">{t('settings.members.you')}</span>
-          ) : null}
-          {row.original.suspendedAt ? (
-            <span className="text-warn-text">
-              {t('settings.members.suspended')}
-            </span>
-          ) : null}
-          <AwayBadge
-            absence={absenceOf(absences.data ?? [], row.original.userId)}
-            nameOf={names.userLabel}
-          />
-        </>
-      ),
-    },
-    {
-      id: 'username',
-      header: 'Username',
-      meta: {
-        headerClassName: 'hide-in-narrow-pane',
-        cellClassName: 'hide-in-narrow-pane',
-      },
-      cell: ({ row }) =>
-        row.original.username ? (
-          <span className="mono">{row.original.username}</span>
-        ) : (
-          <span className="text-fg-muted">—</span>
+  const memberRows = useMemo(() => {
+    const status = new Map(
+      (memberStatus.data ?? []).map((s) => [s.user_id, s] as const),
+    )
+
+    const certified = new Map(
+      (certifications.data ?? []).map((c) => [c.userId, c] as const),
+    )
+
+    const joined = new Map<string, string[]>()
+
+    for (const group of groups.data ?? [])
+      for (const id of group.member_ids)
+        joined.set(id, [...(joined.get(id) ?? []), group.name])
+
+    return rows.map((m): MemberRow => {
+      const s = status.get(m.userId)
+      const client = m.role === 'client_viewer'
+
+      return {
+        id: m.id,
+        memberId: m.userId,
+        name: names.userLabel(m.userId),
+        username: m.username ?? '',
+        role:
+          WORKSPACE_ROLE_LABELS[m.role] +
+          (client ? ` · ${clientName(m.clientId)}` : ''),
+        groups: (joined.get(m.userId) ?? []).join(', '),
+        training: client
+          ? ''
+          : s
+            ? s.training_overdue
+              ? t('settings.members.nOverdue', { count: s.training_overdue })
+              : s.training_required
+                ? t('settings.members.nToRead', { count: s.training_required })
+                : t('settings.members.current')
+            : '',
+        trainingBehind: Boolean(s?.training_overdue || s?.training_required),
+        signature: client
+          ? ''
+          : signatureWord(certified.get(m.userId), certifications.isSuccess),
+        lastActive: s?.last_active_at ?? '',
+        suspended: Boolean(m.suspendedAt),
+      }
+    })
+    // clientName reads `clients.data`; the rest are listed.
+  }, [
+    rows,
+    memberStatus.data,
+    certifications.data,
+    certifications.isSuccess,
+    groups.data,
+    names.names,
+    clients.data,
+  ])
+
+  const memberById = useMemo(
+    () => new Map(rows.map((m) => [m.id, m] as const)),
+    [rows],
+  )
+
+  const detail = detailId ? memberById.get(detailId) : undefined
+
+  const detailRow = detail
+    ? memberRows.find((r) => r.id === detail.id)
+    : undefined
+
+  const needle = q.trim().toLowerCase()
+
+  const searched = useMemo(
+    () =>
+      needle
+        ? memberRows.filter((m) =>
+            [m.name, m.username, m.role, m.groups].some((v) =>
+              v.toLowerCase().includes(needle),
+            ),
+          )
+        : memberRows,
+    [memberRows, needle],
+  )
+
+  const { filter, rows: shownRows } = useRowFilter(searched, memberRows, {
+    hide: ['trainingBehind', 'memberId'],
+    labels: { lastActive: t('settings.members.lastActive') },
+  })
+
+  const memberColumns = useMemo<RegistryColumn<MemberRow>[]>(
+    () => [
+      {
+        id: 'name',
+        header: t('common.filter.name'),
+        size: 240,
+        meta: { grow: true },
+        accessorFn: (m) => m.name,
+        cell: ({ row }) => (
+          <>
+            <Person
+              userId={row.original.memberId}
+              name={row.original.name}
+              className="mr-1.5 align-middle"
+            />
+            {row.original.memberId === context.user.id ? (
+              <span className="text-fg-muted">{t('settings.members.you')}</span>
+            ) : null}
+            <AwayBadge
+              absence={absenceOf(absences.data ?? [], row.original.memberId)}
+              nameOf={names.userLabel}
+            />
+          </>
         ),
-    },
-    {
-      id: 'role',
-      header: 'Role',
-      cell: ({ row }) => (
-        <>
-          {WORKSPACE_ROLE_LABELS[row.original.role]}
-          {row.original.role === 'client_viewer' ? (
-            <span
-              className="ml-1 inline-block max-w-28 truncate align-bottom text-fg-muted"
-              title={clientName(row.original.clientId)}
-            >
-              · {clientName(row.original.clientId)}
+      },
+      {
+        id: 'role',
+        header: t('settings.members.role'),
+        size: 170,
+        accessorFn: (m) => m.role,
+        cell: ({ row }) => (
+          <span className="truncate">{row.original.role}</span>
+        ),
+      },
+      {
+        id: 'groups',
+        header: t('settings.members.groups'),
+        size: 180,
+        accessorFn: (m) => m.groups,
+        cell: ({ row }) =>
+          groups.isError ? (
+            t('settings.members.unavailable')
+          ) : row.original.groups ? (
+            <span className="block truncate" title={row.original.groups}>
+              {row.original.groups}
             </span>
-          ) : null}
-          {row.original.roleSource === 'idp' ? (
-            <span
-              className="ml-1 text-fg-muted"
-              title={t('people.groups.fromGroupTip')}
-            >
-              · {t('people.groups.fromGroup')}
-            </span>
-          ) : null}
-        </>
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
+      },
+      {
+        id: 'training',
+        header: t('settings.members.training'),
+        size: 130,
+        accessorFn: (m) => m.training,
+        cell: ({ row }) =>
+          row.original.training ? (
+            <Status tone={row.original.trainingBehind ? 'warn' : 'ok'}>
+              {row.original.training}
+            </Status>
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
+      },
+      statusColumn((m) =>
+        m.suspended
+          ? { label: t('settings.members.suspendedStatus'), tone: 'warn' }
+          : { label: t('settings.members.activeStatus'), tone: 'ok' },
       ),
-    },
-    {
-      id: 'groups',
-      header: 'Groups',
-      cell: ({ row }) => {
-        if (groups.isError) return 'Unavailable'
-
-        if (groups.isPending) return t('common.states.loading')
-
-        const joined = groups.data
-          .filter((group) => group.member_ids.includes(row.original.userId))
-          .map((group) => group.name)
-          .join(', ')
-
-        return joined ? (
-          <span className="block max-w-40 truncate" title={joined}>
-            {joined}
-          </span>
-        ) : (
-          '—'
-        )
+      updatedColumn((m) => m.lastActive, t('settings.members.lastActive')),
+      {
+        id: 'username',
+        header: t('settings.members.username'),
+        size: 140,
+        accessorFn: (m) => m.username,
+        meta: {
+          headerClassName: 'hide-in-narrow-pane',
+          cellClassName: 'hide-in-narrow-pane',
+        },
+        cell: ({ row }) =>
+          row.original.username ? (
+            <span className="mono">{row.original.username}</span>
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
       },
-    },
-    {
-      id: 'training',
-      header: 'Training',
-      cell: ({ row }) => {
-        const member = row.original
-
-        if (member.role === 'client_viewer') return '—'
-
-        const status = memberStatus.data?.find(
-          (entry) => entry.user_id === member.userId,
-        )
-
-        if (!status)
-          return memberStatus.isPending
-            ? t('common.states.loading')
-            : 'Unavailable'
-
-        return (
-          <Status
-            tone={
-              status.training_overdue || status.training_required
-                ? 'warn'
-                : 'ok'
-            }
-          >
-            {status.training_overdue
-              ? `${status.training_overdue} overdue`
-              : status.training_required
-                ? `${status.training_required} to read`
-                : 'Current'}
-          </Status>
-        )
+      {
+        id: 'signature',
+        header: t('settings.members.eSignature'),
+        size: 150,
+        accessorFn: (m) => m.signature,
+        meta: {
+          headerClassName: 'hide-in-narrow-pane',
+          cellClassName: 'hide-in-narrow-pane',
+        },
+        cell: ({ row }) =>
+          row.original.signature || <span className="text-fg-muted">—</span>,
       },
-    },
-    {
-      id: 'signature',
-      header: 'E-signature',
-      cell: ({ row }) => {
-        const member = row.original
+    ],
+    [context.user.id, absences.data, names.names, groups.isError],
+  )
 
-        if (member.role === 'client_viewer') return '—'
-
-        if (certifications.isPending) return t('common.states.loading')
-
-        if (certifications.isError) return 'Unavailable'
-
-        const certification = certifications.data.find(
-          (entry) => entry.userId === member.userId,
-        )
-
-        return certification?.revokedAt
-          ? 'Revoked'
-          : isCurrentStatement(certification)
-            ? 'Certified'
-            : certification?.verificationRequested
-              ? t('settings.members.pendingVerification')
-              : certification?.identityVerifiedAt
-                ? t('settings.members.identityVerifiedCertified')
-                : t('settings.members.certified')
-      },
-    },
-    {
-      id: 'lastActive',
-      header: t('settings.members.lastActive'),
-      // Last active and the Manage button sit together at the row's end; the
-      // spare width goes to the columns before them.
-      meta: {
-        headerClassName: 'w-px text-right',
-        cellClassName: 'w-px text-right text-fg-muted',
-      },
-      cell: ({ row }) => {
-        const member = row.original
-
-        if (memberStatus.isError) return 'Unavailable'
-
-        if (memberStatus.isPending) return t('common.states.loading')
-
-        return formatDate(
-          memberStatus.data.find((entry) => entry.user_id === member.userId)
-            ?.last_active_at,
-          { time: true, year: false },
-        )
-      },
-    },
-    {
-      id: 'actions',
-      header: () => (
-        <span className="sr-only">{t('settings.members.actions')}</span>
-      ),
-      meta: {
-        headerClassName: 'w-px text-right',
-        cellClassName: 'w-px text-right',
-      },
-      cell: ({ row }) => {
-        const member = row.original
-
-        if (!canManage || member.userId === context.user.id) return null
-
-        return (
-          <MemberActions
-            member={member}
-            name={names.userLabel(member.userId)}
-            setDialog={setDialog}
-          />
-        )
-      },
-    },
-  ]
+  const arrange = useListArrange({ rows: shownRows, columns: memberColumns })
 
   const invitationColumns: RegistryColumn<(typeof pending)[number]>[] = [
     {
@@ -605,11 +621,15 @@ function useMemberDirectory({
     rows,
     names,
     shownRows,
+    detail,
+    detailRow,
     pending,
-    roleFilter,
-    setRoleFilter,
-    trainingFilter,
-    setTrainingFilter,
+    q,
+    setQ,
+    detailId,
+    setDetailId,
+    filter,
+    arrange,
     memberColumns,
     invitationColumns,
     memberRole,
@@ -638,11 +658,14 @@ function InternalMembers({
     rows,
     names,
     shownRows,
+    detail,
+    detailRow,
     pending,
-    roleFilter,
-    setRoleFilter,
-    trainingFilter,
-    setTrainingFilter,
+    q,
+    setQ,
+    setDetailId,
+    filter,
+    arrange,
     memberColumns,
     invitationColumns,
     memberRole,
@@ -652,12 +675,16 @@ function InternalMembers({
     revoke,
   } = useMemberDirectory({ sendInvitation })
 
+  const phone = usePhone()
+
   return (
     <>
       <SettingsHeader
         title={t('settings.members.membersRoles')}
         count={rows.length}
+        countClassName="max-md:hidden"
         border={false}
+        phoneActions="fold"
         actions={
           <>
             <Button
@@ -692,79 +719,63 @@ function InternalMembers({
             })
           : null}
       </SettingsHeader>
-      <div
-        role="toolbar"
-        aria-label={t('settings.members.filterMembersAria')}
-        className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 md:px-6"
-      >
-        <Select
-          aria-label={t('settings.members.role')}
-          size="sm"
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-        >
-          <option value="">{t('settings.members.roleAny')}</option>
-          {[...new Set(rows.map((m) => m.role))].map((role) => (
-            <option key={role} value={role}>
-              {WORKSPACE_ROLE_LABELS[role]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label={t('settings.members.trainingAria')}
-          size="sm"
-          value={trainingFilter}
-          onChange={(e) => setTrainingFilter(e.target.value)}
-        >
-          <option value="">{t('settings.members.trainingAny')}</option>
-          <option value="current">{t('settings.members.current')}</option>
-          <option value="to-read">{t('settings.members.read')}</option>
-          <option value="overdue">{t('settings.members.overdue')}</option>
-        </Select>
-        {roleFilter || trainingFilter ? (
-          <Button
-            size="sm"
-            variant="quiet"
-            onClick={() => {
-              setRoleFilter('')
-              setTrainingFilter('')
-            }}
-          >
-            {t('settings.members.clearFilters')}
-          </Button>
-        ) : null}
-      </div>
+      <ListToolbar
+        q={q}
+        onSearch={setQ}
+        placeholder={t('settings.members.searchPlaceholder', {
+          count: rows.length.toLocaleString('en-GB'),
+        })}
+        label={t('settings.members.searchLabel')}
+        filter={filter}
+        arrange={arrange}
+      />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="shrink-0 overflow-x-auto">
-          {rows.length || members.isLoading ? (
-            <RegistryGrid
-              label={t('settings.members.members')}
-              rows={shownRows}
-              columns={memberColumns}
-              getRowId={(member) => member.id}
-              isLoading={members.isLoading}
-              selectable={false}
+        {rows.length || members.isLoading ? (
+          phone ? (
+            <MemberPhoneList
+              rows={arrange.rows}
+              onOpen={setDetailId}
+              loading={members.isLoading}
             />
           ) : (
-            <div className="px-4 py-4 md:px-6">
-              <EmptyState
-                icon="user"
-                title={t('settings.members.members2')}
-                description={t('settings.members.invitePeopleWorkDescription')}
-                action={
-                  canManage ? (
-                    <Button
-                      variant="primary"
-                      onClick={() => setDialog({ kind: 'invite' })}
-                    >
-                      {t('settings.members.invitePeople')}
-                    </Button>
-                  ) : undefined
-                }
+            <div
+              className="shrink-0"
+              style={{
+                // The list scrolls inside its own area, so a thousand members
+                // is one screenful and the sections below stay in reach.
+                height: `min(${Math.max(shownRows.length, 3) * 33 + 40}px, 62dvh)`,
+              }}
+            >
+              <RegistryGrid
+                label={t('settings.members.members')}
+                {...arrange.grid}
+                columns={memberColumns}
+                getRowId={(member) => member.id}
+                onRowClick={(member) => setDetailId(member.id)}
+                isLoading={members.isLoading}
+                stableWidths
               />
             </div>
-          )}
-        </div>
+          )
+        ) : (
+          <div className="px-4 py-4 md:px-6">
+            <EmptyState
+              icon="user"
+              title={t('settings.members.members2')}
+              description={t('settings.members.invitePeopleWorkDescription')}
+              action={
+                canManage ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => setDialog({ kind: 'invite' })}
+                  >
+                    {t('settings.members.invitePeople')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
         <SettingsBody className="shrink-0 border-t border-border-subtle max-md:pb-20">
           <JoinDomainsSection
             workspaceId={workspaceId}
@@ -800,6 +811,17 @@ function InternalMembers({
         </SettingsBody>
       </div>
 
+      {detail && detailRow ? (
+        <MemberDetailDialog
+          member={detail}
+          row={detailRow}
+          isYou={detail.userId === context.user.id}
+          canManage={canManage}
+          setDialog={setDialog}
+          onClose={() => setDetailId(null)}
+        />
+      ) : null}
+
       <MembersDialog
         dialog={dialog}
         setDialog={setDialog}
@@ -818,16 +840,70 @@ function InternalMembers({
   )
 }
 
-function MemberActions({
+/** How many members the phone list draws at first, and each time the end of it comes into view. */
+const PHONE_PAGE = 60
+
+/**
+ * The phone's members: stacked rows, whole row tappable. A thousand people
+ * are drawn a page at a time, the next page coming in as the end scrolls into
+ * view, so the list stays quick and the settings below it stay reachable.
+ */
+function MemberPhoneList({
+  rows,
+  onOpen,
+  loading,
+}: {
+  rows: RegistryRow<MemberRow>[]
+  onOpen: (id: string) => void
+  loading: boolean
+}) {
+  const [shown, setShown] = useState(PHONE_PAGE)
+  const members = rows.filter((row): row is MemberRow => !isBand(row))
+
+  if (loading) return null
+
+  return (
+    <div>
+      <MobileList
+        label={t('settings.members.members')}
+        items={members.slice(0, shown).map((m) => ({
+          key: m.id,
+          title: m.name,
+          id: m.username || undefined,
+          sub: [m.role, m.groups].filter(Boolean).join(' · '),
+          status: m.suspended ? (
+            <Status tone="warn">{t('settings.members.suspendedStatus')}</Status>
+          ) : m.trainingBehind ? (
+            <Status tone="warn">{m.training}</Status>
+          ) : null,
+          onSelect: () => onOpen(m.id),
+        }))}
+      />
+      <LoadMore
+        label={t('settings.members.members')}
+        hasMore={members.length > shown}
+        onLoadMore={() => setShown((n) => n + PHONE_PAGE)}
+      />
+    </div>
+  )
+}
+
+function MemberDetailDialog({
   member,
-  name,
+  row,
+  isYou,
+  canManage,
   setDialog,
+  onClose,
 }: {
   member: WorkspaceMember
-  name: string
+  row: MemberRow
+  isYou: boolean
+  canManage: boolean
   setDialog: (dialog: MemberDialogState) => void
+  onClose: () => void
 }) {
-  const identity = { userId: member.userId, name }
+  const identity = { userId: member.userId, name: row.name }
 
   const actions: Array<{
     label: string
@@ -835,7 +911,7 @@ function MemberActions({
     danger?: boolean
   }> = [
     {
-      label: t('settings.members.role'),
+      label: t('settings.members.changeRole2'),
       dialog: {
         kind: 'role',
         ...identity,
@@ -856,7 +932,7 @@ function MemberActions({
       },
     },
     {
-      label: t('account.email.change'),
+      label: t('settings.members.changeEmail'),
       dialog: { kind: 'email', ...identity },
     },
     {
@@ -879,30 +955,75 @@ function MemberActions({
     },
   ]
 
+  const facts: Array<[string, string]> = [
+    [t('settings.members.role'), row.role],
+    [t('settings.members.username'), row.username],
+    [t('settings.members.groups'), row.groups],
+    [t('settings.members.training'), row.training],
+    [t('settings.members.eSignature'), row.signature],
+    [
+      t('settings.members.lastActive'),
+      row.lastActive ? formatDate(row.lastActive, { time: true }) : '',
+    ],
+  ]
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            size="sm"
-            aria-label={t('settings.members.manageAria', { userLabel: name })}
-          />
-        }
-      >
-        {t('settings.members.manage')}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {actions.map((action) => (
-          <DropdownMenuItem
-            key={action.dialog.kind}
-            danger={action.danger}
-            onClick={() => setDialog(action.dialog)}
-          >
-            {action.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
+      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
+        <DialogHeader
+          title={
+            <Person userId={member.userId} name={row.name} size="sm">
+              {isYou ? (
+                <span className="text-fg-muted">
+                  {t('settings.members.you')}
+                </span>
+              ) : null}
+              {member.suspendedAt ? (
+                <span className="text-warn-text">
+                  {t('settings.members.suspended')}
+                </span>
+              ) : null}
+            </Person>
+          }
+        />
+        <DialogBody>
+          <dl className="m-0 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-body">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-fg-muted">{label}</dt>
+                <dd className="m-0 min-w-0 break-words">{value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+          {canManage && !isYou ? (
+            <div
+              role="group"
+              aria-label={t('settings.members.actions')}
+              className="flex flex-wrap gap-2"
+            >
+              {actions.map((action) => (
+                <Button
+                  key={action.dialog.kind}
+                  size="sm"
+                  variant={action.danger ? 'danger' : 'secondary'}
+                  onClick={() => {
+                    onClose()
+                    setDialog(action.dialog)
+                  }}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            {t('common.actions.close')}
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

@@ -112,11 +112,12 @@ test.describe('phone', () => {
 
   test('the timer button sits below the step text', async ({ page }) => {
     await notebookWithTimedItem(page)
-    const text = await page.getByText(ITEM).first().boundingBox()
     const button = page.getByRole('button', { name: /^Start .* timer$/ })
     await expect(button).toBeVisible()
+    const row = page.getByRole('listitem').filter({ has: button })
+    const text = await row.getByText(ITEM).boundingBox()
     const box = await button.boundingBox()
-    expect(box && text && box.y).toBeGreaterThanOrEqual(
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual(
       (text?.y ?? 0) + (text?.height ?? 0) - 1,
     )
     // The text keeps the width of the row rather than a narrow column.

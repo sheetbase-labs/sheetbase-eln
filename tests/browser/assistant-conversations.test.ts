@@ -306,3 +306,59 @@ test('a plan creates a project and a reagent in it, and the project opens from t
 
   expect(rows).toEqual([{ project: `Browser plan ${RUN}` }])
 })
+
+const LONG_ANSWER = Array.from(
+  { length: 40 },
+  (_, line) => `Line ${line + 1}: a long answer that fills the screen.`,
+).join('\n\n')
+
+for (const [device, viewport] of [
+  ['desktop', { width: 1440, height: 900 }],
+  ['phone', { width: 390, height: 844 }],
+] as const) {
+  test(`the chat stays on the newest message and offers a way back (${device})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    model.use(() => ({ text: LONG_ANSWER }))
+
+    await openAgent(page)
+
+    const list = page.getByRole('log').first()
+    const scroller = list.locator('> div').first()
+
+    const fromBottom = () =>
+      scroller.evaluate(
+        (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
+      )
+
+    await ask(page, 'Tell me a lot')
+    await expect(page.getByTestId('assistant-answer').last()).toContainText(
+      'Line 40',
+    )
+    // The list followed the answer to its end without anyone scrolling.
+    await expect.poll(fromBottom).toBeLessThan(24)
+    await expect(page.getByTestId('assistant-scroll-latest')).toHaveCount(0)
+
+    await ask(page, 'And again')
+    await expect(page.getByTestId('assistant-answer')).toHaveCount(2)
+    await expect(page.getByTestId('assistant-answer').last()).toContainText(
+      'Line 40',
+    )
+    await expect.poll(fromBottom).toBeLessThan(24)
+
+    // Scrolling up to read stops the following and shows the way back.
+    await list.hover()
+    await page.mouse.wheel(0, -800)
+    await expect.poll(fromBottom).toBeGreaterThan(200)
+    const button = page.getByTestId('assistant-scroll-latest')
+    await expect(button).toBeVisible()
+    const held = await fromBottom()
+    await page.waitForTimeout(500)
+    expect(Math.abs((await fromBottom()) - held)).toBeLessThan(2)
+
+    await button.click()
+    await expect.poll(fromBottom).toBeLessThan(24)
+    await expect(button).toHaveCount(0)
+  })
+}

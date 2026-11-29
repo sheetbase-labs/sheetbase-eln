@@ -59,7 +59,9 @@ function ItemInner({
   return (
     <>
       {icon ? <Icon name={icon} size={14} /> : null}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-2 truncate [&_svg]:shrink-0">
+        {children}
+      </span>
       {hint ? (
         <span className="ml-auto text-label text-fg-muted">{hint}</span>
       ) : null}

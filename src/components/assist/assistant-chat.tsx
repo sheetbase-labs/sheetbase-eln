@@ -349,6 +349,8 @@ function ChatBody({
       ]
     : pageSuggestions(page)
 
+  const asked = messages.filter((message) => message.role === 'user').length
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ChatHeader
@@ -358,7 +360,7 @@ function ChatBody({
         onNewChat={newChat}
       />
 
-      <Conversation>
+      <Conversation pinKey={asked}>
         <ConversationContent className="min-h-full">
           {messages.length === 0 ? (
             <EmptyChat

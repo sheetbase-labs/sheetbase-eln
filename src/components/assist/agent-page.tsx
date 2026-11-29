@@ -439,9 +439,11 @@ function ChatBody({
     [busy, clearError, sendMessage, unsentFiles, attached.reading.length],
   )
 
+  const asked = messages.filter((message) => message.role === 'user').length
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Conversation>
+      <Conversation pinKey={asked}>
         <ConversationContent className="mx-auto min-h-full w-full max-w-3xl px-4 py-6">
           {messages.length === 0 ? (
             <AgentEmpty onAsk={send} />

@@ -180,8 +180,8 @@ export function Conversation({
   useLayoutEffect(() => {
     if (lastPinKey.current === pinKey) return
     lastPinKey.current = pinKey
+    // The jump fires a scroll event, which clears the way-back button.
     pinned.current = true
-    setAway(false)
     follow()
   }, [pinKey, follow])
 

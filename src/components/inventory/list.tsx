@@ -62,6 +62,10 @@ export const PHONE_SCROLL_ROW =
  * to spare for wider type. */
 const PHONE_TABS_WIDTH = 345
 
+/** Hides a header's text buttons on a phone, where `MoreListActions` holds them. */
+export const PHONE_FOLD_ACTIONS =
+  'max-md:flex-nowrap max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden'
+
 const SECONDARY_ACTION =
   '[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])'
 
@@ -153,7 +157,7 @@ export function ListHeader({
  * closed, so a dialog one of them opened keeps its state after the menu shuts.
  * The button appears only when there is something in it.
  */
-function MoreListActions({ children }: { children: React.ReactNode }) {
+export function MoreListActions({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(0)
   // The menu's content mounts in a portal after the button, so it is watched

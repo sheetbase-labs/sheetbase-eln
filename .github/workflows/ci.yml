@@ -345,6 +345,7 @@ jobs:
         tests/browser/journeys/data.test.ts
         tests/browser/journeys/lab-more.test.ts
         tests/browser/journeys/lab.test.ts
+        tests/browser/journeys/inventory-lists.test.ts
         tests/browser/journeys/experiments.test.ts
         tests/browser/journeys/core-more.test.ts
         tests/browser/journeys/nav-auto.test.ts

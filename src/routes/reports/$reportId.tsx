@@ -212,8 +212,10 @@ function ReportPage() {
           ready={ready}
           generating={generate.isPending}
           canGenerate={canGenerate}
+          changing={changeStatus.isPending}
           onShare={() => setShareOpen(true)}
           onGenerate={() => generate.mutate()}
+          onChangeStatus={(next) => changeStatus.mutate(next)}
         />
         <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
           {canEdit ? null : (
@@ -263,9 +265,7 @@ function ReportPage() {
         ready={ready}
         userLabel={names.userLabel}
         checking={check.isPending}
-        changing={changeStatus.isPending}
         onCheck={() => check.mutate()}
-        onChangeStatus={(next) => changeStatus.mutate(next)}
       />
 
       <AddTextDialog

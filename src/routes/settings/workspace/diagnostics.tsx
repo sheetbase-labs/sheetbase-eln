@@ -535,9 +535,7 @@ function buildChecks(
       detail:
         d.migration.expected === 'untracked'
           ? t('settings.diagnostics.buildReportSchema')
-          : t('settings.diagnostics.releaseSchema', {
-              expected: d.migration.expected,
-            }),
+          : t('settings.diagnostics.releaseSchema'),
       lastRunAt: d.migration.status === 'not_checked' ? null : d.checkedAt,
       lastRunKind: 'checked',
     },
@@ -559,25 +557,23 @@ function buildChecks(
       lastRunAt: d.lastPipelineRunAt,
       lastRunKind: 'ran',
     },
-    {
-      key: 'connectors',
-      name: 'Connector deliveries',
-      status: connectors
-        ? connectors.recentFailures
-          ? 'Failures'
-          : 'Healthy'
-        : 'Not monitored',
-      tone: connectors ? (connectors.recentFailures ? 'warn' : 'ok') : 'none',
-      detail: connectors
-        ? `${connectors.activeConnectors} active · ${connectors.recentFailures} recent failures${connectors.missingSecrets ? ` · ${connectors.missingSecrets} missing secrets` : ''}`
-        : t('settings.diagnostics.checkExistsYet'),
-      lastRunAt: connectors ? d.lastConnectorRunAt : null,
-      lastRunKind: 'ran',
-      link: {
-        to: '/settings/workspace/integrations',
-        label: t('settings.diagnostics.integrations'),
-      },
-    },
+    ...(connectors
+      ? ([
+          {
+            key: 'connectors',
+            name: 'Connector deliveries',
+            status: connectors.recentFailures ? 'Failures' : 'Healthy',
+            tone: connectors.recentFailures ? 'warn' : 'ok',
+            detail: `${connectors.activeConnectors} active · ${connectors.recentFailures} recent failures${connectors.missingSecrets ? ` · ${connectors.missingSecrets} missing secrets` : ''}`,
+            lastRunAt: d.lastConnectorRunAt,
+            lastRunKind: 'ran',
+            link: {
+              to: '/settings/workspace/integrations',
+              label: t('settings.diagnostics.integrations'),
+            },
+          },
+        ] satisfies Check[])
+      : []),
     {
       key: 'webhooks',
       name: 'Webhook deliveries',

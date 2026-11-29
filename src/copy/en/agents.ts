@@ -122,7 +122,7 @@ export const agents = {
     saved: 'Saved',
     days: 'Days',
     sigma: 'Spread',
-    findingsTitle: 'Open findings',
+    findingsInInbox: 'Findings arrive in your Inbox.',
     findingsLabel: 'What the watchers found',
     finding: 'Finding',
     what: 'What',

@@ -13,7 +13,6 @@ import {
   RecordLinks,
   RecordProperties,
 } from '#/components/record-page/record-side-panel'
-import { LabelTemplatePicker } from '#/components/samples/label-template-picker'
 import { SampleLabelCard } from '#/components/samples/sample-label-card'
 import type { useLabelTemplateChoice } from '#/components/samples/use-label-template-choice'
 import type { MaterialListRow } from '#/components/materials/materials-data'
@@ -30,6 +29,7 @@ export function LotSidePanel({
   labelSource,
   hazards,
   replacement,
+  certificateId,
   onShowHistory,
 }: {
   recordId: string
@@ -40,6 +40,8 @@ export function LotSidePanel({
   labelSource: ComponentProps<typeof SampleLabelCard>['source']
   hazards: ComponentProps<typeof SampleLabelCard>['hazards']
   replacement: { targetIdentifier: string; reason: string | null } | null
+  /** The certificate file, which the Details tab already shows. */
+  certificateId?: string | null
   onShowHistory: () => void
 }) {
   return (
@@ -57,7 +59,8 @@ export function LotSidePanel({
           },
           {
             label: t('library.materials.lot.expiry'),
-            value: row.expiry ? dayLabel(row.expiry) : null,
+            // An expiring lot says the date once, in its state line.
+            value: row.expiry && !row.expiryNote ? dayLabel(row.expiry) : null,
           },
         ]}
       />
@@ -73,11 +76,6 @@ export function LotSidePanel({
           template={labelChoice.chosen}
           source={labelSource}
           hazards={hazards}
-        />
-        <LabelTemplatePicker
-          templates={labelChoice.templates}
-          chosen={labelChoice.chosen}
-          onChoose={labelChoice.choose}
         />
         <Button
           size="sm"
@@ -95,7 +93,10 @@ export function LotSidePanel({
           </p>
         </InspectorSection>
       ) : null}
-      <RecordLinks id={recordId} />
+      <RecordLinks
+        id={recordId}
+        exclude={certificateId ? [certificateId] : undefined}
+      />
       <RecordActivity recordId={recordId} onShowHistory={onShowHistory} />
     </>
   )

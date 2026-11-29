@@ -13,6 +13,7 @@ import {
   signIn,
   uniqueName,
   waitForHydration,
+  withAdminDb,
 } from './helpers'
 import { signInAsDesignUser } from '../../visual/sign-in'
 
@@ -134,6 +135,117 @@ test('REV-02 the reviewer comments on the text in the reading room and sends it 
   await expect(
     page.getByText(/returned|changes requested/i).first(),
   ).toBeVisible()
+})
+
+/** The state of the submission for a record, read from the database. */
+async function submissionState(recordId: string): Promise<string> {
+  return withAdminDb(async (client) => {
+    const found = await client.query<{ state: string }>(
+      'select state from api.review_submissions where record_id = $1 order by created_at desc limit 1',
+      [recordId],
+    )
+
+    return found.rows[0]?.state ?? 'none'
+  })
+}
+
+async function commentCount(recordId: string): Promise<number> {
+  return withAdminDb(async (client) => {
+    const found = await client.query<{ count: string }>(
+      `select count(*) from api.comments c
+       join api.review_submissions s on s.revision_id = c.revision_id
+       where s.record_id = $1`,
+      [recordId],
+    )
+
+    return Number(found.rows[0]?.count ?? 0)
+  })
+}
+
+test('REV-16 comment twice, send it back: it stays not approved, the comments are there to find and add to, and the author sees them', async ({
+  page,
+}) => {
+  await signIn(page)
+  const title = uniqueName('Round trip')
+  const id = await submitFor(page, title)
+  expect(await submissionState(id)).toBe('submitted')
+
+  await signInAsDesignUser(page, MEI)
+  await open(page, '/inbox')
+  await page.getByText(title).first().click()
+  await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+  const reviewUrl = page.url()
+  const bar = page.getByRole('region', { name: 'Review', exact: true })
+  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+
+  // The sidebar is open here exactly as it is on every other page.
+  await expect(
+    page.getByRole('link', { name: 'Experiments', exact: true }).first(),
+  ).toBeVisible()
+
+  // One comment on the text.
+  const block = page
+    .locator('[data-doc-block] p', { hasText: 'Titre doubled' })
+    .first()
+  await block.evaluate((node) => {
+    window.getSelection()?.selectAllChildren(node)
+  })
+  await page
+    .getByRole('toolbar')
+    .getByRole('button', { name: 'Comment' })
+    .click()
+  await page
+    .getByRole('textbox', { name: 'New comment body' })
+    .fill('First note on the method')
+  await page
+    .getByRole('button', { name: 'Add draft comment', exact: true })
+    .click()
+  await expect(bar.getByText('1 draft comment')).toBeVisible()
+
+  // And a second one straight away, on the whole record, with no selection.
+  await page
+    .getByRole('textbox', { name: 'New comment body' })
+    .fill('Second note on the whole record')
+  await page
+    .getByRole('button', { name: 'Add draft comment', exact: true })
+    .click()
+  await expect(bar.getByText('2 draft comments')).toBeVisible()
+  // Nothing is sent, and nothing is decided, until the return.
+  expect(await commentCount(id)).toBe(0)
+  expect(await submissionState(id)).toBe('submitted')
+
+  await bar.getByRole('button', { name: /^Request changes/ }).click()
+  const popover = page.getByRole('alertdialog')
+  await popover.getByRole('button', { name: /^Request changes/ }).click()
+  await expect(page.getByText(/^Sent back/).first()).toBeVisible()
+
+  // The record is returned, not approved, and both comments went with it.
+  expect(await submissionState(id)).toBe('returned')
+  expect(await commentCount(id)).toBe(2)
+
+  // Back on that review, the returned banner and both comments are there.
+  await open(page, reviewUrl)
+  await expect(page.getByText('Returned for changes').first()).toBeVisible()
+  await expect(page.getByText('Approved', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('First note on the method')).toBeVisible()
+  await expect(page.getByText('Second note on the whole record')).toBeVisible()
+
+  // They can add more after the return.
+  await page
+    .getByRole('textbox', { name: 'New comment body' })
+    .fill('Third note after the return')
+  await page.getByRole('button', { name: 'Add comment', exact: true }).click()
+  await expect(page.getByText('Third note after the return')).toBeVisible()
+  await expect.poll(() => commentCount(id)).toBe(3)
+  expect(await submissionState(id)).toBe('returned')
+
+  // The author sees the work come back, with the comments, still not approved.
+  await signIn(page)
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(
+    page.getByText(/returned|changes requested/i).first(),
+  ).toBeVisible()
+  expect(await submissionState(id)).toBe('returned')
 })
 
 test('REV-15 the reviewer suggests an edit to the text and the author sees the old words struck beside the new', async ({

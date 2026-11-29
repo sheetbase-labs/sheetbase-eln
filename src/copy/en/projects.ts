@@ -1076,7 +1076,7 @@ export const projects = {
     },
     decidedNamed: '{decided} {name}',
     next: '{said}. Next: {name}',
-    none: '{said}. No more reviews waiting',
+    none: '{said}. No more reviews to decide',
     round: 'Round {count}',
     checksPassed: 'Checks passed',
     checksNeed: {
@@ -3351,8 +3351,7 @@ export const projects = {
       checks: 'Checks',
       history: 'History',
     },
-    newCommentTarget:
-      'Commenting on {target}',
+    newCommentTarget: 'Commenting on {target}',
     commentOnWhole: 'Comment on whole revision',
     commentsAfterLoad: 'Comments are available once the revision is loaded.',
     header: {

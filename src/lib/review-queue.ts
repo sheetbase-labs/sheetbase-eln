@@ -172,9 +172,10 @@ export type ReviewDecision = 'approved' | 'returned' | 'rejected'
  *
  * Call the returned function after the decision has gone through (approve and
  * sign, request changes, reject). It reads the Inbox fresh, says what was
- * decided and where it is going, and opens the next review; with none left it
- * says so and goes back to the Inbox. No decision can be taken back, so the
- * toast offers no Undo.
+ * decided, and opens the next review still to decide; with none left it says
+ * so and stays on the decided review, where the reader's comments are. A
+ * record waiting for a signature never opens by itself. No decision can be
+ * taken back, so the toast offers no Undo.
  */
 export function useOpenNextReview() {
   const queryClient = useQueryClient()
@@ -199,7 +200,10 @@ export function useOpenNextReview() {
         })
         .catch((): WorkItem[] => [])
 
-      const next = nextReviewItem(items, revisionId)
+      // Only another review to decide opens by itself. A record waiting for a
+      // signature is not what was just done, so landing on it reads as if the
+      // decision had been an approval: stay where the decision was taken.
+      const next = nextReviewItem(items, revisionId, true)
       const decided = t(`projects.reviewQueue.decided.${decision}`)
 
       const said = identifier
@@ -216,7 +220,6 @@ export function useOpenNextReview() {
         void navigate(itemLink(next))
       } else {
         toast(t('projects.reviewQueue.none', { said }))
-        void navigate({ to: '/inbox' })
       }
 
       void queryClient.invalidateQueries({ queryKey: ['work-items'] })

@@ -617,8 +617,11 @@ export function LiveReadingsSection({
   instrument,
   canSetUp,
   canSetLimits,
+  embedded = false,
 }: {
   instrument: InstrumentRow
+  /** Sits inside another section instead of heading its own. */
+  embedded?: boolean
   /** Can download the agent (manages Integrations). */
   canSetUp: boolean
   /** Can set limits and stop keeping a measurement (runs the instrument). */
@@ -635,6 +638,7 @@ export function LiveReadingsSection({
         fileLabel={instrument.displayId ?? 'instrument'}
         // The record page spaces its sections; no rule above this one.
         className=""
+        embedded={embedded}
         feeds={rows}
         loaded={feeds.isSuccess}
         canSetLimits={canSetLimits}
@@ -681,6 +685,7 @@ export function ReadingsSection({
   action,
   defaultWindow = '1h',
   className = 'border-t border-border pt-4',
+  embedded = false,
 }: {
   ownerId: string
   fileLabel: string
@@ -694,6 +699,8 @@ export function ReadingsSection({
   /** How far back the chart starts out. */
   defaultWindow?: LiveWindowId
   className?: string
+  /** Sits inside another section: the title is a line, not a heading. */
+  embedded?: boolean
 }) {
   const queryClient = useQueryClient()
   const now = useNow()
@@ -774,8 +781,25 @@ export function ReadingsSection({
 
   if (loaded && rows.length === 0 && hideWhenEmpty) return null
 
-  return (
-    <Section className={className} title={title} action={action}>
+  const wrap = (children: ReactNode) =>
+    embedded ? (
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-body font-medium">{title}</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {action}
+          </div>
+        </div>
+        {children}
+      </div>
+    ) : (
+      <Section className={className} title={title} action={action}>
+        {children}
+      </Section>
+    )
+
+  return wrap(
+    <>
       {rows.length === 0 ? (
         <Muted>{empty}</Muted>
       ) : (
@@ -876,6 +900,6 @@ export function ReadingsSection({
           </ConfirmDialogContent>
         </ConfirmDialog>
       ) : null}
-    </Section>
+    </>,
   )
 }

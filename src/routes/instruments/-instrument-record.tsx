@@ -130,11 +130,6 @@ export function InstrumentRecord({
   const tabBody: Record<InstrumentTab, React.ReactNode> = {
     details: (
       <>
-        <LiveReadingsSection
-          instrument={i}
-          canSetUp={canSetUpIntake}
-          canSetLimits={canCalibrate}
-        />
         <IntakeSection
           instrument={i}
           intakeItems={intake.intakeItems}
@@ -145,7 +140,14 @@ export function InstrumentRecord({
           canRecord={canRecord}
           canEditSchemas={canEditSchemas}
           onSetUp={(step) => setSetupStep(step)}
-        />
+        >
+          <LiveReadingsSection
+            embedded
+            instrument={i}
+            canSetUp={canSetUpIntake}
+            canSetLimits={canCalibrate}
+          />
+        </IntakeSection>
         <IntakeProblems
           workspaceId={workspaceId}
           instrumentId={i.id}

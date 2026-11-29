@@ -106,7 +106,10 @@ export function IntakeSection({
   canRecord,
   canEditSchemas,
   onSetUp,
+  children,
 }: {
+  /** What arrives live, folded into the same section. */
+  children?: React.ReactNode
   instrument: InstrumentRow
   intakeItems: [React.ReactNode, React.ReactNode][]
   connector: ConnectorWire | null
@@ -151,6 +154,7 @@ export function IntakeSection({
           onSetUp={canSetUpIntake && !connector ? () => onSetUp(1) : undefined}
         />
       ) : null}
+      {children}
     </Section>
   )
 }

@@ -60,18 +60,13 @@ export const quality = {
   incidents: {
     title: 'Incidents',
     tableLabel: 'Incidents',
-    filterLabel: 'Log',
+    filterLabel: 'Incident lists',
     all: 'All',
-    report: 'Report',
+    tabs: { open: 'Open', closed: 'Closed', all: 'All' },
+    report: 'Report incident',
     reportChoose: 'Report in which log?',
     reportChooseLabel: 'Log',
     searchPlaceholder: 'Search by number, title or details…',
-    statusLabel: 'Status',
-    statusFilters: {
-      active: 'Current',
-      archived: 'Archived',
-      all: 'All',
-    },
     columns: {
       number: 'Number',
       title: 'Title',

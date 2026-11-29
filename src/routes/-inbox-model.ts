@@ -194,6 +194,12 @@ export function labelFor(kind: WorkItemKind): string {
       return t('projects.inbox.kinds.sample_awaiting_release')
     case 'sample_hold_exceeded':
       return t('projects.inbox.kinds.sample_hold_exceeded')
+    case 'request_submitted':
+      return t('projects.inbox.kinds.request_submitted')
+    case 'request_update':
+      return t('projects.inbox.kinds.request_update')
+    case 'shipment_incoming':
+      return t('projects.inbox.kinds.shipment_incoming')
     case 'project_following':
       return t('account.follow.projectKind')
     default:

@@ -163,34 +163,57 @@ function ProjectOverview() {
     },
   ]
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
-      <OverviewMilestones
-        projectId={projectId}
-        milestones={milestones}
-        canWrite={canWrite}
-      />
+  const loaded = milestonesQuery.isSuccess && recordsQuery.isSuccess
 
-      <Section
-        title={t('projects.projectOverview.experiments.title')}
-        count={project.experimentCount}
-        action={
-          <span className="flex items-center gap-3">
-            {project.experimentCount ? (
+  // The overview summarises: a section with nothing in it is left out, and a
+  // project with neither says so once. "New experiment" lives in the header.
+  if (loaded && milestones.length === 0 && experiments.length === 0) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-8">
+        <EmptyState
+          className="py-2"
+          title={t('projects.projectOverview.nothingYet.title')}
+          description={t('projects.projectOverview.nothingYet.body')}
+          action={
+            canWrite ? (
               <Button
                 nativeButton={false}
                 render={
-                  // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its export-label children to this anchor through Base UI's render prop.
-                  <a href={`/api/export/project/${projectId}/eln`} />
+                  <Link
+                    to="/projects/$projectId/milestones"
+                    params={{ projectId }}
+                  />
                 }
               >
-                {t('projects.projectOverview.experiments.export')}
+                {t('projects.projectOverview.milestones.add')}
               </Button>
-            ) : null}
-          </span>
-        }
-      >
-        {experiments.length ? (
+            ) : undefined
+          }
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <OverviewMilestones milestones={milestones} />
+
+      {experiments.length ? (
+        <Section
+          title={t('projects.projectOverview.experiments.title')}
+          count={project.experimentCount}
+          action={
+            <Button
+              nativeButton={false}
+              render={
+                // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its export-label children to this anchor through Base UI's render prop.
+                <a href={`/api/export/project/${projectId}/eln`} />
+              }
+            >
+              {t('projects.projectOverview.experiments.export')}
+            </Button>
+          }
+        >
           <TableBox>
             <RegistryGrid
               label={t('projects.projectOverview.experiments.title')}
@@ -200,43 +223,19 @@ function ProjectOverview() {
               selectable={false}
             />
           </TableBox>
-        ) : (
-          <EmptyState
-            className="py-2"
-            icon="flask"
-            title={t('projects.projectOverview.experiments.empty.title')}
-            description={t('projects.projectOverview.experiments.empty.body')}
-            action={
-              canWrite ? (
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to="/experiments/new"
-                      search={{ project: projectId }}
-                    />
-                  }
-                >
-                  {t('projects.projectOverview.experiments.create')}
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
-      </Section>
+        </Section>
+      ) : null}
     </div>
   )
 }
 
 function OverviewMilestones({
-  projectId,
   milestones,
-  canWrite,
 }: {
-  projectId: string
   milestones: NonNullable<ReturnType<typeof useProjectMilestones>['data']>
-  canWrite: boolean
 }) {
+  if (milestones.length === 0) return null
+
   const milestoneColumns: RegistryColumn<(typeof milestones)[number]>[] = [
     {
       id: 'milestone',
@@ -289,43 +288,20 @@ function OverviewMilestones({
       title={t('projects.projectOverview.milestones.title')}
       count={milestones.length}
     >
-      {milestones.length ? (
-        <TableBox>
-          <RegistryGrid
-            label={t('projects.projectOverview.milestones.label')}
-            rows={milestones}
-            columns={
-              // An empty Evidence column on every row says nothing.
-              milestones.some((milestone) => milestone.linkedRecordId)
-                ? milestoneColumns
-                : milestoneColumns.filter((column) => column.id !== 'evidence')
-            }
-            getRowId={(milestone) => milestone.id}
-            selectable={false}
-          />
-        </TableBox>
-      ) : (
-        <EmptyState
-          className="py-2"
-          title={t('projects.projectOverview.milestones.empty.title')}
-          description={t('projects.projectOverview.milestones.empty.body')}
-          action={
-            canWrite ? (
-              <Button
-                nativeButton={false}
-                render={
-                  <Link
-                    to="/projects/$projectId/milestones"
-                    params={{ projectId }}
-                  />
-                }
-              >
-                {t('projects.projectOverview.milestones.add')}
-              </Button>
-            ) : undefined
+      <TableBox>
+        <RegistryGrid
+          label={t('projects.projectOverview.milestones.label')}
+          rows={milestones}
+          columns={
+            // An empty Evidence column on every row says nothing.
+            milestones.some((milestone) => milestone.linkedRecordId)
+              ? milestoneColumns
+              : milestoneColumns.filter((column) => column.id !== 'evidence')
           }
+          getRowId={(milestone) => milestone.id}
+          selectable={false}
         />
-      )}
+      </TableBox>
     </Section>
   )
 }

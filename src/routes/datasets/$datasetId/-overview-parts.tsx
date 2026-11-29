@@ -180,46 +180,44 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
   const last = imports.data?.at(0)
   const lastRow = last ? toDatasetImportRow(last) : null
 
+  const items: [React.ReactNode, React.ReactNode][] = [
+    [
+      t('data.datasetOverview.valueFlags'),
+      dataset.issues ? (
+        <Status tone="warn">{dataset.issues}</Status>
+      ) : (
+        t('data.datasetOverview.noneOpen')
+      ),
+    ],
+    [
+      t('data.datasetOverview.outOfLimits'),
+      dataset.outOfRange || t('data.datasetOverview.none'),
+    ],
+    [
+      t('data.datasetOverview.missingUnits'),
+      dataset.missingUnitFields.length
+        ? dataset.missingUnitFields.join(', ')
+        : t('data.datasetOverview.none'),
+    ],
+  ]
+
+  // The Imports tab lists them; with none there is nothing to say.
+  if (lastRow)
+    items.push([
+      t('data.datasetOverview.lastImport'),
+      t('data.datasetOverview.lastImportLine', {
+        when: lastRow.when,
+        count: lastRow.rows,
+        result: lastRow.result.label,
+      }),
+    ])
+
   return (
     <Section
       title={t('data.datasetOverview.checks')}
       count={dataset.issues || undefined}
     >
-      <DescriptionList
-        items={[
-          [
-            t('data.datasetOverview.valueFlags'),
-            dataset.issues ? (
-              <Status tone="warn">{dataset.issues}</Status>
-            ) : (
-              t('data.datasetOverview.noneOpen')
-            ),
-          ],
-          [
-            t('data.datasetOverview.outOfLimits'),
-            dataset.outOfRange || t('data.datasetOverview.none'),
-          ],
-          [
-            t('data.datasetOverview.missingUnits'),
-            dataset.missingUnitFields.length
-              ? dataset.missingUnitFields.join(', ')
-              : t('data.datasetOverview.none'),
-          ],
-          // The Imports tab lists them; with none there is nothing to say.
-          ...(lastRow
-            ? [
-                [
-                  t('data.datasetOverview.lastImport'),
-                  t('data.datasetOverview.lastImportLine', {
-                    when: lastRow.when,
-                    count: lastRow.rows,
-                    result: lastRow.result.label,
-                  }),
-                ] as [React.ReactNode, React.ReactNode],
-              ]
-            : []),
-        ]}
-      />
+      <DescriptionList items={items} />
       {dataset.issues ? <DatasetIssueActions dataset={dataset} /> : null}
     </Section>
   )

@@ -13,7 +13,6 @@ import { useState } from 'react'
 import { t } from '#/copy'
 import { PublishDialog } from '#/components/plugins/publish-dialog'
 import type { PublisherItem } from '#/components/plugins/publish-dialog'
-import { AskAiButton } from '#/components/assist/ask-ai-button'
 import { PageHeader } from '#/components/ui/layout'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { Button } from '#/components/ui/button'
@@ -590,7 +589,6 @@ function DatasetActions({
           </Button>
         </>
       ) : null}
-      <AskAiButton />
     </>
   )
 }

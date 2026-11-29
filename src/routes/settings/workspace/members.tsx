@@ -37,6 +37,7 @@ import { usePhone } from '#/lib/use-phone'
 import { LoadMore } from '#/components/ui/load-more'
 import { isBand } from '#/components/inventory/registry-grid-data'
 import type { RegistryRow } from '#/components/inventory/registry-grid-data'
+import type { ListArrange } from '#/components/inventory/list-arrange'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { useRowFilter } from '#/components/inventory/row-filter'
 import {
@@ -303,8 +304,13 @@ function useMemberDirectory({
     enabled: Boolean(workspaceId),
   })
 
+  const clientNames = useMemo(
+    () => new Map((clients.data ?? []).map((c) => [c.id, c.name] as const)),
+    [clients.data],
+  )
+
   const clientName = (clientId: string | null | undefined) =>
-    (clients.data ?? []).find((c) => c.id === clientId)?.name ?? '—'
+    (clientId ? clientNames.get(clientId) : undefined) ?? '—'
 
   const rows = useMemo(() => members.data ?? [], [members.data])
   const [q, setQ] = useState('')
@@ -371,7 +377,7 @@ function useMemberDirectory({
         username: m.username ?? '',
         role:
           WORKSPACE_ROLE_LABELS[m.role] +
-          (client ? ` · ${clientName(m.clientId)}` : ''),
+          (client ? ` · ${clientNames.get(m.clientId ?? '') ?? '—'}` : ''),
         groups: (joined.get(m.userId) ?? []).join(', '),
         training: client
           ? ''
@@ -390,15 +396,14 @@ function useMemberDirectory({
         suspended: Boolean(m.suspendedAt),
       }
     })
-    // clientName reads `clients.data`; the rest are listed.
   }, [
     rows,
     memberStatus.data,
     certifications.data,
     certifications.isSuccess,
     groups.data,
-    names.names,
-    clients.data,
+    names,
+    clientNames,
   ])
 
   const memberById = useMemo(
@@ -530,7 +535,7 @@ function useMemberDirectory({
           row.original.signature || <span className="text-fg-muted">—</span>,
       },
     ],
-    [context.user.id, absences.data, names.names, groups.isError],
+    [context.user.id, absences.data, names, groups.isError],
   )
 
   const arrange = useListArrange({ rows: shownRows, columns: memberColumns })
@@ -675,8 +680,6 @@ function InternalMembers({
     revoke,
   } = useMemberDirectory({ sendInvitation })
 
-  const phone = usePhone()
-
   return (
     <>
       <SettingsHeader
@@ -730,52 +733,15 @@ function InternalMembers({
         arrange={arrange}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {rows.length || members.isLoading ? (
-          phone ? (
-            <MemberPhoneList
-              rows={arrange.rows}
-              onOpen={setDetailId}
-              loading={members.isLoading}
-            />
-          ) : (
-            <div
-              className="shrink-0"
-              style={{
-                // The list scrolls inside its own area, so a thousand members
-                // is one screenful and the sections below stay in reach.
-                height: `min(${Math.max(shownRows.length, 3) * 33 + 40}px, 62dvh)`,
-              }}
-            >
-              <RegistryGrid
-                label={t('settings.members.members')}
-                {...arrange.grid}
-                columns={memberColumns}
-                getRowId={(member) => member.id}
-                onRowClick={(member) => setDetailId(member.id)}
-                isLoading={members.isLoading}
-                stableWidths
-              />
-            </div>
-          )
-        ) : (
-          <div className="px-4 py-4 md:px-6">
-            <EmptyState
-              icon="user"
-              title={t('settings.members.members2')}
-              description={t('settings.members.invitePeopleWorkDescription')}
-              action={
-                canManage ? (
-                  <Button
-                    variant="primary"
-                    onClick={() => setDialog({ kind: 'invite' })}
-                  >
-                    {t('settings.members.invitePeople')}
-                  </Button>
-                ) : undefined
-              }
-            />
-          </div>
-        )}
+        <MembersListArea
+          empty={!rows.length && !members.isLoading}
+          loading={members.isLoading}
+          shownCount={shownRows.length}
+          arrange={arrange}
+          columns={memberColumns}
+          onOpen={setDetailId}
+          onInvite={canManage ? () => setDialog({ kind: 'invite' }) : undefined}
+        />
         <SettingsBody className="shrink-0 border-t border-border-subtle max-md:pb-20">
           <JoinDomainsSection
             workspaceId={workspaceId}
@@ -837,6 +803,71 @@ function InternalMembers({
         revoke={revoke}
       />
     </>
+  )
+}
+
+/** The roster itself: a scrolling grid, or stacked rows on a phone, or the first-run note. */
+function MembersListArea({
+  empty,
+  loading,
+  shownCount,
+  arrange,
+  columns,
+  onOpen,
+  onInvite,
+}: {
+  empty: boolean
+  loading: boolean
+  shownCount: number
+  arrange: ListArrange<MemberRow>
+  columns: RegistryColumn<MemberRow>[]
+  onOpen: (id: string) => void
+  onInvite: (() => void) | undefined
+}) {
+  const phone = usePhone()
+
+  if (empty)
+    return (
+      <div className="px-4 py-4 md:px-6">
+        <EmptyState
+          icon="user"
+          title={t('settings.members.members2')}
+          description={t('settings.members.invitePeopleWorkDescription')}
+          action={
+            onInvite ? (
+              <Button variant="primary" onClick={onInvite}>
+                {t('settings.members.invitePeople')}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    )
+
+  if (phone)
+    return (
+      <MemberPhoneList rows={arrange.rows} onOpen={onOpen} loading={loading} />
+    )
+
+  return (
+    <div
+      className="shrink-0"
+      style={{
+        // The list scrolls inside its own area, so a thousand members is one
+        // screenful and the sections below stay in reach.
+        height: `min(${Math.max(shownCount, 3) * 33 + 40}px, 62dvh)`,
+      }}
+    >
+      <RegistryGrid
+        label={t('settings.members.members')}
+        {...arrange.grid}
+        columns={columns}
+        getRowId={(member) => member.id}
+        onRowClick={(member) => onOpen(member.id)}
+        isLoading={loading}
+        stableWidths
+      />
+    </div>
   )
 }
 

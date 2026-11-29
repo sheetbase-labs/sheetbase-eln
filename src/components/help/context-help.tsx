@@ -11,18 +11,21 @@ import { contextHelpFor } from '#/components/help/context-help-topics'
 import { t } from '#/copy'
 
 /**
- * A help button in the top bar that explains the page you are on. It renders
- * nothing on a page with no help written for it, and always links to the Help
- * centre.
+ * A help button in the top bar that explains the page you are on, on every
+ * page. A page with no help written for it gets a general pointer, and every
+ * page links to the Help centre.
  */
 export function ContextHelp() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
 
-  const topic = contextHelpFor(pathname)
-
-  if (!topic) return null
+  // Every page has the button, so it is always where the person looks for it.
+  // A page nothing is written for gets the general pointer, not a missing icon.
+  const topic = contextHelpFor(pathname) ?? {
+    title: t('settings.v3HelpContextHelp.generalTitle'),
+    text: t('settings.v3HelpContextHelp.generalText'),
+  }
 
   return (
     <Popover>

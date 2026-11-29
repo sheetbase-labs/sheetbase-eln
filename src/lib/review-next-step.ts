@@ -154,11 +154,14 @@ export function isWaitingOnReview(item: Pick<WorkItem, 'kind'>): boolean {
 export function nextReviewItem(
   items: readonly WorkItem[],
   currentRevisionId: string,
+  /** Only reviews still to decide, not records waiting to be signed. */
+  decisionsOnly = false,
 ): WorkItem | null {
   return (
     items.find(
       (item) =>
         isWaitingOnReview(item) &&
+        (!decisionsOnly || item.kind === 'review_requested') &&
         item.state !== 'following' &&
         item.revisionId != null &&
         item.revisionId !== currentRevisionId,

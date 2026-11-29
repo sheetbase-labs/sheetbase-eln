@@ -250,15 +250,35 @@ describe('useOpenNextReview', () => {
     expect(toast).toHaveBeenCalledWith('Approved EXP-1. Next: EXP-2')
   })
 
-  it('goes back to the Inbox when nothing else is waiting', async () => {
+  it('stays on the decided review when nothing else is to decide', async () => {
     inbox = [waiting('rev-now', 'EXP-1')]
 
     const { router, open } = await renderOpenNext()
 
     await open({ revisionId: 'rev-now', decision: 'returned' })
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/inbox'))
-    expect(toast).toHaveBeenCalledWith('Sent back. No more reviews waiting')
+    expect(toast).toHaveBeenCalledWith('Sent back. No more reviews to decide')
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('does not jump to a record that is only waiting for a signature', async () => {
+    inbox = [
+      waiting('rev-now', 'EXP-1'),
+      { ...waiting('rev-sign', 'EXP-2'), kind: 'approval_unsigned' },
+    ]
+
+    const { router, open } = await renderOpenNext()
+
+    await open({
+      revisionId: 'rev-now',
+      decision: 'returned',
+      identifier: 'EXP-1',
+    })
+
+    expect(toast).toHaveBeenCalledWith(
+      'Sent back EXP-1. No more reviews to decide',
+    )
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('still goes on when the Inbox cannot be read', async () => {
@@ -273,6 +293,6 @@ describe('useOpenNextReview', () => {
 
     await open({ revisionId: 'rev-now', decision: 'rejected' })
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/inbox'))
+    expect(router.state.location.pathname).toBe('/')
   })
 })

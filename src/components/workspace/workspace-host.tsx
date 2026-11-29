@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { RouterContext } from '#/routes/__root'
 import { t } from '#/copy'
+import { PreMountPage } from './pre-mount-page'
 import { Shelf } from './shelf'
 import { WorkspaceChrome, WorkspaceFooter } from './workspace-host-chrome'
 import { WorkspaceOverlays } from './workspace-host-overlays'
@@ -21,7 +22,7 @@ export function WorkspaceHost({
 
   // Start hydrates the canonical page once. Independent page routers are CSR
   // only; they must never write a second document or hydrate Start again.
-  if (!mounted) return children
+  if (!mounted) return <PreMountPage>{children}</PreMountPage>
 
   return (
     <WorkspaceSessionHost

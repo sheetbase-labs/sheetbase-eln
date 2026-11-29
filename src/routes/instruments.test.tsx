@@ -479,56 +479,10 @@ describe('R5-CONFIG-02 instrument inspector', () => {
 
     expect(await screen.findByText('Not used')).toBeTruthy()
     expect(screen.getAllByText('Manual entry').length).toBeGreaterThan(0)
-    expect(
-      screen.getByLabelText<HTMLSelectElement>('How data gets in').value,
-    ).toBe('manual')
+    expect(screen.queryByLabelText('How data gets in')).toBeNull()
     // A method that cannot ingest keeps the data path out of the screen entirely.
     expect(screen.queryByText('Parser and imports')).toBeNull()
     expect(screen.queryByText('Parser not validated.')).toBeNull()
-  })
-
-  it('changes the method for a writer', async () => {
-    const user = userEvent.setup()
-    wireRows({
-      parsers: [],
-      parser_versions: [],
-      dataset_imports: [],
-      instruments: [{ id: 'ins-1', retired_at: null }],
-    })
-    transport.rpc['set_instrument_intake_method'] = {
-      id: 'ins-1',
-      display_id: 'INS-0007',
-      name: 'Turbidimeter TB-02',
-      instrument_type: 'qpcr',
-      model: 'TB-2 v3',
-      serial_number: 'TB2-40917',
-      vendor: 'Supplier H',
-      location: 'Lab 2, bench 4',
-      owner_id: 'user-1',
-      retired_at: null,
-      intake_method: 'manual',
-      position: 1,
-      updated_at: '2026-10-11T00:00:00.000Z',
-    }
-    await renderInspector()
-
-    await user.selectOptions(
-      screen.getByLabelText('How data gets in'),
-      'manual',
-    )
-    await waitFor(() =>
-      expect(
-        requestsTo('/api/db/rpc/set_instrument_intake_method'),
-      ).toHaveLength(1),
-    )
-    expect(
-      JSON.parse(
-        requestsTo('/api/db/rpc/set_instrument_intake_method')[0].body ?? '{}',
-      ),
-    ).toMatchObject({
-      p_instrument_id: 'ins-1',
-      p_intake_method: 'manual',
-    })
   })
 
   it('offers no method control to a reader', async () => {

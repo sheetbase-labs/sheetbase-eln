@@ -62,6 +62,14 @@ const tabs = ['all', 'published', 'drafts', 'retired'] as const
 
 type ModelTab = (typeof tabs)[number]
 
+/** The views offered. Published held the same models as All, so it is not a
+ * tab; an old link that names it still works and shows its tab. */
+const STRIP_TABS = [
+  'all',
+  'drafts',
+  'retired',
+] as const satisfies readonly ModelTab[]
+
 const tabLabel: Record<ModelTab, string> = {
   all: t('library.models.list.all'),
   published: t('library.models.list.published'),
@@ -204,21 +212,18 @@ function useModelColumns(
       {
         id: 'identifier',
         header: t('library.models.list.id'),
-        accessorFn: (m) => m.display_id ?? m.key,
+        accessorFn: (m) => m.display_id ?? m.idPattern ?? m.key,
         enableHiding: false,
-        cell: ({ row }) => (
-          <span className="mono">{row.original.display_id ?? '—'}</span>
-        ),
-      },
-      {
-        id: 'idPattern',
-        header: t('library.models.list.recordIds'),
-        accessorFn: (m) => m.idPattern ?? undefined,
-        cell: ({ row }) => (
-          <span className="mono text-fg-muted">
-            {row.original.idPattern ?? '—'}
-          </span>
-        ),
+        // One ID column: the model's own ID, or for a built-in the pattern its
+        // records are numbered by, rather than a second column half of dashes.
+        cell: ({ row }) =>
+          row.original.display_id ? (
+            <span className="mono">{row.original.display_id}</span>
+          ) : (
+            <span className="mono text-fg-muted">
+              {row.original.idPattern ?? '—'}
+            </span>
+          ),
       },
       {
         id: 'name',
@@ -610,7 +615,10 @@ function ModelsList() {
               label={t('library.models.list.modelLists')}
               keepFilter
               value={tab}
-              items={tabs.map((item) => ({
+              items={(STRIP_TABS.some((item) => item === tab)
+                ? STRIP_TABS
+                : [...STRIP_TABS, tab]
+              ).map((item) => ({
                 key: item,
                 label: tabLabel[item],
                 count: query.isPending ? undefined : counts.get(item),

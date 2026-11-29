@@ -59,8 +59,33 @@ test('LAB-J09 a reagent lot is received and the stock rises', async ({
   page,
 }) => {
   await open(page, '/materials')
-  await page.getByRole('button', { name: 'Receive stock' }).click()
-  const dialog = page.getByRole('dialog')
+  // Receiving is done from a lot's inspector: pick the first lot.
+  const lot = (
+    await page
+      .getByRole('row')
+      .nth(1)
+      .getByRole('link')
+      .first()
+      .getAttribute('href')
+  )
+    ?.split('/')
+    .at(-1)
+
+  await open(page, `/materials?selected=${lot}`)
+
+  // Below the widest layout the inspector is a sheet behind its own button.
+  const receive = page.getByRole('button', { name: 'Receive stock' })
+  const details = page.getByRole('button', {
+    name: 'Details',
+    exact: true,
+  })
+
+  await expect(receive.or(details)).toBeVisible()
+
+  if (!(await receive.isVisible())) await details.click()
+
+  await receive.click()
+  const dialog = page.getByRole('dialog', { name: 'Receive stock' })
   await dialog.getByLabel(/^Quantity/).fill('1')
   await dialog.getByRole('button', { name: 'Receive', exact: true }).click()
   await expect(dialog).toBeHidden()

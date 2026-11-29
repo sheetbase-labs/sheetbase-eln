@@ -108,15 +108,18 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
         >
           <Icon name="play" /> {t('data.analysisPanel.run')}
         </Button>
-        <Input
-          aria-label={t('data.analysisPanel.ariaAnalysisName')}
-          placeholder={t('data.analysisPanel.placeholderNameAnalysis')}
-          value={draft.name}
-          onChange={(event) =>
-            setDraft((prev) => ({ ...prev, name: event.target.value }))
-          }
-          className="h-[26px] w-48 bg-surface text-label max-md:h-8"
-        />
+        <label className="flex items-center gap-2 text-label text-fg-muted">
+          {t('data.analysisPanel.nameLabel')}
+          <Input
+            aria-label={t('data.analysisPanel.ariaAnalysisName')}
+            placeholder={t('data.analysisPanel.placeholderNameAnalysis')}
+            value={draft.name}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, name: event.target.value }))
+            }
+            className="h-[26px] w-48 bg-surface text-label max-md:h-8"
+          />
+        </label>
         {experiment ? (
           <SaveAndAddButton
             identifier={experiment.identifier}

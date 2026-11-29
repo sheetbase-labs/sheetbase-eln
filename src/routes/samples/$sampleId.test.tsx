@@ -609,6 +609,52 @@ describe('sample withdraw dialog', () => {
   })
 })
 
+describe('the sample page main action', () => {
+  it('offers Place in storage, not Withdraw, for a sample with no volume and no place', async () => {
+    samples.fetchSample.mockResolvedValue(
+      sample({ quantity: null, quantityUnit: null, storageLocation: null }),
+    )
+    renderRoute()
+
+    await screen.findByText('pAAV9-RC, lot P-117')
+    expect(
+      screen.getByRole('button', { name: 'Place in storage…' }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw volume…' }),
+    ).toBeNull()
+  })
+
+  it('offers Receive stock once it is placed but still has no volume', async () => {
+    samples.fetchSample.mockResolvedValue(
+      sample({
+        quantity: null,
+        quantityUnit: null,
+        storageLocation: 'Freezer F-02 · Shelf 3',
+      }),
+    )
+    renderRoute()
+
+    await screen.findByText('pAAV9-RC, lot P-117')
+    expect(screen.getByRole('button', { name: 'Receive stock…' })).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Place in storage…' }),
+    ).toBeNull()
+  })
+
+  it('keeps Withdraw volume as the main action for a sample with stock', async () => {
+    renderRoute()
+
+    await screen.findByText('pAAV9-RC, lot P-117')
+    expect(
+      screen.getByRole('button', { name: 'Withdraw volume…' }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Place in storage…' }),
+    ).toBeNull()
+  })
+})
+
 describe('sample aliquot and reading actions', () => {
   it('splits the sample into tubes through one call and lists them', async () => {
     samples.aliquotSample.mockResolvedValue({

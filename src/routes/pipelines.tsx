@@ -604,14 +604,6 @@ function PipelinesHeader({
             >
               {t('features.pipelineParameterSets.page.title')}
             </Button>
-            <Button
-              size="sm"
-              nativeButton={false}
-              icon="pipeline"
-              render={<Link to="/pipelines/agents" />}
-            >
-              {t('data.pipelinesList.agentOperationsExperimental')}
-            </Button>
             {canManage ? (
               <NewPipeline
                 workspaceId={workspaceId}

@@ -318,6 +318,19 @@ function WorkspaceAiSettingsForm({ workspaceId }: { workspaceId: string }) {
               canManage={canManage}
             />
 
+            <Section
+              title={t('settings.ai.agentWork')}
+              description={t('settings.ai.agentWorkBody')}
+            >
+              <Link
+                to="/pipelines/agents"
+                className="text-link underline"
+                data-testid="settings-ai-agents-link"
+              >
+                {t('settings.ai.openAgentWork')}
+              </Link>
+            </Section>
+
             <AiChecksPanel
               workspaceId={workspaceId}
               canManage={canManage}

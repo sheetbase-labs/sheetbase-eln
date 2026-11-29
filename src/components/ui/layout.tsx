@@ -665,21 +665,34 @@ function SettingsSection({
   )
 }
 
+/** A value that says nothing: no row is worth printing for it. */
+function isEmptyValue(value: React.ReactNode) {
+  return value == null || value === false || value === '' || value === '—'
+}
+
 export function DescriptionList({
   items,
   labelWidth = 104,
+  hideEmpty = false,
   className,
 }: {
   items: [React.ReactNode, React.ReactNode][]
   labelWidth?: number
+  /** Leave out rows with no value, as a list's inspector does: a column of
+   * dashes tells the reader nothing. */
+  hideEmpty?: boolean
   className?: string
 }) {
+  const shown = hideEmpty ? items.filter(([, v]) => !isEmptyValue(v)) : items
+
+  if (shown.length === 0) return null
+
   return (
     <dl
       className={cn('m-0 grid gap-x-3 gap-y-2 text-label', className)}
       style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}
     >
-      {items.map(([k, v], i) => (
+      {shown.map(([k, v], i) => (
         // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Each row's identity is its position in the caller's fixed label/value table; labels are display text and need not be unique, so a row can only be identified by where the caller placed it.
         <div key={i} className="contents">
           <dt className="text-fg-muted">{k}</dt>

@@ -631,8 +631,6 @@ export function RegistryList({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('registry.title')}
-        total={entries.data ? active.length : undefined}
-        countNoun={t('registry.countNoun', { count: active.length })}
         actions={
           <RegistryHeaderActions
             canWrite={canWrite}

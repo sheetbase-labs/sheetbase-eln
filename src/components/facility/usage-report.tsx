@@ -671,8 +671,10 @@ export function InstrumentUsagePanel() {
         groupColumns={groupColumns}
         bookingColumns={bookingColumns}
       />
-      <ListFooter loading={lines.isPending}>
-        {t('spend.usage.footer', { count: all.length })}
+      <ListFooter>
+        {lines.isPending
+          ? null
+          : t('spend.usage.footer', { count: all.length })}
       </ListFooter>
       {emailing ? (
         <ScheduleReportDialog

@@ -46,7 +46,7 @@ import {
   ReadOnlyNote,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
 } from '#/components/inventory/list'
 import { Tabs } from '#/components/ui/tabs'
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
@@ -94,7 +94,6 @@ export function MaterialsHeader({
   return (
     <ListHeader
       title={t('library.materials.page.materials')}
-      total={page.data?.total}
       actions={
         <>
           <IconButton
@@ -369,17 +368,7 @@ export function MaterialsBody({
           />
         ) : null}
       </div>
-      <ListFooter
-        loading={page.isPending || listFailed(page)}
-        right={sel ? '1 selected' : undefined}
-      >
-        {footerCount({
-          shown: visible.length,
-          total: counts[tab],
-          one: 'material lot',
-          tab: tabLabel[tab],
-        })}
-      </ListFooter>
+      <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
     </>
   )
 }
@@ -415,7 +404,13 @@ export function MaterialInspectorHeader({
       <span className="mono text-fg-muted">
         {t('library.materials.page.lot', { id: sel.id, lot: sel.lot })}
       </span>
-      <div className="font-heading text-doc font-semibold">{sel.name}</div>
+      <Link
+        to="/materials/$lotId"
+        params={{ lotId: sel.uuid }}
+        className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+      >
+        {sel.name}
+      </Link>
       {sel.expiryNote ? (
         <div className="text-label">
           <Status tone={sel.status.tone}>{sel.expiryNote}</Status>
@@ -516,6 +511,7 @@ export function MaterialInspectorFacts({
           {t('library.materials.page.lot2')}
         </h2>
         <DescriptionList
+          hideEmpty
           labelWidth={88}
           items={[
             [

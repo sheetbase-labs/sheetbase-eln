@@ -208,6 +208,12 @@ export function projectsView(
     hidden,
     counts: tabCounts(projects, search, me, meId),
     rows,
+    /** The tab's rows before the search, for the footer's hidden count. */
+    inTab: visibleProjects(
+      filteredProjects(projects, { ...search, q: undefined }, me, meId),
+      archived,
+      sort,
+    ).length,
     archivedMatches: archivedHiddenBy(base, archived),
     columns: projectColumns(hidden),
     grouped: groupedProjects(rows, group),

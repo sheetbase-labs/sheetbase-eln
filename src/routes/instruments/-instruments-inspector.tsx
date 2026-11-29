@@ -259,9 +259,13 @@ function InstrumentInspectorHeader({
           .filter(Boolean)
           .join(' · ')}
       </span>
-      <div className="font-heading text-doc font-semibold">
+      <Link
+        to="/instruments/$instrumentId"
+        params={{ instrumentId: instrument.id }}
+        className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+      >
         {instrument.name}
-      </div>
+      </Link>
       <div className="text-label text-fg-muted">
         {instrument.vendor ?? '—'} {instrument.model ?? ''}{' '}
         {t('library.instruments.list.serial')} {instrument.serialNumber ?? '—'}
@@ -417,6 +421,7 @@ function IntakeSection({
   return (
     <RegistrySection title={t('library.instruments.list.howDataGetsIn')}>
       <DescriptionList
+        hideEmpty
         labelWidth={96}
         items={[
           ['Method', intakeMethodLabel(instrument.intakeMethod)],
@@ -453,6 +458,7 @@ function UseSection({
   return (
     <RegistrySection title={t('library.instruments.list.use')}>
       <DescriptionList
+        hideEmpty
         labelWidth={96}
         items={[
           [t('library.instruments.list.nextBooking'), nextBooking],
@@ -473,6 +479,7 @@ function CalibrationSection({
   return (
     <RegistrySection title={t('library.instruments.list.calibration')}>
       <DescriptionList
+        hideEmpty
         labelWidth={96}
         items={[
           [

@@ -21,7 +21,7 @@ import {
   ListHeader,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
   sortByName,
 } from '#/components/inventory/list'
 import {
@@ -598,7 +598,6 @@ function ModelsList() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ListHeader
           title={t('library.models.list.models')}
-          total={query.isPending ? undefined : rows.length}
           actions={
             <ModelsCreateActions
               canCreate={canCreate}
@@ -660,18 +659,7 @@ function ModelsList() {
           tab={tab}
           ownerName={ownerName}
         />
-        <ListFooter
-          loading={query.isPending}
-          right={sel ? '1 selected' : undefined}
-        >
-          {footerCount({
-            shown: visible.length,
-            total: counts.get(tab) ?? 0,
-            one: 'model',
-            tab: tabLabel[tab],
-            query: q ? search.q : undefined,
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(counts.get(tab), visible.length)} />
       </div>
 
       <ModelCreateDialog

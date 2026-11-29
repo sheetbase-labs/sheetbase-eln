@@ -125,20 +125,6 @@ export function PlatesPage({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('plates.title')}
-        total={
-          tab === 'worklists'
-            ? worklists.isPending
-              ? undefined
-              : visibleWorklists.length
-            : runs.isPending
-              ? undefined
-              : visibleRuns.length
-        }
-        countNoun={
-          tab === 'worklists'
-            ? t('plates.countWorklists', { count: visibleWorklists.length })
-            : t('plates.countRuns', { count: visibleRuns.length })
-        }
         actions={newButton}
         tabs={
           <Tabs

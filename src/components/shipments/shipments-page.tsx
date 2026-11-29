@@ -338,7 +338,6 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('shipments.title')}
-        total={shipments.isPending ? undefined : visible.length}
         actions={newButton}
         tabs={
           <Tabs

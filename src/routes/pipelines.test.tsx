@@ -184,13 +184,19 @@ describe('Pipelines list states', () => {
     state.rows = [row('waiting')]
     state.tab = 'needsattention'
     renderList()
-    expect(screen.getByText(/1 pipeline · needs attention/)).toBeTruthy()
+    // The tab counts it; the footer says nothing while no filter hides rows.
+    expect(
+      screen.getByRole('link', { name: /Needs attention\s*1/ }),
+    ).toBeTruthy()
+    expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
 
   it('does not count a succeeded run under Needs attention', () => {
     state.rows = [row('succeeded')]
     state.tab = 'needsattention'
     renderList()
-    expect(screen.getByText(/0 pipelines · needs attention/)).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: /Needs attention\s*0/ }),
+    ).toBeTruthy()
   })
 })

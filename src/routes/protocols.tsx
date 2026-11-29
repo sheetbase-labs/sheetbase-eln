@@ -29,7 +29,7 @@ import {
   ReadOnlyNote,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
 } from '#/components/inventory/list'
 import {
   ProtocolsRegistryGrid,
@@ -279,12 +279,11 @@ function ProtocolsList() {
   const tabRows = visibleProtocols(rows, tabInput, tab, currentUserId, q)
   const { filter, rows: visible } = useRowFilter(tabRows, rows, PROTOCOL_FILTER)
 
-  // One row drives the inspector: the checkbox selects it, and with nothing
-  // checked the screen falls back to the URL's row or the first one.
+  // One row drives the inspector: the checkbox selects it, or the URL names
+  // it. With neither, no inspector opens: nothing has been picked.
   const sel =
     visible.find((r) => r.id === selectedId) ??
-    visible.find((r) => r.id === search.selected) ??
-    visible.at(0)
+    visible.find((r) => r.id === search.selected)
 
   const columns = useProtocolColumns({
     ownerLabel: names.userLabel,
@@ -299,7 +298,6 @@ function ProtocolsList() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ListHeader
           title={t('library.protocols.list.protocols')}
-          total={query.isPending ? undefined : rows.length}
           actions={
             canWrite ? (
               <NewProtocolDialog
@@ -405,17 +403,7 @@ function ProtocolsList() {
             searchTab={search.tab}
           />
         </div>
-        <ListFooter
-          loading={query.isPending}
-          right={selectedId ? '1 selected' : undefined}
-        >
-          {footerCount({
-            shown: visible.length,
-            total: counts[tab],
-            one: 'protocol',
-            tab: tabLabel[tab],
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
       </div>
 
       <ProtocolSummary protocol={sel} userLabel={names.userLabel} />
@@ -492,9 +480,13 @@ function ProtocolSummary({
     >
       <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
         <span className="mono text-fg-muted">{protocol.identifier}</span>
-        <div className="font-heading text-doc font-semibold">
+        <Link
+          to="/protocols/$protocolId"
+          params={{ protocolId: protocol.id }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {protocol.title}
-        </div>
+        </Link>
         <div className="text-label">
           <Status tone={protocolStatus(protocol.status).tone}>
             {protocolStatus(protocol.status).label}
@@ -504,6 +496,7 @@ function ProtocolSummary({
       <div className="flex flex-col gap-4 px-4 py-3.5">
         <InspectorSection title={t('library.protocols.list.details')}>
           <DescriptionList
+            hideEmpty
             labelWidth={90}
             items={[
               [

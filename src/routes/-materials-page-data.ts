@@ -388,9 +388,7 @@ export function useMaterialsListModel({
 
   const visible = visibleMaterials({ rows, tab, query: search.q ?? '' })
 
-  const sel =
-    visible.find((row) => row.uuid === (selected ?? search.selected)) ??
-    visible.at(0)
+  const sel = visible.find((row) => row.uuid === (selected ?? search.selected))
 
   const openOrder = sel ? openOrderFor(reads.orders.data, sel.uuid) : undefined
 

@@ -216,10 +216,7 @@ function SavedSearchesPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListHeader
-        title={t('projects.savedSearches.title')}
-        total={list.isPending ? undefined : saved.length}
-      />
+      <ListHeader title={t('projects.savedSearches.title')} />
       <ListToolbar
         q={q}
         onSearch={setQ}

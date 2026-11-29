@@ -38,7 +38,7 @@ import {
   ListHeader,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
   Textarea,
   sortByName,
 } from '#/components/inventory/list'
@@ -196,8 +196,7 @@ function TemplatesList() {
 
   const wanted = search.selected ?? search.template ?? search.protocol
 
-  const sel =
-    visible.find((item) => item.id === (selected ?? wanted)) ?? visible.at(0)
+  const sel = visible.find((item) => item.id === (selected ?? wanted))
 
   const columns = useTemplateColumns({ ownerName, openTemplate })
   const arrange = useListArrange({ rows: visible, columns, view })
@@ -212,7 +211,6 @@ function TemplatesList() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ListHeader
           title={t('library.templates.list.templates')}
-          total={query.isPending ? undefined : rows.length}
           actions={
             <NewTemplateDialog
               autoOpen={search.new === true}
@@ -293,18 +291,7 @@ function TemplatesList() {
             <TemplateEmptyState q={q} queryText={search.q} tab={tab} />
           ) : null}
         </div>
-        <ListFooter
-          loading={query.isPending}
-          right={sel ? '1 selected' : undefined}
-        >
-          {footerCount({
-            shown: visible.length,
-            total: counts[tab],
-            one: 'template',
-            tab: tabLabel[tab],
-            query: queryText,
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
       </div>
 
       {sel ? <TemplateInspector template={sel} /> : null}
@@ -323,9 +310,13 @@ function TemplateInspector({ template }: { template: TemplateRow }) {
         {template.displayId ? (
           <span className="num text-fg-muted">{template.displayId}</span>
         ) : null}
-        <div className="font-heading text-doc font-semibold">
+        <Link
+          to="/templates/$templateId"
+          params={{ templateId: template.id }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {template.name}
-        </div>
+        </Link>
         <div className="text-label">
           <Status tone={templateLifecycle(template.lifecycle).tone}>
             {templateLifecycle(template.lifecycle).label}
@@ -335,18 +326,6 @@ function TemplateInspector({ template }: { template: TemplateRow }) {
           <Muted className="mt-1">{template.description}</Muted>
         ) : null}
         <div className="mt-1.5 flex gap-1.5">
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link
-                to="/templates/$templateId"
-                params={{ templateId: template.id }}
-              />
-            }
-          >
-            {t('common.actions.open')}
-          </Button>
           <UseTemplateDialog
             size="sm"
             variant="secondary"
@@ -363,6 +342,7 @@ function TemplateInspector({ template }: { template: TemplateRow }) {
       <div className="flex flex-col gap-4 px-4 py-3.5">
         <InspectorSection title={t('library.templates.list.details')}>
           <DescriptionList
+            hideEmpty
             labelWidth={80}
             items={[
               [

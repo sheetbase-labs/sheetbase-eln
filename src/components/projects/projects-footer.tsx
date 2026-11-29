@@ -1,17 +1,19 @@
 import { Button } from '#/components/ui/button'
+import { HiddenByFilter } from '#/components/inventory/list'
 import { t } from '#/copy'
 
 import type { ProjectRow } from './types'
 
 /**
- * The list's footer: how many rows there are, how many the archived filter is
- * hiding, and — once rows are ticked — what can be done with them. A partial
+ * The list's footer: how many rows the search, filter or archived setting is
+ * hiding, and — once rows are ticked — what can be done with them. With
+ * nothing to say it is not shown; the tab already counts the rows. A partial
  * archive says how many landed, in the same line, rather than in a toast that
  * has gone by the time the person checks.
  */
 export function ProjectsFooter({
-  count,
-  archivedHidden,
+  hidden,
+  onShowAll,
   bulkError,
   selected,
   archivable,
@@ -21,8 +23,8 @@ export function ProjectsFooter({
   onRestore,
   onClear,
 }: {
-  count: number
-  archivedHidden: number
+  hidden: number
+  onShowAll: () => void
   bulkError: string | null
   selected: number
   archivable: readonly ProjectRow[]
@@ -32,16 +34,11 @@ export function ProjectsFooter({
   onRestore: () => void
   onClear: () => void
 }) {
+  if (hidden <= 0 && !bulkError && !selected) return null
+
   return (
     <div className="flex h-8 shrink-0 items-center gap-4 border-t border-border px-4 text-label text-fg-muted md:px-6">
-      <span>{t('projects.projectsPage.count', { count })}</span>
-      {archivedHidden ? (
-        <span className="max-lg:hidden">
-          {t('projects.projectsPage.archivedHidden', {
-            count: archivedHidden,
-          })}
-        </span>
-      ) : null}
+      <HiddenByFilter hidden={hidden} onShowAll={onShowAll} />
       {bulkError ? (
         <span role="alert" className="text-danger-text">
           {bulkError}

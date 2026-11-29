@@ -5,7 +5,8 @@ import { ListHeader } from '#/components/inventory/list'
 import { Tabs } from '#/components/ui/tabs'
 
 /**
- * The header of a list screen: title, count, actions and the tab strip.
+ * The header of a list screen: title, actions and the tab strip. It states no
+ * count: the active tab already counts the rows on screen.
  *
  * Eight registry screens compose it; the experiments list and the inbox used to
  * compose the identical band by hand, character for character, and the two of
@@ -19,7 +20,6 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     title: 'Samples',
-    total: 1284,
     actions: (
       <>
         <Button>Scan label</Button>
@@ -33,19 +33,13 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The registry header: count and actions on the title line. */
+/** The registry header: actions on the title line. */
 export const RegistryList: Story = {}
-
-/** No count: the screen does not know it yet (the inbox's tab counts). */
-export const WithoutCount: Story = {
-  args: { total: undefined },
-}
 
 /** The subtitle slot the inbox header needed: what this list is. */
 export const WithSubtitle: Story = {
   args: {
     title: 'Inbox',
-    total: undefined,
     subtitle: 'Everything waiting on you, across projects',
   },
 }

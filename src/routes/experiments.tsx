@@ -49,9 +49,11 @@ import { useListFilter } from '#/components/inventory/use-list-filter'
 import { useExperimentFilterFields } from '#/components/experiments/experiment-filter-fields'
 import { Tabs } from '#/components/ui/tabs'
 import {
+  ListFooter,
   ListHeader,
   ListToolbar,
   ReadOnlyNote,
+  hiddenCount,
 } from '#/components/inventory/list'
 import { MobileList, stickyCol } from '#/components/projects/mobile-list'
 import {
@@ -301,6 +303,15 @@ function Experiments() {
     !search.older,
   )
 
+  // And with no search or filter, so the footer can say how many they hide.
+  const searching = Boolean(q || columnFilter)
+
+  const unfilteredCounts = useExperimentTabCounts(
+    context.user.id,
+    { projectId: search.project, since },
+    searching,
+  )
+
   const openIssues = useExperimentOpenIssues(context.workspace?.id)
 
   const issueCount = useCallback(
@@ -449,9 +460,6 @@ function Experiments() {
       <ExperimentsHeader
         canWrite={canWrite}
         workspaceId={context.workspace?.id}
-        total={
-          hasProjectAccess === false || records.isPending ? undefined : total
-        }
         tab={tab}
         search={search}
         counts={counts}
@@ -527,11 +535,12 @@ function Experiments() {
           onClearSearch={() => setSearch({ q: undefined })}
         />
       </div>
-      <ExperimentsFooter
-        isLoading={records.isPending || listFailed(records)}
-        shown={visible.length}
-        total={total}
-        older={search.older === true}
+      <ListFooter
+        hidden={
+          searching && counts && unfilteredCounts.data
+            ? hiddenCount(unfilteredCounts.data[tab], counts[tab])
+            : 0
+        }
       />
     </div>
   )
@@ -688,34 +697,6 @@ function ExperimentsEmpty({
           </Button>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-/** How many of the list are shown, and the way to load the rest. */
-function ExperimentsFooter({
-  isLoading,
-  shown,
-  total,
-  older,
-}: {
-  isLoading: boolean
-  shown: number
-  total: number
-  older: boolean
-}) {
-  return (
-    <div className="flex h-8 shrink-0 items-center gap-4 border-t border-border px-4 text-label text-fg-muted md:px-6">
-      <span>
-        {isLoading ? (
-          <Skeleton className="h-3 w-28" />
-        ) : (
-          <>
-            {t('projects.experimentsList.shown', { shown, total })}
-            {older ? '' : t('projects.experimentsList.filtered')}
-          </>
-        )}
-      </span>
     </div>
   )
 }
@@ -992,14 +973,12 @@ function copyLink(row: ExperimentListRow) {
 function ExperimentsHeader({
   canWrite,
   workspaceId,
-  total,
   tab,
   search,
   counts,
 }: {
   canWrite: boolean
   workspaceId: string | undefined
-  total: number | undefined
   tab: Tab
   search: ExperimentsSearch
   counts: Record<Tab, number> | undefined
@@ -1007,7 +986,6 @@ function ExperimentsHeader({
   return (
     <ListHeader
       title={t('projects.experimentsList.title')}
-      total={total}
       actions={
         canWrite ? (
           <>

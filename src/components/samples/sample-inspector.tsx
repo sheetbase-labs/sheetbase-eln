@@ -93,9 +93,13 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
     >
       <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
         <span className="mono text-fg-muted">{sample.identifier}</span>
-        <div className="font-heading text-doc font-semibold">
+        <Link
+          to="/samples/$sampleId"
+          params={{ sampleId: sample.id }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {sample.title}
-        </div>
+        </Link>
         <div className="text-label">
           <Status tone={status.tone}>{status.label}</Status>
           {sample.quantity != null ? (
@@ -108,16 +112,6 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
           ) : null}
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link to="/samples/$sampleId" params={{ sampleId: sample.id }} />
-            }
-          >
-            {t('library.samples.sampleInspector.openRecord')}
-          </Button>
           <Button
             size="sm"
             nativeButton={false}
@@ -139,6 +133,7 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
             {t('library.samples.sampleInspector.keyProperties')}
           </h2>
           <DescriptionList
+            hideEmpty
             labelWidth={88}
             items={[
               [

@@ -137,8 +137,9 @@ function renderPage(
 }
 
 describe('ProjectsPage', () => {
-  // A row shows the project in the side panel (the design's quick view); the
-  // name and the panel's "Open project" open the project page.
+  // A row shows the project in the side panel (the design's quick view); its
+  // name, there and in the row, opens the project page. Nothing shows until a
+  // row is picked.
   it('shows the clicked project in the side panel, and makes the name a link', () => {
     const second = row({
       id: 'PRJ-0214',
@@ -151,10 +152,9 @@ describe('ProjectsPage', () => {
     const name = screen.getByRole('link', { name: 'AAV9 process transfer' })
     expect(name.getAttribute('href')).toBe('/projects/$projectId')
 
-    // The first row is shown before any click.
-    const panel = screen.getByLabelText('Project details')
-    expect(within(panel).getByText('AAV9 process transfer')).toBeTruthy()
-    expect(within(panel).getByText('Open project')).toBeTruthy()
+    // No row is shown before one is picked, and the footer has nothing to say.
+    expect(screen.queryByLabelText('Project details')).toBeNull()
+    expect(screen.queryByText(/hidden by filter/)).toBeNull()
 
     fireEvent.click(
       screen
@@ -167,6 +167,12 @@ describe('ProjectsPage', () => {
         'LVV stability',
       ),
     ).toBeTruthy()
+    expect(
+      within(screen.getByLabelText('Project details')).getByRole('link', {
+        name: 'LVV stability',
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByText('Open project')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     expect(screen.queryByLabelText('Project details')).toBeNull()
@@ -211,7 +217,7 @@ describe('ProjectsPage', () => {
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0)
   })
 
-  it('hides archived projects on the All tab and says how many', () => {
+  it('hides archived projects on the All tab without a footer count', () => {
     renderPage([
       row(),
       row({
@@ -228,8 +234,25 @@ describe('ProjectsPage', () => {
         name: 'Remove filter: status isn’t Archived',
       }),
     ).toBeNull()
-    expect(screen.getByText(/^2 projects$/)).toBeTruthy()
-    expect(screen.getByText(/1 archived hidden by filter/)).toBeTruthy()
+    // The tab counts the rows; the footer speaks only when a search hides some.
+    expect(screen.queryByText(/^2 projects$/)).toBeNull()
+    expect(screen.queryByText(/hidden by filter/)).toBeNull()
+  })
+
+  it('says how many rows a search hides, and Show all brings them back', () => {
+    const setSearch = vi.fn()
+    renderPage(
+      [row(), row({ id: 'PRJ-0214', name: 'LVV stability' })],
+      { q: 'LVV' },
+      undefined,
+      true,
+      {},
+      setSearch,
+    )
+    expect(screen.queryByText('AAV9 process transfer')).toBeNull()
+    expect(screen.getByText(/^1 hidden by filter/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(setSearch).toHaveBeenCalledWith({ q: undefined, filter: undefined })
   })
 
   it('hides archived projects while the list starts without them', () => {
@@ -244,7 +267,7 @@ describe('ProjectsPage', () => {
         name: 'Remove filter: status isn’t Archived',
       }),
     ).toBeNull()
-    expect(screen.getByText(/1 archived hidden by filter/)).toBeTruthy()
+    expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
 
   it('shows the empty state with no projects', () => {

@@ -308,7 +308,6 @@ function DatasetsList() {
           canImport={canImport}
           tab={tab}
           q={search.q}
-          total={query.isPending ? undefined : rows.length}
           counts={query.isPending ? undefined : counts}
         />
         <DatasetSearchBar
@@ -347,19 +346,16 @@ function DatasetListHeader({
   canImport,
   tab,
   q,
-  total,
   counts,
 }: {
   canImport: boolean
   tab: DatasetTab
   q?: string
-  total?: number
   counts?: Record<DatasetTab, number>
 }) {
   return (
     <ListHeader
       title={t('data.datasetsList.datasets')}
-      total={total}
       actions={
         <>
           {canImport ? (

@@ -459,7 +459,6 @@ export const library = {
       couldNotChangeHowData: 'Couldn’t change how data gets in',
       instrumentDetails: 'Instrument details',
       serial: '· serial',
-      openRecord: 'Open record',
       book: 'Book',
       recordCalibration: 'Record calibration',
       lastData: 'Last data',
@@ -677,7 +676,6 @@ export const library = {
       backToInStock: 'Back to in stock',
       materialLot: 'Material lot',
       lot: '{id} · lot {lot}',
-      openLot: 'Open lot',
       registerReplacementLot: 'Register replacement lot',
       restoring: 'Restoring…',
       quarantine: 'Quarantine',
@@ -804,7 +802,6 @@ export const library = {
       onOrderReference: 'Order {reference}',
       receivedLot: 'Lot {lot}',
       cancelReasonShown: 'Cancelled: {reason}',
-      footer: '{shown} of {total} orders',
       readOnly: 'Your role can read orders but not change them.',
     },
     solution: {
@@ -2737,7 +2734,6 @@ export const library = {
     sampleInspector: {
       sample: 'Sample',
       left: '{sample} left',
-      openRecord: 'Open record',
       withdraw: 'Withdraw…',
       keyProperties: 'Key properties',
       type: 'Type',
@@ -2887,7 +2883,6 @@ export const library = {
       storageLocation: 'Storage location',
       registering: 'Registering…',
       theExperiment: 'the experiment',
-      '1Selected': '1 selected',
       loadMore: 'Load more',
     },
     record: {

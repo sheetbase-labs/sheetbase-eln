@@ -279,8 +279,10 @@ export function SpendReportPanel() {
           />
         )}
       </div>
-      <ListFooter loading={lines.isPending}>
-        {t('spend.spendReport.footer', { count: total.orders })}
+      <ListFooter>
+        {lines.isPending
+          ? null
+          : t('spend.spendReport.footer', { count: total.orders })}
       </ListFooter>
       {emailing ? (
         <ScheduleReportDialog

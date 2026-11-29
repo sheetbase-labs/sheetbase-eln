@@ -228,3 +228,34 @@ test('links list what is linked, not every record in the project', async ({
   ).toBeVisible()
   await expect(page.getByText('Same project')).toHaveCount(0)
 })
+
+test('an instrument says how data arrives in one section', async ({ page }) => {
+  await signIn(page)
+  await open(page, '/instruments/00000000-0000-4000-8000-0000000003a9')
+
+  const intake = page.getByRole('heading', { name: 'How data gets in' })
+  await expect(intake).toBeVisible()
+  // Live readings are a line inside it, not a second heading of their own.
+  await expect(
+    page.getByRole('heading', { name: 'Live readings' }),
+  ).toHaveCount(0)
+  await expect(page.getByText('Live readings').first()).toBeVisible()
+})
+
+test('a sample has one Properties list, not Properties and Sample details', async ({
+  page,
+}) => {
+  await signIn(page)
+  const id = await withAdminDb(async (client) => {
+    const found = await client.query<{ id: string }>(
+      "select id from api.records where kind = 'sample' and archived_at is null order by identifier limit 1",
+    )
+    return found.rows[0]?.id ?? ''
+  })
+  await open(page, `/samples/${id}`)
+
+  await expect(page.getByRole('heading', { name: 'Properties' })).toHaveCount(1)
+  await expect(
+    page.getByRole('heading', { name: 'Sample details' }),
+  ).toHaveCount(0)
+})

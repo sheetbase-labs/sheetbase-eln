@@ -47,11 +47,49 @@ export function formatSelectedValue(
  * A dataset cell as people read it: times as 09:10, durations as 2 h 30 min,
  * dates as 28 Nov 2026, date and time as 28 Nov 2026, 08:46, people by name.
  */
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+
+/** 4600000000000 as 4.6×10¹², or as 4,600,000,000,000, per the workspace. */
+export function formatNumberByWorkspace(
+  value: number,
+  format: 'decimal' | 'scientific',
+): string {
+  if (!Number.isFinite(value)) return String(value)
+
+  const magnitude = Math.abs(value)
+
+  if (format === 'scientific' && magnitude !== 0) {
+    if (magnitude < 1000 && magnitude >= 0.001) return String(value)
+    const [mantissa = '', exponent = '0'] = value
+      .toExponential(2)
+      .replace(/\.?0+e/, 'e')
+      .split('e')
+
+    const power = Number(exponent)
+
+    const digits = [...String(Math.abs(power))]
+      .map((digit) => SUPERSCRIPT.charAt(Number(digit)))
+      .join('')
+
+    return `${mantissa}×10${power < 0 ? '⁻' : ''}${digits}`
+  }
+
+  return value.toLocaleString('en-GB', { maximumFractionDigits: 12 })
+}
+
 export function formatDatasetValue(
   logicalType: string,
   value: MarkOutOfRangeDialogProps['value'],
   people?: ReadonlyMap<string, string>,
+  numberFormat?: 'decimal' | 'scientific',
 ): string {
+  if (
+    numberFormat &&
+    typeof value === 'number' &&
+    (logicalType === 'integer' || logicalType === 'decimal')
+  )
+    return formatNumberByWorkspace(value, numberFormat)
+
   if (value != null && (logicalType === 'time' || logicalType === 'duration'))
     return displayTimeOrDuration(logicalType, value)
 

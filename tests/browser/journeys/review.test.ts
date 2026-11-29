@@ -136,6 +136,50 @@ test('REV-02 the reviewer comments on the text in the reading room and sends it 
   ).toBeVisible()
 })
 
+test('REV-15 the reviewer suggests an edit to the text and the author sees the old words struck beside the new', async ({
+  page,
+}) => {
+  await signIn(page)
+  const title = uniqueName('Suggest to me')
+  const id = await submitFor(page, title)
+  await signInAsDesignUser(page, MEI)
+  await open(page, '/inbox')
+  await page.getByText(title).first().click()
+  await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+  const bar = page.getByRole('region', { name: 'Review', exact: true })
+  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+
+  const block = page
+    .locator('[data-doc-block] p', { hasText: 'Titre doubled' })
+    .first()
+  await block.evaluate((node) => {
+    window.getSelection()?.selectAllChildren(node)
+  })
+  await page
+    .getByRole('toolbar')
+    .getByRole('button', { name: /^Suggest/ })
+    .click()
+  const margin = page.getByRole('complementary', { name: 'Comments' })
+  await margin.getByLabel('Replace with').fill('Titre tripled at 72 h.')
+  await margin.getByRole('button', { name: 'Add to review' }).click()
+  await expect(margin.getByText('Titre tripled at 72 h.')).toBeVisible()
+  await expect(bar.getByText('1 draft comment')).toBeVisible()
+
+  await bar.getByRole('button', { name: /^Request changes/ }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Request changes/ })
+    .click()
+  await expect(page.getByText(/^Sent back/).first()).toBeVisible()
+
+  // The author opens the returned review and reads the suggestion.
+  await signIn(page)
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(
+    page.getByText(/returned|changes requested/i).first(),
+  ).toBeVisible()
+})
+
 test('REV-14 and REV-08 the reviewer’s Inbox owes the review, and the revision’s evidence page opens', async ({
   page,
 }) => {

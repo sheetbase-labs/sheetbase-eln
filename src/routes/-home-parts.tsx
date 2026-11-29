@@ -16,14 +16,11 @@ import {
   PageHeader,
   Section,
 } from '#/components/ui/layout'
-import { Dot } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import { EmptyState } from '#/components/ui/empty-state'
-import { ChipRowSkeleton, SectionSkeleton } from '#/components/ui/page-skeleton'
+import { SectionSkeleton } from '#/components/ui/page-skeleton'
 import { Skeleton } from '#/components/ui/skeleton'
-import { AskAiButton } from '#/components/assist/ask-ai-button'
-import { HomeBrief } from '#/components/assist/home-brief'
 import { JoinedWelcome } from '#/components/shell/joined-welcome'
 import { ObjectHistoryDialog } from '#/components/audit/object-history-dialog'
 import {
@@ -125,48 +122,18 @@ export function ActivitySubject({
   )
 }
 
-/** The brief dialog, opened from the page header. */
-export function HomeBriefButton({
-  open,
-  onOpenChange,
-  ready,
-  input,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  ready: boolean
-  input: React.ComponentProps<typeof HomeBrief>['input']
-}): React.ReactElement {
-  return (
-    <HomeBrief
-      open={open}
-      onOpenChange={onOpenChange}
-      ready={ready}
-      input={input}
-    />
-  )
-}
-
 /** The page header: what Home is, today's date, the workspace and its actions. */
 export function HomeHeader({
-  showFirstRun,
   greeting,
   today,
-  workspaceName,
   joinedToday,
-  openNotebookId,
-  briefButton,
   unavailable,
   onRetryUnavailable,
 }: {
-  showFirstRun: boolean
   /** The page's heading: a greeting by name, or "Home" without one. */
   greeting?: string
   today: string
-  workspaceName: string
   joinedToday: boolean
-  openNotebookId: string | undefined
-  briefButton: React.ReactNode
   unavailable: { label: string }[]
   onRetryUnavailable: () => void
 }): React.ReactElement {
@@ -178,43 +145,9 @@ export function HomeHeader({
         paneTitle={t('projects.home.title')}
         meta={
           <span>
-            {t('projects.home.meta', { today, workspace: workspaceName })}
+            {today}
             {joinedToday ? t('projects.home.joinedToday') : ''}
           </span>
-        }
-        actions={
-          showFirstRun ? (
-            <AskAiButton />
-          ) : (
-            <>
-              {briefButton}
-              {openNotebookId ? (
-                <Button
-                  icon="file"
-                  className="max-md:hidden"
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to="/records/$recordId/notebook"
-                      params={{ recordId: openNotebookId }}
-                    />
-                  }
-                >
-                  {t('projects.home.openNotebook')}
-                </Button>
-              ) : null}
-              <Button
-                variant="primary"
-                icon="plus"
-                className="max-md:hidden"
-                nativeButton={false}
-                render={<Link to="/experiments/new" />}
-              >
-                {t('projects.home.newExperiment')}
-              </Button>
-              <AskAiButton />
-            </>
-          )
         }
       />
       {unavailable.length ? (
@@ -235,81 +168,6 @@ export function HomeHeader({
         </div>
       ) : null}
     </>
-  )
-}
-
-/** The counts Home states at the top of the work, each leading to its set. */
-export function HomeChips({
-  counts,
-  inboxCount,
-}: {
-  counts:
-    | {
-        reviews: number
-        datasetsWithErrors: number
-        experimentsInProgress: number
-        instrumentRuns: number
-      }
-    | undefined
-  inboxCount: number | undefined
-}): React.ReactElement {
-  // QA2-Home-1: a chip leads to the set it counts, so the destination opens
-  // filtered to that set instead of its unfiltered default.
-  const chipClass =
-    'inline-flex items-center gap-1.5 text-label text-fg-muted no-underline hover:text-fg hover:underline'
-
-  return (
-    <nav
-      aria-label={t('projects.home.summary')}
-      className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-label text-fg-muted"
-    >
-      <Link to="/inbox" search={{ type: 'reviews' }} className={chipClass}>
-        <Dot tone="review" />
-        <span>
-          <b className="num font-semibold">{counts?.reviews ?? '—'}</b>{' '}
-          {t('projects.home.toReview')}
-        </span>
-      </Link>
-      <Link to="/datasets" search={{ tab: 'issues' }} className={chipClass}>
-        <Dot tone="bad" />
-        <span>
-          <b className="num font-semibold">
-            {counts?.datasetsWithErrors ?? '—'}
-          </b>{' '}
-          {counts?.datasetsWithErrors === 1
-            ? t('projects.home.datasetWithErrors')
-            : t('projects.home.datasetsWithErrors')}
-        </span>
-      </Link>
-      <Link
-        to="/experiments"
-        search={{ tab: 'inprogress' }}
-        className={chipClass}
-      >
-        <Dot tone="progress" />
-        <span>
-          <b className="num font-semibold">
-            {counts?.experimentsInProgress ?? '—'}
-          </b>{' '}
-          {counts?.experimentsInProgress === 1
-            ? t('projects.home.experimentInProgress')
-            : t('projects.home.experimentsInProgress')}
-        </span>
-      </Link>
-      <Link to="/schedule" className={chipClass}>
-        <Dot tone="analysis" />
-        <span>
-          <b className="num font-semibold">{counts?.instrumentRuns ?? '—'}</b>{' '}
-          {counts?.instrumentRuns === 1
-            ? t('projects.home.instrumentBooking')
-            : t('projects.home.instrumentBookings')}
-        </span>
-      </Link>
-      <span className="flex-1" />
-      <Link to="/inbox" className="text-label">
-        {t('projects.home.openInbox', { count: inboxCount ?? '—' })}
-      </Link>
-    </nav>
   )
 }
 
@@ -372,14 +230,7 @@ export function HomeRecentsSection({
   )
 
   return (
-    <Section
-      title={t('projects.home.sections.continueWorking')}
-      action={
-        <Link to="/experiments" className="text-label">
-          {t('projects.home.allRecent')}
-        </Link>
-      }
-    >
+    <Section title={t('projects.home.sections.continueWorking')}>
       {recents.length ? (
         <TableBox>
           <RegistryGrid
@@ -432,18 +283,12 @@ export function HomeReviewsSection({
   return (
     <Section
       title={t('projects.home.sections.awaitingReview')}
-      count={
-        count != null && reviews.length < count
-          ? t('projects.home.shownOfTotal', {
-              shown: reviews.length,
-              total: count,
-            })
-          : count
-      }
       action={
-        <Link to="/inbox" className="text-label">
-          {t('projects.home.allInInbox')}
-        </Link>
+        count != null && reviews.length < count ? (
+          <Link to="/inbox" search={{ type: 'reviews' }} className="text-label">
+            {t('projects.home.allReviews', { count })}
+          </Link>
+        ) : undefined
       }
     >
       {failed ? (
@@ -474,11 +319,6 @@ export function HomeReviewsSection({
                   to={`/review/${encodeURIComponent(review.revisionId)}`}
                   title={review.title}
                   meta={`${review.identifier}${review.projectTitle ? ` · ${review.projectTitle}` : ''}`}
-                  trailing={
-                    <span className="text-label font-medium text-link">
-                      {t('projects.home.columns.review')}
-                    </span>
-                  }
                 />
               </li>
             ))}
@@ -501,8 +341,7 @@ export function HomeBusySections({
   timeZone,
   bookingsFailed,
   onRetryBookings,
-  counts,
-  inboxCount,
+  reviewCount,
   reviewsSettledEmpty,
   reviews,
   reviewsFailed,
@@ -513,8 +352,7 @@ export function HomeBusySections({
   timeZone: string
   bookingsFailed: boolean
   onRetryBookings: () => void
-  counts: React.ComponentProps<typeof HomeChips>['counts']
-  inboxCount: number | undefined
+  reviewCount: number | undefined
   reviewsSettledEmpty: boolean
   reviews: HomeReviewRow[]
   reviewsFailed: boolean
@@ -532,7 +370,6 @@ export function HomeBusySections({
         failed={bookingsFailed}
         onRetry={onRetryBookings}
       />
-      <HomeChips counts={counts} inboxCount={inboxCount} />
 
       {reviewsSettledEmpty ? (
         <>
@@ -542,16 +379,13 @@ export function HomeBusySections({
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-fg-muted">
             <Icon name="check" size={14} className="text-success-text" />
             <span>{t('projects.home.noReviews')}</span>
-            <Link to="/inbox" className="text-label">
-              {t('projects.home.allInInbox')}
-            </Link>
           </p>
         </>
       ) : (
         <>
           <HomeReviewsSection
             reviews={reviews}
-            count={counts?.reviews}
+            count={reviewCount}
             failed={reviewsFailed}
             onRetry={onRetryReviews}
             timeZone={timeZone}
@@ -769,10 +603,7 @@ export function HomeInspectorToday({
         )}
       </InspectorSection>
 
-      <InspectorSection
-        title={t('projects.home.sections.needsAttention')}
-        action={<Link to="/inbox">{t('projects.home.inbox')}</Link>}
-      >
+      <InspectorSection title={t('projects.home.sections.needsAttention')}>
         {attentionFailed ? (
           <SectionUnavailable
             what={t('projects.home.what.needsAttention')}
@@ -956,7 +787,6 @@ export function HomeLoading(): React.ReactElement {
       />
       <div role="status" className="flex flex-col gap-7 px-4 pb-8 pt-2 md:px-6">
         <span className="sr-only">{t('projects.home.loading')}</span>
-        <ChipRowSkeleton />
         <SectionSkeleton
           title={t('projects.home.sections.awaitingReview')}
           columns={4}

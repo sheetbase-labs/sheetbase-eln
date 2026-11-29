@@ -84,7 +84,6 @@ import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
 import type { CurrentContext } from '#/lib/current-user'
-import type { ShellCounts } from '#/lib/shell-counts.server'
 
 import {
   firstRunProgress,
@@ -109,11 +108,9 @@ const EMPTY_SEEN: ReadonlySet<string> = new Set()
 export function useHomeBaseReads({
   workspaceId,
   userId,
-  briefOpen,
 }: {
   workspaceId: string | undefined
   userId: string
-  briefOpen: boolean
 }) {
   const reviewsQuery = useQuery({
     queryKey: ['home-reviews', workspaceId, userId],
@@ -214,7 +211,7 @@ export function useHomeBaseReads({
   // R5-HOME-01: the calm page shows the person's projects, so their project
   // summaries are shared with the first-run state rather than re-read.
   const calm = !showFirstRun && pace !== 'busy'
-  const needsProjects = showFirstRun || calm || briefOpen
+  const needsProjects = showFirstRun || calm
 
   return {
     reviewsQuery,
@@ -238,6 +235,7 @@ export function useHomeBaseReads({
     needsProjects,
     pace,
     waitingCounts,
+    userId,
   }
 }
 
@@ -253,7 +251,6 @@ export function useHomeProjectsReads({
   needsProjects,
   showFirstRun,
   calm,
-  briefOpen,
   upcomingWindow,
   dayStart,
 }: {
@@ -262,7 +259,6 @@ export function useHomeProjectsReads({
   needsProjects: boolean
   showFirstRun: boolean
   calm: boolean
-  briefOpen: boolean
   upcomingWindow: ReturnType<typeof homeUpcomingWindow>
   /** The local day the coming-up window is anchored to, for the query key. */
   dayStart: string
@@ -321,8 +317,7 @@ export function useHomeProjectsReads({
       projectIds.join(','),
     ],
     queryFn: () => fetchProjectApprovalProgress(notebookDataClient, projects),
-    enabled:
-      (calm || briefOpen) && projectsQuery.isSuccess && projects.length > 0,
+    enabled: calm && projectsQuery.isSuccess && projects.length > 0,
   })
 
   return {
@@ -522,10 +517,13 @@ export function useHomeWorkReads({
   )
 
   // Access bookkeeping is not something anyone did to their work; it stays in
-  // the audit log, not in Home's recent activity.
+  // the audit log, not in Home's recent activity. The person's own actions are
+  // left out too: Continue working already shows what they touched, so this
+  // says what the rest of the lab did.
   const activity = (base.activityQuery.data?.events ?? [])
     .filter(
       (event) =>
+        event.actorUserId !== base.userId &&
         !BOOKKEEPING_ENTITIES.has(event.entityType) &&
         !isRoutineAuditCheck(event),
     )
@@ -661,15 +659,7 @@ export function useHomeQuietPlan({
  * The whole page's model: every read Home makes, the sections it reports as
  * unavailable, and the values its header, sections and inspector state.
  */
-export function useHomeModel({
-  context,
-  shellCounts,
-  briefOpen,
-}: {
-  context: CurrentContext
-  shellCounts: ShellCounts
-  briefOpen: boolean
-}) {
+export function useHomeModel({ context }: { context: CurrentContext }) {
   const workspaceId = context.workspace?.id
 
   const userId = context.user.id
@@ -677,7 +667,7 @@ export function useHomeModel({
   const workspaceName =
     context.workspace?.name ?? t('projects.home.firstRun.thisWorkspace')
 
-  const base = useHomeBaseReads({ workspaceId, userId, briefOpen })
+  const base = useHomeBaseReads({ workspaceId, userId })
 
   const projects = useHomeProjectsReads({
     workspaceId,
@@ -685,7 +675,6 @@ export function useHomeModel({
     needsProjects: base.needsProjects,
     showFirstRun: base.showFirstRun,
     calm: base.calm,
-    briefOpen,
     upcomingWindow: base.upcomingWindow,
     dayStart: base.range.start,
   })
@@ -712,11 +701,6 @@ export function useHomeModel({
 
   const work = useHomeWorkReads({ base, projects })
   const plan = useHomeQuietPlan({ base, projects, quiet, work })
-
-  const shellInbox = 'inbox' in shellCounts ? shellCounts.inbox : undefined
-
-  const inboxCount =
-    shellInbox != null ? Number(shellInbox) : base.counts?.inbox
 
   const homeQueries = [
     base.workspaceQuery,
@@ -843,13 +827,11 @@ export function useHomeModel({
   return {
     context,
     workspaceId,
-    userId,
     workspaceName,
-    /** The header names the workspace, and says which one when it has none. */
+    /** The workspace's name, or a stand-in when it has none. */
     headerWorkspaceName:
       context.workspace?.name ?? t('projects.home.workspace'),
     ...base,
-    inboxCount,
     homeQueries,
     pageFailed,
     unavailable,
@@ -869,7 +851,6 @@ export function useHomeModel({
     setupSteps: firstRun.setupSteps,
     progress: firstRun.progress,
     today,
-    openNotebookId: base.recents.find((recent) => recent.kind === 'record')?.id,
     joinedToday:
       base.showFirstRun &&
       Boolean(firstRun.onboarding) &&
@@ -882,26 +863,6 @@ export function useHomeModel({
     comingUp: plan.comingUp,
     instrumentsFree: plan.instrumentsFree,
     approvalsQuery: projects.approvalsQuery,
-    briefReady:
-      projects.projectsQuery.isSuccess &&
-      (projects.projects.length === 0 || projects.approvalsQuery.isSuccess),
-    briefInput: {
-      reviews: work.reviews.map((review) => ({
-        identifier: review.identifier,
-        title: review.title,
-        projectTitle: review.projectTitle,
-      })),
-      materials: work.materials.map((material) => ({
-        identifier: material.identifier ?? '',
-        reason: homeMaterialExpiryLabel(material, base.now, base.timeZone),
-      })),
-      datasetIssues: work.datasetIssues.map((issue) => ({
-        identifier: issue.identifier,
-        label: issue.label,
-      })),
-      todayBookings: work.todayBookings.length,
-      projects: work.approvals,
-    },
   }
 }
 

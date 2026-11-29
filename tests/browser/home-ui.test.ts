@@ -135,7 +135,7 @@ test.afterEach(async () => {
 })
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`Home ${theme} totals come from exact readable authorities`, async ({
+  test(`Home ${theme} gives each job one way in`, async ({
     page,
   }, testInfo) => {
     if (!appearanceClient)
@@ -145,49 +145,29 @@ for (const theme of ['light', 'dark'] as const) {
       document.cookie = `sb-theme=${value}; path=/`
     }, theme)
     await page.goto('/')
-    const summary = page.getByRole('navigation', { name: 'Summary' })
-    await expect(summary).toBeVisible({ timeout: 20000 })
-    const totals = await page.evaluate(async () => {
-      // The Inbox totals come from the one Inbox predicate (QA2-Inbox-1), not
-      // from a state-only count of the work-item view.
-      const inbox = await fetch('/api/db/rpc/inbox_needs_action_counts', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}',
-      }).then((response) => response.json())
-      const resources = [
-        'rpc/dataset_list_summary?issue_count=gt.0&archived_at=is.null',
-        'records?kind=eq.experiment&status=eq.in_progress&deleted_at=is.null',
-        'instrument_runs?started_at=gte.2026-09-24T23:00:00.000Z&started_at=lt.2026-09-25T23:00:00.000Z',
-      ]
-      const counted = await Promise.all(
-        resources.map(async (resource) => {
-          const response = await fetch(`/api/db/${resource}`, {
-            headers: { prefer: 'count=exact', range: '0-0' },
-          })
-          if (!response.ok)
-            throw new Error(`Count request failed: ${response.status}`)
-          await response.text()
-          const range = response.headers.get('content-range')
-          if (!range || !/\/\d+$/.test(range))
-            throw new Error('Missing exact total')
-          return Number(range.split('/')[1])
-        }),
-      )
-      return [inbox[0].reviews, ...counted, inbox[0].total]
-    })
-    const labels = [
-      'to review',
-      'datasets? with errors',
-      'experiments in progress',
-      'instrument bookings today',
-      'items',
-    ]
-    for (let index = 0; index < totals.length; index++) {
-      await expect(summary).toContainText(
-        new RegExp(`${totals[index]} ${labels[index]}`),
+    await expect(
+      page.getByRole('heading', { name: 'Continue working' }),
+    ).toBeVisible({ timeout: 20000 })
+    // Each job has one way in: no counts row repeating the sections below,
+    // no second New, notebook or AI button, no extra Inbox links.
+    const main = page.locator('main')
+    await expect(page.getByRole('navigation', { name: 'Summary' })).toHaveCount(
+      0,
+    )
+    for (const name of ['Open notebook', 'New experiment', 'Brief me']) {
+      await expect(main.getByRole('link', { name, exact: true })).toHaveCount(0)
+      await expect(main.getByRole('button', { name, exact: true })).toHaveCount(
+        0,
       )
     }
+    await expect(main.getByTestId('ask-ai-button')).toHaveCount(0)
+    await expect(main.getByText(/Open inbox/)).toHaveCount(0)
+    await expect(
+      main.getByRole('link', { name: 'Inbox', exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      main.getByText(/^(Viewed|Edited|Submitted) \S/).first(),
+    ).toBeVisible()
     await expect(
       page.getByRole('columnheader', { name: 'Project', exact: true }),
     ).toBeVisible()
@@ -205,10 +185,11 @@ for (const theme of ['light', 'dark'] as const) {
       }),
     )
     expect(submissions.length).toBeGreaterThan(0)
-    const reviewLinks = page.getByRole('button', {
-      name: 'Review',
-      exact: true,
-    })
+    // The whole row opens the review; there is no separate Review button.
+    await expect(
+      main.getByRole('button', { name: 'Review', exact: true }),
+    ).toHaveCount(0)
+    const reviewLinks = main.locator('a.mono[href^="/review/"]')
     await expect(reviewLinks).toHaveCount(submissions.length)
     for (let index = 0; index < submissions.length; index++) {
       await expect(reviewLinks.nth(index)).toHaveAttribute(
@@ -224,7 +205,6 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
     await page.screenshot({ path: testInfo.outputPath(`home-${theme}.png`) })
-    console.info(`Home exact totals (${theme}): ${totals.join(', ')}`)
   })
 }
 
@@ -251,17 +231,15 @@ test('Home surfaces unavailable exact totals instead of zero or preview lengths'
   await expect(notice).toBeVisible({ timeout: 20000 })
   await expect(page.getByText('Not available right now: Counts.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
-  await expect(page.getByText('— datasets with errors')).toBeVisible()
-  await expect(page.getByText('0 datasets with errors')).toHaveCount(0)
   await expect(
     page.getByRole('heading', { name: 'Continue working' }),
   ).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('home-count-error.png') })
   await page.unroute(unavailable)
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('navigation', { name: 'Summary' })).toBeVisible({
-    timeout: 20000,
-  })
+  await expect(
+    page.getByRole('heading', { name: 'Continue working' }),
+  ).toBeVisible({ timeout: 20000 })
   await expect(notice).toHaveCount(0)
 })
 
@@ -269,9 +247,9 @@ test('Home material attention opens the actual lot instead of the first registry
   page,
 }) => {
   await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Summary' })).toBeVisible({
-    timeout: 20000,
-  })
+  await expect(
+    page.getByRole('heading', { name: 'Continue working' }),
+  ).toBeVisible({ timeout: 20000 })
   const material = z.object({ record_id: z.string(), title: z.string() }).parse(
     await page.evaluate(async () => {
       const response = await fetch(
@@ -294,16 +272,14 @@ test('Home material attention opens the actual lot instead of the first registry
   await expect(page.getByText(material.title).first()).toBeVisible()
 })
 
-test('Home Review action reaches the submitted revision workspace', async ({
+test('A Home review row reaches the submitted revision workspace', async ({
   page,
 }) => {
   await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Summary' })).toBeVisible({
-    timeout: 20000,
-  })
-  const action = page
-    .getByRole('button', { name: 'Review', exact: true })
-    .first()
+  await expect(
+    page.getByRole('heading', { name: 'Continue working' }),
+  ).toBeVisible({ timeout: 20000 })
+  const action = page.locator('main a.mono[href^="/review/"]').first()
   const destination = await action.getAttribute('href')
   expect(destination).toMatch(/^\/review\/[\da-f-]+$/)
   await action.click()
@@ -327,15 +303,13 @@ test('Home has an explicit empty-review state without fabricated review actions'
     }),
   )
   await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Summary' })).toBeVisible({
-    timeout: 20000,
-  })
+  await expect(
+    page.getByRole('heading', { name: 'Continue working' }),
+  ).toBeVisible({ timeout: 20000 })
   await expect(
     page.getByText('Nothing awaiting your review', { exact: true }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Review', exact: true }),
-  ).toHaveCount(0)
+  await expect(page.locator('main a[href^="/review/"]')).toHaveCount(0)
 })
 
 // Render-contract coverage only. These intercepted first-run responses are

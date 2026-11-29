@@ -184,7 +184,6 @@
   "projects.clientSharing.failed": ["contraction:could not"],
   "projects.clientSharing.loadFailed": ["contraction:could not"],
   "projects.historyTimeline.rawEventPayload": ["developer-word"],
-  "projects.homeBrief.failed": ["contraction:could not"],
   "projects.panePage.body": ["contraction:have not"],
   "projects.preSign.ai.failed": ["contraction:could not"],
   "projects.reports.addText.failed": ["contraction:could not"],

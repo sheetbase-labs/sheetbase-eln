@@ -4,12 +4,10 @@
  */
 import { Link } from '@tanstack/react-router'
 
-import { Button } from '#/components/ui/button'
 import { Person } from '#/components/ui/person'
 import { Status } from '#/components/ui/status'
-import { rightAligned } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { describeRecentChange, recentStatusLabel } from '#/lib/recents'
+import { recentStatusLabel } from '#/lib/recents'
 import type { RecentItem } from '#/lib/recents'
 import { formatRelativeTime } from '#/lib/notebook-data'
 import { recentTone } from '#/components/home/home-quiet'
@@ -42,8 +40,24 @@ const PHONE_HIDDEN = {
   cellClassName: 'max-md:hidden',
 }
 
+/** What the person last did to a recent item and when, in one phrase:
+ * "Viewed 7h ago", "Edited 2d ago". */
+export function homeRecentChange(
+  item: Pick<RecentItem, 'signal' | 'lastActivityAt'>,
+): string {
+  const when = formatRelativeTime(item.lastActivityAt)
+
+  if (item.signal === 'reviewed')
+    return t('projects.home.recentChange.submitted', { when })
+
+  if (item.signal === 'edited')
+    return t('projects.home.recentChange.edited', { when })
+
+  return t('projects.home.recentChange.viewed', { when })
+}
+
 /** Awaiting your review, which names the record, its project, who submitted it
- * and its due date, with the way into the review. */
+ * and its due date. The whole row opens the review. */
 export function homeReviewColumns(
   timeZone: string,
   open: OpenRow<HomeReviewRow>,
@@ -103,33 +117,11 @@ export function homeReviewColumns(
       meta: { ...PHONE_HIDDEN, cellClassName: 'num max-md:hidden' },
       cell: ({ row }) => homeDueLabel(row.original.dueAt, appNow(), timeZone),
     },
-    {
-      id: 'action',
-      header: () => (
-        <span className="sr-only">{t('projects.home.columns.action')}</span>
-      ),
-      meta: rightAligned<HomeReviewRow>().meta,
-      cell: ({ row }) => (
-        <Button
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/review/$revisionId"
-              params={{ revisionId: row.original.revisionId }}
-              onClick={(event: React.MouseEvent) => open(row.original, event)}
-            />
-          }
-        >
-          {t('projects.home.columns.review')}
-        </Button>
-      ),
-    },
   ]
 }
 
-/** The person's own recent work, which names the record, its status, what last
- * changed and when. */
+/** The person's own recent work, which names the record, its status and what
+ * they last did to it. */
 export const homeRecentColumns = (
   open: OpenRow<RecentItem>,
 ): RegistryColumn<RecentItem>[] => [
@@ -179,16 +171,10 @@ export const homeRecentColumns = (
   {
     id: 'change',
     header: t('projects.home.columns.lastActivity'),
-    meta: { ...PHONE_HIDDEN, cellClassName: 'text-fg-muted max-md:hidden' },
-    cell: ({ row }) => describeRecentChange(row.original),
-  },
-  {
-    id: 'updated',
-    header: t('projects.home.columns.updated'),
     meta: {
       headerClassName: 'text-right max-md:hidden',
-      cellClassName: 'num text-right text-fg-muted max-md:hidden',
+      cellClassName: 'text-right text-fg-muted max-md:hidden',
     },
-    cell: ({ row }) => formatRelativeTime(row.original.lastActivityAt),
+    cell: ({ row }) => homeRecentChange(row.original),
   },
 ]

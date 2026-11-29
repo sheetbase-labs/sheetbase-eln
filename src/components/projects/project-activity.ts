@@ -23,7 +23,11 @@ export function projectActivityEntry(
   return {
     id: event.id,
     at: event.createdAt,
-    title: `${action} ${description.sentenceSubject}`,
+    title: event.currentAccessName
+      ? t('projects.projectOverview.activity.gaveAccessTo', {
+          name: event.currentAccessName,
+        })
+      : `${action} ${description.sentenceSubject}`,
     target: event.currentRecord
       ? `${event.currentRecord.identifier} · ${event.currentRecord.title}`
       : undefined,

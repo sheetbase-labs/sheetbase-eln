@@ -471,6 +471,7 @@ export const projects = {
     activity: {
       title: 'Recent activity',
       system: 'System',
+      gaveAccessTo: 'Gave {name} access to this project',
     },
   },
   projectMembers: {

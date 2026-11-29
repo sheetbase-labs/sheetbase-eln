@@ -6,7 +6,6 @@ import {
   emptyCopyFor,
   kindLabel,
   statisticSummary,
-  tabLabelFor,
 } from '../-analysis-list-model'
 import type { AnalysisRow } from '../-analysis-list-model'
 import { useListArrange } from '#/components/inventory/list-arrange'
@@ -29,7 +28,7 @@ import {
   ListFooter,
   ListHeader,
   ListToolbar,
-  footerCount,
+  hiddenCount,
 } from '#/components/inventory/list'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Tabs } from '#/components/ui/tabs'
@@ -319,8 +318,6 @@ function AnalysisHome() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ListHeader
           title={t('data.analysisList.analysis')}
-          total={rows.length}
-          countNoun={t('data.analysisList.countNoun', { count: rows.length })}
           actions={<AnalysisNewMenu canWrite={canWrite} recent={recent} />}
           tabs={
             <Tabs
@@ -389,16 +386,7 @@ function AnalysisHome() {
           needle={needle}
           tab={tab}
         />
-        <ListFooter right={selected ? '1 selected' : undefined}>
-          {footerCount({
-            shown: visible.length,
-            total: rows.length,
-            one: 'analysis',
-            many: 'analyses',
-            tab: tab ? tabLabelFor(tab) : undefined,
-            query: needle ? q : undefined,
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(inTabRows.length, visible.length)} />
       </div>
       <AnalysisInspector selected={selected} datasetName={datasetName} />
     </div>

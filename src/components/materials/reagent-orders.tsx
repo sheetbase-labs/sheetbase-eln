@@ -34,7 +34,7 @@ import {
 } from '#/components/ui/dialog'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { ListFooter, Textarea } from '#/components/inventory/list'
+import { ListFooter, Textarea, hiddenCount } from '#/components/inventory/list'
 import { materialListQueryKeys } from '#/components/materials/materials-data'
 import {
   ORDER_TONE,
@@ -1138,12 +1138,7 @@ export function ReagentOrdersPanel({
           </div>
         )}
       </div>
-      <ListFooter loading={orders.isPending}>
-        {t('library.materials.orders.footer', {
-          shown: visible.length,
-          total: all.length,
-        })}
-      </ListFooter>
+      <ListFooter hidden={hiddenCount(all.length, visible.length)} />
       <MarkOrderedDialog
         order={ordering}
         onClose={() => setOrdering(null)}

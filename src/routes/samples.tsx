@@ -62,7 +62,7 @@ import {
   ListHeader,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
 } from '#/components/inventory/list'
 import { Tabs } from '#/components/ui/tabs'
 import { BulkRegisterDialog } from '#/components/samples/bulk-register-dialog'
@@ -667,7 +667,6 @@ function SamplesListHeader({
   return (
     <ListHeader
       title={t('library.samples.list.samples')}
-      total={counts ? counts.instock + counts.consumed : undefined}
       actions={
         <SamplesListActions
           canWrite={canWrite}
@@ -699,34 +698,21 @@ function SamplesListHeader({
   )
 }
 
-/** The list footer: the tab's totals and the selected count. */
+/** The list footer: how many of the tab's samples the search or filter
+ * hides. `all` counts each tab with neither applied. */
 function SamplesListFooter({
-  hasSelection,
   counts,
+  all,
   tab,
-  tabName,
-  visibleCount,
-  loading,
 }: {
-  hasSelection: boolean
   counts: ReturnType<typeof useSampleTabCounts>['data']
+  all: ReturnType<typeof useSampleTabCounts>['data']
   tab: SampleTab
-  tabName: string
-  visibleCount: number
-  loading: boolean
 }) {
   return (
     <ListFooter
-      loading={loading}
-      right={hasSelection ? t('library.samples.list.1Selected') : undefined}
-    >
-      {footerCount({
-        shown: visibleCount,
-        total: counts?.[tab] ?? visibleCount,
-        one: 'sample',
-        tab: tabName,
-      })}
-    </ListFooter>
+      hidden={counts && all ? hiddenCount(all[tab], counts[tab]) : 0}
+    />
   )
 }
 
@@ -774,6 +760,10 @@ function SamplesList() {
   )
 
   const counts = tabCounts.data
+
+  // The same totals with no search or filter, so the footer can say how many
+  // samples they hide.
+  const allCounts = useSampleTabCounts(context.user.id, undefined)
 
   const onScrollLoad = useScrollLoad({
     hasMore: Boolean(counts && limit < counts[tab] && !page.isFetching),
@@ -931,12 +921,9 @@ function SamplesList() {
           canWrite={canWrite}
         />
         <SamplesListFooter
-          hasSelection={Boolean(sel)}
           counts={counts}
+          all={q || filterClause ? allCounts.data : counts}
           tab={tab}
-          tabName={tabLabel[tab]}
-          visibleCount={visible.length}
-          loading={page.isPending || listFailed(page)}
         />
       </div>
 

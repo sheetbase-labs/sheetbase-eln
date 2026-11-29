@@ -77,28 +77,15 @@ export function DatasetInspector({ dataset }: { dataset: DatasetListRow }) {
     >
       <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
         <span className="mono text-fg-muted">{dataset.id}</span>
-        <div className="font-heading text-doc font-semibold">
+        <Link
+          to="/datasets/$datasetId"
+          params={{ datasetId: dataset.uuid }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {dataset.name}
-        </div>
+        </Link>
         <div className="text-label">
           <Status tone={validation.tone}>{validation.label}</Status>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link
-                to="/datasets/$datasetId"
-                params={{ datasetId: dataset.uuid }}
-              />
-            }
-          >
-            {hasIssues
-              ? t('data.datasetInspector.openFix')
-              : t('data.datasetInspector.openDataset')}
-          </Button>
         </div>
       </div>
       <div className="flex flex-col gap-4 px-4 py-3.5">

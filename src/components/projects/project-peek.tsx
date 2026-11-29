@@ -68,17 +68,16 @@ function PeekHeader({
         />
       </div>
       <h2 className="m-0 text-[15px] leading-5 font-semibold">
-        {project.name}
-      </h2>
-      <div className="flex items-center">
-        <Status tone={project.status.tone}>{project.status.label}</Status>
         <Link
           to="/projects/$projectId"
           params={{ projectId: project.uuid }}
-          className="ml-auto text-label text-link"
+          className="text-fg underline-offset-2 hover:underline"
         >
-          {t('projects.projectsPage.peek.open')}
+          {project.name}
         </Link>
+      </h2>
+      <div className="flex items-center">
+        <Status tone={project.status.tone}>{project.status.label}</Status>
       </div>
     </div>
   )
@@ -105,6 +104,7 @@ function PeekDetails({ project }: { project: ProjectRow }) {
     <section className="flex flex-col gap-2">
       <Heading>{t('projects.projectsPage.peek.details')}</Heading>
       <DescriptionList
+        hideEmpty
         labelWidth={84}
         items={[
           [t('projects.projectOverview.details.client'), project.client],

@@ -72,8 +72,8 @@ export function ProjectsListBody({
       />
 
       <ProjectsFooter
-        count={rows.length}
-        archivedHidden={archivedMatches}
+        hidden={Math.max(0, view.inTab - rows.length)}
+        onShowAll={() => setSearch({ q: undefined, filter: undefined })}
         bulkError={selection.bulkError}
         selected={selection.checked.size}
         archivable={selection.archivable}

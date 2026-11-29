@@ -98,7 +98,6 @@ export const projects = {
       inreview: 'In review',
       archived: 'Archived',
     },
-    countNoun: { one: '{count} project', other: '{count} projects' },
     sorts: { updated: 'Updated', id: 'ID', name: 'Name' },
     createDisabled: {
       reason: 'Your workspace role can’t create projects.',
@@ -166,15 +165,12 @@ export const projects = {
     peek: {
       label: 'Project details',
       details: 'Details',
-      open: 'Open project',
       close: 'Close details',
       experiments: 'Experiments',
       all: 'All',
       milestone: 'Milestone',
       noExperiments: 'No experiments yet',
     },
-    count: { one: '{count} project', other: '{count} projects' },
-    archivedHidden: '{count} archived hidden by filter',
     archiveCount: 'Archive {count}',
     restoreCount: 'Restore {count}',
     confirmArchive: {
@@ -856,11 +852,6 @@ export const projects = {
     title: 'Saved trails',
     someone: 'Someone',
     saved: 'saved {date}',
-  },
-  favouriteToggle: {
-    remove: 'Unpin from the sidebar',
-    add: 'Pin to the sidebar',
-    failed: 'Couldn’t save the pin',
   },
   relatedWork: {
     title: 'Related work',
@@ -1788,8 +1779,8 @@ export const projects = {
     back: 'Back in this pane',
     forward: 'Forward in this pane',
     copyLink: 'Copy link',
-    saveTrailOn: 'Save trail as evidence on {target}',
-    saveTrail: 'Save trail as evidence',
+    saveTrailOn: 'Attach the pages you visited to {target}',
+    saveTrail: 'Attach the pages you visited to a record',
     closePane: 'Close pane',
     closeLabel: 'Close {title} pane',
   },
@@ -2043,8 +2034,6 @@ export const projects = {
     searched: 'Searched IDs, titles, projects and owners.',
     includeOlder: 'Include older ({count})',
     clearSearch: 'Clear search',
-    shown: '{shown} of {total}',
-    filtered: ' · filtered to last 30 days',
   },
   experimentPage: {
     experiments: 'Experiments',

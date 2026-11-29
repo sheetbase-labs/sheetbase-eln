@@ -30,7 +30,7 @@ import {
   ReadOnlyNote,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
 } from '#/components/inventory/list'
 import { useRowFocus } from '#/components/inventory/registry-grid'
 import { Tabs } from '#/components/ui/tabs'
@@ -182,8 +182,7 @@ function selectedReport(
 ): ReportListRow | undefined {
   return (
     visible.find((r) => r.recordId === selectedId) ??
-    visible.find((r) => r.recordId === searchSelected) ??
-    visible.at(0)
+    visible.find((r) => r.recordId === searchSelected)
   )
 }
 
@@ -227,6 +226,7 @@ function ReportDetails({
       <div className="flex flex-col gap-4 px-4 py-3.5">
         <InspectorSection title={t('projects.reports.page.details')}>
           <DescriptionList
+            hideEmpty
             labelWidth={100}
             items={[
               [
@@ -363,7 +363,6 @@ function ReportMobileList({
 function ReportHeader({
   canWrite,
   pending,
-  total,
   workspaceId,
   autoOpen,
   onAutoOpened,
@@ -373,7 +372,6 @@ function ReportHeader({
 }: {
   canWrite: boolean
   pending: boolean
-  total: number
   workspaceId: string
   autoOpen: boolean
   onAutoOpened: () => void
@@ -384,7 +382,6 @@ function ReportHeader({
   return (
     <ListHeader
       title={t('projects.reports.page.title')}
-      total={pending ? undefined : total}
       actions={
         canWrite ? (
           <NewReportDialog
@@ -475,7 +472,6 @@ function ReportsList() {
         <ReportHeader
           canWrite={canWrite}
           pending={query.isPending}
-          total={rows.length}
           workspaceId={workspaceId}
           autoOpen={search.new === true}
           onAutoOpened={dropNewFlag}
@@ -523,17 +519,7 @@ function ReportsList() {
             />
           ) : null}
         </div>
-        <ListFooter
-          loading={query.isPending}
-          right={selectedId ? '1 selected' : undefined}
-        >
-          {footerCount({
-            shown: visible.length,
-            total: counts[tab],
-            one: 'report',
-            tab: tabLabel[tab],
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
       </div>
 
       {sel ? <ReportDetails report={sel} userLabel={names.userLabel} /> : null}

@@ -224,25 +224,16 @@ export function AnalysisInspector({
         <span className="mono text-label text-fg-muted">
           {selected.identifier}
         </span>
-        <div className="font-heading text-doc font-semibold">
+        <Link
+          to="/analysis/$analysisId"
+          params={{ analysisId: selected.id }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {selected.name}
-        </div>
+        </Link>
         <Status tone="analysis">{kindLabel(selected)}</Status>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Button
-          size="sm"
-          variant="primary"
-          nativeButton={false}
-          render={
-            <Link
-              to="/analysis/$analysisId"
-              params={{ analysisId: selected.id }}
-            />
-          }
-        >
-          {t('common.actions.open')}
-        </Button>
         <Button
           size="sm"
           nativeButton={false}

@@ -39,7 +39,7 @@ import {
   ReadOnlyNote,
   ListToolbar,
   MobileList,
-  footerCount,
+  hiddenCount,
   sortByName,
 } from '#/components/inventory/list'
 import type { MobileItem } from '#/components/inventory/list'
@@ -371,7 +371,13 @@ function PipelineInspector({
             ? `v${sel.current.version}`
             : t('data.pipelinesList.noVersion')}
         </span>
-        <div className="font-heading text-doc font-semibold">{sel.name}</div>
+        <Link
+          to="/pipelines/$pipelineId"
+          params={{ pipelineId: sel.id }}
+          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+        >
+          {sel.name}
+        </Link>
         {sel.description ? (
           <p className="m-0 text-label leading-[18px]">{sel.description}</p>
         ) : null}
@@ -391,18 +397,6 @@ function PipelineInspector({
             }
           >
             {t('data.pipelinesList.runNow')}
-          </Button>
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link
-                to="/pipelines/$pipelineId"
-                params={{ pipelineId: sel.id }}
-              />
-            }
-          >
-            {t('common.actions.open')}
           </Button>
           {canManage ? (
             <Button
@@ -568,8 +562,6 @@ function PipelinesHeader({
   tab,
   counts,
   loading,
-  failed,
-  activeCount,
   searchQ,
   onSearch,
   filter,
@@ -583,8 +575,6 @@ function PipelinesHeader({
   tab: PipelineTab
   counts: Record<PipelineTab, number>
   loading: boolean
-  failed: boolean
-  activeCount: number
   searchQ?: string
   onSearch: (query: string) => void
   filter: ListFilter
@@ -593,7 +583,6 @@ function PipelinesHeader({
     <>
       <ListHeader
         title={t('data.pipelinesList.pipelines')}
-        total={loading || failed ? undefined : activeCount}
         actions={
           <>
             <Button
@@ -741,9 +730,7 @@ function PipelinesList() {
     (p) => p.display_id ?? p.key,
   )
 
-  const sel = visible.find((p) => p.id === selectedId) ?? visible.at(0)
-  // The footer claims a selection only when the URL names one that is on screen.
-  const selectedRow = visible.find((p) => p.id === selectedId)
+  const sel = visible.find((p) => p.id === selectedId)
 
   const openPipeline = useOpenRow<PipelineListRow>(
     navigate,
@@ -848,8 +835,6 @@ function PipelinesList() {
           tab={tab}
           counts={counts}
           loading={query.isPending}
-          failed={query.isError}
-          activeCount={rows.filter((p) => p.lifecycle !== 'retired').length}
           searchQ={search.q}
           filter={filter}
           arrange={arrange}
@@ -899,17 +884,7 @@ function PipelinesList() {
             />
           ) : null}
         </div>
-        <ListFooter
-          loading={query.isPending}
-          right={selectedRow ? '1 selected' : undefined}
-        >
-          {footerCount({
-            shown: visible.length,
-            total: counts[tab],
-            one: 'pipeline',
-            tab: tabLabel[tab],
-          })}
-        </ListFooter>
+        <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
       </div>
 
       {sel ? (

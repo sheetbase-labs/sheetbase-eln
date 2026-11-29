@@ -79,3 +79,70 @@ test('every registry list screen renders the shared grid', async ({ page }) => {
     }
   }
 })
+
+test('a list says its count once, and its inspector waits to be asked', async ({
+  page,
+}) => {
+  // Wide enough for the inspector to sit beside the list.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAsDesignUser(page, DESIGN_USER_IDS.gareth!)
+  await page.goto('/protocols')
+
+  const rows = page.locator('tbody tr[data-index]')
+  const footer = page.locator('[data-slot=table-footer]')
+  const inspector = page.getByLabel('Protocol summary')
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 })
+  const total = await rows.count()
+  expect(total).toBeGreaterThan(1)
+
+  // The tab counts the rows: no count in the header, no footer, and no
+  // inspector until a row is picked.
+  await expect(
+    page.locator('main header').getByText(/^\d+ protocols?$/),
+  ).toHaveCount(0)
+  await expect(footer).toHaveCount(0)
+  await expect(inspector).toHaveCount(0)
+
+  // A search that hides rows makes the footer speak, and Show all undoes it.
+  const id = (await rows.first().locator('td').first().innerText()).trim()
+  await page.getByRole('searchbox', { name: 'Search protocols' }).fill(id)
+  await expect(rows).toHaveCount(1)
+  await expect(footer).toContainText(`${total - 1} hidden by filter`)
+  await footer.getByRole('button', { name: 'Show all' }).click()
+  await expect(footer).toHaveCount(0)
+  await expect(rows).toHaveCount(total)
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBeNull()
+
+  // A row click opens the protocol itself; the inspector shows a row that a
+  // link names. Its title opens the protocol; there is no Open button beside
+  // it and no "1 selected" in the footer.
+  const href = await rows
+    .first()
+    .locator('a[href^="/protocols/"]')
+    .first()
+    .getAttribute('href')
+  expect(href).toBeTruthy()
+  const protocolId = href!.split('/')[2]!.split(/[?#]/)[0]!
+  await page.goto(`/protocols?selected=${protocolId}`)
+  await expect(inspector).toBeVisible({ timeout: 20_000 })
+  const title = inspector.getByRole('link').first()
+  await expect(title).toHaveAttribute('href', `/protocols/${protocolId}`)
+  await expect(
+    inspector.getByRole('button', { name: 'Open', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    inspector.getByRole('link', { name: 'Open', exact: true }),
+  ).toHaveCount(0)
+  await expect(page.getByText('1 selected')).toHaveCount(0)
+  await title.click()
+  await expect(page).toHaveURL(/\/protocols\/[^/?]+/)
+
+  // The record's header has one pin (the pane's), no second AI button and
+  // no Editing badge: editing is the normal state of what a person can change.
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Pin to the sidebar' }),
+  ).toHaveCount(0)
+  await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
+  await expect(page.locator('[data-pane-mode=editing]')).toHaveCount(0)
+})

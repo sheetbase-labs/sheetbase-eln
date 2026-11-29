@@ -271,7 +271,6 @@ export function IncidentLog({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('quality.incidents.title')}
-        total={entries.data ? inTab.length : undefined}
         actions={reportButton}
         tabs={
           noLogs ? undefined : (

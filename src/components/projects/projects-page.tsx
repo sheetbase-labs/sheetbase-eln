@@ -150,9 +150,7 @@ export function ProjectsPage({
       <div className="flex min-w-0 flex-1 flex-col">
         <ProjectsHeader
           hasProjects={projects.length > 0}
-          count={projects.length}
           loading={loading}
-          error={error}
           canCreate={canCreate}
           createDisabledReason={createDisabledReason}
           onNew={intent.request}

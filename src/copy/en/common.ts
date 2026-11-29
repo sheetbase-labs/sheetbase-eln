@@ -66,6 +66,9 @@ export const common = {
     notSet: 'No {column}',
     ascending: 'Ascending',
     descending: 'Descending',
+    /** A list's footer, shown only while a search or filter hides rows. */
+    hiddenByFilter: '{count} hidden by filter',
+    showAll: 'Show all',
   },
   /** Column names every record list offers in its filter. */
   filter: {

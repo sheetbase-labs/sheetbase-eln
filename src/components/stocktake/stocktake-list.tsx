@@ -425,7 +425,6 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('library.stocktake.title')}
-        total={counts.data ? all.length : undefined}
         tabs={
           <Tabs
             mode="state"

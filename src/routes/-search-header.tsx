@@ -42,7 +42,6 @@ export function SearchHeader({
             ? t('projects.searchPage.results', { query: q })
             : t('projects.searchFilter.browseTitle')
       }
-      total={active && !morePending ? matchCount : undefined}
       subtitle={
         active && morePending && !typeFilterCount
           ? t('projects.searchPage.shownOfTotal', {

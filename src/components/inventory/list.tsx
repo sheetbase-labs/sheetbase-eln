@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import {
@@ -31,12 +31,13 @@ import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
 import { t } from '#/copy'
 
-export { nameSorts, sortByName, footerCount } from './list-data'
+export { nameSorts, sortByName } from './list-data'
 
 export type { NameSort } from './list-data'
 
-// Pieces shared by the registry lists (samples, materials, protocols, datasets): a header with the total and actions,
-// a toolbar with the `q` search box, and a footer count. The tab strip that used to live here is now
+// Pieces shared by the registry lists (samples, materials, protocols, datasets): a header with the title and actions,
+// a toolbar with the `q` search box, and a footer that speaks only when a filter hides rows. The rules are in
+// `docs/development/lists.md`. The tab strip that used to live here is now
 // `#/components/ui/tabs` (`mode="url"`), the one tab component the app has.
 
 /** What a role that cannot add to a list sees in place of the add buttons, so
@@ -71,8 +72,6 @@ const SECONDARY_ACTION =
 
 export function ListHeader({
   title,
-  total,
-  countNoun,
   subtitle,
   actions,
   tabs,
@@ -81,10 +80,6 @@ export function ListHeader({
    * it stays for screen readers and is not printed twice; on a phone, where
    * the pane header is not shown, it is the visible title. */
   title: string
-  total?: number
-  /** The whole desktop phrase, when the lowercased title is not the noun
-   * ("12 analyses", not "12 analysis"). */
-  countNoun?: string
   /** What this list is, beside its name. Hidden on phones, where the title is
    * the whole reference header. */
   subtitle?: React.ReactNode
@@ -103,19 +98,6 @@ export function ListHeader({
         <h1 className="text-title max-md:min-w-0 max-md:truncate max-md:text-[18px] max-md:leading-6 md:sr-only">
           {title}
         </h1>
-        {total != null ? (
-          <span className="num text-body text-fg-muted">
-            <span className="md:hidden">{total.toLocaleString('en-GB')}</span>
-            <span className="max-md:hidden">
-              {countNoun ??
-                `${total.toLocaleString('en-GB')} ${
-                  total === 1
-                    ? title.toLowerCase().replace(/s$/, '')
-                    : title.toLowerCase()
-                }`}
-            </span>
-          </span>
-        ) : null}
         {subtitle ? (
           <span className="text-body text-fg-muted max-md:hidden">
             {subtitle}
@@ -498,36 +480,86 @@ function PhoneToolbarRow({ children }: { children: React.ReactNode }) {
   )
 }
 
+/**
+ * A list's footer. The active tab already counts the rows in view, so the
+ * footer says nothing until a search or filter hides some of them; then it
+ * says how many, with a way back to all of them. It is not shown at all
+ * otherwise.
+ */
 export function ListFooter({
+  hidden = 0,
+  onShowAll,
   children,
-  right,
-  loading = false,
 }: {
-  children: React.ReactNode
-  right?: React.ReactNode
-  /** The list has not answered yet: say so instead of counting zero. */
-  loading?: boolean
+  /** Rows in the current tab that the search or filter leaves out. */
+  hidden?: number
+  /** Brings them back. By default it clears the page's `q` and `filter`. */
+  onShowAll?: () => void
+  /** Something else the footer must say, such as a bulk action's result. */
+  children?: React.ReactNode
 }) {
+  if (hidden <= 0 && !children) return null
+
   return (
     <div
       data-slot="table-footer"
       className="flex h-8 shrink-0 items-center gap-4 border-t border-border px-4 text-label text-fg-muted max-md:hidden md:px-6"
     >
-      <span className="num">
-        {loading ? (
-          <>
-            <span className="sr-only">{t('common.states.loading')}</span>
-            <Skeleton className="h-3 w-28" />
-          </>
-        ) : (
-          children
-        )}
-      </span>
-      {right ? (
-        <span className="ml-auto text-fg max-xl:mr-28">{right}</span>
-      ) : null}
+      <HiddenByFilter hidden={hidden} onShowAll={onShowAll} />
+      {children}
     </div>
   )
+}
+
+/** "12 hidden by filter · Show all", or nothing when no rows are hidden. */
+export function HiddenByFilter({
+  hidden,
+  onShowAll,
+}: {
+  hidden: number
+  onShowAll?: () => void
+}) {
+  if (hidden <= 0) return null
+
+  return (
+    <span className="num flex items-center gap-1">
+      {t('common.list.hiddenByFilter', { count: hidden })}
+      <span aria-hidden>·</span>
+      <ShowAllButton onShowAll={onShowAll} />
+    </span>
+  )
+}
+
+function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
+  const navigate = useNavigate()
+
+  const clear = () =>
+    void navigate({
+      to: '.',
+      // SAFETY: Every list keeps its search in `q` and its filter in `filter`; the updater drops only those and keeps the page's other keys.
+      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's own search keys pass through unchanged.
+      search: ((prev: Record<string, unknown>) => ({
+        ...prev,
+        q: undefined,
+        filter: undefined,
+      })) as never,
+      replace: true,
+    })
+
+  return (
+    <button
+      type="button"
+      className="text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+      onClick={onShowAll ?? clear}
+    >
+      {t('common.list.showAll')}
+    </button>
+  )
+}
+
+/** How many rows a search or filter hides from the tab in view. */
+export function hiddenCount(inTab: number | undefined, shown: number) {
+  return inTab == null ? 0 : Math.max(0, inTab - shown)
 }
 
 /** Rows of skeleton for a list's pendingComponent. */

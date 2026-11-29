@@ -60,14 +60,6 @@ export const tabLabels = {
 } as const
 
 /** What the footer's "x of y …" counts, one phrase per tab. */
-export const tabCountLabels: Record<InstrumentsTab, string> = {
-  all: 'instruments in service',
-  connected: 'instruments taking automatic intake',
-  calibration: 'instruments with a calibration due',
-  retired: 'retired instruments',
-  usage: 'instruments',
-}
-
 /** The workspace and person the registry reads on behalf of. */
 export interface InstrumentsContext {
   workspace?: {
@@ -295,8 +287,7 @@ export function useInstrumentsList(input: {
   const { filter, rows: visible } = useColumnFilter(columns, inTabRows, rows)
   const arrange = useListArrange({ rows: visible, columns, view })
 
-  const sel =
-    visible.find((i) => i.id === (search.selected ?? '')) ?? visible.at(0)
+  const sel = visible.find((i) => i.id === (search.selected ?? ''))
 
   const selectRow = useCallback(
     (id: string | null) =>

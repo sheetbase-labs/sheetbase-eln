@@ -239,11 +239,22 @@ afterEach(cleanup)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  search.value = {}
+  // The inspector opens on a picked lot, never on its own.
+  search.value = { selected: 'mat-1' }
   fixtures.reagents = [makeReagent()]
 })
 
 describe('materials inspector', () => {
+  it('stays shut until a lot is picked', async () => {
+    search.value = {}
+    renderRoute()
+
+    expect(await screen.findAllByText('MAT-0001')).not.toHaveLength(0)
+    expect(
+      screen.queryByRole('button', { name: 'Register replacement lot' }),
+    ).toBeNull()
+  })
+
   it('offers one replacement-lot action', async () => {
     renderRoute()
 

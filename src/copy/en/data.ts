@@ -411,8 +411,6 @@ export const data = {
     reImportUnitColumn: 'Re-import with a unit column',
     showValues: 'Show the values',
     ariaDataset: 'Dataset',
-    openFix: 'Open and fix',
-    openDataset: 'Open dataset',
     issues: 'Issues',
     details: 'Details',
     rows: 'Rows',
@@ -3097,7 +3095,6 @@ export const data = {
     untitledAnalysis: 'Untitled analysis',
   },
   analysisList: {
-    countNoun: { one: '{count} analysis', other: '{count} analyses' },
     chart: 'Chart',
     doseResponseCurve: 'dose-response curve',
     groupComparison: 'group comparison',

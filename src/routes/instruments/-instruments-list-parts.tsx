@@ -18,6 +18,7 @@ import { Tabs } from '#/components/ui/tabs'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import {
   ListFooter,
+  hiddenCount,
   ListHeader,
   ListToolbar,
   MobileList,
@@ -29,7 +30,7 @@ import {
 } from '#/components/instruments/instruments-data'
 import { RegisterInstrument } from './-instruments-register'
 import type { InstrumentsListModel } from './-instruments-model'
-import { tabCountLabels, tabLabels } from './-instruments-model'
+import { tabLabels } from './-instruments-model'
 
 /** The registry when the workspace will not open it to this person. */
 export function InstrumentsDenied({ workspaceId }: { workspaceId: string }) {
@@ -67,12 +68,11 @@ export function InstrumentsHeader({
   autoOpen: boolean
   onAutoOpened: () => void
 }) {
-  const { query, inService, search, tab, counts } = list
+  const { query, search, tab, counts } = list
 
   return (
     <ListHeader
       title={t('library.instruments.list.instruments')}
-      total={query.isPending ? undefined : inService.length}
       actions={
         <>
           <Button
@@ -310,16 +310,9 @@ function InstrumentsEmpty({ list }: { list: InstrumentsListModel }) {
   )
 }
 
-/** "x of y …" for the tab in view, and the one row the inspector shows. */
+/** How many of the tab's instruments the search or filter hides. */
 export function InstrumentsFooter({ list }: { list: InstrumentsListModel }) {
-  const { query, visible, counts, tab, sel } = list
+  const { visible, counts, tab } = list
 
-  return (
-    <ListFooter
-      loading={query.isPending}
-      right={sel ? '1 selected' : undefined}
-    >
-      {visible.length} of {counts[tab]} {tabCountLabels[tab]}
-    </ListFooter>
-  )
+  return <ListFooter hidden={hiddenCount(counts[tab], visible.length)} />
 }

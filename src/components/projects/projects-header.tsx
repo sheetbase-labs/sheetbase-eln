@@ -26,9 +26,7 @@ import type { ProjectsSearch, ProjectsTab } from './projects-page-model'
  */
 export function ProjectsHeader({
   hasProjects,
-  count,
   loading,
-  error,
   canCreate,
   createDisabledReason,
   onNew,
@@ -39,9 +37,7 @@ export function ProjectsHeader({
   search,
 }: {
   hasProjects: boolean
-  count: number
   loading: boolean
-  error: string | null
   canCreate: boolean
   createDisabledReason: string | null
   onNew: () => void
@@ -69,16 +65,6 @@ export function ProjectsHeader({
         <h1 className="text-title max-md:text-[18px] max-md:leading-6 md:sr-only">
           {t('projects.projectsPage.title')}
         </h1>
-        {/* A number here would be asserted as fact. While the read is
-            unresolved — stalled or failed — the page does not know it. */}
-        {loading || error ? null : (
-          <span className="num text-body text-fg-muted">
-            <span className="md:hidden">{count.toLocaleString('en-GB')}</span>
-            <span className="max-md:hidden">
-              {t('projects.projectsPage.countNoun', { count })}
-            </span>
-          </span>
-        )}
         <span className="flex-1" />
         <Button
           className="max-md:hidden"

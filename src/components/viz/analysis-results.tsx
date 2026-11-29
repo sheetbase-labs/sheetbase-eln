@@ -4,8 +4,6 @@ import { Button } from '#/components/ui/button'
 import { StatGrid } from '#/components/viz/stat-grid'
 import type { StatColumn } from '#/components/viz/stat-grid'
 import { toast } from '#/components/ui/sonner'
-import { ExplainThis } from '#/components/assist/explain-this'
-import { analysisFacts } from '#/lib/ai-explain-data'
 import { analysisMethodsText } from '#/lib/analysis-definition'
 import type {
   AnalysisResult,
@@ -607,9 +605,6 @@ function CurveFitCard({
 export function AnalysisResultTable({ result }: { result: AnalysisResult }) {
   return (
     <div className="space-y-3">
-      <div className="flex justify-end" data-print-hide>
-        <ExplainThis subject="analysis" facts={analysisFacts(result)} />
-      </div>
       <AnalysisMethodSummary result={result} />
       {result.kind === 'descriptive' ? (
         <DescriptiveResultTables result={result} />

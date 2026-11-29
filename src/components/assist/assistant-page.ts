@@ -47,23 +47,42 @@ export function pageFromPathname(
   }
 }
 
+/**
+ * The questions for a page nothing more specific is written for, and for the
+ * Agent page's own empty chat: the panel and the page offer the same ones.
+ */
+export function generalSuggestions(): string[] {
+  return (
+    [
+      'suggestHoldUps',
+      'suggestInbox',
+      'suggestSchedule',
+      'suggestReagents',
+    ] as const
+  ).map((key) => t(`features.assistantConversations.page.${key}`))
+}
+
 /** Questions that fit the page, for an empty chat. */
 export function pageSuggestions(page: AssistantPage | null): string[] {
   const say = (
     key:
-      | 'briefMe'
       | 'myBookings'
       | 'freeTomorrow'
       | 'bookForMe'
       | 'openRequests'
       | 'myRequests'
       | 'openShipments'
-      | 'openIncidents',
+      | 'openIncidents'
+      | 'briefMe'
+      | 'planExperiment'
+      | 'openExperiments',
   ) => t(`notebook.assistantPanel.pageSuggest.${key}`)
 
   switch (page?.title) {
     case 'Home':
-      return [say('briefMe'), say('myBookings'), say('openRequests')]
+      return [say('briefMe'), ...generalSuggestions().slice(0, 2)]
+    case 'Experiments':
+      return [say('planExperiment'), say('openExperiments')]
     case 'Schedule':
     case 'Instruments':
       return [say('myBookings'), say('freeTomorrow'), say('bookForMe')]
@@ -74,6 +93,6 @@ export function pageSuggestions(page: AssistantPage | null): string[] {
     case 'Incidents':
       return [say('openIncidents')]
     default:
-      return [say('myBookings'), say('openRequests')]
+      return generalSuggestions().slice(0, 3)
   }
 }

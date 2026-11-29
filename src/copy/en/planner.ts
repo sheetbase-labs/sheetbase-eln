@@ -2,11 +2,9 @@
  * The experiment planner.
  */
 export const planner = {
-  plans: {
-    planWithAi: 'Plan with AI',
-  },
+  plans: {},
   dialog: {
-    title: 'Plan with AI',
+    title: 'Experiment from a plan',
     goal: 'What do you want to do?',
     goalHint:
       'Say what you want to find out and with what, for example “Dose response of compound X on HEK293 cells, eight doses in triplicate, read on the plate reader”.',

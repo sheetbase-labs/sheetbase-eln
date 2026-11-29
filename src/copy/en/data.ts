@@ -2236,7 +2236,6 @@ export const data = {
     neverRun: 'Never run',
     runCount: { one: '{count} run', other: '{count} runs' },
     pipelines: 'Pipelines',
-    agentOperationsExperimental: 'Agents',
     pipelineLists: 'Pipeline lists',
     searchPipelines: 'Search pipelines',
     pipelinesMatch: 'No pipelines match “{q}”',

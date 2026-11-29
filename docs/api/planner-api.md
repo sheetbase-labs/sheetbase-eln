@@ -9,7 +9,7 @@ is nothing else to manage afterwards.
 
 ## Create an experiment from a plan
 
-In the app, **Plan with AI** on Experiments asks the assistant, shows the plan to
+In the app, **New › Experiment from a plan** asks the assistant, shows the plan to
 read and, on **Create experiment**, makes the experiment. From a script, send a plan
 of your own:
 

@@ -4,19 +4,6 @@ export const notebook = {
     useServer: 'Use their version',
     latestSaved: 'Your edits are preserved below. The latest saved version is:',
   },
-  explainThis: {
-    label: 'Explain this',
-    title: 'Explain this {subject}',
-    working: 'Reading the data…',
-    again: 'Explain again',
-    note: 'Written by AI from the numbers on this page. Check it against the data before you rely on it.',
-    failed: 'Couldn’t explain this. {message}',
-    subjects: {
-      dataset: 'dataset',
-      chart: 'chart',
-      analysis: 'analysis',
-    },
-  },
   askAiButton: {
     label: 'Ask AI about this page',
     withShortcut: 'Ask AI ({shortcut})',
@@ -63,6 +50,8 @@ export const notebook = {
       myRequests: 'What have I asked the lab for recently?',
       openShipments: 'Which shipments are still on their way?',
       openIncidents: 'Summarise the open incidents',
+      planExperiment: 'Help me plan an experiment',
+      openExperiments: 'Which of my experiments are waiting on someone?',
     },
     chooseAWorkspaceBefore: 'Choose a workspace before asking the assistant.',
     titleNoActiveWorkspace: 'No active workspace',
@@ -756,6 +745,8 @@ export const notebook = {
     emptyOnPage:
       'Ask about this page or anything else in your lab. I can book instruments and suggest changes for you to confirm.',
     suggestSummarise: 'Summarise this {kind} for a reviewer',
+    suggestExplain:
+      'Explain this {kind}: the overall picture, any trend, outliers, and what the data can’t tell me',
     suggestMissing: 'What is missing before this can be submitted?',
     suggestReview: 'Is anything here unusual or worth a second look?',
     thinking: 'Thinking…',

@@ -343,10 +343,13 @@ function ChatBody({
 
   const suggestions = context
     ? [
+        ...(context.kind === 'dataset' || context.kind === 'analysis'
+          ? [t('notebook.assistantPanel.suggestExplain', { kind: kind ?? '' })]
+          : []),
         t('notebook.assistantPanel.suggestSummarise', { kind: kind ?? '' }),
         t('notebook.assistantPanel.suggestMissing'),
         t('notebook.assistantPanel.suggestReview'),
-      ]
+      ].slice(0, 3)
     : pageSuggestions(page)
 
   const asked = messages.filter((message) => message.role === 'user').length

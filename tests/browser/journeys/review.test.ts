@@ -95,7 +95,10 @@ test('REV-02 the reviewer comments on the text in the reading room and sends it 
 
   // One bar, the document at full width, and nothing else on the page.
   const bar = page.getByRole('region', { name: 'Review', exact: true })
-  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+  await expect(
+    bar.getByRole('button', { name: /^Request changes/ }),
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(bar.getByText(/Checks? (passed|need)/)).toHaveCount(0)
   await expect(
     bar.getByRole('button', { name: 'Request changes' }),
   ).toBeVisible()
@@ -179,7 +182,10 @@ test('REV-16 comment twice, send it back: it stays not approved, the comments ar
   await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
   const reviewUrl = page.url()
   const bar = page.getByRole('region', { name: 'Review', exact: true })
-  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+  await expect(
+    bar.getByRole('button', { name: /^Request changes/ }),
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(bar.getByText(/Checks? (passed|need)/)).toHaveCount(0)
 
   // The sidebar is open here exactly as it is on every other page.
   await expect(
@@ -287,9 +293,10 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
     await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
     const reviewUrl = reviewer.url()
     const bar = reviewer.getByRole('region', { name: 'Review', exact: true })
-    await expect(bar.getByText('Checks passed')).toBeVisible({
-      timeout: 30_000,
-    })
+    await expect(
+      bar.getByRole('button', { name: /^Request changes/ }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(bar.getByText(/Checks? (passed|need)/)).toHaveCount(0)
     await reviewer
       .locator('[data-doc-block] p', { hasText: 'Titre doubled' })
       .first()
@@ -346,9 +353,10 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
     await reviewer.getByText(title).first().click()
     await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
     expect(reviewer.url()).not.toBe(reviewUrl)
-    await expect(bar.getByText('Checks passed')).toBeVisible({
-      timeout: 30_000,
-    })
+    await expect(
+      bar.getByRole('button', { name: /^Request changes/ }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(bar.getByText(/Checks? (passed|need)/)).toHaveCount(0)
     expect(await submissionState(id)).toBe('submitted')
     await reviewer
       .getByRole('button', { name: 'Approve and sign', exact: true })
@@ -390,7 +398,10 @@ test('REV-15 the reviewer suggests an edit to the text and the author sees the o
   await page.getByText(title).first().click()
   await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
   const bar = page.getByRole('region', { name: 'Review', exact: true })
-  await expect(bar.getByText('Checks passed')).toBeVisible({ timeout: 30_000 })
+  await expect(
+    bar.getByRole('button', { name: /^Request changes/ }),
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(bar.getByText(/Checks? (passed|need)/)).toHaveCount(0)
 
   const block = page
     .locator('[data-doc-block] p', { hasText: 'Titre doubled' })

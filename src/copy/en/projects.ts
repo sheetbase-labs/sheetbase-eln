@@ -1078,7 +1078,6 @@ export const projects = {
     next: '{said}. Next: {name}',
     none: '{said}. No more reviews to decide',
     round: 'Round {count}',
-    checksPassed: 'Checks passed',
     checksNeed: {
       one: '{count} check needs {name}',
       other: '{count} checks need {name}',
@@ -3245,8 +3244,6 @@ export const projects = {
     back: 'Inbox',
     round: 'Round {round}',
     firstSubmission: 'First submission',
-    checksPassed: 'Checks passed',
-    checksRunning: 'Checking',
     checksNeedAuthor: {
       one: '{count} check needs {name}',
       other: '{count} checks need {name}',

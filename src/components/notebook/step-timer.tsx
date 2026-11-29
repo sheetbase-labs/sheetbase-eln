@@ -68,7 +68,13 @@ const StepTimersPreviewContext = React.createContext(false)
  * Inside a template there is no run to time, so a step's timer is shown as its
  * length ("Runs for 30 min") instead of a button that cannot start.
  */
-export const StepTimersPreviewProvider = StepTimersPreviewContext.Provider
+export function StepTimersPreview({ children }: { children: React.ReactNode }) {
+  return (
+    <StepTimersPreviewContext.Provider value>
+      {children}
+    </StepTimersPreviewContext.Provider>
+  )
+}
 
 function useTimerActions() {
   const queryClient = useQueryClient()

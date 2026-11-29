@@ -337,6 +337,7 @@ jobs:
         tests/browser/journeys/core-loop.test.ts
         tests/browser/journeys/seeded-sweep.test.ts
         tests/browser/journeys/template-update.test.ts
+        tests/browser/journeys/step-timer.test.ts
         tests/browser/journeys/review.test.ts
         tests/browser/journeys/data-more.test.ts
         tests/browser/journeys/data.test.ts

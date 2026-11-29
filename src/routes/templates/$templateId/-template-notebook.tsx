@@ -24,7 +24,7 @@ import {
 import { useSheetDefinitions } from '#/components/templates/templates-data'
 import type { PartProgress } from '#/lib/experiment-parts'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
-import { StepTimersPreviewProvider } from '#/components/notebook/step-timer'
+import { StepTimersPreview } from '#/components/notebook/step-timer'
 import type {
   NotebookTemplate,
   NotebookTemplateVersion,
@@ -262,7 +262,7 @@ export function TemplateNotebook({
   }
 
   return (
-    <StepTimersPreviewProvider value>
+    <StepTimersPreview>
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-16 md:px-6 lg:pl-10">
           {dirty ? (
@@ -337,7 +337,7 @@ export function TemplateNotebook({
           onClose={() => setDialog(null)}
         />
       </div>
-    </StepTimersPreviewProvider>
+    </StepTimersPreview>
   )
 }
 

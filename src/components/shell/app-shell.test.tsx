@@ -22,7 +22,6 @@ import {
 } from 'vitest'
 
 import { AppShell } from './app-shell'
-import { workspaceInitials } from './workspace-initials'
 import { getShellCounts } from '#/lib/shell-counts.server'
 import {
   fetchUserPreferences,
@@ -618,7 +617,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       screen.getByRole('button', { name: 'Notifications, 2 unread' }),
     )
     await user.click(
-      await screen.findByRole('button', { name: 'Mark all read' }),
+      await screen.findByRole('button', { name: 'Mark all seen' }),
     )
 
     // The action is a write, not a local flag: the ids go to the same RPC the
@@ -674,7 +673,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
     // call above starts: wait for it rather than racing it.
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Mark all read' }),
+        screen.queryByRole('button', { name: 'Mark all seen' }),
       ).toBeNull(),
     )
   })
@@ -687,7 +686,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       screen.getByRole('button', { name: 'Notifications, 1 unread' }),
     )
     await user.click(
-      await screen.findByRole('button', { name: 'Mark all read' }),
+      await screen.findByRole('button', { name: 'Mark all seen' }),
     )
     expect((await screen.findByRole('alert')).textContent).toContain(
       'couldn’t be marked read',
@@ -1026,19 +1025,5 @@ describe('QA4 · the shell badge and a count it could not read', () => {
     expect(
       within(full).getByRole('link', { name: /Pipelines/ }).textContent,
     ).toContain('1 failed')
-  })
-})
-
-describe('workspaceInitials', () => {
-  it('takes the first and last word of a workspace name', () => {
-    expect(workspaceInitials('Process Development')).toBe('PD')
-    expect(workspaceInitials('Upstream process development')).toBe('UD')
-    expect(workspaceInitials('cell-line dev')).toBe('CD')
-  })
-
-  it('takes two letters of a one-word name', () => {
-    expect(workspaceInitials('Analytics')).toBe('AN')
-    expect(workspaceInitials('Ä')).toBe('Ä')
-    expect(workspaceInitials('  ')).toBe('')
   })
 })

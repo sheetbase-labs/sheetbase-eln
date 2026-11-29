@@ -37,12 +37,13 @@ describe('contextHelpFor', () => {
 })
 
 describe('ContextHelp', () => {
-  it('shows nothing on a page with no help written for it', () => {
+  it('points a page with no help written for it at the Help centre', () => {
     state.pathname = '/'
     render(<ContextHelp />)
+    fireEvent.click(screen.getByRole('button', { name: 'Help for this page' }))
     expect(
-      screen.queryByRole('button', { name: 'Help for this page' }),
-    ).toBeNull()
+      screen.getByRole('link', { name: 'Help and shortcuts' }),
+    ).toBeTruthy()
   })
 
   it('explains the page and links to the Help centre', () => {

@@ -1,5 +1,13 @@
 import { BrandMark } from '#/components/ui/brand-mark'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { usePlatform } from '#/lib/use-platform'
@@ -64,7 +72,6 @@ import type { ShellCounts } from '#/lib/shell-counts.server'
 import { markNotificationsRead } from '#/lib/notifications-data'
 import { createMenuSearch } from './create-context'
 import { ShellFoldContext } from './shell-fold'
-import { workspaceInitials } from './workspace-initials'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
 import { isHomePage, navGroups, primaryNav, visibleNavGroups } from './nav'
@@ -81,6 +88,7 @@ import { ContextHelp } from '#/components/help/context-help'
 import { useEdgeSwipeOpen, useSwipeToClose } from '#/lib/pwa/edge-swipe'
 import { InstallPrompt } from '#/components/pwa/install-prompt'
 import { AssistantTrigger } from '#/components/assist/ask-ai-button'
+import { usePageAi } from '#/lib/use-page-ai'
 import { AssistantPanel } from '#/components/assist/assistant-panel'
 import { authClient } from '#/lib/auth-client'
 import { Notice } from '#/components/ui/alert'
@@ -869,20 +877,9 @@ function WorkspaceSwitcher({
           />
         }
       >
-        {/* A phone has no room for the name beside four buttons, and cut to
-            "Process Deve…" it named nothing; it shows the workspace's initials
-            instead, and the menu names it in full. */}
-        <span
-          aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-md bg-surface-muted text-[11px] font-semibold tracking-wide text-fg md:hidden"
-        >
-          {workspaceInitials(
-            workspace?.name ?? t('settings.shell.appShell.workspace'),
-          )}
-        </span>
         {/* `truncate` only ellipsizes a flex child that is allowed to shrink;
             without the floor the name forced the whole bar wider. */}
-        <span className="min-w-0 truncate max-md:sr-only">
+        <span className="min-w-0 truncate max-md:max-w-32">
           {workspace?.name ?? t('settings.shell.appShell.workspace')}
         </span>
         <svg
@@ -935,6 +932,12 @@ function WorkspaceSwitcher({
   )
 }
 
+const PlanDialog = lazy(() =>
+  import('#/components/planner/plan-dialog').then((module) => ({
+    default: module.PlanDialog,
+  })),
+)
+
 function NewMenu({
   open,
   onOpenChange,
@@ -942,6 +945,8 @@ function NewMenu({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const ai = usePageAi()
+  const [planOpen, setPlanOpen] = useState(false)
   // The create routes prefill whatever the page behind this menu is about.
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -961,137 +966,153 @@ function NewMenu({
   }, [href, onOpenChange])
 
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="primary"
-            icon="plus"
-            aria-label={t('common.actions.new')}
-            // On a phone it is one icon among the header's icons: a 32px
-            // square with the same corners as every button, so it sits in the
-            // row instead of outweighing it as a big filled circle.
-            className="max-md:size-8 max-md:px-0"
-          />
-        }
-      >
-        <span className="max-md:hidden">{t('common.actions.new')}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-[240px]"
-        // The open menu blocks the panes underneath, so a drag out of it
-        // closes it (after the drag has started) to leave them to drop on.
-        onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
-      >
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="flask"
-          hint="E"
-          render={<Link to="/experiments/new" search={search.experiment} />}
+    <>
+      <DropdownMenu open={open} onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="primary"
+              icon="plus"
+              aria-label={t('common.actions.new')}
+              // On a phone it is one icon among the header's icons: a 32px
+              // square with the same corners as every button, so it sits in the
+              // row instead of outweighing it as a big filled circle.
+              className="max-md:size-8 max-md:px-0"
+            />
+          }
         >
-          {t('settings.shell.appShell.experiment')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="tube"
-          hint="S"
-          render={<Link to="/samples" search={search.sample} />}
+          <span className="max-md:hidden">{t('common.actions.new')}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-[240px]"
+          // The open menu blocks the panes underneath, so a drag out of it
+          // closes it (after the drag has started) to leave them to drop on.
+          onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
         >
-          {t('settings.shell.appShell.sample')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="folder"
-          render={<Link to="/projects" search={{ new: true }} />}
-        >
-          {t('settings.shell.appShell.project')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="table"
-          render={<Link to="/sheets/new" search={search.sheet} />}
-        >
-          {t('settings.shell.appShell.workingSheet')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="chart"
-          render={<Link to="/analysis/new" search={{ mode: 'chart' }} />}
-        >
-          {t('settings.shell.appShell.analysis')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLinkItem
-          data-pane-link=""
-          onClick={openAnchorBesideOnAlt}
-          icon="upload"
-          hint="I"
-          render={<Link to="/import" search={search.import} />}
-        >
-          {t('settings.shell.appShell.importData')}
-        </DropdownMenuLinkItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            {t('settings.shell.appShell.labLibrary')}
-          </DropdownMenuLabel>
           <DropdownMenuLinkItem
             data-pane-link=""
             onClick={openAnchorBesideOnAlt}
-            icon="box"
-            render={<Link to="/materials" search={{ new: true }} />}
+            icon="flask"
+            hint="E"
+            render={<Link to="/experiments/new" search={search.experiment} />}
           >
-            {t('settings.shell.appShell.materialLot')}
+            {t('settings.shell.appShell.experiment')}
+          </DropdownMenuLinkItem>
+          {ai.live ? (
+            <DropdownMenuItem
+              icon="spark"
+              data-testid="new-experiment-from-plan"
+              onClick={() => setPlanOpen(true)}
+            >
+              {t('settings.shell.appShell.experimentFromPlan')}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuLinkItem
+            data-pane-link=""
+            onClick={openAnchorBesideOnAlt}
+            icon="tube"
+            hint="S"
+            render={<Link to="/samples" search={search.sample} />}
+          >
+            {t('settings.shell.appShell.sample')}
           </DropdownMenuLinkItem>
           <DropdownMenuLinkItem
             data-pane-link=""
             onClick={openAnchorBesideOnAlt}
-            icon="plug"
-            render={<Link to="/instruments" search={{ new: true }} />}
+            icon="folder"
+            render={<Link to="/projects" search={{ new: true }} />}
           >
-            {t('settings.shell.appShell.instrument')}
+            {t('settings.shell.appShell.project')}
           </DropdownMenuLinkItem>
           <DropdownMenuLinkItem
             data-pane-link=""
             onClick={openAnchorBesideOnAlt}
-            icon="template"
-            render={<Link to="/templates" search={{ new: true }} />}
+            icon="table"
+            render={<Link to="/sheets/new" search={search.sheet} />}
           >
-            {t('settings.shell.appShell.template')}
+            {t('settings.shell.appShell.workingSheet')}
           </DropdownMenuLinkItem>
           <DropdownMenuLinkItem
             data-pane-link=""
             onClick={openAnchorBesideOnAlt}
-            icon="protocol"
-            render={<Link to="/protocols" search={{ new: true }} />}
+            icon="chart"
+            render={<Link to="/analysis/new" search={{ mode: 'chart' }} />}
           >
-            {t('settings.shell.appShell.protocol')}
+            {t('settings.shell.appShell.analysis')}
           </DropdownMenuLinkItem>
+          <DropdownMenuSeparator />
           <DropdownMenuLinkItem
             data-pane-link=""
             onClick={openAnchorBesideOnAlt}
-            icon="pipeline"
-            render={<Link to="/pipelines" search={{ new: true }} />}
+            icon="upload"
+            hint="I"
+            render={<Link to="/import" search={search.import} />}
           >
-            {t('settings.shell.appShell.pipeline')}
+            {t('settings.shell.appShell.importData')}
           </DropdownMenuLinkItem>
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="schema"
-            render={<Link to="/models" search={{ create: true }} />}
-          >
-            {t('settings.shell.appShell.model')}
-          </DropdownMenuLinkItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
+              {t('settings.shell.appShell.labLibrary')}
+            </DropdownMenuLabel>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="box"
+              render={<Link to="/materials" search={{ new: true }} />}
+            >
+              {t('settings.shell.appShell.materialLot')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="plug"
+              render={<Link to="/instruments" search={{ new: true }} />}
+            >
+              {t('settings.shell.appShell.instrument')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="template"
+              render={<Link to="/templates" search={{ new: true }} />}
+            >
+              {t('settings.shell.appShell.template')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="protocol"
+              render={<Link to="/protocols" search={{ new: true }} />}
+            >
+              {t('settings.shell.appShell.protocol')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="pipeline"
+              render={<Link to="/pipelines" search={{ new: true }} />}
+            >
+              {t('settings.shell.appShell.pipeline')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="schema"
+              render={<Link to="/models" search={{ create: true }} />}
+            >
+              {t('settings.shell.appShell.model')}
+            </DropdownMenuLinkItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {planOpen ? (
+        <Suspense fallback={null}>
+          <PlanDialog open onOpenChange={setPlanOpen} />
+        </Suspense>
+      ) : null}
+    </>
   )
 }
 
@@ -1427,7 +1448,7 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
           <Avatar initials={initials} userId={me.id || undefined} />
           <div className="text-label leading-[17px]">
             <div className="text-body font-semibold">{me.name}</div>
-            <div className="text-fg-muted">{me.role}</div>
+            <div className="text-fg-muted">{roleLabel(me.role)}</div>
           </div>
         </div>
         <DropdownMenuSeparator />
@@ -1459,12 +1480,20 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
           </div>
         </div>
         {me.authFree ? <ViewAsSection currentId={me.id} /> : null}
-        <DropdownMenuSeparator />
-        <DropdownMenuLinkItem icon="info" render={<Link to="/help" />}>
+        {/* On a phone the top bar has no help button and the sidebar is a
+            drawer, so these two live here; from tablet up each has its own
+            button in the bar or the sidebar, and is not offered twice. */}
+        <DropdownMenuSeparator className="md:hidden" />
+        <DropdownMenuLinkItem
+          icon="info"
+          className="md:hidden"
+          render={<Link to="/help" />}
+        >
           {t('settings.shell.appShell.helpShortcuts')}
         </DropdownMenuLinkItem>
         <DropdownMenuLinkItem
           icon="settings"
+          className="md:hidden"
           render={<Link to={settingsHomePath(me.role, me.settingsAccess)} />}
         >
           {t('settings.shell.appShell.settingsAria')}

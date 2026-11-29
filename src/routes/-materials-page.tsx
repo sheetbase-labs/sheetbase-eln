@@ -113,8 +113,14 @@ function MaterialsList() {
     queryClient,
     closeQuarantine: dialogs.closeQuarantine,
     closeReplacement: () => dialogs.setReplacementOpen(false),
-    closeRegister: () => dialogs.setRegisterOpen(false),
-    closeReceive: () => dialogs.setReceiveOpen(false),
+    closeRegister: () => {
+      dialogs.setReceiveOpen(false)
+      dialogs.setRegisterOpen(false)
+    },
+    closeReceive: () => {
+      dialogs.setReceiveOpen(false)
+      dialogs.setRegisterOpen(false)
+    },
     onRegistered: (created) => {
       void navigate({
         to: '/materials',
@@ -200,17 +206,22 @@ function MaterialsList() {
 
       <MaterialsDialogs
         sel={model.sel}
+        lots={model.rows.filter((row) => !row.tabs.includes('archived'))}
         projects={reads.projects.data ?? new Map()}
         reorderOpen={dialogs.reorderOpen}
         onReorderOpenChange={dialogs.setReorderOpen}
         receiveOpen={dialogs.receiveOpen}
-        onReceiveOpenChange={dialogs.setReceiveOpen}
         receiveBusy={actions.receive.isPending}
         onReceive={(input) => actions.receive.mutate(input)}
         solutionOpen={dialogs.solutionOpen}
         onSolutionOpenChange={dialogs.setSolutionOpen}
         registerOpen={dialogs.registerOpen}
-        onRegisterOpenChange={dialogs.setRegisterOpen}
+        onReceiveLotOpenChange={(open) => {
+          if (open) return
+
+          dialogs.setRegisterOpen(false)
+          dialogs.setReceiveOpen(false)
+        }}
         registerBusy={actions.register.isPending}
         onRegister={(input) => actions.register.mutate(input)}
         replacementOpen={dialogs.replacementOpen}

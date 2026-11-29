@@ -297,13 +297,17 @@ export function useMaterialLotActions({
   })
 
   const receive = useMutation({
-    mutationFn: (input: { quantity: number; reason?: string }) =>
+    mutationFn: (input: {
+      lot: MaterialListRow
+      quantity: number
+      reason?: string
+    }) =>
       recordReagentMovement(notebookDataClient, {
-        recordId: sel!.uuid,
+        recordId: input.lot.uuid,
         operation: 'receive',
         quantityDelta: input.quantity,
         reason: input.reason,
-        expectedMetadataVersion: sel!.metadataVersion,
+        expectedMetadataVersion: input.lot.metadataVersion,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({

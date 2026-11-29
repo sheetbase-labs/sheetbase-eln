@@ -90,7 +90,6 @@
   "features.pipelineSimple.editor.couldNotSave": ["contraction:could not"],
   "features.pipelineSimple.problems.refused": ["contraction:is not"],
   "features.pipelineSimple.recipe.operators.not_equals": ["contraction:is not"],
-  "features.pipelineSimple.templates.failed": ["contraction:could not"],
   "features.pipelineVersionFile.problems.modeAdvanced": ["contraction:cannot"],
   "features.pipelineVersionFile.problems.startRule": ["contraction:is not"],
   "features.pipelineVersionFile.sidebar.copyFailed": ["contraction:could not"],

@@ -435,12 +435,10 @@ test.describe('phone sweep', () => {
       visible: true,
     })
     await expect(menu).toBeVisible()
-    await menu.getByRole('button', { name: 'Start from a template' }).click()
-    // The menu shuts and the action's dialog stays open.
+    await menu.getByText('Parameter sets').click()
+    // The menu shuts and the action's page opens.
     await expect(menu).toHaveCount(0)
-    await expect(
-      page.getByRole('dialog').filter({ hasText: 'Start from a template' }),
-    ).toBeVisible()
+    await expect(page).toHaveURL(/\/pipelines\/parameter-sets/)
   })
 
   test('record pages fit a phone', async ({ page }) => {

@@ -329,19 +329,6 @@ export const copy = {
     failed: 'Could not duplicate',
     copyOf: 'Copy of {name}',
   },
-  templates: {
-    action: 'Start from a template',
-    title: 'Start from a template',
-    description:
-      'New Simple pipelines. Choose the dataset, column and people after.',
-    scratch: 'Start empty',
-    scratchText: 'A blank recipe.',
-    name: 'Name',
-    key: 'Key',
-    create: 'Create',
-    creating: 'Creating…',
-    failed: 'Could not create the pipeline',
-  },
   cards: {
     convertPipeline: {
       apply: 'Convert to Standard',

@@ -48,7 +48,8 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { ProjectListFailure } from '#/components/projects/project-list'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
-import { TemplateDialog } from '#/components/pipelines/simple/template-dialog'
+import { PIPELINE_TEMPLATES } from '#/lib/pipelines/templates'
+import { Select } from '#/components/ui/select'
 import {
   createPipelineDefinition,
   updatePipelineDefinition,
@@ -595,22 +596,6 @@ function PipelinesHeader({
         total={loading || failed ? undefined : activeCount}
         actions={
           <>
-            {canManage ? (
-              <>
-                <NewPipeline
-                  workspaceId={workspaceId}
-                  autoOpen={autoOpen}
-                  onAutoOpened={onAutoOpened}
-                />
-                <TemplateDialog workspaceId={workspaceId} />
-              </>
-            ) : (
-              <ReadOnlyNote>
-                {t('common.readOnly.cannotAddSteward', {
-                  things: t('common.readOnly.things.pipelines'),
-                })}
-              </ReadOnlyNote>
-            )}
             <Button
               size="sm"
               nativeButton={false}
@@ -627,6 +612,19 @@ function PipelinesHeader({
             >
               {t('data.pipelinesList.agentOperationsExperimental')}
             </Button>
+            {canManage ? (
+              <NewPipeline
+                workspaceId={workspaceId}
+                autoOpen={autoOpen}
+                onAutoOpened={onAutoOpened}
+              />
+            ) : (
+              <ReadOnlyNote>
+                {t('common.readOnly.cannotAddSteward', {
+                  things: t('common.readOnly.things.pipelines'),
+                })}
+              </ReadOnlyNote>
+            )}
           </>
         }
         tabs={
@@ -967,6 +965,8 @@ function NewPipeline({
   const [serverError, setServerError] = useState<string | null>(null)
   const empty = { key: '', name: '', description: '' }
   const [f, setF] = useState(empty)
+  // A template to start from, or none for a blank pipeline.
+  const [templateId, setTemplateId] = useState('')
   // The key follows the name until someone types their own.
   const keyTouched = useRef(false)
 
@@ -995,14 +995,24 @@ function NewPipeline({
       })
       setOpen(false)
       setF(empty)
+      setTemplateId('')
       keyTouched.current = false
       setTried(false)
       toast(`${definition.name} created`, {
         description: t('data.pipelinesList.configureFirstDraftSteps'),
       })
+
+      // A template carries into the steps page through its search; the route has
+      // not declared it, as the old template dialog did not either.
+      const search: object | undefined = templateId
+        ? { template: templateId }
+        : undefined
+
       void navigate({
         to: '/pipelines/$pipelineId/steps',
         params: { pipelineId: definition.id },
+        // SAFETY: the steps route reads `template` from its search; the route has not declared it.
+        search: search as never,
       })
     },
     onError: (error) => {
@@ -1023,6 +1033,7 @@ function NewPipeline({
 
         if (!next) {
           setF(empty)
+          setTemplateId('')
           keyTouched.current = false
           setTried(false)
           setServerError(null)
@@ -1038,6 +1049,35 @@ function NewPipeline({
           description={t('data.pipelinesList.namePipelineFirstNext')}
         />
         <DialogBody>
+          <Field label={t('data.pipelinesList.startFrom')}>
+            <Select
+              value={templateId}
+              onChange={(e) => {
+                const next = PIPELINE_TEMPLATES.find(
+                  (template) => template.id === e.target.value,
+                )
+
+                setTemplateId(next?.id ?? '')
+
+                // A name nobody typed follows the choice, as the key does.
+                if (next && !f.name.trim())
+                  setF({
+                    ...f,
+                    name: next.pipelineName,
+                    key: keyTouched.current
+                      ? f.key
+                      : suggestPipelineKey(next.pipelineName),
+                  })
+              }}
+            >
+              <option value="">{t('data.pipelinesList.startBlank')}</option>
+              {PIPELINE_TEMPLATES.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field
             label={t('data.pipelinesList.name')}
             required

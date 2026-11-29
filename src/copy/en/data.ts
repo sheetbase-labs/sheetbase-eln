@@ -512,7 +512,6 @@ export const data = {
   },
   datasetsList: {
     datasets: 'Datasets',
-    connectInstrument: 'Connect instrument',
     importData: 'Import data',
     datasetLists: 'Dataset lists',
     filter: {
@@ -2257,6 +2256,8 @@ export const data = {
     configureFirstDraftSteps:
       'Configure the first draft in Steps, try it, then publish it to enable runs.',
     newPipeline: 'New pipeline',
+    startFrom: 'Start from',
+    startBlank: 'A blank pipeline',
     namePipelineFirstNext: 'Name the pipeline first. You add its steps next.',
     name: 'Name',
     placeholderEGPlateReader: 'e.g. Plate reader PR-01 export',

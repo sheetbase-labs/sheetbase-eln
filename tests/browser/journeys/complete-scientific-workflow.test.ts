@@ -522,11 +522,13 @@ test('an imported plate analysis remains reconstructable after independent revie
           }),
       )
       .toBe(true)
-    await legend.focus()
-    await page.keyboard.press('End')
-    await expect
-      .poll(() => legend.evaluate((key) => key.scrollTop))
-      .toBeGreaterThan(0)
+    // A refresh can redraw the chart and take the focus with it; focus and
+    // scroll again until the legend holds its place at the end.
+    await expect(async () => {
+      await legend.focus({ timeout: 2_000 })
+      await page.keyboard.press('End')
+      expect(await legend.evaluate((key) => key.scrollTop)).toBeGreaterThan(0)
+    }).toPass({ timeout: 20_000 })
     await studioPanes
       .nth(1)
       .getByRole('button', { name: 'Close Analysis Studio pane' })

@@ -87,6 +87,7 @@ export async function startMockModel(port = 0): Promise<MockModel> {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
         messages: WireMessage[]
         tools?: Array<{ function: { name: string } }>
+        stream?: boolean
       }
 
       const lastUser = body.messages.findLastIndex(
@@ -115,6 +116,27 @@ export async function startMockModel(port = 0): Promise<MockModel> {
 
       requests.push(request)
       const reply = script(request)
+
+      // A page helper (a plan, a summary) asks for one whole answer, not a
+      // stream; it gets the text of the reply.
+      if (body.stream !== true) {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            id: `mock_${++counter}`,
+            choices: [
+              {
+                index: 0,
+                message: { role: 'assistant', content: reply.text ?? '' },
+                finish_reason: 'stop',
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 20 },
+          }),
+        )
+
+        return
+      }
 
       res.writeHead(200, {
         'content-type': 'text/event-stream',

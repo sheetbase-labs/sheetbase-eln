@@ -156,7 +156,6 @@ function DatasetsRoute() {
 function DatasetsList() {
   const { context } = Route.useRouteContext()
   const canImport = useHasCapability('record.create')
-  const canConnect = useHasCapability('instrument.manage')
   const search = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
 
@@ -241,6 +240,9 @@ function DatasetsList() {
       {
         id: 'name',
         header: t('data.datasetsList.name'),
+        // Wide enough for the whole name before the Model column, which says
+        // nearly the same, takes any of the room.
+        size: 320,
         accessorFn: (d) => d.name,
         cell: ({ row }) => (
           <Link
@@ -255,6 +257,7 @@ function DatasetsList() {
       {
         id: 'model',
         header: t('data.datasetsList.model'),
+        size: 180,
         accessorFn: (d) => d.model,
       },
       {
@@ -306,7 +309,6 @@ function DatasetsList() {
     <div className="flex min-w-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <DatasetListHeader
-          canConnect={canConnect}
           canImport={canImport}
           tab={tab}
           q={search.q}
@@ -346,14 +348,12 @@ function DatasetsList() {
 
 /** The list header: what the registry holds, its tabs and the create actions. */
 function DatasetListHeader({
-  canConnect,
   canImport,
   tab,
   q,
   total,
   counts,
 }: {
-  canConnect: boolean
   canImport: boolean
   tab: DatasetTab
   q?: string
@@ -366,14 +366,6 @@ function DatasetListHeader({
       total={total}
       actions={
         <>
-          {canConnect ? (
-            <Button
-              nativeButton={false}
-              render={<Link to="/settings/lab/instruments" />}
-            >
-              {t('data.datasetsList.connectInstrument')}
-            </Button>
-          ) : null}
           {canImport ? (
             <Button
               variant="primary"

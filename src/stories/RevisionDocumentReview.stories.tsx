@@ -87,4 +87,3 @@ export const CommentingEnabled: Story = {
 export const FocusedComment: Story = {
   args: { comments, focusCommentId: 'comment-1' },
 }
-

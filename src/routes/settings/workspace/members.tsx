@@ -673,7 +673,6 @@ function InternalMembers({
     arrange,
     memberColumns,
     invitationColumns,
-    memberRole,
     grantableProjects,
     act,
     invite,
@@ -684,8 +683,6 @@ function InternalMembers({
     <>
       <SettingsHeader
         title={t('settings.members.membersRoles')}
-        count={rows.length}
-        countClassName="max-md:hidden"
         border={false}
         phoneActions="fold"
         actions={
@@ -714,14 +711,7 @@ function InternalMembers({
             ) : null}
           </>
         }
-      >
-        {memberRole
-          ? t('settings.members.yourRole', {
-              role: WORKSPACE_ROLE_LABELS[memberRole],
-              description: WORKSPACE_ROLE_DESCRIPTIONS[memberRole],
-            })
-          : null}
-      </SettingsHeader>
+      />
       <ListToolbar
         q={q}
         onSearch={setQ}

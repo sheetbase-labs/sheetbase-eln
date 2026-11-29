@@ -8,6 +8,7 @@ import { setDisplayClock } from '#/lib/display-clock'
 import type { ClockFormat } from '#/lib/display-clock'
 import { Field, Input } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
+import { WORKSPACE_ROLE_LABELS } from '#/lib/workspace-admin'
 import { toast } from '#/components/ui/sonner'
 import { ProfilePhoto } from '#/components/settings/profile-photo'
 import { ChangeEmailDialog } from '#/components/settings/change-email-dialog'
@@ -41,6 +42,12 @@ import { t } from '#/copy'
  * The time zone is yours alone: every time the app shows, audit and signature
  * times included, is read on that clock (stored instants stay UTC). Initials
  * and job title are yours to edit; the username is set by an administrator. */
+const roleLabels = new Map(Object.entries(WORKSPACE_ROLE_LABELS))
+
+function roleLabel(role: string | undefined): string {
+  return role ? (roleLabels.get(role) ?? role) : '—'
+}
+
 export const Route = createFileRoute('/settings/account/profile')({
   component: Profile,
 })
@@ -245,11 +252,9 @@ function Profile() {
                 />
               </Field>
               <Field label={t('settings.profile.username')}>
-                <Input
-                  value={context.workspace?.username ?? '—'}
-                  readOnly
-                  className="bg-surface-muted text-fg-muted"
-                />
+                <p className="text-body">
+                  {context.workspace?.username ?? '—'}
+                </p>
               </Field>
               <Field
                 label={t('settings.profile.timeZone')}
@@ -291,11 +296,9 @@ function Profile() {
                 </div>
               </Field>
               <Field label={t('settings.profile.role')}>
-                <Input
-                  value={context.workspace?.role ?? '—'}
-                  readOnly
-                  className="bg-surface-muted text-fg-muted"
-                />
+                <p className="text-body">
+                  {roleLabel(context.workspace?.role)}
+                </p>
               </Field>
             </div>
           </div>

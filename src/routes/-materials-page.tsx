@@ -130,7 +130,6 @@ function MaterialsList() {
         <MaterialsHeader
           canWrite={reads.canWrite}
           canPlaceOrders={reads.canPlaceOrders}
-          sel={model.sel}
           page={reads.page}
           orders={reads.orders}
           archivedCount={reads.archivedCount}
@@ -138,7 +137,6 @@ function MaterialsList() {
           searchQuery={search.q}
           tab={tab}
           onRegister={() => dialogs.setRegisterOpen(true)}
-          onReceive={() => dialogs.setReceiveOpen(true)}
           onSolution={() => dialogs.setSolutionOpen(true)}
         />
         {tab === 'orders' ? (
@@ -192,6 +190,7 @@ function MaterialsList() {
           usage={lotReads.usage.data ?? []}
           restoring={actions.restore.isPending}
           quarantining={actions.quarantine.isPending}
+          onReceive={() => dialogs.setReceiveOpen(true)}
           onRegisterReplacement={() => dialogs.setReplacementOpen(true)}
           onRequestReorder={() => dialogs.setReorderOpen(true)}
           onRestore={() => actions.restore.mutate()}

@@ -71,7 +71,6 @@ type RowFocus = ReturnType<typeof useRowFocus>
 export function MaterialsHeader({
   canWrite,
   canPlaceOrders,
-  sel,
   page,
   orders,
   archivedCount,
@@ -79,12 +78,10 @@ export function MaterialsHeader({
   searchQuery,
   tab,
   onRegister,
-  onReceive,
   onSolution,
 }: {
   canWrite: boolean
   canPlaceOrders: boolean
-  sel: MaterialListRow | undefined
   page: MaterialsReads['page']
   orders: MaterialsReads['orders']
   archivedCount: MaterialsReads['archivedCount']
@@ -92,7 +89,6 @@ export function MaterialsHeader({
   searchQuery: string | undefined
   tab: MaterialTab
   onRegister: () => void
-  onReceive: () => void
   onSolution: () => void
 }): React.ReactElement {
   return (
@@ -111,28 +107,12 @@ export function MaterialsHeader({
           {canWrite ? (
             <>
               <Button
-                variant={sel ? 'secondary' : 'primary'}
+                variant="primary"
                 data-main
                 icon="plus"
-                // On a phone Receive lot sits in More, so Register lot is
-                // the one main action and always reads as primary.
-                className="max-md:border-primary max-md:bg-primary max-md:text-primary-foreground max-md:hover:bg-primary-hover max-md:hover:text-primary-foreground"
                 onClick={onRegister}
               >
                 {t('library.materials.page.registerLot')}
-              </Button>
-              <Button
-                className="max-md:hidden"
-                variant={sel ? 'primary' : 'secondary'}
-                disabled={!sel}
-                title={
-                  sel
-                    ? undefined
-                    : t('library.materials.page.selectALotToReceive')
-                }
-                onClick={onReceive}
-              >
-                {t('library.materials.page.receiveLot')}
               </Button>
               <Button
                 className="max-md:hidden"
@@ -156,9 +136,6 @@ export function MaterialsHeader({
                   }
                 />
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem disabled={!sel} onClick={onReceive}>
-                    {t('library.materials.page.receiveLot')}
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onSolution}>
                     {t('library.materials.solution.action')}
                   </DropdownMenuItem>
@@ -186,6 +163,9 @@ export function MaterialsHeader({
                   {
                     key: item,
                     label: tabLabel[item],
+                    // Orders and Spend are other views of the registry, not
+                    // filters of the lots: they sit apart at the far end.
+                    end: item === 'orders' || item === 'spend',
                     count:
                       item === 'spend'
                         ? undefined
@@ -412,6 +392,7 @@ export function MaterialInspectorHeader({
   canWrite,
   restoring,
   quarantining,
+  onReceive,
   onRegisterReplacement,
   onRequestReorder,
   onRestore,
@@ -423,6 +404,7 @@ export function MaterialInspectorHeader({
   canWrite: boolean
   restoring: boolean
   quarantining: boolean
+  onReceive: () => void
   onRegisterReplacement: () => void
   onRequestReorder: () => void
   onRestore: () => void
@@ -471,32 +453,16 @@ export function MaterialInspectorHeader({
         </div>
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          nativeButton={false}
-          render={<Link to="/materials/$lotId" params={{ lotId: sel.uuid }} />}
-        >
-          {t('library.materials.page.openLot')}
-        </Button>
-        <Button
-          variant={
-            canWrite && !openOrder && sel.attention?.label === 'Low stock'
-              ? 'secondary'
-              : 'primary'
-          }
-          size="sm"
-          onClick={onRegisterReplacement}
-        >
+        {canWrite ? (
+          <Button variant="secondary" size="sm" onClick={onReceive}>
+            {t('library.materials.page.receiveLot')}
+          </Button>
+        ) : null}
+        <Button variant="secondary" size="sm" onClick={onRegisterReplacement}>
           {t('library.materials.page.registerReplacementLot')}
         </Button>
         {canWrite && !openOrder ? (
-          <Button
-            variant={
-              sel.attention?.label === 'Low stock' ? 'primary' : 'secondary'
-            }
-            size="sm"
-            onClick={onRequestReorder}
-          >
+          <Button variant="secondary" size="sm" onClick={onRequestReorder}>
             {t('library.materials.orders.requestReorder')}
           </Button>
         ) : null}
@@ -590,16 +556,20 @@ export function MaterialInspectorFacts({
         canEdit={canWrite}
       />
       <section>
-        <h2 className="mb-1.5 font-sans text-label font-semibold">
-          {replacementLink
-            ? t('library.materials.page.replacementLot')
-            : t('library.materials.page.noReplacementLot')}
-        </h2>
         {replacementLink ? (
+          <>
+            <h2 className="mb-1.5 font-sans text-label font-semibold">
+              {t('library.materials.page.replacementLot')}
+            </h2>
+            <p className="text-label text-fg-muted">
+              {`${replacementLink.targetIdentifier}${replacementLink.reason ? ` · ${replacementLink.reason}` : ''}`}
+            </p>
+          </>
+        ) : (
           <p className="text-label text-fg-muted">
-            {`${replacementLink.targetIdentifier}${replacementLink.reason ? ` · ${replacementLink.reason}` : ''}`}
+            {t('library.materials.page.noReplacementLot')}
           </p>
-        ) : null}
+        )}
       </section>
       {usage.length ? (
         <section>
@@ -644,6 +614,7 @@ export function MaterialInspector({
   usage,
   restoring,
   quarantining,
+  onReceive,
   onRegisterReplacement,
   onRequestReorder,
   onRestore,
@@ -658,6 +629,7 @@ export function MaterialInspector({
   usage: ReagentUsageLink[]
   restoring: boolean
   quarantining: boolean
+  onReceive: () => void
   onRegisterReplacement: () => void
   onRequestReorder: () => void
   onRestore: () => void
@@ -675,6 +647,7 @@ export function MaterialInspector({
         canWrite={canWrite}
         restoring={restoring}
         quarantining={quarantining}
+        onReceive={onReceive}
         onRegisterReplacement={onRegisterReplacement}
         onRequestReorder={onRequestReorder}
         onRestore={onRestore}

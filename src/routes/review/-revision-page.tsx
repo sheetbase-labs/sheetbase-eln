@@ -67,6 +67,9 @@ import type { CanonicalRevisionEnvelope } from '#/lib/revision-diff'
 import { buildPreSignReview } from '#/lib/pre-sign-review'
 import type { PreSignInput } from '#/components/review/pre-sign-summary'
 import { RevisionDocumentReview } from '#/components/review'
+import { SuggestEditComposer } from '#/components/review/suggest-edit-composer'
+import { SuggestionBody } from '#/components/comments/suggestion-body'
+import type { SuggestedEdit } from '#/lib/sheet-comment-anchor'
 import { ReviewBar } from '#/components/review/review-bar'
 import type { ReviewChecksState } from '#/components/review/review-bar'
 import { useFoldNavigation } from '#/components/shell/shell-fold'
@@ -265,6 +268,8 @@ function RouteShell({ children }: { children: ReactNode }) {
 export type ReviewCommentTarget = {
   targetKind: CommentTargetKind
   target: CommentTarget
+  /** Set when the reviewer is suggesting an edit to these words, not commenting. */
+  suggest?: SuggestedEdit
 }
 
 /** Human name for the pending comment target, shared with the comments tab. */
@@ -905,7 +910,16 @@ function ReviewWorkspace() {
     commentDrafts.count > 0 ||
     commentAnchor !== null
 
-  function startComment(anchor: ReviewCommentTarget) {
+  function startComment(requested: ReviewCommentTarget) {
+    // A suggestion is a private draft; only a reviewer deciding can make one.
+    const canSuggest =
+      permission?.canReview === true && submission?.state === 'submitted'
+
+    const anchor =
+      requested.suggest && !canSuggest
+        ? { targetKind: requested.targetKind, target: requested.target }
+        : requested
+
     setCommentSelection({ revisionId, anchor })
     requestAnimationFrame(() => {
       commentsPanelRef.current
@@ -1687,7 +1701,9 @@ function DraftCommentRow({
           </div>
         </div>
       ) : (
-        <p className="leading-5 text-foreground">{draft.body}</p>
+        <p className="leading-5 text-foreground">
+          <SuggestionBody body={draft.body} />
+        </p>
       )}
     </li>
   )
@@ -1847,7 +1863,9 @@ function ReviewDocument({
         focusCommentId={focusCommentId}
         onOpenComment={onOpenComment}
         onCommentTarget={onCommentTarget}
-        onSheetCommentTarget={onCommentTarget}
+        onSheetCommentTarget={(anchor, suggest) =>
+          onCommentTarget?.(suggest ? { ...anchor, suggest } : anchor)
+        }
         revisionLabels={revisionLabels}
         marks={marks}
         commentsInMargin
@@ -1902,6 +1920,21 @@ function ReviewMargin({
           </Button>
         </div>
       ) : null}
+      {commentAnchor?.suggest && canDraft ? (
+        <SuggestEditComposer
+          key={`${commentAnchor.targetKind}:${commentAnchor.suggest.quote}`}
+          quote={commentAnchor.suggest.quote}
+          onCancel={onCancelAnchor}
+          onAdd={(body) => {
+            drafts.addDraft({
+              targetKind: commentAnchor.targetKind,
+              target: commentAnchor.target,
+              body,
+            })
+            onCancelAnchor()
+          }}
+        />
+      ) : null}
       <DraftCommentsTray
         drafts={drafts.drafts}
         onEdit={drafts.updateBody}
@@ -1917,7 +1950,7 @@ function ReviewMargin({
         currentUserId={currentUserId}
         currentUserName={currentUserName}
         canComment={canComment}
-        canCreate={commentAnchor !== null}
+        canCreate={commentAnchor !== null && !commentAnchor.suggest}
         onDraftComment={canDraft ? drafts.addDraft : undefined}
       />
     </aside>

@@ -77,6 +77,19 @@ The checks run on a submitted revision: how many passed, how many failed and how
 
 Scope: `reviews:read`, personal tokens only. Columns: `id`, `workspace_id`, `record_id`, `revision_id`, `check_definition_key`, `check_definition_version`, `revision_integrity_digest`, `check_definition_digest`, `input_digest`, `overall_status`, `pass_count`, `blocking_failure_count`, `warning_failure_count`, `info_failure_count`, `results`, `run_by_user_id`, `run_session_id`, `run_role`, `run_at`, `idempotency_key`, `created_at`.
 
+## Suggested edits
+
+A reviewer's "Suggest edit" in the reading room is an ordinary review comment, so it is read through `comments` and written with the same comment actions as any other. Its body is plain text in three or more lines:
+
+```
+Suggested edit
+- the words as submitted
++ the words suggested
+Optional note from the reviewer
+```
+
+An empty `+` line suggests removing the words. The author sees the old words struck out beside the new ones. Like every reviewer comment, a suggestion stays private until the reviewer sends the review back.
+
 ## Actions
 
 ### `start_experiment`

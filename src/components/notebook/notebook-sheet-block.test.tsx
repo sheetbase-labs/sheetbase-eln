@@ -173,6 +173,57 @@ describe('FrozenSheetEvidencePanel', () => {
     })
   })
 
+  it('in the reading room comments on one row or suggests an edit to one cell', () => {
+    const onCommentTarget = vi.fn()
+    const secondRow = '10000000-0000-4000-8000-000000000006'
+    render(
+      <FrozenSheetEvidencePanel
+        compact
+        evidence={{
+          ...frozen,
+          composedGrid: {
+            columns: [{ id: fieldId, label: 'Sample' }],
+            rowKeys: [rowId, secondRow],
+            rows: [['A'], ['B']],
+          },
+        }}
+        onCommentTarget={onCommentTarget}
+      />,
+    )
+
+    // Nothing is offered until a cell is selected.
+    expect(
+      screen.queryByRole('button', { name: 'Comment on this row' }),
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select Sample row 2' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Comment on this row' }))
+    expect(onCommentTarget).toHaveBeenLastCalledWith({
+      targetKind: 'sheet_row',
+      target: {
+        instanceId: frozen.instanceId,
+        rowKeys: [secondRow],
+        fieldIds: [],
+      },
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Suggest edit to this cell' }),
+    )
+    expect(onCommentTarget).toHaveBeenLastCalledWith(
+      {
+        targetKind: 'sheet_cell',
+        target: {
+          instanceId: frozen.instanceId,
+          rowKeys: [secondRow],
+          fieldIds: [fieldId],
+        },
+      },
+      { quote: 'B' },
+    )
+  })
+
   it('shows positional historical values without inventing selectable identities', () => {
     const onCommentTarget = vi.fn()
     render(

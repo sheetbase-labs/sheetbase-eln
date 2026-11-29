@@ -5,13 +5,13 @@
  * reads: outgoing `record_links`, incoming links (`target_record_id` plus the
  * per-kind `link_type` patterns from templates/material/samples), bidirectional
  * lineage links, sheet-instance provenance columns, dataset schema
- * relationships, and shared project/model membership. PostgreSQL/RLS stays
+ * relationships and the model they share. PostgreSQL/RLS stays
  * authoritative — there is no shadow knowledge graph here, just one bounded
  * fan-out over the same PostgREST boundary as the rest of the app, with
  * labels and destinations resolved through `navigation.ts`.
  *
  * Every item carries a transparent human reason (`Linked by EXP-12`,
- * `Used as template in EXP-31`, `Same project`, …). Unresolvable or
+ * `Used as template in EXP-31`, …). Unresolvable or
  * invisible objects are dropped, never surfaced as errors.
  */
 import { useQuery } from '@tanstack/react-query'
@@ -531,7 +531,7 @@ async function fetchRelatedForRecord(
     noteIncoming(link.source_record_id, link.link_type)
   }
 
-  const [recordLabels, datasetTargets, projectRecords] = await Promise.all([
+  const [recordLabels, datasetTargets] = await Promise.all([
     resolveRecordLabels(client, [
       ...outRecords.map((t) => t.id),
       ...incomingLinkType.keys(),
@@ -542,9 +542,6 @@ async function fetchRelatedForRecord(
         reason: t.reason,
       })),
     ),
-    seed.projectId
-      ? quiet(fetchRecordsForProject(client, seed.projectId), [])
-      : Promise.resolve([]),
   ])
 
   const candidates: RelatedWorkCandidate[] = []
@@ -598,23 +595,6 @@ async function fetchRelatedForRecord(
       label: sheet.name,
       reason: 'Sheet for this record',
       rank: 1,
-    })
-  }
-
-  // Shared project membership fills the tail — bounded so a large project
-  // cannot crowd out direct links (the final cap keeps the strongest).
-  for (const record of projectRecords.slice(0, RELATED_WORK_SOURCE_LIMIT)) {
-    if (record.id === recordId) continue
-
-    if (record.archivedAt !== null || record.deletedAt != null) continue
-    candidates.push({
-      kind: 'record',
-      id: record.id,
-      recordKind: record.kind,
-      label: record.title,
-      identifier: record.identifier,
-      reason: 'Same project',
-      rank: 2,
     })
   }
 

@@ -14,7 +14,6 @@ import { HowItRuns } from '#/components/pipelines/simple/how-it-runs'
 import { LastRuns } from '#/components/pipelines/simple/last-runs'
 import { RecipeEditor } from '#/components/pipelines/simple/recipe-editor'
 import { SimpleEditor } from '#/components/pipelines/simple/simple-editor'
-import { TemplateDialog } from '#/components/pipelines/simple/template-dialog'
 import { TokenInput, TokenSelect } from '#/components/pipelines/simple/token'
 import { simpleConfig } from '#/lib/pipelines/simple/compile'
 import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
@@ -286,11 +285,6 @@ export const Editor: Story = {
   decorators: [withClient],
   parameters: { layout: 'fullscreen' },
   render: () => <SimpleEditor pipelineId="pl-1" workspaceId="ws-1" />,
-}
-
-export const Templates: Story = {
-  decorators: [withClient],
-  render: () => <TemplateDialog workspaceId="ws-1" />,
 }
 
 /** The one-way step from Simple to Standard, with the way out beside it. */

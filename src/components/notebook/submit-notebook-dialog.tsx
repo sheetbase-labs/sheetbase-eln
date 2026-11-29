@@ -9,7 +9,7 @@ import { rich, t } from '#/copy'
 import { returnToHere } from '#/lib/return-to'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Person } from '#/components/ui/person'
@@ -186,7 +186,7 @@ function useNotebookSubmission({
     canReview,
     shownReviewers,
     reviewersSettled,
-    automaticReviewerIds,
+    automaticReviewerKey,
     reviewerNames,
     absences,
   } = useSubmissionCandidates({
@@ -273,9 +273,9 @@ function useNotebookSubmission({
   useEffect(() => {
     if (!open || reviewerTouched.current || !reviewersSettled) return
 
-    if (automaticReviewerIds.length > 0)
-      setSelectedReviewerIds(automaticReviewerIds)
-  }, [open, reviewersSettled, automaticReviewerIds])
+    if (automaticReviewerKey)
+      setSelectedReviewerIds(automaticReviewerKey.split(','))
+  }, [open, reviewersSettled, automaticReviewerKey])
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -609,6 +609,45 @@ function useSubmissionPreview({
 }
 
 /** Resolve project review access, defaults, names and absence cover, not draft choices. */
+/** Nobody reviews their own work unless they are the only eligible person. */
+function pickShownReviewers(
+  reviewers: ReturnType<typeof reviewerCandidates>,
+  reviewerUserId: string,
+) {
+  const others = reviewers.filter((member) => member.userId !== reviewerUserId)
+
+  const shownReviewers =
+    others.length > 0
+      ? others
+      : reviewers.length > 0
+        ? reviewers
+        : [{ userId: reviewerUserId, role: 'member', suspendedAt: null }]
+
+  return { others, shownReviewers }
+}
+
+/** Who reviewed the round that was sent back; nobody for a first submission. */
+function usePreviousRoundReviewers(open: boolean, recordId: string) {
+  return useQuery({
+    queryKey: ['ui-port', 'submit-previous-reviewers', recordId],
+    queryFn: async () => {
+      const last = (
+        await notebookDataClient.list<{
+          state: string
+          assigned_reviewer_user_ids: string[]
+        }>(
+          'review_submissions',
+          `?record_id=eq.${recordId}&order=submitted_at.desc&limit=1&select=state,assigned_reviewer_user_ids`,
+        )
+      ).at(0)
+
+      return last?.state === 'returned' ? last.assigned_reviewer_user_ids : []
+    },
+    enabled: open,
+    staleTime: 0,
+  })
+}
+
 function useSubmissionCandidates({
   open,
   recordId,
@@ -647,24 +686,7 @@ function useSubmissionCandidates({
     staleTime: 30_000,
   })
 
-  const previousRound = useQuery({
-    queryKey: ['ui-port', 'submit-previous-reviewers', recordId],
-    queryFn: async () => {
-      const last = (
-        await notebookDataClient.list<{
-          state: string
-          assigned_reviewer_user_ids: string[]
-        }>(
-          'review_submissions',
-          `?record_id=eq.${recordId}&order=submitted_at.desc&limit=1&select=state,assigned_reviewer_user_ids`,
-        )
-      ).at(0)
-
-      return last?.state === 'returned' ? last.assigned_reviewer_user_ids : []
-    },
-    enabled: open,
-    staleTime: 0,
-  })
+  const previousRound = usePreviousRoundReviewers(open, recordId)
 
   const absences = useQuery({
     queryKey: absenceKeys.all(workspaceId ?? 'none'),
@@ -694,19 +716,12 @@ function useSubmissionCandidates({
     !reviewAccess.data ||
     reviewAccess.data.some((row) => row.user_id === userId)
 
-  const reviewers = reviewerCandidates(members.data ?? []).filter((member) =>
-    canReview(member.userId),
+  const { others, shownReviewers } = pickShownReviewers(
+    reviewerCandidates(members.data ?? []).filter((member) =>
+      canReview(member.userId),
+    ),
+    reviewerUserId,
   )
-
-  // Nobody reviews their own work unless they are the only eligible person.
-  const others = reviewers.filter((member) => member.userId !== reviewerUserId)
-
-  const shownReviewers =
-    others.length > 0
-      ? others
-      : reviewers.length > 0
-        ? reviewers
-        : [{ userId: reviewerUserId, role: 'member', suspendedAt: null }]
 
   const defaultReviewerId = defaultReviewer.data ?? null
 
@@ -727,15 +742,14 @@ function useSubmissionCandidates({
     shownReviewers.some((member) => member.userId === id),
   )
 
-  const automaticReviewerIds = useMemo(
-    () =>
-      previousReviewerIds.length > 0
-        ? previousReviewerIds
-        : automaticReviewerId
-          ? [automaticReviewerId]
-          : [],
-    [previousReviewerIds.join(','), automaticReviewerId],
-  )
+  // One string, so the effect that applies it only runs when the choice changes.
+  const automaticReviewerKey = (
+    previousReviewerIds.length > 0
+      ? previousReviewerIds
+      : automaticReviewerId
+        ? [automaticReviewerId]
+        : []
+  ).join(',')
 
   const { names: reviewerNames } = useUserNames([
     ...shownReviewers.map((member) => member.userId),
@@ -748,7 +762,7 @@ function useSubmissionCandidates({
     canReview,
     shownReviewers,
     reviewersSettled,
-    automaticReviewerIds,
+    automaticReviewerKey,
     reviewerNames,
     absences,
   }

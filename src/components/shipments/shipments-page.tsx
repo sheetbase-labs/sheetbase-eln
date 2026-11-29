@@ -21,7 +21,6 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
-import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
@@ -47,7 +46,6 @@ import {
 } from './shipments-shared'
 
 const tabSchema = z.enum(['open', 'received', 'all'])
-const directionSchema = z.enum(['all', 'outbound', 'inbound'])
 
 type Tab = z.infer<typeof tabSchema>
 
@@ -55,8 +53,6 @@ type Tab = z.infer<typeof tabSchema>
 function matchesSearch(text: string, needle: string): boolean {
   return text.includes(needle)
 }
-
-type Direction = z.infer<typeof directionSchema>
 
 /** Rows of one tab: still open, received, or all of the chosen direction. */
 function inTabOf(rows: ShipmentRow[], tab: Tab): ShipmentRow[] {
@@ -201,32 +197,6 @@ function shipmentTabItems(
   ]
 }
 
-/** The direction filter, which keeps the list to one side of a shipment. */
-function DirectionFilter({
-  direction,
-  onChange,
-}: {
-  direction: Direction
-  onChange: (direction: Direction) => void
-}) {
-  return (
-    <Select
-      size="sm"
-      aria-label={t('shipments.columns.direction')}
-      value={direction}
-      onChange={(e) => {
-        const next = directionSchema.safeParse(e.target.value)
-
-        if (next.success) onChange(next.data)
-      }}
-    >
-      <option value="all">{t('shipments.tabs.all')}</option>
-      <option value="outbound">{t('shipments.directions.outbound')}</option>
-      <option value="inbound">{t('shipments.directions.inbound')}</option>
-    </Select>
-  )
-}
-
 /** The list itself: the failure, the rows, or why there are none. */
 function ShipmentResults({
   isError,
@@ -297,7 +267,6 @@ function ShipmentResults({
 
 export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const [tab, setTab] = useState<Tab>('open')
-  const [direction, setDirection] = useState<Direction>('all')
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<ShipmentRow | null>(null)
@@ -317,18 +286,14 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const all = useMemo(() => shipments.data ?? [], [shipments.data])
   const today = appNow().toISOString().slice(0, 10)
 
-  const inDirection = all.filter(
-    (s) => direction === 'all' || s.direction === direction,
-  )
-
   const needle = q.trim().toLowerCase()
 
   const inTabRows = useMemo(
     () =>
-      inTabOf(inDirection, tab).filter(
+      inTabOf(all, tab).filter(
         (s) => needle === '' || matchesSearch(shipmentText(s), needle),
       ),
-    [inDirection, tab, needle],
+    [all, tab, needle],
   )
 
   const owners = useOwnerNames()
@@ -358,9 +323,9 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const countsByTab = shipments.isPending
     ? null
     : {
-        open: inDirection.filter((s) => isOpenShipment(s.status)).length,
-        received: inDirection.filter((s) => s.status === 'received').length,
-        all: inDirection.length,
+        open: all.filter((s) => isOpenShipment(s.status)).length,
+        received: all.filter((s) => s.status === 'received').length,
+        all: all.length,
       }
 
   const onTabChange = (value: string) => {
@@ -393,9 +358,6 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
         label={t('shipments.searchPlaceholder')}
         filter={filter}
         arrange={arrange}
-        right={
-          <DirectionFilter direction={direction} onChange={setDirection} />
-        }
       />
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
         <ShipmentResults

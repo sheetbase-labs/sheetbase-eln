@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
 import { PublishControl } from '#/components/open-data/publish-control'
-import { AskAiButton } from '#/components/assist/ask-ai-button'
 import { Person } from '#/components/ui/person'
 import type { NextStep } from '#/components/experiments/next-step'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
@@ -99,7 +98,6 @@ export function ExperimentActions({
         defaultTitle={experiment.title}
         canPublish={canWrite}
       />
-      <AskAiButton />
     </>
   )
 }

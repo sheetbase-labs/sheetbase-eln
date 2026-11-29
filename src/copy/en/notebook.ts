@@ -5,7 +5,6 @@ export const notebook = {
     latestSaved: 'Your edits are preserved below. The latest saved version is:',
   },
   askAiButton: {
-    label: 'Ask AI about this page',
     withShortcut: 'Ask AI ({shortcut})',
     ariaLabel: 'Ask AI',
   },

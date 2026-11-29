@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 
 import { t } from '#/copy'
-import { AskAiButton } from '#/components/assist/ask-ai-button'
 import { Button } from '#/components/ui/button'
 import { PageHeader } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
@@ -79,7 +78,6 @@ export function SavedStatisticPage({
             >
               {t('common.actions.share')}
             </Button>
-            <AskAiButton />
           </>
         }
       />

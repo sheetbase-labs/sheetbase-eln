@@ -395,19 +395,14 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
 }) => {
   await page.goto(`/review/${revision}`)
   await waitForHydration(page)
-  // The review opens on the marked document, which has no change selection of
-  // its own; the change list is the surface that owns N/P (SHELL-03.3), and it
-  // starts on its first change, so open it before navigating changes.
-  const changes = page.locator('[data-revision-change-id]')
+  // The review opens on the document with its changes marked; N and P step
+  // through the changed places, starting at the first.
   const active = page.locator('[data-revision-change-id][aria-current="step"]')
-  // The page can finish loading its review data after the click and reopen on
-  // the document, so the whole step is retried as one until it holds.
   let first = ''
+  // The page can finish loading its review data after the first key, so the
+  // whole step is retried as one until it holds.
   await expect(async () => {
-    await page.getByRole('tab', { name: 'Change list', exact: true }).click()
-    await expect
-      .poll(() => changes.count(), { timeout: 3_000 })
-      .toBeGreaterThan(1)
+    await page.keyboard.press('n')
     first =
       (await active.getAttribute('data-revision-change-id', {
         timeout: 3_000,
@@ -421,7 +416,11 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
       timeout: 3_000,
     })
   }).toPass({ timeout: 20_000 })
-  await page.getByRole('link', { name: 'Comments', exact: true }).click()
+  // A comment on the whole record from the menu, then R replies to it.
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page
+    .getByRole('menuitem', { name: 'Comment on the whole record' })
+    .click()
   await page
     .getByRole('textbox', { name: 'New comment body' })
     .fill('SHELL-03 reply fixture')
@@ -436,7 +435,7 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
   await expect(
     page.getByRole('button', { name: 'Reply to thread' }).first(),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Comments', exact: true }).focus()
+  await page.locator('body').click({ position: { x: 5, y: 300 } })
   await page.keyboard.press('r')
   await expect(
     page.getByRole('textbox', { name: 'Reply body' }).first(),

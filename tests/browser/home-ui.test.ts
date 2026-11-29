@@ -289,9 +289,7 @@ test('Home material attention opens the actual lot instead of the first registry
     `/materials/${material.record_id}`,
   )
   await attention.click()
-  await expect(page).toHaveURL(
-    new RegExp(`/materials/${material.record_id}`),
-  )
+  await expect(page).toHaveURL(new RegExp(`/materials/${material.record_id}`))
   await expect(page.getByText('MAT-0420').first()).toBeVisible()
   await expect(page.getByText(material.title).first()).toBeVisible()
 })
@@ -310,8 +308,9 @@ test('Home Review action reaches the submitted revision workspace', async ({
   expect(destination).toMatch(/^\/review\/[\da-f-]+$/)
   await action.click()
   await expect(page).toHaveURL(new RegExp(`${destination}$`))
+  // The reading room: one review bar with the decision in it.
   await expect(
-    page.getByRole('tablist', { name: 'Review workspace panels' }),
+    page.getByRole('region', { name: 'Review', exact: true }),
   ).toBeVisible({
     timeout: 20000,
   })

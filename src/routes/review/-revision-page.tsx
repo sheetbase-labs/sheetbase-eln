@@ -97,6 +97,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
@@ -165,6 +166,7 @@ import {
 import { Notice } from '#/components/ui/alert'
 import { useReportFrozen } from '#/components/workspace/workspace-navigation'
 import { useSignaturePolicy } from '#/lib/use-signature-policy'
+import { useOpenNextReview } from '#/lib/review-queue'
 import { useApproveAndSign } from './-use-approve-and-sign'
 import {
   ReviewProgress,
@@ -817,6 +819,8 @@ function ReviewWorkspace() {
 
   // --- Decision -----------------------------------------------------------
 
+  const openNextReview = useOpenNextReview()
+
   const openSigning = useCallback(() => setSigningOpen(true), [])
 
   const approveAndSign = useApproveAndSign({
@@ -939,34 +943,53 @@ function ReviewWorkspace() {
     await queryClient.invalidateQueries({
       queryKey: reviewWorkspaceQueryKeys.submissionForRevision(revision.id),
     })
+
+    // The decision is taken: say so and open the next review waiting.
+    if (kind === 'request_changes' || kind === 'reject') {
+      void openNextReview({
+        revisionId,
+        decision: kind === 'reject' ? 'rejected' : 'returned',
+        identifier: record?.identifier ?? null,
+      })
+    }
   }
 
   const approvedAwaitingSignature =
     submission?.state === 'approved' && !isLocked && signing.meanings.length > 0
 
+  // A witness or co-signer arrives from their inbox with the meaning asked of
+  // them in the address, on a review that is not waiting on its approver.
+  const signRequested =
+    Boolean(search.signatureMeaning) &&
+    submission?.state === 'submitted' &&
+    !isLocked &&
+    signing.meanings.length > 0
+
   const menuItems = (
     <>
       {comparableOptions.length > 0 ? (
         <>
-          <DropdownMenuLabel>
-            {t('projects.reviewRoom.menu.compareWith')}
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            hint={effectiveComparisonId === null ? '✓' : undefined}
-            onClick={() => navigateComparison(null)}
-          >
-            {t('projects.reviewRoom.menu.noEarlier')}
-          </DropdownMenuItem>
-          {comparableOptions.map((option) => (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
+              {t('projects.reviewRoom.menu.compareWith')}
+            </DropdownMenuLabel>
             <DropdownMenuItem
-              key={option.id}
-              hint={effectiveComparisonId === option.id ? '✓' : undefined}
-              onClick={() => navigateComparison(option.id)}
+              hint={effectiveComparisonId === null ? '✓' : undefined}
+              onClick={() => navigateComparison(null)}
             >
-              {formatDate(option.created_at)} ·{' '}
-              {revisionReasonLabel(option.reason)}
+              {t('projects.reviewRoom.menu.noEarlier')}
             </DropdownMenuItem>
-          ))}
+            {comparableOptions.map((option) => (
+              <DropdownMenuItem
+                key={option.id}
+                hint={effectiveComparisonId === option.id ? '✓' : undefined}
+                onClick={() => navigateComparison(option.id)}
+              >
+                {formatDate(option.created_at)} ·{' '}
+                {revisionReasonLabel(option.reason)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
         </>
       ) : null}
@@ -1028,6 +1051,11 @@ function ReviewWorkspace() {
           <Button variant="primary" onClick={openSigning}>
             <Icon name="edit" size={14} aria-hidden />
             {t('projects.revisionPage.signing.signNow')}
+          </Button>
+        ) : signRequested ? (
+          <Button variant="primary" onClick={openSigning}>
+            <Icon name="edit" size={14} aria-hidden />
+            {t('projects.signDialog.trigger')}
           </Button>
         ) : null}
         <ActionButtons
@@ -1241,6 +1269,13 @@ function ReviewWorkspace() {
             open={signingOpen}
             onOpenChange={approveAndSign.onOpenChange}
             approveFirst={approveAndSign.approveFirst}
+            onApprovedAndSigned={() =>
+              void openNextReview({
+                revisionId,
+                decision: 'approved',
+                identifier: record?.identifier ?? null,
+              })
+            }
           />
         ) : null}
 
@@ -3032,6 +3067,7 @@ export function SignaturePanel({
   open,
   onOpenChange,
   approveFirst = null,
+  onApprovedAndSigned,
   dialogOnly = false,
   withDialog = true,
 }: {
@@ -3051,6 +3087,8 @@ export function SignaturePanel({
   onOpenChange: (open: boolean) => void
   /** Approve first, then sign, in the one dialog. `done` runs once the approval is recorded. */
   approveFirst?: { run: () => Promise<void>; done: () => void } | null
+  /** Runs once an approve-and-sign has been signed, so the reader can move on. */
+  onApprovedAndSigned?: () => void
 }) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
@@ -3186,6 +3224,8 @@ export function SignaturePanel({
         queryKey: signatureQueryKeys.eligibility(submission.id, currentUserId),
       })
       onOpenChange(false)
+
+      if (approveFirst) onApprovedAndSigned?.()
     } catch (err) {
       // R5-SHELL-05: when the session behind the step-up has already ended, a
       // retry can never succeed. Send the person to sign in and back to this

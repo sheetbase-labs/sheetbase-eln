@@ -482,18 +482,13 @@ test('independent certification, practice, password focus and exact-digest signi
       )
     ).rows[0].n,
   ).toBe(0)
-  // A phone keeps Approve in the header; a wider pane offers it in the side
-  // panel, so the decision is taken from one place at each size.
+  // The decision sits in the one review bar at every size.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/review/${submission.revisionId}`)
+  // Approve and sign opens one dialog that records the decision and the
+  // signature together, so the password field is where the reviewer lands.
   await page
-    .getByRole('button', { name: /^Approve/ })
-    .first()
-    .waitFor()
-  // Approve opens one dialog that records the decision and the signature
-  // together, so the password field is where the reviewer lands.
-  await page
-    .getByRole('button', { name: 'Approve', exact: true })
+    .getByRole('button', { name: 'Approve and sign', exact: true })
     .first()
     .click()
   await expect(page.getByLabel('Signing password')).toBeFocused()
@@ -997,6 +992,11 @@ test('controlled author submission certifies and signs atomically through the re
       witnessRequestCalls.push(request.url())
   })
   await page.setViewportSize({ width: 1800, height: 1000 })
+  // Workflow, witness and signatures sit behind the review bar's menu.
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page
+    .getByRole('menuitem', { name: 'Workflow, witness and signatures' })
+    .click()
   const picker = page.getByLabel('Request a witness for this frozen revision')
   await pickPerson(page, picker, verifier)
   // The picker states the refusal, with the reason, before any call is made.
@@ -1176,9 +1176,8 @@ test('controlled author submission certifies and signs atomically through the re
         }),
       ]),
     )
-    // The review route settles on the experiment's own address; a dialog
-    // opened before that is lost.
-    await expect(witnessPage).toHaveURL(/\/experiments\/[^/]+\/review\//)
+    // The review page settles before the dialog opens.
+    await expect(witnessPage).toHaveURL(/\/review\/[^/?]+/)
     await witnessPage.getByRole('button', { name: 'Sign', exact: true }).click()
     await expect(witnessPage.getByLabel('Signing password')).toBeFocused()
     await expect(witnessPage.getByLabel('Signature meaning')).toHaveValue(

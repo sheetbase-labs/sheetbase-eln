@@ -224,19 +224,14 @@ test('the annotated document fits the phone width and keeps its comment anchors 
 
   // Comment ↔ location at desktop width.
   await page.getByRole('button', { name: /Show 1 comment on/ }).click()
-  expect(
-    await page.evaluate(
-      () => (document.activeElement as HTMLElement | null)?.dataset.commentId,
-    ),
-  ).toBe(COMMENT)
-  await page
-    .getByRole('button', { name: /Show the place this comment/ })
-    .click()
-  expect(
-    await page.evaluate(
-      () => (document.activeElement as HTMLElement | null)?.dataset.docLocation,
-    ),
-  ).toBe('block-method')
+  // The thread sits in the margin; the page opens it a moment after the click.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (document.activeElement as HTMLElement | null)?.dataset.commentId,
+      ),
+    )
+    .toBe(COMMENT)
 
   await page.setViewportSize({ width: PHONE_WIDTH, height: 844 })
 
@@ -256,29 +251,13 @@ test('the annotated document fits the phone width and keeps its comment anchors 
   const card = page.locator(`[data-comment-id="${COMMENT}"]`)
   await expect(card).toBeVisible()
   await page.getByRole('button', { name: /Show 1 comment on/ }).click()
-  expect(
-    await page.evaluate(
-      () => (document.activeElement as HTMLElement | null)?.dataset.commentId,
-    ),
-  ).toBe(COMMENT)
-  await page
-    .getByRole('button', { name: /Show the place this comment/ })
-    .click()
-  expect(
-    await page.evaluate(
-      () => (document.activeElement as HTMLElement | null)?.dataset.docLocation,
-    ),
-  ).toBe('block-method')
+  // The thread sits in the margin; the page opens it a moment after the click.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (document.activeElement as HTMLElement | null)?.dataset.commentId,
+      ),
+    )
+    .toBe(COMMENT)
   await page.screenshot({ path: '/tmp/note-01-review-document-phone.png' })
-
-  // The change list stays available as the other reading of the same diff.
-  await page.getByRole('tab', { name: 'Change list' }).click()
-  await expect(
-    page.getByRole('region', { name: 'Revision comparison' }),
-  ).toBeVisible()
-  await expect(page.getByText('Compare revisions')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Document' })).toHaveAttribute(
-    'aria-selected',
-    'false',
-  )
 })

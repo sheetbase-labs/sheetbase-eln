@@ -188,9 +188,15 @@ test('AUTO-05 a failed run is found under Needs attention and offers a retry', a
 test('AUTO-06 agent operations lists what an agent proposed', async ({
   page,
 }) => {
+  // Agent proposals are reached from Settings › AI, not from Pipelines.
   await open(page, '/pipelines')
-  await action(page, 'Agents').click()
-  await expect(page).toHaveURL(/agent/)
+  await expect(action(page, 'Agents')).toHaveCount(0)
+  await open(page, '/settings/workspace/ai')
+  await page.getByTestId('settings-ai-agents-link').click()
+  await expect(page).toHaveURL(/\/pipelines\/agents/)
+  await expect(
+    page.getByRole('heading', { name: /Agent/ }).first(),
+  ).toBeVisible()
 })
 
 test('AUTO-04 a pipeline result is added to the notebook as a pipeline output block', async ({

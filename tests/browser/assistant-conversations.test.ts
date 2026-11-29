@@ -15,7 +15,7 @@ import type { Page } from 'playwright/test'
 import { startMockModel, BROWSER_MODEL_PORT } from '../api/assistant/mock-model'
 import type { MockModel } from '../api/assistant/mock-model'
 import { signInAsDesignUser } from '../visual/sign-in'
-import { waitForHydration } from './journeys/helpers'
+import { open, waitForHydration } from './journeys/helpers'
 
 config({ path: ['.env.local', '.env'] })
 
@@ -377,3 +377,162 @@ for (const [device, viewport] of [
     await expect(button).toHaveCount(0)
   })
 }
+
+// --- One way into the AI: the buttons became suggested questions ---------
+
+const DATASET_ID = '00000000-0000-4000-8000-0000000003f6'
+
+/** Home may open the first-visit lab setup over itself; set it aside. */
+async function openHome(page: Page) {
+  await open(page, '/')
+  // It appears once the page's reads land, so give it time to, and carry on
+  // when it never does.
+  const dialog = page.getByRole('dialog')
+  const showed = await dialog
+    .waitFor({ state: 'visible', timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false)
+
+  if (showed) {
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  }
+}
+
+/** Open the assistant from the top bar, the one way in. */
+async function openAssistant(page: Page) {
+  await page.getByTestId('assistant-trigger').click()
+  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+
+  return page.getByTestId('assistant-panel')
+}
+
+/**
+ * Press a suggested question in the panel and follow it through: the person's
+ * message appears, the assistant is sent the question, and its answer shows.
+ */
+async function askSuggestion(page: Page, suggestion: string, answer: string) {
+  model.use(() => ({ text: answer }))
+  const before = model.requests.length
+  const panel = await openAssistant(page)
+  await panel.getByRole('button', { name: suggestion }).click()
+  await expect(panel.getByText(suggestion).first()).toBeVisible()
+  await expect(panel.getByTestId('assistant-answer').last()).toContainText(
+    answer,
+  )
+  expect(model.requests.length).toBeGreaterThan(before)
+  expect(model.requests[model.requests.length - 1].question).toBe(suggestion)
+}
+
+test('Home: no Brief me button; the brief is the first question in the assistant', async ({
+  page,
+}) => {
+  await openHome(page)
+  await expect(page.getByRole('button', { name: 'Brief me' })).toHaveCount(0)
+  // One spark in the top bar opens the assistant.
+  await expect(page.getByTestId('assistant-trigger')).toHaveCount(1)
+
+  const suggestion =
+    'Brief me: what needs me today, and the next step for each of my projects'
+  await askSuggestion(page, suggestion, 'Two reviews are waiting on you.')
+})
+
+test('Experiments: no Plan with AI button; planning is a question in the assistant', async ({
+  page,
+}) => {
+  await open(page, '/experiments')
+  await expect(
+    page.getByRole('button', { name: 'New experiment' }),
+  ).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(page.getByRole('button', { name: 'Plan with AI' })).toHaveCount(
+    0,
+  )
+
+  await askSuggestion(
+    page,
+    'Help me plan an experiment',
+    'Tell me the aim and I will draft the steps.',
+  )
+})
+
+test('New › Experiment from a plan: the plan is read first, then the experiment is made', async ({
+  page,
+}) => {
+  const title = `Plan journey ${Date.now().toString(36)}`
+
+  model.use(() => ({
+    text: JSON.stringify({
+      summary: 'Read the plate after a short incubation.',
+      experimentTitle: title,
+      parts: [
+        { title: 'Seed the cells', day: 0, handsOnMinutes: 30 },
+        { title: 'Read the plate', day: 1, handsOnMinutes: 20 },
+      ],
+    }),
+  }))
+
+  await open(page, '/experiments')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  // The old Plan with AI button is gone from the page; the New menu has it.
+  await expect(page.getByRole('button', { name: 'Plan with AI' })).toHaveCount(
+    0,
+  )
+  await page.getByTestId('new-experiment-from-plan').click()
+
+  const dialog = page.getByRole('dialog', { name: 'Experiment from a plan' })
+  await expect(dialog).toBeVisible()
+  await dialog
+    .getByPlaceholder('Describe the experiment')
+    .fill('Read a plate after one day')
+  // A project the signed-in person can add experiments to.
+  await dialog
+    .getByLabel('Project')
+    .selectOption({ label: 'AAV9 process transfer' })
+  await dialog.getByRole('button', { name: 'Draw up a plan' }).click()
+
+  // Step 2: the plan is shown to read; nothing exists yet.
+  await expect(
+    page.getByRole('dialog', { name: 'Read the plan' }),
+  ).toBeVisible()
+  await expect(page.getByText('Seed the cells')).toBeVisible()
+  await expect(page.getByText('Read the plate').first()).toBeVisible()
+  expect(
+    (
+      await admin.query(
+        `select 1 from api.records where workspace_id = $1 and title = $2`,
+        [WORKSPACE_ID, title],
+      )
+    ).rowCount,
+  ).toBe(0)
+
+  // Step 3: Create experiment makes it, and opens it.
+  await page.getByRole('button', { name: 'Create experiment' }).click()
+  await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}/, {
+    timeout: 60_000,
+  })
+
+  const made = await admin.query<{ id: string }>(
+    `select id from api.records where workspace_id = $1 and title = $2`,
+    [WORKSPACE_ID, title],
+  )
+  expect(made.rowCount).toBe(1)
+  await expect(page).toHaveURL(new RegExp(made.rows[0].id))
+})
+
+test('Dataset: no Explain this button; the assistant offers to explain the dataset', async ({
+  page,
+}) => {
+  await open(page, `/datasets/${DATASET_ID}`)
+  await expect(page.getByTestId('explain-this-dataset')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Explain this' })).toHaveCount(
+    0,
+  )
+
+  await askSuggestion(
+    page,
+    'Explain this dataset: the overall picture, any trend, outliers, and what the data can’t tell me',
+    'The titre rises across the harvest window.',
+  )
+})

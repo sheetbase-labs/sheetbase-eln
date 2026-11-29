@@ -310,7 +310,7 @@ jobs:
         tests/browser/phone/pages.test.ts
         tests/browser/phone/slash-menu.test.ts
         tests/browser/ai-assistant.test.ts
-        tests/browser/ai-entry-points.test.ts
+        tests/browser/shell-says-once.test.ts
         tests/browser/click-targets.test.ts
         tests/browser/client-viewer-scope.test.ts
         tests/browser/data-007-dataset-explorer.test.ts

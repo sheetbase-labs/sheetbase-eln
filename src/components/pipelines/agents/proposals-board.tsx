@@ -46,6 +46,15 @@ import { formatNotebookDateTime } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
 import { RiskGlyph, linkifyIdentifiers } from './board-parts'
 import { proposalBoardGroups } from './board-data'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 export { proposalBoardGroups } from './board-data'
 
@@ -131,40 +140,36 @@ function RenderedBlock({ rendered }: { rendered: RenderedChange }) {
               ) : null}
             </div>
             {section.table ? (
-              <table className="num mt-2 w-full border-collapse text-label">
-                <thead>
-                  <tr className="text-fg-muted">
-                    {section.table.columns.map((column, i) => (
-                      <th
-                        key={column}
-                        className={cn(
-                          'py-1 font-normal',
-                          i === 0 ? 'text-left' : 'text-right',
-                        )}
-                      >
-                        {column}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {section.table.rows.map((row, r) => (
-                    <tr key={r} className="border-t border-border">
-                      {row.map((cell, c) => (
-                        <td
-                          key={c}
-                          className={cn(
-                            'py-1',
-                            c === 0 ? 'text-left' : 'text-right',
-                          )}
+              <TableBox className="mt-2">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {section.table.columns.map((column, i) => (
+                        <TableHead
+                          key={column}
+                          align={i === 0 ? undefined : 'right'}
                         >
-                          {cell}
-                        </td>
+                          {column}
+                        </TableHead>
                       ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {section.table.rows.map((row, r) => (
+                      <TableRow key={r}>
+                        {row.map((cell, c) => (
+                          <TableCell
+                            key={c}
+                            align={c === 0 ? undefined : 'right'}
+                          >
+                            {cell}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableBox>
             ) : null}
             {section.caption ? (
               <p className="m-0 mt-2 text-label text-fg-muted">

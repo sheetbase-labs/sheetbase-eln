@@ -26,6 +26,15 @@ import {
   figureCategoryToPx,
   figureValueToPx,
 } from '#/lib/chart-package'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /**
  * Chart types whose plot measures the y field: bins, boxes, densities and
@@ -981,39 +990,35 @@ function ChartTableAlternative({
       <summary className="cursor-pointer text-xs text-muted-foreground">
         {t('data.chartRenderer.showDataTablePoints', { length: rows.length })}
       </summary>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            <tr className="border-b">
+      <TableBox className="mt-2">
+        <Table>
+          <TableHeader>
+            <TableRow>
               {cols.map((c) => (
-                <th
-                  key={c.key}
-                  scope="col"
-                  className="px-2 py-1 text-left font-medium text-muted-foreground"
-                >
+                <TableHead key={c.key} scope="col">
                   {c.label}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.key} className="odd:bg-background">
-                <td className="border-b px-2 py-1">{r.series}</td>
-                <td className="border-b px-2 py-1 font-mono tabular-nums">
+              <TableRow key={r.key}>
+                <TableCell>{r.series}</TableCell>
+                <TableCell className="font-mono tabular-nums">
                   {formatScientific(r.x)}
-                </td>
-                <td className="border-b px-2 py-1 font-mono tabular-nums">
+                </TableCell>
+                <TableCell className="font-mono tabular-nums">
                   {formatScientific(r.y)}
-                </td>
-                <td className="border-b px-2 py-1 font-mono tabular-nums">
+                </TableCell>
+                <TableCell className="font-mono tabular-nums">
                   {formatScientific(r.yError ?? null)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableBox>
     </details>
   )
 }
@@ -1047,39 +1052,34 @@ function HeatmapTableAlternative({
       <summary className="cursor-pointer text-xs text-muted-foreground">
         {t('data.chartRenderer.showDataTableCells', { cellCount })}
       </summary>
-      <div className="mt-2 overflow-x-auto">
-        <table className="border-collapse text-xs">
-          <caption className="sr-only">
-            {t('data.chartRenderer.heatmapGridCells', {
-              valueLabel,
-              aggregate: heatmap.aggregate,
-              length: heatmap.xLabels.length,
-              length2: yLabels.length,
-            })}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className="px-2 py-1" />
+      <TableBox className="mt-2">
+        <Table
+          caption={t('data.chartRenderer.heatmapGridCells', {
+            valueLabel,
+            aggregate: heatmap.aggregate,
+            length: heatmap.xLabels.length,
+            length2: yLabels.length,
+          })}
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" />
               {heatmap.xLabels.map((label) => (
-                <th
-                  key={label}
-                  scope="col"
-                  className="px-2 py-1 text-left font-medium text-muted-foreground"
-                >
+                <TableHead key={label} scope="col">
                   {label}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {yLabels.map((yLabel, y) => (
-              <tr key={yLabel} className="odd:bg-background">
-                <th
+              <TableRow key={yLabel}>
+                <TableHead
                   scope="row"
-                  className="whitespace-nowrap px-2 py-1 text-left font-medium text-muted-foreground"
+                  className="h-[33px] border-b border-border-subtle bg-transparent"
                 >
                   {yLabel}
-                </th>
+                </TableHead>
                 {heatmap.xLabels.map((xLabel, x) => {
                   const cell = cellByPosition.get(`${x},${y}`)
                   const value = cell?.value ?? null
@@ -1090,7 +1090,7 @@ function HeatmapTableAlternative({
                     selection.index === index
 
                   return (
-                    <td key={xLabel} className="p-0">
+                    <TableCell key={xLabel} className="p-0">
                       <button
                         type="button"
                         className={cn(
@@ -1118,14 +1118,14 @@ function HeatmapTableAlternative({
                       >
                         {value === null ? '—' : formatScientific(value)}
                       </button>
-                    </td>
+                    </TableCell>
                   )
                 })}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableBox>
       <p className="mt-1 text-xs text-muted-foreground">
         {t('data.chartRenderer.colourScale', {
           value: formatScientific(heatmap.min),

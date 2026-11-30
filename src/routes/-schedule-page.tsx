@@ -55,6 +55,15 @@ import { cn } from '#/lib/utils'
 import { now as appNow } from '#/lib/clock'
 import { dateTimeFormat } from '#/lib/intl-cache'
 import { t } from '#/copy'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /** UI port (roadmap-4/ui-app3): the Schedule day/week instrument grid, wired
  * to the instruments registry and calendar_bookings; a booking's resource_id is
@@ -1142,27 +1151,24 @@ function WeekGrid({
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
 
   return (
-    <section
+    <TableBox
       aria-label={t('projects.schedulePage.grid')}
-      className="overflow-x-auto rounded-md border border-border max-md:hidden"
+      className="max-md:hidden"
     >
-      <table className="num w-full table-fixed border-collapse text-label">
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className="w-[240px] border-b border-border bg-surface-muted"
-            >
+      <Table className="num table-fixed text-label">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col" className="w-[240px]">
               <span className="sr-only">
                 {t('projects.bookDialog.instrument')}
               </span>
-            </th>
+            </TableHead>
             {days.map((x) => (
-              <th
+              <TableHead
                 key={x}
                 scope="col"
                 className={cn(
-                  'h-7 border-b border-l border-border bg-surface-muted px-2 text-left font-medium text-fg-muted',
+                  'border-l border-border',
                   x === today && 'bg-selection text-fg',
                 )}
               >
@@ -1181,24 +1187,24 @@ function WeekGrid({
                     </span>
                   ) : null}
                 </button>
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {instruments.map((ins, r) => (
-            <tr key={ins.id}>
-              <th
+            <TableRow key={ins.id}>
+              <TableHead
                 scope="row"
                 className={cn(
-                  'px-2.5 text-left align-top text-body font-medium',
-                  r < instruments.length - 1 && 'border-b border-border-subtle',
+                  'h-auto bg-transparent align-top text-body text-fg',
+                  r === instruments.length - 1 && 'border-b-0',
                 )}
               >
                 <div className="flex h-9 items-center">
                   <InstrumentLabel instrument={ins} />
                 </div>
-              </th>
+              </TableHead>
               {days.map((x) => {
                 const list = bookings
                   .filter((b) => b.resourceId === ins.id && b.date === x)
@@ -1207,11 +1213,11 @@ function WeekGrid({
                 const weekend = isWeekend(x)
 
                 return (
-                  <td
+                  <TableCell
                     key={x}
                     className={cn(
-                      'h-[52px] min-w-[132px] border-l border-border-subtle p-1 align-top',
-                      r < instruments.length - 1 && 'border-b',
+                      'h-[52px] min-w-[132px] whitespace-normal border-l p-1 align-top',
+                      r === instruments.length - 1 && 'border-b-0',
                       // Today stands out; days gone by and weekends recede.
                       x === today
                         ? 'bg-selection/40'
@@ -1255,14 +1261,14 @@ function WeekGrid({
                         </li>
                       ))}
                     </ul>
-                  </td>
+                  </TableCell>
                 )
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </section>
+        </TableBody>
+      </Table>
+    </TableBox>
   )
 }
 

@@ -21,6 +21,14 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { workflowOrder } from './board-data'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 export { workflowOrder } from './board-data'
 
@@ -109,52 +117,43 @@ export function AgentWorkflowsBoard({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <div className="min-w-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse text-body">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-fg-muted">
-              <th scope="col" className="px-4 py-2 font-normal md:pl-6">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">
                 {t('data.workflowsBoard.workflow')}
-              </th>
-              <th scope="col" className="px-2 py-2 font-normal max-md:hidden">
+              </TableHead>
+              <TableHead scope="col" className="max-md:hidden">
                 {t('data.workflowsBoard.startsOn')}
-              </th>
-              <th scope="col" className="px-2 py-2 font-normal max-lg:hidden">
+              </TableHead>
+              <TableHead scope="col" className="max-lg:hidden">
                 {t('data.workflowsBoard.projects')}
-              </th>
-              <th scope="col" className="px-2 py-2 font-normal">
+              </TableHead>
+              <TableHead scope="col">
                 {t('data.workflowsBoard.lastRun')}
-              </th>
-              <th
-                scope="col"
-                className="px-2 py-2 text-right font-normal max-md:hidden"
-              >
+              </TableHead>
+              <TableHead scope="col" align="right" className="max-md:hidden">
                 {t('data.workflowsBoard.thisWeek')}
-              </th>
-              <th
-                scope="col"
-                className="px-4 py-2 text-center font-normal md:pr-6"
-              >
+              </TableHead>
+              <TableHead scope="col" className="text-center">
                 {t('data.workflowsBoard.on')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {definitions.map((d) => {
               const last = lastRun(d)
               const status = lastRunLabel(d, last, proposalOf(last), me, nameOf)
               const active = d.id === selected.id
 
               return (
-                <tr
+                <TableRow
                   key={d.id}
                   aria-selected={active}
                   onClick={() => onSelect(d.id)}
-                  className={cn(
-                    'cursor-pointer border-b border-border hover:bg-surface-hover',
-                    active && 'bg-selected',
-                  )}
+                  className={cn('cursor-pointer', active && 'bg-selected')}
                 >
-                  <td className="px-4 py-2 md:pl-6">
+                  <TableCell className="whitespace-normal">
                     <button
                       type="button"
                       onClick={() => onSelect(d.id)}
@@ -174,15 +173,17 @@ export function AgentWorkflowsBoard({
                         ? ` · ${nameOf(d.owner_user_id)}`
                         : ''}
                     </span>
-                  </td>
-                  <td className="px-2 py-2 max-md:hidden">
+                  </TableCell>
+                  <TableCell className="max-md:hidden">
                     <span className="inline-flex items-center gap-1.5">
                       <Icon name={triggerIcon(d.trigger_label)} size={13} />
                       {d.trigger_label}
                     </span>
-                  </td>
-                  <td className="px-2 py-2 max-lg:hidden">{projectsOf(d)}</td>
-                  <td className="px-2 py-2">
+                  </TableCell>
+                  <TableCell className="max-lg:hidden">
+                    {projectsOf(d)}
+                  </TableCell>
+                  <TableCell>
                     {status ? (
                       <span className="flex items-center justify-between gap-3">
                         <Status tone={status.tone}>{status.label}</Status>
@@ -195,11 +196,11 @@ export function AgentWorkflowsBoard({
                     ) : (
                       <span className="text-fg-muted">—</span>
                     )}
-                  </td>
-                  <td className="num px-2 py-2 text-right max-md:hidden">
+                  </TableCell>
+                  <TableCell align="right" className="num max-md:hidden">
                     {runsThisWeek(runs, d.id, now)}
-                  </td>
-                  <td className="px-4 py-2 text-center md:pr-6">
+                  </TableCell>
+                  <TableCell className="text-center">
                     <input
                       type="checkbox"
                       aria-label={t('data.workflowsBoard.ariaIsOn', {
@@ -211,12 +212,12 @@ export function AgentWorkflowsBoard({
                       onChange={(e) => onToggle(d, e.target.checked)}
                       className="size-3.5 accent-[var(--color-primary)]"
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <aside

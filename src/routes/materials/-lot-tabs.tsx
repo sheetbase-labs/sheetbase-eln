@@ -9,7 +9,15 @@ import { RecordResults } from '#/components/record/record-results'
 import { RecordHistoryTab } from '#/components/record-page/record-side-panel'
 
 import { DescriptionList } from '#/components/ui/layout'
-import { TableBox } from '#/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import {
   RegistryGrid,
   rightAligned,
@@ -235,48 +243,42 @@ export function LotLedgerTab({
   return (
     <section aria-label={t('library.materials.lot.ledger')}>
       {ledger && ledger.length > 0 ? (
-        <table className="w-full border-collapse text-label">
-          <thead>
-            <tr className="text-left text-fg-muted">
-              <th className="py-1 pr-3 font-medium">
-                {t('library.materials.lot.when')}
-              </th>
-              <th className="py-1 pr-3 font-medium">
-                {t('library.materials.lot.movement')}
-              </th>
-              <th className="py-1 pr-3 text-right font-medium">
-                {t('library.materials.lot.change')}
-              </th>
-              <th className="py-1 pr-3 text-right font-medium">
-                {t('library.materials.lot.balance')}
-              </th>
-              <th className="py-1 pr-3 font-medium">
-                {t('library.materials.lot.by')}
-              </th>
-              <th className="py-1 font-medium">
-                {t('library.materials.lot.reason')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ledger.map((m) => (
-              <tr key={m.id} className="border-t border-border">
-                <td className="py-1 pr-3">{dateTimeLabel(m.createdAt)}</td>
-                <td className="py-1 pr-3">{MOVEMENT_LABELS[m.operation]}</td>
-                <td className="mono py-1 pr-3 text-right">
-                  {movementChange(m)}
-                </td>
-                <td className="mono py-1 pr-3 text-right">
-                  {amount(m.resultingQuantity, m.unit)}
-                </td>
-                <td className="py-1 pr-3">
-                  {m.actorUserId ? userLabel(m.actorUserId) : '—'}
-                </td>
-                <td className="py-1">{m.reason ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableBox>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('library.materials.lot.when')}</TableHead>
+                <TableHead>{t('library.materials.lot.movement')}</TableHead>
+                <TableHead align="right">
+                  {t('library.materials.lot.change')}
+                </TableHead>
+                <TableHead align="right">
+                  {t('library.materials.lot.balance')}
+                </TableHead>
+                <TableHead>{t('library.materials.lot.by')}</TableHead>
+                <TableHead>{t('library.materials.lot.reason')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ledger.map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell>{dateTimeLabel(m.createdAt)}</TableCell>
+                  <TableCell>{MOVEMENT_LABELS[m.operation]}</TableCell>
+                  <TableCell align="right" className="mono">
+                    {movementChange(m)}
+                  </TableCell>
+                  <TableCell align="right" className="mono">
+                    {amount(m.resultingQuantity, m.unit)}
+                  </TableCell>
+                  <TableCell>
+                    {m.actorUserId ? userLabel(m.actorUserId) : '—'}
+                  </TableCell>
+                  <TableCell>{m.reason ?? '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableBox>
       ) : (
         <p className="text-label text-fg-muted">
           {isLoading

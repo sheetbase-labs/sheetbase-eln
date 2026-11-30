@@ -189,6 +189,8 @@ test('a pipeline offers Save draft only after a change and calls its log History
 test('an instrument tucks Revoke into a row menu', async ({ page }) => {
   await signIn(page)
   await open(page, '/instruments/00000000-0000-4000-8000-0000000003a9')
+  // The row menu opens only once the page has hydrated.
+  await waitForHydration(page)
 
   const revoke = page.getByRole('menuitem', { name: 'Revoke' })
   await expect(page.getByRole('button', { name: 'Revoke' })).toHaveCount(0)

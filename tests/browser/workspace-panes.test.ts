@@ -29,6 +29,9 @@ test('splits compose a grid of real pages and survive a reload', async ({
   await page.setViewportSize({ width: 2560, height: 1800 })
   await signIn(page)
   await open(page, '/samples')
+  // The pane menus take clicks only once the page has hydrated; a click
+  // before that is lost and the menu never opens.
+  await waitForHydration(page)
   const workspace = region(page)
   const panes = workspace.locator('[data-workspace-pane]')
   await expect(panes).toHaveCount(1)

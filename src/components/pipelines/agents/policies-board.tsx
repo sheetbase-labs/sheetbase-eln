@@ -196,7 +196,7 @@ export function AgentPoliciesBoard({
           <TableBody>
             {definitions.map((d) => (
               <TableRow key={d.id}>
-                <TableCell>
+                <TableCell className="min-w-[200px] whitespace-normal">
                   <span className="font-mono text-label text-fg-muted">
                     {d.display_id}
                   </span>{' '}
@@ -208,7 +208,10 @@ export function AgentPoliciesBoard({
                   </span>
                 </TableCell>
                 {POLICY_COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="max-md:hidden">
+                  <TableCell
+                    key={column.key}
+                    className="whitespace-normal max-md:hidden"
+                  >
                     <ModeCell mode={d.policy[column.key]} />
                   </TableCell>
                 ))}

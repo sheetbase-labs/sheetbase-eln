@@ -153,7 +153,7 @@ export function AgentWorkflowsBoard({
                   onClick={() => onSelect(d.id)}
                   className={cn('cursor-pointer', active && 'bg-selected')}
                 >
-                  <TableCell className="whitespace-normal">
+                  <TableCell className="min-w-[200px] whitespace-normal">
                     <button
                       type="button"
                       onClick={() => onSelect(d.id)}
@@ -174,16 +174,16 @@ export function AgentWorkflowsBoard({
                         : ''}
                     </span>
                   </TableCell>
-                  <TableCell className="max-md:hidden">
+                  <TableCell className="whitespace-normal max-md:hidden">
                     <span className="inline-flex items-center gap-1.5">
                       <Icon name={triggerIcon(d.trigger_label)} size={13} />
                       {d.trigger_label}
                     </span>
                   </TableCell>
-                  <TableCell className="max-lg:hidden">
+                  <TableCell className="whitespace-normal max-lg:hidden">
                     {projectsOf(d)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     {status ? (
                       <span className="flex items-center justify-between gap-3">
                         <Status tone={status.tone}>{status.label}</Status>

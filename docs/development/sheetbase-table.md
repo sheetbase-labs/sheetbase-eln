@@ -14,9 +14,8 @@ never touches the engine directly; it speaks the neutral contract below.
 - `SheetbaseTableGrid` renders those props through
   `sheetbase-table-grid-client.tsx`, which is loaded lazily so the engine
   bundle is split out of the initial route payload.
-- Callers: `canonical-sheet-workspace.tsx` (canonical + ad-hoc sheets) and
-  `scientific-sheet-block.tsx` (notebook sheet blocks). They own domain
-  behaviour (validation, write attribution, presentation persistence); the
+- Caller: `canonical-sheet-workspace.tsx` (canonical, ad-hoc and notebook
+  sheets). It owns domain behaviour (validation, write attribution, presentation persistence); the
   adapter owns the translation in both directions and keeps every bound write
   keyed by stable record identity.
 

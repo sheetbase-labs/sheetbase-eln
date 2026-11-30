@@ -54,11 +54,11 @@ return `null` by contract.
 
 ## Notebook
 
-| Component                                                                                       | Reason                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ScientificWorkbookProvider`                                                                    | Provider only. It creates the workbook context its children read (`useSheetCalculation`); it renders `children` unchanged and has no rendered surface of its own. Consumers (`ScientificSheetBlock`) are wrapped in it by their stories. |
-| `useAutosave` (`use-autosave.ts`)                                                               | Hook, not a component. Exported so callers can hold the machine directly; it has no rendered surface.                                                                                                                                    |
-| `PROPOSAL_ABSENT_MESSAGE`, `PROPOSAL_UNREADABLE_MESSAGE` (`pipeline-output-block-proposal.tsx`) | Constants, not components. The states they name are rendered by `PipelineProposalAbsent.stories.tsx` and `PipelineProposalUnreadable.stories.tsx`.                                                                                       |
+| Component                                                                                       | Reason                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ScientificWorkbookProvider`                                                                    | Provider only. It creates the workbook context its children read (`useSheetCalculation`); it renders `children` unchanged and has no rendered surface of its own. Consumers are wrapped in it by their stories. |
+| `useAutosave` (`use-autosave.ts`)                                                               | Hook, not a component. Exported so callers can hold the machine directly; it has no rendered surface.                                                                                                           |
+| `PROPOSAL_ABSENT_MESSAGE`, `PROPOSAL_UNREADABLE_MESSAGE` (`pipeline-output-block-proposal.tsx`) | Constants, not components. The states they name are rendered by `PipelineProposalAbsent.stories.tsx` and `PipelineProposalUnreadable.stories.tsx`.                                                              |
 
 ## Sheet
 
@@ -66,12 +66,6 @@ return `null` by contract.
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `ReferencePicker` (`formula-references.ts`) | Class, not a component. It is the keyboard reference-picking controller the in-cell editor instantiates; it returns no JSX. |
 | `CONFLICT_REASON_MAX`, `REFERENCE_COLORS`   | Constants, not components.                                                                                                  |
-
-`ScientificSheetBlock.stories.tsx` renders the extracted column form, schema
-column, formula bar, footer and validation messages directly as well as through
-the loaded parent block. The direct stories include blocked schema actions and
-a failed-save footer. Storybook records mutation callbacks without running
-server writes.
 
 | Module                                       | Why no story                                                                                                                                                                             |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -720,3 +714,4 @@ the screen: `Inspector.stories.tsx`, `RecordHeader`'s stories,
 | `src/components/projects/projects-list-body.tsx`           | The loaded list's controls, chips, table and footer in one place; `ProjectsPage.stories.tsx` renders it in every loaded story.                                     |
 | `src/components/projects/archive-confirm-dialog.tsx`       | A portalled confirm dialog opened by the footer's Archive button; the archive flow is asserted by `projects-page.test.tsx`.                                        |
 | `src/components/plates/-plates-body.tsx`                   | The tab bodies under the Plates page's header; `PlatesPage` renders every one of them, and the runs and worklists tables are asserted by the plates browser suite. |
+| `src/components/notebook/scientific-workbook-provider.tsx` | Provider only. It creates the workbook context its children read and renders `children` unchanged; it has no rendered surface of its own.                          |

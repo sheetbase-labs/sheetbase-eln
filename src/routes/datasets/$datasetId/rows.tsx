@@ -19,6 +19,7 @@ import { RecordLinkValue } from '#/components/datasets/record-link-value'
 import type { RepeatSourceSample } from '#/components/datasets/value-actions'
 import { formatDatasetValue } from '#/components/datasets/value-action-presentation'
 import { usePersonNames } from '#/components/models/person-names'
+import { useWorkspaceNumberFormat } from '#/lib/use-workspace-number-format'
 import { hasCapability } from '#/lib/capability'
 import { linkedRecordIds, useRecordLinkLabels } from '#/lib/record-link-labels'
 import type { RecordLinkLabels } from '#/lib/record-link-labels'
@@ -383,6 +384,7 @@ function useDatasetRowColumns(input: {
   } = input
 
   const people = usePersonNames(fields.some((f) => f.logical_type === 'person'))
+  const numberFormat = useWorkspaceNumberFormat()
 
   return useMemo<RegistryColumn<RowGridRow>[]>(() => {
     const rowNumber: RegistryColumn<RowGridRow> = {
@@ -444,7 +446,12 @@ function useDatasetRowColumns(input: {
                 {f.logical_type === 'reference' ? (
                   <RecordLinkValue value={value} labels={recordLabels} />
                 ) : (
-                  formatDatasetValue(f.logical_type, value, people)
+                  formatDatasetValue(
+                    f.logical_type,
+                    value,
+                    people,
+                    numberFormat,
+                  )
                 )}
               </span>
             )
@@ -468,6 +475,7 @@ function useDatasetRowColumns(input: {
     recordLabels,
     onToggleColumn,
     people,
+    numberFormat,
   ])
 }
 
@@ -596,6 +604,8 @@ function RowsInspector(props: {
     props.fields.some((f) => f.logical_type === 'person'),
   )
 
+  const numberFormat = useWorkspaceNumberFormat()
+
   if (columnField)
     return (
       <Inspector
@@ -656,7 +666,12 @@ function RowsInspector(props: {
                 >
                   {f.logical_type === 'reference'
                     ? linkedText(linkedRecordIds([value]), props.recordLabels)
-                    : formatDatasetValue(f.logical_type, value, people)}
+                    : formatDatasetValue(
+                        f.logical_type,
+                        value,
+                        people,
+                        numberFormat,
+                      )}
                   {cellFlag ? ' •' : ''}
                 </span>
               </button>
@@ -679,6 +694,7 @@ function RowsInspector(props: {
                   selectedField.logical_type,
                   props.selectedValue,
                   people,
+                  numberFormat,
                 )
               )}
             </span>

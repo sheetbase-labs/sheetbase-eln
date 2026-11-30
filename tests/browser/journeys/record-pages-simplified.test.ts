@@ -261,3 +261,40 @@ test('a sample has one Properties list, not Properties and Sample details', asyn
     page.getByRole('heading', { name: 'Sample details' }),
   ).toHaveCount(0)
 })
+
+test('the dataset rows grid writes big numbers the way the workspace says', async ({
+  page,
+}) => {
+  await signIn(page)
+  const datasetId = await withAdminDb(async (client) => {
+    const found = await client.query<{ id: string }>(
+      "select id from api.datasets where name = 'Sample measurements' limit 1",
+    )
+    return found.rows[0]?.id ?? ''
+  })
+
+  const setFormat = (format: 'decimal' | 'scientific') =>
+    withAdminDb((client) =>
+      client.query('update api.workspace_settings set number_format = $1', [
+        format,
+      ]),
+    )
+
+  const titre = page.getByRole('row', { name: /Capsid titre/ }).first()
+
+  try {
+    // Decimal: the number is grouped, not a run of twelve digits.
+    await setFormat('decimal')
+    await open(page, `/datasets/${datasetId}/rows`)
+    await expect(titre).toContainText('4,600,000,000,000')
+    await expect(titre).not.toContainText('4600000000000')
+
+    // Scientific: the same value reads as a power of ten.
+    await setFormat('scientific')
+    await open(page, `/datasets/${datasetId}/rows`)
+    await expect(titre).toContainText('4.6×10¹²')
+    await expect(titre).not.toContainText('4600000000000')
+  } finally {
+    await setFormat('decimal')
+  }
+})

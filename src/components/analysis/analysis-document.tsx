@@ -409,7 +409,7 @@ export function AnalysisTabs({
                             {cellText(row[c.id])}
                           </TableCell>
                         ))}
-                        <TableCell>
+                        <TableCell className="whitespace-normal">
                           {flag
                             ? t('data.analysisDocument.excludedValueFlagged', {
                                 reason: flag.reason,

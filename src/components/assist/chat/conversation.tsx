@@ -40,8 +40,16 @@ function distanceFromBottom(el: HTMLElement) {
   return el.scrollHeight - el.scrollTop - el.clientHeight
 }
 
+/**
+ * Scroll to the end. Returns whether the list actually moved: a move queues a
+ * scroll event that the list itself caused, which must not be mistaken for the
+ * person's.
+ */
 function jump(el: HTMLElement) {
+  const before = el.scrollTop
   el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+
+  return el.scrollTop !== before
 }
 
 /**
@@ -70,6 +78,10 @@ export function Conversation({
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null)
   const pinned = useRef(true)
   const intent = useRef(false)
+  // Our own jump to the end has queued a scroll event that has not fired yet.
+  const echo = useRef(false)
+  // Where the list was at the last scroll event, to tell which way it moved.
+  const lastTop = useRef(0)
   const [away, setAway] = useState(false)
   // Whether the list is following the newest message (for tests and styling).
   const [following, setFollowing] = useState(true)
@@ -77,7 +89,7 @@ export function Conversation({
   const follow = useCallback(() => {
     const scroller = scrollerRef.current
 
-    if (scroller && pinned.current) jump(scroller)
+    if (scroller && pinned.current && jump(scroller)) echo.current = true
   }, [])
 
   const scrollToBottom = useCallback(() => {
@@ -86,7 +98,7 @@ export function Conversation({
     setAway(false)
     setFollowing(true)
 
-    if (scroller) jump(scroller)
+    if (scroller && jump(scroller)) echo.current = true
   }, [])
 
   const bindScroller = useCallback((element: HTMLDivElement | null) => {
@@ -147,6 +159,20 @@ export function Conversation({
 
     const onScroll = () => {
       const distance = distanceFromBottom(scroller)
+      const ownJump = echo.current
+      const movedUp = scroller.scrollTop < lastTop.current
+      echo.current = false
+      lastTop.current = scroller.scrollTop
+
+      // The event of our own jump to the end can arrive after the person has
+      // already started scrolling up (their wheel released the list, but the
+      // browser has not moved it yet). It says the list is at the end, which
+      // is no longer where they are headed, so it must not pin the list again.
+      if (ownJump && !pinned.current && distance <= AT_BOTTOM_PX) return
+
+      // The first frames of a wheel scroll up are still within a few pixels of
+      // the end. The person is leaving it, so that is not "back at the end".
+      if (movedUp && !pinned.current && distance <= AT_BOTTOM_PX) return
 
       if (distance <= AT_BOTTOM_PX) {
         pinned.current = true
@@ -159,7 +185,7 @@ export function Conversation({
       // Something other than the person moved the list off the end (the
       // browser keeping a position as content above changes): go back.
       if (pinned.current && !intent.current) {
-        jump(scroller)
+        if (jump(scroller)) echo.current = true
 
         return
       }

@@ -731,7 +731,7 @@ function LifecycleManageItems({
         {t('projects.lifecycle.menu.manage')}
       </DropdownMenuLabel>
       <DropdownMenuItem
-        icon="pin"
+        icon="bookmark"
         disabled={favourite.pending}
         onClick={() => favourite.setFavourite(!favourite.isFavourite)}
       >

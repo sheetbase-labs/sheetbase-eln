@@ -66,7 +66,7 @@ export const PANE_SHORTCUTS: ShortcutDefinition[] = [
     keys: ['space'],
     description: 'Peek a record',
   },
-  { id: 'pane-pin', scope: 'panes', keys: ['p'], description: 'Pin to shelf' },
+  { id: 'pane-pin', scope: 'panes', keys: ['p'], description: 'Keep on shelf' },
   {
     id: 'pane-open-beside',
     scope: 'panes',

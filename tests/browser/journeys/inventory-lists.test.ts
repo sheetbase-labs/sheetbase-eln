@@ -46,9 +46,18 @@ async function tabCount(page: Page, name: string): Promise<number> {
 async function inspect(page: Page, inspector: Locator): Promise<void> {
   await rowsLoaded(page)
 
-  if (await inspector.isVisible()) return
-
-  await page.getByRole('row').nth(1).getByRole('cell').nth(2).click()
+  // The inspector waits to be asked, and a row click opens the record, so
+  // the first row is picked by link, as `?selected=` does.
+  await expect(inspector).toBeHidden()
+  const href = await page
+    .getByRole('row')
+    .nth(1)
+    .getByRole('link')
+    .first()
+    .getAttribute('href')
+  const url = new URL(page.url())
+  url.searchParams.set('selected', href?.split('/').at(-1) ?? '')
+  await open(page, `${url.pathname}${url.search}`)
   await expect(inspector).toBeVisible()
 }
 

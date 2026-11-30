@@ -59,7 +59,6 @@ export const tabLabels = {
   usage: t('spend.usage.tab'),
 } as const
 
-/** What the footer's "x of y …" counts, one phrase per tab. */
 /** The workspace and person the registry reads on behalf of. */
 export interface InstrumentsContext {
   workspace?: {

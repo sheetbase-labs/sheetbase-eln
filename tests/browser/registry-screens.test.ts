@@ -144,6 +144,10 @@ test('a list says its count once, and its inspector waits to be asked', async ({
   await expect(
     page.getByRole('button', { name: 'Pin to the sidebar' }).first(),
   ).toBeVisible()
+  // The pane's own pin says what it does, so the two never read as one.
+  await expect(
+    page.getByRole('button', { name: 'Keep on the shelf' }).first(),
+  ).toBeVisible()
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await expect(page.locator('[data-pane-mode=editing]')).toHaveCount(0)
 })

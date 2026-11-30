@@ -3,6 +3,7 @@ export declare const CONVENTIONAL_SUBJECT: RegExp
 
 export declare function isAttributionLine(line: string): boolean
 export declare function stripAttribution(message: string): string
+export declare function withoutAutoFooter(body: string): string
 export declare function checkSubject(subject: string, what?: string): string[]
 export declare function checkAttribution(text: string, what: string): string[]
 export declare function checkCommit(commit: {

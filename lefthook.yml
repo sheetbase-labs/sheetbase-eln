@@ -29,9 +29,9 @@ pre-commit:
         - '{vite,vitest,drizzle}.config.ts'
       run: bunx oxlint --type-aware --deny-warnings --report-unused-disable-directives --format=agent {staged_files}
 
-    - name: copy, colours and dates
+    - name: copy, colours, dates and tables
       glob: 'src/**/*.{ts,tsx,css}'
-      run: bunx tsx scripts/check-copy.mts && bunx tsx scripts/check-colours.mts && bunx tsx scripts/check-dates.mts
+      run: bunx tsx scripts/check-copy.mts && bunx tsx scripts/check-colours.mts && bunx tsx scripts/check-dates.mts && bunx tsx scripts/check-tables.mts
 
     - name: react doctor
       glob: 'src/**/*.{ts,tsx}'

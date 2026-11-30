@@ -130,6 +130,7 @@ export function InstrumentTimeline({ instrumentId }: { instrumentId: string }) {
         </p>
         <div
           // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- Each day is a CSS-grid lane with absolutely positioned slot bars; a native table's row/cell layout would change the rendered geometry this timeline is placed by.
+          // table-ignore-next-line -- Day lanes of positioned slot bars, not a list of records.
           role="table"
           aria-label={t('automation.schedule.timeline.tableLabel')}
           className="flex flex-col"

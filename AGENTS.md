@@ -48,6 +48,11 @@ Dates, people and statuses are each written one way: `#/lib/format-date`,
 [`docs/development/dates-people-statuses.md`](docs/development/dates-people-statuses.md);
 `pnpm check:dates` fails on a date formatted by hand.
 
+Tables are the shared `Table` from `#/components/ui/table` (`TableBox`,
+`TableRow`, `TableHead`, `TableCell`): never a raw `<table>`, `<tr>`, `<td>` or
+a `role="grid"` of your own. `pnpm check:tables` fails on one; a picture of
+positions (a plate, a box) may opt out with `// table-ignore-next-line -- why`.
+
 ## Product design workflow
 
 For user-facing design, implementation, review, copy or hardening, read

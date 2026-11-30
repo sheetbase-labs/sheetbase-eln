@@ -96,6 +96,14 @@ export function ModelQualityDialog({
   const queryClient = useQueryClient()
   const fieldsQuery = useRecordModelFields(model.key)
 
+  const limitHeadings = [
+    t('quality.limits.field'),
+    t('quality.limits.lowest'),
+    t('quality.limits.highest'),
+    t('quality.limits.alertLow'),
+    t('quality.limits.alertHigh'),
+  ]
+
   const numberFields = useMemo(
     () =>
       (fieldsQuery.data ?? []).filter(
@@ -236,11 +244,9 @@ export function ModelQualityDialog({
                     <Table caption={t('quality.limits.tableLabel')}>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>{t('quality.limits.field')}</TableHead>
-                          <TableHead>{t('quality.limits.lowest')}</TableHead>
-                          <TableHead>{t('quality.limits.highest')}</TableHead>
-                          <TableHead>{t('quality.limits.alertLow')}</TableHead>
-                          <TableHead>{t('quality.limits.alertHigh')}</TableHead>
+                          {limitHeadings.map((heading) => (
+                            <TableHead key={heading}>{heading}</TableHead>
+                          ))}
                         </TableRow>
                       </TableHeader>
                       <TableBody>

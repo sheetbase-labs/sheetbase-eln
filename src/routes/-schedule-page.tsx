@@ -1151,124 +1151,128 @@ function WeekGrid({
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
 
   return (
-    <TableBox
+    <section
       aria-label={t('projects.schedulePage.grid')}
       className="max-md:hidden"
     >
-      <Table className="num table-fixed text-label">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col" className="w-[240px]">
-              <span className="sr-only">
-                {t('projects.bookDialog.instrument')}
-              </span>
-            </TableHead>
-            {days.map((x) => (
-              <TableHead
-                key={x}
-                scope="col"
-                className={cn(
-                  'border-l border-border',
-                  x === today && 'bg-selection text-fg',
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => onDay(x)}
-                  className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-inherit hover:text-link"
-                  aria-label={t('projects.schedulePage.openDay', {
-                    day: formatLongDay(parse(x), UTC),
-                  })}
+      <TableBox>
+        <Table className="num table-fixed text-label">
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" className="w-[240px]">
+                <span className="sr-only">
+                  {t('projects.bookDialog.instrument')}
+                </span>
+              </TableHead>
+              {days.map((x) => (
+                <TableHead
+                  key={x}
+                  scope="col"
+                  className={cn(
+                    'border-l border-border',
+                    x === today && 'bg-selection text-fg',
+                  )}
                 >
-                  {formatWeekday(parse(x), { ...UTC, day: true })}
-                  {x === today ? (
-                    <span className="ml-1.5 rounded-[3px] bg-inverse px-1 text-[10px] font-semibold text-inverse-foreground">
-                      {t('projects.schedulePage.today')}
-                    </span>
-                  ) : null}
-                </button>
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {instruments.map((ins, r) => (
-            <TableRow key={ins.id}>
-              <TableHead
-                scope="row"
-                className={cn(
-                  'h-auto bg-transparent align-top text-body text-fg',
-                  r === instruments.length - 1 && 'border-b-0',
-                )}
-              >
-                <div className="flex h-9 items-center">
-                  <InstrumentLabel instrument={ins} />
-                </div>
-              </TableHead>
-              {days.map((x) => {
-                const list = bookings
-                  .filter((b) => b.resourceId === ins.id && b.date === x)
-                  .sort((a, b) => a.start.localeCompare(b.start))
-
-                const weekend = isWeekend(x)
-
-                return (
-                  <TableCell
-                    key={x}
-                    className={cn(
-                      'h-[52px] min-w-[132px] whitespace-normal border-l p-1 align-top',
-                      r === instruments.length - 1 && 'border-b-0',
-                      // Today stands out; days gone by and weekends recede.
-                      x === today
-                        ? 'bg-selection/40'
-                        : x < today || weekend
-                          ? 'bg-surface-muted'
-                          : undefined,
-                    )}
+                  <button
+                    type="button"
+                    onClick={() => onDay(x)}
+                    className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-inherit hover:text-link"
+                    aria-label={t('projects.schedulePage.openDay', {
+                      day: formatLongDay(parse(x), UTC),
+                    })}
                   >
-                    <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                      {list.map((b) => (
-                        <li key={b.id}>
-                          <button
-                            type="button"
-                            onClick={() => onSelect(b.id)}
-                            title={t('projects.schedulePage.bookingTitle', {
-                              start: b.start,
-                              end: b.end,
-                              who: b.mine
-                                ? t('projects.schedulePage.youLower')
-                                : (b.who ?? ''),
-                              title: b.title,
-                            })}
-                            className={cn(
-                              'block w-full cursor-pointer rounded-sm border px-1.5 py-1 text-left leading-[16px]',
-                              b.mine
-                                ? 'border-link bg-selection text-fg'
-                                : 'border-border bg-surface-muted text-fg-muted',
-                              x < today && 'opacity-70',
-                            )}
-                          >
-                            <span className="num block text-[11px] text-fg-muted">
-                              {b.start}–{b.end}
-                            </span>
-                            <span className="line-clamp-2 break-words font-medium">
-                              {b.title}
-                            </span>
-                            <span className="block truncate text-[11px] text-fg-muted">
-                              {b.mine ? t('projects.schedulePage.you') : b.who}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </TableCell>
-                )
-              })}
+                    {formatWeekday(parse(x), { ...UTC, day: true })}
+                    {x === today ? (
+                      <span className="ml-1.5 rounded-[3px] bg-inverse px-1 text-[10px] font-semibold text-inverse-foreground">
+                        {t('projects.schedulePage.today')}
+                      </span>
+                    ) : null}
+                  </button>
+                </TableHead>
+              ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableBox>
+          </TableHeader>
+          <TableBody>
+            {instruments.map((ins, r) => (
+              <TableRow key={ins.id}>
+                <TableHead
+                  scope="row"
+                  className={cn(
+                    'h-auto bg-transparent align-top text-body text-fg',
+                    r === instruments.length - 1 && 'border-b-0',
+                  )}
+                >
+                  <div className="flex h-9 items-center">
+                    <InstrumentLabel instrument={ins} />
+                  </div>
+                </TableHead>
+                {days.map((x) => {
+                  const list = bookings
+                    .filter((b) => b.resourceId === ins.id && b.date === x)
+                    .sort((a, b) => a.start.localeCompare(b.start))
+
+                  const weekend = isWeekend(x)
+
+                  return (
+                    <TableCell
+                      key={x}
+                      className={cn(
+                        'h-[52px] min-w-[132px] whitespace-normal border-l p-1 align-top',
+                        r === instruments.length - 1 && 'border-b-0',
+                        // Today stands out; days gone by and weekends recede.
+                        x === today
+                          ? 'bg-selection/40'
+                          : x < today || weekend
+                            ? 'bg-surface-muted'
+                            : undefined,
+                      )}
+                    >
+                      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                        {list.map((b) => (
+                          <li key={b.id}>
+                            <button
+                              type="button"
+                              onClick={() => onSelect(b.id)}
+                              title={t('projects.schedulePage.bookingTitle', {
+                                start: b.start,
+                                end: b.end,
+                                who: b.mine
+                                  ? t('projects.schedulePage.youLower')
+                                  : (b.who ?? ''),
+                                title: b.title,
+                              })}
+                              className={cn(
+                                'block w-full cursor-pointer rounded-sm border px-1.5 py-1 text-left leading-[16px]',
+                                b.mine
+                                  ? 'border-link bg-selection text-fg'
+                                  : 'border-border bg-surface-muted text-fg-muted',
+                                x < today && 'opacity-70',
+                              )}
+                            >
+                              <span className="num block text-[11px] text-fg-muted">
+                                {b.start}–{b.end}
+                              </span>
+                              <span className="line-clamp-2 break-words font-medium">
+                                {b.title}
+                              </span>
+                              <span className="block truncate text-[11px] text-fg-muted">
+                                {b.mine
+                                  ? t('projects.schedulePage.you')
+                                  : b.who}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </TableCell>
+                  )
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableBox>
+    </section>
   )
 }
 

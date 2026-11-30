@@ -150,6 +150,13 @@ function ScientificApiIdentity({
 function ScientificApiFields({
   table,
 }: Pick<ScientificApiInspectorProps, 'table'>) {
+  const headings = [
+    t('notebook.scientificApiInspector.gridApiIdentity'),
+    t('notebook.scientificApiInspector.types'),
+    t('notebook.scientificApiInspector.unit'),
+    t('notebook.scientificApiInspector.rules'),
+  ]
+
   return (
     <section aria-labelledby={`api-fields-${table.id}`}>
       <h3 id={`api-fields-${table.id}`} className="font-semibold">
@@ -159,16 +166,9 @@ function ScientificApiFields({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>
-                {t('notebook.scientificApiInspector.gridApiIdentity')}
-              </TableHead>
-              <TableHead>
-                {t('notebook.scientificApiInspector.types')}
-              </TableHead>
-              <TableHead>{t('notebook.scientificApiInspector.unit')}</TableHead>
-              <TableHead>
-                {t('notebook.scientificApiInspector.rules')}
-              </TableHead>
+              {headings.map((heading) => (
+                <TableHead key={heading}>{heading}</TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>

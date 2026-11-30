@@ -963,6 +963,9 @@ function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   )
 }
 
+/** The figure sets its own palette, so a table inside it reads against the plot, not the page. */
+const chartHeadClass = 'bg-transparent text-muted-foreground'
+
 function ChartTableAlternative({
   materialised,
 }: {
@@ -995,7 +998,7 @@ function ChartTableAlternative({
           <TableHeader>
             <TableRow>
               {cols.map((c) => (
-                <TableHead key={c.key} scope="col">
+                <TableHead key={c.key} scope="col" className={chartHeadClass}>
                   {c.label}
                 </TableHead>
               ))}
@@ -1063,9 +1066,9 @@ function HeatmapTableAlternative({
         >
           <TableHeader>
             <TableRow>
-              <TableHead scope="col" />
+              <TableHead scope="col" className={chartHeadClass} />
               {heatmap.xLabels.map((label) => (
-                <TableHead key={label} scope="col">
+                <TableHead key={label} scope="col" className={chartHeadClass}>
                   {label}
                 </TableHead>
               ))}
@@ -1076,7 +1079,7 @@ function HeatmapTableAlternative({
               <TableRow key={yLabel}>
                 <TableHead
                   scope="row"
-                  className="h-[33px] border-b border-border-subtle bg-transparent"
+                  className="h-[33px] border-b border-border-subtle bg-transparent text-muted-foreground"
                 >
                   {yLabel}
                 </TableHead>

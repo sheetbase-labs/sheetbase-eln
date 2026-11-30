@@ -14,6 +14,15 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { PIPELINE_ACTIONS } from '#/lib/pipelines/actions'
 import type { PipelineConfigView as PipelineConfig } from '#/lib/pipelines/config-view'
 import { webhookKey, webhookRequest } from './webhook-state'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /** An incoming webhook: an instrument or another system starts a run by
  * posting to the URL with the signing token. */
@@ -215,47 +224,41 @@ export function ElnActions({ config }: { config: Partial<PipelineConfig> }) {
         {t('data.triggersOutputs.elnActions')}
       </h3>
       {actions.length ? (
-        <table className="w-full text-left text-caption">
-          <thead className="text-fg-muted">
-            <tr>
-              <th className="py-1 pr-3 font-medium">
-                {t('data.triggersOutputs.action')}
-              </th>
-              <th className="py-1 pr-3 font-medium">
-                {t('data.triggersOutputs.where')}
-              </th>
-              <th className="py-1 font-medium">
-                {t('data.triggersOutputs.needsPerson')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {actions.map((action) => {
-              const target = action.arguments.p_record_id
-              const propose = action.mode === 'propose'
+        <TableBox>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('data.triggersOutputs.action')}</TableHead>
+                <TableHead>{t('data.triggersOutputs.where')}</TableHead>
+                <TableHead>{t('data.triggersOutputs.needsPerson')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {actions.map((action) => {
+                const target = action.arguments.p_record_id
+                const propose = action.mode === 'propose'
 
-              return (
-                <tr key={action.name} className="border-t border-line">
-                  <td className="py-1.5 pr-3 text-fg">
-                    {actionLabel(action.operation)}
-                  </td>
-                  <td className="py-1.5 pr-3 text-fg-muted">
-                    {action.forEach
-                      ? t('data.triggersOutputs.eachRow')
-                      : z.string().safeParse(target).success
-                        ? t('data.triggersOutputs.aRecord')
-                        : t('data.triggersOutputs.theRun')}
-                  </td>
-                  <td className="py-1.5 text-fg-muted">
-                    {propose
-                      ? t('data.triggersOutputs.yesAcceptsRejects')
-                      : t('data.triggersOutputs.no')}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                return (
+                  <TableRow key={action.name}>
+                    <TableCell>{actionLabel(action.operation)}</TableCell>
+                    <TableCell className="text-fg-muted">
+                      {action.forEach
+                        ? t('data.triggersOutputs.eachRow')
+                        : z.string().safeParse(target).success
+                          ? t('data.triggersOutputs.aRecord')
+                          : t('data.triggersOutputs.theRun')}
+                    </TableCell>
+                    <TableCell className="text-fg-muted">
+                      {propose
+                        ? t('data.triggersOutputs.yesAcceptsRejects')
+                        : t('data.triggersOutputs.no')}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </TableBox>
       ) : (
         <Muted>{t('data.triggersOutputs.versionTakesElnActions')}</Muted>
       )}
@@ -297,48 +300,41 @@ export function RunNotifications({
         {t('data.triggersOutputs.notifications')}
       </h3>
       {targets.length ? (
-        <table className="w-full text-left text-caption">
-          <thead className="text-fg-muted">
-            <tr>
-              <th className="py-1 pr-3 font-medium">
-                {t('data.triggersOutputs.message')}
-              </th>
-              <th className="py-1 pr-3 font-medium">
-                {t('data.triggersOutputs.to')}
-              </th>
-              <th className="py-1 font-medium">
-                {t('data.triggersOutputs.when')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {targets.map((target) => {
-              const destination = byId.get(target.subscriptionId)
+        <TableBox>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('data.triggersOutputs.message')}</TableHead>
+                <TableHead>{t('data.triggersOutputs.to')}</TableHead>
+                <TableHead>{t('data.triggersOutputs.when')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {targets.map((target) => {
+                const destination = byId.get(target.subscriptionId)
 
-              return (
-                <tr
-                  key={target.subscriptionId}
-                  className="border-t border-line"
-                >
-                  <td className="py-1.5 pr-3 text-fg">
-                    {t('data.triggersOutputs.runSummary')}
-                  </td>
-                  <td className="py-1.5 pr-3 text-fg-muted">
-                    {destination
-                      ? destination.description?.trim() || destination.key
-                      : t('data.triggersOutputs.aDestination')}
-                    {destination && destination.status !== 'active'
-                      ? ` (${destination.status})`
-                      : ''}
-                  </td>
-                  <td className="py-1.5 text-fg-muted">
-                    {t('data.triggersOutputs.succeeded')}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                return (
+                  <TableRow key={target.subscriptionId}>
+                    <TableCell>
+                      {t('data.triggersOutputs.runSummary')}
+                    </TableCell>
+                    <TableCell className="text-fg-muted">
+                      {destination
+                        ? destination.description?.trim() || destination.key
+                        : t('data.triggersOutputs.aDestination')}
+                      {destination && destination.status !== 'active'
+                        ? ` (${destination.status})`
+                        : ''}
+                    </TableCell>
+                    <TableCell className="text-fg-muted">
+                      {t('data.triggersOutputs.succeeded')}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </TableBox>
       ) : (
         <Muted>{t('data.triggersOutputs.oneNotifiedWhenRun')}</Muted>
       )}

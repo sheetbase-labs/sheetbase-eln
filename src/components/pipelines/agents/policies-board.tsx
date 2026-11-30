@@ -32,6 +32,14 @@ import type {
 } from '#/lib/agent-registry'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /**
  * The Agents Policies board: for each workflow, what it may do on its own, with
@@ -168,27 +176,27 @@ export function AgentPoliciesBoard({
           </Button>
         </div>
 
-        <table className="w-full border-collapse text-body">
-          <thead>
-            <tr className="border-b border-border text-left text-label text-fg-muted">
-              <th scope="col" className="px-4 py-2 font-normal md:pl-6">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">
                 {t('data.policiesBoard.workflow')}
-              </th>
+              </TableHead>
               {POLICY_COLUMNS.map((column) => (
-                <th
+                <TableHead
                   key={column.key}
                   scope="col"
-                  className="px-2 py-2 font-normal max-md:hidden"
+                  className="max-md:hidden"
                 >
                   {column.label}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {definitions.map((d) => (
-              <tr key={d.id} className="border-b border-border">
-                <td className="px-4 py-2 md:pl-6">
+              <TableRow key={d.id}>
+                <TableCell>
                   <span className="font-mono text-label text-fg-muted">
                     {d.display_id}
                   </span>{' '}
@@ -198,16 +206,16 @@ export function AgentPoliciesBoard({
                       ? d.project_ids.map(projectName).join(', ')
                       : t('data.policiesBoard.allProjects')}
                   </span>
-                </td>
+                </TableCell>
                 {POLICY_COLUMNS.map((column) => (
-                  <td key={column.key} className="px-2 py-2 max-md:hidden">
+                  <TableCell key={column.key} className="max-md:hidden">
                     <ModeCell mode={d.policy[column.key]} />
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
 
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 text-label md:grid-cols-4 md:px-6">
           {POLICY_MODES.map((m) => (

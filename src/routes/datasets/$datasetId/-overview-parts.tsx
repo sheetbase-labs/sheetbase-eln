@@ -13,7 +13,15 @@ import { formatDatasetValue } from '#/components/datasets/value-action-presentat
 import { usePersonNames } from '#/components/models/person-names'
 import { DescriptionList, Muted, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
-import { TableBox } from '#/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import type { DatasetRowValues } from '#/lib/dataset-product'
 import { fetchDatasetImports, importQueryKeys } from '#/lib/import/data'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -22,7 +30,6 @@ import {
   fetchWorkspaceGeneral,
   workspaceGeneralQueryKey,
 } from '#/lib/workspace-general'
-import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 /** How many rows and columns the Overview previews. */
@@ -124,35 +131,29 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
     >
       {rows.length && columns.length ? (
         <TableBox>
-          <table className="w-full border-collapse text-body">
-            <thead>
-              <tr className="border-b border-border text-left text-label text-fg-muted">
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {columns.map((field) => (
-                  <th
+                  <TableHead
                     key={field.field_id}
-                    className={cn(
-                      'px-3 py-2 font-medium',
-                      !readsLeft(field.logical_type) && 'text-right',
-                    )}
+                    align={readsLeft(field.logical_type) ? undefined : 'right'}
                   >
                     {field.label}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((row) => (
-                <tr
-                  key={row.rowId}
-                  className="border-b border-border-subtle last:border-b-0"
-                >
+                <TableRow key={row.rowId}>
                   {columns.map((field) => (
-                    <td
+                    <TableCell
                       key={field.field_id}
-                      className={cn(
-                        'num max-w-[240px] truncate px-3 py-2',
-                        !readsLeft(field.logical_type) && 'text-right',
-                      )}
+                      align={
+                        readsLeft(field.logical_type) ? undefined : 'right'
+                      }
+                      className="num max-w-[240px] truncate"
                     >
                       {field.logical_type === 'reference' ? (
                         <RecordLinkValue
@@ -167,12 +168,12 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
                           general.data?.numberFormat,
                         )
                       )}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </TableBox>
       ) : page.isPending ? null : (
         <Muted>{t('data.datasetOverview.noRowsYet')}</Muted>

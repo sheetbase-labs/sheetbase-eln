@@ -8,6 +8,15 @@ import type {
   ScientificColumnWire,
   ScientificTableWire,
 } from '#/lib/scientific-sheet-data'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 const postgresType = {
   text: 'text',
@@ -146,35 +155,33 @@ function ScientificApiFields({
       <h3 id={`api-fields-${table.id}`} className="font-semibold">
         {t('notebook.scientificApiInspector.fields')}
       </h3>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="pr-3 pb-2">
+      <TableBox className="mt-2">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 {t('notebook.scientificApiInspector.gridApiIdentity')}
-              </th>
-              <th className="pr-3 pb-2">
+              </TableHead>
+              <TableHead>
                 {t('notebook.scientificApiInspector.types')}
-              </th>
-              <th className="pr-3 pb-2">
-                {t('notebook.scientificApiInspector.unit')}
-              </th>
-              <th className="pb-2">
+              </TableHead>
+              <TableHead>{t('notebook.scientificApiInspector.unit')}</TableHead>
+              <TableHead>
                 {t('notebook.scientificApiInspector.rules')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {table.columns.map((column) => (
-              <tr key={column.id} className="border-t align-top">
-                <td className="py-2 pr-3">
+              <TableRow key={column.id}>
+                <TableCell className="align-top">
                   <span className="block font-medium">{column.label}</span>
                   <span className="block font-mono">{column.field_name}</span>
                   <span className="block break-all text-muted-foreground">
                     {column.id}
                   </span>
-                </td>
-                <td className="py-2 pr-3">
+                </TableCell>
+                <TableCell className="align-top">
                   <span className="block">
                     {t(
                       'notebook.scientificApiInspector.postgresqlPostgrestype',
@@ -186,19 +193,21 @@ function ScientificApiFields({
                       restType: restType[column.logical_type],
                     })}
                   </span>
-                </td>
-                <td className="py-2 pr-3">{describeUnit(column.unit)}</td>
-                <td className="py-2">
+                </TableCell>
+                <TableCell className="align-top">
+                  {describeUnit(column.unit)}
+                </TableCell>
+                <TableCell className="align-top">
                   {column.nullable
                     ? t('notebook.scientificApiInspector.mayBeEmpty')
                     : t('common.states.required')}{' '}
                   · {describeValidation(column)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableBox>
     </section>
   )
 }

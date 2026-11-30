@@ -38,6 +38,15 @@ import { parseSample } from '#/lib/pipelines/sample'
 import type { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { useEditorRows } from './use-editor-rows'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /**
  * Authoring a Python step: the code with feedback while typing, the data contract
@@ -794,33 +803,33 @@ function TestOutcomeView({
         ].join(' · ')}
       </Notice>
       {columns.length ? (
-        <div className="overflow-auto rounded-md border border-border">
-          <table className="w-full border-collapse text-caption">
-            <thead>
-              <tr className="bg-surface-muted text-left">
+        <TableBox>
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {result.columns.map((column) => (
-                  <th key={column.name} className="px-2 py-1 font-medium">
+                  <TableHead key={column.name}>
                     {column.name}{' '}
                     <span className="font-normal text-fg-muted">
                       {column.type}
                     </span>
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {previewRows.map(({ row, id }) => (
-                <tr key={id} className="border-t border-border-subtle">
+                <TableRow key={id}>
                   {columns.map((name) => (
-                    <td key={name} className="num px-2 py-1">
+                    <TableCell key={name} className="num">
                       {cell(row[name])}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableBox>
       ) : (
         <Muted>{t('data.pythonEditor.stepReturnedRows')}</Muted>
       )}

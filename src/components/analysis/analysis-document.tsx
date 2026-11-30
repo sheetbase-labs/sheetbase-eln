@@ -18,6 +18,15 @@ import type { ChartColumn, ChartSpec } from '#/lib/chart-spec'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import { cn } from '#/lib/utils'
 import { formatDate } from '#/lib/format-date'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 /** The fields a chart binds. */
 function usedFieldIds(spec: ChartSpec): string[] {
@@ -374,50 +383,45 @@ export function AnalysisTabs({
           rows.length === 0 ? (
             <Muted>{t('data.analysisDocument.noRows')}</Muted>
           ) : (
-            <div className="max-h-[260px] overflow-auto">
-              <table className="w-full border-collapse text-label">
-                <thead>
-                  <tr className="text-left text-fg-muted">
+            <TableBox className="max-h-[260px] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
                     {columns.map((c) => (
-                      <th key={c.id} className="px-2 py-1 font-medium">
-                        {axisTitle(c)}
-                      </th>
+                      <TableHead key={c.id}>{axisTitle(c)}</TableHead>
                     ))}
-                    <th className="px-2 py-1 font-medium">
+                    <TableHead>
                       {t('data.analysisDocument.inCriteria')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rowEntries.map(({ row, key }) => {
                     const flag = flagFor(row)
 
                     return (
-                      <tr
+                      <TableRow
                         key={key}
-                        className={cn(
-                          'border-t border-border',
-                          flag && 'text-fg-muted',
-                        )}
+                        className={cn(flag && 'text-fg-muted')}
                       >
                         {columns.map((c) => (
-                          <td key={c.id} className="px-2 py-1">
+                          <TableCell key={c.id}>
                             {cellText(row[c.id])}
-                          </td>
+                          </TableCell>
                         ))}
-                        <td className="px-2 py-1">
+                        <TableCell>
                           {flag
                             ? t('data.analysisDocument.excludedValueFlagged', {
                                 reason: flag.reason,
                               })
                             : t('data.analysisDocument.included')}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableBox>
           )
         ) : tab === 'diagnostics' ? (
           diagnostics

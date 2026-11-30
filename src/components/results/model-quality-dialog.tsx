@@ -235,13 +235,13 @@ export function ModelQualityDialog({
                   <TableBox>
                     <Table caption={t('quality.limits.tableLabel')}>
                       <TableHeader>
-                        <tr>
+                        <TableRow>
                           <TableHead>{t('quality.limits.field')}</TableHead>
                           <TableHead>{t('quality.limits.lowest')}</TableHead>
                           <TableHead>{t('quality.limits.highest')}</TableHead>
                           <TableHead>{t('quality.limits.alertLow')}</TableHead>
                           <TableHead>{t('quality.limits.alertHigh')}</TableHead>
-                        </tr>
+                        </TableRow>
                       </TableHeader>
                       <TableBody>
                         {numberFields.map((field, index) => {

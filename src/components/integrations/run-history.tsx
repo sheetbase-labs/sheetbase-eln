@@ -208,7 +208,7 @@ function RunRowWithLogs({
       onOpenChange={(open) => {
         if (open !== expanded) onToggle()
       }}
-      render={<tbody />}
+      render={<TableBody />}
     >
       <TableRow>
         <TableCell className="text-body">
@@ -230,7 +230,7 @@ function RunRowWithLogs({
           </CollapsibleTrigger>
         </TableCell>
       </TableRow>
-      <CollapsiblePanel render={<tr />} className="bg-surface-muted">
+      <CollapsiblePanel render={<TableRow />} className="bg-surface-muted">
         <ExpandedRunRow runId={run.id} run={run} />
       </CollapsiblePanel>
     </Collapsible>

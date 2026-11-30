@@ -62,6 +62,15 @@ import { RunExperimentLink } from './run-experiment-link'
 import { fmt, mapModel, qcTone, qualityLabel } from './plates-shared'
 import type { MapModel, MapView } from './plates-shared'
 import { WorklistBuilderDialog } from './worklist-dialogs'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 const client = notebookDataClient
 
@@ -888,34 +897,38 @@ function QcCard({ run }: { run: PlateRunRow }) {
           />
         </dl>
       )}
-      <table className="w-full text-label">
-        <thead>
-          <tr className="text-left text-fg-muted">
-            <th className="py-1 font-medium" />
-            <th className="py-1 text-right font-medium">
-              {t('plates.qc.wells')}
-            </th>
-            <th className="py-1 text-right font-medium">
-              {t('plates.qc.mean')}
-            </th>
-            <th className="py-1 text-right font-medium">{t('plates.qc.sd')}</th>
-            <th className="py-1 text-right font-medium">{t('plates.qc.cv')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, s]) => (
-            <tr key={name} className="border-t border-border-subtle">
-              <td className="py-1">{name}</td>
-              <td className="num py-1 text-right">{s.n}</td>
-              <td className="num py-1 text-right">{fmt(s.mean)}</td>
-              <td className="num py-1 text-right">{fmt(s.sd)}</td>
-              <td className="num py-1 text-right">
-                {s.cv !== null ? `${fmt(s.cv, 2)}%` : ''}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <TableBox>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead />
+              <TableHead align="right">{t('plates.qc.wells')}</TableHead>
+              <TableHead align="right">{t('plates.qc.mean')}</TableHead>
+              <TableHead align="right">{t('plates.qc.sd')}</TableHead>
+              <TableHead align="right">{t('plates.qc.cv')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(([name, s]) => (
+              <TableRow key={name}>
+                <TableCell>{name}</TableCell>
+                <TableCell align="right" className="num">
+                  {s.n}
+                </TableCell>
+                <TableCell align="right" className="num">
+                  {fmt(s.mean)}
+                </TableCell>
+                <TableCell align="right" className="num">
+                  {fmt(s.sd)}
+                </TableCell>
+                <TableCell align="right" className="num">
+                  {s.cv !== null ? `${fmt(s.cv, 2)}%` : ''}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableBox>
       {qc.checks.length > 0 ? (
         <ul className="flex flex-col gap-1 text-label">
           {qc.checks.map((c) => (

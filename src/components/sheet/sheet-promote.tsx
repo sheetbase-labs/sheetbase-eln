@@ -17,6 +17,15 @@ import type {
   SheetPromoteLocalField,
   SheetPromoteProps,
 } from './sheet-promote-controller'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 
 export type { SheetPromoteLocalField } from './sheet-promote-controller'
 
@@ -113,27 +122,23 @@ export function SheetPromote(props: SheetPromoteProps) {
               {t('notebook.sheetPromote.askAStewardTo')}
             </Notice>
           ) : null}
-          <table className="w-full border-collapse text-label">
-            <thead>
-              <tr className="text-left text-fg-muted">
-                <th className="border-b border-border-subtle py-1.5 pr-2 font-medium">
-                  {t('notebook.sheetPromote.localColumn')}
-                </th>
-                <th className="border-b border-border-subtle py-1.5 pr-2 font-medium">
-                  {t('notebook.sheetPromote.newField')}
-                </th>
-                <th className="border-b border-border-subtle py-1.5 pr-2 font-medium">
-                  {t('notebook.sheetPromote.type')}
-                </th>
-                <th className="border-b border-border-subtle py-1.5 font-medium">
-                  {t('notebook.sheetPromote.unit')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <PromoteFieldRow field={field} />
-            </tbody>
-          </table>
+          <TableBox>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>
+                    {t('notebook.sheetPromote.localColumn')}
+                  </TableHead>
+                  <TableHead>{t('notebook.sheetPromote.newField')}</TableHead>
+                  <TableHead>{t('notebook.sheetPromote.type')}</TableHead>
+                  <TableHead>{t('notebook.sheetPromote.unit')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <PromoteFieldRow field={field} />
+              </TableBody>
+            </Table>
+          </TableBox>
           <Field
             label={t('notebook.sheetPromote.reasonLabel')}
             required
@@ -183,21 +188,17 @@ export function SheetPromote(props: SheetPromoteProps) {
 
 function PromoteFieldRow({ field }: { field: SheetPromoteLocalField }) {
   return (
-    <tr>
-      <td className="border-b border-border-subtle py-1.5 pr-2">
-        {field.label}
-      </td>
-      <td className="border-b border-border-subtle py-1.5 pr-2 font-mono">
-        {field.key}
-      </td>
-      <td className="border-b border-border-subtle py-1.5 pr-2">
+    <TableRow>
+      <TableCell>{field.label}</TableCell>
+      <TableCell className="font-mono">{field.key}</TableCell>
+      <TableCell>
         {TYPE_LABELS.get(field.logicalType) ?? field.logicalType}
-      </td>
-      <td className="border-b border-border-subtle py-1.5">
+      </TableCell>
+      <TableCell>
         {field.quantity?.preferredDisplayUnit ??
           field.quantity?.storageUnit ??
           '—'}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }

@@ -397,6 +397,7 @@ function BoxGrid({
       ) : (
         <div className="overflow-auto rounded-md border border-border p-2">
           <div
+            // table-ignore-next-line -- A picture of box positions to pick from, not a list of records.
             role="grid"
             aria-label={t('library.samples.positionPicker.gridAria', {
               name: box.name,

@@ -237,6 +237,8 @@ export const copy = {
     done: 'Turned off',
   },
   useDefault: {
+    guard:
+      'Handing this kind back turns off review or signatures in a regulated lab. Only an admin can do that, and your reason goes in the audit log.',
     title: 'Use the workspace default for {kind}?',
     description:
       '{kind} drops its own workflow and follows {follows}. Records move to the nearest status.',

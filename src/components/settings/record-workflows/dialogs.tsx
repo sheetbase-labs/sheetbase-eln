@@ -409,21 +409,40 @@ export function LoosenDialog({
 
 /** Hand a kind back to the workspace default. */
 export function UseDefaultDialog({
+  kind,
   kindLabel,
   followsDefault,
+  canAdmin,
   pending,
   onConfirm,
   onClose,
 }: {
+  kind: string | null
   kindLabel: string
   followsDefault: boolean
+  canAdmin: boolean
   pending: boolean
-  onConfirm: () => void
+  onConfirm: (reason: string | null) => void
   onClose: () => void
 }) {
+  const [reason, setReason] = useState('')
+
+  // The preview with no preset says what handing the kind back would do.
+  const preview = useQuery({
+    queryKey: workflowKeys.preview(kind, null),
+    queryFn: () => fetchWorkflowPreview(client, kind, null),
+  })
+
+  const data = preview.data
+  const needsReason = data?.needsReason ?? false
+  const total = data?.counts.reduce((sum, c) => sum + c.count, 0) ?? 0
+
+  const blocked =
+    needsReason && (!canAdmin || reason.trim().length < MIN_REASON)
+
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
+      <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('features.recordWorkflows.useDefault.title', {
             kind: kindLabel,
@@ -435,11 +454,42 @@ export function UseDefaultDialog({
               : t('features.recordWorkflows.editor.follows.built_in'),
           })}
         />
+        <DialogBody>
+          <PresetPreview
+            loading={preview.isLoading}
+            failed={Boolean(preview.error)}
+            data={data}
+            total={total}
+          />
+
+          {needsReason ? (
+            <>
+              <Notice tone="warn">
+                {canAdmin
+                  ? t('features.recordWorkflows.useDefault.guard')
+                  : t('features.recordWorkflows.preset.guardAdminOnly')}
+              </Notice>
+              {canAdmin ? (
+                <ReasonField
+                  value={reason}
+                  placeholder={t(
+                    'features.recordWorkflows.preset.reasonPlaceholder',
+                  )}
+                  onChange={setReason}
+                />
+              ) : null}
+            </>
+          ) : null}
+        </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button />}>
             {t('features.recordWorkflows.useDefault.cancel')}
           </DialogClose>
-          <Button variant="primary" disabled={pending} onClick={onConfirm}>
+          <Button
+            variant="primary"
+            disabled={pending || preview.isLoading || !data || blocked}
+            onClick={() => onConfirm(needsReason ? reason.trim() : null)}
+          >
             {t('features.recordWorkflows.useDefault.action')}
           </Button>
         </DialogFooter>

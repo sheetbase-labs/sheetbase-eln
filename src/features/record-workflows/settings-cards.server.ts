@@ -535,21 +535,49 @@ async function buildReset(
     )
   }
 
+  const reason = input.reason?.trim() || null
+
+  const preview = await fetchWorkflowPreview(context.client, kind, null).catch(
+    () => null,
+  )
+
+  if (!preview) {
+    return fail(
+      'That workflow could not be previewed; check the kind and try again.',
+    )
+  }
+
+  if (preview.needsReason && !reason) {
+    return fail(
+      'Handing this kind back turns off review or signatures in a regulated lab. Only an admin can do that, and it needs a reason for the audit log. Ask the person why, then propose it again with the reason.',
+    )
+  }
+
+  const changes: ProposalChange[] = [
+    {
+      label: 'Workflow',
+      before: `Its own (${PRESET_WORDS[workflow.preset]})`,
+      after: hasDefault ? 'Workspace default' : 'Built-in statuses',
+    },
+    ...preview.moves.map((move) => ({
+      label: `${move.count} records`,
+      before: move.fromLabel ?? move.from,
+      after: move.toLabel ?? move.to,
+    })),
+  ]
+
+  if (preview.needsReason && reason) {
+    changes.push({ label: 'Reason (audit log)', before: null, after: reason })
+  }
+
   return card(RECORD_WORKFLOW_RESET_TOOL, input, {
     target: label,
     kind,
-    changes: [
-      {
-        label: 'Workflow',
-        before: `Its own (${PRESET_WORDS[workflow.preset]})`,
-        after: hasDefault ? 'Workspace default' : 'Built-in statuses',
-      },
-      {
-        label: 'Records',
-        before: null,
-        after: 'Records in a status that goes move to the nearest one',
-      },
-    ],
-    action: { kind: 'record_workflow.use_default', workflowKind: kind },
+    changes,
+    action: {
+      kind: 'record_workflow.use_default',
+      workflowKind: kind,
+      reason: preview.needsReason ? reason : null,
+    },
   })
 }

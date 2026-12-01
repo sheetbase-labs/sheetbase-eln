@@ -41,7 +41,9 @@ export async function runWorkflowSettingsAction(
 
       return { openHref: page(action.workflowKind) }
     case 'record_workflow.use_default':
-      await removeRecordWorkflow(client, action.workflowKind)
+      await removeRecordWorkflow(client, action.workflowKind, {
+        reason: action.reason,
+      })
 
       return { openHref: page(action.workflowKind) }
   }

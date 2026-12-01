@@ -62,8 +62,16 @@ const WORDS: DraftWords = {
   newStatus: t('features.recordWorkflows.editor.addedStatusName'),
 }
 
+/**
+ * The server words its own refusals as full sentences ("Say why review or
+ * signatures are being turned off ..."). Anything else is a raw guard message
+ * ("project is archived"), which never reaches the person.
+ */
+const isSentence = (message: string): boolean =>
+  /^[A-Z].*[.!?]$/.test(message.trim())
+
 const messageOf = (error: Error | string | null, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback
+  error instanceof Error && isSentence(error.message) ? error.message : fallback
 
 /**
  * Gives the draft's new statuses the keys the server made for them, so the

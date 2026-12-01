@@ -30,6 +30,7 @@ import {
   fetchWorkflowPreview,
 } from '#/lib/record-workflows'
 import type { RecordWorkflow } from '#/lib/record-workflows'
+import { moveWord } from '#/lib/status-words'
 
 import {
   WORKFLOW_SETTINGS_TOOL_NAMES,
@@ -482,8 +483,8 @@ async function buildPreset(
       },
       ...preview.moves.map((move) => ({
         label: `${move.count} records`,
-        before: move.fromLabel ?? move.from,
-        after: move.toLabel ?? move.to,
+        before: moveWord(move.fromLabel, move.from),
+        after: moveWord(move.toLabel, move.to),
       })),
     ]
 
@@ -561,8 +562,8 @@ async function buildReset(
     },
     ...preview.moves.map((move) => ({
       label: `${move.count} records`,
-      before: move.fromLabel ?? move.from,
-      after: move.toLabel ?? move.to,
+      before: moveWord(move.fromLabel, move.from),
+      after: moveWord(move.toLabel, move.to),
     })),
   ]
 

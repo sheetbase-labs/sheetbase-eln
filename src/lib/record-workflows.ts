@@ -298,3 +298,194 @@ export function builtInMoveAllowed(
 
   return (table[from] ?? []).includes(to)
 }
+
+// ---------------------------------------------------------------------------
+// Changing workflows (Settings → Workflows, the API, the assistant)
+// ---------------------------------------------------------------------------
+
+export const RECORD_WORKFLOW_FIELDS = [
+  'assignee',
+  'reviewer',
+  'project',
+  'planned_end',
+] as const
+
+export type RecordWorkflowField = (typeof RECORD_WORKFLOW_FIELDS)[number]
+
+/** The three starting points a kind can be given. */
+export const WORKFLOW_PRESET_NAMES = [
+  'simple',
+  'reviewed',
+  'regulated',
+] as const
+
+export type WorkflowPresetName = (typeof WORKFLOW_PRESET_NAMES)[number]
+
+export const OVERVIEW_ALL = 'default'
+
+const overviewKindSchema = z.object({
+  kind: z.string(),
+  label: z.string(),
+  source: z.enum(['kind', 'workspace', 'built_in']),
+  preset: z.enum(WORKFLOW_PRESETS),
+  statusCount: z.number().int(),
+  records: z.number().int(),
+})
+
+export const workflowOverviewSchema = z.object({
+  level: z.enum(['view', 'manage']),
+  canManage: z.boolean(),
+  regulatedLab: z.boolean(),
+  default: recordWorkflowSchema
+    .omit({ canManage: true, kind: true })
+    .extend({ kind: z.string().nullable() })
+    .nullable(),
+  kinds: z.array(overviewKindSchema),
+})
+
+export type WorkflowOverview = z.infer<typeof workflowOverviewSchema>
+
+const moveSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  count: z.number().int(),
+  fromLabel: z.string().optional(),
+  toLabel: z.string().optional(),
+})
+
+export type WorkflowMove = z.infer<typeof moveSchema>
+
+export const workflowPreviewSchema = z.object({
+  kind: z.string().nullable(),
+  preset: z.string().nullable(),
+  workflow: z
+    .object({
+      statuses: z.array(statusSchema),
+      needsReview: z.boolean(),
+      needsSignature: z.boolean(),
+    })
+    .loose()
+    .nullable(),
+  counts: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      category: z.enum(STATUS_CATEGORIES),
+      count: z.number().int(),
+    }),
+  ),
+  moves: z.array(moveSchema),
+  needsReason: z.boolean(),
+})
+
+export type WorkflowPreview = z.infer<typeof workflowPreviewSchema>
+
+const writtenSchema = z
+  .object({
+    recordsMoved: z.number().int(),
+    moves: z.array(moveSchema),
+    version: z.number().int().optional(),
+  })
+  .loose()
+
+export type WorkflowWritten = z.infer<typeof writtenSchema>
+
+export const workflowKeys = {
+  overview: ['record-workflows', 'overview'] as const,
+  preview: (kind: string | null, preset: string | null) =>
+    ['record-workflows', 'preview', kind, preset] as const,
+}
+
+export async function fetchWorkflowOverview(
+  client: DataClient,
+): Promise<WorkflowOverview> {
+  return workflowOverviewSchema.parse(
+    await client.rpc('record_workflow_overview', {}),
+  )
+}
+
+export async function fetchWorkflowPreview(
+  client: DataClient,
+  kind: string | null,
+  preset: WorkflowPresetName | null,
+): Promise<WorkflowPreview> {
+  return workflowPreviewSchema.parse(
+    await client.rpc('record_workflow_preview', {
+      p_kind: kind,
+      p_preset: preset,
+    }),
+  )
+}
+
+/** What a save sends: the statuses in order and the rules. */
+export interface WorkflowPayload {
+  statuses: {
+    key?: string
+    label: string
+    category: StatusCategory
+    isInitial?: boolean
+    setBy?: (typeof STATUS_SET_BY)[number] | null
+  }[]
+  needsReview: boolean
+  needsSignature: boolean
+  reasonWhenBackwards: boolean
+  requiredFields: string[]
+  movedBy: 'editors' | 'owner_assignee'
+}
+
+export async function saveRecordWorkflow(
+  client: DataClient,
+  kind: string | null,
+  workflow: WorkflowPayload,
+  options: {
+    expectedVersion?: number | null
+    remap?: Record<string, string> | null
+    reason?: string | null
+  } = {},
+): Promise<WorkflowWritten> {
+  return writtenSchema.parse(
+    await client.rpc('save_record_workflow', {
+      p_kind: kind,
+      p_workflow: workflow,
+      p_expected_version: options.expectedVersion ?? null,
+      p_remap: options.remap ?? null,
+      p_reason: options.reason ?? null,
+    }),
+  )
+}
+
+export async function applyRecordWorkflowPreset(
+  client: DataClient,
+  kind: string | null,
+  preset: WorkflowPresetName,
+  options: {
+    remap?: Record<string, string> | null
+    reason?: string | null
+  } = {},
+): Promise<WorkflowWritten> {
+  return writtenSchema.parse(
+    await client.rpc('apply_record_workflow_preset', {
+      p_kind: kind,
+      p_preset: preset,
+      p_remap: options.remap ?? null,
+      p_reason: options.reason ?? null,
+    }),
+  )
+}
+
+export async function removeRecordWorkflow(
+  client: DataClient,
+  kind: string,
+  options: {
+    remap?: Record<string, string> | null
+    reason?: string | null
+  } = {},
+): Promise<WorkflowWritten> {
+  return writtenSchema.parse(
+    await client.rpc('remove_record_workflow', {
+      p_kind: kind,
+      p_remap: options.remap ?? null,
+      p_reason: options.reason ?? null,
+    }),
+  )
+}

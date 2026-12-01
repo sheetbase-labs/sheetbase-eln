@@ -1,4 +1,4 @@
-/** Record workflows for the model: it answers in the reply, and proposes a move as a card. */
+/** Record workflows for the model: a read that answers, and cards that move a record or change a workflow. */
 import {
   buildMoveRecordProposal,
   isMoveRecordProposalTool,
@@ -9,16 +9,32 @@ import {
   recordWorkflowReadDefs,
   runRecordWorkflowReadTool,
 } from './reads.server'
+import {
+  buildWorkflowSettingsProposal,
+  isWorkflowSettingsProposalTool,
+  workflowSettingsProposalDefs,
+} from './settings-cards.server'
 import { defineAssistantServer } from '../define.server'
 
 export const assistantServer = defineAssistantServer({
   readDefs: recordWorkflowReadDefs,
   isReadTool: isRecordWorkflowReadTool,
   runReadTool: runRecordWorkflowReadTool,
-  proposalDefs: moveRecordProposalDefs,
-  isProposalTool: isMoveRecordProposalTool,
-  buildProposal: (name, args, context) =>
-    isMoveRecordProposalTool(name)
-      ? buildMoveRecordProposal(name, args, context)
-      : Promise.resolve({ ok: false, message: 'Unknown tool.' }),
+  proposalDefs: () => [
+    ...moveRecordProposalDefs(),
+    ...workflowSettingsProposalDefs(),
+  ],
+  isProposalTool: (name) =>
+    isMoveRecordProposalTool(name) || isWorkflowSettingsProposalTool(name),
+  buildProposal: (name, args, context) => {
+    if (isMoveRecordProposalTool(name)) {
+      return buildMoveRecordProposal(name, args, context)
+    }
+
+    if (isWorkflowSettingsProposalTool(name)) {
+      return buildWorkflowSettingsProposal(name, args, context)
+    }
+
+    return Promise.resolve({ ok: false, message: 'Unknown tool.' })
+  },
 })

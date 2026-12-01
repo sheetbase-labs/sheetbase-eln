@@ -1,23 +1,42 @@
-/** The move card in the browser: which action is ours, how it runs, its words. */
+/** The workflow cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isRecordWorkflowAction } from './cards'
 import type {
   RecordWorkflowAction,
   RecordWorkflowProposeToolName,
 } from './cards'
+import { isWorkflowSettingsAction } from './settings-cards'
+import type {
+  WorkflowSettingsAction,
+  WorkflowSettingsToolName,
+} from './settings-cards'
+
+const words = (key: string) => `features.recordWorkflows.cards.${key}`
 
 export const assistant = defineAssistant<
-  RecordWorkflowAction,
-  RecordWorkflowProposeToolName
+  RecordWorkflowAction | WorkflowSettingsAction,
+  RecordWorkflowProposeToolName | WorkflowSettingsToolName
 >()({
-  isAction: isRecordWorkflowAction,
+  isAction: (action): action is RecordWorkflowAction | WorkflowSettingsAction =>
+    isRecordWorkflowAction(action) || isWorkflowSettingsAction(action),
   async run(client, action) {
-    // Loaded only when the card's button is pressed.
+    // Loaded only when a card's button is pressed, in the person's session.
+    if (isWorkflowSettingsAction(action)) {
+      const { runWorkflowSettingsAction } = await import(
+        './settings-cards-run'
+      )
+
+      return runWorkflowSettingsAction(client, action)
+    }
+
     const { runRecordWorkflowAction } = await import('./cards-run')
 
     return runRecordWorkflowAction(client, action)
   },
   cardWords: {
-    'record_workflow.move': 'features.recordWorkflows.cards.moveRecord',
+    'record_workflow.move': words('moveRecord'),
+    'record_workflow.change': words('change'),
+    'record_workflow.preset': words('preset'),
+    'record_workflow.use_default': words('useDefault'),
   },
 })

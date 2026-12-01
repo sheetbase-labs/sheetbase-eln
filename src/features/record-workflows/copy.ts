@@ -1,10 +1,25 @@
-/** Words for the record workflow cards and the status menu, read as `t('features.recordWorkflows.…')`. */
+/** Words for the record workflows page, its cards and the status menu, read as `t('features.recordWorkflows.…')`. */
 export const copy = {
   cards: {
     moveRecord: {
       apply: 'Move record',
       applying: 'Moving…',
       applied: 'Record moved',
+    },
+    change: {
+      apply: 'Save workflow',
+      applying: 'Saving…',
+      applied: 'Workflow saved',
+    },
+    preset: {
+      apply: 'Apply preset',
+      applying: 'Applying…',
+      applied: 'Preset applied',
+    },
+    useDefault: {
+      apply: 'Use the default',
+      applying: 'Switching…',
+      applied: 'Using the default',
     },
   },
   menu: {
@@ -36,5 +51,201 @@ export const copy = {
       needsSignature: 'The approval is signed, which locks the record.',
       free: 'Move it to any status. Nothing needs a review or a signature.',
     },
+  },
+  page: {
+    title: 'Workflows',
+    intro:
+      'The statuses a record moves through, and what has to happen before it is done. A kind follows the workspace default until you give it its own.',
+    viewOnly:
+      'You can look at workflows but not change them. Changing them needs the Workflows setting.',
+    loadError: 'Workflows couldn’t be loaded.',
+    appliesTitle: 'Where it applies',
+    appliesHint:
+      'Pick a kind to see or change what it follows. Samples and materials keep their stock statuses; their lab steps are set in sample workflows.',
+    columns: {
+      kind: 'Kind',
+      follows: 'Follows',
+      statuses: 'Statuses',
+      records: 'Records',
+    },
+    tableLabel: 'Record workflows',
+    workspaceDefault: 'Workspace default',
+    follows: {
+      kind: 'Its own workflow',
+      workspace: 'Workspace default',
+      built_in: 'Built-in',
+      none: 'Not set, kinds use their built-in workflow',
+    },
+    presets: {
+      simple: 'Simple',
+      reviewed: 'Reviewed',
+      regulated: 'Regulated',
+      custom: 'Custom',
+    },
+    selectedAria: 'Selected',
+  },
+  editor: {
+    startTitle: 'Start from a preset',
+    startHint:
+      '{kind} follows {follows}. Give it its own workflow and change it freely.',
+    startHintDefault:
+      'Kinds without a workflow of their own follow their built-in statuses. Set a default for all of them.',
+    follows: {
+      workspace: 'the workspace default',
+      built_in: 'its built-in statuses',
+    },
+    startAction: 'Start from a preset',
+    startDefaultAction: 'Set a default',
+    useDefault: 'Use the workspace default',
+    changePreset: 'Start again from a preset',
+    ownTitle: '{kind}',
+    ownHint: 'Changes save as you make them.',
+    ownCount: {
+      one: '{count} record follows it.',
+      other: '{count} records follow it.',
+    },
+    statusesTitle: 'Statuses',
+    statusesHint:
+      'Grouped by what they mean. Records are filtered, counted and reported by group, so name statuses as you like and keep each in the right one.',
+    statusName: 'Name of the status',
+    statusMore: 'More for {name}',
+    addStatus: 'Add status to {category}',
+    addShort: 'Add status',
+    addedStatusName: 'New status',
+    emptyGroup: 'Nothing here',
+    records: {
+      one: '{count} record',
+      other: '{count} records',
+    },
+    tags: {
+      start: 'New records start here',
+      review: 'Set by sending for review',
+      return: 'Set by a review that asks for changes',
+      approval: 'Set by an approval',
+      signature: 'Locks the record',
+    },
+    menu: {
+      up: 'Move up',
+      down: 'Move down',
+      start: 'Make new records start here',
+      moveTo: 'Move to {category}',
+      remove: 'Remove',
+    },
+    categories: {
+      not_started: 'Not started',
+      active: 'Active',
+      in_review: 'In review',
+      done: 'Done',
+      cancelled: 'Cancelled',
+    },
+    categoryHints: {
+      not_started: 'Planned, not begun',
+      active: 'Being worked on',
+      in_review: 'Waiting on someone else',
+      done: 'Finished',
+      cancelled: 'Stopped, kept for the record',
+    },
+    rulesTitle: 'Before a record is done',
+    rulesHint: 'What has to happen before a record can reach Done.',
+    needsReview: 'Needs a review',
+    needsReviewHint:
+      'Sending for review freezes a copy for a reviewer. Only an approval moves it to Done.',
+    needsSignature: 'Needs an electronic signature',
+    needsSignatureHint:
+      'After the approval, the record is signed and locked. Needs a review first.',
+    needsSignatureLocked: 'Turn on a review first.',
+    movingTitle: 'Moving between states',
+    movingHint: 'The checks when a record changes status.',
+    reasonWhenBackwards: 'Ask why when work goes backwards',
+    reasonWhenBackwardsHint:
+      'For example from Done back to In progress. The reason goes in the record’s history.',
+    requiredTitle: 'Fill these in before work starts',
+    requiredHint: 'Checked when a record leaves Not started.',
+    fields: {
+      assignee: 'Owner',
+      reviewer: 'Reviewer',
+      project: 'Project',
+      planned_end: 'Planned end',
+    },
+    movedBy: 'Who can move a record',
+    movedByEditors: 'Anyone who can edit it',
+    movedByOwner: 'Only its owner and assignee',
+    movedByHint:
+      'The rules above still apply, so a record can’t skip a review.',
+    problems: {
+      emptyName: 'Every status needs a name.',
+      duplicateName: 'Two statuses have the same name.',
+      noStart: 'Keep a status in Not started for new records.',
+      noDone: 'Keep a status in Done.',
+    },
+    notSaved: 'These changes aren’t saved yet: {problem}',
+    words: {
+      inReview: 'In review',
+      approved: 'Approved',
+      changesRequested: 'Changes requested',
+      awaitingSignature: 'Awaiting signature',
+      signed: 'Signed',
+    },
+  },
+  preset: {
+    title: 'Start {kind} from a preset',
+    titleDefault: 'Set the workspace default from a preset',
+    description:
+      'You can change any status afterwards. Records keep their history.',
+    simple: 'Work starts and finishes. No review.',
+    reviewed: 'Someone else approves the work before it is done.',
+    regulated: 'Review, then an electronic signature that locks the record.',
+    current: 'Now',
+    flowTitle: 'What happens to the {count} records',
+    flowNothing: 'No records need to move.',
+    from: 'Now',
+    to: 'Becomes',
+    count: 'Records',
+    moveNote: 'Records in {from} move to {to}.',
+    signedStay: 'Records already signed stay signed and locked.',
+    guard:
+      'Only an admin can turn off review or signatures in a regulated lab. Your reason goes in the audit log.',
+    guardAdminOnly: 'You aren’t an admin, so this can’t be done here.',
+    reason: 'Reason',
+    reasonPlaceholder: 'Why review or signatures are no longer needed',
+    cancel: 'Cancel',
+    apply: 'Switch to {preset}',
+    keep: 'Keep {preset}',
+    applied: '{kind} now follows {preset}',
+    appliedDefault: 'The workspace default now follows {preset}',
+    previewError: 'Couldn’t work out what would change.',
+  },
+  remove: {
+    title: 'Remove {name}?',
+    description:
+      '{count} records are in {name}. Choose where they go; they keep their history.',
+    moveTo: 'Move them to',
+    action: 'Remove and move',
+    cancel: 'Cancel',
+    removed: '{name} removed',
+  },
+  loosen: {
+    titleSignature: 'Turn off electronic signatures?',
+    titleReview: 'Turn off review?',
+    description:
+      'Only an admin can do this in a regulated lab, and the reason goes in the audit log. Records already signed stay signed and locked.',
+    notAdmin: 'You aren’t an admin, so this can’t be done here.',
+    reason: 'Reason',
+    reasonPlaceholder: 'Why this is no longer needed',
+    action: 'Turn off',
+    cancel: 'Cancel',
+    done: 'Turned off',
+  },
+  useDefault: {
+    title: 'Use the workspace default for {kind}?',
+    description:
+      '{kind} drops its own workflow and follows {follows}. Records move to the nearest status.',
+    action: 'Use the default',
+    cancel: 'Cancel',
+    done: '{kind} follows the default',
+  },
+  errors: {
+    couldNotSave: 'The workflow couldn’t be saved.',
+    couldNotApply: 'The preset couldn’t be applied.',
   },
 } as const

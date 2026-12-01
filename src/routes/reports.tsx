@@ -1,4 +1,5 @@
 import { filterSearch } from '#/lib/list-filter'
+import { statusIsIn } from '#/lib/workflow-words'
 import type { FilterParam } from '#/lib/search-filter'
 import { useRowFilter } from '#/components/inventory/row-filter'
 import { useCallback, useMemo, useState } from 'react'
@@ -127,11 +128,11 @@ function inTab(r: ReportListRow, tab: ReportTab, userId: string): boolean {
     case 'mine':
       return r.createdByUserId === userId && r.status !== 'archived'
     case 'draft':
-      return r.status === 'draft'
+      return statusIsIn('report', r.status, 'not_started', ['draft'])
     case 'review':
-      return r.status === 'in_review'
+      return statusIsIn('report', r.status, 'in_review', ['in_review'])
     case 'approved':
-      return r.status === 'approved' || r.status === 'published'
+      return statusIsIn('report', r.status, 'done', ['approved', 'published'])
     case 'archived':
       return r.status === 'archived'
   }

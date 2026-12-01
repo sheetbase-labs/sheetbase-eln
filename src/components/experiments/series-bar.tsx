@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { statusIsIn } from '#/lib/workflow-words'
 import { Icon } from '#/components/icons'
 import { ObjectLink } from '#/components/ui/object-link'
 import { t } from '#/copy'
@@ -80,7 +81,9 @@ export function SeriesBar({
                   'flex h-5 min-w-5 items-center justify-center rounded-sm border px-1 text-label tabular-nums',
                   current
                     ? 'border-transparent bg-primary text-primary-foreground'
-                    : member.status === 'approved'
+                    : statusIsIn('experiment', member.status, 'done', [
+                          'approved',
+                        ])
                       ? 'border-transparent bg-success-wash text-success-text'
                       : 'border-border text-fg-muted hover:bg-surface-muted',
                 )}

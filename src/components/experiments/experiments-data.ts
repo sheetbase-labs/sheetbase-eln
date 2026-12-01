@@ -3,6 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import type { Tone } from '#/components/ui/status'
+import type { StatusCategory } from '#/lib/record-workflows'
+import { customWorkflowStatuses } from '#/lib/workflow-words'
+import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import type { DataClient } from '#/lib/data-client'
 import { now } from '#/lib/clock'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -119,7 +122,42 @@ interface ExperimentStatusMeta {
 
 /** Every status an experiment can hold, with its label: the Status filter's choices. */
 export function experimentStatusOptions(): { value: string; label: string }[] {
-  return [...STATUS].map(([value, meta]) => ({ value, label: meta.label }))
+  return [...effectiveStatuses()].map(([value, meta]) => ({
+    value,
+    label: meta.label,
+  }))
+}
+
+/** Which status tab lists a category: the lab's own statuses sit with the stage they are in. */
+const TAB_FOR_CATEGORY = {
+  not_started: 'drafts',
+  active: 'inprogress',
+  in_review: 'inreview',
+  done: 'approved',
+  cancelled: 'approved',
+} as const satisfies Record<StatusCategory, ExperimentStatusTab>
+
+/**
+ * The statuses experiments can hold: the built-in ones, and the ones a lab's
+ * own experiment workflow adds or words differently. Without a workflow of its
+ * own this is exactly the built-in table.
+ */
+function effectiveStatuses(): ReadonlyMap<string, ExperimentStatusMeta> {
+  const own = customWorkflowStatuses('experiment')
+
+  if (own.length === 0) return STATUS
+
+  return new Map<string, ExperimentStatusMeta>([
+    ...STATUS,
+    ...own.map((status): [string, ExperimentStatusMeta] => [
+      status.key,
+      {
+        tone: status.tone,
+        label: status.label,
+        tab: TAB_FOR_CATEGORY[status.category],
+      },
+    ]),
+  ])
 }
 
 const STATUS = new Map<string, ExperimentStatusMeta>(
@@ -186,7 +224,7 @@ export function experimentStatus(status: string): {
   tone: Tone
   label: string
 } {
-  const known = STATUS.get(status)
+  const known = effectiveStatuses().get(status)
 
   return known
     ? { tone: known.tone, label: known.label }
@@ -259,7 +297,7 @@ const EXPERIMENT_SELECT =
 function statusesForTab(tab: ExperimentStatusTab): string[] {
   const statuses: string[] = []
 
-  for (const [status, entry] of STATUS) {
+  for (const [status, entry] of effectiveStatuses()) {
     if (entry.tab === tab) statuses.push(status)
   }
 
@@ -270,7 +308,7 @@ function statusesForTab(tab: ExperimentStatusTab): string[] {
 function openStatuses(): string[] {
   const statuses: string[] = []
 
-  for (const [status, entry] of STATUS) {
+  for (const [status, entry] of effectiveStatuses()) {
     if (entry.tab !== 'approved') statuses.push(status)
   }
 
@@ -351,7 +389,7 @@ export function toExperimentListRow(
     plannedEnd: row.planned_end ?? null,
     statusTab: row.archived_at
       ? 'archived'
-      : (STATUS.get(row.status)?.tab ?? null),
+      : (effectiveStatuses().get(row.status)?.tab ?? null),
     protocol: '—',
     protocolRecordId: null,
     protocolVersion: null,
@@ -384,8 +422,15 @@ export function useExperimentRecords(
   limit: number = EXPERIMENT_LIST_PAGE_SIZE,
   client: DataClient = notebookDataClient,
 ) {
+  // The tabs list statuses, which a lab's own workflow adds to; read again once
+  // its statuses have arrived.
+  const words = useWorkflowWordsVersion()
+
   return useQuery({
-    queryKey: experimentListQueryKeys.page(workspaceId, filter, sort, limit),
+    queryKey: [
+      ...experimentListQueryKeys.page(workspaceId, filter, sort, limit),
+      words,
+    ],
     // Keep the rows on screen while a new tab or search loads, so the list
     // does not blank on every change.
     placeholderData: keepPreviousData,
@@ -452,8 +497,10 @@ export function useExperimentTabCounts(
   enabled = true,
   client: DataClient = notebookDataClient,
 ) {
+  const words = useWorkflowWordsVersion()
+
   return useQuery({
-    queryKey: experimentListQueryKeys.tabCounts(userId, scope),
+    queryKey: [...experimentListQueryKeys.tabCounts(userId, scope), words],
     enabled: enabled && Boolean(userId),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<ExperimentTabCounts> => {
@@ -512,7 +559,7 @@ export function useExperimentTabCounts(
 
         counts.all += total
         counts.mine += Number(row.mine)
-        const tab = STATUS.get(row.status)?.tab
+        const tab = effectiveStatuses().get(row.status)?.tab
 
         if (tab) counts[tab] += total
 

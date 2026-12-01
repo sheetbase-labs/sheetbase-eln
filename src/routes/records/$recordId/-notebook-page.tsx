@@ -254,6 +254,7 @@ import { useNotebookExtensions } from './-notebook-page-extensions'
 import { useNotebookOutline } from './-notebook-page-outline'
 import { useNotebookParts } from './-notebook-page-parts'
 import { Chip } from '#/components/ui/chip'
+import { statusIsIn } from '#/lib/workflow-words'
 
 /**
  * UI port (roadmap-4/ui-app3): the notebook renders inside app-3's shell, so
@@ -794,7 +795,7 @@ function notebookReadyPage(
   // The reviewer reads the version that was submitted; the notebook is the
   // author's to change while it is in review.
   const readingForReview =
-    record.status === 'in_review' &&
+    statusIsIn(record.kind, record.status, 'in_review', ['in_review']) &&
     record.createdByUserId !== context.user.id &&
     Boolean(
       reviewQuery.data?.submission?.assigned_reviewer_user_ids.includes(
@@ -1109,7 +1110,7 @@ function notebookReadyPage(
               amended, and says so rather than looking merely unresponsive. */}
             {!historicalRevisionId &&
             !record.lockedAt &&
-            record.status === 'approved' ? (
+            statusIsIn(record.kind, record.status, 'done', ['approved']) ? (
               <div
                 role="status"
                 className="my-3 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
@@ -1152,7 +1153,9 @@ function notebookReadyPage(
                 recordId={record.id}
                 projectId={projectId}
                 canWrite={
-                  canWrite && !record.lockedAt && record.status !== 'approved'
+                  canWrite &&
+                  !record.lockedAt &&
+                  !statusIsIn(record.kind, record.status, 'done', ['approved'])
                 }
               />
             ) : null}
@@ -1243,7 +1246,9 @@ function notebookReadyPage(
                     // refuse. GOV-01: viewer has no record.create.
                     viewOnly={
                       !canWrite ||
-                      record.status === 'approved' ||
+                      statusIsIn(record.kind, record.status, 'done', [
+                        'approved',
+                      ]) ||
                       Boolean(shownPartNow?.signed)
                     }
                     partLocked={Boolean(shownPartNow?.signed)}

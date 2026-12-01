@@ -7,6 +7,10 @@
  */
 import { RECORD_WORKFLOW_LAB_TABLES } from './api-tables'
 import {
+  RECORD_WORKFLOW_EVENT_LABELS,
+  RECORD_WORKFLOW_EVENTS,
+} from './events'
+import {
   RECORD_WORKFLOW_OPERATIONS,
   RECORD_WORKFLOW_READ_TOOL,
 } from './operations'
@@ -15,6 +19,8 @@ import { defineFeature } from '../define'
 export const feature = defineFeature({
   name: 'record-workflows',
   operations: RECORD_WORKFLOW_OPERATIONS,
+  events: RECORD_WORKFLOW_EVENTS,
+  eventLabels: RECORD_WORKFLOW_EVENT_LABELS,
   labTables: RECORD_WORKFLOW_LAB_TABLES,
   assistantReadTools: [RECORD_WORKFLOW_READ_TOOL],
   notExposed: {

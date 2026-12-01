@@ -53,6 +53,7 @@ claimed so it cannot be reused.
 | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `record.created` / `record.updated` / `record.moved` / `record.deleted` / `record.archived` / `record.restored` | `record` + `create` / `update` / `move` / `delete` / `archive` / `restore` |
 | `record.amended` (`provisional`)                                                                                | `record` + `amend` (via `api.create_amendment`)                            |
+| `record.status_changed`                                                                                         | `record` + `update` with effect `status_changed`, instead of `record.updated` ([moving records](record-moves-api.md)) |
 
 ### Dataset / Version (`stable`)
 

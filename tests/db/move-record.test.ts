@@ -7,11 +7,7 @@
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  grantProjectAccess,
-  prepareTestDatabase,
-  setActorJwt,
-} from './helpers'
+import { grantProjectAccess, prepareTestDatabase, setActorJwt } from './helpers'
 
 const WS = '00000000-0000-4000-8000-0000007e0001'
 const PROJECT = '00000000-0000-4000-8000-0000007e0003'
@@ -101,11 +97,23 @@ async function defineWorkflow(
     ],
   )
 
-  for (const [i, [key, label, category, initial, setBy]] of statuses.entries()) {
+  for (const [
+    i,
+    [key, label, category, initial, setBy],
+  ] of statuses.entries()) {
     await migrator.query(
       `INSERT INTO api.record_workflow_statuses(workspace_id, workflow_id, key, label, category, position, is_initial, set_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [WS, rows[0].id, key, label, category, i, initial ?? false, setBy ?? null],
+      [
+        WS,
+        rows[0].id,
+        key,
+        label,
+        category,
+        i,
+        initial ?? false,
+        setBy ?? null,
+      ],
     )
   }
 }
@@ -224,13 +232,23 @@ describe('a lab’s own workflow', () => {
   })
 
   it('needs the required fields before a record leaves not started', async () => {
-    await defineWorkflow('report', { requiredFields: ['title', 'planned_end'] }, KANBAN)
+    await defineWorkflow(
+      'report',
+      { requiredFields: ['title', 'planned_end'] },
+      KANBAN,
+    )
     const c = await actor()
     const empty = await newRecord('report', 'backlog')
     const filled = await newRecord('report', 'backlog')
 
-    await migrator.query(`UPDATE api.records SET planned_end = '2026-12-31' WHERE id = $1`, [filled])
-    await expectDenied(move(c, empty, 'doing'), /fill in planned_end before starting/)
+    await migrator.query(
+      `UPDATE api.records SET planned_end = '2026-12-31' WHERE id = $1`,
+      [filled],
+    )
+    await expectDenied(
+      move(c, empty, 'doing'),
+      /fill in planned_end before starting/,
+    )
     await move(c, filled, 'doing')
     expect((await snapshot(filled)).status).toBe('doing')
   })
@@ -239,7 +257,10 @@ describe('a lab’s own workflow', () => {
     await defineWorkflow('report', { movedBy: 'owner_assignee' }, KANBAN)
     const id = await newRecord('report', 'backlog')
 
-    await expectDenied(move(await actor(OTHER), id, 'doing'), /only the owner or assignee/)
+    await expectDenied(
+      move(await actor(OTHER), id, 'doing'),
+      /only the owner or assignee/,
+    )
     await move(await actor(AUTHOR), id, 'doing')
     expect((await snapshot(id)).status).toBe('doing')
   })
@@ -248,6 +269,7 @@ describe('a lab’s own workflow', () => {
     await defineWorkflow('report', {}, KANBAN)
     const id = await newRecord('report', 'doing')
     const c = await actor()
+
     const revision = await migrator.query<{ id: string }>(
       `INSERT INTO api.revisions(record_id, workspace_id, structure_version, metadata_version, metadata_snapshot, block_snapshot, reason, created_by_user_id)
        VALUES ($1, $2, 1, 1, '{}'::jsonb, '[]'::jsonb, 'manual', $3) RETURNING id`,
@@ -263,7 +285,10 @@ describe('a lab’s own workflow', () => {
   })
 
   it('follows the workspace default for kinds without their own', async () => {
-    await migrator.query(`DELETE FROM api.record_workflows WHERE workspace_id = $1`, [WS])
+    await migrator.query(
+      `DELETE FROM api.record_workflows WHERE workspace_id = $1`,
+      [WS],
+    )
     await defineWorkflow(null, {}, KANBAN)
     const c = await actor()
     const id = await newRecord('report', 'backlog')
@@ -273,7 +298,10 @@ describe('a lab’s own workflow', () => {
   })
 
   it('applies the same rules through set_experiment_status and transition_record_status', async () => {
-    await migrator.query(`DELETE FROM api.record_workflows WHERE workspace_id = $1`, [WS])
+    await migrator.query(
+      `DELETE FROM api.record_workflows WHERE workspace_id = $1`,
+      [WS],
+    )
     await defineWorkflow('experiment', { needsReview: true }, KANBAN)
     await defineWorkflow('protocol_template', {}, KANBAN)
     const c = await actor()
@@ -300,17 +328,29 @@ describe('a lab’s own workflow', () => {
 
 describe('built-in workflows keep today’s moves', () => {
   it('moves an experiment only along its fixed transitions', async () => {
-    await migrator.query(`DELETE FROM api.record_workflows WHERE workspace_id = $1`, [WS])
+    await migrator.query(
+      `DELETE FROM api.record_workflows WHERE workspace_id = $1`,
+      [WS],
+    )
     const c = await actor()
     const id = await newRecord('experiment', 'in_progress')
 
     await expectDenied(move(c, id, 'in_review'), /the review sets this status/)
     await move(c, id, 'on_hold', 'Waiting for reagent')
-    expect(await snapshot(id)).toMatchObject({ status: 'on_hold', category: 'active' })
+    expect(await snapshot(id)).toMatchObject({
+      status: 'on_hold',
+      category: 'active',
+    })
     await move(c, id, 'in_progress', 'Reagent arrived')
     await move(c, id, 'completed', 'Done')
-    expect(await snapshot(id)).toMatchObject({ status: 'completed', category: 'done' })
-    await expectDenied(move(c, id, 'on_hold', 'no'), /illegal experiment status transition/)
+    expect(await snapshot(id)).toMatchObject({
+      status: 'completed',
+      category: 'done',
+    })
+    await expectDenied(
+      move(c, id, 'on_hold', 'no'),
+      /illegal experiment status transition/,
+    )
     expect((await events(id)).map((p) => p.status)).toEqual([
       'on_hold',
       'in_progress',
@@ -323,5 +363,45 @@ describe('built-in workflows keep today’s moves', () => {
     const id = await newRecord('sample', 'available')
 
     await expectDenied(move(c, id, 'reserved'), /no workflow/)
+  })
+})
+
+describe('starting an experiment follows its workflow', () => {
+  it('starts from a renamed not-started status into the first active one', async () => {
+    await migrator.query(
+      `DELETE FROM api.record_workflows WHERE workspace_id = $1`,
+      [WS],
+    )
+    await defineWorkflow('experiment', {}, KANBAN)
+    const c = await actor()
+    const id = await newRecord('experiment', 'backlog')
+
+    await expectDenied(
+      c.query('SELECT api.start_experiment($1, $2)', [
+        await newRecord('experiment', 'doing'),
+        (await snapshot(id)).metadata_version,
+      ]),
+      /not-started|stale/,
+    )
+    await c.query('SELECT api.start_experiment($1, $2)', [
+      id,
+      (await snapshot(id)).metadata_version,
+    ])
+    expect((await snapshot(id)).status).toBe('doing')
+  })
+
+  it('keeps draft and in_progress for the built-in workflow', async () => {
+    await migrator.query(
+      `DELETE FROM api.record_workflows WHERE workspace_id = $1`,
+      [WS],
+    )
+    const c = await actor()
+    const id = await newRecord('experiment', 'draft')
+
+    await c.query('SELECT api.start_experiment($1, $2)', [
+      id,
+      (await snapshot(id)).metadata_version,
+    ])
+    expect((await snapshot(id)).status).toBe('in_progress')
   })
 })

@@ -6,10 +6,7 @@
  * and the board view build on it.
  */
 import { RECORD_WORKFLOW_LAB_TABLES } from './api-tables'
-import {
-  RECORD_WORKFLOW_EVENT_LABELS,
-  RECORD_WORKFLOW_EVENTS,
-} from './events'
+import { RECORD_WORKFLOW_EVENT_LABELS, RECORD_WORKFLOW_EVENTS } from './events'
 import {
   RECORD_WORKFLOW_OPERATIONS,
   RECORD_WORKFLOW_READ_TOOL,

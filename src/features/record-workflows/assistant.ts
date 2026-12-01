@@ -1,7 +1,10 @@
 /** The move card in the browser: which action is ours, how it runs, its words. */
 import { defineAssistant } from '../define'
 import { isRecordWorkflowAction } from './cards'
-import type { RecordWorkflowAction, RecordWorkflowProposeToolName } from './cards'
+import type {
+  RecordWorkflowAction,
+  RecordWorkflowProposeToolName,
+} from './cards'
 
 export const assistant = defineAssistant<
   RecordWorkflowAction,

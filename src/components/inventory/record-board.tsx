@@ -297,6 +297,23 @@ export function RecordBoard({
       data-testid="record-board"
       className="overflow-x-auto px-4 py-3 md:px-6"
     >
+      {flow.canManage ? (
+        // Only a role the lab let manage workflows is offered the way to change one.
+        <div className="sticky left-0 mb-2 flex justify-end">
+          <Button
+            size="sm"
+            variant="quiet"
+            icon="settings"
+            onClick={() =>
+              void router({
+                href: `/settings/lab/record-workflows?kind=${encodeURIComponent(kind)}`,
+              })
+            }
+          >
+            {t('features.recordBoard.board.editWorkflow')}
+          </Button>
+        </div>
+      ) : null}
       <DndContext
         sensors={sensors}
         collisionDetection={collision}

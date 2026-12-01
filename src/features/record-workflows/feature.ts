@@ -9,9 +9,12 @@
 import { RECORD_WORKFLOW_LAB_TABLES } from './api-tables'
 import { RECORD_WORKFLOW_EVENT_LABELS, RECORD_WORKFLOW_EVENTS } from './events'
 import {
+  RECORD_WORKFLOW_CHANGE_TOOL,
   RECORD_WORKFLOW_OPERATIONS,
   RECORD_MOVE_TOOL,
+  RECORD_WORKFLOW_PRESET_TOOL,
   RECORD_WORKFLOW_READ_TOOL,
+  RECORD_WORKFLOW_RESET_TOOL,
 } from './operations'
 import { defineFeature } from '../define'
 
@@ -32,6 +35,9 @@ export const feature = defineFeature({
   assistantReadTools: [RECORD_WORKFLOW_READ_TOOL],
   assistantCardActions: {
     [RECORD_MOVE_TOOL]: 'move a record to another status',
+    [RECORD_WORKFLOW_CHANGE_TOOL]: 'change a record workflow',
+    [RECORD_WORKFLOW_PRESET_TOOL]: 'start a record workflow from a preset',
+    [RECORD_WORKFLOW_RESET_TOOL]: 'hand a kind back to the workspace default',
   },
   notExposed: {
     status_category:

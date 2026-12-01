@@ -3,6 +3,8 @@
  * is in its life and by who is looking. Submit and Sign are handed up by the
  * notebook while it is open; everywhere else they are links into it.
  */
+import { customStatusCategory } from '#/lib/workflow-words'
+
 export type NextStepKind =
   'start' | 'submit' | 'finish' | 'resume' | 'approve' | 'sign'
 
@@ -68,6 +70,10 @@ export function experimentNextStep(input: NextStepInput): NextStep {
     reviewing: false,
     authoring: true,
   })
+
+  // A lab's own not-started status starts like the built-in draft.
+  if (customStatusCategory(status, 'experiment') === 'not_started')
+    return author('start')
 
   switch (status) {
     case 'draft':

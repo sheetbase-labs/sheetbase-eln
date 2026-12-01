@@ -25,6 +25,7 @@ import {
   JoinOfferBanner,
   JoinOfferMenuItem,
 } from '#/components/shell/join-offer-banner'
+import { WorkflowWordsSync } from '#/components/record-page/workflow-words-sync'
 import { WorkspaceHost } from '#/components/workspace/workspace-host'
 import { SessionExpiredBanner } from '#/components/shell/session-expired-banner'
 import { AccessBlocked } from '#/components/shell/access-blocked'
@@ -374,6 +375,9 @@ function AppRootBody({
           <Outlet />
         </WorkspaceHost>
         {auth ? <StepTimersHost /> : null}
+        {auth?.workspace ? (
+          <WorkflowWordsSync workspaceId={auth.workspace.id} />
+        ) : null}
       </V3AppShell>
     </AvatarPhotosProvider>
   )

@@ -27,6 +27,7 @@ import {
 } from '#/components/notebook/record-actions'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { RecordPage } from '#/components/record-page/record-page'
+import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import {
   RecordActivity,
   RecordHistoryTab,
@@ -36,6 +37,7 @@ import {
 import { hasCapability } from '#/lib/capability'
 import { formatDate } from '#/lib/format-date'
 import { statusTone, statusWord } from '#/lib/status-words'
+import { statusIsIn } from '#/lib/workflow-words'
 import {
   fetchProject,
   fetchRecord,
@@ -157,6 +159,7 @@ function RecordShell({
       title={record.title}
       identifier={record.identifier}
       status={recordShellStatus(record)}
+      statusSlot={<WorkflowStatusControl record={record} canWrite={canWrite} />}
       facts={recordShellFacts({
         record,
         projectTitle: project.data?.title ?? null,
@@ -237,8 +240,8 @@ function recordShellStatus(
   record: NotebookRecord,
 ): NonNullable<Parameters<typeof RecordPage>[0]['status']> {
   return {
-    tone: statusTone(record.status),
-    label: statusWord(record.status),
+    tone: statusTone(record.status, record.kind),
+    label: statusWord(record.status, record.kind),
   }
 }
 
@@ -282,7 +285,11 @@ function RecordShellBody({
         signaturesLoading={panels.signatures.isPending}
         recordId={record.id}
         projectId={record.projectId}
-        canWrite={canWrite && !record.lockedAt && record.status !== 'approved'}
+        canWrite={
+          canWrite &&
+          !record.lockedAt &&
+          !statusIsIn(record.kind, record.status, 'done', ['approved'])
+        }
       />
     </div>
   )

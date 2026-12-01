@@ -42,6 +42,8 @@ export interface RecordPageProps {
   paneTitle?: string
   identifier: string
   status?: { tone: Tone; label: React.ReactNode }
+  /** Replaces the plain status with something that can change it (a menu). */
+  statusSlot?: React.ReactNode
   /** Up to four facts, in the order the model gives them. */
   facts?: readonly RecordFact[]
   /** Marks that are not facts (hazard pictograms), after the facts. */
@@ -107,6 +109,7 @@ export function RecordPage({
   paneTitle,
   identifier,
   status,
+  statusSlot,
   facts = [],
   marks,
   actions,
@@ -139,6 +142,7 @@ export function RecordPage({
           <RecordMeta
             identifier={identifier}
             status={status}
+            statusSlot={statusSlot}
             facts={facts}
             marks={marks}
           />
@@ -197,11 +201,13 @@ export function RecordPage({
 function RecordMeta({
   identifier,
   status,
+  statusSlot,
   facts,
   marks,
 }: {
   identifier: string
   status?: RecordPageProps['status']
+  statusSlot?: React.ReactNode
   facts: readonly RecordFact[]
   marks?: React.ReactNode
 }) {
@@ -210,7 +216,8 @@ function RecordMeta({
       <span className="font-mono text-fg" data-record-id>
         {identifier}
       </span>
-      {status ? <Status tone={status.tone}>{status.label}</Status> : null}
+      {statusSlot ??
+        (status ? <Status tone={status.tone}>{status.label}</Status> : null)}
       {facts.slice(0, RECORD_FACT_LIMIT).map((fact) => (
         <span key={fact.label} data-record-fact className="min-w-0">
           {fact.label}{' '}

@@ -1,5 +1,6 @@
 import { t } from '#/copy'
 import type { Tone } from '#/components/ui/status'
+import { workflowStatusEntry } from '#/lib/workflow-words'
 
 /**
  * The one way a stored status reads. A record's status is stored as a key
@@ -107,8 +108,15 @@ function keyOf(status: string): string {
  * status the app does not know still reads as a sentence-case phrase, never
  * as its stored key.
  */
-export function statusWord(status: string | null | undefined): string {
+export function statusWord(
+  status: string | null | undefined,
+  kind?: string | null,
+): string {
   if (!status) return '—'
+  // A lab's own workflow words its statuses first.
+  const own = workflowStatusEntry(status, kind)
+
+  if (own) return own.label
   const key = keyOf(status)
 
   if (Object.hasOwn(WORDS, key))
@@ -120,8 +128,15 @@ export function statusWord(status: string | null | undefined): string {
 }
 
 /** The ring beside a status: in progress, in review, done, needs attention. */
-export function statusTone(status: string | null | undefined): Tone {
+export function statusTone(
+  status: string | null | undefined,
+  kind?: string | null,
+): Tone {
   if (!status) return 'none'
+  // A lab's own workflow rings its statuses by category.
+  const own = workflowStatusEntry(status, kind)
+
+  if (own) return own.tone
 
   const key = keyOf(status)
 

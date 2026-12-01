@@ -173,3 +173,128 @@ export function statusCategory(
       BUILT_IN_CATEGORIES[key as keyof typeof BUILT_IN_CATEGORIES]
     : 'active'
 }
+
+/** Where a category sits on the way to done, as `internal.workflow_category_rank` has it. */
+const CATEGORY_RANK: Record<StatusCategory, number> = {
+  not_started: 0,
+  active: 1,
+  in_review: 2,
+  done: 3,
+  cancelled: 3,
+}
+
+/** Whether moving between two categories goes back, which asks for a reason. */
+export function movesBackwards(
+  from: StatusCategory | null,
+  to: StatusCategory,
+): boolean {
+  return from !== null && CATEGORY_RANK[to] < CATEGORY_RANK[from]
+}
+
+export interface StatusGroup {
+  category: StatusCategory
+  statuses: WorkflowStatus[]
+}
+
+/** A workflow's statuses grouped by category, in category order, each group in position order. */
+export function groupStatuses(
+  workflow: Pick<RecordWorkflow, 'statuses'>,
+): StatusGroup[] {
+  return STATUS_CATEGORIES.flatMap((category) => {
+    const statuses = workflow.statuses
+      .filter((s) => s.category === category)
+      .sort((a, b) => a.position - b.position)
+
+    return statuses.length > 0 ? [{ category, statuses }] : []
+  })
+}
+
+/** Moves a record to another status of its workflow; the database enforces the rules. */
+export async function moveRecord(
+  client: Pick<DataClient, 'rpc'>,
+  input: {
+    recordId: string
+    status: string
+    expectedMetadataVersion: number
+    reason?: string | null
+  },
+): Promise<void> {
+  await client.rpc('move_record', {
+    p_record_id: input.recordId,
+    p_to_status: input.status,
+    p_expected_metadata_version: input.expectedMetadataVersion,
+    p_reason: input.reason?.trim() || null,
+  })
+}
+
+const storedStatusSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  category: z.enum(STATUS_CATEGORIES),
+  position: z.number().int(),
+})
+
+const storedWorkflowSchema = z.object({
+  kind: z.string().nullable(),
+  record_workflow_statuses: z.array(storedStatusSchema),
+})
+
+export type StoredWorkflow = z.infer<typeof storedWorkflowSchema>
+
+/**
+ * The workflows a lab wrote, with their statuses, so every list and header can
+ * word and ring a status the way the lab does. Built-in workflows are not
+ * stored: they read as they always have.
+ */
+export async function fetchStoredWorkflows(
+  client: Pick<DataClient, 'list'>,
+): Promise<StoredWorkflow[]> {
+  const rows = await client.list<unknown>(
+    'record_workflows',
+    '?select=kind,record_workflow_statuses(key,label,category,position)',
+  )
+
+  return z.array(storedWorkflowSchema).parse(rows)
+}
+
+/**
+ * The moves a built-in workflow has always allowed by hand, as the database
+ * decides them (`set_experiment_status`, `transition_record_status`). A kind
+ * not listed moves anywhere in its workflow.
+ */
+const BUILT_IN_MOVES = {
+  experiment: {
+    in_progress: ['on_hold', 'completed'],
+    on_hold: ['in_progress'],
+    returned: ['in_progress'],
+    approved: ['in_progress'],
+    completed: ['in_progress'],
+  },
+  protocol_template: {
+    draft: ['active', 'under_review'],
+    under_review: ['active', 'draft'],
+    active: ['draft'],
+  },
+  notebook_template: {
+    draft: ['validated'],
+    validated: ['draft'],
+  },
+} as const satisfies Record<string, Record<string, readonly string[]>>
+
+/** Whether a person may move a record from one status to another by hand. */
+export function builtInMoveAllowed(
+  workflow: Pick<RecordWorkflow, 'source'>,
+  kind: string,
+  from: string,
+  to: string,
+): boolean {
+  if (workflow.source !== 'built_in') return true
+
+  if (!Object.hasOwn(BUILT_IN_MOVES, kind)) return true
+
+  // SAFETY: the own-key check establishes membership in the literal table.
+  const table: Record<string, readonly string[]> =
+    BUILT_IN_MOVES[kind as keyof typeof BUILT_IN_MOVES]
+
+  return (table[from] ?? []).includes(to)
+}

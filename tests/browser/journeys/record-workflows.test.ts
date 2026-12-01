@@ -1,0 +1,125 @@
+/**
+ * Journey: Settings → Workflows. A scientist without the Workflows setting
+ * neither sees nor reaches the page; once an owner opens it to scientists they
+ * give the workspace a Reviewed default and rename a status, and the database
+ * holds what the page showed at each step.
+ */
+import { expect, test } from 'playwright/test'
+
+import {
+  createUser,
+  createWorkspace,
+  open,
+  signInAs,
+  uniqueName,
+  withAdminDb,
+} from './helpers'
+
+test.setTimeout(120_000)
+
+test.use({ viewport: { width: 1280, height: 900 } })
+
+const REFUSAL = 'Your role can’t open this section'
+
+test('a scientist reaches Workflows only once the owner opens the setting, and edits save', async ({
+  page,
+}) => {
+  const owner = await createUser(uniqueName('Workflow owner'))
+  const scientist = await createUser(uniqueName('Workflow scientist'))
+  const workspaceId = await createWorkspace(owner, uniqueName('Workflow lab'), {
+    setUp: true,
+  })
+
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id, user_id, role) values ($1, $2, 'scientist')`,
+      [workspaceId, scientist.id],
+    ),
+  )
+
+  // 1. Without the setting: not in the navigation, and the page refuses.
+  await signInAs(page, scientist)
+  await open(page, '/settings/lab/record-workflows')
+  await expect(page.getByText(REFUSAL)).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Start from a preset' }),
+  ).toHaveCount(0)
+
+  const none = await withAdminDb((db) =>
+    db.query(
+      `select count(*)::int as n from api.record_workflows where workspace_id = $1`,
+      [workspaceId],
+    ),
+  )
+  expect(none.rows[0].n).toBe(0)
+
+  // 2. The owner opens the setting to scientists.
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.settings_access(workspace_id, area, role, level) values ($1, 'workflows', 'scientist', 'manage')`,
+      [workspaceId],
+    ),
+  )
+
+  await open(page, '/settings/lab/record-workflows')
+  await expect(page.getByText(REFUSAL)).toHaveCount(0)
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('link', { name: 'Workflows' }),
+  ).toBeVisible()
+
+  // 3. Give the workspace a Reviewed default.
+  await page.getByRole('button', { name: 'Workspace default' }).click()
+  await page.getByRole('button', { name: 'Set a default' }).click()
+  await page.getByRole('radio', { name: /Reviewed/ }).click()
+  await page.getByRole('button', { name: 'Switch to Reviewed' }).click()
+  await expect(page.getByLabel('Name of the status').first()).toBeVisible({
+    timeout: 30_000,
+  })
+
+  const made = await withAdminDb((db) =>
+    db.query(
+      `select w.id, w.preset, w.needs_review
+         from api.record_workflows w
+        where w.workspace_id = $1 and w.kind is null`,
+      [workspaceId],
+    ),
+  )
+  expect(made.rows).toHaveLength(1)
+  expect(made.rows[0].preset).toBe('reviewed')
+  expect(made.rows[0].needs_review).toBe(true)
+
+  // 4. Rename the first status; it saves as it is typed.
+  const first = page.getByLabel('Name of the status').first()
+  const renamed = uniqueName('Queued')
+  await first.fill(renamed)
+
+  await expect
+    .poll(
+      async () =>
+        (
+          await withAdminDb((db) =>
+            db.query(
+              `select count(*)::int as n
+                 from api.record_workflow_statuses s
+                where s.workflow_id = $1 and s.label = $2`,
+              [made.rows[0].id, renamed],
+            ),
+          )
+        ).rows[0].n,
+      { timeout: 30_000 },
+    )
+    .toBe(1)
+
+  // 5. Taking the setting away again closes the page.
+  await withAdminDb((db) =>
+    db.query(
+      `delete from api.settings_access where workspace_id = $1 and area = 'workflows' and role = 'scientist'`,
+      [workspaceId],
+    ),
+  )
+
+  await open(page, '/settings/lab/record-workflows')
+  await expect(page.getByText(REFUSAL)).toBeVisible()
+})

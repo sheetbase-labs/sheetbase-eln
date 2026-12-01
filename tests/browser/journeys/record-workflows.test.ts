@@ -192,3 +192,108 @@ test('handing a reviewed kind back to the default in a regulated lab asks the ad
     timeout: 30_000,
   })
 })
+
+test('switching Experiment to Simple moves records in archived projects too, and says so in plain words', async ({
+  page,
+}) => {
+  const owner = await createUser(uniqueName('Switch owner'))
+
+  const workspaceId = await createWorkspace(owner, uniqueName('Switch lab'), {
+    setUp: true,
+  })
+
+  const stamp = Date.now().toString(36).slice(-5).toUpperCase()
+
+  // One project in use and one archived, each holding an experiment still in
+  // the old "planned" status that no preset lists.
+  const projects = await withAdminDb(async (db) => {
+    const made: Record<'live' | 'old', string> = { live: '', old: '' }
+
+    for (const [which, key] of [
+      ['live', `SW${stamp}L`],
+      ['old', `SW${stamp}O`],
+    ] as const) {
+      const { rows } = await db.query<{ id: string }>(
+        `insert into api.projects(workspace_id, key, title) values ($1, $2, $3) returning id`,
+        [workspaceId, key, `Switch ${which}`],
+      )
+
+      made[which] = rows[0].id
+      await db.query(
+        `insert into api.records(workspace_id, project_id, kind, identifier, title, status, created_by_user_id)
+         values ($1, $2, 'experiment', $3, $3, 'planned', $4)`,
+        [workspaceId, rows[0].id, `${key}-1`, owner.id],
+      )
+    }
+
+    await db.query(
+      `update api.projects set archived_at = now() where id = $1`,
+      [made.old],
+    )
+
+    return made
+  })
+
+  const statuses = () =>
+    withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ project_id: string; status: string }>(
+            `select project_id, status from api.records
+            where workspace_id = $1 and kind = 'experiment' order by identifier`,
+            [workspaceId],
+          )
+        ).rows,
+    )
+
+  expect((await statuses()).map((r) => r.status)).toEqual([
+    'planned',
+    'planned',
+  ])
+
+  await signInAs(page, owner)
+  await open(page, '/settings/lab/record-workflows')
+  await page.getByRole('button', { name: 'Experiment', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Start from a preset' })
+    .first()
+    .click()
+  await page.getByRole('radio', { name: /Simple/ }).click()
+
+  // The move table words the old status, never its stored key.
+  const dialog = page.getByRole('dialog')
+
+  await expect(dialog.getByRole('cell', { name: 'Planned' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(dialog.getByRole('cell', { name: /^planned$/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Switch to Simple' }).click()
+  await expect(page.getByLabel('Name of the status').first()).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByText(/project is archived/i)).toHaveCount(0)
+
+  // Both records moved to a status of the new workflow, archived project too.
+  const workflow = await withAdminDb(async (db) =>
+    (
+      await db.query<{ key: string }>(
+        `select s.key from api.record_workflow_statuses s
+           join api.record_workflows w on w.id = s.workflow_id
+          where w.workspace_id = $1 and w.kind = 'experiment' and w.preset = 'simple'`,
+        [workspaceId],
+      )
+    ).rows.map((r) => r.key),
+  )
+
+  const after = await statuses()
+
+  expect(after).toHaveLength(2)
+  for (const row of after) {
+    expect(row.status).not.toBe('planned')
+    expect(workflow).toContain(row.status)
+  }
+  expect(new Set(after.map((r) => r.project_id))).toEqual(
+    new Set([projects.live, projects.old]),
+  )
+})

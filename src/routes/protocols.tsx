@@ -40,6 +40,8 @@ import { useRowFocus } from '#/components/inventory/registry-grid'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
 import { useListArrange } from '#/components/inventory/list-arrange'
+import { RecordBoard } from '#/components/inventory/record-board'
+import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
 import { useRowFilter } from '#/components/inventory/row-filter'
 import type { RowFilterOptions } from '#/components/inventory/row-filter'
 import { Tabs } from '#/components/ui/tabs'
@@ -292,6 +294,7 @@ function ProtocolsList() {
   })
 
   const arrange = useListArrange({ rows: visible, columns, view })
+  const [layout, setLayout] = useListLayout('protocols')
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -345,7 +348,8 @@ function ProtocolsList() {
             })
           }
           filter={filter}
-          arrange={arrange}
+          arrange={layout === 'board' ? undefined : arrange}
+          layout={<LayoutSwitch value={layout} onChange={setLayout} />}
         />
         <RecordBulkBar
           selection={bulk}
@@ -359,7 +363,24 @@ function ProtocolsList() {
           }
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-          {query.isPending || visible.length > 0 ? (
+          {layout === 'board' ? (
+            <RecordBoard
+              kind="protocol_template"
+              canWrite={canWrite}
+              isLoading={query.isPending}
+              cards={visible.map((p) => ({
+                id: p.id,
+                ref: p.identifier,
+                title: p.title,
+                status: p.status,
+                person: {
+                  id: p.createdByUserId,
+                  name: names.userLabel(p.createdByUserId),
+                },
+              }))}
+            />
+          ) : null}
+          {layout === 'board' ? null : query.isPending || visible.length > 0 ? (
             <ProtocolsRegistryGrid
               bulk={bulk}
               addedColumns={addedColumns}
@@ -376,24 +397,26 @@ function ProtocolsList() {
               onOpen={openProtocol}
             />
           ) : null}
-          <MobileList
-            label={t('library.protocols.list.protocols')}
-            items={visible.map((p) => {
-              const status = protocolStatus(p.status)
+          {layout === 'board' ? null : (
+            <MobileList
+              label={t('library.protocols.list.protocols')}
+              items={visible.map((p) => {
+                const status = protocolStatus(p.status)
 
-              return {
-                key: p.id,
-                id: p.identifier,
-                title: p.title,
-                sub: names.userLabel(p.createdByUserId),
-                status: <Status tone={status.tone}>{status.label}</Status>,
-                link: {
-                  to: '/protocols/$protocolId',
-                  params: { protocolId: p.id },
-                },
-              }
-            })}
-          />
+                return {
+                  key: p.id,
+                  id: p.identifier,
+                  title: p.title,
+                  sub: names.userLabel(p.createdByUserId),
+                  status: <Status tone={status.tone}>{status.label}</Status>,
+                  link: {
+                    to: '/protocols/$protocolId',
+                    params: { protocolId: p.id },
+                  },
+                }
+              })}
+            />
+          )}
           <ProtocolsEmpty
             isLoading={query.isPending}
             hasRows={visible.length > 0}

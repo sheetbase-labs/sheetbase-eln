@@ -51,6 +51,9 @@ import {
 } from '#/components/extensions/table-hooks'
 import { CellDisplayView } from '#/components/extensions/cell-display'
 import { PluginCell } from '#/components/extensions/plugin-cell-renderer'
+import { RecordBoard } from '#/components/inventory/record-board'
+import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
+import { hasCapability } from '#/lib/capability'
 import { t } from '#/copy'
 
 /**
@@ -59,12 +62,19 @@ import { t } from '#/copy'
  * shared grid, and CSV export reuses the canonical delimited
  * serializers. No second table or field engine.
  */
-export function RecordModelRecords({ modelKey }: { modelKey: string }) {
+export function RecordModelRecords({
+  modelKey,
+  role,
+}: {
+  modelKey: string
+  /** The reader's workspace role: who may move a record on the board. */
+  role?: string | null
+}) {
   const model = useWorkspaceRecordModel(modelKey)
 
   if (model.data?.parent_key) return <SubtypeObjects modelKey={modelKey} />
 
-  return <RecordModelRecordList modelKey={modelKey} />
+  return <RecordModelRecordList modelKey={modelKey} role={role} />
 }
 
 /** The popover's filters, applied to what the search left: every one must hold. */
@@ -433,8 +443,15 @@ function RecordListToolbar({
   )
 }
 
-function RecordModelRecordList({ modelKey }: { modelKey: string }) {
+function RecordModelRecordList({
+  modelKey,
+  role,
+}: {
+  modelKey: string
+  role?: string | null
+}) {
   const list = useRecordList(modelKey)
+  const [layout, setLayout] = useListLayout(`model-${modelKey}`)
 
   const {
     model,
@@ -491,9 +508,25 @@ function RecordModelRecordList({ modelKey }: { modelKey: string }) {
       />
       {plugin.runner.dialog}
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <LayoutSwitch value={layout} onChange={setLayout} />
         <RecordListToolbar modelKey={modelKey} list={list} />
       </div>
-      {visible.length === 0 ? (
+      {layout === 'board' ? (
+        <div className="-mx-4 md:-mx-6">
+          <RecordBoard
+            kind={modelKey}
+            canWrite={hasCapability(role, 'record.create')}
+            isLoading={loading}
+            cards={visible.map((record) => ({
+              id: record.id,
+              ref: record.identifier,
+              title: record.title,
+              status: record.status,
+              locked: record.archived_at !== null,
+            }))}
+          />
+        </div>
+      ) : visible.length === 0 ? (
         <p className="m-0 text-label text-fg-muted" role="status">
           {loading
             ? t('library.models.recordModelRecords.loadingRecords')

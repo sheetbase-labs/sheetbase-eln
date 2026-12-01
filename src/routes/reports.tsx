@@ -41,6 +41,8 @@ import {
   useReportColumns,
 } from '#/components/reports/reports-registry-grid'
 import { useListArrange } from '#/components/inventory/list-arrange'
+import { RecordBoard } from '#/components/inventory/record-board'
+import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { fetchReports, reportKeys, reportStatus } from '#/lib/reports'
 import type { ReportListRow } from '#/lib/reports'
@@ -466,6 +468,7 @@ function ReportsList() {
   })
 
   const arrange = useListArrange({ rows: visible, columns, view })
+  const [layout, setLayout] = useListLayout('reports')
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -492,10 +495,29 @@ function ReportsList() {
             })
           }
           filter={filter}
-          arrange={arrange}
+          arrange={layout === 'board' ? undefined : arrange}
+          layout={<LayoutSwitch value={layout} onChange={setLayout} />}
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-          {query.isPending || visible.length > 0 ? (
+          {layout === 'board' ? (
+            <RecordBoard
+              kind="report"
+              canWrite={canWrite}
+              isLoading={query.isPending}
+              cards={visible.map((row) => ({
+                id: row.recordId,
+                ref: row.identifier,
+                title: row.title,
+                status: row.status,
+                detail: row.projectTitle,
+                person: {
+                  id: row.createdByUserId,
+                  name: names.userLabel(row.createdByUserId),
+                },
+              }))}
+            />
+          ) : null}
+          {layout === 'board' ? null : query.isPending || visible.length > 0 ? (
             <ReportsRegistryGrid
               rows={visible}
               columns={columns}
@@ -510,7 +532,9 @@ function ReportsList() {
               onOpen={openReport}
             />
           ) : null}
-          <ReportMobileList rows={visible} userLabel={names.userLabel} />
+          {layout === 'board' ? null : (
+            <ReportMobileList rows={visible} userLabel={names.userLabel} />
+          )}
           {!query.isPending && visible.length === 0 ? (
             <ReportsEmpty
               q={search.q ?? ''}

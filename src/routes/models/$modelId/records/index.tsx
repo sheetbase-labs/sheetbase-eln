@@ -22,6 +22,9 @@ export const Route = createFileRoute('/models/$modelId/records/')({
 
 function ModelRecords() {
   const { modelId } = Route.useParams()
+  const { context } = Route.useRouteContext()
 
-  return <RecordModelRecords modelKey={modelId} />
+  return (
+    <RecordModelRecords modelKey={modelId} role={context.workspace?.role} />
+  )
 }

@@ -311,6 +311,10 @@ const READ_SPECS = {
     verb: 'read',
     noun: `the ${humane(stringArg(args, 'kind') ?? 'record')} workflow`,
   }),
+  'sheetbase.record_board.read': (args) => ({
+    verb: 'read',
+    noun: `${humane(stringArg(args, 'kind') ?? 'record')} records by status`,
+  }),
   'sheetbase.assistant.created': plain('read', 'what the assistant made'),
   'sheetbase.analysis.run': (args) => ({
     verb: 'run',

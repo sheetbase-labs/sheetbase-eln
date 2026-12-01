@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { TitleSkeleton } from '#/components/ui/page-skeleton'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 
 import { PageHeader } from '#/components/ui/layout'
 import { experimentNextStep } from '#/components/experiments/next-step'
@@ -218,6 +219,18 @@ function ExperimentLayout() {
         paneTitle={e.title}
         identifier={e.identifier}
         status={experimentStatusFor(e.status)}
+        statusSlot={
+          <WorkflowStatusControl
+            record={{
+              id: e.id,
+              kind: 'experiment',
+              status: e.status,
+              lockedAt: e.locked_at,
+              archivedAt: e.archived_at,
+            }}
+            canWrite={canWrite}
+          />
+        }
         facts={experimentFacts({
           experiment: e,
           ownerName: userLabel(e.created_by_user_id),

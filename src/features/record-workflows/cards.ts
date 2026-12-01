@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { RECORD_MOVE_TOOL } from './operations'
+import type { RECORD_MOVE_TOOL } from './operations'
 
 /**
  * Moving a record from the assistant: a card, like every write. Nothing
@@ -13,11 +13,7 @@ export type RecordWorkflowProposeToolName = typeof RECORD_MOVE_TOOL
 export const proposeMoveRecordSchema = z.strictObject({
   title: z.string().min(1).max(120),
   summary: z.string().min(1).max(400),
-  record: z
-    .string()
-    .min(1)
-    .max(200)
-    .describe('The record, by its ID or name.'),
+  record: z.string().min(1).max(200).describe('The record, by its ID or name.'),
   status: z
     .string()
     .min(1)

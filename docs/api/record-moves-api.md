@@ -32,14 +32,14 @@ Returns the record. Read the statuses first with `record_workflow`.
 A lab's own workflow lets a record move to **any** of its statuses (there are
 no drawn transitions), with these rules:
 
-| Rule                  | What it does                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `setBy` statuses      | A status a review, a return, an approval or a signature sets cannot be moved to by hand (`SB116`)      |
-| `needsReview`         | A `done` status is reached only through the review's approval (`SB116`)                                |
-| `reasonWhenBackwards` | Moving to an earlier category (for example `done` → `active`) needs `p_reason` (`22023`)               |
-| `requiredFields`      | The fields must have a value before a record leaves `not_started` (`SB111`)                            |
+| Rule                  | What it does                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `setBy` statuses      | A status a review, a return, an approval or a signature sets cannot be moved to by hand (`SB116`)         |
+| `needsReview`         | A `done` status is reached only through the review's approval (`SB116`)                                   |
+| `reasonWhenBackwards` | Moving to an earlier category (for example `done` → `active`) needs `p_reason` (`22023`)                  |
+| `requiredFields`      | The fields must have a value before a record leaves `not_started` (`SB111`)                               |
 | `movedBy`             | With `owner_assignee`, only the record's author, its assignee or a workflow manager may move it (`42501`) |
-| signed records        | A record signed through a review (`locked_at`) stays locked; amend it to change it (`SB112`)           |
+| signed records        | A record signed through a review (`locked_at`) stays locked; amend it to change it (`SB112`)              |
 
 Built-in workflows keep the moves Sheetbase has always had. An experiment moves
 along its fixed transitions (`set_experiment_status` and `start_experiment`

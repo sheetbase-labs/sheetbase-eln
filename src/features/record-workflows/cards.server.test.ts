@@ -135,11 +135,13 @@ describe('the move card', () => {
       { ...base, status: 'checking' },
       ctx(),
     )
+
     const unknown = await buildMoveRecordProposal(
       RECORD_MOVE_TOOL,
       { ...base, status: 'nowhere' },
       ctx(),
     )
+
     const same = await buildMoveRecordProposal(
       RECORD_MOVE_TOOL,
       { ...base, status: 'backlog' },

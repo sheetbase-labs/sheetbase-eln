@@ -6,7 +6,10 @@ import type { AssistantProposal } from '#/lib/assistant-proposals'
 import { fetchRecordWorkflow } from '#/lib/record-workflows'
 
 import { proposeMoveRecordSchema } from './cards'
-import type { RecordWorkflowAction, RecordWorkflowProposeToolName } from './cards'
+import type {
+  RecordWorkflowAction,
+  RecordWorkflowProposeToolName,
+} from './cards'
 import { RECORD_MOVE_TOOL } from './operations'
 
 /**
@@ -74,7 +77,10 @@ export async function buildMoveRecordProposal(
     }
 
   if (target.key === record.status)
-    return { ok: false, message: `${record.identifier} is already ${target.label}.` }
+    return {
+      ok: false,
+      message: `${record.identifier} is already ${target.label}.`,
+    }
 
   if (target.setBy)
     return {

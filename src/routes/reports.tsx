@@ -35,6 +35,7 @@ import {
 } from '#/components/inventory/list'
 import { useRowFocus } from '#/components/inventory/registry-grid'
 import { Tabs } from '#/components/ui/tabs'
+import type { ReportsRegistryGridProps } from '#/components/reports/reports-registry-grid'
 import { NewReportDialog } from '#/components/reports/new-report-dialog'
 import {
   ReportsRegistryGrid,
@@ -500,30 +501,19 @@ function ReportsList() {
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
           {layout === 'board' ? (
-            <RecordBoard
-              kind="report"
+            <ReportsBoard
+              rows={visible}
+              userLabel={names.userLabel}
               canWrite={canWrite}
-              isLoading={query.isPending}
-              cards={visible.map((row) => ({
-                id: row.recordId,
-                ref: row.identifier,
-                title: row.title,
-                status: row.status,
-                detail: row.projectTitle,
-                person: {
-                  id: row.createdByUserId,
-                  name: names.userLabel(row.createdByUserId),
-                },
-              }))}
+              isPending={query.isPending}
             />
-          ) : null}
-          {layout === 'board' ? null : query.isPending || visible.length > 0 ? (
-            <ReportsRegistryGrid
+          ) : (
+            <ReportsTable
               rows={visible}
               columns={columns}
               arranged={arrange.grid}
-              ownerLabel={names.userLabel}
-              isLoading={query.isPending}
+              userLabel={names.userLabel}
+              isPending={query.isPending}
               view={view}
               sorting={sorting}
               onSortingChange={setSorting}
@@ -531,9 +521,6 @@ function ReportsList() {
               onRowSelectionChange={onRowSelectionChange}
               onOpen={openReport}
             />
-          ) : null}
-          {layout === 'board' ? null : (
-            <ReportMobileList rows={visible} userLabel={names.userLabel} />
           )}
           {!query.isPending && visible.length === 0 ? (
             <ReportsEmpty
@@ -549,5 +536,74 @@ function ReportsList() {
 
       {sel ? <ReportDetails report={sel} userLabel={names.userLabel} /> : null}
     </div>
+  )
+}
+
+function ReportsBoard({
+  rows,
+  userLabel,
+  canWrite,
+  isPending,
+}: {
+  rows: ReportListRow[]
+  userLabel: (id: string) => string
+  canWrite: boolean
+  isPending: boolean
+}) {
+  return (
+    <RecordBoard
+      kind="report"
+      canWrite={canWrite}
+      isLoading={isPending}
+      cards={rows.map((row) => ({
+        id: row.recordId,
+        ref: row.identifier,
+        title: row.title,
+        status: row.status,
+        detail: row.projectTitle,
+        person: {
+          id: row.createdByUserId,
+          name: userLabel(row.createdByUserId),
+        },
+      }))}
+    />
+  )
+}
+
+function ReportsTable({
+  rows,
+  columns,
+  arranged,
+  userLabel,
+  isPending,
+  view,
+  sorting,
+  onSortingChange,
+  rowSelection,
+  onRowSelectionChange,
+  onOpen,
+}: Omit<ReportsRegistryGridProps, 'ownerLabel' | 'isLoading'> & {
+  userLabel: (id: string) => string
+  isPending: boolean
+}) {
+  return (
+    <>
+      {isPending || rows.length > 0 ? (
+        <ReportsRegistryGrid
+          rows={rows}
+          columns={columns}
+          arranged={arranged}
+          ownerLabel={userLabel}
+          isLoading={isPending}
+          view={view}
+          sorting={sorting}
+          onSortingChange={onSortingChange}
+          rowSelection={rowSelection}
+          onRowSelectionChange={onRowSelectionChange}
+          onOpen={onOpen}
+        />
+      ) : null}
+      <ReportMobileList rows={rows} userLabel={userLabel} />
+    </>
   )
 }

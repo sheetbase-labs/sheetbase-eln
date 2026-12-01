@@ -412,10 +412,111 @@ function Experiments() {
       ? undefined
       : (search.group ?? (tab === 'open' ? 'status' : undefined))
 
-  const groups = groupedRows(visible, group)
-
   const setSearch = (patch: Partial<typeof search>) =>
     void navigate({ search: (s) => ({ ...s, ...patch }) })
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <ExperimentsHeader
+        canWrite={canWrite}
+        workspaceId={context.workspace?.id}
+        tab={tab}
+        search={search}
+        counts={counts}
+      />
+
+      <ExperimentsToolbar
+        layout={layout}
+        onLayout={setLayout}
+        filter={filter}
+        group={group}
+        sort={sort}
+        onSort={setSort}
+        search={search}
+        onSearch={setSearch}
+        projectName={projectFilterName}
+      />
+
+      <RecordBulkBar
+        selection={bulk}
+        kind="experiment"
+        move="project"
+        restore={tab === 'archived'}
+        canWrite={canWrite}
+        onChanged={() =>
+          void queryClient.invalidateQueries({
+            queryKey: ['ui-port', 'experiments'],
+          })
+        }
+      />
+      <div
+        className="min-h-0 flex-1 overflow-auto border-t border-border max-md:pb-20"
+        onScrollCapture={onScrollLoad}
+      >
+        <ExperimentsBody
+          layout={layout}
+          rows={visible}
+          group={group}
+          bulk={bulk}
+          canWrite={canWrite}
+          isPending={records.isPending}
+          userId={context.user.id}
+          issueCount={issueCount}
+          openExperiment={openExperiment}
+          openBeside={openBeside}
+          onSendForReview={(card) =>
+            void navigate({
+              href: withReopen(`/experiments/${card.id}/notebook`, 'submit'),
+            })
+          }
+        />
+        <ExperimentsEmpty
+          failed={listFailed(records)}
+          onRetry={() => void records.refetch()}
+          retrying={records.isFetching}
+          isLoading={records.isPending}
+          visibleCount={visible.length}
+          hasProjectAccess={hasProjectAccess}
+          query={q}
+          searchQuery={search.q ?? ''}
+          tab={tab}
+          hiddenOld={hiddenOld}
+          onIncludeOlder={() => setSearch({ older: true })}
+          onClearSearch={() => setSearch({ q: undefined })}
+        />
+      </div>
+      <ListFooter hidden={hidden} />
+    </div>
+  )
+}
+
+/** The experiments as a board or as the table, with their columns. */
+function ExperimentsBody({
+  layout,
+  rows: visible,
+  group,
+  bulk,
+  canWrite,
+  isPending,
+  userId,
+  issueCount,
+  openExperiment,
+  openBeside,
+  onSendForReview,
+}: {
+  layout: ListLayout
+  rows: ExperimentListRow[]
+  group: 'project' | 'owner' | 'status' | undefined
+  bulk: ReturnType<typeof useBulkSelection>
+  canWrite: boolean
+  isPending: boolean
+  userId: string
+  issueCount: (recordId: string) => number
+  openExperiment: (row: ExperimentListRow, event?: React.MouseEvent) => void
+  openBeside: (row: ExperimentListRow, event?: React.MouseEvent) => void
+  onSendForReview: (card: BoardCard) => void
+}) {
+  const groups = groupedRows(visible, group)
 
   const addedColumns = useAddedFieldListColumns<ExperimentListRow>(
     'experiment',
@@ -428,9 +529,9 @@ function Experiments() {
         issueCount,
         openExperiment,
         openBeside,
-        userId: context.user.id,
+        userId: userId,
       }),
-    [issueCount, openExperiment, openBeside, context.user.id],
+    [issueCount, openExperiment, openBeside, userId],
   )
 
   // Grouped by status, each band already says it, so the column would repeat it.
@@ -478,106 +579,49 @@ function Experiments() {
         : list,
   )
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <ExperimentsHeader
-        canWrite={canWrite}
-        workspaceId={context.workspace?.id}
-        tab={tab}
-        search={search}
-        counts={counts}
-      />
-
-      <ExperimentsToolbar
-        layout={layout}
-        onLayout={setLayout}
-        filter={filter}
-        group={group}
-        sort={sort}
-        onSort={setSort}
-        search={search}
-        onSearch={setSearch}
-        projectName={projectFilterName}
-      />
-
-      <RecordBulkBar
-        selection={bulk}
+  if (layout === 'board')
+    return (
+      <RecordBoard
         kind="experiment"
-        move="project"
-        restore={tab === 'archived'}
+        cards={boardCards}
         canWrite={canWrite}
-        onChanged={() =>
-          void queryClient.invalidateQueries({
-            queryKey: ['ui-port', 'experiments'],
-          })
-        }
+        isLoading={isPending}
+        onSendForReview={onSendForReview}
       />
-      <div
-        className="min-h-0 flex-1 overflow-auto border-t border-border max-md:pb-20"
-        onScrollCapture={onScrollLoad}
-      >
-        {layout === 'board' ? (
-          <RecordBoard
-            kind="experiment"
-            cards={boardCards}
-            canWrite={canWrite}
-            isLoading={records.isPending}
-            onSendForReview={(card) =>
-              void navigate({
-                href: withReopen(`/experiments/${card.id}/notebook`, 'submit'),
-              })
-            }
-          />
-        ) : (
-          <>
-            <MobileList
-              className="md:hidden"
-              label={t('projects.experimentsList.title')}
-              rows={visible.map((e) => ({
-                key: e.uuid,
-                title: e.title,
-                meta: (
-                  <>
-                    <span className="mono">{e.id}</span> · {e.project}
-                    {e.protocolRecordId ? <> · {e.protocol}</> : null}
-                  </>
-                ),
-                status: e.status,
-                link: { to: '/experiments/$expId', params: { expId: e.uuid } },
-              }))}
-            />
-            <RegistryGrid
-              className="max-md:hidden"
-              label={t('projects.experimentsList.title')}
-              view={view}
-              {...GRID_BEHAVIOUR}
-              rows={gridRows}
-              columns={columns}
-              getRowId={(e) => e.uuid}
-              bulk={bulk}
-              rowLabel={(e) => e.id}
-              onRowClick={(e) => openExperiment(e)}
-              isLoading={records.isPending}
-            />
-          </>
-        )}
-        <ExperimentsEmpty
-          failed={listFailed(records)}
-          onRetry={() => void records.refetch()}
-          retrying={records.isFetching}
-          isLoading={records.isPending}
-          visibleCount={visible.length}
-          hasProjectAccess={hasProjectAccess}
-          query={q}
-          searchQuery={search.q ?? ''}
-          tab={tab}
-          hiddenOld={hiddenOld}
-          onIncludeOlder={() => setSearch({ older: true })}
-          onClearSearch={() => setSearch({ q: undefined })}
-        />
-      </div>
-      <ListFooter hidden={hidden} />
-    </div>
+    )
+
+  return (
+    <>
+      <MobileList
+        className="md:hidden"
+        label={t('projects.experimentsList.title')}
+        rows={visible.map((e) => ({
+          key: e.uuid,
+          title: e.title,
+          meta: (
+            <>
+              <span className="mono">{e.id}</span> · {e.project}
+              {e.protocolRecordId ? <> · {e.protocol}</> : null}
+            </>
+          ),
+          status: e.status,
+          link: { to: '/experiments/$expId', params: { expId: e.uuid } },
+        }))}
+      />
+      <RegistryGrid
+        className="max-md:hidden"
+        label={t('projects.experimentsList.title')}
+        view={view}
+        {...GRID_BEHAVIOUR}
+        rows={gridRows}
+        columns={columns}
+        getRowId={(e) => e.uuid}
+        bulk={bulk}
+        rowLabel={(e) => e.id}
+        onRowClick={(e) => openExperiment(e)}
+        isLoading={isPending}
+      />
+    </>
   )
 }
 

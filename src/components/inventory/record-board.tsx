@@ -64,6 +64,7 @@ import {
   moveRecordNow,
 } from '#/lib/record-board'
 import type { BoardColumn, BoardGroup, MoveBlock } from '#/lib/record-board'
+import type { RecordWorkflow } from '#/lib/record-workflows'
 import {
   CATEGORY_TONES,
   fetchRecordWorkflow,
@@ -120,25 +121,24 @@ interface Asking {
   column: BoardColumn
 }
 
-export function RecordBoard({
-  kind,
-  cards,
-  canWrite,
-  isLoading = false,
-  onSendForReview,
-}: {
+interface BoardProps {
   kind: string
   cards: readonly BoardCard[]
   /** May the person move records of this list. */
   canWrite: boolean
-  /** The list's own read is still outstanding. */
-  isLoading?: boolean
   /** Opens the way to send a record for review, when this kind has one. */
   onSendForReview?: (card: BoardCard) => void
+}
+
+export function RecordBoard({
+  isLoading = false,
+  ...props
+}: BoardProps & {
+  /** The list's own read is still outstanding. */
+  isLoading?: boolean
 }) {
   useWorkflowWordsVersion()
-  const queryClient = useQueryClient()
-  const router = useNavigate()
+  const { kind } = props
 
   const workflow = useQuery({
     queryKey: recordWorkflowKeys.kind(kind),
@@ -146,46 +146,6 @@ export function RecordBoard({
     enabled: kindHasWorkflow(kind),
     staleTime: 60_000,
   })
-
-  const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map())
-  const [guard, setGuard] = useState<Guard | null>(null)
-  const [asking, setAsking] = useState<Asking | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [dragging, setDragging] = useState<BoardCard | null>(null)
-
-  const open = useOpenRow<BoardCard>(
-    (options) => void router(options),
-    (card) => objectPath(kind, card.id) ?? objectPath('record', card.id),
-    (card) => card.title,
-  )
-
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor),
-  )
-
-  const flow = workflow.data
-  // A kind with no page of its own links through the record page.
-  const linkKind = objectPath(kind, 'x') ? kind : 'record'
-
-  // A card sits in the column of the status it was just moved to until the
-  // list has read the change back.
-  const statusOf = (card: BoardCard) => moved.get(card.id) ?? card.status
-
-  const groups = useMemo(
-    () =>
-      flow
-        ? boardGroups(
-            flow,
-            kind,
-            cards.map((card) => moved.get(card.id) ?? card.status),
-          )
-        : [],
-    [flow, kind, cards, moved],
-  )
 
   if (!kindHasWorkflow(kind))
     return (
@@ -203,11 +163,40 @@ export function RecordBoard({
       />
     )
 
-  if (!flow || isLoading) return <BoardSkeleton />
+  if (!workflow.data || isLoading) return <BoardSkeleton />
+
+  return <LoadedBoard flow={workflow.data} {...props} />
+}
+
+/**
+ * What a move needs and does: the choice a drop or the menu makes, the reason
+ * it may ask for, the refusal it may show, and the call itself. A card sits in
+ * the status it was just moved to until the list has read the change back.
+ */
+function useBoardMoves({
+  flow,
+  kind,
+  canWrite,
+}: {
+  flow: RecordWorkflow
+  kind: string
+  canWrite: boolean
+}) {
+  const queryClient = useQueryClient()
+  const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map())
+  const [guard, setGuard] = useState<Guard | null>(null)
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const statusOf = (card: BoardCard) => moved.get(card.id) ?? card.status
 
   async function run(card: BoardCard, column: BoardColumn, why: string | null) {
-    const current = statusOf(card)
-    const start = isExperimentStart(flow!, kind, current, column.status.key)
+    const start = isExperimentStart(
+      flow,
+      kind,
+      statusOf(card),
+      column.status.key,
+    )
 
     setBusy(true)
     setGuard(null)
@@ -246,27 +235,74 @@ export function RecordBoard({
   }
 
   function attempt(card: BoardCard, column: BoardColumn) {
-    if (!flow || !canWrite || card.locked || busy) return
-
     const current = statusOf(card)
 
-    if (current === column.status.key) return
+    if (!canWrite || card.locked || busy || current === column.status.key)
+      return
 
     const block = moveBlock(flow, kind, current, column)
 
-    if (block) {
+    if (block)
       setGuard({ cardId: card.id, columnKey: column.status.key, block })
-
-      return
-    }
-
-    if (moveNeedsReason(flow, kind, current, column.status))
+    else if (moveNeedsReason(flow, kind, current, column.status))
       setAsking({ card, column })
     else void run(card, column, null)
   }
 
+  return {
+    moved,
+    guard,
+    dismissGuard: () => setGuard(null),
+    asking,
+    cancelAsking: () => setAsking(null),
+    busy,
+    statusOf,
+    run,
+    attempt,
+  }
+}
+
+function LoadedBoard({
+  flow,
+  kind,
+  cards,
+  canWrite,
+  onSendForReview,
+}: BoardProps & { flow: RecordWorkflow }) {
+  const router = useNavigate()
+  const moves = useBoardMoves({ flow, kind, canWrite })
+  const { statusOf, moved, guard, asking } = moves
+  const [dragging, setDragging] = useState<BoardCard | null>(null)
+
+  const open = useOpenRow<BoardCard>(
+    (options) => void router(options),
+    (card) => objectPath(kind, card.id) ?? objectPath('record', card.id),
+    (card) => card.title,
+  )
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor),
+  )
+
+  // A kind with no page of its own links through the record page.
+  const linkKind = objectPath(kind, 'x') ? kind : 'record'
+
+  const groups = useMemo(
+    () =>
+      boardGroups(
+        flow,
+        kind,
+        cards.map((card) => moved.get(card.id) ?? card.status),
+      ),
+    [flow, kind, cards, moved],
+  )
+
   function onDragStart(event: DragStartEvent) {
-    setGuard(null)
+    moves.dismissGuard()
     setDragging(cards.find((card) => card.id === event.active.id) ?? null)
   }
 
@@ -276,13 +312,11 @@ export function RecordBoard({
     const card = cards.find((c) => c.id === event.active.id)
     const columnKey = String(event.over?.id ?? '').replace(/^column:/, '')
 
-    if (!card || !event.over) return
-
     const column = groups
       .flatMap((g) => g.columns)
       .find((c) => c.status.key === columnKey)
 
-    if (column) attempt(card, column)
+    if (card && column) moves.attempt(card, column)
   }
 
   const cardsIn = (key: string) =>
@@ -342,11 +376,11 @@ export function RecordBoard({
                       canMove={canWrite && !c.locked}
                       pending={moved.has(c.id)}
                       onOpen={open}
-                      onMove={(target) => attempt(c, target)}
+                      onMove={(target) => moves.attempt(c, target)}
                     />
                   )}
                   cardFor={(id) => cards.find((c) => c.id === id)}
-                  onDismissGuard={() => setGuard(null)}
+                  onDismissGuard={moves.dismissGuard}
                   onSendForReview={onSendForReview}
                   sourceStatus={(id) => {
                     const found = cards.find((c) => c.id === id)
@@ -368,9 +402,11 @@ export function RecordBoard({
       </DndContext>
       <MoveReasonDialog
         statusLabel={asking?.column.status.label ?? null}
-        busy={busy}
-        onCancel={() => setAsking(null)}
-        onConfirm={(why) => asking && void run(asking.card, asking.column, why)}
+        busy={moves.busy}
+        onCancel={moves.cancelAsking}
+        onConfirm={(why) =>
+          asking && void moves.run(asking.card, asking.column, why)
+        }
       />
     </div>
   )
@@ -483,6 +519,23 @@ function BoardColumnView({
   )
 }
 
+function guardWords(block: Guard['block'], column: BoardColumn) {
+  switch (block.reason) {
+    case 'return':
+      return 'return'
+    case 'signature':
+      return 'signature'
+    case 'unknown_status':
+      return 'unknown'
+    case 'review':
+      if (!block.sendsForReview) return 'reviewOnly'
+
+      return column.status.setBy === 'review' ? 'reviewSets' : 'review'
+    default:
+      return 'notAllowed'
+  }
+}
+
 /** What a drop was refused for, where the card landed, and the way forward. */
 function GuardNotice({
   guard,
@@ -509,20 +562,7 @@ function GuardNotice({
 
   const { block } = guard
 
-  const words =
-    block.reason === 'review'
-      ? !block.sendsForReview
-        ? 'reviewOnly'
-        : column.status.setBy === 'review'
-          ? 'reviewSets'
-          : 'review'
-      : block.reason === 'return'
-        ? 'return'
-        : block.reason === 'signature'
-          ? 'signature'
-          : block.reason === 'unknown_status'
-            ? 'unknown'
-            : 'notAllowed'
+  const words = guardWords(block, column)
 
   const base = `features.recordBoard.guard.${words}` as const
   const sends = block.reason === 'review' && block.sendsForReview
@@ -640,7 +680,12 @@ function BoardCardView({
     disabled: !canMove,
   })
 
+  const openOnEnter = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter') onOpen(card)
+  }
+
   return (
+    // react-doctor-disable-next-line react-doctor/no-static-element-interactions -- dnd-kit's attributes give the card its button role and focus; the lint cannot see through the spread.
     <div
       ref={setNodeRef}
       data-testid="board-card"
@@ -652,8 +697,9 @@ function BoardCardView({
       )}
       // A click opens the record, as a row does; a drag does not reach here.
       onClick={(event) => onOpen(card, event)}
-      {...(canMove ? attributes : {})}
-      {...(canMove ? listeners : {})}
+      {...attributes}
+      tabIndex={0}
+      {...(canMove ? listeners : { onKeyDown: openOnEnter })}
       aria-roledescription={
         canMove ? t('features.recordBoard.card.dragHint') : undefined
       }

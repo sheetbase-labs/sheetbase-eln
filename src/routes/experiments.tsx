@@ -32,6 +32,11 @@ import { RowAction, RowHoverActions } from '#/components/ui/row-hover-actions'
 import { toast } from '#/components/ui/toast'
 import { Dot, Status } from '#/components/ui/status'
 import { GroupMenu, SortMenu } from '#/components/inventory/list-arrange'
+import { RecordBoard } from '#/components/inventory/record-board'
+import type { BoardCard } from '#/components/inventory/record-board'
+import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
+import type { ListLayout } from '#/components/inventory/list-layout'
+import { withReopen } from '#/lib/return-to'
 import { RegistryGrid, bandRow } from '#/components/inventory/registry-grid'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { useListView } from '#/lib/list-views'
@@ -257,7 +262,13 @@ function Experiments() {
 
   const { openExperiment, openBeside } = useExperimentOpeners(navigate)
 
-  const tab: Tab = search.tab ?? 'open'
+  const [layout, setLayout] = useListLayout('experiments')
+  const chosenTab: Tab = search.tab ?? 'open'
+
+  // A board shows every status of the workflow, so Open reads as All there.
+  const tab: Tab =
+    layout === 'board' && chosenTab === 'open' ? 'all' : chosenTab
+
   const [limit, setLimit] = useState(EXPERIMENT_LIST_PAGE_SIZE)
   const [sort, setSort] = useState<'updated' | 'id'>('updated')
   const projects = useProjectNameMap()
@@ -433,6 +444,20 @@ function Experiments() {
 
   const view = useExperimentsView()
 
+  const boardCards = useMemo<BoardCard[]>(
+    () =>
+      visible.map((e) => ({
+        id: e.uuid,
+        ref: e.id,
+        title: e.title,
+        status: e.statusKey,
+        detail: e.project,
+        person: { id: e.assigneeId ?? e.ownerId, name: e.assignee ?? e.owner },
+        locked: e.statusTab === 'archived',
+      })),
+    [visible],
+  )
+
   // A grouped list draws its groups as bands in the one table.
   const gridRows: RegistryRow<ExperimentListRow>[] = groups.flatMap(
     ([g, list]) =>
@@ -464,6 +489,8 @@ function Experiments() {
       />
 
       <ExperimentsToolbar
+        layout={layout}
+        onLayout={setLayout}
         filter={filter}
         group={group}
         sort={sort}
@@ -489,35 +516,51 @@ function Experiments() {
         className="min-h-0 flex-1 overflow-auto border-t border-border max-md:pb-20"
         onScrollCapture={onScrollLoad}
       >
-        <MobileList
-          className="md:hidden"
-          label={t('projects.experimentsList.title')}
-          rows={visible.map((e) => ({
-            key: e.uuid,
-            title: e.title,
-            meta: (
-              <>
-                <span className="mono">{e.id}</span> · {e.project}
-                {e.protocolRecordId ? <> · {e.protocol}</> : null}
-              </>
-            ),
-            status: e.status,
-            link: { to: '/experiments/$expId', params: { expId: e.uuid } },
-          }))}
-        />
-        <RegistryGrid
-          className="max-md:hidden"
-          label={t('projects.experimentsList.title')}
-          view={view}
-          {...GRID_BEHAVIOUR}
-          rows={gridRows}
-          columns={columns}
-          getRowId={(e) => e.uuid}
-          bulk={bulk}
-          rowLabel={(e) => e.id}
-          onRowClick={(e) => openExperiment(e)}
-          isLoading={records.isPending}
-        />
+        {layout === 'board' ? (
+          <RecordBoard
+            kind="experiment"
+            cards={boardCards}
+            canWrite={canWrite}
+            isLoading={records.isPending}
+            onSendForReview={(card) =>
+              void navigate({
+                href: withReopen(`/experiments/${card.id}/notebook`, 'submit'),
+              })
+            }
+          />
+        ) : (
+          <>
+            <MobileList
+              className="md:hidden"
+              label={t('projects.experimentsList.title')}
+              rows={visible.map((e) => ({
+                key: e.uuid,
+                title: e.title,
+                meta: (
+                  <>
+                    <span className="mono">{e.id}</span> · {e.project}
+                    {e.protocolRecordId ? <> · {e.protocol}</> : null}
+                  </>
+                ),
+                status: e.status,
+                link: { to: '/experiments/$expId', params: { expId: e.uuid } },
+              }))}
+            />
+            <RegistryGrid
+              className="max-md:hidden"
+              label={t('projects.experimentsList.title')}
+              view={view}
+              {...GRID_BEHAVIOUR}
+              rows={gridRows}
+              columns={columns}
+              getRowId={(e) => e.uuid}
+              bulk={bulk}
+              rowLabel={(e) => e.id}
+              onRowClick={(e) => openExperiment(e)}
+              isLoading={records.isPending}
+            />
+          </>
+        )}
         <ExperimentsEmpty
           failed={listFailed(records)}
           onRetry={() => void records.refetch()}
@@ -565,6 +608,8 @@ function useHiddenExperiments({
 
 /** Everything the list's toolbar reads and writes: sort, filters and search. */
 function ExperimentsToolbar({
+  layout,
+  onLayout,
   filter,
   group,
   sort,
@@ -573,6 +618,8 @@ function ExperimentsToolbar({
   onSearch,
   projectName,
 }: {
+  layout: ListLayout
+  onLayout: (layout: ListLayout) => void
   filter: ListFilter
   group: 'project' | 'owner' | 'status' | undefined
   sort: 'updated' | 'id'
@@ -588,6 +635,7 @@ function ExperimentsToolbar({
       placeholder={t('projects.experimentsList.search')}
       onSearch={(q) => onSearch({ q: q.trim() || undefined })}
       filter={filter}
+      layout={<LayoutSwitch value={layout} onChange={onLayout} />}
     >
       <SortMenu
         options={[
@@ -600,21 +648,23 @@ function ExperimentsToolbar({
         value={sort}
         onChange={(next) => onSort(next === 'id' ? 'id' : 'updated')}
       />
-      <GroupMenu
-        options={(['status', 'project', 'owner'] as const).map((value) => ({
-          value,
-          label: t(`projects.experimentsList.columns.${value}`),
-        }))}
-        value={group}
-        onChange={(next) =>
-          onSearch({
-            group:
-              next === 'status' || next === 'project' || next === 'owner'
-                ? next
-                : 'none',
-          })
-        }
-      />
+      {layout === 'board' ? null : (
+        <GroupMenu
+          options={(['status', 'project', 'owner'] as const).map((value) => ({
+            value,
+            label: t(`projects.experimentsList.columns.${value}`),
+          }))}
+          value={group}
+          onChange={(next) =>
+            onSearch({
+              group:
+                next === 'status' || next === 'project' || next === 'owner'
+                  ? next
+                  : 'none',
+            })
+          }
+        />
+      )}
       {projectName ? (
         <Button
           variant="quiet"

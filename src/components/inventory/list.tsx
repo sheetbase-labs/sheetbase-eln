@@ -324,15 +324,17 @@ export function FieldsButton({
   )
 }
 
-/** The controls before the toolbar's right edge: Sort and Group, then the page's own. */
+/** The controls before the toolbar's right edge: Table | Board, Sort and Group, then the page's own. */
 function toolbarLead(
+  layout: React.ReactNode,
   arranged: React.ReactNode,
   own: React.ReactNode,
 ): React.ReactNode {
-  if (!arranged && !own) return null
+  if (!layout && !arranged && !own) return null
 
   return (
     <>
+      {layout}
       {arranged}
       {own}
     </>
@@ -349,7 +351,10 @@ export function ListToolbar<T extends RowData>({
   views,
   filter,
   arrange,
+  layout,
 }: {
+  /** Table | Board for a record list that can show its workflow as columns. */
+  layout?: React.ReactNode
   /** Sort and Group, from the table's own columns (`useListArrange`). */
   arrange?: ListArrange<T>
   /** Column filters: adds the Filter button and the chips under the toolbar. */
@@ -363,6 +368,7 @@ export function ListToolbar<T extends RowData>({
   views?: ViewOptions
 }) {
   const lead = toolbarLead(
+    layout,
     arrange ? <ArrangeMenus arrange={arrange} /> : null,
     views ? <ViewControls {...views} /> : children,
   )

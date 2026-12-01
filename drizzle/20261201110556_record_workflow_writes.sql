@@ -689,6 +689,9 @@ GRANT EXECUTE ON FUNCTION api.record_workflow_overview() TO authenticated, api_c
 INSERT INTO internal.webhook_event_names (name) VALUES ('record_workflow.updated')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO internal.pipeline_trigger_events (name) VALUES ('record_workflow.updated')
+ON CONFLICT DO NOTHING;
+
 -- The pipeline actions. Mirrors src/features/record-workflows/operations.ts.
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
   ('record_workflow_overview', '{"operation":"record_workflow_overview","rpc":"record_workflow_overview","label":"List record workflows","description":"Lists every kind of record that has a workflow with what it follows (`kind`, `built_in` or `workspace` or its own), its preset, its number of statuses and how many records it has, plus the workspace default workflow when there is one, whether the lab is regulated and what the caller may do (`level`: `view` or `manage`). Needs the Workflows setting (view or manage).","arguments":[]}'::jsonb)

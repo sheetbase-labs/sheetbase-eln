@@ -11,6 +11,7 @@ export const copy = {
     empty: 'Nothing here',
     count: '{count} in {status}',
     showMore: 'Show {count} more',
+    editWorkflow: 'Edit the workflow',
     noWorkflow: 'These records have no workflow, so there is no board.',
     columnLabel: '{status}, {count}',
     categoryLabel: '{category}',

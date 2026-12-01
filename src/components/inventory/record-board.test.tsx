@@ -234,6 +234,26 @@ describe('RecordBoard', () => {
     expect(screen.queryByRole('button', { name: /^Move RPT/ })).toBeNull()
   })
 
+  it('offers the way to change the workflow only to a role that may manage it', async () => {
+    const { unmount } = show()
+
+    await column(/^Doing, 1$/)
+    expect(
+      screen.queryByRole('button', { name: 'Edit the workflow' }),
+    ).toBeNull()
+    unmount()
+
+    client.rpc.mockImplementation((name: string) =>
+      Promise.resolve(
+        name === 'record_workflow' ? { ...WORKFLOW, canManage: true } : null,
+      ),
+    )
+    show()
+    expect(
+      await screen.findByRole('button', { name: 'Edit the workflow' }),
+    ).toBeTruthy()
+  })
+
   it('keeps a card whose status the workflow no longer names, in a column of its own', async () => {
     show({
       cards: [{ id: 'r5', ref: 'RPT-5', title: 'Odd one', status: 'approved' }],

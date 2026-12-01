@@ -587,6 +587,41 @@ describe('presets, the default and handing a kind back', () => {
     ])
   })
 
+  it('moves records in an archived project too, and only their status', async () => {
+    const ARCHIVED = '00000000-0000-4000-8000-0000007f1004'
+
+    await migrator.query(
+      `INSERT INTO api.projects(id, workspace_id, key, title) VALUES ($1, $2, 'RWA', 'Old work')`,
+      [ARCHIVED, WS],
+    )
+    await migrator.query(
+      `INSERT INTO api.records (workspace_id, project_id, kind, identifier, title, status, created_by_user_id)
+       VALUES ($1, $2, 'study', 'RWA-1', 'Old study', 'planned', $3)`,
+      [WS, ARCHIVED, OWNER],
+    )
+    await migrator.query(
+      `UPDATE api.projects SET archived_at = now() WHERE id = $1`,
+      [ARCHIVED],
+    )
+    const c = await admin()
+    const w = await preset(c, 'study', 'simple')
+
+    expect(w.recordsMoved).toBeGreaterThanOrEqual(1)
+    const after = await migrator.query<{ status: string }>(
+      `SELECT status FROM api.records WHERE identifier = 'RWA-1'`,
+    )
+
+    expect(keys(w)).toContain(after.rows[0].status)
+    expect(after.rows[0].status).not.toBe('planned')
+    // The guard still holds for every other change, and the bypass is gone.
+    await expect(
+      migrator.query(
+        `UPDATE api.records SET title = 'Renamed' WHERE identifier = 'RWA-1'`,
+      ),
+    ).rejects.toThrow(/project is archived/)
+    await migrator.query(`DELETE FROM api.records WHERE identifier = 'RWA-1'`)
+  })
+
   it('lets a kind follow the workspace default, then hands it back', async () => {
     const c = await admin()
 

@@ -145,3 +145,16 @@ export function statusTone(
       TONES[key as keyof typeof TONES]
     : 'none'
 }
+
+/**
+ * The words for one side of a status move. The server sends a label only when
+ * the lab's workflow names the status; otherwise it repeats the stored key,
+ * which reads as a code ("planned"), so that falls back to `statusWord`.
+ */
+export function moveWord(
+  label: string | null | undefined,
+  key: string,
+  kind?: string | null,
+): string {
+  return label && label !== key ? label : statusWord(key, kind)
+}

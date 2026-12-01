@@ -35,6 +35,7 @@ import {
 import { Dot } from '#/components/ui/status'
 import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { moveWord } from '#/lib/status-words'
 import {
   CATEGORY_TONES,
   WORKFLOW_PRESET_NAMES,
@@ -131,8 +132,10 @@ function PresetPreview({
                 <TableBody>
                   {data.moves.map((move) => (
                     <TableRow key={move.from}>
-                      <TableCell>{move.fromLabel ?? move.from}</TableCell>
-                      <TableCell>{move.toLabel ?? move.to}</TableCell>
+                      <TableCell>
+                        {moveWord(move.fromLabel, move.from)}
+                      </TableCell>
+                      <TableCell>{moveWord(move.toLabel, move.to)}</TableCell>
                       <TableCell align="right" className="num">
                         {move.count}
                       </TableCell>

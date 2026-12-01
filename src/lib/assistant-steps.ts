@@ -307,6 +307,10 @@ const READ_SPECS = {
     ref: recordArg(args, 'record'),
     refFromResult: true,
   }),
+  'sheetbase.record_workflow.read': (args) => ({
+    verb: 'read',
+    noun: `the ${humane(stringArg(args, 'kind') ?? 'record')} workflow`,
+  }),
   'sheetbase.assistant.created': plain('read', 'what the assistant made'),
   'sheetbase.analysis.run': (args) => ({
     verb: 'run',

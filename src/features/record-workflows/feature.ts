@@ -1,0 +1,24 @@
+/**
+ * Record workflows: the statuses each kind of record moves through, chosen by
+ * the workspace, each in one of five fixed categories, and the rules before a
+ * record is done (review, signature). This foundation reads them on the API,
+ * MCP, the assistant and in pipelines; changing them, moving records by them
+ * and the board view build on it.
+ */
+import { RECORD_WORKFLOW_LAB_TABLES } from './api-tables'
+import {
+  RECORD_WORKFLOW_OPERATIONS,
+  RECORD_WORKFLOW_READ_TOOL,
+} from './operations'
+import { defineFeature } from '../define'
+
+export const feature = defineFeature({
+  name: 'record-workflows',
+  operations: RECORD_WORKFLOW_OPERATIONS,
+  labTables: RECORD_WORKFLOW_LAB_TABLES,
+  assistantReadTools: [RECORD_WORKFLOW_READ_TOOL],
+  notExposed: {
+    status_category:
+      'A computed column on records, not an action: tokens read it as `status_category` in a records select and filter on it (docs/api/record-workflows-api.md).',
+  },
+})

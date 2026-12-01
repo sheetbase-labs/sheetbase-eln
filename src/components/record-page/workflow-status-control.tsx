@@ -3,9 +3,6 @@ import { useState } from 'react'
 
 import { Dot, Status } from '#/components/ui/status'
 import { Icon } from '#/components/icons'
-import { Button } from '#/components/ui/button'
-import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,25 +13,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
+import { MoveReasonDialog } from './move-reason-dialog'
 import { notebookDataClient, recordKindLabel } from '#/lib/notebook-data'
+import { moveNeedsReason, moveRecordNow } from '#/lib/record-board'
 import {
   builtInMoveAllowed,
   CATEGORY_TONES,
   fetchRecordWorkflow,
   groupStatuses,
   kindHasWorkflow,
-  moveRecord,
-  movesBackwards,
   recordWorkflowKeys,
-  statusCategory,
 } from '#/lib/record-workflows'
 import type { RecordWorkflow, WorkflowStatus } from '#/lib/record-workflows'
 import { statusTone, statusWord } from '#/lib/status-words'
@@ -56,19 +45,6 @@ interface MovableRecord {
   archivedAt?: string | null
 }
 
-async function currentMetadataVersion(recordId: string): Promise<number> {
-  const rows = await notebookDataClient.list<{ metadata_version: number }>(
-    'records',
-    `?id=eq.${encodeURIComponent(recordId)}&select=metadata_version&limit=1`,
-  )
-
-  const version = rows.at(0)?.metadata_version
-
-  if (version === undefined) throw new Error('This record is not available.')
-
-  return Number(version)
-}
-
 /**
  * A record's status as the lab's workflow words it. People who may edit the
  * record get a menu of every status, grouped by category; the database keeps
@@ -86,7 +62,6 @@ export function WorkflowStatusControl({
   useWorkflowWordsVersion()
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState<WorkflowStatus | null>(null)
-  const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const hasWorkflow = kindHasWorkflow(record.kind)
 
@@ -107,38 +82,18 @@ export function WorkflowStatusControl({
 
   if (!workflow.data || !canWrite || locked) return plain
   const flow = workflow.data
-  const currentCategory = statusCategory(record.kind, record.status, flow)
-
-  function needsReason(target: WorkflowStatus): boolean {
-    if (currentCategory === null) return false
-
-    // An experiment's own moves have always asked why once it has started.
-    if (
-      flow.source === 'built_in' &&
-      record.kind === 'experiment' &&
-      currentCategory !== 'not_started'
-    )
-      return true
-
-    return (
-      flow.reasonWhenBackwards &&
-      movesBackwards(currentCategory, target.category)
-    )
-  }
 
   async function run(target: WorkflowStatus, why: string | null) {
     setBusy(true)
 
     try {
-      await moveRecord(notebookDataClient, {
+      await moveRecordNow(notebookDataClient, {
         recordId: record.id,
         status: target.key,
-        expectedMetadataVersion: await currentMetadataVersion(record.id),
         reason: why,
       })
       toast(t('features.recordWorkflows.menu.moved', { status: target.label }))
       setAsking(null)
-      setReason('')
       await queryClient.invalidateQueries()
     } catch (error) {
       toast.error(
@@ -152,10 +107,9 @@ export function WorkflowStatusControl({
   }
 
   function choose(target: WorkflowStatus) {
-    if (needsReason(target)) {
-      setReason('')
+    if (moveNeedsReason(flow, record.kind, record.status, target))
       setAsking(target)
-    } else void run(target, null)
+    else void run(target, null)
   }
 
   return (
@@ -182,43 +136,12 @@ export function WorkflowStatusControl({
           />
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog
-        open={asking !== null}
-        onOpenChange={(open) => !open && setAsking(null)}
-      >
-        <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-          <DialogHeader
-            title={t('features.recordWorkflows.menu.reasonTitle', {
-              status: asking?.label ?? '',
-            })}
-            description={t('features.recordWorkflows.menu.reasonDescription')}
-          />
-          <DialogBody>
-            <Field label={t('features.recordWorkflows.menu.reasonLabel')}>
-              <Textarea
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                aria-label={t('features.recordWorkflows.menu.reasonLabel')}
-                maxLength={2000}
-              />
-            </Field>
-          </DialogBody>
-          <DialogFooter>
-            <Button onClick={() => setAsking(null)}>
-              {t('common.actions.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!reason.trim() || busy}
-              onClick={() => asking && void run(asking, reason.trim())}
-            >
-              {t('features.recordWorkflows.menu.reasonConfirm', {
-                status: asking?.label ?? '',
-              })}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MoveReasonDialog
+        statusLabel={asking?.label ?? null}
+        busy={busy}
+        onCancel={() => setAsking(null)}
+        onConfirm={(why) => asking && void run(asking, why)}
+      />
     </>
   )
 }

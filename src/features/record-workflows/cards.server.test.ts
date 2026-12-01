@@ -161,7 +161,7 @@ describe('the move card', () => {
   })
 
   it('runs as the person, with the reason', async () => {
-    const rpc = vi.fn(async () => undefined)
+    const rpc = vi.fn().mockResolvedValue([])
 
     const result = await runRecordWorkflowAction(
       { rpc },

@@ -2,6 +2,7 @@
  * The project's side panel on its Overview: the fields the header does not
  * say, the fields a model adds, how review is going and what happened lately.
  */
+import { statusIsIn } from '#/lib/workflow-words'
 import { useQuery } from '@tanstack/react-query'
 
 import { AddedFields } from '#/components/models/added-fields'
@@ -97,12 +98,12 @@ function OverviewReview({
     (record) => record.kind === 'experiment' && !record.archivedAt,
   )
 
-  const inReview = allExperiments.filter(
-    (record) => record.status === 'in_review',
+  const inReview = allExperiments.filter((record) =>
+    statusIsIn('experiment', record.status, 'in_review', ['in_review']),
   )
 
-  const approved = allExperiments.filter(
-    (record) => record.status === 'approved',
+  const approved = allExperiments.filter((record) =>
+    statusIsIn('experiment', record.status, 'done', ['approved']),
   )
 
   // With no experiments the overview already says so; "0 of 0 approved"

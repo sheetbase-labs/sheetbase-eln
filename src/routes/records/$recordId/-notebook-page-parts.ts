@@ -23,6 +23,7 @@ import {
 import { hasCapability } from '#/lib/capability'
 import { stepProgress } from '#/lib/step-status'
 import { useUserNames } from '#/lib/user-names'
+import { statusIsIn } from '#/lib/workflow-words'
 import type {
   NotebookBlock as NotebookBlockDomain,
   NotebookRecord,
@@ -84,7 +85,7 @@ export function useNotebookParts({
     canEdit: Boolean(
       hasCapability(workspaceRole, 'record.create') &&
       record &&
-      record.status !== 'in_review' &&
+      !statusIsIn(record.kind, record.status, 'in_review', ['in_review']) &&
       !record.lockedAt &&
       !record.archivedAt,
     ),

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { statusIsIn } from '#/lib/workflow-words'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 
@@ -258,11 +259,13 @@ export function memberProgress(
   member: SeriesMember,
   previous: SeriesMember | undefined,
 ): MemberProgress {
-  if (member.status === 'approved') return { kind: 'approved' }
+  if (statusIsIn('experiment', member.status, 'done', ['approved']))
+    return { kind: 'approved' }
 
-  if (member.status === 'in_review') return { kind: 'review' }
+  if (statusIsIn('experiment', member.status, 'in_review', ['in_review']))
+    return { kind: 'review' }
 
-  if (member.status === 'in_progress') {
+  if (statusIsIn('experiment', member.status, 'active', ['in_progress'])) {
     return member.steps_total > 0
       ? {
           kind: 'active',
@@ -273,9 +276,12 @@ export function memberProgress(
   }
 
   if (
-    (member.status === 'draft' || member.status === 'planned') &&
+    statusIsIn('experiment', member.status, 'not_started', [
+      'draft',
+      'planned',
+    ]) &&
     previous &&
-    previous.status !== 'approved'
+    !statusIsIn('experiment', previous.status, 'done', ['approved'])
   ) {
     return {
       kind: 'waiting',

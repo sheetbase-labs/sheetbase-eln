@@ -172,9 +172,14 @@ test('handing a reviewed kind back to the default in a regulated lab asks the ad
   // Handing it back turns review off, so the dialog asks why and holds the button.
   await page.getByRole('button', { name: 'Use the workspace default' }).click()
   const hand = page.getByRole('button', { name: 'Use the default' })
-  await expect(page.getByLabel('Reason')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('dialog').getByLabel('Reason')).toBeVisible({
+    timeout: 30_000,
+  })
   await expect(hand).toBeDisabled()
-  await page.getByLabel('Reason').fill('Reports are not GMP in this lab')
+  await page
+    .getByRole('dialog')
+    .getByLabel('Reason')
+    .fill('Reports are not GMP in this lab')
   await expect(hand).toBeEnabled()
   await hand.click()
 

@@ -13,6 +13,7 @@ export const RECORD_WORKFLOW_READ_TOOL = 'sheetbase.record_workflow.read'
 export const RECORD_MOVE_TOOL = 'sheetbase.record.move'
 export const RECORD_WORKFLOW_CHANGE_TOOL = 'sheetbase.record_workflow.change'
 export const RECORD_WORKFLOW_PRESET_TOOL = 'sheetbase.record_workflow.preset'
+
 export const RECORD_WORKFLOW_RESET_TOOL =
   'sheetbase.record_workflow.use_default'
 

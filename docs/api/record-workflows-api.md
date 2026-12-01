@@ -142,8 +142,14 @@ workflow and what it follows, for the left side of Settings → Workflows:
   "regulatedLab": false,
   "default": null,
   "kinds": [
-    { "kind": "experiment", "label": "Experiment", "source": "built_in",
-      "preset": "reviewed", "statusCount": 7, "records": 148 }
+    {
+      "kind": "experiment",
+      "label": "Experiment",
+      "source": "built_in",
+      "preset": "reviewed",
+      "statusCount": 7,
+      "records": 148
+    }
   ]
 }
 ```
@@ -162,9 +168,18 @@ workspace default; leave `p_preset` out to count records only.
   "kind": "experiment",
   "preset": "regulated",
   "workflow": { "statuses": [], "needsReview": true, "needsSignature": true },
-  "counts": [{ "key": "approved", "label": "Approved", "category": "done", "count": 104 }],
-  "moves": [{ "from": "approved", "fromLabel": "Approved", "to": "signed",
-              "toLabel": "Signed", "count": 104 }],
+  "counts": [
+    { "key": "approved", "label": "Approved", "category": "done", "count": 104 }
+  ],
+  "moves": [
+    {
+      "from": "approved",
+      "fromLabel": "Approved",
+      "to": "signed",
+      "toLabel": "Signed",
+      "count": 104
+    }
+  ],
   "needsReason": false
 }
 ```
@@ -258,7 +273,7 @@ default), `preset`, `version`, `needsReview`, `needsSignature`, `recordsMoved`,
 
 ## Everywhere else
 
-- **MCP:** `sheetbase.lab.act` runs every operation on this page. 
+- **MCP:** `sheetbase.lab.act` runs every operation on this page.
   `sheetbase.canonical.read` reads both tables.
 - **Assistant:** `sheetbase.record_workflow.read` answers what a status means
   and what it takes to finish a record. Changes are confirm cards:

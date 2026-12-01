@@ -20,7 +20,6 @@ import type { DraftStatus, WorkflowDraft } from '#/lib/record-workflow-draft'
 import { CATEGORY_TONES, STATUS_CATEGORIES } from '#/lib/record-workflows'
 import type { StatusCategory } from '#/lib/record-workflows'
 
-
 const categoryName = (category: StatusCategory) =>
   t(`features.recordWorkflows.editor.categories.${category}`)
 
@@ -194,7 +193,9 @@ function StatusRow({
           <DropdownMenuTrigger
             render={
               <IconButton
-                label={t('features.recordWorkflows.editor.statusMore', { name: status.label })}
+                label={t('features.recordWorkflows.editor.statusMore', {
+                  name: status.label,
+                })}
                 icon="more"
               />
             }
@@ -221,8 +222,13 @@ function StatusRow({
             ) : null}
             <DropdownMenuSeparator />
             {STATUS_CATEGORIES.filter((c) => c !== category).map((c) => (
-              <DropdownMenuItem key={c} onClick={() => onCategory(status.uid, c)}>
-                {t('features.recordWorkflows.editor.menu.moveTo', { category: categoryName(c) })}
+              <DropdownMenuItem
+                key={c}
+                onClick={() => onCategory(status.uid, c)}
+              >
+                {t('features.recordWorkflows.editor.menu.moveTo', {
+                  category: categoryName(c),
+                })}
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />

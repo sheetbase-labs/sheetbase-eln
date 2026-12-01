@@ -55,7 +55,9 @@ const WORDS: DraftWords = {
   inReview: t('features.recordWorkflows.editor.words.inReview'),
   approved: t('features.recordWorkflows.editor.words.approved'),
   changesRequested: t('features.recordWorkflows.editor.words.changesRequested'),
-  awaitingSignature: t('features.recordWorkflows.editor.words.awaitingSignature'),
+  awaitingSignature: t(
+    'features.recordWorkflows.editor.words.awaitingSignature',
+  ),
   signed: t('features.recordWorkflows.editor.words.signed'),
   newStatus: t('features.recordWorkflows.editor.addedStatusName'),
 }
@@ -149,13 +151,16 @@ function useWorkflowEditor({
 
   const [focusUid, setFocusUid] = useState<string | null>(null)
 
-  const own = workflow !== null && workflow.source !== 'built_in' && !inheritsDefault
+  const own =
+    workflow !== null && workflow.source !== 'built_in' && !inheritsDefault
 
   const [stored, setStored] = useState<Stored | null>(
     own ? { draft: toDraft(workflow), version: workflow.version } : null,
   )
 
-  const [draft, setDraft] = useState<WorkflowDraft | null>(stored?.draft ?? null)
+  const [draft, setDraft] = useState<WorkflowDraft | null>(
+    stored?.draft ?? null,
+  )
 
   const shown = useMemo(
     () => draft ?? (workflow ? toDraft(workflow) : null),
@@ -207,10 +212,7 @@ function useWorkflowEditor({
     setDraft(next)
   }
 
-  const toggleRule = (
-    rule: 'review' | 'signature',
-    on: boolean,
-  ) => {
+  const toggleRule = (rule: 'review' | 'signature', on: boolean) => {
     if (!draft || !stored) return
 
     const next =
@@ -234,7 +236,10 @@ function useWorkflowEditor({
       await job()
     } catch (error) {
       toast.error(
-        messageOf(error instanceof Error ? error : null, t('features.recordWorkflows.errors.couldNotSave')),
+        messageOf(
+          error instanceof Error ? error : null,
+          t('features.recordWorkflows.errors.couldNotSave'),
+        ),
       )
     } finally {
       setBusy(false)
@@ -365,15 +370,8 @@ function useWorkflowEditor({
 }
 
 export function WorkflowEditor(props: EditorProps) {
-  const {
-    kind,
-    kindLabel,
-    workflow,
-    counts,
-    canManage,
-    canAdmin,
-    hasDefault,
-  } = props
+  const { kind, kindLabel, workflow, counts, canManage, canAdmin, hasDefault } =
+    props
 
   const {
     presetOpen,
@@ -406,7 +404,9 @@ export function WorkflowEditor(props: EditorProps) {
   return (
     <SettingsBody className="gap-8 px-0 py-0 md:px-0">
       {!canManage ? (
-        <Notice tone="info">{t('features.recordWorkflows.page.viewOnly')}</Notice>
+        <Notice tone="info">
+          {t('features.recordWorkflows.page.viewOnly')}
+        </Notice>
       ) : null}
 
       {shownOwn && shown ? (
@@ -432,7 +432,11 @@ export function WorkflowEditor(props: EditorProps) {
             onToggle={toggleRule}
           />
 
-          <MovingSection draft={shown} canManage={canManage} onChange={change} />
+          <MovingSection
+            draft={shown}
+            canManage={canManage}
+            onChange={change}
+          />
         </>
       ) : (
         <>
@@ -468,7 +472,9 @@ export function WorkflowEditor(props: EditorProps) {
         onCloseRemove={() => setRemoving(null)}
         onCloseLoosen={() => setLoosening(null)}
       />
-      {autosave.pending ? <span className="sr-only">{t('common.states.saving')}</span> : null}
+      {autosave.pending ? (
+        <span className="sr-only">{t('common.states.saving')}</span>
+      ) : null}
     </SettingsBody>
   )
 }

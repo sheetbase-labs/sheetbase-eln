@@ -302,6 +302,7 @@ function mark(
   fit: { category: StatusCategory; label: string },
 ): WorkflowDraft {
   if (holds(draft, setBy)) return draft
+
   const free = draft.statuses.find(
     (s) => s.category === fit.category && !s.setBy,
   )

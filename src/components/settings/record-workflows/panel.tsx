@@ -64,7 +64,9 @@ export function RecordWorkflowsPanel({
   if (overview.error || !overview.data) {
     return (
       <SettingsBody>
-        <Notice tone="bad">{t('features.recordWorkflows.page.loadError')}</Notice>
+        <Notice tone="bad">
+          {t('features.recordWorkflows.page.loadError')}
+        </Notice>
       </SettingsBody>
     )
   }
@@ -138,10 +140,18 @@ function KindsTable({
       <Table caption={t('features.recordWorkflows.page.tableLabel')}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('features.recordWorkflows.page.columns.kind')}</TableHead>
-            <TableHead>{t('features.recordWorkflows.page.columns.follows')}</TableHead>
-            <TableHead align="right">{t('features.recordWorkflows.page.columns.statuses')}</TableHead>
-            <TableHead align="right">{t('features.recordWorkflows.page.columns.records')}</TableHead>
+            <TableHead>
+              {t('features.recordWorkflows.page.columns.kind')}
+            </TableHead>
+            <TableHead>
+              {t('features.recordWorkflows.page.columns.follows')}
+            </TableHead>
+            <TableHead align="right">
+              {t('features.recordWorkflows.page.columns.statuses')}
+            </TableHead>
+            <TableHead align="right">
+              {t('features.recordWorkflows.page.columns.records')}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -192,7 +202,9 @@ function SelectedWorkflow({
   role: string | null | undefined
 }) {
   const own = useQuery({
-    queryKey: kind ? recordWorkflowKeys.kind(kind) : ['record-workflows', 'none'],
+    queryKey: kind
+      ? recordWorkflowKeys.kind(kind)
+      : ['record-workflows', 'none'],
     queryFn: () => (kind ? fetchRecordWorkflow(client, kind) : null),
     enabled: kind !== null,
   })
@@ -204,7 +216,9 @@ function SelectedWorkflow({
   }
 
   if (kind !== null && (own.error || !own.data)) {
-    return <Notice tone="bad">{t('features.recordWorkflows.page.loadError')}</Notice>
+    return (
+      <Notice tone="bad">{t('features.recordWorkflows.page.loadError')}</Notice>
+    )
   }
 
   const workflow: RecordWorkflow | null = kind

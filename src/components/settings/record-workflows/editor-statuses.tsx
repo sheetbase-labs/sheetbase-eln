@@ -47,52 +47,53 @@ export function StatusesSection({
   onUseDefault: () => void
 }) {
   return (
-  <Section
-    title={t('features.recordWorkflows.editor.statusesTitle')}
-    description={t('features.recordWorkflows.editor.statusesHint')}
-    action={
-      canManage ? (
-        <>
-          <Button size="sm" onClick={onChangePreset}>
-            {t('features.recordWorkflows.editor.changePreset')}
-          </Button>
-          {kind ? (
-            <Button size="sm" onClick={onUseDefault}>
-              {t('features.recordWorkflows.editor.useDefault')}
+    <Section
+      title={t('features.recordWorkflows.editor.statusesTitle')}
+      description={t('features.recordWorkflows.editor.statusesHint')}
+      action={
+        canManage ? (
+          <>
+            <Button size="sm" onClick={onChangePreset}>
+              {t('features.recordWorkflows.editor.changePreset')}
             </Button>
-          ) : null}
-        </>
-      ) : null
-    }
-  >
-    <StatusList
-      draft={shown}
-      counts={counts}
-      editable={canManage}
-      focusUid={focusUid}
-      onRename={(uid, label) => change(renameStatus(shown, uid, label))}
-      onMove={(uid, by) => change(shiftStatus(shown, uid, by))}
-      onCategory={(uid, category) =>
-        change(setCategory(shown, uid, category))
+            {kind ? (
+              <Button size="sm" onClick={onUseDefault}>
+                {t('features.recordWorkflows.editor.useDefault')}
+              </Button>
+            ) : null}
+          </>
+        ) : null
       }
-      onStart={(uid) => change(startAt(shown, uid))}
-      onRemove={onRemove}
-      onAdd={(category: StatusCategory) => {
-        const added = addStatus(shown, category, newStatusName)
+    >
+      <StatusList
+        draft={shown}
+        counts={counts}
+        editable={canManage}
+        focusUid={focusUid}
+        onRename={(uid, label) => change(renameStatus(shown, uid, label))}
+        onMove={(uid, by) => change(shiftStatus(shown, uid, by))}
+        onCategory={(uid, category) =>
+          change(setCategory(shown, uid, category))
+        }
+        onStart={(uid) => change(startAt(shown, uid))}
+        onRemove={onRemove}
+        onAdd={(category: StatusCategory) => {
+          const added = addStatus(shown, category, newStatusName)
 
-        onFocus(added.uid)
-        change(added.draft)
-      }}
-    />
-    {problems.length > 0 ? (
-      <Notice tone="warn" className="mt-3">
-        {t('features.recordWorkflows.editor.notSaved', {
-          problem: t(`features.recordWorkflows.editor.problems.${problems[0]}`),
-        })}
-      </Notice>
-    ) : null}
-  </Section>
-
+          onFocus(added.uid)
+          change(added.draft)
+        }}
+      />
+      {problems.length > 0 ? (
+        <Notice tone="warn" className="mt-3">
+          {t('features.recordWorkflows.editor.notSaved', {
+            problem: t(
+              `features.recordWorkflows.editor.problems.${problems[0]}`,
+            ),
+          })}
+        </Notice>
+      ) : null}
+    </Section>
   )
 }
 
@@ -114,40 +115,42 @@ export function StartSection({
   onStart: () => void
 }) {
   return (
-<Section
-  title={t('features.recordWorkflows.editor.startTitle')}
-  description={
-    kind
-      ? t('features.recordWorkflows.editor.startHint', {
-          kind: kindLabel,
-          follows: hasDefault
-            ? t('features.recordWorkflows.editor.follows.workspace')
-            : t('features.recordWorkflows.editor.follows.built_in'),
-        })
-      : t('features.recordWorkflows.editor.startHintDefault')
-  }
-  action={
-    canManage ? (
-      <Button size="sm" variant="primary" onClick={onStart}>
-        {kind ? t('features.recordWorkflows.editor.startAction') : t('features.recordWorkflows.editor.startDefaultAction')}
-      </Button>
-    ) : null
-  }
->
-  {shown ? (
-    <StatusList
-      draft={shown}
-      counts={counts}
-      editable={false}
-      focusUid={null}
-      onRename={() => undefined}
-      onMove={() => undefined}
-      onCategory={() => undefined}
-      onStart={() => undefined}
-      onRemove={() => undefined}
-      onAdd={() => undefined}
-    />
-  ) : null}
-</Section>
+    <Section
+      title={t('features.recordWorkflows.editor.startTitle')}
+      description={
+        kind
+          ? t('features.recordWorkflows.editor.startHint', {
+              kind: kindLabel,
+              follows: hasDefault
+                ? t('features.recordWorkflows.editor.follows.workspace')
+                : t('features.recordWorkflows.editor.follows.built_in'),
+            })
+          : t('features.recordWorkflows.editor.startHintDefault')
+      }
+      action={
+        canManage ? (
+          <Button size="sm" variant="primary" onClick={onStart}>
+            {kind
+              ? t('features.recordWorkflows.editor.startAction')
+              : t('features.recordWorkflows.editor.startDefaultAction')}
+          </Button>
+        ) : null
+      }
+    >
+      {shown ? (
+        <StatusList
+          draft={shown}
+          counts={counts}
+          editable={false}
+          focusUid={null}
+          onRename={() => undefined}
+          onMove={() => undefined}
+          onCategory={() => undefined}
+          onStart={() => undefined}
+          onRemove={() => undefined}
+          onAdd={() => undefined}
+        />
+      ) : null}
+    </Section>
   )
 }

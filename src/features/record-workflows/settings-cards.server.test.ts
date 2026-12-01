@@ -89,6 +89,7 @@ function context(
 ): LabToolContext {
   const fetchFixture: typeof fetch = async (input, init) => {
     const target = input instanceof Request ? input.url : input
+
     const name =
       new URL(target, 'http://localhost').pathname.split('/').at(-1) ?? ''
 
@@ -465,6 +466,7 @@ describe('record workflow cards', () => {
 
   it('runs each action as the same RPC the page calls', async () => {
     const calls: { name: string; body: string }[] = []
+
     const client = context(
       {
         save_record_workflow: {},

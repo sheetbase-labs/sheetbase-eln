@@ -95,7 +95,9 @@ function PresetPreview({
     <>
       {loading ? <Skeleton className="h-24 w-full" /> : null}
       {failed ? (
-        <Notice tone="bad">{t('features.recordWorkflows.preset.previewError')}</Notice>
+        <Notice tone="bad">
+          {t('features.recordWorkflows.preset.previewError')}
+        </Notice>
       ) : null}
       {data ? (
         <div className="flex flex-col gap-2">
@@ -108,12 +110,22 @@ function PresetPreview({
             </span>
           ) : (
             <TableBox>
-              <Table caption={t('features.recordWorkflows.preset.flowTitle', { count: total })}>
+              <Table
+                caption={t('features.recordWorkflows.preset.flowTitle', {
+                  count: total,
+                })}
+              >
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('features.recordWorkflows.preset.from')}</TableHead>
-                    <TableHead>{t('features.recordWorkflows.preset.to')}</TableHead>
-                    <TableHead align="right">{t('features.recordWorkflows.preset.count')}</TableHead>
+                    <TableHead>
+                      {t('features.recordWorkflows.preset.from')}
+                    </TableHead>
+                    <TableHead>
+                      {t('features.recordWorkflows.preset.to')}
+                    </TableHead>
+                    <TableHead align="right">
+                      {t('features.recordWorkflows.preset.count')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -175,7 +187,8 @@ export function PresetDialog({
   const needsReason = data?.needsReason ?? false
   const total = data?.counts.reduce((sum, c) => sum + c.count, 0) ?? 0
 
-  const blocked = needsReason && (!canAdmin || reason.trim().length < MIN_REASON)
+  const blocked =
+    needsReason && (!canAdmin || reason.trim().length < MIN_REASON)
 
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
@@ -191,7 +204,9 @@ export function PresetDialog({
         <DialogBody>
           <RadioGroup
             value={preset}
-            aria-label={t('features.recordWorkflows.preset.title', { kind: kindLabel })}
+            aria-label={t('features.recordWorkflows.preset.title', {
+              kind: kindLabel,
+            })}
             onValueChange={(value) => {
               const next = WORKFLOW_PRESET_NAMES.find((p) => p === value)
 
@@ -228,12 +243,16 @@ export function PresetDialog({
           {needsReason ? (
             <>
               <Notice tone="warn">
-                {canAdmin ? t('features.recordWorkflows.preset.guard') : t('features.recordWorkflows.preset.guardAdminOnly')}
+                {canAdmin
+                  ? t('features.recordWorkflows.preset.guard')
+                  : t('features.recordWorkflows.preset.guardAdminOnly')}
               </Notice>
               {canAdmin ? (
                 <ReasonField
                   value={reason}
-                  placeholder={t('features.recordWorkflows.preset.reasonPlaceholder')}
+                  placeholder={t(
+                    'features.recordWorkflows.preset.reasonPlaceholder',
+                  )}
                   onChange={setReason}
                 />
               ) : null}
@@ -241,17 +260,21 @@ export function PresetDialog({
           ) : null}
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button />}>{t('features.recordWorkflows.preset.cancel')}</DialogClose>
+          <DialogClose render={<Button />}>
+            {t('features.recordWorkflows.preset.cancel')}
+          </DialogClose>
           <Button
             variant="primary"
             disabled={pending || preview.isLoading || !data || blocked}
-            onClick={() =>
-              onApply(preset, needsReason ? reason.trim() : null)
-            }
+            onClick={() => onApply(preset, needsReason ? reason.trim() : null)}
           >
             {preset === current
-              ? t('features.recordWorkflows.preset.keep', { preset: presetName(preset) })
-              : t('features.recordWorkflows.preset.apply', { preset: presetName(preset) })}
+              ? t('features.recordWorkflows.preset.keep', {
+                  preset: presetName(preset),
+                })
+              : t('features.recordWorkflows.preset.apply', {
+                  preset: presetName(preset),
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -284,8 +307,13 @@ export function RemoveStatusDialog({
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent className="w-[min(480px,calc(100vw-32px))]">
         <DialogHeader
-          title={t('features.recordWorkflows.remove.title', { name: status.label })}
-          description={t('features.recordWorkflows.remove.description', { count, name: status.label })}
+          title={t('features.recordWorkflows.remove.title', {
+            name: status.label,
+          })}
+          description={t('features.recordWorkflows.remove.description', {
+            count,
+            name: status.label,
+          })}
         />
         <DialogBody>
           <Field label={t('features.recordWorkflows.remove.moveTo')}>
@@ -304,7 +332,9 @@ export function RemoveStatusDialog({
           </Field>
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button />}>{t('features.recordWorkflows.remove.cancel')}</DialogClose>
+          <DialogClose render={<Button />}>
+            {t('features.recordWorkflows.remove.cancel')}
+          </DialogClose>
           <Button
             variant="danger-fill"
             disabled={pending || !target}
@@ -339,7 +369,9 @@ export function LoosenDialog({
       <DialogContent className="w-[min(480px,calc(100vw-32px))]">
         <DialogHeader
           title={
-            what === 'signature' ? t('features.recordWorkflows.loosen.titleSignature') : t('features.recordWorkflows.loosen.titleReview')
+            what === 'signature'
+              ? t('features.recordWorkflows.loosen.titleSignature')
+              : t('features.recordWorkflows.loosen.titleReview')
           }
           description={t('features.recordWorkflows.loosen.description')}
         />
@@ -347,15 +379,21 @@ export function LoosenDialog({
           {canAdmin ? (
             <ReasonField
               value={reason}
-              placeholder={t('features.recordWorkflows.loosen.reasonPlaceholder')}
+              placeholder={t(
+                'features.recordWorkflows.loosen.reasonPlaceholder',
+              )}
               onChange={setReason}
             />
           ) : (
-            <Notice tone="warn">{t('features.recordWorkflows.loosen.notAdmin')}</Notice>
+            <Notice tone="warn">
+              {t('features.recordWorkflows.loosen.notAdmin')}
+            </Notice>
           )}
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button />}>{t('features.recordWorkflows.loosen.cancel')}</DialogClose>
+          <DialogClose render={<Button />}>
+            {t('features.recordWorkflows.loosen.cancel')}
+          </DialogClose>
           <Button
             variant="danger-fill"
             disabled={pending || !canAdmin || reason.trim().length < MIN_REASON}
@@ -383,12 +421,13 @@ export function UseDefaultDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-
   return (
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent className="w-[min(480px,calc(100vw-32px))]">
         <DialogHeader
-          title={t('features.recordWorkflows.useDefault.title', { kind: kindLabel })}
+          title={t('features.recordWorkflows.useDefault.title', {
+            kind: kindLabel,
+          })}
           description={t('features.recordWorkflows.useDefault.description', {
             kind: kindLabel,
             follows: followsDefault
@@ -397,7 +436,9 @@ export function UseDefaultDialog({
           })}
         />
         <DialogFooter>
-          <DialogClose render={<Button />}>{t('features.recordWorkflows.useDefault.cancel')}</DialogClose>
+          <DialogClose render={<Button />}>
+            {t('features.recordWorkflows.useDefault.cancel')}
+          </DialogClose>
           <Button variant="primary" disabled={pending} onClick={onConfirm}>
             {t('features.recordWorkflows.useDefault.action')}
           </Button>

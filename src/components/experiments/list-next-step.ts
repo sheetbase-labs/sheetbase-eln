@@ -1,3 +1,4 @@
+import { customStatusCategory } from '#/lib/workflow-words'
 import { t } from '#/copy'
 
 /** What the list's Next step column says about one experiment. */
@@ -28,6 +29,9 @@ export function listNextStep(
 
   const author = row.ownerId === userId || row.assigneeId === userId
   const reviewer = row.reviewerId === userId
+
+  if (customStatusCategory(row.statusKey, 'experiment') === 'not_started')
+    return { label: t('projects.experimentsList.next.start'), yours: author }
 
   switch (row.statusKey) {
     case 'draft':

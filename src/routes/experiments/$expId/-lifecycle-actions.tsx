@@ -64,6 +64,7 @@ import {
   useSeriesMembership,
 } from '#/lib/experiment-series'
 import { FollowMenuItem } from '#/components/record-page/record-page'
+import { statusIsIn } from '#/lib/workflow-words'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
@@ -174,7 +175,7 @@ export function ExperimentLifecycleActions({
     })
 
   const archived = Boolean(e.archived_at)
-  const isDraft = e.status === 'draft'
+  const isDraft = statusIsIn('experiment', e.status, 'not_started', ['draft'])
   const isActive = e.status === 'in_progress'
   const locked = Boolean(e.locked_at)
   const { primary, secondary } = nextStep

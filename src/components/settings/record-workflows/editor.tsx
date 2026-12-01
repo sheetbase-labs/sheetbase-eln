@@ -313,11 +313,11 @@ function useWorkflowEditor({
     })
   }
 
-  const useDefault = () => {
+  const useDefault = (reason: string | null) => {
     if (!kind) return
 
     void run(async () => {
-      await removeRecordWorkflow(client, kind)
+      await removeRecordWorkflow(client, kind, { reason })
 
       setDefaultOpen(false)
       setStored(null)
@@ -510,7 +510,7 @@ function EditorDialogs({
   counts: Record<string, number>
   loosening: 'signature' | 'review' | null
   onApplyPreset: (preset: WorkflowPresetName, reason: string | null) => void
-  onUseDefault: () => void
+  onUseDefault: (reason: string | null) => void
   onConfirmRemove: (target: string) => void
   onConfirmLoosen: (reason: string) => void
   onClosePreset: () => void
@@ -534,7 +534,9 @@ function EditorDialogs({
 
       {open.useDefault ? (
         <UseDefaultDialog
+          kind={kind}
           kindLabel={kindLabel}
+          canAdmin={canAdmin}
           followsDefault={hasDefault}
           pending={busy}
           onConfirm={onUseDefault}

@@ -119,6 +119,7 @@ export const proposeRecordWorkflowResetSchema = z.strictObject({
     .min(1)
     .max(80)
     .describe('The record kind that goes back to the workspace default.'),
+  reason,
 })
 
 export type WorkflowSettingsAction =
@@ -136,7 +137,11 @@ export type WorkflowSettingsAction =
       preset: (typeof WORKFLOW_PRESET_NAMES)[number]
       reason: string | null
     }
-  | { kind: 'record_workflow.use_default'; workflowKind: string }
+  | {
+      kind: 'record_workflow.use_default'
+      workflowKind: string
+      reason: string | null
+    }
 
 const KINDS: readonly string[] = [
   'record_workflow.change',

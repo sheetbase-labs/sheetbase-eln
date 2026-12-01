@@ -123,3 +123,67 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
   await open(page, '/settings/lab/record-workflows')
   await expect(page.getByText(REFUSAL)).toBeVisible()
 })
+
+test('handing a reviewed kind back to the default in a regulated lab asks the admin for a reason', async ({
+  page,
+}) => {
+  const owner = await createUser(uniqueName('Regulated owner'))
+
+  const workspaceId = await createWorkspace(
+    owner,
+    uniqueName('Regulated lab'),
+    {
+      setUp: true,
+    },
+  )
+
+  await withAdminDb((db) =>
+    db.query(
+      `update api.workspace_settings set regulated_lab = true where workspace_id = $1`,
+      [workspaceId],
+    ),
+  )
+
+  await signInAs(page, owner)
+  await open(page, '/settings/lab/record-workflows')
+
+  // Give Report its own Reviewed workflow.
+  await page.getByRole('button', { name: 'Report', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Start from a preset' })
+    .first()
+    .click()
+  await page.getByRole('radio', { name: /Reviewed/ }).click()
+  await page.getByRole('button', { name: 'Switch to Reviewed' }).click()
+  await expect(page.getByLabel('Name of the status').first()).toBeVisible({
+    timeout: 30_000,
+  })
+
+  const own = () =>
+    withAdminDb((db) =>
+      db.query(
+        `select count(*)::int as n from api.record_workflows where workspace_id = $1 and kind = 'report'`,
+        [workspaceId],
+      ),
+    )
+
+  expect((await own()).rows[0].n).toBe(1)
+
+  // Handing it back turns review off, so the dialog asks why and holds the button.
+  await page.getByRole('button', { name: 'Use the workspace default' }).click()
+  const hand = page.getByRole('button', { name: 'Use the default' })
+  await expect(page.getByLabel('Reason')).toBeVisible({ timeout: 30_000 })
+  await expect(hand).toBeDisabled()
+  await page.getByLabel('Reason').fill('Reports are not GMP in this lab')
+  await expect(hand).toBeEnabled()
+  await hand.click()
+
+  await expect
+    .poll(async () => (await own()).rows[0].n, { timeout: 30_000 })
+    .toBe(0)
+  await expect(
+    page.getByRole('button', { name: 'Start from a preset' }).first(),
+  ).toBeVisible({
+    timeout: 30_000,
+  })
+})

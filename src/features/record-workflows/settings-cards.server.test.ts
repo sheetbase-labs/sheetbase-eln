@@ -444,7 +444,11 @@ describe('record workflow cards', () => {
     ).toMatchObject({
       ok: true,
       proposal: {
-        action: { kind: 'record_workflow.use_default', workflowKind: 'report' },
+        action: {
+          kind: 'record_workflow.use_default',
+          workflowKind: 'report',
+          reason: null,
+        },
       },
     })
     expect(
@@ -461,6 +465,52 @@ describe('record workflow cards', () => {
         context(answers()),
       ),
     ).toMatchObject({ ok: false })
+  })
+
+  it('asks for a reason to hand a kind back when that turns review off in a regulated lab', async () => {
+    const needing = answers({
+      record_workflow_preview: {
+        kind: 'report',
+        preset: null,
+        workflow: null,
+        counts: [],
+        moves: [
+          {
+            from: 'approved',
+            to: 'completed',
+            count: 4,
+            fromLabel: 'Approved',
+            toLabel: 'Completed',
+          },
+        ],
+        needsReason: true,
+      },
+    })
+
+    expect(
+      await buildWorkflowSettingsProposal(
+        DEFAULT,
+        { ...base, kind: 'report' },
+        context(needing),
+      ),
+    ).toMatchObject({ ok: false })
+
+    expect(
+      await buildWorkflowSettingsProposal(
+        DEFAULT,
+        { ...base, kind: 'report', reason: 'Reports are not GMP here' },
+        context(needing),
+      ),
+    ).toMatchObject({
+      ok: true,
+      proposal: {
+        action: {
+          kind: 'record_workflow.use_default',
+          workflowKind: 'report',
+          reason: 'Reports are not GMP here',
+        },
+      },
+    })
   })
 
   it('runs each action as the same RPC the page calls', async () => {
@@ -499,6 +549,7 @@ describe('record workflow cards', () => {
     await runWorkflowSettingsAction(client, {
       kind: 'record_workflow.use_default',
       workflowKind: 'report',
+      reason: 'Reports are not GMP here',
     }).catch(() => undefined)
 
     expect(calls.map((c) => c.name)).toEqual([
@@ -514,6 +565,10 @@ describe('record workflow cards', () => {
     expect(JSON.parse(calls[1].body)).toMatchObject({
       p_kind: null,
       p_preset: 'regulated',
+    })
+    expect(JSON.parse(calls[2].body)).toMatchObject({
+      p_kind: 'report',
+      p_reason: 'Reports are not GMP here',
     })
   })
 })

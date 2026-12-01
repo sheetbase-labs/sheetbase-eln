@@ -52,6 +52,7 @@ import {
 import { CellDisplayView } from '#/components/extensions/cell-display'
 import { PluginCell } from '#/components/extensions/plugin-cell-renderer'
 import { RecordBoard } from '#/components/inventory/record-board'
+import type { ListLayout } from '#/components/inventory/list-layout'
 import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
 import { hasCapability } from '#/lib/capability'
 import { t } from '#/copy'
@@ -453,44 +454,10 @@ function RecordModelRecordList({
   const list = useRecordList(modelKey)
   const [layout, setLayout] = useListLayout(`model-${modelKey}`)
 
-  const {
-    model,
-    fields,
-    q,
-    filters,
-    results,
-    visible,
-    selected,
-    bulk,
-    view,
-    plugin,
-    columns,
-    loading,
-  } = list
+  const { model, fields, selected, plugin } = list
 
-  if (!model.isLoading && !model.data) {
-    return (
-      <div className="px-4 py-6 md:px-6">
-        <EmptyState
-          icon="table"
-          title={t('library.models.recordModelRecords.modelNotFound')}
-          description={t(
-            'library.models.recordModelRecords.noWorkspaceRecordModelWith',
-            { modelKey },
-          )}
-          action={
-            <Button
-              variant="primary"
-              nativeButton={false}
-              render={<Link to="/models" />}
-            >
-              {t('library.models.recordModelRecords.backToModels')}
-            </Button>
-          }
-        />
-      </div>
-    )
-  }
+  if (!model.isLoading && !model.data)
+    return <ModelNotFound modelKey={modelKey} />
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-4 md:px-6">
@@ -511,11 +478,60 @@ function RecordModelRecordList({
         <LayoutSwitch value={layout} onChange={setLayout} />
         <RecordListToolbar modelKey={modelKey} list={list} />
       </div>
+      <RecordModelBody
+        layout={layout}
+        modelKey={modelKey}
+        list={list}
+        canWrite={hasCapability(role, 'record.create')}
+      />
+    </div>
+  )
+}
+
+function ModelNotFound({ modelKey }: { modelKey: string }) {
+  return (
+    <div className="px-4 py-6 md:px-6">
+      <EmptyState
+        icon="table"
+        title={t('library.models.recordModelRecords.modelNotFound')}
+        description={t(
+          'library.models.recordModelRecords.noWorkspaceRecordModelWith',
+          { modelKey },
+        )}
+        action={
+          <Button
+            variant="primary"
+            nativeButton={false}
+            render={<Link to="/models" />}
+          >
+            {t('library.models.recordModelRecords.backToModels')}
+          </Button>
+        }
+      />
+    </div>
+  )
+}
+
+function RecordModelBody({
+  layout,
+  modelKey,
+  list,
+  canWrite,
+}: {
+  layout: ListLayout
+  modelKey: string
+  list: ReturnType<typeof useRecordList>
+  canWrite: boolean
+}) {
+  const { visible, loading } = list
+
+  return (
+    <>
       {layout === 'board' ? (
         <div className="-mx-4 md:-mx-6">
           <RecordBoard
             kind={modelKey}
-            canWrite={hasCapability(role, 'record.create')}
+            canWrite={canWrite}
             isLoading={loading}
             cards={visible.map((record) => ({
               id: record.id,
@@ -526,7 +542,36 @@ function RecordModelRecordList({
             }))}
           />
         </div>
-      ) : visible.length === 0 ? (
+      ) : (
+        <RecordModelTable modelKey={modelKey} list={list} />
+      )}
+    </>
+  )
+}
+
+function RecordModelTable({
+  modelKey,
+  list,
+}: {
+  modelKey: string
+  list: ReturnType<typeof useRecordList>
+}) {
+  const {
+    model,
+    q,
+    filters,
+    results,
+    visible,
+    bulk,
+    view,
+    plugin,
+    columns,
+    loading,
+  } = list
+
+  return (
+    <>
+      {visible.length === 0 ? (
         <p className="m-0 text-label text-fg-muted" role="status">
           {loading
             ? t('library.models.recordModelRecords.loadingRecords')
@@ -553,6 +598,6 @@ function RecordModelRecordList({
           />
         </TableBox>
       )}
-    </div>
+    </>
   )
 }

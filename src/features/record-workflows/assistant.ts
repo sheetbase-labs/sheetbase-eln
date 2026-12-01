@@ -22,9 +22,7 @@ export const assistant = defineAssistant<
   async run(client, action) {
     // Loaded only when a card's button is pressed, in the person's session.
     if (isWorkflowSettingsAction(action)) {
-      const { runWorkflowSettingsAction } = await import(
-        './settings-cards-run'
-      )
+      const { runWorkflowSettingsAction } = await import('./settings-cards-run')
 
       return runWorkflowSettingsAction(client, action)
     }

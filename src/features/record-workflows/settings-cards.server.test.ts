@@ -139,7 +139,8 @@ describe('record workflow cards', () => {
       if (!isWorkflowSettingsProposalTool(name))
         throw new Error(`Unknown ${name}`)
       expect(
-        (await buildWorkflowSettingsProposal(name, null, context(answers()))).ok,
+        (await buildWorkflowSettingsProposal(name, null, context(answers())))
+          .ok,
       ).toBe(false)
     }
   })
@@ -149,9 +150,7 @@ describe('record workflow cards', () => {
       def.name.replaceAll('__', '.'),
     )
 
-    expect([...defs].sort()).toEqual(
-      [...WORKFLOW_SETTINGS_TOOL_NAMES].sort(),
-    )
+    expect([...defs].sort()).toEqual([...WORKFLOW_SETTINGS_TOOL_NAMES].sort())
 
     for (const name of WORKFLOW_SETTINGS_TOOL_NAMES) {
       expect(ASSISTANT_PROPOSE_TOOL_NAMES).toContain(name)

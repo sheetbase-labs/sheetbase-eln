@@ -8,7 +8,7 @@ import {
 } from '#/lib/record-workflows'
 import type { WorkflowPayload } from '#/lib/record-workflows'
 
-import { RECORD_WORKFLOW_OPERATIONS } from './operations'
+import { RECORD_MOVE_TOOL, RECORD_WORKFLOW_OPERATIONS } from './operations'
 import type {
   RECORD_WORKFLOW_CHANGE_TOOL,
   RECORD_WORKFLOW_PRESET_TOOL,
@@ -23,7 +23,9 @@ import type {
  * regulated-lab guard apply to them as to anyone.
  */
 export const WORKFLOW_SETTINGS_TOOL_NAMES: readonly string[] =
-  assistantToolsFrom(RECORD_WORKFLOW_OPERATIONS, 'propose')
+  assistantToolsFrom(RECORD_WORKFLOW_OPERATIONS, 'propose').filter(
+    (name) => name !== RECORD_MOVE_TOOL,
+  )
 
 export type WorkflowSettingsToolName =
   | typeof RECORD_WORKFLOW_CHANGE_TOOL

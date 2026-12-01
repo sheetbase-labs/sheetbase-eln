@@ -161,7 +161,9 @@ with `kind` null), or null when none is set. Needs `view` or `manage`.
 
 `POST /rest/v1/rpc/record_workflow_preview` with
 `{ "p_kind": "experiment", "p_preset": "regulated" }`. `p_kind` null is the
-workspace default; leave `p_preset` out to count records only.
+workspace default; leave `p_preset` out to count records only, or, for a kind with a
+workflow of its own, to see what handing it back to the workspace default would
+do (`workflow`, `moves` and `needsReason`).
 
 ```json
 {

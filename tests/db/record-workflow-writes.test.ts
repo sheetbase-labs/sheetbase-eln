@@ -716,6 +716,58 @@ describe('turning off review or signatures in a regulated lab', () => {
     await preset(admin, 'report', 'simple')
   })
 
+  it('asks for a reason to hand a reviewed kind back in a regulated lab, and says so in the preview', async () => {
+    await migrator.query(
+      `INSERT INTO api.workspace_settings (workspace_id, regulated_lab, created_by_user_id)
+       VALUES ($1, true, $2) ON CONFLICT (workspace_id) DO UPDATE SET regulated_lab = true`,
+      [WS, OWNER],
+    )
+
+    try {
+      const admin = await actor(ADMIN)
+      const scientist = await actor(SCIENTIST)
+
+      await migrator.query(
+        `DELETE FROM api.record_workflows WHERE workspace_id = $1 AND kind IS NULL`,
+        [WS],
+      )
+      await preset(admin, 'report', 'reviewed')
+
+      const previewOf = async (c: Client) =>
+        (
+          await c.query<{ p: { needsReason: boolean; moves: unknown[] } }>(
+            `SELECT api.record_workflow_preview('report') AS p`,
+          )
+        ).rows[0].p
+
+      expect((await previewOf(admin)).needsReason).toBe(true)
+
+      await expect(
+        scientist.query(`SELECT api.remove_record_workflow('report')`),
+      ).rejects.toThrow(/Only an admin/)
+      await expect(
+        admin.query(`SELECT api.remove_record_workflow('report')`),
+      ).rejects.toThrow(/Say why/)
+
+      const back = await admin.query<{ w: Written }>(
+        `SELECT api.remove_record_workflow('report', NULL, 'Reports are not GMP here') AS w`,
+      )
+
+      expect(back.rows[0].w.source).not.toBe('kind')
+
+      // With no workflow of its own, a kind has nothing left to hand back.
+      const after = await previewOf(admin)
+
+      expect(after.needsReason).toBe(false)
+      expect(after.moves).toEqual([])
+    } finally {
+      await migrator.query(
+        `UPDATE api.workspace_settings SET regulated_lab = false WHERE workspace_id = $1`,
+        [WS],
+      )
+    }
+  })
+
   it('guards a regulated lab’s built-in review on a new default', async () => {
     await migrator.query(
       `INSERT INTO api.workspace_settings (workspace_id, regulated_lab, created_by_user_id)

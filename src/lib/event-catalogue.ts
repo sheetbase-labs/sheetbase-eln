@@ -234,7 +234,11 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     name: 'record.updated',
     family: 'record',
     summary: 'Record metadata or content changed.',
-    producer: { entityType: 'record', operation: 'update' },
+    producer: {
+      entityType: 'record',
+      operation: 'update',
+      when: { key: 'effect', notEquals: 'status_changed' },
+    },
     wireName: 'record.updated',
     status: 'stable',
     introducedIn: 'api-06',

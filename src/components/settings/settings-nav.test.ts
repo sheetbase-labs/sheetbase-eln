@@ -27,6 +27,7 @@ const LAB = [
   'Label templates',
   'Sample release',
   'Sample workflows',
+  'Workflows',
   'Instruments and parsers',
   'Retention and holds',
   'Scheduled reports',
@@ -77,6 +78,7 @@ describe('SHELL-01.2 settings navigation', () => {
     expect(labels('steward', 'lab')).toEqual(
       LAB.filter(
         (l) =>
+          l !== 'Workflows' &&
           l !== 'Retention and holds' &&
           l !== 'Scheduled reports' &&
           l !== 'Sidebar',

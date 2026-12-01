@@ -112,6 +112,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Workflows',
+    icon: 'pipeline',
+    link: { to: '/settings/lab/record-workflows' },
+    match: (p) => p.startsWith('/settings/lab/record-workflows'),
+    area: 'workflows',
+  },
+  {
+    place: 'lab',
     label: 'Instruments and parsers',
     icon: 'cpu',
     link: { to: '/settings/lab/instruments' },

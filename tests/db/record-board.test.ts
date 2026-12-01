@@ -7,11 +7,7 @@
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  grantProjectAccess,
-  prepareTestDatabase,
-  setActorJwt,
-} from './helpers'
+import { grantProjectAccess, prepareTestDatabase, setActorJwt } from './helpers'
 
 const WS = '00000000-0000-4000-8000-0000007e00b1'
 const PROJECT = '00000000-0000-4000-8000-0000007e00b3'
@@ -169,14 +165,14 @@ describe('record_board', () => {
     const b = await board(await actor(), 'report')
 
     expect(b.source).toBe('kind')
-    expect(b.columns.map((c) => [c.key, c.label, c.count, c.inWorkflow])).toEqual(
-      [
-        ['backlog', 'Backlog', 0, true],
-        ['doing', 'Doing', 1, true],
-        ['in_review', 'in_review', 1, false],
-        ['shipped', 'Shipped', 0, true],
-      ],
-    )
+    expect(
+      b.columns.map((c) => [c.key, c.label, c.count, c.inWorkflow]),
+    ).toEqual([
+      ['backlog', 'Backlog', 0, true],
+      ['doing', 'Doing', 1, true],
+      ['in_review', 'in_review', 1, false],
+      ['shipped', 'Shipped', 0, true],
+    ])
   })
 
   it('caps the records in a column but counts them all', async () => {

@@ -273,3 +273,50 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
     category: 'active',
   })
 })
+
+test('a lab that renamed its first status can still start an experiment', async ({
+  page,
+}) => {
+  const ws = await workspaceId()
+  const path = await createProject(page, uniqueName('Workflow start'))
+  const id = await createExperiment(page, path, uniqueName('Renamed start'))
+
+  await useKanban(ws)
+
+  try {
+    // The lab calls its not-started status Queued and has no "draft" at all.
+    await withAdminDb(async (db) => {
+      await db.query(
+        `UPDATE api.record_workflow_statuses SET key = 'queued', label = 'Queued'
+          WHERE workspace_id = $1 AND key = 'backlog'`,
+        [ws],
+      )
+      await db.query(`UPDATE api.records SET status = 'queued' WHERE id = $1`, [
+        id,
+      ])
+    })
+    await open(page, `/experiments/${id}/notebook`)
+    const trigger = page.locator('[data-workflow-status-trigger]').first()
+
+    await expect(trigger).toContainText('Queued')
+    expect(await stored(id)).toMatchObject({
+      status: 'queued',
+      category: 'not_started',
+    })
+
+    await page.getByRole('button', { name: 'Start experiment' }).click()
+    const starting = page.getByRole('dialog')
+
+    if (await starting.count())
+      await starting.getByRole('button', { name: /^start/i }).click()
+
+    // It starts into the lab's first active status.
+    await expect(trigger).toContainText('Doing', { timeout: 15_000 })
+    expect(await stored(id)).toMatchObject({
+      status: 'doing',
+      category: 'active',
+    })
+  } finally {
+    await dropKanban(ws)
+  }
+})

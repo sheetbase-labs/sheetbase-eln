@@ -77,7 +77,6 @@ export function MaterialsHeader({
   counts,
   searchQuery,
   tab,
-  onRegister,
   onSolution,
 }: {
   canWrite: boolean
@@ -88,7 +87,6 @@ export function MaterialsHeader({
   counts: Record<string, number>
   searchQuery: string | undefined
   tab: MaterialTab
-  onRegister: () => void
   onSolution: () => void
 }): React.ReactElement {
   return (
@@ -105,14 +103,6 @@ export function MaterialsHeader({
           />
           {canWrite ? (
             <>
-              <Button
-                variant="primary"
-                data-main
-                icon="plus"
-                onClick={onRegister}
-              >
-                {t('library.materials.page.registerLot')}
-              </Button>
               <Button
                 className="max-md:hidden"
                 variant="secondary"

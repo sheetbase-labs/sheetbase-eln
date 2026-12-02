@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -36,15 +37,19 @@ const PROTOCOL_MODEL = requireBuiltInModel('protocol_template')
  * version, which is what experiments pin when they start.
  */
 export function NewProtocolDialog({
+  trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
+  /** The list's header leaves the button to the top bar's New. */
+  trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
 } = {}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  usePageCreate('protocol', () => setOpen(true))
   // The shell's New menu arrives with `?new=true`: open once, then drop the flag.
   useEffect(() => {
     if (!autoOpen) return
@@ -129,9 +134,11 @@ export function NewProtocolDialog({
         }
       }}
     >
-      <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('library.protocols.newProtocolDialog.newProtocol')}
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
+          {t('library.protocols.newProtocolDialog.newProtocol')}
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.protocols.newProtocolDialog.newProtocol')}

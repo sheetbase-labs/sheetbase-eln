@@ -218,11 +218,6 @@ describe('models route create flow', () => {
     expect(screen.queryByLabelText('Model details')).toBeNull()
   })
 
-  it('offers New model to a role that holds schema.edit', () => {
-    renderRoute()
-    expect(screen.getByRole('button', { name: 'New model' })).toBeTruthy()
-  })
-
   it('does not offer the control to a role the server would refuse, and says why', () => {
     ctx.value.workspace.role = 'member'
     renderRoute()
@@ -235,10 +230,9 @@ describe('models route create flow', () => {
   })
 
   it('opens the dialog, then creates through the RPC and selects the new row', async () => {
+    // The top bar's New arrives as `?create=true`.
+    seen.search = { create: true }
     renderRoute()
-    await act(async () => {
-      screen.getByRole('button', { name: 'New model' }).click()
-    })
     expect(seen.dialog?.open).toBe(true)
 
     const onCreate = seen.dialog?.onCreate
@@ -287,10 +281,8 @@ describe('models route create flow', () => {
         400,
       ),
     )
+    seen.search = { create: true }
     renderRoute()
-    await act(async () => {
-      screen.getByRole('button', { name: 'New model' }).click()
-    })
     const onCreate = seen.dialog?.onCreate
     await act(async () => {
       onCreate?.({
@@ -325,14 +317,11 @@ describe('models route detours (Phase 4)', () => {
   })
 
   it('offers the way back after creating, carrying the new model', async () => {
-    seen.search = { returnTo: '/datasets/new' }
+    seen.search = { returnTo: '/datasets/new', create: true }
     renderRoute()
     expect(
       screen.getByRole('link', { name: 'Back to what you were doing' }),
     ).toBeTruthy()
-    await act(async () => {
-      screen.getByRole('button', { name: 'New model' }).click()
-    })
     const onCreate = seen.dialog?.onCreate
     await act(async () => {
       onCreate?.({

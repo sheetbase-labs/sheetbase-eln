@@ -4,15 +4,6 @@ import type React from 'react'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '#/components/ui/dropdown-menu'
 import { Muted } from '#/components/ui/layout'
 import { MobileList, ReadOnlyNote } from '#/components/inventory/list'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -33,70 +24,17 @@ type GridSelectionChange = React.ComponentProps<
   typeof RegistryGrid<AnalysisRow>
 >['onRowSelectionChange']
 
-/** The New analysis menu: one item per kind, then the recent datasets. */
-export function AnalysisNewMenu({
-  canWrite,
-  recent,
-}: {
-  canWrite: boolean
-  recent: readonly { id: string; name: string }[]
-}) {
-  const navigate = useNavigate()
-
-  if (!canWrite)
-    return (
-      <ReadOnlyNote>
-        {t('common.readOnly.cannotAdd', {
-          things: t('common.readOnly.things.analyses'),
-        })}
-      </ReadOnlyNote>
-    )
+/** The header's note when the person cannot add an analysis: the top bar's New
+ * makes one for everyone who can. */
+export function AnalysisReadOnlyNote({ canWrite }: { canWrite: boolean }) {
+  if (canWrite) return null
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('data.analysisList.newAnalysis')}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        {ANALYSIS_MODES.map((m) => (
-          <DropdownMenuItem
-            key={m.mode}
-            hint={m.label}
-            onClick={() =>
-              void navigate({
-                to: '/analysis/new',
-                search: { mode: m.mode },
-              })
-            }
-          >
-            {m.body}
-          </DropdownMenuItem>
-        ))}
-        {recent.length ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>
-                {t('data.analysisList.startFromRecentDataset')}
-              </DropdownMenuLabel>
-              {recent.map((d) => (
-                <DropdownMenuItem
-                  key={d.id}
-                  onClick={() =>
-                    void navigate({
-                      to: '/analysis/new',
-                      search: { mode: 'chart', dataset: d.id },
-                    })
-                  }
-                >
-                  {d.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ReadOnlyNote>
+      {t('common.readOnly.cannotAdd', {
+        things: t('common.readOnly.things.analyses'),
+      })}
+    </ReadOnlyNote>
   )
 }
 

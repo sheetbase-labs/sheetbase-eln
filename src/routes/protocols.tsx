@@ -304,6 +304,7 @@ function ProtocolsList() {
           actions={
             canWrite ? (
               <NewProtocolDialog
+                trigger={false}
                 autoOpen={search.new === true}
                 onAutoOpened={dropNewFlag}
               />

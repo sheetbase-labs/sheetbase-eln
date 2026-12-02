@@ -164,7 +164,7 @@ test('Analysis: the Kind column is plain words with no status dot', async ({
   await expect(cell.locator('[data-slot="status"]')).toHaveCount(0)
 })
 
-test('Pipelines: New pipeline is last and offers templates, and a template carries into the new pipeline', async ({
+test('Pipelines: the top bar New offers templates, and a template carries into the new pipeline', async ({
   page,
 }) => {
   await open(page, '/pipelines')
@@ -175,10 +175,11 @@ test('Pipelines: New pipeline is last and offers templates, and a template carri
     .map((name) => name.trim())
     .filter(Boolean)
 
-  expect(names.at(-1)).toBe('New pipeline')
+  // The top bar's New makes the pipeline: the list header carries no button of its own.
+  expect(names).not.toContain('New pipeline')
   expect(names).not.toContain('Start from a template')
 
-  await page.getByRole('button', { name: 'New pipeline' }).click()
+  await page.getByTestId('new-primary').click()
   const dialog = page.getByRole('dialog')
   const start = dialog.getByLabel('Start from')
   await expect(start).toHaveValue('')

@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -43,6 +44,8 @@ export function NewReportDialog({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  // A page that starts from a project has its own New; the report list's is the top bar's.
+  usePageCreate('report', fixedProjectId ? null : () => setOpen(true))
   useEffect(() => {
     if (!autoOpen) return
     // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `autoOpen` is a one-shot command from the screen that asks for a new report, not a mirrored prop: it opens the dialog once on arrival and the caller drops it again.

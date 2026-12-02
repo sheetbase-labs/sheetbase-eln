@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import { Person } from '#/components/ui/person'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -213,6 +214,7 @@ function TemplatesList() {
           title={t('library.templates.list.templates')}
           actions={
             <NewTemplateDialog
+              trigger={false}
               autoOpen={search.new === true}
               onAutoOpened={dropNewFlag}
             />
@@ -564,9 +566,12 @@ function useTemplateColumns({
 /** Creating a template opens an empty draft version, so the new catalogue
  * entry has somewhere to hang its sections and parameters. */
 function NewTemplateDialog({
+  trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
+  /** The list's header leaves the button to the top bar's New. */
+  trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
 }) {
@@ -575,6 +580,7 @@ function NewTemplateDialog({
   const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  usePageCreate('template', () => setOpen(true))
   // The shell's New menu arrives with `?new=true`: the page that owns the flag
   // asks for the dialog to open once, then drops the flag.
   useEffect(() => {
@@ -636,9 +642,11 @@ function NewTemplateDialog({
         }
       }}
     >
-      <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('library.templates.list.newTemplate')}
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
+          {t('library.templates.list.newTemplate')}
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.templates.list.newTemplate')}

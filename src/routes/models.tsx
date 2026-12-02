@@ -326,11 +326,9 @@ function useModelColumns(
 function ModelsCreateActions({
   canCreate,
   returnTo,
-  onOpen,
 }: {
   canCreate: boolean
   returnTo: string | undefined
-  onOpen: () => void
 }) {
   if (!canCreate)
     return (
@@ -346,9 +344,6 @@ function ModelsCreateActions({
           {returnLabel(returnTo)}
         </Button>
       ) : null}
-      <Button variant="primary" icon="plus" onClick={onOpen}>
-        {t('library.models.list.newModel')}
-      </Button>
     </>
   )
 }
@@ -602,10 +597,6 @@ function ModelsList() {
             <ModelsCreateActions
               canCreate={canCreate}
               returnTo={search.returnTo}
-              onOpen={() => {
-                create.reset()
-                setCreateOpen(true)
-              }}
             />
           }
           tabs={

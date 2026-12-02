@@ -400,6 +400,7 @@ function ReportHeader({
       actions={
         canWrite ? (
           <NewReportDialog
+            trigger={false}
             workspaceId={workspaceId}
             autoOpen={autoOpen}
             onAutoOpened={onAutoOpened}

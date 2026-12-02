@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * The Registry page: every entry of every record model ticked as a registry,
  * with its number, a search, and a way in to register a new one. There are no
@@ -268,20 +269,16 @@ function RegistryLoadError({ message }: { message: string }) {
 
 /** The header's register and compound-starter buttons, or nothing when neither applies. */
 function RegistryHeaderActions({
-  canWrite,
   canEditModels,
   hasRegistries,
   hasCompounds,
   settingUpCompounds,
-  onRegister,
   onSetUpCompounds,
 }: {
-  canWrite: boolean
   canEditModels: boolean
   hasRegistries: boolean
   hasCompounds: boolean
   settingUpCompounds: boolean
-  onRegister: () => void
   onSetUpCompounds: () => void
 }) {
   if (!hasRegistries) return null
@@ -293,11 +290,6 @@ function RegistryHeaderActions({
           {settingUpCompounds
             ? t('registry.chemistry.starters.settingUp')
             : t('registry.chemistry.starters.setUp')}
-        </Button>
-      ) : null}
-      {canWrite ? (
-        <Button variant="primary" onClick={onRegister}>
-          {t('registry.register')}
         </Button>
       ) : null}
     </span>
@@ -626,6 +618,7 @@ export function RegistryList({
   )
 
   const noRegistries = models.isSuccess && registries.length === 0
+  usePageCreate('registry', canWrite && !noRegistries ? register : null)
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -633,12 +626,10 @@ export function RegistryList({
         title={t('registry.title')}
         actions={
           <RegistryHeaderActions
-            canWrite={canWrite}
             canEditModels={canEditModels}
             hasRegistries={registries.length > 0}
             hasCompounds={chemical.length > 0}
             settingUpCompounds={setUpCompounds.isPending}
-            onRegister={register}
             onSetUpCompounds={() => setUpCompounds.mutate()}
           />
         }

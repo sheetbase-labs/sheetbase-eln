@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * The Shipments page: boxes leaving the lab or arriving at it, each with a
  * manifest, followed from packing to received.
@@ -269,6 +270,7 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const [tab, setTab] = useState<Tab>('open')
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
+  usePageCreate('shipment', canWrite ? () => setCreating(true) : null)
   const [selected, setSelected] = useState<ShipmentRow | null>(null)
 
   const shipments = useQuery({
@@ -306,14 +308,7 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const { filter, rows: visible } = useColumnFilter(columns, inTabRows, all)
   const arrange = useListArrange({ rows: visible, columns })
 
-  const newButton = canWrite ? (
-    <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-      {t('shipments.newShipment')}
-    </Button>
-  ) : null
-
-  // The header carries the page's one primary; the blank state offers the same
-  // step without a second blue button.
+  // The top bar's New makes the shipment; the blank state offers the same step.
   const emptyNewButton = canWrite ? (
     <Button onClick={() => setCreating(true)}>
       {t('shipments.newShipment')}
@@ -338,7 +333,6 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('shipments.title')}
-        actions={newButton}
         tabs={
           <Tabs
             mode="state"

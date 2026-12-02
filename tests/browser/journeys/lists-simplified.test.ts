@@ -227,11 +227,11 @@ test('Templates: two tabs, and a template with no published version is a draft',
 
   // No row says "v1 draft" beside an Active status.
   const rows = page.getByRole('row')
-  const count = await rows.count()
 
-  for (let i = 1; i < count; i += 1) {
-    const text = await rows.nth(i).innerText()
-
+  await expect(rows.nth(1)).toBeVisible()
+  // Read every row in one go: the list re-renders as it loads, and a row
+  // counted a moment ago may be gone by the time it is read one by one.
+  for (const text of await rows.allInnerTexts()) {
     if (/v\d+ draft/.test(text)) expect(text).not.toMatch(/\bActive\b/)
   }
 

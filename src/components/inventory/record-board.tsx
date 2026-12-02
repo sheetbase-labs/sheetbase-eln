@@ -90,6 +90,29 @@ export interface BoardCard {
   person?: { id?: string | null; name: string } | null
   /** A signed or archived record stays where it is. */
   locked?: boolean
+  /** Stays where it is without a lock mark: nobody may move this card from here. */
+  still?: boolean
+}
+
+/**
+ * A list that moves its cards by a rule of its own, not `move_record`: it says
+ * what stops a drop, whether the move asks for a note, and makes the move.
+ * Requests use this, since a handler's decision is what moves one.
+ */
+export interface BoardMoves {
+  /** What stops the card going to this column, or null when it may. */
+  block: (
+    card: BoardCard,
+    from: string,
+    column: BoardColumn,
+  ) => MoveBlock | null
+  /** Whether the move asks for a note first. */
+  asksWhy: (card: BoardCard, from: string, column: BoardColumn) => boolean
+  move: (
+    card: BoardCard,
+    column: BoardColumn,
+    why: string | null,
+  ) => Promise<void>
 }
 
 /** How many cards a column draws before "Show more": a long Done column stays light. */
@@ -128,6 +151,10 @@ interface BoardProps {
   canWrite: boolean
   /** Opens the way to send a record for review, when this kind has one. */
   onSendForReview?: (card: BoardCard) => void
+  /** The list's own way to move a card; without it a card moves by `move_record`. */
+  moves?: BoardMoves
+  /** What the board is called to a screen reader, when its kind's name does not say it. */
+  label?: string
 }
 
 export function RecordBoard({
@@ -177,10 +204,12 @@ function useBoardMoves({
   flow,
   kind,
   canWrite,
+  own,
 }: {
   flow: RecordWorkflow
   kind: string
   canWrite: boolean
+  own?: BoardMoves
 }) {
   const queryClient = useQueryClient()
   const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map())
@@ -190,23 +219,21 @@ function useBoardMoves({
   const statusOf = (card: BoardCard) => moved.get(card.id) ?? card.status
 
   async function run(card: BoardCard, column: BoardColumn, why: string | null) {
-    const start = isExperimentStart(
-      flow,
-      kind,
-      statusOf(card),
-      column.status.key,
-    )
+    const start =
+      !own && isExperimentStart(flow, kind, statusOf(card), column.status.key)
 
     setGuard(null)
     setMoved((prev) => new Map(prev).set(card.id, column.status.key))
 
     try {
-      await moveRecordNow(notebookDataClient, {
-        recordId: card.id,
-        status: column.status.key,
-        reason: why,
-        start,
-      })
+      if (own) await own.move(card, column, why)
+      else
+        await moveRecordNow(notebookDataClient, {
+          recordId: card.id,
+          status: column.status.key,
+          reason: why,
+          start,
+        })
       toast(
         t(
           start ? 'features.recordBoard.started' : 'features.recordBoard.moved',
@@ -239,12 +266,17 @@ function useBoardMoves({
 
     if (!canWrite || card.locked || current === column.status.key) return
 
-    const block = moveBlock(flow, kind, current, column)
+    const block = own
+      ? own.block(card, current, column)
+      : moveBlock(flow, kind, current, column)
+
+    const asks = own
+      ? own.asksWhy(card, current, column)
+      : moveNeedsReason(flow, kind, current, column.status)
 
     if (block)
       setGuard({ cardId: card.id, columnKey: column.status.key, block })
-    else if (moveNeedsReason(flow, kind, current, column.status))
-      setAsking({ card, column })
+    else if (asks) setAsking({ card, column })
     else void run(card, column, null)
   }
 
@@ -261,15 +293,24 @@ function useBoardMoves({
   }
 }
 
+/** The board of a list that follows the workflow it is given and moves its cards its own way. */
+export function FlowBoard(props: BoardProps & { flow: RecordWorkflow }) {
+  useWorkflowWordsVersion()
+
+  return <LoadedBoard {...props} />
+}
+
 function LoadedBoard({
   flow,
   kind,
   cards,
   canWrite,
   onSendForReview,
+  moves: own,
+  label,
 }: BoardProps & { flow: RecordWorkflow }) {
   const router = useNavigate()
-  const moves = useBoardMoves({ flow, kind, canWrite })
+  const moves = useBoardMoves({ flow, kind, canWrite, own })
   const { statusOf, moved, guard, asking } = moves
   const [dragging, setDragging] = useState<BoardCard | null>(null)
 
@@ -325,7 +366,7 @@ function LoadedBoard({
     <div
       role="region"
       aria-label={t('features.recordBoard.board.label', {
-        kind: recordKindLabel(kind),
+        kind: label ?? recordKindLabel(kind),
       })}
       data-testid="record-board"
       className="overflow-x-auto px-4 py-3 md:px-6"
@@ -372,7 +413,7 @@ function LoadedBoard({
                       linkKind={linkKind}
                       groups={groups}
                       currentStatus={statusOf(c)}
-                      canMove={canWrite && !c.locked}
+                      canMove={canWrite && !c.locked && !c.still}
                       pending={moved.has(c.id)}
                       onOpen={open}
                       onMove={(target) => moves.attempt(c, target)}

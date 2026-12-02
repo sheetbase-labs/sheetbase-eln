@@ -83,16 +83,20 @@ const moves: BoardMoves = {
 }
 
 export function RequestsBoard({
+  on = true,
   rows,
-  formName,
-  askerName,
+  formNames,
+  askerNames,
   handled,
   isLoading,
 }: {
+  /** False when the list reads as a table: the board then draws nothing. */
+  on?: boolean
   rows: readonly RequestRow[]
-  /** The name of the form a request was made on. */
-  formName: (kind: string) => string
-  askerName: (userId: string) => string
+  /** The form a request was made on, by its kind. */
+  formNames: ReadonlyMap<string, { name: string }>
+  /** Who asked, by user id. */
+  askerNames: ReadonlyMap<string, string> | undefined
   /** The forms this person handles. */
   handled: ReadonlySet<string>
   isLoading: boolean
@@ -106,18 +110,18 @@ export function RequestsBoard({
         ref: row.identifier,
         title: row.title,
         status: row.status,
-        detail: formName(row.kind),
+        detail: formNames.get(row.kind)?.name ?? row.kind,
         person: {
           id: row.created_by_user_id,
-          name: askerName(row.created_by_user_id),
+          name: askerNames?.get(row.created_by_user_id) ?? '',
         },
         // Only a form's handlers decide, and only while it is open.
         still: !handled.has(row.kind) || nextDecisions(row.status).length === 0,
       })),
-    [rows, formName, askerName, handled],
+    [rows, formNames, askerNames, handled],
   )
 
-  if (isLoading) return null
+  if (!on || isLoading) return null
 
   return (
     <FlowBoard

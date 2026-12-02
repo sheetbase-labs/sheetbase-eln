@@ -76,8 +76,8 @@ function show(handled: string[] = ['order']) {
     <QueryClientProvider client={new QueryClient()}>
       <RequestsBoard
         rows={ROWS}
-        formName={(kind) => kind}
-        askerName={() => 'Ada'}
+        formNames={new Map()}
+        askerNames={new Map([['u1', 'Ada']])}
         handled={new Set(handled)}
         isLoading={false}
       />

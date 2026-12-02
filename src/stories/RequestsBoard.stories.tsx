@@ -42,8 +42,8 @@ const ROWS = [
 ]
 
 const FORMS = new Map([
-  ['assay_request', 'Assay request'],
-  ['order', 'Order'],
+  ['assay_request', { name: 'Assay request' }],
+  ['order', { name: 'Order' }],
 ])
 
 const meta = {
@@ -65,8 +65,8 @@ const meta = {
   ],
   args: {
     rows: ROWS,
-    formName: (kind: string) => FORMS.get(kind) ?? kind,
-    askerName: () => 'Ada Okafor',
+    formNames: FORMS,
+    askerNames: new Map([['user-1', 'Ada Okafor']]),
     handled: new Set(['assay_request']),
     isLoading: false,
   },

@@ -422,18 +422,18 @@ function RequestsListArea({
           pending={setUpPending}
           onSetUp={onSetUp}
         />
-      ) : board && (loading || visible.length > 0) ? (
-        board
       ) : loading || visible.length > 0 ? (
-        <RegistryGrid
-          label={t('requests.tableLabel')}
-          {...grid}
-          columns={columns}
-          getRowId={(request) => request.id}
-          selectable
-          onRowClick={onOpen}
-          isLoading={loading}
-        />
+        (board ?? (
+          <RegistryGrid
+            label={t('requests.tableLabel')}
+            {...grid}
+            columns={columns}
+            getRowId={(request) => request.id}
+            selectable
+            onRowClick={onOpen}
+            isLoading={loading}
+          />
+        ))
       ) : (
         <NothingToShow
           searched={searched}
@@ -608,15 +608,14 @@ export function RequestsPage({
         tab={tab}
         readOnly={!canWrite && !formsQuery.isPending}
         board={
-          layout === 'board' ? (
-            <RequestsBoard
-              rows={visible}
-              formName={(kind) => formByKey.get(kind)?.name ?? kind}
-              askerName={(id) => names?.get(id) ?? ''}
-              handled={handled}
-              isLoading={requests.isPending}
-            />
-          ) : null
+          <RequestsBoard
+            on={layout === 'board'}
+            rows={visible}
+            formNames={formByKey}
+            askerNames={names}
+            handled={handled}
+            isLoading={requests.isPending}
+          />
         }
       />
       <RequestFormDialog

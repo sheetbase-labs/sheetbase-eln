@@ -6,7 +6,8 @@ import { isReturnedStatus } from '#/lib/workflow-words'
  * just "Submit" on a phone. A returned experiment is resubmitted.
  */
 export function SubmitLabel({ status }: { status: string }) {
-  if (isReturnedStatus('experiment', status)) return <>{t('projects.lifecycle.resubmit')}</>
+  if (isReturnedStatus('experiment', status))
+    return <>{t('projects.lifecycle.resubmit')}</>
 
   return (
     <>

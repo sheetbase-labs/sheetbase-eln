@@ -91,8 +91,10 @@ export function StatusBadge({
   // vocabulary keys use `in-progress` (hyphen). Try both.
   const normalised = status.replace(/_/g, '-')
   const def = vocab?.[status] ?? vocab?.[normalised]
+
   // A status the lab's own workflow names reads in the lab's words and ring.
   const label = own ? own.label : vocab ? statusLabel(vocab, status) : status
+
   const tone = own
     ? own.tone
     : def

@@ -69,6 +69,7 @@ export function ReportHeader({
 }) {
   const status = reportStatus(report.status)
   const workflow = useRecordWorkflow('report')
+
   // A lab's own workflow moves from its status menu, which keeps its rules.
   const ownWorkflow = workflow.data
     ? workflow.data.source !== 'built_in'
@@ -100,7 +101,8 @@ export function ReportHeader({
             {t('projects.reports.builder.shareWithClient')}
           </Button>
           {report.lockedAt === null && !ownWorkflow
-            ? nextStatuses(report.status as ReportStatus).map((next) => (
+            ? // SAFETY: a built-in report holds one of the built-in statuses; a lab's own workflow takes the other branch.
+              nextStatuses(report.status as ReportStatus).map((next) => (
                 <Button
                   key={next}
                   disabled={changing}

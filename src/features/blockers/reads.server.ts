@@ -13,6 +13,7 @@
 import { z } from 'zod'
 
 import { BLOCKERS_READ_TOOL } from './tool'
+import { fetchRecordWorkflow, statusCategory } from '#/lib/record-workflows'
 import { readinessItems } from '#/components/overview/readiness'
 import type {
   ExperimentReadiness,
@@ -259,9 +260,20 @@ async function experimentBlockers(
 
   const latest = submissions.at(0)
   const inReview = latest?.state === 'submitted'
-  const status = statusLabel(experimentStatusVocabulary, record.status)
-  const settled = SETTLED.has(record.status)
+  // A lab's own workflow settles by category; the built-in words by key.
+  const workflow = await maybe(fetchRecordWorkflow(client, 'experiment'), null)
+  const category =
+    workflow?.source === 'built_in'
+      ? null
+      : statusCategory('experiment', record.status, workflow)
+  const settled =
+    category === null
+      ? SETTLED.has(record.status)
+      : category === 'done' || category === 'cancelled'
 
+  const status =
+    workflow?.statuses.find((st) => st.key === record.status)?.label ??
+    statusLabel(experimentStatusVocabulary, record.status)
   const today = say.now.toISOString().slice(0, 10)
   const overdue: string[] = []
 
@@ -474,9 +486,22 @@ export async function runBlockersReadTool(
 async function myExperiments(client: DataClient, userId: string, say: Say) {
   const mine = encodeURIComponent(userId)
 
+  const workflow = await fetchRecordWorkflow(client, 'experiment').catch(
+    () => null,
+  )
+
+  const open =
+    workflow && workflow.source !== 'built_in'
+      ? workflow.statuses
+          .filter(
+            (s) => s.category === 'not_started' || s.category === 'active',
+          )
+          .map((s) => s.key)
+      : OPEN_STATUSES
+
   const rows = await client.list<ExperimentRow>(
     'records',
-    `?kind=eq.experiment&deleted_at=is.null&archived_at=is.null&status=in.(${OPEN_STATUSES.join(',')})&or=(created_by_user_id.eq.${mine},assignee_user_id.eq.${mine})&select=${EXPERIMENT_COLUMNS}&order=updated_at.desc&limit=${MY_EXPERIMENTS}`,
+    `?kind=eq.experiment&deleted_at=is.null&archived_at=is.null&status=in.(${open.map(encodeURIComponent).join(',')})&or=(created_by_user_id.eq.${mine},assignee_user_id.eq.${mine})&select=${EXPERIMENT_COLUMNS}&order=updated_at.desc&limit=${MY_EXPERIMENTS}`,
   )
 
   if (rows.length === 0) {

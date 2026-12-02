@@ -61,7 +61,8 @@ export async function setExperimentStatus(
   client: DataClient,
   input: {
     recordId: string
-    status: 'on_hold' | 'in_progress' | 'completed'
+    /** One of the built-in words, or a status key of the lab's own workflow. */
+    status: string
     reason: string
   },
 ): Promise<void> {

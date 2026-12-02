@@ -1,3 +1,4 @@
+import { statusIsIn } from '#/lib/workflow-words'
 import type { DataClient } from '#/lib/data-client'
 import type {
   ClientPortalProject,
@@ -30,6 +31,12 @@ export interface ShareableRecord {
   identifier: string
   title: string
   kind: string
+  status: string
+}
+
+/** Whether a record is finished, in the lab's own words or the built-in `approved`: the only state a client's portal can show. */
+export function isShareableStatus(kind: string, status: string): boolean {
+  return statusIsIn(kind, status, 'done', ['approved'])
 }
 
 export const clientSharingKeys = {
@@ -109,15 +116,19 @@ export async function fetchShareableRecords(
   workspaceId: string,
   clientId: string,
 ): Promise<ShareableRecord[]> {
-  return client.list<ShareableRecord>(
+  const rows = await client.list<ShareableRecord>(
     'records',
-    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&status=eq.approved&deleted_at=is.null&projects.client_id=eq.${encodeURIComponent(clientId)}&select=id,identifier,title,kind,projects!inner(client_id)&order=identifier.asc&limit=500`,
+    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&deleted_at=is.null&projects.client_id=eq.${encodeURIComponent(clientId)}&select=id,identifier,title,kind,status,projects!inner(client_id)&order=identifier.asc&limit=500`,
   )
+
+  return rows.filter((r) => isShareableStatus(r.kind, r.status))
 }
 
 /** Where one record stands with the client its project belongs to. */
 export interface RecordSharing {
   recordStatus: string
+  /** The kind of record, which decides what its status means. */
+  recordKind: string
   projectId: string | null
   clientId: string | null
   clientCode: string | null
@@ -156,8 +167,14 @@ export async function fetchRecordSharing(
 
   if (!r) return null
 
+  const kinds = await client.list<{ kind: string }>(
+    'records',
+    `?id=eq.${encodeURIComponent(recordId)}&select=kind`,
+  )
+
   return {
     recordStatus: r.record_status,
+    recordKind: kinds.at(0)?.kind ?? 'experiment',
     projectId: r.project_id,
     clientId: r.client_id,
     clientCode: r.client_code,
@@ -173,11 +190,11 @@ export async function fetchRecordSharing(
 export async function fetchRecordsByIds(
   client: DataClient,
   ids: string[],
-): Promise<Array<ShareableRecord & { status: string }>> {
+): Promise<ShareableRecord[]> {
   if (ids.length === 0) return []
 
   return listByIds(ids, (inList) =>
-    client.list<ShareableRecord & { status: string }>(
+    client.list<ShareableRecord>(
       'records',
       `?id=in.(${inList})&select=id,identifier,title,kind,status`,
     ),

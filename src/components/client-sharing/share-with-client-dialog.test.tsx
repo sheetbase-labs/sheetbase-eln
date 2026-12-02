@@ -12,6 +12,7 @@ import type { RecordSharing } from '#/lib/client-sharing'
 
 const base: RecordSharing = {
   recordStatus: 'approved',
+  recordKind: 'experiment',
   projectId: 'p1',
   clientId: 'c1',
   clientCode: 'CL-017',
@@ -68,6 +69,16 @@ const server = createServer((request, response) => {
   })
   request.on('end', () => {
     const path = request.url ?? ''
+
+    if (request.method === 'GET' && path.startsWith('/api/db/records?')) {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(
+        JSON.stringify(current ? [{ kind: current.recordKind }] : []),
+      )
+
+      return
+    }
+
     requests.push({ path, method: request.method ?? '', body })
 
     const send = (json: string, status = 200) => {

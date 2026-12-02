@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createClientOrganisation,
@@ -10,6 +10,7 @@ import {
 } from './client-sharing'
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
+import { resetWorkflowWords, setWorkflowWords } from './workflow-words'
 
 /**
  * The real client with the members a test drives replaced, so each test shows
@@ -57,23 +58,109 @@ describe('createClientOrganisation', () => {
   })
 })
 
-describe('sharing', () => {
-  it('asks only for approved records in the client’s own projects', async () => {
-    const list = vi.fn<(resource: string, query?: string) => Promise<never[]>>(
-      async () => [],
-    )
+afterEach(() => resetWorkflowWords())
 
-    await fetchShareableRecords(stub({ list }), 'ws-1', 'client-1')
+describe('sharing', () => {
+  it('asks for the client’s own projects and keeps only finished records', async () => {
+    const rows = [
+      {
+        id: 'a',
+        identifier: 'EXP-1',
+        title: 'A',
+        kind: 'experiment',
+        status: 'at_bench',
+      },
+      {
+        id: 'b',
+        identifier: 'EXP-2',
+        title: 'B',
+        kind: 'experiment',
+        status: 'in_progress',
+      },
+      {
+        id: 'c',
+        identifier: 'EXP-3',
+        title: 'C',
+        kind: 'experiment',
+        status: 'banked',
+      },
+    ]
+
+    const list = vi.fn<
+      (resource: string, query?: string) => Promise<typeof rows>
+    >(async () => rows)
+
+    setWorkflowWords([
+      {
+        kind: 'experiment',
+        record_workflow_statuses: [
+          {
+            key: 'at_bench',
+            label: 'At the bench',
+            category: 'active',
+            position: 0,
+          },
+          { key: 'banked', label: 'Banked', category: 'done', position: 1 },
+        ],
+      },
+    ])
+
+    const found = await fetchShareableRecords(
+      stub({ list }),
+      'ws-1',
+      'client-1',
+    )
     const query = String(list.mock.calls[0]?.[1])
-    expect(query).toContain('status=eq.approved')
     expect(query).toContain('projects!inner(client_id)')
     expect(query).toContain('projects.client_id=eq.client-1')
+    expect(found.map((r) => r.id)).toEqual(['c'])
+  })
+
+  it('offers a built-in approved record when the lab has no workflow of its own', async () => {
+    resetWorkflowWords()
+
+    const found = await fetchShareableRecords(
+      stub({
+        list: async () => [
+          {
+            id: 'a',
+            identifier: 'EXP-1',
+            title: 'A',
+            kind: 'experiment',
+            status: 'approved',
+          },
+          {
+            id: 'b',
+            identifier: 'EXP-2',
+            title: 'B',
+            kind: 'experiment',
+            status: 'completed',
+          },
+        ],
+      }),
+      'ws-1',
+      'client-1',
+    )
+
+    expect(found.map((r) => r.id)).toEqual(['a'])
   })
 
   it('offers only records not yet shared with the client', () => {
     const records = [
-      { id: 'a', identifier: 'EXP-1', title: 'A', kind: 'experiment' },
-      { id: 'b', identifier: 'EXP-2', title: 'B', kind: 'experiment' },
+      {
+        id: 'a',
+        identifier: 'EXP-1',
+        title: 'A',
+        kind: 'experiment',
+        status: 'approved',
+      },
+      {
+        id: 'b',
+        identifier: 'EXP-2',
+        title: 'B',
+        kind: 'experiment',
+        status: 'approved',
+      },
     ]
 
     const shares = [

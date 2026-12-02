@@ -38,6 +38,7 @@ import {
   fetchClientShares,
   fetchRecordsByIds,
   fetchShareableRecords,
+  isShareableStatus,
   shareRecordWithClient,
   unshareRecordWithClient,
   unsharedRecords,
@@ -432,7 +433,7 @@ function ClientShares({
                 <span className="min-w-0 flex-1 truncate">
                   {record?.title ?? ''}
                 </span>
-                {record && record.status !== 'approved' ? (
+                {record && !isShareableStatus(record.kind, record.status) ? (
                   <Status tone="warn">
                     {t('settings.clients.approvedNow')}
                   </Status>

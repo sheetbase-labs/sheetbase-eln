@@ -179,6 +179,7 @@ export const DatasetLanding: Story = {
 
 const sharing = {
   recordStatus: 'approved',
+  recordKind: 'experiment',
   projectId: 'pr-1',
   clientId: 'cl-1',
   clientCode: 'ACME',

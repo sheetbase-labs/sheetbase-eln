@@ -15,6 +15,7 @@ import { toast } from '#/components/ui/sonner'
 import {
   clientSharingKeys,
   fetchRecordSharing,
+  isShareableStatus,
   recordSharingKey,
   shareRecordWithClient,
   unshareRecordWithClient,
@@ -76,7 +77,8 @@ function useRecordSharing(open: boolean, recordId: string) {
       ),
   })
 
-  const approved = info?.recordStatus === 'approved'
+  const approved =
+    info != null && isShareableStatus(info.recordKind, info.recordStatus)
 
   const canShare =
     info?.canManage === true &&
@@ -98,7 +100,7 @@ function useRecordSharing(open: boolean, recordId: string) {
 function SharingDetails({ info }: { info: RecordSharing }) {
   const clientName = info.clientName ?? ''
   const shared = info.sharedAt != null
-  const approved = info.recordStatus === 'approved'
+  const approved = isShareableStatus(info.recordKind, info.recordStatus)
 
   const state = info.autoShare
     ? t('projects.clientSharing.autoState')

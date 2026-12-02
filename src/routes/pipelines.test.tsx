@@ -163,8 +163,9 @@ describe('Pipelines list states', () => {
   it('offers New pipeline from the empty workspace', () => {
     renderList()
     expect(screen.getByText(/No pipelines yet/)).toBeTruthy()
+    // The top bar's New makes the first; the blank state offers its own.
     expect(screen.getAllByRole('button', { name: /New pipeline/ }).length).toBe(
-      2,
+      1,
     )
   })
 

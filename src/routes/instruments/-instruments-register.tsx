@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * "Register instrument": the New instrument form, its own draft fields, and
  * the canonical RPC that turns them into a model record.
@@ -57,18 +58,22 @@ export function RegisterInstrument({
   types,
   workspaceId,
   ownerId,
+  trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
   types: string[]
   workspaceId: string
   ownerId: string
+  /** The list's header leaves the button to the top bar's New. */
+  trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  usePageCreate('instrument', () => setOpen(true))
   // The shell's New menu arrives with `?new=true`: the page that owns the flag
   // asks for the dialog to open once, then drops the flag.
   useEffect(() => {
@@ -207,9 +212,11 @@ export function RegisterInstrument({
         }
       }}
     >
-      <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('library.instruments.list.registerInstrument')}
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
+          {t('library.instruments.list.registerInstrument')}
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.instruments.list.registerInstrument')}

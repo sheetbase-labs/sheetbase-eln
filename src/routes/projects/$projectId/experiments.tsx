@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
-import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
 import { Pager } from '#/components/ui/pager'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -22,7 +21,6 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { now } from '#/lib/clock'
 import { formatListDate } from '#/lib/list-date'
 import { t } from '#/copy'
-import { useHasCapability } from '#/lib/use-capability'
 
 /**
  * R5-SURF-02 — the project's Experiments tab.
@@ -48,7 +46,6 @@ export const Route = createFileRoute('/projects/$projectId/experiments')({
 })
 
 function ProjectExperimentsTab() {
-  const canWrite = useHasCapability('record.create')
   const { projectId } = Route.useParams()
   const { page: pageParam } = Route.useSearch()
   const page = pageParam ?? 1
@@ -118,17 +115,6 @@ function ProjectExperimentsTab() {
           >
             {t('projects.projectExperiments.folders')}
           </Link>
-          {canWrite ? (
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={
-                <Link to="/experiments/new" search={{ project: projectId }} />
-              }
-            >
-              {t('projects.projectExperiments.new')}
-            </Button>
-          ) : null}
         </span>
       }
       cols={[

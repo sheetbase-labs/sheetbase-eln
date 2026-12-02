@@ -11,6 +11,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectsPage } from './projects-page'
+import {
+  PageCreateProvider,
+  useRunPageCreate,
+} from '#/components/shell/page-create'
 import { WorkspaceNavigationContext } from '#/components/workspace/workspace-navigation'
 import type { ProjectsSearch } from './projects-page'
 import type { ProjectRow } from './types'
@@ -90,6 +94,17 @@ function row(overrides: Partial<ProjectRow> = {}): ProjectRow {
   }
 }
 
+/** Stands in for the shell's top bar New button. */
+function TopBarNew() {
+  const run = useRunPageCreate()
+
+  return (
+    <button type="button" onClick={() => run?.('project')}>
+      Top bar New
+    </button>
+  )
+}
+
 function renderPage(
   projects: ProjectRow[],
   search: ProjectsSearch = {},
@@ -115,23 +130,26 @@ function renderPage(
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <WorkspaceNavigationContext
-        value={state.openInWorkspace ? { open: state.openInWorkspace } : null}
-      >
-        <ProjectsPage
-          projects={projects}
-          me="Gareth P."
-          meId={meId}
-          canCreate={canCreate}
-          loading={state.loading}
-          error={state.error ?? null}
-          onRetry={state.onRetry}
-          onOpenProject={state.onOpenProject}
-          search={search}
-          setSearch={setSearch}
-          onCreate={() => {}}
-        />
-      </WorkspaceNavigationContext>
+      <PageCreateProvider>
+        <TopBarNew />
+        <WorkspaceNavigationContext
+          value={state.openInWorkspace ? { open: state.openInWorkspace } : null}
+        >
+          <ProjectsPage
+            projects={projects}
+            me="Gareth P."
+            meId={meId}
+            canCreate={canCreate}
+            loading={state.loading}
+            error={state.error ?? null}
+            onRetry={state.onRetry}
+            onOpenProject={state.onOpenProject}
+            search={search}
+            setSearch={setSearch}
+            onCreate={() => {}}
+          />
+        </WorkspaceNavigationContext>
+      </PageCreateProvider>
     </QueryClientProvider>,
   )
 }
@@ -420,19 +438,6 @@ describe('ProjectsPage', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('says why the header New project cannot be used', () => {
-    const loading = renderPage([], {}, undefined, true, { loading: true })
-    expect(
-      screen.getByRole('button', { name: 'New project' }).getAttribute('title'),
-    ).toMatch(/waiting for the project list to load/i)
-    loading.unmount()
-
-    renderPage([row()], {}, undefined, false)
-    expect(
-      screen.getByRole('button', { name: 'New project' }).getAttribute('title'),
-    ).toMatch(/role can’t create projects/i)
-  })
-
   it('disables the empty-state New project and says why when the role cannot create', () => {
     renderPage([], {}, undefined, false)
     const emptyState = screen.getByText('No projects yet').parentElement
@@ -449,7 +454,7 @@ describe('ProjectsPage', () => {
     ).toBeTruthy()
   })
 
-  it('opens the create dialog from New project even when the search update never lands', () => {
+  it('opens the create dialog from the top bar New even when the search update never lands', () => {
     // The click's client navigation can be superseded while the page is still
     // loading: the URL ends up carrying ?new=true while the page's own search
     // never does, which used to leave the button looking dead. The intent is
@@ -457,7 +462,7 @@ describe('ProjectsPage', () => {
     const setSearch = vi.fn()
     renderPage([row()], {}, undefined, true, {}, setSearch)
 
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Top bar New' }))
 
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByLabelText('Name')).toBeTruthy()

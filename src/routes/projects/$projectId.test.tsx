@@ -157,17 +157,7 @@ describe('project header (R5-SURF-02)', () => {
     expect(screen.getByRole('link', { name: /^Settings$/ })).toBeTruthy()
 
     expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
-    expect(
-      screen
-        .getByRole('button', { name: 'New experiment' })
-        .getAttribute('href'),
-    ).toBe('/experiments/new?project=project-1')
-  })
-
-  it('hides New experiment for an archived project', async () => {
-    archivedAt = '2026-09-01T00:00:00Z'
-    renderRoute()
-    await screen.findByText('AAV9 transfer')
+    // The top bar's New makes an experiment in the project: no button here.
     expect(screen.queryByRole('button', { name: 'New experiment' })).toBeNull()
   })
 

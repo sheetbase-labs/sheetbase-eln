@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import type { ListFilter } from '#/components/inventory/list-filter'
@@ -595,6 +596,7 @@ function PipelinesHeader({
             </Button>
             {canManage ? (
               <NewPipeline
+                trigger={false}
                 workspaceId={workspaceId}
                 autoOpen={autoOpen}
                 onAutoOpened={onAutoOpened}
@@ -911,16 +913,20 @@ function PipelinesList() {
  * pipeline's own page rather than pretending there is something to run. */
 function NewPipeline({
   workspaceId,
+  trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
   workspaceId: string
+  /** The list's header leaves the button to the top bar's New. */
+  trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
 }) {
   const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  usePageCreate('pipeline', () => setOpen(true))
   // The shell's New menu arrives with `?new=true`: open once, then drop the flag.
   useEffect(() => {
     if (!autoOpen) return
@@ -1007,9 +1013,11 @@ function NewPipeline({
         }
       }}
     >
-      <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('data.pipelinesList.newPipeline')}
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
+          {t('data.pipelinesList.newPipeline')}
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('data.pipelinesList.newPipeline')}

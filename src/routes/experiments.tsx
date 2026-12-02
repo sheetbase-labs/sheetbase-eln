@@ -1105,14 +1105,6 @@ function ExperimentsHeader({
               workspaceId={workspaceId}
               actions={<RepeatExperimentDialog workspaceId={workspaceId} />}
             />
-            <Button
-              variant="primary"
-              icon="plus"
-              nativeButton={false}
-              render={<Link to="/experiments/new" />}
-            >
-              {t('projects.experimentsList.new')}
-            </Button>
           </>
         ) : (
           <ReadOnlyNote>

@@ -23,6 +23,7 @@ import { useProjectPeek } from './use-project-peek'
 import { useOpenProject } from './use-project-open'
 import { ImportProjectsDialog } from './import-projects-dialog'
 import { NewProjectDialog } from './new-project-dialog'
+import { usePageCreate } from '#/components/shell/page-create'
 import { useProjectCreateIntent } from './use-project-create-intent'
 import { useProjectSelection } from './use-project-selection'
 import type { ProjectRow } from './types'
@@ -111,6 +112,9 @@ export function ProjectsPage({
     setSearch,
   })
 
+  // The top bar's New opens the dialog from here, on the page it is on.
+  usePageCreate('project', canCreate ? intent.request : null)
+
   // A create intent the role cannot honour says so, rather than leaving the link
   // or bookmark that carried it apparently dead. The guard resets once the
   // intent is gone, so a later link is answered too, and a param that outlives
@@ -153,7 +157,6 @@ export function ProjectsPage({
           loading={loading}
           canCreate={canCreate}
           createDisabledReason={createDisabledReason}
-          onNew={intent.request}
           onImport={() => setImporting(true)}
           onTab={(next) => setSearch({ tab: next })}
           tab={tab}

@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * The Requests page: ask the lab for work through a form made from a model, and
  * follow what happens to it. People who handle a model's requests also see the
@@ -595,10 +596,15 @@ export function RequestsPage({
 
   const newButton =
     canWrite && forms.length > 0 ? (
-      <Button variant="primary" icon="plus" onClick={() => setComposing(true)}>
+      <Button onClick={() => setComposing(true)}>
         {t('requests.newRequest')}
       </Button>
     ) : null
+
+  usePageCreate(
+    'request',
+    canWrite && forms.length > 0 ? () => setComposing(true) : null,
+  )
 
   const empty = emptyCopyFor(tab)
 
@@ -606,7 +612,6 @@ export function RequestsPage({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('requests.title')}
-        actions={newButton}
         tabs={
           forms.length > 0 ? (
             <RequestsTabs

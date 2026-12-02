@@ -29,7 +29,6 @@ export function ProjectsHeader({
   loading,
   canCreate,
   createDisabledReason,
-  onNew,
   onImport,
   onTab,
   tab,
@@ -40,7 +39,6 @@ export function ProjectsHeader({
   loading: boolean
   canCreate: boolean
   createDisabledReason: string | null
-  onNew: () => void
   onImport: () => void
   onTab: (tab: ProjectsTab) => void
   tab: ProjectsTab
@@ -73,15 +71,6 @@ export function ProjectsHeader({
           onClick={onImport}
         >
           {t('projects.projectImport.button')}
-        </Button>
-        <Button
-          variant="primary"
-          icon="plus"
-          disabled={!canCreate || loading}
-          title={createDisabledReason ?? undefined}
-          onClick={onNew}
-        >
-          {t('projects.projectsPage.newProject')}
         </Button>
       </div>
       {hasProjects ? (

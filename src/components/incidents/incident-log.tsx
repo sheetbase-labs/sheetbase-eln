@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * The Incidents page: every record of every model ticked as an incident log.
  * There is no fixed incident type. A tab appears for each ticked model, and a
@@ -251,10 +252,10 @@ export function IncidentLog({
 
   const reportButton =
     canWrite && logs.length > 0 ? (
-      <Button variant="primary" icon="plus" onClick={report}>
-        {t('quality.incidents.report')}
-      </Button>
+      <Button onClick={report}>{t('quality.incidents.report')}</Button>
     ) : null
+
+  usePageCreate('incident', canWrite && logs.length > 0 ? report : null)
 
   const noLogs = models.isSuccess && logs.length === 0
 
@@ -271,7 +272,6 @@ export function IncidentLog({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('quality.incidents.title')}
-        actions={reportButton}
         tabs={
           noLogs ? undefined : (
             <Tabs

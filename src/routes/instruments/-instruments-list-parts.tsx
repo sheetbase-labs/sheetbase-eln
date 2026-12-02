@@ -87,6 +87,7 @@ export function InstrumentsHeader({
               types={list.types}
               workspaceId={list.workspaceId}
               ownerId={list.ownerId}
+              trigger={false}
               autoOpen={autoOpen}
               onAutoOpened={onAutoOpened}
             />

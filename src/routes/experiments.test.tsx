@@ -222,6 +222,7 @@ describe('experiments header reflows at 400 % zoom (QA4-zoom-experiments)', () =
     const actions = row!.querySelector('[data-list-actions]')
 
     expect(actions).not.toBeNull()
-    expect(actions!.contains(screen.getByText('New experiment'))).toBe(true)
+    // The top bar's New makes the experiment; the list keeps no button of its own.
+    expect(screen.queryByText('New experiment')).toBeNull()
   })
 })

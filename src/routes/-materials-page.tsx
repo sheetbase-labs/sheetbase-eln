@@ -142,7 +142,6 @@ function MaterialsList() {
           counts={model.counts}
           searchQuery={search.q}
           tab={tab}
-          onRegister={() => dialogs.setRegisterOpen(true)}
           onSolution={() => dialogs.setSolutionOpen(true)}
         />
         {tab === 'orders' ? (

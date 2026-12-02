@@ -29,7 +29,6 @@ import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { useRecentViewTracking } from '#/lib/recents'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
-import { useHasCapability } from '#/lib/use-capability'
 import { statusLabel, statusTone } from './-project-status'
 import { projectFacts } from './-project-facts'
 import { ProjectSidePanel } from './-project-side'
@@ -56,7 +55,6 @@ export const Route = createFileRoute('/projects/$projectId')({
 })
 
 function ProjectLayout() {
-  const canWrite = useHasCapability('record.create')
   const { projectId } = Route.useParams()
   const { project, query } = useProjectSummary(projectId)
   const matchRoute = useMatchRoute()
@@ -96,13 +94,7 @@ function ProjectLayout() {
         label: statusLabel(project.status),
       }}
       facts={projectFacts(project)}
-      actions={
-        <ProjectActions
-          projectId={project.id}
-          live={live}
-          canWrite={canWrite}
-        />
-      }
+      actions={<ProjectActions projectId={project.id} live={live} />}
       tabs={projectTabs({
         params,
         milestones: milestoneCount(milestonesQuery.data),
@@ -119,30 +111,17 @@ function ProjectLayout() {
   )
 }
 
-/** Favourite, and New experiment for a live project someone can add to. */
+/** Favourite, for a live project. The top bar's New makes an experiment in it. */
 function ProjectActions({
   projectId,
   live,
-  canWrite,
 }: {
   projectId: string
   live: boolean
-  canWrite: boolean
 }) {
   return (
     <>
       <FavouriteToggle kind="project" objectId={live ? projectId : null} />
-      {live && canWrite ? (
-        <Button
-          variant="primary"
-          nativeButton={false}
-          render={
-            <Link to="/experiments/new" search={{ project: projectId }} />
-          }
-        >
-          {t('projects.projectShell.newExperiment')}
-        </Button>
-      ) : null}
     </>
   )
 }

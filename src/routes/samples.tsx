@@ -463,11 +463,9 @@ function SamplesEmpty({
 function SamplesListActions({
   canWrite,
   onRegisterFromList,
-  onRegisterSample,
 }: {
   canWrite: boolean
   onRegisterFromList: () => void
-  onRegisterSample: () => void
 }) {
   const importChoices = (
     <DropdownMenuContent align="end" className="w-56">
@@ -517,11 +515,6 @@ function SamplesListActions({
           />
           {importChoices}
         </DropdownMenu>
-      ) : null}
-      {canWrite ? (
-        <Button variant="primary" icon="plus" onClick={onRegisterSample}>
-          {t('library.samples.list.registerSample')}
-        </Button>
       ) : null}
     </>
   )
@@ -654,7 +647,6 @@ function SamplesListHeader({
   filterParam,
   canWrite,
   onRegisterFromList,
-  onRegisterSample,
 }: {
   counts: ReturnType<typeof useSampleTabCounts>['data']
   tab: SampleTab
@@ -662,7 +654,6 @@ function SamplesListHeader({
   filterParam: FilterParam | undefined
   canWrite: boolean
   onRegisterFromList: () => void
-  onRegisterSample: () => void
 }) {
   return (
     <ListHeader
@@ -671,7 +662,6 @@ function SamplesListHeader({
         <SamplesListActions
           canWrite={canWrite}
           onRegisterFromList={onRegisterFromList}
-          onRegisterSample={onRegisterSample}
         />
       }
       tabs={
@@ -889,12 +879,6 @@ function SamplesList() {
           canWrite={canWrite}
           onRegisterFromList={() =>
             navigate({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
-          }
-          onRegisterSample={() =>
-            navigate({
-              to: '/samples',
-              search: (s) => ({ ...s, new: true }),
-            })
           }
         />
         <SamplesListBody

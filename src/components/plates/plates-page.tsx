@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * The Plates page: plate reads checked against their own controls, potency
  * across plates, and the worklists that move liquid for them.
@@ -52,6 +53,7 @@ export function PlatesPage({
   const [tab, setTab] = useState<PlatesTab>('runs')
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(startNew && canWrite)
+  usePageCreate('plate', canWrite ? () => setCreating(true) : null)
   const [handedFile] = useState(() => (startNew ? takePlateFile() : null))
 
   const [openWorklist, setOpenWorklist] = useState<PlateWorklistRow | null>(
@@ -110,13 +112,7 @@ export function PlatesPage({
     )
   }
 
-  const newButton = canWrite ? (
-    <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-      {t('plates.newRun')}
-    </Button>
-  ) : null
-
-  // One primary per page: the blank state offers the same step in neutral.
+  // The top bar's New makes the run; the blank state offers the same step.
   const emptyNewButton = canWrite ? (
     <Button onClick={() => setCreating(true)}>{t('plates.newRun')}</Button>
   ) : null
@@ -125,7 +121,6 @@ export function PlatesPage({
     <div className="flex min-w-0 flex-1 flex-col">
       <ListHeader
         title={t('plates.title')}
-        actions={newButton}
         tabs={
           <Tabs
             mode="state"

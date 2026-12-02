@@ -13,7 +13,7 @@ import { ownerColumn, updatedColumn } from '#/components/inventory/list-columns'
 import {
   AnalysisInspector,
   AnalysisListBody,
-  AnalysisNewMenu,
+  AnalysisReadOnlyNote,
 } from '../-analysis-list-parts'
 import { hasCapability } from '#/lib/capability'
 import { specSourceDatasetId } from '#/lib/analysis-spec-source'
@@ -293,7 +293,6 @@ function AnalysisHome() {
   const { filter, rows: visible } = useRowFilter(inTabRows, rows)
   const arrange = useListArrange({ rows: visible, columns })
 
-  const recent = (datasets.data ?? []).slice(0, 3)
   const selected = visible.find((v) => v.id === selectedId) ?? null
 
   const emptyCopy = emptyCopyFor(needle, rows.length, tab)
@@ -318,7 +317,7 @@ function AnalysisHome() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ListHeader
           title={t('data.analysisList.analysis')}
-          actions={<AnalysisNewMenu canWrite={canWrite} recent={recent} />}
+          actions={<AnalysisReadOnlyNote canWrite={canWrite} />}
           tabs={
             <Tabs
               mode="url"

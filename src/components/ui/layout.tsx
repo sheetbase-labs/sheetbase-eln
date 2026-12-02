@@ -261,11 +261,13 @@ function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
 
       for (const item of items) {
         if (item.getBoundingClientRect().right > limit) hide = true
+
         if (hide) item.setAttribute('data-fit-hidden', '')
       }
     }
 
     fit()
+
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(fit)
     observer.observe(el)

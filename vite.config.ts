@@ -84,6 +84,43 @@ const collabDevServer = {
   },
 }
 
+const DECLARATIONS_GROUP = {
+  // What the API, MCP, webhooks, pipelines and the assistant are
+  // generated from: every feature's operations, tables and events,
+  // the event catalogue and the operation registry. Only the
+  // screens that edit those need them; the pages everyone opens
+  // read the short lists written from them (event-names.gen.ts,
+  // pipelines/actions-core.gen.ts). Left to the shared chunk they
+  // were a few hundred KB every page downloaded. Only the
+  // declarations go in: what they import stays where it is, so no
+  // shared chunk has to import this one back.
+  name: 'declarations',
+  test: /\/src\/(features\/([^/]+\/(feature|operations|api-tables|events|exemptions|not-exposed)|(pipeline-connections|pipeline-remote|projects|workspace)\/cards|collect|index\.gen)|lib\/(operations\/(declarations|registry)|event-catalogue|lab-api-(surface|samples|instruments)|agent-tool-catalogue))/,
+  priority: 28,
+  includeDependenciesRecursively: false,
+}
+
+/**
+ * The browser build's `declarations` chunk (see its comment). Only the browser
+ * build gets it: in the server build the declarations and what imports them
+ * evaluate in a different order, and a feature list was read before it was
+ * built.
+ */
+const declarationsChunk = {
+  name: 'declarations-chunk',
+  configEnvironment(name: string) {
+    if (name !== 'client') return undefined
+
+    return {
+      build: {
+        rolldownOptions: {
+          output: { codeSplitting: { groups: [DECLARATIONS_GROUP] } },
+        },
+      },
+    }
+  },
+}
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   define: {
@@ -96,6 +133,7 @@ const config = defineConfig({
     tailwindcss(),
     clientRequestStub,
     copySplit(),
+    declarationsChunk,
     collabDevServer,
     tanstackStart(),
     nitro(),

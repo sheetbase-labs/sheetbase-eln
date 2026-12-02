@@ -24,6 +24,8 @@ function overview(overrides: Partial<BackupsOverview> = {}): BackupsOverview {
     settings: { enabled: true, frequency: 'daily', keepCount: 7 },
     backups: [succeeded],
     destination: { name: 's3', separate: true },
+    target: null,
+    hostBucket: false,
     ...overrides,
   }
 }
@@ -202,4 +204,116 @@ test('keeps view-only access read-only', async ({ page }) => {
   await expect(page.getByLabel('How often')).toBeDisabled()
   await expect(page.getByLabel(/^Download backup from/)).toHaveCount(0)
   transport.assertExpected()
+})
+
+const savedTarget: NonNullable<BackupsOverview['target']> = {
+  bucket: 'lab-backups',
+  endpoint: 'https://s3.example.test',
+  region: 'auto',
+  accessKeyId: 'AKIAEXAMPLE',
+  prefix: 'prod',
+  pathStyle: true,
+  hasSecret: true,
+  lastTestedAt: '2026-10-29T03:00:00Z',
+  lastTestError: null,
+}
+
+test('saves an off-site bucket with its secret and shows the test result', async ({
+  page,
+}) => {
+  const transport = await serverFixtures(page, [
+    read(overview({ destination: { name: 'database', separate: false } })),
+    {
+      file,
+      name: 'saveBackupTargetFn',
+      result: { ok: true, test: { ok: true } },
+    },
+    read(overview({ target: savedTarget })),
+  ])
+
+  await openSettings(page, 'backups')
+  const save = page.getByRole('button', { name: 'Save and test' })
+  await expect(save).toBeDisabled()
+  await page
+    .getByRole('textbox', { name: 'Bucket', exact: true })
+    .fill('lab-backups')
+  await page
+    .getByRole('textbox', { name: /^Access key ID/ })
+    .fill('AKIAEXAMPLE')
+  // A secret is needed the first time.
+  await expect(save).toBeDisabled()
+  await page.getByLabel(/^Secret access key/).fill('s3cr3t-value')
+  await save.click()
+  await expect(page.getByText('Off-site copy saved and working')).toBeVisible()
+
+  const call = transport.calls.find((c) => c.name === 'saveBackupTargetFn')
+
+  expect(serverData(call?.body ?? null)).toMatchObject({
+    workspaceId: 'ws',
+    bucket: 'lab-backups',
+    accessKeyId: 'AKIAEXAMPLE',
+    secretAccessKey: 's3cr3t-value',
+    pathStyle: true,
+  })
+  // The secret is cleared from the form once it is stored.
+  await expect(page.getByLabel(/^Secret access key/)).toHaveValue('')
+})
+
+test('a saved bucket keeps its secret and says why a test failed', async ({
+  page,
+}) => {
+  const transport = await serverFixtures(page, [
+    read(
+      overview({
+        target: {
+          ...savedTarget,
+          lastTestError: 'The bucket refused these keys.',
+        },
+      }),
+    ),
+    {
+      file,
+      name: 'saveBackupTargetFn',
+      result: {
+        ok: true,
+        test: { ok: false, error: 'The access key or secret is not right.' },
+      },
+    },
+  ])
+
+  await openSettings(page, 'backups')
+  await expect(
+    page.getByText(/The last test failed: The bucket refused these keys/),
+  ).toBeVisible()
+  await expect(
+    page.getByText('Saved. Type a new one to replace it.'),
+  ).toBeVisible()
+  // Editing another field needs no new secret, and sends none.
+  await page.getByRole('textbox', { name: /^Folder/ }).fill('prod2')
+  await page.getByRole('button', { name: 'Save and test' }).click()
+
+  const call = transport.calls.find((c) => c.name === 'saveBackupTargetFn')
+  const data = serverData(call?.body ?? null) as Record<string, unknown>
+
+  expect(data.prefix).toBe('prod2')
+  expect(data.secretAccessKey).toBeNull()
+  await expect(
+    page.getByText(/The access key or secret is not right/).first(),
+  ).toBeVisible()
+})
+
+test('someone who can only view backups cannot change the bucket', async ({
+  page,
+}) => {
+  await serverFixtures(page, [read(overview({ target: savedTarget }))])
+  await openSettings(page, 'backups', '&backups=view')
+  await expect(page.getByRole('button', { name: 'Save and test' })).toHaveCount(
+    0,
+  )
+  await expect(
+    page.getByText('Only people who manage backups can change this.'),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('textbox', { name: 'Bucket', exact: true }),
+  ).toBeDisabled()
 })

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type {
   BackupsOverview,
   RunBackupNowResult,
+  SaveBackupTargetResult,
 } from '../../../src/lib/workspace-backups'
 import type {
   DiagnosticsResult,
@@ -31,6 +32,7 @@ import { createRequire } from 'node:module'
 type ServerResult =
   | BackupsOverview
   | RunBackupNowResult
+  | SaveBackupTargetResult
   | DiagnosticsResult
   | RunHealthResult
   | ConnectorDiagnosticsResult

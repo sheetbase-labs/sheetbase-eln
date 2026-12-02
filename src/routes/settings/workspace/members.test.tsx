@@ -129,7 +129,8 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
   }
 })
 
-const { Route, Members } = await import('./members')
+const { Route } = await import('./members')
+const { Members } = await import('./-members-page')
 const { dropSharedReads } = await import('#/lib/data-client')
 
 afterAll(() => vi.unstubAllGlobals())

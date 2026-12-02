@@ -25,10 +25,6 @@ import {
 } from './instruments/-instruments-list-parts'
 import { InstrumentInspector } from './instruments/-instruments-inspector'
 
-export { InstrumentInspector } from './instruments/-instruments-inspector'
-
-export { RegisterInstrument } from './instruments/-instruments-register'
-
 const INSTRUMENT_TABS = z.enum([
   'all',
   'connected',

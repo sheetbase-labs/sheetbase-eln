@@ -27,6 +27,8 @@ import type { ProviderToolDef } from './ai-providers/types'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 import { recordPath } from './navigation'
+import { fetchRecordWorkflow } from './record-workflows'
+import type { RecordWorkflow } from './record-workflows'
 
 /**
  * Experiments, record aliases and label templates from the
@@ -184,7 +186,51 @@ const STATUS_WORDS = new Map<string, string>([
   ['completed', 'Completed'],
 ])
 
-const statusWord = (status: string) => STATUS_WORDS.get(status) ?? status
+const statusWord = (status: string, workflow?: OwnWorkflow) =>
+  workflow?.statuses.find((s) => s.key === status)?.label ??
+  STATUS_WORDS.get(status) ??
+  status
+
+/** The lab's own workflow, or null when the experiment follows the built-in one. */
+type OwnWorkflow = Pick<RecordWorkflow, 'statuses'>
+
+async function ownWorkflow(client: DataClient): Promise<OwnWorkflow | null> {
+  try {
+    const workflow = await fetchRecordWorkflow(client, 'experiment')
+
+    return workflow.source === 'built_in' ? null : workflow
+  } catch {
+    return null
+  }
+}
+
+const categoryOf = (workflow: OwnWorkflow, key: string) =>
+  workflow.statuses.find((s) => s.key === key)?.category
+
+/**
+ * The status key a lab's own workflow gives one of the three words: its first
+ * active step for "in progress", its first step with a `done` category for
+ * "completed", a step called on_hold (or an active one with that word) for a
+ * pause. Null when the workflow has no such step.
+ */
+function ownStatusFor(
+  workflow: OwnWorkflow,
+  word: 'on_hold' | 'in_progress' | 'completed',
+): string | null {
+  const steps = workflow.statuses.filter((s) => s.setBy == null)
+
+  const named = steps.find((s) => s.key === word)
+
+  if (named) return named.key
+
+  if (word === 'in_progress')
+    return steps.find((s) => s.category === 'active')?.key ?? null
+
+  if (word === 'completed')
+    return steps.find((s) => s.category === 'done')?.key ?? null
+
+  return steps.filter((s) => s.category === 'active').at(1)?.key ?? null
+}
 
 const OUTCOME_WORDS = new Map<string, string>([
   ['supported', 'Supported'],
@@ -258,8 +304,16 @@ export async function buildExperimentProposal(
       if (!found.ok) return fail(found.message)
       const row = found.value
 
-      if (row.status !== 'draft')
-        return fail(`${row.identifier} is already ${statusWord(row.status)}.`)
+      const own = await ownWorkflow(client)
+
+      if (
+        own
+          ? categoryOf(own, row.status) !== 'not_started'
+          : row.status !== 'draft'
+      )
+        return fail(
+          `${row.identifier} is already ${statusWord(row.status, own ?? undefined)}.`,
+        )
 
       return card(name, input.data, {
         target: label(row),
@@ -267,8 +321,11 @@ export async function buildExperimentProposal(
         changes: [
           {
             label: 'Status',
-            before: statusWord(row.status),
-            after: 'In progress',
+            before: statusWord(row.status, own ?? undefined),
+            after:
+              (own &&
+                statusWord(ownStatusFor(own, 'in_progress') ?? '', own)) ||
+              'In progress',
           },
         ],
         action: {
@@ -293,8 +350,23 @@ export async function buildExperimentProposal(
       if (!found.ok) return fail(found.message)
       const row = found.value
 
-      if (row.status === input.data.status)
-        return fail(`${row.identifier} is already ${statusWord(row.status)}.`)
+      const own = await ownWorkflow(client)
+      let target: string = input.data.status
+
+      if (own) {
+        const key = ownStatusFor(own, input.data.status)
+
+        if (!key)
+          return fail(
+            `This lab's workflow has no step for "${input.data.status}". Its steps are ${own.statuses.map((s) => s.label).join(', ')}.`,
+          )
+        target = key
+      }
+
+      if (row.status === target)
+        return fail(
+          `${row.identifier} is already ${statusWord(row.status, own ?? undefined)}.`,
+        )
 
       return card(name, input.data, {
         target: label(row),
@@ -302,15 +374,15 @@ export async function buildExperimentProposal(
         changes: [
           {
             label: 'Status',
-            before: statusWord(row.status),
-            after: statusWord(input.data.status),
+            before: statusWord(row.status, own ?? undefined),
+            after: statusWord(target, own ?? undefined),
           },
           { label: 'Reason', before: null, after: input.data.reason },
         ],
         action: {
           kind: 'experiments.status',
           recordId: row.id,
-          status: input.data.status,
+          status: target,
           reason: input.data.reason,
         },
       })
@@ -366,9 +438,15 @@ export async function buildExperimentProposal(
       if (!found.ok) return fail(found.message)
       const row = found.value
 
-      if (row.status !== 'draft')
+      const own = await ownWorkflow(client)
+
+      if (
+        own
+          ? categoryOf(own, row.status) !== 'not_started'
+          : row.status !== 'draft'
+      )
         return fail(
-          `${row.identifier} is ${statusWord(row.status)}, and only a draft can be deleted.`,
+          `${row.identifier} is ${statusWord(row.status, own ?? undefined)}, and only one that has not started can be deleted.`,
         )
 
       return card(name, input.data, {

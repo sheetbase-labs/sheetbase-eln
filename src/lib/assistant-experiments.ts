@@ -59,7 +59,9 @@ export const proposeExperimentStatusSchema = z.strictObject({
   experiment,
   status: z
     .enum(EXPERIMENT_STATUSES)
-    .describe('on_hold pauses it, in_progress resumes it, completed ends it.'),
+    .describe(
+      'on_hold pauses it, in_progress resumes it, completed ends it. In a lab with its own workflow these mean the matching step: active, a pause, done.',
+    ),
   reason,
 })
 
@@ -111,7 +113,8 @@ export type ExperimentAction =
   | {
       kind: 'experiments.status'
       recordId: string
-      status: (typeof EXPERIMENT_STATUSES)[number]
+      /** One of the three words, or a status key of the lab's own workflow. */
+      status: string
       reason: string
     }
   | {

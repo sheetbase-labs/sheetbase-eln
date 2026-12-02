@@ -106,15 +106,13 @@ describe('RootRouteComponent — nested routes render through the outlet', () =>
 })
 
 describe('root viewport', () => {
-  it('leaves pinch-zoom on (WCAG 1.4.4)', async () => {
+  it('keeps the installed app from zooming, so fields keep their type size', async () => {
     const head = RootRoute.options.head
     // SAFETY: the root head builder reads no match context, so an empty one stands in for it.
     const built = await head?.({} as never)
     const viewport = built?.meta?.find((m) => m?.name === 'viewport')
 
     expect(viewport).toBeDefined()
-    expect(JSON.stringify(viewport)).not.toMatch(
-      /maximum-scale|user-scalable|minimum-scale/,
-    )
+    expect(JSON.stringify(viewport)).toContain('maximum-scale=1')
   })
 })

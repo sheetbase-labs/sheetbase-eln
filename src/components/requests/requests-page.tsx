@@ -41,12 +41,18 @@ import {
   requestKeys,
 } from '#/lib/requests'
 import { ObjectLink } from '#/components/ui/object-link'
+import { statusIsIn } from '#/lib/workflow-words'
 import type { RequestRow } from '#/lib/requests'
 
 import { DecideRequestDialog } from './decide-request-dialog'
 import { RequestFormDialog, useRequestForms } from './request-form-dialog'
 import { RequestsBoard } from './requests-board'
-import { requestSummary, requestText, statusTone } from './requests-shared'
+import {
+  requestStatusWord,
+  requestSummary,
+  requestText,
+  statusTone,
+} from './requests-shared'
 
 const REQUEST_TABS = ['mine', 'triage', 'all'] as const
 
@@ -124,10 +130,10 @@ function requestColumns({
       id: 'status',
       header: t('requests.columns.status'),
       size: 130,
-      accessorFn: (r) => t(`requests.statuses.${r.status}`),
+      accessorFn: (r) => requestStatusWord(r.status, r.kind),
       cell: ({ row }) => (
-        <Status tone={statusTone(row.original.status)}>
-          {t(`requests.statuses.${row.original.status}`)}
+        <Status tone={statusTone(row.original.status, row.original.kind)}>
+          {requestStatusWord(row.original.status, row.original.kind)}
         </Status>
       ),
     },
@@ -154,7 +160,7 @@ function requestColumns({
       cell: ({ row }) =>
         tab !== 'mine' &&
         handled.has(row.original.kind) &&
-        isOpenRequest(row.original.status) ? (
+        isOpenRequest(row.original.status, row.original.kind) ? (
           <Button
             size="sm"
             onClick={(event) => {
@@ -332,7 +338,9 @@ function splitRequests(
 
   // What is waiting for this person: requests of the forms they handle.
   const waiting = all.filter(
-    (request) => request.status === 'requested' && handled.has(request.kind),
+    (request) =>
+      statusIsIn(request.kind, request.status, 'not_started', ['requested']) &&
+      handled.has(request.kind),
   )
 
   return { mine, waiting }

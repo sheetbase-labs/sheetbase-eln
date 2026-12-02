@@ -2,8 +2,13 @@ import { z } from 'zod'
 
 import type { RequestRow, RequestStatus } from '#/lib/requests'
 import type { Tone } from '#/components/ui/status'
+import { statusTone as workflowTone, statusWord } from '#/lib/status-words'
+import { isCustomStatus } from '#/lib/workflow-words'
+import { t } from '#/copy'
 
-export function statusTone(status: RequestStatus): Tone {
+export function statusTone(status: RequestStatus, kind?: string): Tone {
+  if (isCustomStatus(kind, status)) return workflowTone(status, kind)
+
   switch (status) {
     case 'requested':
       return 'warn'
@@ -14,6 +19,22 @@ export function statusTone(status: RequestStatus): Tone {
     default:
       return 'none'
   }
+}
+
+/** A request's status in words: the lab's own, or the request wording. */
+export function requestStatusWord(status: RequestStatus, kind?: string): string {
+  if (isCustomStatus(kind, status)) return statusWord(status, kind)
+
+  return Object.hasOwn(REQUEST_WORDS, status)
+    ? t(`requests.statuses.${status as 'requested'}`)
+    : statusWord(status, kind)
+}
+
+const REQUEST_WORDS = {
+  requested: true,
+  accepted: true,
+  declined: true,
+  completed: true,
 }
 
 /** The three answer shapes a request form collects, each with a text form. */

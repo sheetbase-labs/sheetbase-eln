@@ -7,9 +7,8 @@
  * Reads go straight to the tables under row-level security; every change goes
  * through an RPC so who may do what, and who is told, stay in the database.
  */
-import { z } from 'zod'
-
 import type { DataClient } from '#/lib/data-client'
+import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { ModelFieldRecordValues } from '#/lib/model-fields'
 
 export const requestKeys = {
@@ -26,28 +25,43 @@ export const REQUEST_STATUSES = [
   'completed',
 ] as const
 
-export type RequestStatus = (typeof REQUEST_STATUSES)[number]
+/** A request's stored status: one of the four built-in words, or a lab's own. */
+export type RequestStatus = string
 
-export type RequestDecision = Exclude<RequestStatus, 'requested'>
-
-const requestStatusSchema = z.enum(REQUEST_STATUSES)
+export type RequestDecision = Exclude<
+  (typeof REQUEST_STATUSES)[number],
+  'requested'
+>
 
 export function asRequestStatus(value: string): RequestStatus {
-  const status = requestStatusSchema.safeParse(value)
-
-  return status.success ? status.data : 'requested'
+  return value.trim() === '' ? 'requested' : value
 }
 
-/** A request is open until it is declined or completed. */
-export function isOpenRequest(status: RequestStatus): boolean {
-  return status === 'requested' || status === 'accepted'
+/**
+ * A request is open until it is declined or completed. A lab's own workflow
+ * decides by category (not started or active), the built-in words by key.
+ */
+export function isOpenRequest(status: RequestStatus, kind?: string): boolean {
+  return statusIsInAny(
+    kind ?? 'request',
+    status,
+    ['not_started', 'active'],
+    ['requested', 'accepted'],
+  )
 }
 
 /** What a handler can do next with a request in this state. */
-export function nextDecisions(status: RequestStatus): RequestDecision[] {
-  if (status === 'requested') return ['accepted', 'declined', 'completed']
+export function nextDecisions(
+  status: RequestStatus,
+  kind?: string,
+): RequestDecision[] {
+  const k = kind ?? 'request'
 
-  if (status === 'accepted') return ['completed', 'declined']
+  if (statusIsIn(k, status, 'not_started', ['requested']))
+    return ['accepted', 'declined', 'completed']
+
+  if (statusIsIn(k, status, 'active', ['accepted']))
+    return ['completed', 'declined']
 
   return []
 }

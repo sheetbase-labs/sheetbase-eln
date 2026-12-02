@@ -560,6 +560,9 @@ async function passkeys(page: Page, existing = false) {
 
         return
       } catch (error) {
+        // A request still in flight when the test finishes has nothing left
+        // to serve; the page is gone, so there is no one to answer.
+        if (String(error).includes('Test ended')) return
         if (attempt === 3 || !String(error).includes('ECONNRESET')) throw error
       }
     }

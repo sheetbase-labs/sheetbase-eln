@@ -259,6 +259,15 @@ changes it, from the whole list of statuses and the rules:
 - Records in a status the new workflow does not list move in the same call: to
   the status `p_remap` names (`{"old_key": "new_key"}`), else to the first
   status of the same category.
+- In a workflow that needs review, an edit never takes a record to Done, into
+  review or to a returned status it was not already in. A `p_remap` that names
+  one, and a status that records sit in being changed to one, are refused with
+  `SB116`; the default remap never picks one. Work that is already Done stays
+  Done. A status set by `review` is in the In review category, one set by
+  `signature` is Done, one set by `approval` is In review or Done, one set by
+  `return` is Not started or Active, and new records cannot start in a status
+  something sets. The same rules apply to presets, to handing a kind back to the
+  default, and to what `record_workflow_preview` reports.
 - `p_expected_version` is the version of the kind's own workflow you started
   from (0 when it follows the default or the built-in one); a stale one is
   refused with `40001` so two people do not overwrite each other.

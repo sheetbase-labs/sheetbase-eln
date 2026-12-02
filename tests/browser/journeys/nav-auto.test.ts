@@ -87,7 +87,7 @@ test('NAV-07 an analysis climbs back to its dataset, experiment and project', as
 
 test('NAV-08 the New menu creates from where you are', async ({ page }) => {
   await open(page, '/')
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByTestId('new-menu').click()
   await expect(
     page.getByRole('menuitem', { name: /^Experiment/ }),
   ).toBeVisible()

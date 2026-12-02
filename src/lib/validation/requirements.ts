@@ -114,6 +114,13 @@ export const REQUIREMENTS: readonly Requirement[] = [
     checks: [],
   },
   {
+    id: 'VAL-WFL-01',
+    area: 'Workflows',
+    statement:
+      'Editing a record workflow, in any way, cannot take a record to Done, into review or to a returned status without its review, approval or signature, and turning review or signatures off in a regulated lab needs an administrator and a recorded reason.',
+    checks: [],
+  },
+  {
     id: 'VAL-IQ-01',
     area: 'Installation',
     statement:

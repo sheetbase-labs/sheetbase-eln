@@ -175,35 +175,49 @@ function WorkflowMenuBody({
         </div>
         <div className="max-w-[260px] text-label text-fg-muted">{rule}</div>
       </div>
-      {groupStatuses(flow).map((group) => (
-        <DropdownMenuGroup key={group.category}>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>
-            {t(`features.recordWorkflows.menu.category.${group.category}`)}
-          </DropdownMenuLabel>
-          {group.statuses.map((status) => (
-            <DropdownMenuItem
-              key={status.key}
-              disabled={
-                status.key === current ||
-                status.setBy !== null ||
-                !allowed(status.key)
-              }
-              onClick={() => onChoose(status)}
-              hint={
-                status.key === current
-                  ? t('features.recordWorkflows.menu.current')
-                  : status.setBy
-                    ? t(SET_BY_HINT[status.setBy])
-                    : undefined
-              }
-            >
-              <Dot tone={CATEGORY_TONES[status.category]} />
-              {status.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      ))}
+      {groupStatuses(flow).map((group) => {
+        // A lab that needs a review or a signature ends a record only through
+        // it, so a done status is shown but not offered by hand.
+        const endsByReview =
+          group.category === 'done' && (flow.needsReview || flow.needsSignature)
+
+        return (
+          <DropdownMenuGroup key={group.category}>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>
+              {t(`features.recordWorkflows.menu.category.${group.category}`)}
+            </DropdownMenuLabel>
+            {group.statuses.map((status) => (
+              <DropdownMenuItem
+                key={status.key}
+                disabled={
+                  status.key === current ||
+                  status.setBy !== null ||
+                  endsByReview ||
+                  !allowed(status.key)
+                }
+                onClick={() => onChoose(status)}
+                hint={
+                  status.key === current
+                    ? t('features.recordWorkflows.menu.current')
+                    : status.setBy
+                      ? t(SET_BY_HINT[status.setBy])
+                      : endsByReview
+                        ? t(
+                            flow.needsSignature
+                              ? SET_BY_HINT.signature
+                              : SET_BY_HINT.review,
+                          )
+                        : undefined
+                }
+              >
+                <Dot tone={CATEGORY_TONES[status.category]} />
+                {status.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        )
+      })}
       {flow.canManage ? (
         <>
           <DropdownMenuSeparator />

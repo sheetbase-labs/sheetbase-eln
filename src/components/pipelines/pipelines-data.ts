@@ -24,8 +24,7 @@ import {
   startPipelineRun,
 } from '#/lib/pipelines/data'
 import type { StartPipelineRunInput } from '#/lib/pipelines/data'
-import { PARAMETER_TYPES } from '#/lib/pipelines/config'
-import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { PARAMETER_TYPES, pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type { PipelineDraftContext } from '#/lib/ai-pipeline-draft'
 import type {
   PipelineDefinitionVersionWire,

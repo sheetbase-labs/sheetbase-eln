@@ -237,6 +237,7 @@ For Amp orb-specific setup (system PostgreSQL, no Docker), see `docs/development
   table, function or policy; otherwise it merges as it is. For a real overlap,
   rename the file with a fresh `pnpm db:new` timestamp.
 - **Deployment:** image references are digest-pinned.
+- **Red main:** the "Main is green" check fails every PR while the newest CI or Security run on main is red. Fix main first with a `fix(ci)` or `fix(security)` PR (those pass the check). Never merge on a red check.
 
 ## Integrations: every feature, every surface
 

@@ -110,6 +110,7 @@ describe('sharing', () => {
       'ws-1',
       'client-1',
     )
+
     const query = String(list.mock.calls[0]?.[1])
     expect(query).toContain('projects!inner(client_id)')
     expect(query).toContain('projects.client_id=eq.client-1')

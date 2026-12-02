@@ -112,6 +112,29 @@ A status the workflow no longer lists (a record kept its key after the status
 was removed) takes the built-in meaning of its key, else `active`. Samples,
 materials and files read `null`.
 
+## What a status means everywhere
+
+Every screen, read and write decides by a status's **category**, never by its
+key, once a lab has written its own workflow. A lab with none keeps the
+built-in words exactly as before.
+
+- **Reads** (portals, rollups, reminders, watchers, blockers, the assistant):
+  `internal.status_is(workspace, kind, status, categories, built_in_keys)` is
+  the one rule. A lab's own workflow decides by category; a kind with none
+  decides by the built-in keys.
+- **New records** start in the workflow's initial status, whichever status the
+  client sent, when the workflow does not name the built-in `draft`.
+- **Requests** (`decide_request`) move to the first status of the category:
+  accepted to `active`, declined to `cancelled`, completed to `done`. A
+  workflow that needs review refuses `completed` with `SB116`; give request
+  models a workflow without review.
+- **Reports** (`update_report_definition`) take the same rules as any move.
+- **A direct write to the table** (`PATCH /records`) cannot set a status that
+  only a review, return, approval or signature may set, cannot set a done
+  status in a workflow that needs review, and cannot finish an experiment in
+  a regulated lab. These are refused with `SB116`, for a person and for a
+  token alike.
+
 ## Tables
 
 `record_workflows` and `record_workflow_statuses` hold the workflows a

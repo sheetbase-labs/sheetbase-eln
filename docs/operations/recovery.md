@@ -10,19 +10,20 @@ Use a replacement database and object store. Never replay a dump into the
 running deployment. Application rollback is a separate procedure in
 [Deployment](deployment.md#promotion-and-rollback).
 
-## Recovery targets
+## What to decide and what alerts you
 
-These are the targets Sheetbase is set up to meet out of the box. They are
-proposed defaults, not promises: the operator of an install owns them, and a
-regulated lab should write its own into its validation record.
+Sheetbase does not state a recovery point or a recovery time. How much work you
+can afford to lose and how long you can be down are the operator's to decide, and
+a regulated lab should write its own into its validation record. What the
+product gives you to meet them:
 
-| Target                             | Out of the box                                                                   | What sets it                                                                                                                                     |
-| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Recovery point (RPO)**           | Up to 24 hours of work (daily backups); up to 7 days if set to weekly.           | The schedule under Settings → Backups. A backup is also taken before every upgrade that changes the database, so an upgrade loses nothing.       |
-| **Recovery time (RTO)**            | 4 hours to a working site on a new host.                                         | Provisioning the host (the runbook in [VPS deployment](vps-deployment.md)) plus the restore. The restore itself is minutes; see the drill below. |
-| **Alert if a backup fails**        | At once: the owners and admins are told when the run fails.                      | The backup run itself; see [When a backup fails or runs late](workspace-export-and-backups.md).                                                  |
-| **Alert if backups are late**      | Within the hour of a backup being later than its schedule allows.                | The scheduler's hourly check.                                                                                                                    |
-| **Alert if backups stop entirely** | Within about a day, if a heartbeat monitor watches `workspace.backup.succeeded`. | An external monitor. A dead server cannot raise its own alert.                                                                                   |
+| Setting                            | How it works                                                                     | What sets it                                                                                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **How much work a restore loses**  | The age of the newest good backup. The drill prints it.                          | The schedule under Settings → Backups. A backup is also taken before every upgrade that changes the database, so an upgrade loses nothing. |
+| **How long recovery takes**        | Provisioning the host plus the restore. The restore itself is minutes.           | The runbook in [VPS deployment](vps-deployment.md); see the drill below.                                                                   |
+| **Alert if a backup fails**        | At once: the owners and admins are told when the run fails.                      | The backup run itself; see [When a backup fails or runs late](workspace-export-and-backups.md).                                            |
+| **Alert if backups are late**      | Within the hour of a backup being later than its schedule allows.                | The scheduler's hourly check.                                                                                                              |
+| **Alert if backups stop entirely** | Within about a day, if a heartbeat monitor watches `workspace.backup.succeeded`. | An external monitor. A dead server cannot raise its own alert.                                                                             |
 
 Backups are daily at most. For a tighter recovery point, take **Back up now**
 (or run `request_backup` from a pipeline) before risky work, and archive the

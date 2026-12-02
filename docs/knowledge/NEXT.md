@@ -103,7 +103,7 @@ Existing task and subsystem contracts retain ownership.
 4. Repair repository-owned recovery and monitoring gates. Prove populated
    replacement recovery with request-role grants and object checksums. Require
    a fresh backup before migrations. Off-host storage (set in the app), key
-   custody, failure and late-backup alerts and proposed RPO/RTO targets are now
+   custody, failure and late-backup alerts are now
    built and documented in [recovery](../operations/recovery.md); the off-site
    drill passed in a container on 2 December 2026. A fresh-host drill on the real
    VPS, and the operator's own sign-off of the targets, remain.

@@ -49,6 +49,9 @@ import {
   startExperimentRecord,
 } from '#/lib/experiment-lifecycle'
 import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
+import { moveRecordNow } from '#/lib/record-board'
+import { customFinish } from '#/lib/record-workflows'
+import { useRecordWorkflow } from '#/lib/use-record-workflow'
 import { experimentQueryKeys } from '../$expId'
 import type { useExperimentRecord } from '../$expId'
 import { SubmitLabel } from '#/components/experiments/submit-label'
@@ -64,7 +67,7 @@ import {
   useSeriesMembership,
 } from '#/lib/experiment-series'
 import { FollowMenuItem } from '#/components/record-page/record-page'
-import { statusIsIn } from '#/lib/workflow-words'
+import { isCustomStatus, statusIsIn } from '#/lib/workflow-words'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
@@ -124,6 +127,7 @@ export function ExperimentLifecycleActions({
   reviewRevisionId?: string
 }) {
   const allOffered = useOfferedRecordActions()
+  const custom = customFinish(useRecordWorkflow('experiment').data)
 
   // A reviewer reads the submitted version: the author's own actions on the
   // notebook (link records, withdraw, duplicate) are not theirs.
@@ -172,11 +176,14 @@ export function ExperimentLifecycleActions({
       membership,
       moveTo,
       close,
+      finishStatus: custom?.finishStatus ?? null,
     })
 
   const archived = Boolean(e.archived_at)
   const isDraft = statusIsIn('experiment', e.status, 'not_started', ['draft'])
-  const isActive = e.status === 'in_progress'
+  // Hold and resume are the built-in workflow's moves; a lab's own workflow moves from its status menu.
+  const isActive =
+    !isCustomStatus('experiment', e.status) && e.status === 'in_progress'
   const locked = Boolean(e.locked_at)
   const { primary, secondary } = nextStep
 
@@ -290,6 +297,7 @@ function useLifecycleMutations({
   membership,
   moveTo,
   close,
+  finishStatus,
 }: {
   experiment: ExperimentRow
   reason: string
@@ -299,6 +307,8 @@ function useLifecycleMutations({
   membership: ReturnType<typeof useSeriesMembership>
   moveTo: string
   close: () => void
+  /** The status Finish moves to in a lab's own workflow; null for the built-in one. */
+  finishStatus: string | null
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -329,19 +339,25 @@ function useLifecycleMutations({
 
   const hold = useMutation({
     mutationFn: (status: 'on_hold' | 'in_progress' | 'completed') =>
-      setExperimentStatus(notebookDataClient, {
-        recordId: e.id,
-        status,
-        reason:
-          reason.trim() ||
-          (status === 'on_hold'
-            ? t('projects.lifecycle.holdReason')
-            : status === 'completed'
-              ? t('projects.lifecycle.finishReason')
-              : e.status === 'completed'
-                ? t('projects.lifecycle.reopenReason')
-                : t('projects.lifecycle.resumeReason')),
-      }),
+      status === 'completed' && finishStatus
+        ? moveRecordNow(notebookDataClient, {
+            recordId: e.id,
+            status: finishStatus,
+            reason: reason.trim() || t('projects.lifecycle.finishReason'),
+          })
+        : setExperimentStatus(notebookDataClient, {
+            recordId: e.id,
+            status,
+            reason:
+              reason.trim() ||
+              (status === 'on_hold'
+                ? t('projects.lifecycle.holdReason')
+                : status === 'completed'
+                  ? t('projects.lifecycle.finishReason')
+                  : e.status === 'completed'
+                    ? t('projects.lifecycle.reopenReason')
+                    : t('projects.lifecycle.resumeReason')),
+          }),
     onSuccess: async (_data, status) => {
       close()
       await refresh()

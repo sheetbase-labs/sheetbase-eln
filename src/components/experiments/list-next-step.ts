@@ -1,4 +1,4 @@
-import { customStatusCategory } from '#/lib/workflow-words'
+import { customStatusCategory, isReturnedStatus } from '#/lib/workflow-words'
 import { t } from '#/copy'
 
 /** What the list's Next step column says about one experiment. */
@@ -30,8 +30,38 @@ export function listNextStep(
   const author = row.ownerId === userId || row.assigneeId === userId
   const reviewer = row.reviewerId === userId
 
-  if (customStatusCategory(row.statusKey, 'experiment') === 'not_started')
-    return { label: t('projects.experimentsList.next.start'), yours: author }
+  const own = customStatusCategory(row.statusKey, 'experiment')
+
+  // A lab's own workflow reads by category, and by what its review sets.
+  if (own !== null) {
+    if (isReturnedStatus('experiment', row.statusKey))
+      return {
+        label: t('projects.experimentsList.next.changes'),
+        yours: author,
+      }
+
+    switch (own) {
+      case 'not_started':
+        return {
+          label: t('projects.experimentsList.next.start'),
+          yours: author,
+        }
+      case 'active':
+        return {
+          label: t('projects.experimentsList.next.finish'),
+          yours: author,
+        }
+      case 'in_review':
+        return reviewer
+          ? { label: t('projects.experimentsList.next.review'), yours: true }
+          : {
+              label: t('projects.experimentsList.next.waiting'),
+              yours: false,
+            }
+      default:
+        return null
+    }
+  }
 
   switch (row.statusKey) {
     case 'draft':

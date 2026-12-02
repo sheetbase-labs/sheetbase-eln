@@ -232,6 +232,7 @@ const storedStatusSchema = z.object({
   label: z.string(),
   category: z.enum(STATUS_CATEGORIES),
   position: z.number().int(),
+  set_by: z.enum(STATUS_SET_BY).nullable().optional(),
 })
 
 const storedWorkflowSchema = z.object({
@@ -251,7 +252,7 @@ export async function fetchStoredWorkflows(
 ): Promise<StoredWorkflow[]> {
   const rows = await client.list<unknown>(
     'record_workflows',
-    '?select=kind,record_workflow_statuses(key,label,category,position)',
+    '?select=kind,record_workflow_statuses(key,label,category,position,set_by)',
   )
 
   return z.array(storedWorkflowSchema).parse(rows)
@@ -488,4 +489,28 @@ export async function removeRecordWorkflow(
       p_reason: options.reason ?? null,
     }),
   )
+}
+
+/**
+ * What finishing means in a lab's own workflow: whether work reaches done only
+ * through review, and the first done status that no review, approval or
+ * signature alone sets (what a plain Finish moves to). Null for a built-in
+ * workflow, whose words and moves have not changed.
+ */
+export function customFinish(
+  workflow:
+    | Pick<RecordWorkflow, 'source' | 'needsReview' | 'statuses'>
+    | null
+    | undefined,
+): { needsReview: boolean; finishStatus: string | null } | null {
+  if (!workflow || workflow.source === 'built_in') return null
+
+  const finish = [...workflow.statuses]
+    .filter((s) => s.category === 'done' && s.setBy === null)
+    .sort((a, b) => a.position - b.position)[0]
+
+  return {
+    needsReview: workflow.needsReview,
+    finishStatus: workflow.needsReview ? null : (finish?.key ?? null),
+  }
 }

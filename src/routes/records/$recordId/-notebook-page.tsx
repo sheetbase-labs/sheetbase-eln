@@ -254,7 +254,7 @@ import { useNotebookExtensions } from './-notebook-page-extensions'
 import { useNotebookOutline } from './-notebook-page-outline'
 import { useNotebookParts } from './-notebook-page-parts'
 import { Chip } from '#/components/ui/chip'
-import { statusIsIn } from '#/lib/workflow-words'
+import { isReturnedStatus, statusIsIn } from '#/lib/workflow-words'
 
 /**
  * UI port (roadmap-4/ui-app3): the notebook renders inside app-3's shell, so
@@ -1651,12 +1651,14 @@ function RecordSubmitButton({
   variant,
   online,
   embedded,
+  kind,
   status,
   onClick,
 }: {
   variant: 'primary' | 'secondary'
   online: boolean
   embedded: boolean
+  kind: string
   status: NotebookRecord['status']
   onClick: () => void
 }): React.ReactElement {
@@ -1675,7 +1677,7 @@ function RecordSubmitButton({
         >
           {embedded ? (
             <SubmitLabel status={status} />
-          ) : status === 'returned' && variant === 'primary' ? (
+          ) : isReturnedStatus(kind, status) && variant === 'primary' ? (
             t('notebook.currentStep.resubmit')
           ) : (
             t('common.actions.submit')
@@ -1844,6 +1846,7 @@ function RecordHeaderControls({
             variant={submitVariant}
             online={online}
             embedded={embedded}
+            kind={record.kind}
             status={record.status}
             onClick={onSubmit}
           />
@@ -1959,7 +1962,7 @@ export function StickyRecordHeader(
           startedAt={record.createdAt}
           blocks={blocks}
           canEdit={canWrite && !lockedAt && !record.archivedAt}
-          returned={record.status === 'returned'}
+          returned={isReturnedStatus(record.kind, record.status)}
           workspaceId={workspaceId}
           currentUserId={currentUserId}
           currentUserName={currentUserName}
@@ -4323,6 +4326,7 @@ function notebookProperties({
             <Property label={t('notebook.notebookPage.label')}>
               <StatusBadge
                 domain={statusDomainForKind(record.kind)}
+                kind={record.kind}
                 status={record.status}
               />
             </Property>

@@ -101,6 +101,37 @@ const DECLARATIONS_GROUP = {
 }
 
 /**
+ * Code only some screens use, kept out of the shared `common` chunk so a first
+ * visit to Home does not download it: the calendar library, the import flow,
+ * plate runs and charts. Only the screens' own files go in (never a helper
+ * that shared code imports, or the shared chunk would import the group back
+ * and every page would load it again); check Home's preloads after adding one.
+ * Browser build only, like the declarations chunk.
+ */
+const LAZY_GROUPS = [
+  {
+    name: 'lib-calendar',
+    test: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?react-day-picker\//,
+    priority: 27,
+  },
+  {
+    name: 'area-import',
+    test: /\/src\/components\/import\/(?!import-search)|virtual:sheetbase-copy\/data\.importFlow/,
+    priority: 27,
+  },
+  {
+    name: 'area-plates',
+    test: /\/src\/(components\/plates|lib\/plate-(designer|assay-setup))/,
+    priority: 27,
+  },
+  {
+    name: 'area-viz',
+    test: /\/src\/(components\/viz)|virtual:sheetbase-copy\/data\.analysisPanel/,
+    priority: 27,
+  },
+].map((g) => ({ ...g, includeDependenciesRecursively: false }))
+
+/**
  * The browser build's `declarations` chunk (see its comment). Only the browser
  * build gets it: in the server build the declarations and what imports them
  * evaluate in a different order, and a feature list was read before it was
@@ -114,7 +145,9 @@ const declarationsChunk = {
     return {
       build: {
         rolldownOptions: {
-          output: { codeSplitting: { groups: [DECLARATIONS_GROUP] } },
+          output: {
+            codeSplitting: { groups: [DECLARATIONS_GROUP, ...LAZY_GROUPS] },
+          },
         },
       },
     }

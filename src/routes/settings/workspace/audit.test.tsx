@@ -194,6 +194,9 @@ describe('audit log filters by record and day', () => {
     reads.mockResolvedValue(page({ events: [event()] }))
     const router = renderAudit('?record=r')
     await screen.findByText('1 Oct 2026, 09:00')
+    // The month grid loads on first use; have it ready so the popover opens
+    // with it already drawn.
+    await import('#/components/ui/calendar')
     fireEvent.click(screen.getByRole('button', { name: 'From' }))
     // The calendar opens on the current month; any day-of-month 1 will do.
     const [first] = await screen.findAllByRole('button', { name: /\b1st,/ })

@@ -1,7 +1,6 @@
 import { t } from '#/copy'
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 
-import { Calendar } from '#/components/ui/calendar'
 import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import {
@@ -11,6 +10,16 @@ import {
 } from '#/components/ui/popover'
 import { formatDate } from '#/lib/format-date'
 import { cn } from '#/lib/utils'
+
+const loadCalendar = () =>
+  import('#/components/ui/calendar').then((module) => ({
+    default: module.Calendar,
+  }))
+
+// The month grid (and the library behind it) only matters once a picker is
+// opened, so it stays out of the code every page downloads. The trigger starts
+// the download when a pointer or focus arrives, ahead of the click.
+const Calendar = lazy(loadCalendar)
 
 /** A calendar day read from "YYYY-MM-DD", at local midnight so no time zone
  * moves it to the neighbouring day. */
@@ -62,6 +71,8 @@ export function DateField({
         render={
           <Button
             aria-label={label}
+            onPointerEnter={() => void loadCalendar()}
+            onFocus={() => void loadCalendar()}
             className={cn(
               'h-[26px] min-w-[116px] justify-between gap-2 px-2 text-label font-normal max-md:h-8',
               !selected && 'text-fg-muted',
@@ -74,19 +85,21 @@ export function DateField({
         <Icon name="calendar" size={12} className="text-fg-muted" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto">
-        <Calendar
-          mode="single"
-          selected={selected}
-          defaultMonth={selected ?? latest ?? earliest}
-          disabled={[
-            ...(earliest ? [{ before: earliest }] : []),
-            ...(latest ? [{ after: latest }] : []),
-          ]}
-          onSelect={(date) => {
-            onChange(date ? toDay(date) : undefined)
-            setOpen(false)
-          }}
-        />
+        <Suspense fallback={<div className="h-[19rem] w-[16rem]" />}>
+          <Calendar
+            mode="single"
+            selected={selected}
+            defaultMonth={selected ?? latest ?? earliest}
+            disabled={[
+              ...(earliest ? [{ before: earliest }] : []),
+              ...(latest ? [{ after: latest }] : []),
+            ]}
+            onSelect={(date) => {
+              onChange(date ? toDay(date) : undefined)
+              setOpen(false)
+            }}
+          />
+        </Suspense>
         {selected ? (
           <div className="flex justify-end border-t border-border-subtle p-1.5">
             <Button

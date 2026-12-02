@@ -14,7 +14,6 @@ import {
   waitForHydration,
 } from './helpers'
 
-
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1280, height: 900 } })
 
@@ -149,7 +148,7 @@ test('EXP-21 New from a project page starts in that project', async ({
   const path = await createProject(page, uniqueName('Context'))
   const projectId = path.split('/').pop()
   await open(page, path)
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByTestId('new-menu').click()
   await page.getByRole('menuitem', { name: /^Experiment/ }).click()
   await expect(page).toHaveURL(
     new RegExp(`/experiments/new\\?.*project=${projectId}`),

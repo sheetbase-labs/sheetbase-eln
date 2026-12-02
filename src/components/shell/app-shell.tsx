@@ -71,6 +71,8 @@ import type { Notification, NotificationTarget } from '#/components/types'
 import type { ShellCounts } from '#/lib/shell-counts.server'
 import { markNotificationsRead } from '#/lib/notifications-data'
 import { createMenuSearch } from './create-context'
+import { PageCreateProvider, useRunPageCreate } from './page-create'
+import { primaryCreate } from './primary-create'
 import { ShellFoldContext } from './shell-fold'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
@@ -435,56 +437,58 @@ export function AppShell({
   return (
     <PageAiWorkspaceProvider value={data.workspace?.id ?? null}>
       <ShellFoldContext.Provider value={requestFold}>
-        <ShortcutProvider definitions={globalShortcuts}>
-          <div className="print-shell flex h-[calc(100dvh-var(--session-banner-h,0px))] mt-[var(--session-banner-h,0px)] flex-col">
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
-            >
-              {t('settings.shell.appShell.skipContent')}
-            </a>
-            <TopBar
-              data={data}
-              unreadIds={unreadIds}
-              onMarkNotificationsRead={markNotifications}
-              onSearch={() => setSearch(true)}
-              createOpen={createOpen}
-              onCreateOpenChange={setCreateOpen}
-              onSwitchWorkspace={switchWorkspace}
-              workspaceMenuExtra={workspaceMenuExtra}
-              navCollapsed={collapsed}
-              onToggleNav={toggleCollapsed}
-              onOpenNav={() => setNavOpen(true)}
-            />
-            {banner}
-            <InstallPrompt />
-            <ShellNavigation
-              data={data}
-              navOpen={navOpen}
-              onNavOpenChange={setNavOpen}
-              drawerSwipe={drawerSwipe}
-              collapsed={collapsed || foldRequests > 0}
-              primaryItems={primaryItems}
-              groups={groups}
-              folded={folded}
-              onToggleFold={toggleFold}
-              settingsTo={settingsTo}
-            >
-              {children}
-            </ShellNavigation>
-            <LazySearchPalette
-              open={search}
-              onOpenChange={setSearch}
-              role={data.me.role}
-              pathname={pathname}
-            />
-            <LazyShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
-            <AssistantPanel
-              workspaceId={data.workspace?.id ?? null}
-              role={data.me.role}
-            />
-          </div>
-        </ShortcutProvider>
+        <PageCreateProvider>
+          <ShortcutProvider definitions={globalShortcuts}>
+            <div className="print-shell flex h-[calc(100dvh-var(--session-banner-h,0px))] mt-[var(--session-banner-h,0px)] flex-col">
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
+              >
+                {t('settings.shell.appShell.skipContent')}
+              </a>
+              <TopBar
+                data={data}
+                unreadIds={unreadIds}
+                onMarkNotificationsRead={markNotifications}
+                onSearch={() => setSearch(true)}
+                createOpen={createOpen}
+                onCreateOpenChange={setCreateOpen}
+                onSwitchWorkspace={switchWorkspace}
+                workspaceMenuExtra={workspaceMenuExtra}
+                navCollapsed={collapsed}
+                onToggleNav={toggleCollapsed}
+                onOpenNav={() => setNavOpen(true)}
+              />
+              {banner}
+              <InstallPrompt />
+              <ShellNavigation
+                data={data}
+                navOpen={navOpen}
+                onNavOpenChange={setNavOpen}
+                drawerSwipe={drawerSwipe}
+                collapsed={collapsed || foldRequests > 0}
+                primaryItems={primaryItems}
+                groups={groups}
+                folded={folded}
+                onToggleFold={toggleFold}
+                settingsTo={settingsTo}
+              >
+                {children}
+              </ShellNavigation>
+              <LazySearchPalette
+                open={search}
+                onOpenChange={setSearch}
+                role={data.me.role}
+                pathname={pathname}
+              />
+              <LazyShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+              <AssistantPanel
+                workspaceId={data.workspace?.id ?? null}
+                role={data.me.role}
+              />
+            </div>
+          </ShortcutProvider>
+        </PageCreateProvider>
       </ShellFoldContext.Provider>
     </PageAiWorkspaceProvider>
   )
@@ -954,6 +958,8 @@ function NewMenu({
   })
 
   const search = createMenuSearch(pathname)
+  const primary = primaryCreate(pathname)
+  const runPageCreate = useRunPageCreate()
 
   // A link item that renders a router Link does not close this menu in a
   // real browser, so it stayed open over the dialog or page it opened. The
@@ -968,146 +974,176 @@ function NewMenu({
 
   return (
     <>
-      <DropdownMenu open={open} onOpenChange={onOpenChange}>
-        <DropdownMenuTrigger
+      <div data-testid="new-split" className="flex shrink-0 items-stretch">
+        {/* The primary action makes the natural item for the page behind it
+            (on a project, an experiment in it). It is a link so a pane can
+            take it beside (Alt), and a page that makes its item in place
+            (a dialog) claims the click first. */}
+        <Button
+          variant="primary"
+          icon="plus"
+          nativeButton={false}
+          aria-label={primary.label}
+          data-pane-link=""
+          data-testid="new-primary"
+          // On a phone it is one icon among the header's icons: a 32px
+          // square with the same corners as every button.
+          className="rounded-r-none border-r-0 max-md:size-8 max-md:px-0"
           render={
-            <Button
-              variant="primary"
-              icon="plus"
-              aria-label={t('common.actions.new')}
-              // On a phone it is one icon among the header's icons: a 32px
-              // square with the same corners as every button, so it sits in the
-              // row instead of outweighing it as a big filled circle.
-              className="max-md:size-8 max-md:px-0"
-            />
+            // SAFETY: the primary action's destination is a route path and
+            // search built by `primaryCreate`, which the generated route
+            // union does not name as literals.
+            <Link to={primary.to as never} search={primary.search as never} />
           }
+          onClick={(event) => {
+            if (!event.altKey && runPageCreate?.(primary.kind)) {
+              event.preventDefault()
+
+              return
+            }
+
+            openAnchorBesideOnAlt(event)
+          }}
         >
-          <span className="max-md:hidden">{t('common.actions.new')}</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="w-[240px]"
-          // The open menu blocks the panes underneath, so a drag out of it
-          // closes it (after the drag has started) to leave them to drop on.
-          onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
-        >
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="flask"
-            hint="E"
-            render={<Link to="/experiments/new" search={search.experiment} />}
+          <span className="max-md:hidden">{primary.label}</span>
+        </Button>
+        <DropdownMenu open={open} onOpenChange={onOpenChange}>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="primary"
+                icon="chevronDown"
+                aria-label={t('settings.shell.appShell.newHere.more')}
+                data-testid="new-menu"
+                className="rounded-l-none border-l border-l-primary-foreground/30 px-1.5 max-md:size-8 max-md:px-0"
+              />
+            }
+          />
+          <DropdownMenuContent
+            align="end"
+            className="w-[240px]"
+            // The open menu blocks the panes underneath, so a drag out of it
+            // closes it (after the drag has started) to leave them to drop on.
+            onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
           >
-            {t('settings.shell.appShell.experiment')}
-          </DropdownMenuLinkItem>
-          {ai.live ? (
-            <DropdownMenuItem
-              icon="spark"
-              data-testid="new-experiment-from-plan"
-              onClick={() => setPlanOpen(true)}
-            >
-              {t('settings.shell.appShell.experimentFromPlan')}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="tube"
-            hint="S"
-            render={<Link to="/samples" search={search.sample} />}
-          >
-            {t('settings.shell.appShell.sample')}
-          </DropdownMenuLinkItem>
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="folder"
-            render={<Link to="/projects" search={{ new: true }} />}
-          >
-            {t('settings.shell.appShell.project')}
-          </DropdownMenuLinkItem>
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="table"
-            render={<Link to="/sheets/new" search={search.sheet} />}
-          >
-            {t('settings.shell.appShell.workingSheet')}
-          </DropdownMenuLinkItem>
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="chart"
-            render={<Link to="/analysis/new" search={{ mode: 'chart' }} />}
-          >
-            {t('settings.shell.appShell.analysis')}
-          </DropdownMenuLinkItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLinkItem
-            data-pane-link=""
-            onClick={openAnchorBesideOnAlt}
-            icon="upload"
-            hint="I"
-            render={<Link to="/import" search={search.import} />}
-          >
-            {t('settings.shell.appShell.importData')}
-          </DropdownMenuLinkItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>
-              {t('settings.shell.appShell.labLibrary')}
-            </DropdownMenuLabel>
             <DropdownMenuLinkItem
               data-pane-link=""
               onClick={openAnchorBesideOnAlt}
-              icon="box"
-              render={<Link to="/materials" search={{ new: true }} />}
+              icon="flask"
+              hint="E"
+              render={<Link to="/experiments/new" search={search.experiment} />}
             >
-              {t('settings.shell.appShell.materialLot')}
+              {t('settings.shell.appShell.experiment')}
+            </DropdownMenuLinkItem>
+            {ai.live ? (
+              <DropdownMenuItem
+                icon="spark"
+                data-testid="new-experiment-from-plan"
+                onClick={() => setPlanOpen(true)}
+              >
+                {t('settings.shell.appShell.experimentFromPlan')}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuLinkItem
+              data-pane-link=""
+              onClick={openAnchorBesideOnAlt}
+              icon="tube"
+              hint="S"
+              render={<Link to="/samples" search={search.sample} />}
+            >
+              {t('settings.shell.appShell.sample')}
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem
               data-pane-link=""
               onClick={openAnchorBesideOnAlt}
-              icon="plug"
-              render={<Link to="/instruments" search={{ new: true }} />}
+              icon="folder"
+              render={<Link to="/projects" search={{ new: true }} />}
             >
-              {t('settings.shell.appShell.instrument')}
+              {t('settings.shell.appShell.project')}
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem
               data-pane-link=""
               onClick={openAnchorBesideOnAlt}
-              icon="template"
-              render={<Link to="/templates" search={{ new: true }} />}
+              icon="table"
+              render={<Link to="/sheets/new" search={search.sheet} />}
             >
-              {t('settings.shell.appShell.template')}
+              {t('settings.shell.appShell.workingSheet')}
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem
               data-pane-link=""
               onClick={openAnchorBesideOnAlt}
-              icon="protocol"
-              render={<Link to="/protocols" search={{ new: true }} />}
+              icon="chart"
+              render={<Link to="/analysis/new" search={{ mode: 'chart' }} />}
             >
-              {t('settings.shell.appShell.protocol')}
+              {t('settings.shell.appShell.analysis')}
             </DropdownMenuLinkItem>
+            <DropdownMenuSeparator />
             <DropdownMenuLinkItem
               data-pane-link=""
               onClick={openAnchorBesideOnAlt}
-              icon="pipeline"
-              render={<Link to="/pipelines" search={{ new: true }} />}
+              icon="upload"
+              hint="I"
+              render={<Link to="/import" search={search.import} />}
             >
-              {t('settings.shell.appShell.pipeline')}
+              {t('settings.shell.appShell.importData')}
             </DropdownMenuLinkItem>
-            <DropdownMenuLinkItem
-              data-pane-link=""
-              onClick={openAnchorBesideOnAlt}
-              icon="schema"
-              render={<Link to="/models" search={{ create: true }} />}
-            >
-              {t('settings.shell.appShell.model')}
-            </DropdownMenuLinkItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                {t('settings.shell.appShell.labLibrary')}
+              </DropdownMenuLabel>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="box"
+                render={<Link to="/materials" search={{ new: true }} />}
+              >
+                {t('settings.shell.appShell.materialLot')}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="plug"
+                render={<Link to="/instruments" search={{ new: true }} />}
+              >
+                {t('settings.shell.appShell.instrument')}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="template"
+                render={<Link to="/templates" search={{ new: true }} />}
+              >
+                {t('settings.shell.appShell.template')}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="protocol"
+                render={<Link to="/protocols" search={{ new: true }} />}
+              >
+                {t('settings.shell.appShell.protocol')}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="pipeline"
+                render={<Link to="/pipelines" search={{ new: true }} />}
+              >
+                {t('settings.shell.appShell.pipeline')}
+              </DropdownMenuLinkItem>
+              <DropdownMenuLinkItem
+                data-pane-link=""
+                onClick={openAnchorBesideOnAlt}
+                icon="schema"
+                render={<Link to="/models" search={{ create: true }} />}
+              >
+                {t('settings.shell.appShell.model')}
+              </DropdownMenuLinkItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {planOpen ? (
         <Suspense fallback={null}>
           <PlanDialog open onOpenChange={setPlanOpen} />

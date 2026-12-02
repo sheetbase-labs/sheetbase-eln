@@ -480,7 +480,7 @@ test('New › Experiment from a plan: the plan is read first, then the experimen
   }))
 
   await open(page, '/experiments')
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByTestId('new-menu').click()
   // The old Plan with AI button is gone from the page; the New menu has it.
   await expect(page.getByRole('button', { name: 'Plan with AI' })).toHaveCount(
     0,

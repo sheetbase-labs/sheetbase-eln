@@ -102,18 +102,12 @@ const DECLARATIONS_GROUP = {
 
 /**
  * Code only some screens use, kept out of the shared `common` chunk so a first
- * visit to Home does not download it: the calendar library, the import flow,
- * plate runs and charts. Only the screens' own files go in (never a helper
+ * visit to Home does not download it: the import flow, plate runs and charts. Only the screens' own files go in (never a helper
  * that shared code imports, or the shared chunk would import the group back
  * and every page would load it again); check Home's preloads after adding one.
  * Browser build only, like the declarations chunk.
  */
 const LAZY_GROUPS = [
-  {
-    name: 'lib-calendar',
-    test: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?react-day-picker\//,
-    priority: 27,
-  },
   {
     name: 'area-import',
     test: /\/src\/components\/import\/(?!import-search)|virtual:sheetbase-copy\/data\.importFlow/,

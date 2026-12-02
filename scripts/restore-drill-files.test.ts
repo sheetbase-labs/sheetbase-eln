@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  readFileSync(resolve(process.cwd(), path), 'utf8')
 
 describe('restore drill container', () => {
   // The drill builds from its own root directory, so it carries a copy of the
@@ -13,7 +14,7 @@ describe('restore drill container', () => {
     )
   })
 
-  it('has valid POSIX shell', () => {
+  it('keeps the dump consistent with the counts and the restore strict', () => {
     const script = read('docker/restore-drill/drill.sh')
 
     expect(script.startsWith('#!/bin/sh\n')).toBe(true)

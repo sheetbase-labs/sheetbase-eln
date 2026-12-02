@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { statusIsIn } from '#/lib/workflow-words'
 
 import type { Tone } from '#/components/ui/status'
 import { experimentStatus } from '#/components/experiments/experiments-data'
@@ -94,7 +95,10 @@ export function experimentRunningDay({
   if (
     lastDay == null ||
     lastDay <= 0 ||
-    (status !== 'in_progress' && status !== 'returned')
+    !statusIsIn('experiment', status ?? '', 'active', [
+      'in_progress',
+      'returned',
+    ])
   ) {
     return null
   }
@@ -123,7 +127,9 @@ export function experimentFrozenReason({
 
   if (!lockedAt) return false
 
-  return status === 'approved' ? 'approved' : true
+  return statusIsIn('experiment', status ?? '', 'done', ['approved'])
+    ? 'approved'
+    : true
 }
 
 /** How many plate runs the experiment holds; they are data too and share their list with the Plates tab. */

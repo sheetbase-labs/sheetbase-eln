@@ -1,4 +1,7 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { customFinish } from '#/lib/record-workflows'
+import { useRecordWorkflow } from '#/lib/use-record-workflow'
+import { statusIsIn } from '#/lib/workflow-words'
 import { TitleSkeleton } from '#/components/ui/page-skeleton'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -105,13 +108,16 @@ function ExperimentLayout() {
   )
 
   const { regulated } = useRegulatedLab(e?.workspace_id)
+  const workflow = useRecordWorkflow('experiment')
 
   // The same read the notebook makes, so it is one request: the submitted
   // version a reviewer decides on, and who it was sent to.
   const review = useQuery({
     queryKey: notebookQueryKeys.review(expId),
     queryFn: () => fetchNotebookReviewContext(notebookDataClient, expId),
-    enabled: e?.status === 'in_review',
+    enabled: statusIsIn('experiment', e?.status ?? '', 'in_review', [
+      'in_review',
+    ]),
   })
 
   const userId = context.user.id
@@ -129,6 +135,7 @@ function ExperimentLayout() {
     canWrite,
     regulated,
     isReviewer: assigned && e?.created_by_user_id !== userId,
+    custom: customFinish(workflow.data),
   })
 
   const reviewRevisionId = notebookReviewRevisionId({
@@ -252,7 +259,9 @@ function ExperimentLayout() {
         stateLine={
           <ExperimentStateLine
             reviewing={nextStep.reviewing}
-            inReview={e.status === 'in_review'}
+            inReview={statusIsIn('experiment', e.status, 'in_review', [
+              'in_review',
+            ])}
             ownerName={userLabel(e.created_by_user_id)}
             isAuthor={e.created_by_user_id === userId}
             submittedAt={review.data?.submission?.submitted_at}

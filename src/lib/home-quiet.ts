@@ -12,6 +12,7 @@
  * view, a fixture or a parallel state store.
  */
 import { addDays } from './calendar'
+import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { CalendarBooking, CalendarInstrument } from './calendar'
 import type { DataClient } from './data-client'
 import {
@@ -441,13 +442,8 @@ export interface PickUpItem {
   to: string
 }
 
-/** Experiment statuses that mean the person's own work is not finished. */
-const UNFINISHED_RECORD_STATUS = new Set([
-  'draft',
-  'planned',
-  'in_progress',
-  'paused',
-])
+/** Experiment statuses that mean the person's own work is not finished, in the built-in workflow. */
+const UNFINISHED_RECORD_STATUS = ['draft', 'planned', 'in_progress', 'paused']
 
 /**
  * Work the person could pick up, from their own recents: records they touched
@@ -465,17 +461,28 @@ export function pickUpItems(
   for (const recent of recents) {
     if (recent.kind !== 'record') continue
 
-    if (!recent.status || !UNFINISHED_RECORD_STATUS.has(recent.status)) continue
+    if (
+      !recent.status ||
+      !statusIsInAny(
+        'experiment',
+        recent.status,
+        ['not_started', 'active'],
+        UNFINISHED_RECORD_STATUS,
+      )
+    )
+      continue
     const label = statusLabel(recent)
     items.push({
       key: `pick-up:${recent.kind}:${recent.id}`,
       identifier: recent.identifier,
       title: recent.label,
       why: [label, describeChange(recent)].filter(Boolean).join(' · '),
-      action:
-        recent.status === 'draft' || recent.status === 'planned'
-          ? 'Continue draft'
-          : 'Open experiment',
+      action: statusIsIn('experiment', recent.status, 'not_started', [
+        'draft',
+        'planned',
+      ])
+        ? 'Continue draft'
+        : 'Open experiment',
       to: recent.destination,
     })
 

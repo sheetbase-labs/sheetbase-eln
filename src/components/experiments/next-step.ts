@@ -3,7 +3,8 @@
  * is in its life and by who is looking. Submit and Sign are handed up by the
  * notebook while it is open; everywhere else they are links into it.
  */
-import { customStatusCategory } from '#/lib/workflow-words'
+import { customStatusCategory, statusIsIn } from '#/lib/workflow-words'
+import type { StatusCategory } from '#/lib/record-workflows'
 
 export type NextStepKind =
   'start' | 'submit' | 'finish' | 'resume' | 'approve' | 'sign'
@@ -20,6 +21,12 @@ export interface NextStepInput {
   regulated: boolean
   /** The experiment's reviewer is the person looking, and not its author. */
   isReviewer: boolean
+  /**
+   * The lab's own workflow, when it wrote one: whether it finishes work through
+   * review, and the status Finish moves to (the first done status no review
+   * alone sets), or null when there is none.
+   */
+  custom?: { needsReview: boolean; finishStatus: string | null } | null
 }
 
 export interface NextStep {
@@ -50,7 +57,10 @@ export function experimentNextStep(input: NextStepInput): NextStep {
     }
   }
 
-  if (status === 'in_review' && input.isReviewer) {
+  if (
+    statusIsIn('experiment', status, 'in_review', ['in_review']) &&
+    input.isReviewer
+  ) {
     return {
       role: 'reviewer',
       primary: 'approve',
@@ -71,9 +81,11 @@ export function experimentNextStep(input: NextStepInput): NextStep {
     authoring: true,
   })
 
-  // A lab's own not-started status starts like the built-in draft.
-  if (customStatusCategory(status, 'experiment') === 'not_started')
-    return author('start')
+  // A lab's own statuses lead by their category, like the built-in ones do by
+  // their words; the lab moves between its statuses from the status menu.
+  const own = customStatusCategory(status, 'experiment')
+
+  if (own !== null) return customNextStep(own, input, author)
 
   switch (status) {
     case 'draft':
@@ -88,6 +100,30 @@ export function experimentNextStep(input: NextStepInput): NextStep {
     case 'completed':
       return author(null, ['reopen'])
     case 'approved':
+      return author(input.locked ? 'sign' : null)
+    default:
+      return author(null)
+  }
+}
+
+/** The next step in a lab's own workflow, by the category its status is in. */
+function customNextStep(
+  category: StatusCategory,
+  input: NextStepInput,
+  author: (
+    primary: NextStepKind | null,
+    secondary?: NextStep['secondary'],
+  ) => NextStep,
+): NextStep {
+  switch (category) {
+    case 'not_started':
+      return author('start')
+    case 'active':
+      // Work that needs review, or has no status to finish into, goes to review.
+      return input.custom?.needsReview || !input.custom?.finishStatus
+        ? author('submit')
+        : author('finish', ['submit'])
+    case 'done':
       return author(input.locked ? 'sign' : null)
     default:
       return author(null)

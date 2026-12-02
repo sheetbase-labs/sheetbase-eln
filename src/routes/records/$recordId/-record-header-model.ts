@@ -6,6 +6,7 @@
  * holds every flag and every open/closed pair in one function.
  */
 import { useEffect, useState } from 'react'
+import { statusIsIn } from '#/lib/workflow-words'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -142,7 +143,12 @@ export function useRecordSubmitPermission({
 
   // On the experiment page a draft has one main action, Start experiment, in
   // the page header. Submit joins it once the experiment is running.
-  const showSubmit = canSubmit && !(embedded && record.status === 'draft')
+  const showSubmit =
+    canSubmit &&
+    !(
+      embedded &&
+      statusIsIn(record.kind, record.status, 'not_started', ['draft'])
+    )
 
   return { canSubmit, canEditTitle, showSubmit }
 }
@@ -162,8 +168,10 @@ export function useRecordStepCard({
   hasParts: boolean
   blocks: NotebookBlockDomain[]
 }) {
-  const running =
-    record.status === 'in_progress' || record.status === 'returned'
+  const running = statusIsIn(record.kind, record.status, 'active', [
+    'in_progress',
+    'returned',
+  ])
 
   const stepCardOn =
     embedded &&

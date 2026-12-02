@@ -2,6 +2,8 @@ import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
+import { workflowStatusEntry } from '#/lib/workflow-words'
 
 import { statusLabel, statusVocabularies } from './status-vocabularies'
 import type {
@@ -65,6 +67,8 @@ export interface StatusBadgeProps {
   domain?: StatusDomain
   /** Custom domain vocabulary. Overrides `domain`. */
   vocabulary?: StatusVocabulary
+  /** The kind of record the status belongs to: a lab's own workflow words it. */
+  kind?: string
   size?: 'sm' | 'md'
   className?: string
 }
@@ -73,9 +77,13 @@ export function StatusBadge({
   status,
   domain,
   vocabulary,
+  kind,
   size = 'sm',
   className,
 }: StatusBadgeProps) {
+  useWorkflowWordsVersion()
+  const own = kind ? workflowStatusEntry(status, kind) : null
+
   const vocab: StatusVocabulary | undefined =
     vocabulary ?? (domain ? statusVocabularies[domain] : undefined)
 
@@ -83,8 +91,13 @@ export function StatusBadge({
   // vocabulary keys use `in-progress` (hyphen). Try both.
   const normalised = status.replace(/_/g, '-')
   const def = vocab?.[status] ?? vocab?.[normalised]
-  const label = vocab ? statusLabel(vocab, status) : status
-  const tone = def ? (ringForIcon[def.icon] ?? ringForTone[def.tone]) : 'none'
+  // A status the lab's own workflow names reads in the lab's words and ring.
+  const label = own ? own.label : vocab ? statusLabel(vocab, status) : status
+  const tone = own
+    ? own.tone
+    : def
+      ? (ringForIcon[def.icon] ?? ringForTone[def.tone])
+      : 'none'
 
   return (
     <Status

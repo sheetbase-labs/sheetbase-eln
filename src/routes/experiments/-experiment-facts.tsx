@@ -5,6 +5,7 @@
  * History.
  */
 import type { RecordFact } from '#/components/record-page/record-page'
+import { statusIsInAny } from '#/lib/workflow-words'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import type { TabsProps } from '#/components/ui/tabs'
 import { formatDate } from '#/lib/notebook-data'
@@ -68,7 +69,7 @@ export function experimentFacts({
   return facts.filter((fact): fact is RecordFact => fact !== null)
 }
 
-const NOT_YET_SUBMITTED = new Set(['draft', 'planned', 'in_progress'])
+const NOT_YET_SUBMITTED = ['draft', 'planned', 'in_progress'] as const
 
 /**
  * Notebook first, then Summary (or Series for a series' parent), Samples,
@@ -124,7 +125,12 @@ export function experimentTabs({
         link: { to: '/experiments/$expId/data', params },
       },
       // Before it is sent for review there is nothing to read here.
-      ...(NOT_YET_SUBMITTED.has(status)
+      ...(statusIsInAny(
+        'experiment',
+        status,
+        ['not_started', 'active'],
+        NOT_YET_SUBMITTED,
+      )
         ? []
         : [
             {

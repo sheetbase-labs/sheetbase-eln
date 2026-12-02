@@ -10,6 +10,11 @@
  * planned end), the section names the gap rather than rendering a placeholder.
  */
 import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  isPastSubmission,
+  isReturnedStatus,
+  statusIsIn,
+} from '#/lib/workflow-words'
 import { z } from 'zod'
 
 import { SignaturesTable } from '#/components/review/signatures-table'
@@ -490,9 +495,7 @@ export function ExperimentOverview({
 
   // Once a record has been submitted the list of what to close before
   // submitting no longer applies; the review is what the page is about.
-  const pastSubmission = ['in_review', 'returned', 'approved'].includes(
-    record.status,
-  )
+  const pastSubmission = isPastSubmission('experiment', record.status)
 
   const { metrics, conclusions } = keyResultsFrom(blocks)
   const protocolLinks = links.filter((link) => link.linkType === 'protocol')
@@ -827,7 +830,9 @@ function renderReadinessSection({
               {t('projects.overview.readiness.readyWithOpen')}
             </Status>
           ) : null}
-          {record.status === 'in_progress' ? (
+          {statusIsIn('experiment', record.status, 'active', [
+            'in_progress',
+          ]) ? (
             // Submitting lives in the notebook's dialog; `reopen=submit`
             // opens it there, so the readiness list above is one click
             // from the action it is about.
@@ -879,9 +884,9 @@ function renderReadinessContent({
   if (pastSubmission) {
     return (
       <Muted>
-        {record.status === 'approved'
+        {statusIsIn('experiment', record.status, 'done', ['approved'])
           ? t('projects.overview.readiness.after.approved')
-          : record.status === 'returned'
+          : isReturnedStatus('experiment', record.status)
             ? t('projects.overview.readiness.after.returned')
             : t('projects.overview.readiness.after.in_review')}
       </Muted>

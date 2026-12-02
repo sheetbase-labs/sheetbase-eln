@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { statusIsIn } from '#/lib/workflow-words'
 import { useQuery } from '@tanstack/react-query'
 
 import { SignaturesTable } from '#/components/review/signatures-table'
@@ -36,7 +37,7 @@ function Signatures() {
   // Approval ends the review but is not the signature: say what is missing and
   // put the way to give it here, where the person is looking for it.
   const awaitingSignature =
-    record?.status === 'approved' &&
+    statusIsIn('experiment', record?.status ?? '', 'done', ['approved']) &&
     signatures.isSuccess &&
     signatures.data.length === 0 &&
     (revisions.data?.length ?? 0) > 0

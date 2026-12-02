@@ -296,7 +296,7 @@ export type ReportsAction =
       id: string
       title: string | null
       subtitle: string | null
-      status: (typeof REPORT_CARD_STATUSES)[number] | null
+      status: string | null
     }
   | {
       kind: 'report.section_add'

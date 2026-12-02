@@ -8,7 +8,7 @@ import { useListArrange } from '#/components/inventory/list-arrange'
 import type { ListArrange } from '#/components/inventory/list-arrange'
 import { ownerColumn } from '#/components/inventory/list-columns'
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -18,6 +18,7 @@ import {
   ReadOnlyNote,
 } from '#/components/inventory/list'
 import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
+import type { ListLayout } from '#/components/inventory/list-layout'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
@@ -369,6 +370,43 @@ function visibleRequests({
   return matching
 }
 
+/** The board, when the list is read as one; nothing for the table. */
+function boardFor(
+  layout: ListLayout,
+  props: ComponentProps<typeof RequestsBoard>,
+): ReactNode {
+  return layout === 'board' ? <RequestsBoard {...props} /> : null
+}
+
+/** The requests as the board when the list is read that way, else the grid. */
+function RequestsRows({
+  board,
+  grid,
+  columns,
+  onOpen,
+  loading,
+}: {
+  board: ReactNode
+  grid: ListArrange<RequestRow>['grid']
+  columns: RegistryColumn<RequestRow>[]
+  onOpen: (request: RequestRow) => void
+  loading: boolean
+}) {
+  return (
+    board ?? (
+      <RegistryGrid
+        label={t('requests.tableLabel')}
+        {...grid}
+        columns={columns}
+        getRowId={(request) => request.id}
+        selectable
+        onRowClick={onOpen}
+        isLoading={loading}
+      />
+    )
+  )
+}
+
 /** The list area: a load error, nothing set up, the grid, or nothing to show. */
 function RequestsListArea({
   failing,
@@ -423,17 +461,13 @@ function RequestsListArea({
           onSetUp={onSetUp}
         />
       ) : loading || visible.length > 0 ? (
-        (board ?? (
-          <RegistryGrid
-            label={t('requests.tableLabel')}
-            {...grid}
-            columns={columns}
-            getRowId={(request) => request.id}
-            selectable
-            onRowClick={onOpen}
-            isLoading={loading}
-          />
-        ))
+        <RequestsRows
+          board={board}
+          grid={grid}
+          columns={columns}
+          onOpen={onOpen}
+          loading={loading}
+        />
       ) : (
         <NothingToShow
           searched={searched}
@@ -607,16 +641,13 @@ export function RequestsPage({
         newButton={newButton}
         tab={tab}
         readOnly={!canWrite && !formsQuery.isPending}
-        board={
-          <RequestsBoard
-            on={layout === 'board'}
-            rows={visible}
-            formNames={formByKey}
-            askerNames={names}
-            handled={handled}
-            isLoading={requests.isPending}
-          />
-        }
+        board={boardFor(layout, {
+          rows: visible,
+          formNames: formByKey,
+          askerNames: names,
+          handled,
+          isLoading: requests.isPending,
+        })}
       />
       <RequestFormDialog
         open={composing}

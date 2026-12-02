@@ -74,6 +74,12 @@
     },
     {
       "requirement": "VAL-EXP-02",
+      "file": "tests/db/backup-offsite.test.ts",
+      "layer": "database",
+      "title": "backup settings and status through the API"
+    },
+    {
+      "requirement": "VAL-EXP-02",
       "file": "tests/db/upgrade-backup.test.ts",
       "layer": "database",
       "title": "backup before an upgrade"

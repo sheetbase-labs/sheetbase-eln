@@ -135,6 +135,7 @@ const pythonResources = [
   'search',
   'sheets',
   'webhooks',
+  'workflows',
 ].map((name) => `sdks/python/src/sheetbase/resources/${name}.py`)
 
 const typescriptResources = [
@@ -149,6 +150,7 @@ const typescriptResources = [
   'search',
   'sheets',
   'webhooks',
+  'workflows',
 ].map((name) => `sdks/typescript/src/resources/${name}.ts`)
 
 const resourceFiles = {
@@ -195,6 +197,10 @@ const resourceFiles = {
   webhooks: {
     python: 'sdks/python/src/sheetbase/resources/webhooks.py',
     typescript: 'sdks/typescript/src/resources/webhooks.ts',
+  },
+  workflows: {
+    python: 'sdks/python/src/sheetbase/resources/workflows.py',
+    typescript: 'sdks/typescript/src/resources/workflows.ts',
   },
 } satisfies Partial<Record<string, { python: string; typescript: string }>>
 

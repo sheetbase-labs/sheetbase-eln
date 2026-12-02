@@ -75,6 +75,8 @@ class Record:
     locked_at: Optional[datetime] = None
     locked_by_revision_id: Optional[UUID] = None
     source_notebook_template_version_id: Optional[UUID] = None
+    #: not_started, active, in_review, done or cancelled; None unless the read asked for it.
+    status_category: Optional[str] = None
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> Record:
@@ -103,6 +105,7 @@ class Record:
             locked_at=_parse_dt(d.get("locked_at")),
             locked_by_revision_id=UUID(d["locked_by_revision_id"]) if d.get("locked_by_revision_id") else None,
             source_notebook_template_version_id=UUID(d["source_notebook_template_version_id"]) if d.get("source_notebook_template_version_id") else None,
+            status_category=d.get("status_category"),
         )
 
 

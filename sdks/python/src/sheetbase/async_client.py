@@ -43,6 +43,7 @@ from sheetbase._query_result import (
 from sheetbase.errors import NotFoundError, StaleVersionError
 from sheetbase.resources.files import AsyncFilesResource
 from sheetbase.resources.reports import AsyncReportsResource
+from sheetbase.resources.workflows import AsyncWorkflowsResource
 from sheetbase.resources.lookups import AsyncLookupsResource
 from sheetbase.resources.plans import AsyncPlansResource
 from sheetbase.resources.pipelines import VersionFileError
@@ -96,6 +97,7 @@ class AsyncSheetbaseClient:
         self.plugins = AsyncPlugins(self._transport)
         self.files = AsyncFilesResource(self._transport)
         self.reports = AsyncReportsResource(self._transport)
+        self.workflows = AsyncWorkflowsResource(self._transport)
 
         #: Every public table, typed from the OpenAPI contract.
         self.tables = AsyncTables(self._transport)
@@ -264,6 +266,22 @@ class AsyncRecords:
     async def restore(self, record_id: str, expected_metadata_version: int) -> Any:
         return await self._t.post("/api/db/rpc/restore_record", json_body={
             "p_record_id": record_id, "p_expected_metadata_version": expected_metadata_version})
+
+    async def move(self, record_id: str, to_status: str, expected_metadata_version: int,
+                   *, reason: Optional[str] = None) -> Record:
+        result = await self._t.post("/api/db/rpc/move_record", json_body={
+            "p_record_id": record_id, "p_to_status": to_status,
+            "p_expected_metadata_version": expected_metadata_version, "p_reason": reason})
+        if isinstance(result, list):
+            return Record.from_dict(result[0])
+        return Record.from_dict(result)
+
+    async def board(self, kind: str, *, project_id: Optional[str] = None,
+                    limit: Optional[int] = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"p_kind": kind, "p_project_id": project_id}
+        if limit is not None:
+            body["p_limit"] = limit
+        return await self._t.post("/api/db/rpc/record_board", json_body=body)
 
     async def transition_status(self, record_id: str, target_status: str,
                                 expected_metadata_version: int) -> Any:

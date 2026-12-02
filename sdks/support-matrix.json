@@ -707,6 +707,12 @@
       "typescript": "resource"
     },
     {
+      "name": "apply_record_workflow_preset",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
       "name": "apply_sheet_instance_composition_adoption",
       "resource": "sheets",
       "python": "resource",
@@ -1241,6 +1247,12 @@
       "typescript": "resource"
     },
     {
+      "name": "move_record",
+      "resource": "records",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
       "name": "move_series_member",
       "resource": "lab",
       "python": "generic",
@@ -1379,6 +1391,12 @@
       "typescript": "generic"
     },
     {
+      "name": "record_board",
+      "resource": "records",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
       "name": "record_instrument_readings",
       "resource": "lab",
       "python": "generic",
@@ -1427,6 +1445,24 @@
       "typescript": "generic"
     },
     {
+      "name": "record_workflow",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
+      "name": "record_workflow_overview",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
+      "name": "record_workflow_preview",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
+    },
+    {
       "name": "register_replacement_lot",
       "resource": "lab",
       "python": "generic",
@@ -1449,6 +1485,12 @@
       "resource": "lab",
       "python": "generic",
       "typescript": "generic"
+    },
+    {
+      "name": "remove_record_workflow",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
     },
     {
       "name": "remove_registry_parent",
@@ -1611,6 +1653,12 @@
       "resource": "lab",
       "python": "generic",
       "typescript": "generic"
+    },
+    {
+      "name": "save_record_workflow",
+      "resource": "workflows",
+      "python": "resource",
+      "typescript": "resource"
     },
     {
       "name": "save_sample_workflow",

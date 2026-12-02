@@ -67,6 +67,7 @@ export {
   WebhooksResource,
   FilesResource,
   ReportsResource,
+  WorkflowsResource,
   PeopleResource,
   PipelinesResource,
   FacilityResource,

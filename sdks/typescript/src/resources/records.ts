@@ -135,6 +135,41 @@ export class RecordsResource {
     });
   }
 
+  /**
+   * Move a record to a status of its workflow (`move_record`). The workflow's
+   * rules apply: `reason` is required to move back to an earlier category.
+   * Read the statuses first with `client.workflows.get(kind)`.
+   */
+  async move(
+    recordId: string,
+    toStatus: string,
+    expectedMetadataVersion: number,
+    options?: { reason?: string },
+  ): Promise<SheetbaseRecord> {
+    const result = await this.transport.post("/api/db/rpc/move_record", {
+      jsonBody: {
+        p_record_id: recordId,
+        p_to_status: toStatus,
+        p_expected_metadata_version: expectedMetadataVersion,
+        p_reason: options?.reason ?? null,
+      },
+    });
+    return fromRecord(Array.isArray(result) ? result[0] : result);
+  }
+
+  /** One column per status of the kind's workflow, each with its newest records. */
+  async board(
+    kind: string,
+    options?: { projectId?: string; limit?: number },
+  ): Promise<any> {
+    const jsonBody: Record<string, unknown> = {
+      p_kind: kind,
+      p_project_id: options?.projectId ?? null,
+    };
+    if (options?.limit !== undefined) jsonBody.p_limit = options.limit;
+    return this.transport.post("/api/db/rpc/record_board", { jsonBody });
+  }
+
   async transitionStatus(
     recordId: string,
     targetStatus: string,

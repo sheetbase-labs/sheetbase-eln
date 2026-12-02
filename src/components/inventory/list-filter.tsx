@@ -4,11 +4,7 @@
  * the toolbar that edits or removes itself. The tree it edits is the one in the
  * list's `filter` URL parameter (`useListFilter`).
  */
-import { useMemo, useState } from 'react'
-import {
-  FilterBuilder,
-  FilterChips,
-} from '@sheetbase-labs/sheetbase-advanced-search'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { emptyCondition, emptyRoot } from '@sheetbase-labs/sheetbase-shared'
 import type {
   GroupNode,
@@ -26,6 +22,21 @@ import {
 import { t } from '#/copy'
 import { countConditions, withoutNode } from '#/lib/search-filter'
 import { activeFilter } from '#/lib/list-filter'
+
+// The builder and the chips come with the table package's grid engine, most of
+// its weight, and every list page has the Filter button. They load when the
+// popover opens or a filter is set, not with the page.
+const FilterBuilder = lazy(() =>
+  import('@sheetbase-labs/sheetbase-advanced-search').then((module) => ({
+    default: module.FilterBuilder,
+  })),
+)
+
+const FilterChips = lazy(() =>
+  import('@sheetbase-labs/sheetbase-advanced-search').then((module) => ({
+    default: module.FilterChips,
+  })),
+)
 
 export interface ListFilter {
   /** The columns a person can filter by, with their types and options. */
@@ -101,20 +112,22 @@ export function ListFilterButton({
         className="sheetbase-scope w-[min(560px,calc(100vw-1rem))] p-3"
         aria-label={t('library.listFilter.title')}
       >
-        <FilterBuilder
-          variant="inline"
-          node={filter.tree ?? start}
-          fields={filter.fields}
-          focusId={popover.focusId}
-          onApply={(tree) => {
-            filter.onChange(activeFilter(tree))
-            popover.setOpen(false)
-          }}
-          onClear={() => {
-            filter.onChange(undefined)
-            popover.setOpen(false)
-          }}
-        />
+        <Suspense fallback={null}>
+          <FilterBuilder
+            variant="inline"
+            node={filter.tree ?? start}
+            fields={filter.fields}
+            focusId={popover.focusId}
+            onApply={(tree) => {
+              filter.onChange(activeFilter(tree))
+              popover.setOpen(false)
+            }}
+            onClear={() => {
+              filter.onChange(undefined)
+              popover.setOpen(false)
+            }}
+          />
+        </Suspense>
       </PopoverContent>
     </Popover>
   )
@@ -138,13 +151,17 @@ export function ListFilterChips({
       aria-label={t('library.listFilter.chipsLabel')}
       className="sheetbase-scope flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2 md:px-6"
     >
-      <FilterChips
-        node={tree}
-        fields={filter.fields}
-        onRemove={(id) => filter.onChange(activeFilter(withoutNode(tree, id)))}
-        onEdit={popover.edit}
-        onAdd={() => popover.setOpen(true)}
-      />
+      <Suspense fallback={null}>
+        <FilterChips
+          node={tree}
+          fields={filter.fields}
+          onRemove={(id) =>
+            filter.onChange(activeFilter(withoutNode(tree, id)))
+          }
+          onEdit={popover.edit}
+          onAdd={() => popover.setOpen(true)}
+        />
+      </Suspense>
     </div>
   )
 }

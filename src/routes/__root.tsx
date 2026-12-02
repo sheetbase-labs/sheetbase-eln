@@ -142,7 +142,7 @@ const getAuthContextFn = createServerFn({ method: 'GET' }).handler(async () => {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
-    if (context.workspacePane) return context
+    if (context.workspacePane) return { ...context, starterScript: '' }
 
     const {
       context: auth,
@@ -171,7 +171,19 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
     if (toPortal) throw redirect(toPortal)
 
+    // A first visit has learned no reads yet, so the page's head carries the
+    // main pages' usual ones (src/lib/starter-reads.ts). Server only: the list
+    // stays out of the browser's code.
+    const starterScript =
+      import.meta.env.SSR && auth?.workspace
+        ? (await import('#/lib/starter-reads')).starterScriptFor(
+            location.pathname,
+            { user: auth.user.id, workspace: auth.workspace.id },
+          )
+        : ''
+
     return {
+      starterScript,
       auth,
       capabilities,
       shellCounts,
@@ -514,7 +526,8 @@ function AppDocument({ children }: { children: React.ReactNode }) {
   // already carries the person's choice. `system` cannot be resolved on the
   // server (the device setting is not sent), so it is left unclassed here and
   // the inline script fills it in before paint.
-  const { themePref, auth, queryClient } = Route.useRouteContext()
+  const { themePref, auth, queryClient, starterScript } =
+    Route.useRouteContext()
 
   return (
     <html
@@ -524,6 +537,21 @@ function AppDocument({ children }: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       <head>
+        {/* Always rendered: the browser's copy of the page never has the
+            starter list, so an element that only the server writes would be a
+            mismatch. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: starterScript }}
+          suppressHydrationWarning
+        />
+        {/* Sends the page's usual reads now, so its data arrives while the
+            app's code is still loading (src/lib/early-reads.ts). Ahead of
+            the stylesheet links, which hold back every script that follows
+            them until they have loaded. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: earlyReadsScript }}
+          suppressHydrationWarning
+        />
         <HeadContent />
         {/* The security middleware adds a per-request `nonce` to every inline
             script after React renders (src/start.ts), and browsers hide a
@@ -536,12 +564,6 @@ function AppDocument({ children }: { children: React.ReactNode }) {
         />
         <script
           dangerouslySetInnerHTML={{ __html: faviconScript }}
-          suppressHydrationWarning
-        />
-        {/* Sends the page's usual reads now, so its data arrives while the
-            app's code is still loading (src/lib/early-reads.ts). */}
-        <script
-          dangerouslySetInnerHTML={{ __html: earlyReadsScript }}
           suppressHydrationWarning
         />
       </head>

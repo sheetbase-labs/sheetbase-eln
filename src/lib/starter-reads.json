@@ -1,0 +1,2148 @@
+{
+  "pages": {
+    "/": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/review_submissions?state=eq.submitted&assigned_reviewer_user_ids=cs.%7B__USER_ID__%7D&select=id,record_id,revision_id,due_at,submitted_by_user_id&order=due_at.asc.nullslast,submitted_at.desc&limit=5",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_work_items?kind=eq.material_expiring&state=in.(needs_action,overdue)&order=due_at.asc&limit=5",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_settings?select=site,timezone,date_format,number_format,publication_approval_required,allow_offline_editing,require_change_reason,lock_on_sign,regulated_lab,spec_limits_enabled,retention_enabled,id_prefixes,setup_completed_at,workspaces(name)&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?select=preferences&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/dataset_list_summary?issue_count=gt.0&archived_at=is.null&order=updated_at.desc&limit=5",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/recently_viewed?order=viewed_at.desc&limit=36&select=user_id,object_kind,object_id,viewed_at",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/change_events?actor_user_id=eq.__USER_ID__&operation=in.(create,update,amend)&order=created_at.desc&select=id,entity_type,entity_uuid,operation,record_id,actor_user_id,created_at&limit=300",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/audit_events",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{\"p_entity_type\":null,\"p_operation\":null,\"p_actor_user_id\":null,\"p_from\":null,\"p_to\":null,\"p_search\":null,\"p_object\":null,\"p_before_sequence\":null,\"p_limit\":24,\"p_project_id\":null}"
+      },
+      {
+        "method": "GET",
+        "path": "/work_item_views?select=item_key",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/dataset_list_summary?issue_count=gt.0&archived_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?workspace_id=eq.__WORKSPACE_ID__&kind=eq.experiment&status=eq.in_progress&deleted_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/inbox_needs_action_counts",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/my_notifications?read_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      }
+    ],
+    "/inbox": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/schedule": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_settings?select=site,timezone,date_format,number_format,publication_approval_required,allow_offline_editing,require_change_reason,lock_on_sign,regulated_lab,spec_limits_enabled,retention_enabled,id_prefixes,setup_completed_at,workspaces(name)&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/instruments?select=id,display_id,name,location,retired_at,out_of_service_at&workspace_id=eq.__WORKSPACE_ID__&order=position.asc,name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      }
+    ],
+    "/projects": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.project&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_memberships?user_id=eq.__USER_ID__&select=role&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/project_list_summary?order=updated_at.desc,id.asc&limit=200&offset=0",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/clients?select=id,code,name&order=code.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.project&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/experiments": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.experiment&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.experiments&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/projects?select=id,title",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/experiment_tab_counts?p_user_id=__USER_ID__&select=status,archived,total,mine",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/experiment_open_issue_counts?select=record_id,open_issues",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.experiment&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.experiment&select=id,custom_fields,model_version_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/requests": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/request_forms?select=model_key,intro,handler_user_ids&order=model_key.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=in.(analysis_request)&select=key,name,identifier_prefix",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=in.(analysis_request)&deleted_at=is.null&order=created_at.desc&limit=2000&select=id,identifier,title,kind,status,custom_fields,created_at,created_by_user_id,project_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/reports": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.reports&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/report_definitions?select=id,record_id,project_id,title,subtitle,document_identifier,status,version,created_by_user_id,updated_at,projects(title),report_sections(count),report_generations(generated_at)&report_generations.order=generated_at.desc&report_generations.limit=1&order=updated_at.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/samples": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.sample&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/projects?select=id,title",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.samples&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&status=not.in.(consumed,disposed)&order=created_at.desc,identifier.desc&limit=200&select=id,workspace_id,project_id,kind,identifier,title,status,tags,structure_version,metadata_version,created_at,updated_at,archived_at,deleted_at,created_by_user_id,updated_by_user_id,properties,custom_fields",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&status=not.in.(consumed,disposed)",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&created_by_user_id=eq.__USER_ID__",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&status=eq.reserved",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&status=eq.quarantined",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=is.null&status=in.(consumed,disposed)",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null&archived_at=not.is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/projects?select=id,title,archived_at&order=title.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/sample_storage_locations?select=location",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.sample&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/materials": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/projects?select=id,title,archived_at&order=title.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/reagent_orders?order=requested_at.desc&limit=500",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.material&deleted_at=is.null&archived_at=is.null&order=identifier.desc,identifier.asc&limit=200&offset=0",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.material&deleted_at=is.null&archived_at=not.is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.materials&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/material_safety?select=record_id,pictograms,signal_word,hazard_statements,sds_file_object_id,updated_at,sds:file_objects!material_safety_sds_fk(id,record_id,display_name)&limit=2000",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.material&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.material&deleted_at=is.null&archived_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.material&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/registry": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?is_registry=eq.true&select=id,key,name,identifier_prefix,registry_key_fields,registry_sequence_field,registry_lot_kind&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.registry&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=in.(aav_vector,antibody,cell_line,construct,reference)&deleted_at=is.null&order=created_at.desc&limit=5000&select=id,identifier,title,kind,custom_fields,created_at,updated_at,created_by_user_id,archived_at,metadata_version",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/instruments": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.instrument&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_settings?workspace_id=eq.__WORKSPACE_ID__",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/instruments?select=id,display_id,name,instrument_type,model,serial_number,vendor,location,owner_id,retired_at,out_of_service_at,out_of_service_reason,out_of_service_by,expected_back_on,qualified_for,created_at,created_by_user_id,intake_method,position,updated_at&order=position.asc,name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/instrument_calibrations?select=id,instrument_id,performed_at,due_at,certificate_file_id,performed_by_user_id,notes&order=performed_at.desc,id.desc&limit=500",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/dataset_imports?select=instrument_id,status,created_at&instrument_id=not.is.null&order=created_at.desc,id.desc&limit=500",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/parsers?select=id,instrument_id&instrument_id=not.is.null&limit=500",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.instruments&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.instrument&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/datasets": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.datasets&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      }
+    ],
+    "/analysis": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/analysis_views?order=updated_at.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/analysis_definitions?select=*&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/datasets?lifecycle=eq.active&order=created_at.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_links?link_type=eq.analysis&select=target_identifier",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/pipelines": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/pipeline_definitions?select=id,workspace_id,key,display_id,name,description,lifecycle,revision,created_at,updated_at,created_by_user_id,updated_by_user_id&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.pipelines&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/pipeline_schedules?enabled=eq.true&select=definition_id,enabled,kind,spec",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/datasets?select=id,name&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/pipeline_definition_versions?select=id,definition_id,workspace_id,version,lifecycle,configuration_format_version,configuration,revision,created_at,updated_at,created_by_user_id,published_at,published_by_user_id,retired_at,retired_by_user_id,pushed_at,pushed_by_user_id,push_commit&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/pipeline_runs?select=id,workspace_id,definition_version_id,trigger_kind,status,attempt,retry_of_run_id,trigger_occurrence_id,schedule_id,input_digest,parameters,input_versions,result,error_code,error_message,started_at,finished_at,actor_user_id,actor_credential_id,created_at&order=started_at.desc&limit=200",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/protocols": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?key=eq.protocol_template&select=id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?select=id,key,name,identifier_prefix,parent_key,lifecycle&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?select=id,model_id,version,lifecycle&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.protocols&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.protocol_template&deleted_at=is.null&order=archived_at.asc,identifier.asc&archived_at=is.null&select=id,workspace_id,project_id,folder_id,kind,identifier,title,status,tags,structure_version,metadata_version,created_at,updated_at,archived_at,deleted_at,created_by_user_id,updated_by_user_id,locked_at,locked_by_revision_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=eq.protocol_template&lifecycle=eq.active&order=display_order.asc,field_name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/templates": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/notebook_templates?order=updated_at.desc,name.asc&limit=200",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/notebook_template_versions?order=template_id.asc,version.desc&limit=2000",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.templates&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?source_notebook_template_version_id=not.is.null&select=source_notebook_template_version_id&limit=1000",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ],
+    "/models": [
+      {
+        "method": "GET",
+        "path": "/rpc/my_profile",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/my_step_timers?select=id,record_id,block_id,item_id,label,duration_seconds,started_at,ends_at,server_now&order=ends_at.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_workflows?select=kind,record_workflow_statuses(key,label,category,position)",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/extensions?select=id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/user_preferences?limit=1&select=appearance,nav_collapsed,nav_folded",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rpc/workspace_member_photos",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_models",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/reporting_columns",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/workspace_layouts?select=id,name,layout,updated_at&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/dataset_schema_definitions?select=id,key,name,description,parent_id,lifecycle,display_id,created_at,updated_at,created_by_user_id&order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_models?order=name.asc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_model_versions?order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?deleted_at=is.null&select=kind,model_version_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/record_field_definitions?kind=in.(experiment,sample,material,protocol_template,project,instrument)&lifecycle=eq.active&select=kind,updated_at",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.experiment&deleted_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.sample&deleted_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.material&deleted_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/records?kind=eq.protocol_template&deleted_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/projects?archived_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/instruments?retired_at=is.null",
+        "headers": {
+          "accept": "application/json",
+          "prefer": "count=exact",
+          "range": "0-0"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/rpc/workspace_members_list",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json",
+          "prefer": "return=representation"
+        },
+        "body": "{}"
+      },
+      {
+        "method": "GET",
+        "path": "/list_views?list_key=eq.models&select=sorting,hidden_columns&limit=1",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/projects?model_version_id=not.is.null&select=model_version_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/instruments?model_version_id=not.is.null&select=model_version_id",
+        "headers": {
+          "accept": "application/json"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/dataset_schema_versions?select=id,schema_id,version,revision,lifecycle,published_at&order=version.desc",
+        "headers": {
+          "accept": "application/json"
+        }
+      }
+    ]
+  }
+}

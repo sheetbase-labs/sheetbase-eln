@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { ReadAnswer, ReadSpec } from './data-client'
-import { adoptEarlyReads, earlyReadsScript } from './early-reads'
+import {
+  adoptEarlyReads,
+  earlyReadsScript,
+  STARTER_READS_GLOBAL,
+} from './early-reads'
 import { UNBATCHED_FLAG } from './read-batch'
 import {
   createWarmStart,
@@ -82,6 +86,7 @@ function runScript(pathname: string, reply: (reads: ReadSpec[]) => BatchReply) {
 afterEach(() => {
   window.localStorage.clear()
   window.__sheetbaseEarlyReads = undefined
+  Reflect.deleteProperty(window, STARTER_READS_GLOBAL)
   Reflect.deleteProperty(globalThis, UNBATCHED_FLAG)
 })
 
@@ -116,6 +121,27 @@ describe('early reads', () => {
 
     expect(runScript('/samples', () => ({ results: [] }))).toEqual([])
     expect(window.__sheetbaseEarlyReads).toBeUndefined()
+  })
+
+  it('sends the starter reads on a first visit that has learned nothing', () => {
+    Reflect.set(window, STARTER_READS_GLOBAL, [get('/rpc/my_profile')])
+
+    const sent = runScript('/', (reads) => ({
+      results: reads.map(() => answer('[]')),
+    }))
+
+    expect(sent.flat().map((read) => read.path)).toEqual(['/rpc/my_profile'])
+  })
+
+  it('prefers what the page learned over the starter reads', () => {
+    learn('/', [get('/learned')])
+    Reflect.set(window, STARTER_READS_GLOBAL, [get('/rpc/my_profile')])
+
+    const sent = runScript('/', (reads) => ({
+      results: reads.map(() => answer('[]')),
+    }))
+
+    expect(sent.flat().map((read) => read.path)).toEqual(['/learned'])
   })
 
   it('leaves every read to the page when reads are kept unbatched', () => {

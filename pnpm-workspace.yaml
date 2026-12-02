@@ -37,6 +37,7 @@ minimumReleaseAgeExclude:
 overrides:
   'cross-spawn@<7.1.0': ^7.1.0
   'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'ws@>=7.0.0 <7.5.14': ^7.5.14
   'js-yaml@>=4.0.0 <4.3.1': '>=4.3.1'
   'browserslist@<=4.28.6': '>=4.28.7'
   'nanoid@>=3.0.0 <3.3.18': '>=3.3.18'

@@ -10,6 +10,76 @@ Use a replacement database and object store. Never replay a dump into the
 running deployment. Application rollback is a separate procedure in
 [Deployment](deployment.md#promotion-and-rollback).
 
+## Recovery targets
+
+These are the targets Sheetbase is set up to meet out of the box. They are
+proposed defaults, not promises: the operator of an install owns them, and a
+regulated lab should write its own into its validation record.
+
+| Target                             | Out of the box                                                                   | What sets it                                                                                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Recovery point (RPO)**           | Up to 24 hours of work (daily backups); up to 7 days if set to weekly.           | The schedule under Settings → Backups. A backup is also taken before every upgrade that changes the database, so an upgrade loses nothing.       |
+| **Recovery time (RTO)**            | 4 hours to a working site on a new host.                                         | Provisioning the host (the runbook in [VPS deployment](vps-deployment.md)) plus the restore. The restore itself is minutes; see the drill below. |
+| **Alert if a backup fails**        | At once: the owners and admins are told when the run fails.                      | The backup run itself; see [When a backup fails or runs late](workspace-export-and-backups.md).                                                  |
+| **Alert if backups are late**      | Within the hour of a backup being later than its schedule allows.                | The scheduler's hourly check.                                                                                                                    |
+| **Alert if backups stop entirely** | Within about a day, if a heartbeat monitor watches `workspace.backup.succeeded`. | An external monitor. A dead server cannot raise its own alert.                                                                                   |
+
+Backups are daily at most. For a tighter recovery point, take **Back up now**
+(or run `request_backup` from a pipeline) before risky work, and archive the
+database's write-ahead log on the host if you need a recovery point in minutes.
+
+**What a restore brings back, and what it does not.** Everything the workspace
+holds: records, notebooks, datasets, samples, files, settings, members' names,
+the audit trail with its hash chain and every signed revision. It does not
+bring back secrets: password hashes, API keys, webhook secrets, invitation
+tokens and connector secrets are created again, and people sign in again.
+
+**Keys you need on a replacement host.** The restore reads the archive from the
+off-site bucket, so you need to be able to reach it: the bucket's access keys
+(held by your cloud account or password manager, and re-entered under Off-site
+copy), and `BETTER_AUTH_SECRET` if you want the stored copy of that key to open
+without re-entering it. Keep both outside the server. Without them the backups
+are still safe in the bucket; you simply sign in to the bucket's own console to
+download the archive.
+
+## Prove it: the off-site drill
+
+A backup nobody has restored is a hope. `pnpm backup:drill` rehearses the real
+recovery from the off-site copy alone, on a database with nothing in it, and
+measures it:
+
+```bash
+pnpm backup:drill --run-backup --report drill.json
+```
+
+It finds the workspace's off-site target from its own settings (and refuses a
+copy stored in the same database), downloads the newest good backup and checks
+its size and SHA-256, creates an empty database and migrates it, restores the
+archive (rows and files) in one transaction, recounts every restored table,
+verifies the audit hash chain and every signed revision, then removes the
+scratch database and prints the recovery point and recovery time it measured.
+Exit status is non-zero when any step fails. Run it **monthly**, and after
+changing the bucket, the keys or the major version.
+
+The drill checks one workspace restored by the application's own restore. For a
+whole deployment (every workspace, ownership and grants, the object store) use
+the full-database set and `pnpm backup:restore-drill` below.
+
+### Drill record
+
+| Date       | Where                                                       | Data restored                                        | Recovery point      | Recovery time (restore, after download)      | Result |
+| ---------- | ----------------------------------------------------------- | ---------------------------------------------------- | ------------------- | -------------------------------------------- | ------ |
+| 2026-12-02 | Cloud container, PostgreSQL 18, S3-compatible bucket (moto) | Demo workspace: 55,714 rows, 9 files, 1.9 MB archive | 20 s (fresh backup) | 6 s end to end; 1.7 s for the restore itself | Passed |
+| 2026-12-02 | Same, second workspace                                      | 567 rows, 1 file, 63 KB archive                      | 8 s                 | 4 s                                          | Passed |
+
+This was done in a container as a stand-in for a real host. It proves the
+path (a new empty database, an archive that has only ever been in the bucket,
+an audit trail that verifies afterwards), not the time to provision a VPS. Run
+the drill on the real host before relying on the targets above, and add a line
+here. Restore speed scales with the rows and the file bytes: at the measured
+rate (tens of thousands of rows a second, files at the bucket's download speed)
+a workspace of a few million rows restores in minutes.
+
 ## Produce a complete backup set
 
 Inject the target's existing credentials through its approved secret source,

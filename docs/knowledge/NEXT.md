@@ -102,8 +102,11 @@ Existing task and subsystem contracts retain ownership.
    concurrent retry ownership. Reuse existing models, materialisation and workers.
 4. Repair repository-owned recovery and monitoring gates. Prove populated
    replacement recovery with request-role grants and object checksums. Require
-   a fresh backup before migrations. Off-host storage, key custody, alert delivery,
-   RPO/RTO and a real fresh-host drill still need operator decisions and evidence.
+   a fresh backup before migrations. Off-host storage (set in the app), key
+   custody, failure and late-backup alerts and proposed RPO/RTO targets are now
+   built and documented in [recovery](../operations/recovery.md); the off-site
+   drill passed in a container on 2 December 2026. A fresh-host drill on the real
+   VPS, and the operator's own sign-off of the targets, remain.
 
 Local checks, hosted CI, scientist usability observation and deployment are
 separate evidence. Do not turn a passing targeted test into programme acceptance.

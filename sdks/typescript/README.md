@@ -322,6 +322,31 @@ await client.pipelines.syncStep({
 
 Saving a draft needs a personal token with `pipelines:write`.
 
+### Record workflows, moves and boards
+
+Each record kind follows a workflow of lab-named statuses in five fixed
+categories. Read the `category`, never the key.
+
+```ts
+const wf = await client.workflows.get('report') // statuses, rules, version
+await client.workflows.preview('report', 'regulated') // counts and moves, changes nothing
+await client.workflows.save(
+  'report',
+  { statuses },
+  { expectedVersion: wf.version },
+)
+await client.workflows.applyPreset('report', 'reviewed')
+await client.workflows.remove('report') // follow the workspace default again
+
+const board = await client.records.board('experiment', { limit: 25 })
+await client.records.move(recordId, 'in_progress', metadataVersion, {
+  reason: 'Reagent arrived', // required to move to an earlier category
+})
+```
+
+Changing a workflow needs `schema:write` and the person's Workflows setting;
+taking review or signatures away in a regulated lab is refused for a token.
+
 ### Public tables
 
 Every allowlisted table operation is available through `tableGet`,

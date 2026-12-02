@@ -73,7 +73,8 @@ Reading changes nothing and sends no webhook events. Moving a card sends
   is in review and how many are done.
 - **Pipelines:** the `record_board` action lists a kind's records by status
   inside a run.
-- **SDKs:** the Python and TypeScript SDKs call `record_board` like any lab
-  action.
+- **SDKs:** `client.records.board(kind, project_id=..., limit=...)` in Python and
+  `client.records.board(kind, { projectId, limit })` in TypeScript return the
+  columns above.
 - **Webhooks:** nothing new. The board is a read; moves already send
   `record.status_changed`.

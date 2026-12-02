@@ -83,5 +83,6 @@ this event.
   `move_record` as the person.
 - **Pipelines:** the `move_record` action moves a record inside a run, and
   `record.status_changed` can start one.
-- **SDKs:** the Python and TypeScript SDKs call `move_record` like any lab
-  action.
+- **SDKs:** `client.records.move(record_id, to_status, expected_metadata_version, reason=...)`
+  in Python and `client.records.move(recordId, toStatus, expectedMetadataVersion, { reason })`
+  in TypeScript return the record.

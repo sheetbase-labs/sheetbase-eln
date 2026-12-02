@@ -289,4 +289,20 @@ default), `preset`, `version`, `needsReview`, `needsSignature`, `recordsMoved`,
   `apply_record_workflow_preset` and `remove_record_workflow` are pipeline
   actions.
 - **Webhooks:** `record_workflow.updated`.
-- **SDKs:** the Python and TypeScript SDKs call these like any lab action.
+- **SDKs:** `client.workflows` in both SDKs has `get(kind)`, `overview()`,
+  `preview(kind, preset)`, `save(kind, workflow, ...)`, `apply_preset` /
+  `applyPreset` and `remove`. Each returns the JSON above.
+
+  ```python
+  wf = client.workflows.get("report")
+  client.workflows.save("report", {"statuses": [...]}, expected_version=wf["version"])
+  ```
+
+  ```ts
+  const wf = await client.workflows.get('report')
+  await client.workflows.save(
+    'report',
+    { statuses },
+    { expectedVersion: wf.version },
+  )
+  ```

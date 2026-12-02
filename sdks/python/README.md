@@ -229,6 +229,7 @@ yourself, and `EVENT_NAMES` lists every event type.
 | `client.catalogues`       | Schema/sheet-definition/template reads and notebook-template instantiate/upgrade RPCs                                                                                                                                                                                           |
 | `client.agent_operations` | Agent proposal and workflow create/advance/usage/cancel RPCs plus audit-table reads                                                                                                                                                                                             |
 | `client.webhooks`         | Subscription create/update/delete/secret rotation, delivery pagination/replay and table reads                                                                                                                                                                                   |
+| `client.workflows`        | get, overview, preview, save, apply_preset, remove: the status workflow each record kind follows. Move records with `client.records.move`, read the board with `client.records.board`                                                                                           |
 | `client.files`            | `upload` (bytes or a path), `upload_version`, `download`, `get`; needs a personal token with `files:write` / `files:read`                                                                                                                                                       |
 | `client.pipelines`        | List pipelines, versions, runs, run logs and outputs; trigger through the pipeline webhook; wait_for_run; create_draft, save_draft, sync_step                                                                                                                                   |
 
@@ -240,6 +241,27 @@ All public table operations are also available through `table_get`,
 `table_head`, `table_post` and `table_patch`. `table_head` returns
 `Content-Range`, a parsed total count when present, and the request id. Use
 `headers={"Prefer": "count=exact"}` when an exact total is required.
+
+### Record workflows, moves and boards
+
+Each record kind follows a workflow of lab-named statuses in five fixed
+categories. Read the `category`, never the key.
+
+```python
+wf = client.workflows.get("report")                    # statuses, rules, version
+client.workflows.preview("report", "regulated")        # counts and moves, changes nothing
+client.workflows.save("report", {"statuses": statuses}, expected_version=wf["version"])
+client.workflows.apply_preset("report", "reviewed")
+client.workflows.remove("report")                      # follow the workspace default again
+
+board = client.records.board("experiment", limit=25)
+client.records.move(record_id, "in_progress", metadata_version,
+                    reason="Reagent arrived")          # reason needed to go back a category
+```
+
+`AsyncSheetbaseClient` has the same methods. Changing a workflow needs
+`schema:write` and the person's Workflows setting; taking review or
+signatures away in a regulated lab is refused for a token.
 
 ### Webhook parsers
 

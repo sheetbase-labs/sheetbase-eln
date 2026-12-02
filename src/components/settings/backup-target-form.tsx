@@ -37,6 +37,7 @@ export function BackupTargetForm({
   const [form, setForm] = useState<TargetFields>(() => initialFields(saved))
   const [secret, setSecret] = useState('')
   const [error, setError] = useState<string | null>(null)
+
   const set = (patch: Partial<TargetFields>) =>
     setForm((current) => ({ ...current, ...patch }))
 

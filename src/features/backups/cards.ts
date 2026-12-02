@@ -1,8 +1,5 @@
 import { z } from 'zod'
 
-import { BACKUP_OPERATIONS } from './operations'
-import { assistantToolsFrom } from '#/lib/operations/descriptor'
-
 /**
  * Backup cards from the assistant: change the schedule, or back up now. The
  * server reads how backups stand and sends back a card; nothing happens until
@@ -15,11 +12,11 @@ export const BACKUP_RUN_TOOL = 'sheetbase.backups.run'
 export const BACKUP_READ_TOOL = 'sheetbase.backups.read'
 export const BACKUP_READ_TOOL_NAMES = [BACKUP_READ_TOOL] as const
 
-/** The tool names come from the operation declarations, so they cannot drift. */
-export const BACKUP_PROPOSE_TOOL_NAMES: readonly string[] = assistantToolsFrom(
-  BACKUP_OPERATIONS,
-  'propose',
-)
+/** Written out, not read from the operations: this runs when the page loads. */
+export const BACKUP_PROPOSE_TOOL_NAMES: readonly string[] = [
+  BACKUP_SETTINGS_TOOL,
+  BACKUP_RUN_TOOL,
+]
 
 export type BackupProposeToolName =
   typeof BACKUP_SETTINGS_TOOL | typeof BACKUP_RUN_TOOL

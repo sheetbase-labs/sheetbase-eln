@@ -17,6 +17,7 @@ import {
   ListToolbar,
   ReadOnlyNote,
 } from '#/components/inventory/list'
+import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
@@ -43,6 +44,7 @@ import type { RequestRow } from '#/lib/requests'
 
 import { DecideRequestDialog } from './decide-request-dialog'
 import { RequestFormDialog, useRequestForms } from './request-form-dialog'
+import { RequestsBoard } from './requests-board'
 import { requestSummary, requestText, statusTone } from './requests-shared'
 
 const REQUEST_TABS = ['mine', 'triage', 'all'] as const
@@ -385,6 +387,7 @@ function RequestsListArea({
   newButton,
   tab,
   readOnly,
+  board,
 }: {
   failing: boolean
   loadError: string
@@ -402,6 +405,8 @@ function RequestsListArea({
   newButton: ReactNode
   tab: RequestTab
   readOnly: boolean
+  /** The requests as a board, when the list is read that way. */
+  board: ReactNode
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
@@ -417,6 +422,8 @@ function RequestsListArea({
           pending={setUpPending}
           onSetUp={onSetUp}
         />
+      ) : board && (loading || visible.length > 0) ? (
+        board
       ) : loading || visible.length > 0 ? (
         <RegistryGrid
           label={t('requests.tableLabel')}
@@ -461,6 +468,7 @@ export function RequestsPage({
   const queryClient = useQueryClient()
   const [q, setQ] = useState('')
   const [composing, setComposing] = useState(false)
+  const [layout, setLayout] = useListLayout('requests')
   const [deciding, setDeciding] = useState<RequestRow | null>(null)
 
   const formsQuery = useRequestForms()
@@ -578,7 +586,8 @@ export function RequestsPage({
           placeholder={t('requests.searchPlaceholder')}
           label={t('requests.searchPlaceholder')}
           filter={filter}
-          arrange={arrange}
+          arrange={layout === 'board' ? undefined : arrange}
+          layout={<LayoutSwitch value={layout} onChange={setLayout} />}
         />
       )}
       <RequestsListArea
@@ -598,6 +607,17 @@ export function RequestsPage({
         newButton={newButton}
         tab={tab}
         readOnly={!canWrite && !formsQuery.isPending}
+        board={
+          layout === 'board' ? (
+            <RequestsBoard
+              rows={visible}
+              formName={(kind) => formByKey.get(kind)?.name ?? kind}
+              askerName={(id) => names?.get(id) ?? ''}
+              handled={handled}
+              isLoading={requests.isPending}
+            />
+          ) : null
+        }
       />
       <RequestFormDialog
         open={composing}

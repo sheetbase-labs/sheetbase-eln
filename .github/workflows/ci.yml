@@ -336,6 +336,7 @@ jobs:
         tests/browser/journeys/admin-more.test.ts
         tests/browser/journeys/settings-simplified.test.ts
         tests/browser/journeys/record-workflows.test.ts
+        tests/browser/journeys/requests-board.test.ts
         tests/browser/journeys/analysis-more.test.ts
         tests/browser/journeys/core-loop.test.ts
         tests/browser/journeys/seeded-sweep.test.ts

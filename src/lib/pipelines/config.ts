@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { validatePipelineActions } from './actions'
 import { contractErrors, requirementErrors } from './python'
+import { PARAMETER_TYPES } from './types'
+import type { ParameterType } from './types'
 import type { PythonContract } from './python'
 import { t } from '#/copy'
 import { parsePluginName } from '#/lib/extensions/points'
@@ -36,16 +38,7 @@ import type { PipelineWebCall } from './web-call'
 
 export const PIPELINE_CONFIG_VERSION = 2 as const
 
-export const PARAMETER_TYPES = [
-  'text',
-  'integer',
-  'decimal',
-  'boolean',
-  'date',
-  'timestamp',
-] as const
-
-export type ParameterType = (typeof PARAMETER_TYPES)[number]
+export { PARAMETER_TYPES, type ParameterType } from './types'
 
 const parameterTypeSchema = z.enum(PARAMETER_TYPES)
 

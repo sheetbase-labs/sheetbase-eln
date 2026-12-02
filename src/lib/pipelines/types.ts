@@ -410,3 +410,15 @@ export const pipelineReproductionSchema = z.object({
   requested_by_user_id: z.string().nullable(),
   created_at: z.string(),
 }) satisfies z.ZodType<PipelineReproductionWire>
+
+/** The types a pipeline parameter can have; the config schema and the run list read them without the config module. */
+export const PARAMETER_TYPES = [
+  'text',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+  'timestamp',
+] as const
+
+export type ParameterType = (typeof PARAMETER_TYPES)[number]

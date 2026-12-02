@@ -14,6 +14,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
+import { BackupTargetForm } from '#/components/settings/backup-target-form'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { WorkspaceAdminRefusal } from './-admin-refusal'
@@ -288,6 +289,14 @@ function BackupsBody({
             <BackupDestination destination={overview.destination} />
           </div>
         </Section>
+
+        <BackupTargetForm
+          key={overview.target?.bucket ?? 'none'}
+          workspaceId={workspaceId}
+          canManage={canManage}
+          overview={overview}
+          onChanged={onChanged}
+        />
 
         <Section
           title={t('settings.backups.recentTitle')}

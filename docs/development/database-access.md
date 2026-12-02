@@ -144,6 +144,16 @@ and the rest) gets it.
 - What is learned is kept in `localStorage` (`sheetbase.warm-start.v1`) and
   replaced on each visit, so a page that changes its reads is not replayed as it
   was. A page never opened before starts nothing.
+- Pages sent from the head of the document: the inline script in
+  `src/lib/early-reads.ts` sends the page's learned reads before any script
+  file arrives, and sits ahead of the stylesheet links, which would otherwise
+  hold it back until they loaded.
+- A first visit has learned nothing, so the server writes the main pages' usual
+  reads beside it (`src/lib/starter-reads.ts`, from `starter-reads.json`). They
+  name the person and the lab by a mark, and leave out any read that names
+  another record or a date. After a page changes its reads, run
+  `node scripts/capture-starter-reads.mjs <app url>` against the demo data to
+  refresh the file; a stale entry costs one wasted read, which the page drops.
 
 ## First vertical slice (API-004)
 

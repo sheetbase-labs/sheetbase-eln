@@ -9,7 +9,9 @@
  * reads for the page being opened as one batch, so the answers travel while
  * the code does. When the app starts it hands each answer to the read that asks
  * for it (`adoptEarlyReads`); a read nobody asks for is dropped after a few
- * seconds, as with every warm-start guess.
+ * seconds, as with every warm-start guess. A first visit has learned nothing, so
+ * the server leaves the main pages' usual reads beside the script instead
+ * (starter-reads.ts) and the script falls back to them.
  *
  * The inline script repeats the warm start's page matching (which page this
  * is, and its ids) in plain browser JavaScript; `early-reads.test.ts` checks
@@ -26,6 +28,12 @@ import { primeReadWith } from './data-client'
 import type { ReadAnswer, ReadSpec } from './data-client'
 import { BATCH_MAX_READS, BATCH_URL, UNBATCHED_FLAG } from './read-batch'
 import { IDENTIFIER, STORAGE_KEY, UUID } from './route-warm-start'
+
+/**
+ * Where the server leaves the starter reads of the page being opened
+ * (starter-reads.ts), for a first visit that has learned nothing yet.
+ */
+export const STARTER_READS_GLOBAL = '__sheetbaseStarterReads'
 
 /** Where the inline script leaves the batches it sent. */
 export const EARLY_READS_GLOBAL = '__sheetbaseEarlyReads'
@@ -44,12 +52,13 @@ declare global {
  */
 export const earlyReadsScript = `(function(){try{
 if(${JSON.stringify(UNBATCHED_FLAG)} in window)return;
-var s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||'null');
-if(!s||!s.templates)return;
+var s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||'null')||{};
 var U=new RegExp(${JSON.stringify(UUID.source)},'i'),I=new RegExp(${JSON.stringify(IDENTIFIER.source)});
 var ids=[];
 var page=location.pathname.split('/').map(function(g){var w=U.exec(g);if((w&&w[0].length===g.length)||I.test(g)){ids.push(g);return ':id'}return g}).join('/');
-var list=s.templates[(s.aliases&&s.aliases[page])||page];
+var t=s.templates||{};
+var list=t[(s.aliases&&s.aliases[page])||page];
+if(!list||!list.length)list=window[${JSON.stringify(STARTER_READS_GLOBAL)}];
 if(!list||!list.length)return;
 var fill=function(x){for(var i=0;i<ids.length;i++)x=x.split('\\u0001'+i+'\\u0001').join(ids[i]);return x};
 var reads=[];

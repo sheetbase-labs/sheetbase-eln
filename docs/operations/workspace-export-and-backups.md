@@ -72,8 +72,34 @@ full-database `pg_dump` gate and does not use this.
 By default, wherever files are kept (`FILE_STORAGE_BACKEND`): the database, an
 S3-compatible service or the server's disk. **A copy stored in the same
 database as the data protects against mistakes, not against losing the
-database.** To protect against that, point backups at a separate bucket, on any
-S3-compatible service and ideally another account or provider:
+database.** Settings → Backups and export says so until a copy goes elsewhere.
+
+**Set the off-site copy in the app.** Under **Off-site copy** an admin who can
+manage backups enters a bucket on any S3-compatible service (Amazon S3,
+Cloudflare R2, Backblaze B2, MinIO, Garage), its endpoint, the access key ID and
+the secret access key, and an optional folder. Saving tests the bucket straight
+away by writing a small file, reading it back byte for byte and deleting it, and
+says plainly why when it cannot (wrong key, no permission, no such bucket,
+unreachable). **Test again** repeats it any time. Nothing is set in the server's
+environment and nobody has to paste a secret anywhere else.
+
+- The secret key is sealed (AES-256-GCM, with a key derived from
+  `BETTER_AUTH_SECRET`) before it is stored, is never shown again, never appears
+  in an API response, a log or an event, and is left alone when other fields are
+  edited. **Keep `BETTER_AUTH_SECRET` somewhere that survives losing the server**
+  (your secret manager): a replacement server needs it to open the stored key. If
+  it is lost, set the off-site copy again from the page.
+- Use a key that can write, read and delete in that bucket only, ideally in a
+  different account or provider from the server.
+- Every backup is checked after it is written: the bucket must report an object
+  of exactly the size that was sent, or the backup counts as failed.
+- Changing the bucket does not move older copies; they stay where they were
+  written and are removed by the bucket's own lifecycle rules if you want them
+  gone. Downloading an old backup from the page reads the current bucket.
+- Switching the target off falls back to the server's own destination.
+
+The server's environment still works as a host-wide default for every workspace
+that has not set its own:
 
 ```
 SHEETBASE_BACKUP_S3_BUCKET=sheetbase-backups
@@ -84,9 +110,30 @@ SHEETBASE_BACKUP_S3_SECRET_ACCESS_KEY=...
 SHEETBASE_BACKUP_S3_PREFIX=                                               # optional folder
 ```
 
-Use a key that can write and delete in that bucket only. This works the same on
-any host; nothing here is specific to one provider. Set
-`SHEETBASE_SCHEDULER_ENABLED=false` on a replica that should not run backups.
+Set `SHEETBASE_SCHEDULER_ENABLED=false` on a replica that should not run backups.
+
+### When a backup fails or runs late
+
+Nobody should find out on the night they need a backup.
+
+- **A failed backup** (scheduled, manual or before an upgrade) and **backups that
+  have stopped arriving** (nothing good within the schedule plus the retry wait
+  and an hour) each send a notification to the workspace's owners and admins: the
+  bell, email and phone, under _A backup fails or runs late_ in Settings →
+  Notifications. The same problem is announced once a day at most, so a bucket
+  that stays broken does not fill an inbox. A good backup clears it.
+- Each also sends a webhook event (`workspace.backup.failed`,
+  `workspace.backup.overdue`), and every good backup sends
+  `workspace.backup.succeeded`. A failure or a late backup is also what
+  Diagnostics shows.
+- **The server cannot tell you that it is down.** Point `workspace.backup.succeeded`
+  at a heartbeat monitor (for example a dead-man's-switch check that alerts when
+  nothing arrives for 26 hours). If the whole server, its scheduler or its
+  network stops, the silence is the alert.
+
+The schedule, a backup now and the status (including how old the newest good
+copy is) are also on the API, MCP, in pipelines and for the assistant; see
+[Backups API](../api/backup-api.md).
 
 These archives are independent of the operator-level tools in
 [Recovery](recovery.md), which dump the whole database and object store with

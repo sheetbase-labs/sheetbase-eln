@@ -125,9 +125,31 @@ test('an imported plate analysis remains reconstructable after independent revie
     const starting = page.getByRole('dialog')
     if (await starting.count())
       await starting.getByRole('button', { name: /^start/i }).click()
-    await expect(
-      page.getByRole('button', { name: 'Submit for review', exact: true }),
-    ).toBeVisible()
+    try {
+      await expect(
+        page.getByRole('button', { name: 'Submit for review', exact: true }),
+      ).toBeVisible()
+    } catch (error) {
+      // This step has failed intermittently in CI only. Say what the page
+      // showed, so the next failure names its cause instead of a timeout.
+      const header = await page
+        .locator('[data-page-header]')
+        .first()
+        .innerText()
+        .catch(() => 'no page header')
+      const dialogs = await page
+        .getByRole('dialog')
+        .allInnerTexts()
+        .catch(() => [])
+      const buttons = await page
+        .locator('[data-page-actions] button')
+        .allInnerTexts()
+        .catch(() => [])
+      console.log(
+        `START-FLAKE url=${page.url()} header=${JSON.stringify(header)} actions=${JSON.stringify(buttons)} dialogs=${JSON.stringify(dialogs)}`,
+      )
+      throw error
+    }
 
     await page
       .getByRole('button', { name: /^Insert block after/ })

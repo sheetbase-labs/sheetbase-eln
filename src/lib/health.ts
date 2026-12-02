@@ -157,6 +157,54 @@ export async function runReadiness(): Promise<ReadinessReport> {
 }
 
 /**
+ * How long a readiness request keeps trying before it answers "not ready". The
+ * demo's database and PostgREST sleep when nobody is using them and take a few
+ * seconds to wake on the first request; a single 2 s probe turned every first
+ * visit after a quiet spell into a 503. A dependency that is really down still
+ * ends in a 503, a few seconds later.
+ */
+export const WAKE_BUDGET_MS = 10_000
+
+const WAKE_PAUSE_MS = 500
+
+/**
+ * Runs the probes until both are ready or `budgetMs` has passed, and returns the
+ * last report. A migration the artifact cannot use never fixes itself, so it
+ * is answered at once.
+ */
+export async function runReadinessWithWake(
+  run: () => Promise<ReadinessReport> = runReadiness,
+  options: {
+    budgetMs?: number
+    pauseMs?: number
+    now?: () => number
+    sleep?: (ms: number) => Promise<void>
+  } = {},
+): Promise<ReadinessReport> {
+  const {
+    budgetMs = WAKE_BUDGET_MS,
+    pauseMs = WAKE_PAUSE_MS,
+    now = Date.now,
+    sleep = (ms) => new Promise<void>((done) => setTimeout(done, ms)),
+  } = options
+
+  const deadline = now() + budgetMs
+
+  for (;;) {
+    const report = await run()
+
+    if (
+      report.status === 'ready' ||
+      report.database.migration?.status === 'incompatible' ||
+      now() + pauseMs >= deadline
+    )
+      return report
+
+    await sleep(pauseMs)
+  }
+}
+
+/**
  * Keeps the detailed error message out of the public response body (it can
  * leak connection strings or hostnames); operators read it in logs instead.
  */

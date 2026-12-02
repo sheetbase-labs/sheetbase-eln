@@ -49,7 +49,7 @@
  */
 import { z } from 'zod'
 
-import { eventByName } from '../event-catalogue'
+import { eventNameEntry } from '../event-names'
 import {
   EXTENSION_FIELD_NAME_RE,
   MAX_EXTENSION_FIELDS,
@@ -1012,7 +1012,7 @@ export function parseEventHooks(
         const parsedName = z.string().safeParse(name)
 
         const known = parsedName.success
-          ? eventByName(parsedName.data)
+          ? eventNameEntry(parsedName.data)
           : undefined
 
         // Hooks match the name that goes out on the wire to webhooks.

@@ -42,11 +42,11 @@ import {
 } from './pipeline-execute.server'
 import { enqueuePipelineRun, wakePipelineWorker } from './pipeline-queue.server'
 import { wakeRemoteJobRuns } from './pipeline-remote-sweep.server'
+import { producerForTriggerEvent } from './pipeline-trigger-producers'
 import {
   MISSED_RUN_GRACE_MINUTES,
   nextRunAt,
   normalizeTriggerEventName,
-  producerForTriggerEvent,
   specBindings,
 } from './pipeline-schedule'
 import type {

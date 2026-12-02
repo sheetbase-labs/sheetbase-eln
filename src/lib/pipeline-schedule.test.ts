@@ -5,12 +5,12 @@ import {
   nextRunAt,
   normalizeTriggerEventName,
   PIPELINE_TRIGGER_EVENTS,
-  producerForTriggerEvent,
   specBindings,
   specTimeZone,
   upcomingRuns,
   validateScheduleSpec,
 } from './pipeline-schedule'
+import { producerForTriggerEvent } from './pipeline-trigger-producers'
 
 describe('validateScheduleSpec instrument filter', () => {
   const id = '3f2b8a52-7c1d-4a2e-9b1a-0d6f5e4c3b2a'

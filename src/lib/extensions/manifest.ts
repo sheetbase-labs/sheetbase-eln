@@ -21,7 +21,7 @@ import { CAPABILITIES } from '../capability'
 import type { Capability } from '../capability'
 import { VALID_SCOPES } from '../api-credential-scopes'
 import type { Scope } from '../api-credential-scopes'
-import { eventByName, resolveEventAlias } from '../event-catalogue'
+import { eventNameEntry, resolveEventAlias } from '../event-names'
 import { validateCompatRange } from './compat'
 import { DATA_POINT_PARSERS, isDataPoint } from './data-points'
 import { parsePythonDeclaration } from './runtime-config'
@@ -432,7 +432,7 @@ function checkEventSubscriptions(
     // fail closed here rather than at match time.
     const canonical = resolveEventAlias(event.data.eventType)
 
-    if (!eventByName(canonical)) {
+    if (!eventNameEntry(canonical)) {
       errors.push(`unknown event subscription: ${event.data.eventType}`)
 
       return null

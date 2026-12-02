@@ -7,6 +7,7 @@ import {
   findMemberNamed,
   findRecordOf,
 } from '#/lib/assistant-kit.server'
+import { fetchRecordWorkflow } from '#/lib/record-workflows'
 import { findProject } from '#/lib/assistant-labwork.server'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
@@ -122,6 +123,11 @@ interface ReportRow {
   document_identifier: string
   status: string
 }
+
+const REPORT_WORD_CATEGORY: Record<
+  string,
+  'not_started' | 'in_review' | 'cancelled'
+> = { draft: 'not_started', in_review: 'in_review', archived: 'cancelled' }
 
 const reportLabel = (row: ReportRow): string =>
   `${row.document_identifier} · ${row.title}`
@@ -275,12 +281,40 @@ export async function buildReportsProposal(
       if (input.subtitle !== undefined)
         changes.push({ label: 'Subtitle', before: null, after: input.subtitle })
 
-      if (input.status)
+      let status: string | null = input.status ?? null
+
+      if (status) {
+        // A lab with its own report workflow names its own steps: the three
+        // words mean the step in that category.
+        const own = await fetchRecordWorkflow(client, 'report').catch(
+          () => null,
+        )
+
+        const wanted = REPORT_WORD_CATEGORY[status]
+
+        if (own && own.source !== 'built_in') {
+          const step = own.statuses.find(
+            (s) => s.category === wanted && s.setBy == null,
+          )
+
+          if (!step)
+            return fail(
+              `This lab's report workflow has no ${wanted.replace('_', ' ')} step. Its steps are ${own.statuses.map((s) => s.label).join(', ')}.`,
+            )
+          status = step.key
+        }
+
+        const label =
+          own?.statuses.find((s) => s.key === status)?.label ?? status
+
         changes.push({
           label: 'Status',
-          before: report.status,
-          after: input.status,
+          before:
+            own?.statuses.find((s) => s.key === report.status)?.label ??
+            report.status,
+          after: label,
         })
+      }
 
       return card(
         name,
@@ -294,7 +328,7 @@ export async function buildReportsProposal(
           id: report.id,
           title: input.name?.trim() ?? null,
           subtitle: input.subtitle ?? null,
-          status: input.status ?? null,
+          status,
         },
       )
     }

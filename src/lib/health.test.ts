@@ -4,7 +4,9 @@ import {
   evaluateMigrationCompatibility,
   livenessResponse,
   readinessResponse,
+  runReadinessWithWake,
 } from './health'
+import type { ReadinessReport } from './health'
 import { REQUEST_ID_HEADER } from './request-id'
 import {
   CONTENT_SECURITY_POLICY,
@@ -100,5 +102,81 @@ describe('evaluateMigrationCompatibility', () => {
       expected: 'untracked',
       applied: null,
     })
+  })
+})
+
+describe('runReadinessWithWake', () => {
+  const report = (
+    ok: boolean,
+    migration?: 'incompatible',
+  ): ReadinessReport => ({
+    status: ok ? 'ready' : 'not_ready',
+    artifact: { version: 'v', digest: 'd' },
+    database: {
+      ok: !migration,
+      latencyMs: 1,
+      migration: migration
+        ? { status: migration, expected: 'a', applied: 'b' }
+        : undefined,
+    },
+    postgrest: { ok, latencyMs: 1 },
+  })
+
+  /** A clock that moves only when the code sleeps. */
+  function clock() {
+    let time = 0
+
+    return {
+      now: () => time,
+      sleep: async (ms: number) => {
+        time += ms
+      },
+    }
+  }
+
+  it('waits for a dependency that is still waking and answers ready', async () => {
+    const answers = [false, false, true].map((ok) => report(ok))
+    let calls = 0
+
+    const result = await runReadinessWithWake(
+      async () => answers[calls++] ?? report(true),
+      { ...clock(), budgetMs: 10_000, pauseMs: 500 },
+    )
+
+    expect(result.status).toBe('ready')
+    expect(calls).toBe(3)
+  })
+
+  it('answers not ready once the budget is spent, with the last report', async () => {
+    let calls = 0
+
+    const result = await runReadinessWithWake(
+      async () => {
+        calls += 1
+
+        return report(false)
+      },
+      { ...clock(), budgetMs: 2_000, pauseMs: 500 },
+    )
+
+    expect(result.status).toBe('not_ready')
+    expect(calls).toBeGreaterThan(1)
+    expect(calls).toBeLessThan(6)
+  })
+
+  it('does not wait on a migration the artifact cannot use', async () => {
+    let calls = 0
+
+    const result = await runReadinessWithWake(
+      async () => {
+        calls += 1
+
+        return report(false, 'incompatible')
+      },
+      { ...clock(), budgetMs: 10_000, pauseMs: 500 },
+    )
+
+    expect(result.status).toBe('not_ready')
+    expect(calls).toBe(1)
   })
 })

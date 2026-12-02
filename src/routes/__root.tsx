@@ -201,10 +201,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       {
         name: 'viewport',
-        // maximum-scale=1 stops iOS zooming into a focused field, so fields
-        // can keep the same type size as the rest of the UI.
-        content:
-          'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover',
+        // No maximum-scale or user-scalable: pinch-zoom must stay available
+        // (WCAG 1.4.4). Fields are 16px on phones so iOS does not auto-zoom.
+        content: 'width=device-width, initial-scale=1, viewport-fit=cover',
       },
       {
         title: t('settings.root.sheetbase'),

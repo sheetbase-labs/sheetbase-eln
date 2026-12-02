@@ -232,6 +232,87 @@ async function oneRowProblems(page: Page): Promise<string[]> {
   })
 }
 
+/**
+ * The record header on a phone: every fact in the meta row is shown whole (the
+ * ones that do not fit are left out, never cut off at the edge), and the
+ * main action leads a row of its own that starts at the left margin, so a
+ * lone icon never floats beside an oversized button.
+ */
+async function recordHeaderProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    const meta = document.querySelector<HTMLElement>('[data-page-meta]')
+    if (meta && meta.getBoundingClientRect().height > 0) {
+      const rail = meta.getBoundingClientRect()
+      if (meta.scrollWidth > meta.clientWidth + 1)
+        out.push('the header facts scroll sideways')
+      for (const item of Array.from(meta.children)) {
+        const r = item.getBoundingClientRect()
+        if (r.width === 0) continue
+        if (r.right > rail.right + 1)
+          out.push(
+            `header fact "${(item.textContent ?? '').trim().slice(0, 24)}" is cut off at the right edge`,
+          )
+      }
+    }
+    const actions = document.querySelector<HTMLElement>('[data-page-actions]')
+    if (actions && actions.getBoundingClientRect().height > 0) {
+      const items = Array.from(
+        actions.querySelectorAll<HTMLElement>('a, button'),
+      ).filter((e) => e.getBoundingClientRect().width > 0)
+      const tops = new Set(
+        items.map((e) => Math.round(e.getBoundingClientRect().top / 4)),
+      )
+      if (tops.size > 1) out.push('the header actions wrap onto two rows')
+      const header = document.querySelector<HTMLElement>('[data-page-header]')
+      // The main action leads the row and fills it; the quiet ones follow.
+      const main = actions.querySelector<HTMLElement>(
+        '[data-variant="primary"]',
+      )
+      const lead = main?.getBoundingClientRect()
+      // A compact header (an experiment's) puts its actions beside the title.
+      if (
+        header &&
+        !header.hasAttribute('data-compact') &&
+        lead &&
+        items.length > 1 &&
+        lead.left > 24
+      )
+        out.push(
+          `the main header action starts ${Math.round(lead.left)}px in, not at the left margin`,
+        )
+      if (items.some((e) => e.getBoundingClientRect().right > innerWidth))
+        out.push('a header action runs off the right edge')
+    }
+    return out
+  })
+}
+
+/** A table that needs no more room than the screen has never scrolls. */
+async function tableScrollProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    for (const table of Array.from(document.querySelectorAll('main table'))) {
+      for (
+        let node: Element | null = table.parentElement;
+        node && node !== document.body;
+        node = node.parentElement
+      ) {
+        if (
+          /auto|scroll/.test(getComputedStyle(node).overflowX) &&
+          node.scrollWidth > node.clientWidth + 1
+        ) {
+          out.push(
+            `a table scrolls sideways (${node.scrollWidth}px of content in ${node.clientWidth}px)`,
+          )
+          break
+        }
+      }
+    }
+    return out
+  })
+}
+
 const POPUP =
   '[data-slot="dropdown-menu-content"], [data-slot="popover-content"], [role="dialog"], [role="listbox"]'
 
@@ -450,6 +531,11 @@ test.describe('phone sweep', () => {
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
         ...(await oneRowProblems(page)),
+        ...(await recordHeaderProblems(page)),
+        // The project overview's two tables are two or three short columns.
+        ...(/^\/projects\/[^/]+$/.test(path)
+          ? await tableScrollProblems(page)
+          : []),
         ...(await sweepPopups(page, path)),
       ])
         problems.push(`${path}: ${p}`)

@@ -686,7 +686,9 @@ async function readGoLiveWithBackups(
               Date.now() - new Date(lastAt).getTime() > staleAfterMs(settings)),
           lastFailedAt: status.lastFailed?.startedAt ?? null,
           lastFailure: status.lastFailed?.error ?? null,
-          separate: backups.resolveBackupDestination().separate,
+          separate: (
+            await backups.resolveWorkspaceDestination(pool, workspaceId)
+          ).separate,
         },
       },
     }

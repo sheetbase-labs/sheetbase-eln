@@ -7,7 +7,11 @@
  */
 import { logger } from '#/lib/logger'
 
-import { defaultBackupDeps, sweepBackups } from './backup.server'
+import {
+  defaultBackupDeps,
+  runRequestedBackups,
+  sweepBackups,
+} from './backup.server'
 import type { BackupDeps } from './backup.server'
 
 declare global {
@@ -42,6 +46,28 @@ export function createBackupTick(
   }
 }
 
+/** Backups asked for through the API or the assistant are picked up this often. */
+export const BACKUP_REQUEST_INTERVAL_MS = 30 * 1000
+
+export function createRequestTick(
+  makeDeps: () => BackupDeps = defaultBackupDeps,
+): () => Promise<void> {
+  return async () => {
+    try {
+      const { ran, failed } = await runRequestedBackups(makeDeps())
+
+      if (ran > 0 || failed > 0) {
+        logger.info('requested backups complete', { ran, failed })
+      }
+    } catch (error) {
+      logger.warn('requested backup check failed', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+}
+
+let requestTimer: ReturnType<typeof setInterval> | null = null
 let backupTimer: ReturnType<typeof setInterval> | null = null
 let backupBootTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -57,6 +83,7 @@ function schedulerDisabled(): boolean {
 export interface StartBackupSchedulerOptions {
   makeDeps?: () => BackupDeps
   intervalMs?: number
+  requestIntervalMs?: number
   bootDelayMs?: number
 }
 
@@ -80,6 +107,14 @@ export function startBackupScheduler(
     options.intervalMs ?? BACKUP_SWEEP_INTERVAL_MS,
   )
   backupTimer.unref()
+
+  const requestTick = createRequestTick(options.makeDeps)
+
+  requestTimer = setInterval(
+    () => void requestTick(),
+    options.requestIntervalMs ?? BACKUP_REQUEST_INTERVAL_MS,
+  )
+  requestTimer.unref()
 }
 
 export function stopBackupScheduler(): void {
@@ -91,6 +126,11 @@ export function stopBackupScheduler(): void {
   if (backupTimer) {
     clearInterval(backupTimer)
     backupTimer = null
+  }
+
+  if (requestTimer) {
+    clearInterval(requestTimer)
+    requestTimer = null
   }
 
   delete globalThis.__sheetbaseBackupSchedulerStarted

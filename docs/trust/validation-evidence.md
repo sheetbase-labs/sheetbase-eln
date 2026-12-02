@@ -23,28 +23,29 @@ The page and pack need Regulated lab turned on. They are described in
 
 ## What is traced to tests
 
-Fifteen plain-language requirements are each tied to the tests that cover them.
+Sixteen plain-language requirements are each tied to the tests that cover them.
 The trace is generated from `// @requirement VAL-...` lines in the tests
 (`pnpm validation:trace`), and `pnpm check` fails when it is out of date, so it
 cannot drift quietly. Coverage as of this commit:
 
-| Requirement | Says                                                                 | Tests (layer)                       | Install check            |
-| ----------- | -------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
-| VAL-ID-01   | Own accounts; sessions idle out (30 min regulated)                   | 2 database                          | `oq.session_idle`        |
-| VAL-ACC-01  | Only the workspaces and records your role allows; no cross-workspace | 3 database                          | `oq.workspace_isolation` |
-| VAL-AUD-01  | Audit trail of who, what, when; entries cannot be edited or deleted  | 2 database                          | `oq.audit_immutable`     |
-| VAL-AUD-02  | Audit entries hash-chained; chain checked on a schedule              | 3 database                          | `oq.audit_chain`         |
-| VAL-SIG-01  | Signature bound to one frozen revision, with signer, meaning, method | 3 database, 1 browser               | `oq.signed_revisions`    |
-| VAL-SIG-02  | Signer identity verified by another administrator; no self-review    | 2 database, 1 browser               | `oq.regulated_settings`  |
-| VAL-SIG-03  | Signatures cannot be edited; approval locks the record               | 2 database                          | `oq.signature_immutable` |
-| VAL-REV-01  | A submitted revision is immutable evidence                           | 1 database, 1 browser               | `oq.signed_revisions`    |
-| VAL-CHG-01  | A reason is kept for every change in a regulated lab                 | 2 database                          | `oq.regulated_settings`  |
-| VAL-EXP-01  | Readable export with checksums                                       | 1 unit, 1 database                  | `oq.export_key`          |
-| VAL-EXP-02  | Whole-workspace backup and restore                                   | 2 database                          | `iq.migrations`          |
-| VAL-TS-01   | Independent RFC 3161 timestamp per signature                         | 1 unit, 1 database                  | `oq.timestamps`          |
-| VAL-TS-02   | Signed export bundle verifies offline                                | 1 unit                              | `oq.export_key`          |
-| VAL-PRT-01  | Protocol training and acknowledgement tracked per version            | 2 database, 1 browser               | none                     |
-| VAL-IQ-01   | Installed app, schema and services match the release; clock agrees   | none (checked on your install only) | six `iq.*` checks        |
+| Requirement | Says                                                                                               | Tests (layer)                       | Install check            |
+| ----------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
+| VAL-ID-01   | Own accounts; sessions idle out (30 min regulated)                                                 | 2 database                          | `oq.session_idle`        |
+| VAL-ACC-01  | Only the workspaces and records your role allows; no cross-workspace                               | 3 database                          | `oq.workspace_isolation` |
+| VAL-AUD-01  | Audit trail of who, what, when; entries cannot be edited or deleted                                | 2 database                          | `oq.audit_immutable`     |
+| VAL-AUD-02  | Audit entries hash-chained; chain checked on a schedule                                            | 3 database                          | `oq.audit_chain`         |
+| VAL-SIG-01  | Signature bound to one frozen revision, with signer, meaning, method                               | 3 database, 1 browser               | `oq.signed_revisions`    |
+| VAL-SIG-02  | Signer identity verified by another administrator; no self-review                                  | 2 database, 1 browser               | `oq.regulated_settings`  |
+| VAL-SIG-03  | Signatures cannot be edited; approval locks the record                                             | 2 database                          | `oq.signature_immutable` |
+| VAL-REV-01  | A submitted revision is immutable evidence                                                         | 1 database, 1 browser               | `oq.signed_revisions`    |
+| VAL-CHG-01  | A reason is kept for every change in a regulated lab                                               | 2 database                          | `oq.regulated_settings`  |
+| VAL-EXP-01  | Readable export with checksums                                                                     | 1 unit, 1 database                  | `oq.export_key`          |
+| VAL-EXP-02  | Whole-workspace backup and restore                                                                 | 2 database                          | `iq.migrations`          |
+| VAL-TS-01   | Independent RFC 3161 timestamp per signature                                                       | 1 unit, 1 database                  | `oq.timestamps`          |
+| VAL-TS-02   | Signed export bundle verifies offline                                                              | 1 unit                              | `oq.export_key`          |
+| VAL-PRT-01  | Protocol training and acknowledgement tracked per version                                          | 2 database, 1 browser               | none                     |
+| VAL-WFL-01  | No workflow edit skips review, approval or signature; turning them off needs an admin and a reason | 2 database (about 290 cases)        | none                     |
+| VAL-IQ-01   | Installed app, schema and services match the release; clock agrees                                 | none (checked on your install only) | six `iq.*` checks        |
 
 Around that sit the database security invariants in
 [Security posture](../operations/security.md) (row-level security on every
@@ -64,13 +65,31 @@ Stated so a reviewer does not have to find it.
 - **VAL-IQ-01 and VAL-PRT-01** have no install check or no automated test,
   respectively. The first is covered by the install checks themselves; the
   second by tests only.
-- **Workflows are new.** Custom record workflows let an administrator change
-  what "done" means. The tests cover signing and review on the standard
-  statuses, and a regulated-lab guard requires an audit reason when a status
-  moves. There is **no test yet that proves a custom workflow cannot be used to
-  skip a signature or a review across every kind of record.** Until there is,
-  a regulated lab should treat workflow changes as a change-controlled action
-  and keep the default workflow for signed record kinds.
+- **Workflows are covered, with one stated limit.** Custom record workflows let
+  an administrator change what "done" means. Two test files cover them:
+  `tests/db/workflow-cannot-bypass.test.ts` tries every way of _moving_ a
+  record (the move function, the experiment and template functions, a direct
+  write to the table, a report, a token), and
+  `tests/db/workflow-edits-cannot-skip.test.ts` tries every way of _editing_
+  the workflow (adding, removing, renaming and reordering statuses, changing a
+  status's category or what sets it, naming where records go when a status is
+  removed, switching preset, handing a kind back to the default, editing the
+  default, turning review or signatures off, writing the workflow tables
+  directly), as a person with the Workflows setting, as an administrator and as
+  a token, for a kind with its own workflow and a kind that follows the
+  default. Whatever an edit does or is refused, no record ends up Done, in
+  review or returned unless it already was. Turning review or signatures off in
+  a regulated lab needs an administrator in the app and a reason that goes to
+  the audit log; a token cannot do it. Writing this found and fixed real
+  bypasses (a status removed with Done or Signed named as the destination, a
+  status that records sit in being re-categorised as Done, and a preset switch
+  that moved approved work to Signed).
+  **The limit:** work that is already Done stays Done when the workflow
+  changes, in whichever Done status the new workflow has, including one that is
+  normally set by an approval or a signature. The status name then does not
+  prove a signature: the signature, the lock on the revision and the audit log
+  do. A lab that moves finished work under a signing workflow should read the
+  signatures, not the status.
 - **A test layer skips itself when a tool is missing.** The timestamp sweep in
   `tests/db/trusted-timestamps.test.ts` is skipped where `openssl` is not
   installed; CI installs it. Check the CI log for the release commit rather than

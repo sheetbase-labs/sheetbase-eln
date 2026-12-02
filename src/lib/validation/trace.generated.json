@@ -197,6 +197,18 @@
       "file": "src/lib/export/signed-bundle.test.ts",
       "layer": "unit",
       "title": "src/lib/export/signed-bundle.test.ts"
+    },
+    {
+      "requirement": "VAL-WFL-01",
+      "file": "tests/db/workflow-cannot-bypass.test.ts",
+      "layer": "database",
+      "title": "a regulated lab’s own workflow keeps its review and signature"
+    },
+    {
+      "requirement": "VAL-WFL-01",
+      "file": "tests/db/workflow-edits-cannot-skip.test.ts",
+      "layer": "database",
+      "title": "editing a workflow cannot skip a review or a signature"
     }
   ]
 }

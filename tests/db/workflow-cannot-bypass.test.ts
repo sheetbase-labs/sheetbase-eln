@@ -9,6 +9,8 @@
  * approval or a signature may set, and for a done status the workflow reaches
  * only through review. The review itself still moves the record into those
  * statuses, in the lab's words, and a signed record stays signed.
+ *
+ * @requirement VAL-WFL-01
  */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

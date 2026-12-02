@@ -21,7 +21,15 @@
  * @requirement VAL-WFL-01
  */
 import type { Client } from 'pg'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest'
 
 import {
   ensureSessions,
@@ -511,6 +519,12 @@ describe('editing a workflow cannot skip a review or a signature', () => {
   afterAll(async () => {
     for (const c of clients) await c.end().catch(() => {})
     await migrator.end()
+  })
+
+  // Each test opens its own connections; close them as it ends so the whole
+  // file never holds hundreds open at once.
+  afterEach(async () => {
+    await Promise.all(clients.splice(0).map((c) => c.end().catch(() => {})))
   })
 
   beforeEach(async () => {

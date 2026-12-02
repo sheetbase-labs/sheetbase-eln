@@ -8,13 +8,13 @@ Railway counterpart of the Compose [restore drill](recovery.md#run-the-populated
 
 Check these before relying on any of them:
 
-| Layer                                                                                        | State on 2 December 2026                                                                                              |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Railway volume backups of `postgres-volume`                                                  | None taken and no schedule set (`volumeInstanceBackupList` and `volumeInstanceBackupScheduleList` are empty).          |
-| Workspace backups ([export and backups](workspace-export-and-backups.md))                    | Written into the same database by default, so they protect against mistakes, not against losing the database.         |
-| Backup before an upgrade (`pnpm db:upgrade`)                                                  | Same destination as above.                                                                                            |
-| `pnpm backup:run` and the Compose drill                                                      | Docker-only: they need the database container and the `object-storage` volume, which Railway does not have.           |
-| This drill (`scripts/railway-restore-drill.mjs`)                                              | Dumps the live database and proves the dump restores and the app boots on it. It keeps nothing afterwards.            |
+| Layer                                                                     | State on 2 December 2026                                                                                      |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Railway volume backups of `postgres-volume`                               | None taken and no schedule set (`volumeInstanceBackupList` and `volumeInstanceBackupScheduleList` are empty). |
+| Workspace backups ([export and backups](workspace-export-and-backups.md)) | Written into the same database by default, so they protect against mistakes, not against losing the database. |
+| Backup before an upgrade (`pnpm db:upgrade`)                              | Same destination as above.                                                                                    |
+| `pnpm backup:run` and the Compose drill                                   | Docker-only: they need the database container and the `object-storage` volume, which Railway does not have.   |
+| This drill (`scripts/railway-restore-drill.mjs`)                          | Dumps the live database and proves the dump restores and the app boots on it. It keeps nothing afterwards.    |
 
 The demo keeps files in the database (`FILE_STORAGE_BACKEND=database`), so a
 database dump is the whole of its data. A deployment that keeps files in object
@@ -87,6 +87,27 @@ that restored data is semantically right beyond the counts.
 
 ## Results
 
-| Date            | Source database | Result | Notes |
-| --------------- | --------------- | ------ | ----- |
-| 2 December 2026 | pending         |        |       |
+| Date            | Source                          | Result | What it showed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 December 2026 | Live `sheetbase-eln` `postgres` | Passed | 377 tables and 60,700 rows (182 tables empty), dump of 27.7 MB in 4 s, restore in 26 s. Every table's row count matched, and so did functions (1,773), indexes (1,058), policies (856), RLS tables (282), triggers (443), views (513) and the 253 applied migrations. The app booted on the restore: `migrate-once` found nothing to apply, `/api/health/ready` returned `ready` with the migration compatible and PostgREST up, and `/` returned 200. Both throwaway services were deleted; the live app and database stayed up. |
+
+How the first runs failed is worth knowing before a change to the script:
+the repository's root `railway.json` forces `Dockerfile.railway` and a readiness
+healthcheck on every service connected to this repository, so the drill
+container builds from its own root directory (`docker/restore-drill`, which has
+its own `railway.json`); the app cannot start until the restored database
+exists, so the script creates it only after the restore step; and the app must
+not set `HOST=::` (the server builds its own URL from it).
+
+## Gaps this drill leaves open
+
+- **No Railway volume backups.** There is no backup and no schedule on
+  `postgres-volume`. The drill proves a logical dump restores; it does not make
+  a copy that outlives the volume. Turning on a daily volume backup in the
+  Railway dashboard (or `volumeInstanceBackupScheduleUpdate`) closes this, at
+  a cost the owner should decide.
+- **No off-host copy.** Workspace backups default to the same database. Point
+  `SHEETBASE_BACKUP_S3_BUCKET` at a bucket on another provider.
+- **Nothing runs the drill on a schedule.** It is a command to run before a
+  release that changes the schema, and after any change to the database
+  service. Each run should add a row to the table above.

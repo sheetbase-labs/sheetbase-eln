@@ -58,7 +58,7 @@ Everything below is source, test and demo evidence, not independent acceptance.
   claims (signatures, review) are not proven against custom workflows; first
   load on the demo is slow and the demo errors right after waking; Requests has
   no board; the SDKs expose the new workflow actions only as raw calls.
-- **Backup restore: proved once, on the demo.** A restore drill on the live Railway
+- **Backup restore: proved once, on the demo (2 December 2026, passed).** A restore drill on the live Railway
   database is recorded in [Railway restore drill](../operations/railway-restore-drill.md#results).
   It is re-runnable (`scripts/railway-restore-drill.mjs`). It does not close the
   gaps below: Railway volume backups are not scheduled, workspace backups

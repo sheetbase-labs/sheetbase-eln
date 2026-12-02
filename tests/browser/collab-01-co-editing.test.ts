@@ -247,14 +247,20 @@ test.describe('COLLAB-01 live co-editing', () => {
     const page = await newPerson(browser)
     const { editor } = await openBlock(page)
 
+    // The person is part way through an edit, so the editor holds changes of
+    // its own. (An editor with nothing of its own to lose simply takes up a
+    // change that lands first, which is not what this is about, and which
+    // would make the order of the steps below a race.)
+    await editor.press('Control+End')
+    await editor.pressSequentially(' My')
+
     // Something other than a collaborator (an import, the API, an assistant
     // action) changes the block behind the editor's back.
     await admin.query(
       `UPDATE api.blocks SET payload=$2, version=version+1 WHERE id=$1`,
       [BLOCK, richText('Rewritten by an import.')],
     )
-    await editor.press('Control+End')
-    await editor.pressSequentially(' My edit.')
+    await editor.pressSequentially(' edit.')
 
     await expect(page.locator('[data-conflict-banner]')).toBeVisible({
       timeout: 15_000,

@@ -122,12 +122,42 @@ describe('conversation following', () => {
     })
     expect(list.getAttribute('data-following')).toBe('false')
 
+    await act(async () => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: 800 }))
+    })
     setTop(HEIGHT - VIEW)
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))
     })
     expect(list.getAttribute('data-following')).toBe('true')
     expect(screen.queryByTestId('assistant-scroll-latest')).toBeNull()
+  })
+
+  it('stays where the person is reading when something else moves the list to the end', async () => {
+    const { list, scroller, scrollTop, setTop } = renderList()
+
+    setTop(HEIGHT - VIEW)
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll'))
+    })
+    await act(async () => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -800 }))
+    })
+    setTop(1000)
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll'))
+    })
+
+    // The router restores the position it remembered, after the person has
+    // been reading for a while.
+    vi.spyOn(performance, 'now').mockReturnValue(10_000)
+    setTop(HEIGHT - VIEW)
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll'))
+    })
+    expect(scrollTop()).toBe(1000)
+    expect(list.getAttribute('data-following')).toBe('false')
+    expect(screen.queryByTestId('assistant-scroll-latest')).not.toBeNull()
   })
 
   it('does not pin again on the first frames of a scroll up, which are still near the end', async () => {

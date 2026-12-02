@@ -17,6 +17,9 @@ import { cn } from '#/lib/utils'
 /** Within this many pixels of the end counts as "at the bottom". */
 const AT_BOTTOM_PX = 24
 
+/** A scroll down this soon after the person asked to go down is theirs. */
+const DOWN_INTENT_MS = 1500
+
 interface ConversationContextValue {
   /** Whether the "jump to latest" control should show. */
   away: boolean
@@ -82,6 +85,8 @@ export function Conversation({
   const echo = useRef(false)
   // Where the list was at the last scroll event, to tell which way it moved.
   const lastTop = useRef(0)
+  // When the person last asked to go down (wheel, key, finger or scrollbar).
+  const downAt = useRef(Number.NEGATIVE_INFINITY)
   const [away, setAway] = useState(false)
   // Whether the list is following the newest message (for tests and styling).
   const [following, setFollowing] = useState(true)
@@ -141,16 +146,24 @@ export function Conversation({
       setFollowing(false)
     }
 
+    const wentDown = () => {
+      downAt.current = performance.now()
+    }
+
     const onWheel = (event: WheelEvent) => {
       if (event.deltaY < 0) release()
+      else wentDown()
     }
 
     const onKey = (event: KeyboardEvent) => {
       if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) release()
+      else if (['ArrowDown', 'PageDown', 'End', ' '].includes(event.key))
+        wentDown()
     }
 
     const hold = () => {
       intent.current = true
+      wentDown()
     }
 
     const letGo = () => {
@@ -160,7 +173,8 @@ export function Conversation({
     const onScroll = () => {
       const distance = distanceFromBottom(scroller)
       const ownJump = echo.current
-      const movedUp = scroller.scrollTop < lastTop.current
+      const before = lastTop.current
+      const movedUp = scroller.scrollTop < before
       echo.current = false
       lastTop.current = scroller.scrollTop
 
@@ -173,6 +187,24 @@ export function Conversation({
       // The first frames of a wheel scroll up are still within a few pixels of
       // the end. The person is leaving it, so that is not "back at the end".
       if (movedUp && !pinned.current && distance <= AT_BOTTOM_PX) return
+
+      // Something else put the list at the end while the person was reading
+      // above it: the router putting back a position it remembered after the
+      // page reloaded its data, say. Only the person going down brings the list
+      // back to the end, so put it where they left it.
+      if (
+        !pinned.current &&
+        !intent.current &&
+        distance <= AT_BOTTOM_PX &&
+        scroller.scrollTop > before &&
+        performance.now() - downAt.current > DOWN_INTENT_MS
+      ) {
+        scroller.scrollTop = before
+        lastTop.current = before
+        setAway(true)
+
+        return
+      }
 
       if (distance <= AT_BOTTOM_PX) {
         pinned.current = true

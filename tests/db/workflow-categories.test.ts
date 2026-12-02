@@ -70,7 +70,16 @@ async function defineWorkflow(
     await migrator.query(
       `INSERT INTO api.record_workflow_statuses(workspace_id, workflow_id, key, label, category, position, is_initial, set_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [WS, rows[0].id, key, label, category, i, initial ?? false, setBy ?? null],
+      [
+        WS,
+        rows[0].id,
+        key,
+        label,
+        category,
+        i,
+        initial ?? false,
+        setBy ?? null,
+      ],
     )
 }
 
@@ -162,17 +171,31 @@ describe('a status counts by the workflow that names it', () => {
   it('reads the lab’s category when its workflow names the status, the built-in word otherwise', async () => {
     await clearWorkflows()
     // No workflow of its own: the built-in words decide, as before.
-    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(true)
-    expect(await statusIs('report', 'draft', ['done'], ['approved'])).toBe(false)
+    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(
+      true,
+    )
+    expect(await statusIs('report', 'draft', ['done'], ['approved'])).toBe(
+      false,
+    )
 
     await defineWorkflow('report', KANBAN)
-    expect(await statusIs('report', 'shipped', ['done'], ['approved'])).toBe(true)
-    expect(await statusIs('report', 'doing', ['done'], ['approved'])).toBe(false)
-    expect(await statusIs('report', 'doing', ['active'], ['in_progress'])).toBe(true)
+    expect(await statusIs('report', 'shipped', ['done'], ['approved'])).toBe(
+      true,
+    )
+    expect(await statusIs('report', 'doing', ['done'], ['approved'])).toBe(
+      false,
+    )
+    expect(await statusIs('report', 'doing', ['active'], ['in_progress'])).toBe(
+      true,
+    )
     // A status the workflow does not name (an older record) keeps its old word.
-    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(true)
+    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(
+      true,
+    )
     // Another kind is untouched by the report's workflow.
-    expect(await statusIs('experiment', 'shipped', ['done'], ['approved'])).toBe(false)
+    expect(
+      await statusIs('experiment', 'shipped', ['done'], ['approved']),
+    ).toBe(false)
   })
 
   it('lets the lab’s category beat a built-in word it reuses', async () => {
@@ -181,17 +204,27 @@ describe('a status counts by the workflow that names it', () => {
       ['approved', 'Needs a second look', 'in_review', false, 'review'],
       ['published', 'Out', 'done'],
     ])
-    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(false)
-    expect(await statusIs('report', 'approved', ['in_review'], ['in_review'])).toBe(true)
+    expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(
+      false,
+    )
+    expect(
+      await statusIs('report', 'approved', ['in_review'], ['in_review']),
+    ).toBe(true)
   })
 
   it('follows the workspace default for a kind with none of its own', async () => {
     await clearWorkflows()
     await defineWorkflow(null, KANBAN)
-    expect(await statusIs('report', 'shipped', ['done'], ['approved'])).toBe(true)
-    expect(await statusIs('experiment', 'blocked', ['active'], ['in_progress'])).toBe(true)
+    expect(await statusIs('report', 'shipped', ['done'], ['approved'])).toBe(
+      true,
+    )
+    expect(
+      await statusIs('experiment', 'blocked', ['active'], ['in_progress']),
+    ).toBe(true)
     // Samples keep their own stock states.
-    expect(await statusIs('sample', 'shipped', ['done'], ['shipped'])).toBe(true)
+    expect(await statusIs('sample', 'shipped', ['done'], ['shipped'])).toBe(
+      true,
+    )
     expect(await statusIs('sample', 'shipped', ['done'], [])).toBe(false)
   })
 })
@@ -214,9 +247,13 @@ describe('a new record starts in the workflow', () => {
     await clearWorkflows()
     await defineWorkflow('report', KANBAN)
     expect(await statusOf(await newRecord('report', 'doing'))).toBe('doing')
-    expect(await statusOf(await newRecord('report', 'approved'))).toBe('approved')
+    expect(await statusOf(await newRecord('report', 'approved'))).toBe(
+      'approved',
+    )
     expect(await statusOf(await newRecord('experiment', 'draft'))).toBe('draft')
-    expect(await statusOf(await newRecord('sample', 'available'))).toBe('available')
+    expect(await statusOf(await newRecord('sample', 'available'))).toBe(
+      'available',
+    )
   })
 
   it('keeps draft when a preset-style workflow names it', async () => {
@@ -232,7 +269,9 @@ describe('a new record starts in the workflow', () => {
   it('starts a new record in the workspace default when its kind has no workflow', async () => {
     await clearWorkflows()
     await defineWorkflow(null, KANBAN)
-    expect(await statusOf(await newRecord('experiment', 'draft'))).toBe('backlog')
+    expect(await statusOf(await newRecord('experiment', 'draft'))).toBe(
+      'backlog',
+    )
   })
 
   it('keeps a not-started experiment private to its author whatever the lab calls it', async () => {
@@ -249,7 +288,10 @@ describe('a new record starts in the workflow', () => {
     expect((await read(peer)).rowCount).toBe(0)
     expect((await read(author)).rowCount).toBe(1)
 
-    await migrator.query(`UPDATE api.records SET status = 'doing' WHERE id = $1`, [id])
+    await migrator.query(
+      `UPDATE api.records SET status = 'doing' WHERE id = $1`,
+      [id],
+    )
     expect((await read(peer)).rowCount).toBe(1)
   })
 })
@@ -291,7 +333,9 @@ describe('requests follow the lab’s workflow', () => {
     await expect(
       owner.query(`SELECT api.decide_request($1, 'accepted', null)`, [id]),
     ).rejects.toThrow(/already/)
-    await owner.query(`SELECT api.decide_request($1, 'completed', 'done')`, [id])
+    await owner.query(`SELECT api.decide_request($1, 'completed', 'done')`, [
+      id,
+    ])
     expect(await statusOf(id)).toBe('delivered')
     await expect(
       owner.query(`SELECT api.decide_request($1, 'declined', null)`, [id]),
@@ -310,7 +354,10 @@ describe('requests follow the lab’s workflow', () => {
 
   it('says so when the workflow has no status to move the request to', async () => {
     await clearWorkflows()
-    await defineWorkflow('trial', REQUESTS.filter(([key]) => key !== 'rejected'))
+    await defineWorkflow(
+      'trial',
+      REQUESTS.filter(([key]) => key !== 'rejected'),
+    )
 
     const id = await submit()
 
@@ -365,13 +412,15 @@ describe('requests follow the lab’s workflow', () => {
 
 describe('a report’s status follows the workflow', () => {
   async function report() {
-    const { rows } = await (await actor(AUTHOR)).query<{
+    const { rows } = await (
+      await actor(AUTHOR)
+    ).query<{
       id: string
       record_id: string
-    }>(`SELECT id, record_id FROM api.create_report_definition($1, 'A report', null, $2)`, [
-      WS,
-      PROJECT,
-    ])
+    }>(
+      `SELECT id, record_id FROM api.create_report_definition($1, 'A report', null, $2)`,
+      [WS, PROJECT],
+    )
 
     return { recordId: rows[0].record_id, definitionId: rows[0].id }
   }
@@ -391,7 +440,9 @@ describe('a report’s status follows the workflow', () => {
     expect(await statusOf(recordId)).toBe('backlog')
     await update(definitionId, 'doing')
     expect(await statusOf(recordId)).toBe('doing')
-    await expect(update(definitionId, 'approved')).rejects.toThrow(/not a status/)
+    await expect(update(definitionId, 'approved')).rejects.toThrow(
+      /not a status/,
+    )
     expect(await statusOf(recordId)).toBe('doing')
   })
 
@@ -402,8 +453,12 @@ describe('a report’s status follows the workflow', () => {
     const { recordId, definitionId } = await report()
 
     await update(definitionId, 'doing')
-    await expect(update(definitionId, 'shipped')).rejects.toMatchObject({ code: 'SB116' })
-    await expect(update(definitionId, 'checking')).rejects.toMatchObject({ code: 'SB116' })
+    await expect(update(definitionId, 'shipped')).rejects.toMatchObject({
+      code: 'SB116',
+    })
+    await expect(update(definitionId, 'checking')).rejects.toMatchObject({
+      code: 'SB116',
+    })
     expect(await statusOf(recordId)).toBe('doing')
   })
 
@@ -414,7 +469,9 @@ describe('a report’s status follows the workflow', () => {
 
     await update(definitionId, 'approved')
     expect(await statusOf(recordId)).toBe('approved')
-    await expect(update(definitionId, 'shipped')).rejects.toMatchObject({ code: 'SB045' })
+    await expect(update(definitionId, 'shipped')).rejects.toMatchObject({
+      code: 'SB045',
+    })
   })
 })
 
@@ -461,7 +518,10 @@ describe('the client portal shows only what the workflow calls finished', () => 
 
     const id = await newRecord('experiment', 'approved', CLIENT_PROJECT)
 
-    await owner.query(`SELECT api.share_record_with_client($1, $2)`, [CLIENT, id])
+    await owner.query(`SELECT api.share_record_with_client($1, $2)`, [
+      CLIENT,
+      id,
+    ])
     await expectDenied(
       owner.query(`SELECT api.share_record_with_client($1, $2)`, [
         CLIENT,

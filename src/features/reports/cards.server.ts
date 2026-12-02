@@ -124,10 +124,12 @@ interface ReportRow {
   status: string
 }
 
-const REPORT_WORD_CATEGORY: Record<
-  string,
-  'not_started' | 'in_review' | 'cancelled'
-> = { draft: 'not_started', in_review: 'in_review', archived: 'cancelled' }
+/** The step category each of the report card's three words means. */
+function wordCategory(word: string): 'not_started' | 'in_review' | 'cancelled' {
+  if (word === 'in_review') return 'in_review'
+
+  return word === 'archived' ? 'cancelled' : 'not_started'
+}
 
 const reportLabel = (row: ReportRow): string =>
   `${row.document_identifier} · ${row.title}`
@@ -290,7 +292,7 @@ export async function buildReportsProposal(
           () => null,
         )
 
-        const wanted = REPORT_WORD_CATEGORY[status]
+        const wanted = wordCategory(status)
 
         if (own && own.source !== 'built_in') {
           const step = own.statuses.find(

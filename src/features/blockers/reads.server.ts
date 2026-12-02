@@ -262,10 +262,12 @@ async function experimentBlockers(
   const inReview = latest?.state === 'submitted'
   // A lab's own workflow settles by category; the built-in words by key.
   const workflow = await maybe(fetchRecordWorkflow(client, 'experiment'), null)
+
   const category =
     workflow?.source === 'built_in'
       ? null
       : statusCategory('experiment', record.status, workflow)
+
   const settled =
     category === null
       ? SETTLED.has(record.status)
@@ -274,6 +276,7 @@ async function experimentBlockers(
   const status =
     workflow?.statuses.find((st) => st.key === record.status)?.label ??
     statusLabel(experimentStatusVocabulary, record.status)
+
   const today = say.now.toISOString().slice(0, 10)
   const overdue: string[] = []
 

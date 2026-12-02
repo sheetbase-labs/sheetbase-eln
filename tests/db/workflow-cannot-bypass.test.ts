@@ -82,7 +82,16 @@ async function defineWorkflow(kind: string, statuses: Status[]) {
     await migrator.query(
       `INSERT INTO api.record_workflow_statuses(workspace_id, workflow_id, key, label, category, position, is_initial, set_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [WS, rows[0].id, key, label, category, i, initial ?? false, setBy ?? null],
+      [
+        WS,
+        rows[0].id,
+        key,
+        label,
+        category,
+        i,
+        initial ?? false,
+        setBy ?? null,
+      ],
     )
 }
 
@@ -154,18 +163,37 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
 
       // The move function.
       await refused(
-        person.query('SELECT api.move_record($1, $2, $3, $4)', [id, to, version, 'why']),
+        person.query('SELECT api.move_record($1, $2, $3, $4)', [
+          id,
+          to,
+          version,
+          'why',
+        ]),
       )
       // The experiment function.
       await refused(
-        person.query('SELECT api.set_experiment_status($1, $2, $3, $4)', [id, version, to, 'why']),
+        person.query('SELECT api.set_experiment_status($1, $2, $3, $4)', [
+          id,
+          version,
+          to,
+          'why',
+        ]),
       )
       // The template function.
       await refused(
-        person.query('SELECT api.transition_record_status($1, $2, $3)', [id, to, version]),
+        person.query('SELECT api.transition_record_status($1, $2, $3)', [
+          id,
+          to,
+          version,
+        ]),
       )
       // A direct write to the table, as the data API does it.
-      await refused(person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [id, to]))
+      await refused(
+        person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [
+          id,
+          to,
+        ]),
+      )
     }
 
     expect((await snapshot(id)).status).toBe('doing')
@@ -179,7 +207,10 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
 
     for (const word of ['approved', 'completed', 'done'])
       await refused(
-        person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [id, word]),
+        person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [
+          id,
+          word,
+        ]),
       )
 
     expect((await snapshot(id)).status).toBe('doing')
@@ -195,9 +226,16 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
       const { version } = await snapshot(id)
 
       await refused(
-        api.query('SELECT api.move_record($1, $2, $3, $4)', [id, to, version, 'why']),
+        api.query('SELECT api.move_record($1, $2, $3, $4)', [
+          id,
+          to,
+          version,
+          'why',
+        ]),
       )
-      await refused(api.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [id, to]))
+      await refused(
+        api.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [id, to]),
+      )
     }
 
     expect((await snapshot(id)).status).toBe('doing')
@@ -230,12 +268,20 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
     const id = await newRecord('experiment', 'todo')
     const person = await actor()
 
-    await person.query(`UPDATE api.records SET status = 'doing' WHERE id = $1`, [id])
+    await person.query(
+      `UPDATE api.records SET status = 'doing' WHERE id = $1`,
+      [id],
+    )
     expect((await snapshot(id)).status).toBe('doing')
 
     const { version } = await snapshot(id)
 
-    await person.query('SELECT api.move_record($1, $2, $3, $4)', [id, 'dropped', version, 'not needed'])
+    await person.query('SELECT api.move_record($1, $2, $3, $4)', [
+      id,
+      'dropped',
+      version,
+      'not needed',
+    ])
     expect((await snapshot(id)).status).toBe('dropped')
   })
 
@@ -297,10 +343,17 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
     const { version } = await snapshot(id)
 
     await expect(
-      person.query('SELECT api.move_record($1, $2, $3, $4)', [id, 'doing', version, 'reopen']),
+      person.query('SELECT api.move_record($1, $2, $3, $4)', [
+        id,
+        'doing',
+        version,
+        'reopen',
+      ]),
     ).rejects.toMatchObject({ code: 'SB112' })
     await expect(
-      person.query(`UPDATE api.records SET status = 'doing' WHERE id = $1`, [id]),
+      person.query(`UPDATE api.records SET status = 'doing' WHERE id = $1`, [
+        id,
+      ]),
     ).resolves.toMatchObject({ rowCount: 0 })
     expect((await snapshot(id)).status).toBe('signed_off')
   })
@@ -318,10 +371,16 @@ describe('a built-in regulated lab keeps its rules around the table too', () => 
 
     for (const to of ['in_review', 'returned', 'approved', 'completed'])
       await refused(
-        person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [id, to]),
+        person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [
+          id,
+          to,
+        ]),
       )
 
-    await person.query(`UPDATE api.records SET status = 'on_hold' WHERE id = $1`, [id])
+    await person.query(
+      `UPDATE api.records SET status = 'on_hold' WHERE id = $1`,
+      [id],
+    )
     expect((await snapshot(id)).status).toBe('on_hold')
   })
 
@@ -335,7 +394,10 @@ describe('a built-in regulated lab keeps its rules around the table too', () => 
       const id = await newRecord('experiment', 'in_progress')
       const person = await actor()
 
-      await person.query(`UPDATE api.records SET status = 'completed' WHERE id = $1`, [id])
+      await person.query(
+        `UPDATE api.records SET status = 'completed' WHERE id = $1`,
+        [id],
+      )
       expect((await snapshot(id)).status).toBe('completed')
     } finally {
       await migrator.query(
@@ -360,16 +422,26 @@ describe('a token cannot loosen a regulated lab’s workflow', () => {
             needsReview: false,
             needsSignature: false,
             statuses: [
-              { key: 'todo', label: 'To do', category: 'not_started', isInitial: true },
+              {
+                key: 'todo',
+                label: 'To do',
+                category: 'not_started',
+                isInitial: true,
+              },
               { key: 'doing', label: 'Doing', category: 'active' },
               { key: 'done', label: 'Done', category: 'done' },
             ],
           }),
         ],
       ),
-    ).rejects.toThrow(/Only an admin, in the app, can turn off review or signatures/)
+    ).rejects.toThrow(
+      /Only an admin, in the app, can turn off review or signatures/,
+    )
 
-    const { rows } = await migrator.query<{ needs_review: boolean; needs_signature: boolean }>(
+    const { rows } = await migrator.query<{
+      needs_review: boolean
+      needs_signature: boolean
+    }>(
       `SELECT needs_review, needs_signature FROM api.record_workflows WHERE workspace_id = $1 AND kind = 'experiment'`,
       [WS],
     )

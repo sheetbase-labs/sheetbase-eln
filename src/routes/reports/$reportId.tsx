@@ -185,6 +185,7 @@ function ReportPage() {
   }
 
   const locked = report.lockedAt !== null
+
   const editable =
     !locked &&
     statusIsInAny('report', report.status, ['not_started', 'active'], ['draft'])

@@ -181,9 +181,11 @@ export function ExperimentLifecycleActions({
 
   const archived = Boolean(e.archived_at)
   const isDraft = statusIsIn('experiment', e.status, 'not_started', ['draft'])
+
   // Hold and resume are the built-in workflow's moves; a lab's own workflow moves from its status menu.
   const isActive =
     !isCustomStatus('experiment', e.status) && e.status === 'in_progress'
+
   const locked = Boolean(e.locked_at)
   const { primary, secondary } = nextStep
 

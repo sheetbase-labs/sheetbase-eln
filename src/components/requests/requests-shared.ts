@@ -22,20 +22,23 @@ export function statusTone(status: RequestStatus, kind?: string): Tone {
 }
 
 /** A request's status in words: the lab's own, or the request wording. */
-export function requestStatusWord(status: RequestStatus, kind?: string): string {
+export function requestStatusWord(
+  status: RequestStatus,
+  kind?: string,
+): string {
   if (isCustomStatus(kind, status)) return statusWord(status, kind)
 
-  return Object.hasOwn(REQUEST_WORDS, status)
-    ? t(`requests.statuses.${status as 'requested'}`)
-    : statusWord(status, kind)
+  const word = REQUEST_WORDS.find((w) => w === status)
+
+  return word ? t(`requests.statuses.${word}`) : statusWord(status, kind)
 }
 
-const REQUEST_WORDS = {
-  requested: true,
-  accepted: true,
-  declined: true,
-  completed: true,
-}
+const REQUEST_WORDS = [
+  'requested',
+  'accepted',
+  'declined',
+  'completed',
+] as const
 
 /** The three answer shapes a request form collects, each with a text form. */
 const answerText = z.string()

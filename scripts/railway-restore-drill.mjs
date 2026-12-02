@@ -27,11 +27,13 @@ const DRILL_APP = 'restore-drill-app'
 const RESTORE_DB = 'sheetbase_restore'
 
 const args = process.argv.slice(2)
+
 const flag = (name, fallback) => {
   const i = args.indexOf(`--${name}`)
 
   return i === -1 ? fallback : (args[i + 1] ?? true)
 }
+
 const branch = flag('branch', 'main')
 const appBranch = flag('app-branch', 'main')
 const timeoutMs = Number(flag('timeout-minutes', '40')) * 60_000
@@ -47,7 +49,9 @@ if (!token) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`)
+
+const log = (m) =>
+  console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`)
 
 async function gql(query, variables = {}) {
   const res = await fetch(API, {
@@ -58,6 +62,7 @@ async function gql(query, variables = {}) {
     },
     body: JSON.stringify({ query, variables }),
   })
+
   const body = await res.json()
 
   if (body.errors) {
@@ -71,16 +76,19 @@ async function locate() {
   const data = await gql(`{ projects { edges { node { id name
     environments { edges { node { id name } } }
     services { edges { node { id name } } } } } } }`)
+
   const project = data.projects.edges
     .map((e) => e.node)
     .find((p) => p.name === PROJECT_NAME)
 
   if (!project) throw new Error(`project ${PROJECT_NAME} not found`)
+
   const env = project.environments.edges
     .map((e) => e.node)
     .find((e) => e.name === ENVIRONMENT)
 
   if (!env) throw new Error(`environment ${ENVIRONMENT} not found`)
+
   const services = Object.fromEntries(
     project.services.edges.map((e) => [e.node.name, e.node.id]),
   )
@@ -121,6 +129,7 @@ function drillVariables() {
 
 function appVariables() {
   const host = `${DRILL}.railway.internal`
+
   const url = (user, password) =>
     `postgresql://${user}:${password}@${host}:5432/${RESTORE_DB}`
 
@@ -147,7 +156,10 @@ function appVariables() {
       ref('postgres', 'POSTGRES_USER'),
       ref('postgres', 'POSTGRES_PASSWORD'),
     ),
-    MIGRATION_DATABASE_URL: url('migrator', ref('postgres', 'MIGRATOR_PASSWORD')),
+    MIGRATION_DATABASE_URL: url(
+      'migrator',
+      ref('postgres', 'MIGRATOR_PASSWORD'),
+    ),
     FORMULA_DATABASE_URL: url(
       'formula_runtime',
       ref('postgres', 'FORMULA_WRITER_PASSWORD'),
@@ -179,6 +191,7 @@ async function createService(
     `mutation($input: ServiceCreateInput!) { serviceCreate(input: $input) { id } }`,
     { input: { projectId, environmentId, name, variables } },
   )
+
   const id = data.serviceCreate.id
 
   await gql(
@@ -238,11 +251,13 @@ async function deleteServices(ctx, names) {
     )
     log(`deleted ${name}`)
   }
+
   const left = Object.keys((await locate()).services).filter((n) =>
     names.includes(n),
   )
 
-  if (left.length > 0) throw new Error(`still present after delete: ${left}`)
+  if (left.length > 0)
+    throw new Error(`still present after delete: ${left.join(', ')}`)
 }
 
 async function main() {
@@ -252,6 +267,7 @@ async function main() {
   if (cleanupOnly || stale.length > 0) {
     if (stale.length > 0) log(`removing leftover ${stale.join(', ')}`)
     await deleteServices(ctx, stale)
+
     if (cleanupOnly) return 0
   }
 
@@ -259,6 +275,7 @@ async function main() {
 
   try {
     const deadline = Date.now() + timeoutMs
+
     const drillId = await createService(
       ctx,
       DRILL,
@@ -267,6 +284,7 @@ async function main() {
       null,
       'docker/restore-drill',
     )
+
     let appId = null
     let seen = 0
     let appFailures = 0
@@ -277,28 +295,37 @@ async function main() {
       const a = appId ? await latestDeployment(appId, ctx.environmentId) : null
 
       log(`drill ${d?.status ?? '-'}, app ${a?.status ?? 'not started'}`)
+
       if (d && ['FAILED', 'CRASHED'].includes(d.status)) {
         console.log((await deploymentLogs(d.id)).slice(-40).join('\n'))
         throw new Error('the drill container failed')
       }
+
       if (a && ['FAILED', 'CRASHED'].includes(a.status)) {
         appFailures += 1
+
         if (appFailures === 1) {
           console.log((await deploymentLogs(a.id)).slice(-40).join('\n'))
         }
+
         if (appFailures >= 3) {
           console.error('the app did not boot on the restore')
           break
         }
       }
+
       if (!d || !['SUCCESS', 'DEPLOYING'].includes(d.status)) continue
       const lines = await deploymentLogs(d.id)
       const mine = lines.filter((m) => /^DRILL_(STEP|APP|CHECK)/.test(m))
 
       for (const l of mine.slice(seen)) log(l)
       seen = mine.length
+
       // The app needs the restored database to exist before it starts.
-      if (!appId && lines.some((m) => m.startsWith('DRILL_STEP postgrest started'))) {
+      if (
+        !appId &&
+        lines.some((m) => m.startsWith('DRILL_STEP postgrest started'))
+      ) {
         appId = await createService(
           ctx,
           DRILL_APP,
@@ -308,10 +335,12 @@ async function main() {
           null,
         )
       }
+
       if (lines.some((m) => m.startsWith('DRILL_RESULT')) && !appId) {
         // The restore itself failed: there is nothing for an app to boot on.
         appId = 'none'
       }
+
       if (lines.some((m) => m.startsWith('DRILL_DONE'))) {
         const begin = lines.indexOf('DRILL_REPORT_BEGIN')
         const end = lines.indexOf('DRILL_REPORT_END')
@@ -320,9 +349,11 @@ async function main() {
         const verdict = lines.find((m) => m.startsWith('DRILL_RESULT'))
 
         console.log(verdict)
+
         for (const l of lines.filter((m) => m.startsWith('DRILL_APP'))) {
           console.log(l)
         }
+
         if (jsonPath) {
           writeFileSync(
             jsonPath,
@@ -331,7 +362,9 @@ async function main() {
                 finishedAt: new Date().toISOString(),
                 ok: verdict === 'DRILL_RESULT ok',
                 lines: lines.filter((m) =>
-                  /^(DRILL_|[a-z_]+=|api\.|internal\.|drizzle\.|[a-z_]+\|)/.test(m),
+                  /^(DRILL_|[a-z_]+=|api\.|internal\.|drizzle\.|[a-z_]+\|)/.test(
+                    m,
+                  ),
                 ),
               },
               null,
@@ -339,16 +372,20 @@ async function main() {
             ),
           )
         }
+
         result = verdict === 'DRILL_RESULT ok' ? 0 : 1
         break
       }
     }
+
     if (result !== 0 && Date.now() >= deadline) {
       console.error('timed out waiting for the drill')
     }
   } finally {
     if (keep) {
-      log('--keep: leaving the drill services in place; delete them with --cleanup-only')
+      log(
+        '--keep: leaving the drill services in place; delete them with --cleanup-only',
+      )
     } else {
       await deleteServices(ctx, [DRILL, DRILL_APP])
     }

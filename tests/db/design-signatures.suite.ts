@@ -330,6 +330,8 @@ export function signatureTests(...states: (typeof signatureStates)[number][]) {
         await rm(storage, { recursive: true, force: true })
       }
     },
-    180_000,
+    // Three full design seeds run here; each takes about a minute on a CI
+    // runner and the seed keeps growing, so the budget is five minutes.
+    300_000,
   )
 }

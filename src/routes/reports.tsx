@@ -1,5 +1,5 @@
 import { filterSearch } from '#/lib/list-filter'
-import { statusIsIn } from '#/lib/workflow-words'
+import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { FilterParam } from '#/lib/search-filter'
 import { useRowFilter } from '#/components/inventory/row-filter'
 import { useCallback, useMemo, useState } from 'react'
@@ -124,20 +124,31 @@ function ReportsRoute() {
   return isIndex ? <ReportsList /> : <Outlet />
 }
 
+/** A report put away: archived, or in the cancelled category of a lab's own workflow. */
+function isShelved(r: ReportListRow): boolean {
+  return statusIsIn('report', r.status, 'cancelled', ['archived'])
+}
+
 function inTab(r: ReportListRow, tab: ReportTab, userId: string): boolean {
   switch (tab) {
     case 'all':
-      return r.status !== 'archived'
+      return !isShelved(r)
     case 'mine':
-      return r.createdByUserId === userId && r.status !== 'archived'
+      return r.createdByUserId === userId && !isShelved(r)
     case 'draft':
-      return statusIsIn('report', r.status, 'not_started', ['draft'])
+      // Work under way is a draft too, in a lab's own workflow.
+      return statusIsInAny(
+        'report',
+        r.status,
+        ['not_started', 'active'],
+        ['draft'],
+      )
     case 'review':
       return statusIsIn('report', r.status, 'in_review', ['in_review'])
     case 'approved':
       return statusIsIn('report', r.status, 'done', ['approved', 'published'])
     case 'archived':
-      return r.status === 'archived'
+      return isShelved(r)
   }
 }
 

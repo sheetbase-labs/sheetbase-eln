@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { statusIsInAny } from '#/lib/workflow-words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { createFileRoute, redirect } from '@tanstack/react-router'
@@ -184,7 +185,9 @@ function ReportPage() {
   }
 
   const locked = report.lockedAt !== null
-  const editable = !locked && report.status === 'draft'
+  const editable =
+    !locked &&
+    statusIsInAny('report', report.status, ['not_started', 'active'], ['draft'])
 
   const readiness = (() => {
     const counts = { valid: 0, stale: 0, missing: 0 }

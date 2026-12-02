@@ -1,8 +1,10 @@
 import { z } from 'zod'
+import { workflowStatusEntry } from '#/lib/workflow-words'
 
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import type { NotebookBlock, RevisionWire } from '#/lib/notebook-data'
+import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
 
 /**
@@ -38,7 +40,7 @@ export interface ReportListRow {
   identifier: string
   title: string
   subtitle: string | null
-  status: ReportStatus
+  status: string
   version: number
   projectId: string | null
   projectTitle: string | null
@@ -106,7 +108,7 @@ export interface ReportDetail {
   identifier: string
   title: string
   subtitle: string | null
-  status: ReportStatus
+  status: string
   version: number
   createdByUserId: string
   createdAt: string
@@ -149,11 +151,16 @@ export const reportKeys = {
 
 /** The tone and words a report's status shows as. */
 export interface ReportStatusBadge {
-  tone: 'ok' | 'review' | 'draft' | 'stored' | 'none'
+  tone: Tone
   label: string
 }
 
 export function reportStatus(status: string): ReportStatusBadge {
+  // A status the lab's own workflow names reads in the lab's words and ring.
+  const own = workflowStatusEntry(status, 'report')
+
+  if (own) return { tone: own.tone, label: own.label }
+
   switch (status) {
     case 'approved':
     case 'published':
@@ -176,7 +183,7 @@ interface ListWire {
   title: string
   subtitle: string | null
   document_identifier: string
-  status: ReportStatus
+  status: string
   version: number
   created_by_user_id: string
   updated_at: string
@@ -218,7 +225,7 @@ interface DetailWire {
   title: string
   subtitle: string | null
   document_identifier: string
-  status: ReportStatus
+  status: string
   version: number
   created_by_user_id: string
   created_at: string
@@ -320,7 +327,7 @@ export async function updateReport(
     definitionId: string
     title?: string
     subtitle?: string
-    status?: ReportStatus
+    status?: string
   },
 ): Promise<void> {
   await client.rpc('update_report_definition', {

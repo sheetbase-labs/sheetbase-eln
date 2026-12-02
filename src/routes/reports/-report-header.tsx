@@ -4,6 +4,8 @@
  * keeps the body and the inspector.
  */
 import { Link } from '@tanstack/react-router'
+import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
+import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { ObjectLink } from '#/components/ui/object-link'
 import { Button } from '#/components/ui/button'
@@ -66,6 +68,11 @@ export function ReportHeader({
   onChangeStatus: (status: ReportStatus) => void
 }) {
   const status = reportStatus(report.status)
+  const workflow = useRecordWorkflow('report')
+  // A lab's own workflow moves from its status menu, which keeps its rules.
+  const ownWorkflow = workflow.data
+    ? workflow.data.source !== 'built_in'
+    : false
 
   return (
     <PageHeader
@@ -92,8 +99,8 @@ export function ReportHeader({
           <Button icon="share" onClick={onShare}>
             {t('projects.reports.builder.shareWithClient')}
           </Button>
-          {report.lockedAt === null
-            ? nextStatuses(report.status).map((next) => (
+          {report.lockedAt === null && !ownWorkflow
+            ? nextStatuses(report.status as ReportStatus).map((next) => (
                 <Button
                   key={next}
                   disabled={changing}
@@ -127,7 +134,19 @@ export function ReportHeader({
       meta={
         <>
           <span className="text-fg">
-            <Status tone={status.tone}>{status.label}</Status>
+            {ownWorkflow ? (
+              <WorkflowStatusControl
+                record={{
+                  id: report.recordId,
+                  kind: 'report',
+                  status: report.status,
+                  lockedAt: report.lockedAt,
+                }}
+                canWrite={canGenerate}
+              />
+            ) : (
+              <Status tone={status.tone}>{status.label}</Status>
+            )}
           </span>
           {report.subtitle ? <span>{report.subtitle}</span> : null}
           {report.projectTitle ? (

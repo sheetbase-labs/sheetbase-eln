@@ -1,7 +1,7 @@
 ---
 title: Sheetbase Current Work
 status: canonical
-last_reviewed: 2026-10-22
+last_reviewed: 2026-12-02
 ---
 
 # Sheetbase — Current Work
@@ -35,6 +35,36 @@ This is a local source and documentation assessment. It does not establish
 merge, current hosted CI, deployment or production acceptance. Earlier branch
 and PR #176 status belongs to the [pipeline handoff](handoffs/python-sql-pipelines.md),
 not the current-checkout summary.
+
+## Where things stand (2 December 2026)
+
+This section supersedes the dated sections below it where they disagree. Those
+describe the 22 October closure and are kept as history; re-check any item
+against current source before treating it as open.
+
+Evidence base: `main` at `ed4f7ff` (1 December 2026) and merged PRs through #795.
+Everything below is source, test and demo evidence, not independent acceptance.
+
+- **Since 22 October** the work moved from roadmap closure to product refinement
+  on the live demo (https://sheetbase.dev): the assistant can do what a user can
+  (with a coverage test that fails CI on an uncovered write), one list pattern and
+  a shared `Table` with a CI guard, the review reading room and inbox, workspaces
+  with a separate demo workspace, and editable record workflows (#789-#795).
+  The PR list, not this file, is the record of what shipped.
+- **Weakest points, ranked** by the 2 December weak-spot audit (before that day's fixes): `main` red on 5 of the last 6 pushes (a critical
+  `cross-spawn` advisory and a flaky passkey journey) with nothing blocking
+  merges on red; about 64 source files still compare against fixed status words
+  and no test sweeps every record kind after a workflow change; regulated-lab
+  claims (signatures, review) are not proven against custom workflows; first
+  load on the demo is slow and the demo errors right after waking; Requests has
+  no board; the SDKs expose the new workflow actions only as raw calls.
+- **Backup restore: proved once, on the demo.** A restore drill on the live Railway
+  database is recorded in [Railway restore drill](../operations/railway-restore-drill.md#results).
+  It is re-runnable (`scripts/railway-restore-drill.mjs`). It does not close the
+  gaps below: Railway volume backups are not scheduled, workspace backups
+  default to the same database, and no off-host copy, RPO/RTO or alert delivery
+  has been decided. For the Compose/VPS path, the populated Docker drill in
+  [recovery](../operations/recovery.md) has still not been run on a real host.
 
 ## Programme status
 
@@ -179,7 +209,8 @@ complete.
 - **External acceptance:** existing Liveblocks tokens and sockets are not
   immediately revoked by the new grant checks. Hosted-provider behaviour,
   external SMTP delivery, OAuth/IdP, OCI pipeline isolation, SDK publication,
-  off-host recovery and populated Docker/application recovery remain unproved.
+  off-host recovery and populated Docker/application recovery on a real host
+  remain unproved (the Railway demo has its own recorded drill, see above).
   The local PostgreSQL replacement drill is not a fresh-host traffic-switch
   rehearsal. Operators still own target selection, key custody, retention,
   RPO/RTO and alert delivery. No deployment or production write is part of this PR.

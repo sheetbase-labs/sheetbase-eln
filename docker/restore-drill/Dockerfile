@@ -7,8 +7,9 @@
 # service to boot against it. scripts/railway-restore-drill.mjs creates both
 # services, reads the result from their logs and deletes them.
 #
-# Build context is the repository root:
-#   RAILWAY_DOCKERFILE_PATH=docker/restore-drill/Dockerfile
+# Railway root directory is docker/restore-drill (so this folder's railway.json
+# wins over the repository's), hence 00-roles.sh is a copy of
+# docker/db/init/00-roles.sh; scripts/restore-drill-files.test.ts keeps it equal.
 ARG POSTGREST_VERSION=v14.5
 FROM postgrest/postgrest:${POSTGREST_VERSION} AS postgrest
 
@@ -27,8 +28,8 @@ RUN apk add --no-cache --virtual .pgvector-build git build-base postgresql-dev \
  && apk del .pgvector-build
 
 COPY --from=postgrest /bin/postgrest /usr/local/bin/postgrest
-COPY docker/db/init/00-roles.sh /docker-entrypoint-initdb.d/00-roles.sh
-COPY docker/restore-drill/drill.sh /usr/local/bin/drill.sh
+COPY 00-roles.sh /docker-entrypoint-initdb.d/00-roles.sh
+COPY drill.sh /usr/local/bin/drill.sh
 RUN chmod +x /usr/local/bin/drill.sh
 
 ENTRYPOINT []

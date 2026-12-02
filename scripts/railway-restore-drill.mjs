@@ -97,7 +97,6 @@ const ref = (service, name) => `\${{${service}.${name}}}`
 
 function drillVariables() {
   return {
-    RAILWAY_DOCKERFILE_PATH: 'docker/restore-drill/Dockerfile',
     SRC_HOST: ref('postgres', 'RAILWAY_PRIVATE_DOMAIN'),
     SRC_PORT: '5432',
     SRC_USER: ref('postgres', 'POSTGRES_USER'),
@@ -129,8 +128,6 @@ function appVariables() {
     RAILWAY_DOCKERFILE_PATH: 'Dockerfile.railway',
     NODE_ENV: 'production',
     PORT: '3000',
-    // The private network is IPv6; this service has no public domain.
-    HOST: '::',
     SHEETBASE_ENV: 'development',
     SHEETBASE_DEV_AUTH_FREE: 'true',
     SHEETBASE_DEV_USER_ID: ref('app', 'SHEETBASE_DEV_USER_ID'),
@@ -168,7 +165,14 @@ function appVariables() {
   }
 }
 
-async function createService({ projectId, environmentId }, name, br, variables, startCommand) {
+async function createService(
+  { projectId, environmentId },
+  name,
+  br,
+  variables,
+  startCommand,
+  rootDirectory,
+) {
   // Created empty and connected afterwards, so the first build already has its
   // variables and start command.
   const data = await gql(
@@ -183,7 +187,12 @@ async function createService({ projectId, environmentId }, name, br, variables, 
     {
       s: id,
       e: environmentId,
-      i: { startCommand, sleepApplication: false, restartPolicyType: 'NEVER' },
+      i: {
+        startCommand,
+        rootDirectory,
+        sleepApplication: false,
+        restartPolicyType: 'NEVER',
+      },
     },
   )
   await gql(
@@ -249,46 +258,61 @@ async function main() {
   let result = 1
 
   try {
+    const deadline = Date.now() + timeoutMs
     const drillId = await createService(
       ctx,
       DRILL,
       branch,
       drillVariables(),
       null,
+      'docker/restore-drill',
     )
-    const appId = await createService(
-      ctx,
-      DRILL_APP,
-      appBranch,
-      appVariables(),
-      "sh -c 'node scripts/migrate-once.mjs && node scripts/serve-production.mjs'",
-    )
-    const deadline = Date.now() + timeoutMs
-    let reported = ''
+    let appId = null
+    let seen = 0
+    let appFailures = 0
 
     while (Date.now() < deadline) {
       await sleep(30_000)
-      const [d, a] = await Promise.all([
-        latestDeployment(drillId, ctx.environmentId),
-        latestDeployment(appId, ctx.environmentId),
-      ])
+      const d = await latestDeployment(drillId, ctx.environmentId)
+      const a = appId ? await latestDeployment(appId, ctx.environmentId) : null
 
-      log(`drill ${d?.status ?? '-'}, app ${a?.status ?? '-'}`)
+      log(`drill ${d?.status ?? '-'}, app ${a?.status ?? 'not started'}`)
       if (d && ['FAILED', 'CRASHED'].includes(d.status)) {
         console.log((await deploymentLogs(d.id)).slice(-40).join('\n'))
         throw new Error('the drill container failed')
       }
+      if (a && ['FAILED', 'CRASHED'].includes(a.status)) {
+        appFailures += 1
+        if (appFailures === 1) {
+          console.log((await deploymentLogs(a.id)).slice(-40).join('\n'))
+        }
+        if (appFailures >= 3) {
+          console.error('the app did not boot on the restore')
+          break
+        }
+      }
       if (!d || !['SUCCESS', 'DEPLOYING'].includes(d.status)) continue
       const lines = await deploymentLogs(d.id)
-      const text = lines.join('\n')
+      const mine = lines.filter((m) => /^DRILL_(STEP|APP|CHECK)/.test(m))
 
-      if (text.length > reported.length) {
-        for (const l of lines.filter((m) => /^DRILL_(STEP|APP|CHECK)/.test(m))) {
-          if (!reported.includes(l)) log(l)
-        }
-        reported = text
+      for (const l of mine.slice(seen)) log(l)
+      seen = mine.length
+      // The app needs the restored database to exist before it starts.
+      if (!appId && lines.some((m) => m.startsWith('DRILL_STEP postgrest started'))) {
+        appId = await createService(
+          ctx,
+          DRILL_APP,
+          appBranch,
+          appVariables(),
+          "sh -c 'node scripts/migrate-once.mjs && node scripts/serve-production.mjs'",
+          null,
+        )
       }
-      if (text.includes('DRILL_DONE')) {
+      if (lines.some((m) => m.startsWith('DRILL_RESULT')) && !appId) {
+        // The restore itself failed: there is nothing for an app to boot on.
+        appId = 'none'
+      }
+      if (lines.some((m) => m.startsWith('DRILL_DONE'))) {
         const begin = lines.indexOf('DRILL_REPORT_BEGIN')
         const end = lines.indexOf('DRILL_REPORT_END')
 
@@ -306,7 +330,9 @@ async function main() {
               {
                 finishedAt: new Date().toISOString(),
                 ok: verdict === 'DRILL_RESULT ok',
-                lines: lines.filter((m) => /^(DRILL_|[a-z_]+=|api\.|internal\.|[a-z]+\|)/.test(m)),
+                lines: lines.filter((m) =>
+                  /^(DRILL_|[a-z_]+=|api\.|internal\.|drizzle\.|[a-z_]+\|)/.test(m),
+                ),
               },
               null,
               2,

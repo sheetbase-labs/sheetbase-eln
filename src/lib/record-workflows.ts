@@ -507,7 +507,8 @@ export function customFinish(
 
   const finish = [...workflow.statuses]
     .filter((s) => s.category === 'done' && s.setBy === null)
-    .sort((a, b) => a.position - b.position)[0]
+    .sort((a, b) => a.position - b.position)
+    .at(0)
 
   return {
     needsReview: workflow.needsReview,

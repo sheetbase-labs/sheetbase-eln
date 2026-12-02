@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -252,6 +253,22 @@ function renderInbox(workspace: WorkspaceNavigation | null = null) {
 function currentRow() {
   return document.querySelector('li[aria-current]')
 }
+
+describe('Inbox accessibility', () => {
+  it('lists its rows as a valid list a screen reader can walk', async () => {
+    const { container } = renderInbox()
+
+    const results = await axe.run(container, {
+      runOnly: ['list', 'listitem', 'aria-required-children'],
+    })
+
+    expect(results.violations.map((v) => v.id)).toEqual([])
+
+    const list = container.querySelector('[role="list"]')
+
+    expect(list).not.toBeNull()
+  })
+})
 
 describe('Inbox needs-action predicate (QA2-Inbox-1)', () => {
   it('counts only unseen items, so a seen item leaves Needs action for Done today', async () => {
@@ -663,7 +680,8 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
       // undated 5 accounted for by the bucket button below.
       expect(document.querySelectorAll('li')).toHaveLength(2)
       expect(
-        document.querySelector('ul [role="presentation"]')?.textContent,
+        document.querySelector('[role="list"] [role="presentation"]')
+          ?.textContent,
       ).toBe('Done today7')
       expect(getByRole('button', { name: /^Later · 5 items$/ })).toBeTruthy()
     } finally {

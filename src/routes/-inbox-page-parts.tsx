@@ -221,7 +221,11 @@ export function InboxSections({
   queue: InboxQueue
 }): React.ReactElement {
   return (
-    <ul aria-label={t('projects.inbox.items')} className="m-0 list-none p-0">
+    // A group heading sits between the rows, which a `ul` does not allow, so the
+    // list is spelled out with roles: the headings are presentational and each
+    // row is an explicit list item.
+    // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- A `ul` may hold only `li`, and the group headings between the rows are not list items, so the list is spelled out with roles.
+    <div role="list" aria-label={t('projects.inbox.items')}>
       {sections.map(([g, rows, entries]) => {
         if (!rows.length) return null
 
@@ -281,7 +285,7 @@ export function InboxSections({
           </div>
         )
       })}
-    </ul>
+    </div>
   )
 }
 
@@ -474,7 +478,9 @@ export function InboxRow({
   const open = expandedRepeats.has(entry.group)
 
   return (
+    // react-doctor-disable-next-line react-doctor/no-redundant-roles -- The list around the rows is a `div` with `role="list"`, so each `li` states its role where a bare `li` would not be read as an item of it.
     <li
+      role="listitem"
       className={cn(
         'flex items-center hover:bg-row-hover',
         (selected === i || selection.has(key)) &&

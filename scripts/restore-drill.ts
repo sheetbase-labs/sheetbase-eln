@@ -241,8 +241,21 @@ async function main(): Promise<void> {
         checksum: string | null
         status: string
       }>(`
-        SELECT storage_key, byte_size, checksum, status FROM api.file_objects
-        UNION ALL SELECT storage_key, byte_size, checksum, 'active' FROM internal.revision_file_objects`)
+        WITH rows AS (
+          SELECT storage_key, byte_size, checksum, status FROM api.file_objects
+          UNION ALL SELECT storage_key, byte_size, checksum, 'active' FROM internal.revision_file_objects
+        )
+        -- Files kept in the database (the default) came back with the dump. They
+        -- need no bytes in the object archive when their stored copy is whole:
+        -- same size and hash as recorded, and every chunk present.
+        SELECT r.storage_key, r.byte_size, r.checksum, r.status FROM rows r
+         WHERE NOT EXISTS (
+           SELECT 1 FROM internal.file_blobs b
+            WHERE b.storage_key = r.storage_key
+              AND b.byte_size = r.byte_size AND b.checksum = r.checksum
+              AND b.byte_size = (SELECT coalesce(sum(length(c.data)), 0)
+                                   FROM internal.file_blob_chunks c
+                                  WHERE c.storage_key = b.storage_key))`)
 
       const objects = verifyObjectArchive(entries, files.rows)
       const ok = database.ok && objects.ok && access.ok

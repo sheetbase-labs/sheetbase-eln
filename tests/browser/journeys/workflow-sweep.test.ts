@@ -6,6 +6,11 @@
  * category, the list and tabs group by category, a lab that needs review has no
  * Finish at all, and a report reads in the lab's words. Each step asserts the
  * stored status and category, and that no stored key leaks onto the page.
+ * A record finished in the lab's own words reaches a client; one still at the
+ * bench does not.
+ *
+ * Tasks, shipments and materials are not in this sweep on purpose: they keep
+ * the fixed states of the plan, the courier and the stock room.
  */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
@@ -250,5 +255,81 @@ test('a report reads in the lab’s own words and no built-in buttons', async ({
         report.status,
       ]),
     )
+  }
+})
+
+test('a record finished in the lab’s own words can be shared with a client, one still at the bench cannot', async ({
+  page,
+}) => {
+  const ws = await workspaceId()
+  const path = await createProject(page, uniqueName('Sweep client'))
+  const projectId = path.split('/').pop() ?? ''
+
+  await useWorkflow(ws, 'experiment', false, STEPS)
+
+  try {
+    const banked = await createExperiment(page, path, uniqueName('Banked run'))
+    const open2 = await createExperiment(page, path, uniqueName('Bench run'))
+
+    await withAdminDb(async (db) => {
+      await db.query(`UPDATE api.records SET status = 'banked' WHERE id = $1`, [
+        banked,
+      ])
+      await db.query(
+        `UPDATE api.records SET status = 'at_bench' WHERE id = $1`,
+        [open2],
+      )
+    })
+    expect(await stored(banked)).toEqual({
+      status: 'banked',
+      category: 'done',
+    })
+
+    await open(page, '/settings/workspace/clients')
+    const client = uniqueName('Sweep client org')
+
+    await page.getByRole('button', { name: 'New client' }).click()
+    await page.getByPlaceholder('e.g. Acme Biologics').fill(client)
+    await page.getByRole('button', { name: 'Add client' }).click()
+    await expect(
+      page.getByRole('combobox', { name: 'Client' }).locator('option:checked'),
+    ).toContainText(client)
+    await withAdminDb((db) =>
+      db.query(
+        `UPDATE api.projects SET client_id = (SELECT id FROM api.clients WHERE name = $2) WHERE id = $1`,
+        [projectId, client],
+      ),
+    )
+    await page.reload()
+
+    // The picker offers the banked record and not the one still at the bench.
+    await page.getByRole('button', { name: 'Share an approved record' }).click()
+    const list = page.getByRole('dialog').last()
+
+    await expect(list.locator(`[data-option-id="${banked}"]`)).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(list.locator(`[data-option-id="${open2}"]`)).toHaveCount(0)
+    await list.locator(`[data-option-id="${banked}"]`).click()
+    await page.getByRole('button', { name: 'Share', exact: true }).click()
+
+    // The database accepted it, and the shared row does not warn that it is not approved.
+    await expect
+      .poll(
+        () =>
+          withAdminDb(async (db) => {
+            const { rows } = await db.query(
+              `SELECT 1 FROM api.client_portal_shares WHERE record_id = $1`,
+              [banked],
+            )
+
+            return rows.length
+          }),
+        { timeout: 30_000 },
+      )
+      .toBe(1)
+    await expect(page.getByText('Not approved now')).toHaveCount(0)
+  } finally {
+    await dropWorkflow(ws, 'experiment')
   }
 })

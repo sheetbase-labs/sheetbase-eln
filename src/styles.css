@@ -1399,16 +1399,3 @@
     transparent
   );
 }
-
-/* Phones: a focused field under 16px makes iOS zoom the page in and leave it
-   there. Pinch-zoom itself stays on (WCAG 1.4.4), so touch screens type at
-   16px instead of capping the zoom. The type size is `!important` because
-   the shared field classes set their own 13px. */
-@media (pointer: coarse) {
-  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
-  select,
-  textarea,
-  [contenteditable='true'] {
-    font-size: 16px !important;
-  }
-}

@@ -352,6 +352,12 @@ for (const [device, viewport] of [
     await expect(list).toHaveAttribute('data-following', 'true')
     await expect.poll(fromBottom).toBeLessThan(24)
 
+    // The first save puts the chat's id in the address, and the page reloads
+    // its data when that lands, which can be well after the answer on a busy
+    // runner. Let it finish before reading, so it cannot move the list under
+    // the person's wheel.
+    await expect(page).toHaveURL(/[?&]c=/)
+
     // Scrolling up to read stops the following and shows the way back.
     await list.hover()
     await page.mouse.wheel(0, -800)

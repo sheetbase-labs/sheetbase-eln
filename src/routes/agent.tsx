@@ -52,7 +52,15 @@ function AgentRoute() {
         workspaceId={context.workspace?.id ?? null}
         role={context.workspace?.role ?? null}
         chatId={c ?? null}
-        onOpenChat={(id) => void navigate({ search: { c: id }, replace: true })}
+        onOpenChat={(id) =>
+          void navigate({
+            search: { c: id },
+            replace: true,
+            // Taking up the chat's id is not a new page: keep the list where
+            // the person has scrolled it.
+            resetScroll: false,
+          })
+        }
         onNewChat={() => void navigate({ search: {}, replace: false })}
       />
     </Suspense>

@@ -348,7 +348,11 @@ export async function executePipelineActions(
   context: unknown,
 ) {
   const decodedContext = actionContextSchema.parse(context)
-  const errors = validatePipelineActions(actions, run.workspaceId)
+
+  const errors = validatePipelineActions(
+    actions,
+    pipelineActions(run.workspaceId),
+  )
 
   if (errors.length) throw new Error(errors.join(' '))
   const available = pipelineActions(run.workspaceId)

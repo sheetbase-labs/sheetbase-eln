@@ -160,12 +160,12 @@ describe('adding one operation', () => {
     expect(
       validatePipelineActions(
         [{ name: 'r', operation: 'rename_freezer', arguments: {} }],
-        'ws-1',
+        pipelineActions('ws-1'),
       ),
     ).not.toEqual(
       validatePipelineActions(
         [{ name: 'r', operation: 'rename_freezer', arguments: {} }],
-        'ws-2',
+        pipelineActions('ws-2'),
       ),
     )
     unregisterOperations('sample', 'ws-1')

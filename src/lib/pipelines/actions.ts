@@ -1,9 +1,8 @@
 import { z } from 'zod'
 
 import { t } from '#/copy'
-import { pipelineActionsFrom } from '#/lib/operations/descriptor'
-import { CORE_OPERATIONS, pipelineActions } from '#/lib/operations/registry'
 import { parsePluginName } from '#/lib/extensions/points'
+import { PIPELINE_ACTIONS_CORE } from './actions-core.gen'
 
 /** Browser-safe catalogue of governed ELN operations available to pipeline actions. */
 export interface PipelineAction {
@@ -70,11 +69,15 @@ export interface PipelineActionDefinition {
 /**
  * The built-in pipeline actions. Each is generated from an operation
  * declaration in `#/lib/operations`; to add one, declare the operation with a
- * `pipeline` half. Use `pipelineActions(workspaceId)` where extension actions
- * should be included.
+ * `pipeline` half. The list itself is `actions-core.gen.ts`, written from those
+ * declarations (`scripts/generate-browser-lists.ts`; `actions-core.test.ts`
+ * fails when it is out of date), so the browser does not download every
+ * operation declaration for it. Use `pipelineActions(workspaceId)` from
+ * `#/lib/operations/registry` on the server, where extension actions should be
+ * included.
  */
 export const PIPELINE_ACTIONS: PipelineActionDefinition[] =
-  pipelineActionsFrom(CORE_OPERATIONS)
+  PIPELINE_ACTIONS_CORE
 
 const actionName = /^[a-z][a-z0-9_]{0,47}$/
 
@@ -135,10 +138,9 @@ function validateRowLoop(
 export function validatePipelineActions(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public authoring boundary immediately decodes the raw list before accumulating each action's field diagnostics.
   value: unknown,
-  workspaceId?: string,
+  available: readonly PipelineActionDefinition[] = PIPELINE_ACTIONS,
 ): string[] {
   const list = actionListSchema.safeParse(value)
-  const available = pipelineActions(workspaceId)
   const operations = new Map<string, PipelineActionDefinition>()
 
   for (const operation of available) {

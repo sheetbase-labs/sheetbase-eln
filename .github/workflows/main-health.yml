@@ -1,0 +1,48 @@
+name: Main health
+
+# Main being red hides every PR's own failures and makes "merge when green"
+# meaningless. This check turns red on a PR while the newest finished CI or
+# Security run on main is red, so nothing else merges on top of a broken main.
+# A PR titled fix(ci) or fix(security) is the way out: it carries the repair,
+# so it is let through.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  main-is-green:
+    name: Main is green
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Newest finished CI and Security runs on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          red=0
+          for workflow in ci.yml security.yml; do
+            row=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?branch=main&status=completed&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.conclusion) \(.html_url)"')
+            echo "$workflow on main: $row"
+            case "$row" in
+              success*|cancelled*|skipped*|null*) ;;
+              *) red=1 ;;
+            esac
+          done
+          if [ "$red" = 0 ]; then exit 0; fi
+          case "$TITLE" in
+            "fix(ci)"*|"fix(security)"*)
+              echo "This PR repairs main, so it is let through."
+              exit 0
+              ;;
+          esac
+          echo "::error::Main is red. Fix it first (a fix(ci) or fix(security) PR), then merge anything else."
+          exit 1

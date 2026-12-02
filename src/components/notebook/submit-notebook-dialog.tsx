@@ -4,6 +4,7 @@ import {
   absenceState,
   fetchAbsences,
 } from '#/lib/absences'
+import { statusIsIn } from '#/lib/workflow-words'
 import { formatDate } from '#/lib/format-date'
 import { rich, t } from '#/copy'
 import { returnToHere } from '#/lib/return-to'
@@ -432,7 +433,8 @@ function useNotebookSubmission({
   // owners, so a reviewer outside that set would be assigned work they cannot
   // open. Say so here rather than leave the reviewer with a dead end.
   const draftExperiment =
-    record?.kind === 'experiment' && record.status === 'draft'
+    record?.kind === 'experiment' &&
+    statusIsIn('experiment', record.status, 'not_started', ['draft'])
 
   const unreadableReviewers = draftExperiment
     ? selectedReviewerIds.filter(

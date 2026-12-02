@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import type { FieldDefinition } from './field-definition'
 import {
   buildSheetCalculationExpression,
-  evaluateSheetCalculation,
   flaggedValueForProvenance,
   sheetCalculationDependenciesFromExpression,
   sheetInstanceCalculationSchema,
 } from './sheet-calculation'
+import { evaluateSheetCalculation } from './sheet-calculation-evaluate'
 import type { SheetCalculationInput } from './sheet-calculation'
 import { buildFlagIndex } from './dataset-flags'
 import type { DatasetValueFlag } from './dataset-flags'

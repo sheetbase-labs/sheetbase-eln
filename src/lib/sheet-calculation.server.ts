@@ -16,7 +16,6 @@ import type {
 } from './dataset-flags'
 import type { FieldDefinition } from './field-definition'
 import {
-  evaluateSheetCalculation,
   flaggedValueForProvenance,
   sheetInstanceCalculationSchema,
 } from './sheet-calculation'
@@ -25,6 +24,7 @@ import type {
   SheetCalculationInput,
   SheetCalculationValue,
 } from './sheet-calculation'
+import { evaluateSheetCalculation } from './sheet-calculation-evaluate'
 import { fetchComposedSheetRows } from './sheet-composition-data'
 import type { DataClient } from './data-client'
 import { sheetInstanceStateSchema } from './sheet-instance'

@@ -184,6 +184,13 @@ test('an admin sends backups off-site and hears when one fails', async ({
     // 4. The page downloads the very same bytes back out of the bucket.
     const download = await page.request.get(
       `/api/export/workspace-backup/${done.rows[0].id}`,
+      {
+        headers: {
+          cookie: (await page.context().cookies())
+            .map(({ name, value }) => `${name}=${value}`)
+            .join('; '),
+        },
+      },
     )
 
     expect(download.status()).toBe(200)

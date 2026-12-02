@@ -92,6 +92,7 @@ export function BackupTargetForm({
       <form
         className="flex max-w-xl flex-col gap-3"
         onSubmit={(event) => {
+          // react-doctor-disable-next-line react-doctor/no-prevent-default -- the form saves through a mutation, so the browser's own submit must not navigate.
           event.preventDefault()
 
           if (ready && canManage) save.mutate()

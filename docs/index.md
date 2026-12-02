@@ -20,6 +20,11 @@ PostgreSQL database.
   [Workspace export and backups](operations/workspace-export-and-backups.md).
 - [Recovery](operations/recovery.md) and [Deployment](operations/deployment.md).
 
+## Evaluating Sheetbase
+
+- [Buyer evidence pack](trust/README.md): single sign-on, security
+  questionnaire, validation evidence and moving in from another notebook.
+
 ## Use your data
 
 - [Data access](operations/data-access.md): read-only SQL logins.

@@ -186,7 +186,6 @@ function useBoardMoves({
   const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map())
   const [guard, setGuard] = useState<Guard | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
-  const [busy, setBusy] = useState(false)
 
   const statusOf = (card: BoardCard) => moved.get(card.id) ?? card.status
 
@@ -198,7 +197,6 @@ function useBoardMoves({
       column.status.key,
     )
 
-    setBusy(true)
     setGuard(null)
     setMoved((prev) => new Map(prev).set(card.id, column.status.key))
 
@@ -224,21 +222,22 @@ function useBoardMoves({
           : t('features.recordWorkflows.menu.moveFailed'),
       )
     } finally {
+      // A later move of the same card has its own entry; leave that one.
       setMoved((prev) => {
+        if (prev.get(card.id) !== column.status.key) return prev
+
         const next = new Map(prev)
         next.delete(card.id)
 
         return next
       })
-      setBusy(false)
     }
   }
 
   function attempt(card: BoardCard, column: BoardColumn) {
     const current = statusOf(card)
 
-    if (!canWrite || card.locked || busy || current === column.status.key)
-      return
+    if (!canWrite || card.locked || current === column.status.key) return
 
     const block = moveBlock(flow, kind, current, column)
 
@@ -255,7 +254,7 @@ function useBoardMoves({
     dismissGuard: () => setGuard(null),
     asking,
     cancelAsking: () => setAsking(null),
-    busy,
+    busy: moved.size > 0,
     statusOf,
     run,
     attempt,

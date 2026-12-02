@@ -301,6 +301,13 @@ test('a record finished in the lab’s own words can be shared with a client, on
       ),
     )
     await page.reload()
+    const clientOption = page
+      .getByRole('combobox', { name: 'Client' })
+      .locator('option', { hasText: client })
+
+    await page
+      .getByRole('combobox', { name: 'Client' })
+      .selectOption(await clientOption.getAttribute('value'))
 
     // The picker offers the banked record and not the one still at the bench.
     await page.getByRole('button', { name: 'Share an approved record' }).click()

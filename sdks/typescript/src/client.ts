@@ -40,6 +40,7 @@ import {
   PipelinesResource,
   PluginsResource,
   FacilityResource,
+  WorkflowsResource,
 } from './resources/index.js'
 
 export interface SheetbaseClientOptions {
@@ -70,6 +71,8 @@ export class SheetbaseClient {
   readonly files: FilesResource
   /** `client.reports.download(generationId, { format })`: Word, PDF or HTML; needs a personal token with `lab:read`. */
   readonly reports: ReportsResource
+  /** `client.workflows.get("experiment")`, `.preview()`, `.save()`, `.applyPreset()`, `.remove()`. Move records with `client.records.move()`; read the board with `client.records.board()`. */
+  readonly workflows: WorkflowsResource
 
   constructor(options: SheetbaseClientOptions) {
     this.transport = new HttpTransport(
@@ -96,6 +99,7 @@ export class SheetbaseClient {
     this.people = new PeopleResource(this.transport)
     this.files = new FilesResource(this.transport)
     this.reports = new ReportsResource(this.transport)
+    this.workflows = new WorkflowsResource(this.transport)
   }
 
   // ── raw access ──────────────────────────────────────────────────────

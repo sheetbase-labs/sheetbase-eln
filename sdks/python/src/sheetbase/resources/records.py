@@ -136,6 +136,45 @@ class RecordsResource:
             json_body={"p_record_id": record_id, "p_expected_metadata_version": expected_metadata_version},
         )
 
+    def move(
+        self,
+        record_id: str,
+        to_status: str,
+        expected_metadata_version: int,
+        *,
+        reason: Optional[str] = None,
+    ) -> Record:
+        """Move a record to a status of its workflow (``move_record``).
+
+        The workflow's rules apply: ``reason`` is required to move back to an
+        earlier category. Read the statuses first with ``client.workflows.get(kind)``.
+        """
+        result = self._transport.post(
+            "/api/db/rpc/move_record",
+            json_body={
+                "p_record_id": record_id,
+                "p_to_status": to_status,
+                "p_expected_metadata_version": expected_metadata_version,
+                "p_reason": reason,
+            },
+        )
+        if isinstance(result, list):
+            return Record.from_dict(result[0])
+        return Record.from_dict(result)
+
+    def board(
+        self,
+        kind: str,
+        *,
+        project_id: Optional[str] = None,
+        limit: Optional[int] = None,
+    ) -> dict[str, Any]:
+        """One column per status of the kind's workflow, each with its newest records."""
+        body: dict[str, Any] = {"p_kind": kind, "p_project_id": project_id}
+        if limit is not None:
+            body["p_limit"] = limit
+        return self._transport.post("/api/db/rpc/record_board", json_body=body)
+
     def transition_status(self, record_id: str, target_status: str, expected_metadata_version: int) -> Any:
         """Transition a record's lifecycle status."""
         return self._transport.post(

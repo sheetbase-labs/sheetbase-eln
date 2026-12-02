@@ -41,3 +41,11 @@ export {
   verifyWebhookSignature,
 } from './events.js'
 export type { EventName, WebhookEventPayload } from './events.js'
+export { WorkflowsResource } from './workflows.js'
+export type {
+  WorkflowCategory,
+  WorkflowChangeOptions,
+  WorkflowInput,
+  WorkflowPreset,
+  WorkflowStatusInput,
+} from './workflows.js'

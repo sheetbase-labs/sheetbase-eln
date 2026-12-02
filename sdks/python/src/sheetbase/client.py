@@ -58,6 +58,7 @@ from sheetbase.resources import (
     SearchResource,
     SheetsResource,
     WebhooksResource,
+    WorkflowsResource,
 )
 
 
@@ -112,6 +113,8 @@ class SheetbaseClient:
         self.files = FilesResource(self._transport)
         #: ``client.reports.download(generation_id, format="docx")``: Word, PDF or HTML; needs a personal token with ``lab:read``.
         self.reports = ReportsResource(self._transport)
+        #: ``client.workflows.get("experiment")``, ``.preview()``, ``.save()``, ``.apply_preset()``, ``.remove()``. Move records with ``client.records.move()``; read the board with ``client.records.board()``.
+        self.workflows = WorkflowsResource(self._transport)
 
         #: Every public table, typed from the OpenAPI contract:
         #: ``client.tables.projects.list(where={"status": "active"})``.

@@ -72,6 +72,8 @@ export interface SheetbaseRecord {
   lockedAt?: string | null;
   lockedByRevisionId?: string | null;
   sourceNotebookTemplateVersionId?: string | null;
+  /** `not_started`, `active`, `in_review`, `done` or `cancelled`; null unless the read asked for it. */
+  statusCategory?: string | null;
 }
 
 export function fromRecord(d: Record<string, any>): SheetbaseRecord {
@@ -100,6 +102,7 @@ export function fromRecord(d: Record<string, any>): SheetbaseRecord {
     lockedAt: parseDate(d.locked_at),
     lockedByRevisionId: parseUUID(d.locked_by_revision_id),
     sourceNotebookTemplateVersionId: parseUUID(d.source_notebook_template_version_id),
+    statusCategory: d.status_category ?? null,
   };
 }
 

@@ -122,12 +122,18 @@ test('an imported plate analysis remains reconstructable after independent revie
     )
     await waitForHydration(page)
     await page.getByRole('button', { name: 'Start experiment' }).click()
-    const starting = page.getByRole('dialog')
-    if (await starting.count())
-      await starting.getByRole('button', { name: /^start/i }).click()
-    await expect(
-      page.getByRole('button', { name: 'Submit for review', exact: true }),
-    ).toBeVisible()
+    // Starting may ask for a confirmation, and the dialog can open a moment
+    // after the click: answer it whenever it shows rather than checking once.
+    const starting = page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^start/i })
+
+    await expect(async () => {
+      if (await starting.isVisible()) await starting.click()
+      await expect(
+        page.getByRole('button', { name: 'Submit for review', exact: true }),
+      ).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 30_000 })
 
     await page
       .getByRole('button', { name: /^Insert block after/ })

@@ -695,11 +695,11 @@ function RegistryTable<T extends RowData>({
           // `text-fg-muted`, as the v3 table head renders.
           // The columns menu floats over the end of the header, so the last
           // header keeps clear of it instead of being drawn under it.
-          header: `[&_th]:h-[31px] [&_th]:px-2.5 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6 [&_th]:text-label [&_th]:text-fg-muted [&_th]:border-border${
-            menu ? ' [&_th:last-child]:pr-11' : ''
+          header: `[&_th]:h-[31px] [&_th]:px-2.5 [&_th:first-child]:pl-6 max-md:[&_th:first-child]:pl-3 [&_th:last-child]:pr-6 max-md:[&_th:last-child]:pr-3 [&_th]:text-label [&_th]:text-fg-muted [&_th]:border-border${
+            menu ? ' [&_th:last-child]:pr-11 max-md:[&_th:last-child]:pr-9' : ''
           }`,
           body:
-            '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6' +
+            '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 max-md:[&_td:first-child]:pl-3 [&_td:last-child]:pr-6 max-md:[&_td:last-child]:pr-3' +
             (stableWidths
               ? ' [&_td]:overflow-hidden [&_td]:text-ellipsis'
               : ''),

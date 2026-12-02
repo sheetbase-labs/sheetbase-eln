@@ -6,7 +6,6 @@ import { Button } from './button'
 import { SectionLayoutContext } from './section-layout'
 import type { SectionLayoutMode } from './section-layout'
 import { Sheet, SheetContent } from './sheet'
-import { useTabRail } from './tab-rail'
 import { cn } from '#/lib/utils'
 
 // Page structure: header plane, content, inspector (right = properties and provenance).
@@ -199,7 +198,10 @@ function HeaderActions({
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
         compact
           ? 'max-md:flex-nowrap max-md:items-center'
-          : 'max-md:order-last max-md:ml-auto',
+          : // Phone: the actions take a row of their own under the facts, the
+            // main action filling it and the quiet ones (favourite, ⋯) sitting
+            // together after it, so no icon floats alone.
+            'max-md:order-last max-md:w-full max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
       )}
     >
       {children}
@@ -216,7 +218,7 @@ function HeaderMeta({
 }) {
   const rail = useRef<HTMLDivElement>(null)
 
-  useTabRail(rail)
+  useFitMeta(rail)
 
   if (!children) return null
 
@@ -224,17 +226,61 @@ function HeaderMeta({
     <div
       ref={rail}
       data-page-meta
-      data-fade-rail
       className={cn(
         'col-span-2 row-start-2 flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
-        // On a phone the facts stay on one line and scroll sideways.
-        'max-md:w-full max-md:flex-nowrap max-md:overflow-x-auto max-md:whitespace-nowrap max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0',
+        // On a phone the facts stay on one line; the ones that do not fit are
+        // left out whole (the side panel has them) rather than cut off.
+        'max-md:w-full max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 [&>[data-fit-hidden]]:hidden',
         compact && 'max-md:group-data-[collapsed]/header:hidden',
       )}
     >
       {children}
     </div>
   )
+}
+
+/**
+ * Keeps a one-line meta row honest: any fact that would run past the right
+ * edge is hidden whole, so nothing is ever shown half-cut. Wrapping rows (a
+ * computer) never overflow, so nothing is hidden there.
+ */
+function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = rail.current
+
+    if (!el) return
+
+    const fit = () => {
+      const items = Array.from(el.children).filter(
+        (c): c is HTMLElement => c instanceof HTMLElement,
+      )
+
+      for (const item of items) item.removeAttribute('data-fit-hidden')
+      const limit = el.getBoundingClientRect().right + 0.5
+      let hide = false
+
+      for (const item of items) {
+        if (item.getBoundingClientRect().right > limit) hide = true
+        if (hide) item.setAttribute('data-fit-hidden', '')
+      }
+    }
+
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    const mutations = new MutationObserver(fit)
+    mutations.observe(el, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+
+    return () => {
+      observer.disconnect()
+      mutations.disconnect()
+    }
+  }, [rail])
 }
 
 function HeaderTabs({
@@ -571,7 +617,7 @@ export function Section({
         {/* Actions wrap beneath the heading when the pane is too narrow for
             both, rather than running off its edge. */}
         {action ? (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&_[data-size=md]]:h-8 max-md:[&_[data-size=md]]:px-2.5">
             {action}
           </div>
         ) : null}

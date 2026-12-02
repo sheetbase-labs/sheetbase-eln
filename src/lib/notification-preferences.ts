@@ -247,6 +247,14 @@ export const NOTIFICATION_EVENTS = [
     defaultPush: true,
   },
   {
+    key: 'backup_alert',
+    label: 'A backup fails or runs late',
+    group: GROUP_PEOPLE,
+    source: 'notification',
+    defaultEmail: true,
+    defaultPush: true,
+  },
+  {
     key: 'protocol_new_version',
     label: 'Protocol you use has a new version',
     group: GROUP_PROTOCOLS,

@@ -17,6 +17,7 @@ import { backupPrefix } from '#/lib/backup'
 import { getObjectStorage } from '#/lib/file-storage'
 import { S3ObjectStorage } from '#/lib/file-storage/s3'
 import type { ObjectStorage } from '#/lib/file-storage/types'
+import { formatDate } from '#/lib/format-date'
 import { logger } from '#/lib/logger'
 
 import {
@@ -24,7 +25,11 @@ import {
   defaultArchiveConnection,
 } from './archive.server'
 import type { ArchiveDeps } from './archive.server'
-import { BACKUP_DEFAULTS, backupIsDue } from './schedule'
+import {
+  backupTargetStorage,
+  describeTargetError,
+} from './backup-target.server'
+import { BACKUP_DEFAULTS, backupIsDue, staleAfterMs } from './schedule'
 import type { BackupFrequency, BackupSettings } from './schedule'
 
 /** Ceiling for one archive, so a runaway workspace cannot fill a bucket. */
@@ -67,6 +72,22 @@ export function resolveBackupDestination(): BackupDestination {
   return { name, separate: name !== 'database', storage: getObjectStorage() }
 }
 
+/**
+ * The destination for one workspace: the target set in its own settings when
+ * it has one, else the server's (`SHEETBASE_BACKUP_S3_*`, else wherever files
+ * are kept).
+ */
+export async function resolveWorkspaceDestination(
+  pool: Pick<Pool, 'query'>,
+  workspaceId: string,
+): Promise<BackupDestination> {
+  const storage = await backupTargetStorage(pool, workspaceId)
+
+  if (storage) return { name: 's3', separate: true, storage }
+
+  return resolveBackupDestination()
+}
+
 export interface BackupRecord {
   id: string
   trigger: 'scheduled' | 'manual'
@@ -86,20 +107,36 @@ export interface BackupRecord {
 export interface BackupDeps {
   pool: Pick<Pool, 'query'>
   archive: ArchiveDeps
+  /** The server's own destination, used when `destinationFor` is not given. */
   destination: BackupDestination
+  /** Picks the destination for one workspace (its own off-site target first). */
+  destinationFor?: (workspaceId: string) => Promise<BackupDestination>
   now: () => Date
+}
+
+/** The destination a workspace's backups use. */
+export function destinationOf(
+  deps: Pick<BackupDeps, 'destination' | 'destinationFor'>,
+  workspaceId: string,
+): Promise<BackupDestination> {
+  return deps.destinationFor
+    ? deps.destinationFor(workspaceId)
+    : Promise.resolve(deps.destination)
 }
 
 export function defaultBackupDeps(): BackupDeps {
   const destination = resolveBackupDestination()
+  const pool = getPool(env.DATABASE_URL)
 
   return {
-    pool: getPool(env.DATABASE_URL),
+    pool,
     archive: {
       connect: defaultArchiveConnection,
       storage: getObjectStorage(),
     },
     destination,
+    destinationFor: (workspaceId) =>
+      resolveWorkspaceDestination(pool, workspaceId),
     now: () => new Date(),
   }
 }
@@ -282,7 +319,8 @@ export async function runBackup(
     userId?: string | null
   },
 ): Promise<BackupOutcome> {
-  const { pool, destination } = deps
+  const { pool } = deps
+  const destination = await destinationOf(deps, input.workspaceId)
   await pool.query(
     `UPDATE internal.workspace_backups
         SET status = 'failed', finished_at = now(),
@@ -332,6 +370,15 @@ export async function runBackup(
       summary,
     ])
 
+    // Trust the copy only once the destination reports the bytes it was sent.
+    const stored = await destination.storage.head(storageKey)
+
+    if (!stored || BigInt(stored.byteSize) !== put.byteSize) {
+      throw new Error(
+        'The destination does not hold the copy that was sent to it.',
+      )
+    }
+
     await pool.query(
       `UPDATE internal.workspace_backups
           SET status = 'succeeded', finished_at = now(), byte_size = $2,
@@ -364,6 +411,14 @@ export async function runBackup(
 
     const backup = await findBackup(pool, input.workspaceId, id)
 
+    await raiseAlert(pool, {
+      workspaceId: input.workspaceId,
+      kind: 'succeeded',
+      message: 'A backup finished.',
+      backupId: id,
+      actor: input.userId ?? null,
+    })
+
     return { ok: true, backup }
   } catch (error) {
     await destination.storage.delete(storageKey).catch(() => undefined)
@@ -381,6 +436,14 @@ export async function runBackup(
 
     const backup = await findBackup(pool, input.workspaceId, id)
 
+    await raiseAlert(pool, {
+      workspaceId: input.workspaceId,
+      kind: 'failed',
+      message: `A ${input.trigger === 'scheduled' ? 'scheduled' : 'manual'} backup failed: ${message}`,
+      backupId: id,
+      actor: input.userId ?? null,
+    })
+
     return { ok: false, reason: 'failed', backup }
   }
 }
@@ -397,17 +460,88 @@ function failureMessage(error: unknown): string {
     return 'The workspace is larger than the backup limit.'
   }
 
-  const message = error instanceof Error ? error.message : String(error)
+  const status =
+    // SAFETY: Only the service error's HTTP status is read, and only when it is a number.
+    (error as { $metadata?: { httpStatusCode?: number } }).$metadata
+      ?.httpStatusCode
 
-  return message.replace(/\s+/g, ' ').slice(0, 300)
+  if (error instanceof Error) {
+    // An S3 refusal often has no message of its own ("UnknownError"); the
+    // status and name say what happened.
+    const described = describeTargetError(error, status)
+
+    return described.replace(/\s+/g, ' ').slice(0, 300)
+  }
+
+  return String(error).replace(/\s+/g, ' ').slice(0, 300)
+}
+
+/** A repeat of the same alert is held back this long. */
+const ALERT_REPEAT_MS = 24 * 60 * 60 * 1000
+
+export type BackupAlertKind =
+  'failed' | 'overdue' | 'succeeded' | 'target_changed'
+
+/**
+ * Tells the workspace's owners and admins (bell, email, phone) and sends the
+ * webhook event. A failure or a late backup rings once a day at most; a good
+ * backup always sends its event and clears the failing state. Never throws: an
+ * alert that cannot be sent must not hide the backup's own result.
+ */
+export async function raiseAlert(
+  pool: Pick<Pool, 'query'>,
+  alert: {
+    workspaceId: string
+    kind: BackupAlertKind
+    message: string
+    backupId?: string | null
+    actor?: string | null
+  },
+): Promise<boolean> {
+  try {
+    if (alert.kind === 'failed' || alert.kind === 'overdue') {
+      // The database's own clock decides, so the schedule's clock cannot skew it.
+      const { rows } = await pool.query<{ recent: boolean }>(
+        `SELECT coalesce(last_alert_kind IS NOT NULL
+                         AND last_alert_at > now() - ($2::text || ' milliseconds')::interval, false) AS recent
+           FROM internal.workspace_backup_settings WHERE workspace_id = $1::uuid`,
+        [alert.workspaceId, String(ALERT_REPEAT_MS)],
+      )
+
+      if (rows.at(0)?.recent) return false
+    }
+
+    await pool.query(
+      'SELECT internal.record_backup_alert($1::uuid, $2, $3, $4::uuid, $5)',
+      [
+        alert.workspaceId,
+        alert.kind,
+        alert.message,
+        alert.backupId ?? null,
+        alert.actor ?? null,
+      ],
+    )
+
+    return true
+  } catch (error) {
+    logger.warn('backup alert could not be sent', {
+      workspaceId: alert.workspaceId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+
+    return false
+  }
 }
 
 /** Keeps the newest `keepCount` good backups and a month of failures. */
 export async function pruneBackups(
-  deps: Pick<BackupDeps, 'pool' | 'destination'>,
+  deps: Pick<BackupDeps, 'pool' | 'destination' | 'destinationFor'>,
   workspaceId: string,
 ): Promise<number> {
-  const settings = await readBackupSettings(deps.pool, workspaceId)
+  const [settings, destination] = await Promise.all([
+    readBackupSettings(deps.pool, workspaceId),
+    destinationOf(deps, workspaceId),
+  ])
 
   const { rows } = await deps.pool.query<{
     id: string
@@ -421,7 +555,7 @@ export async function pruneBackups(
 
   for (const row of rows) {
     if (row.storage_key) {
-      await deps.destination.storage.delete(row.storage_key)
+      await destination.storage.delete(row.storage_key)
     }
 
     await deps.pool.query(
@@ -454,6 +588,7 @@ export async function sweepBackups(
     keep_count: number
     last_succeeded: Date | string | null
     last_failed: Date | string | null
+    waiting: boolean
   }>(
     `SELECT w.id::text AS id,
             coalesce(s.enabled, $1) AS enabled,
@@ -462,7 +597,9 @@ export async function sweepBackups(
             (SELECT max(b.started_at) FROM internal.workspace_backups b
               WHERE b.workspace_id = w.id AND b.status = 'succeeded') AS last_succeeded,
             (SELECT max(b.started_at) FROM internal.workspace_backups b
-              WHERE b.workspace_id = w.id AND b.status = 'failed') AS last_failed
+              WHERE b.workspace_id = w.id AND b.status = 'failed') AS last_failed,
+            EXISTS (SELECT 1 FROM internal.workspace_backup_requests q
+                     WHERE q.workspace_id = w.id AND q.picked_up_at IS NULL) AS waiting
        FROM api.workspaces w
        LEFT JOIN internal.workspace_backup_settings s ON s.workspace_id = w.id`,
     [
@@ -491,6 +628,28 @@ export async function sweepBackups(
       deps.now(),
     )
 
+    const settings: BackupSettings = {
+      enabled: row.enabled,
+      frequency: row.frequency,
+      keepCount: row.keep_count,
+    }
+
+    const lastSucceeded = row.last_succeeded
+      ? new Date(row.last_succeeded)
+      : null
+
+    if (
+      row.enabled &&
+      lastSucceeded &&
+      deps.now().getTime() - lastSucceeded.getTime() > staleAfterMs(settings)
+    ) {
+      await raiseAlert(deps.pool, {
+        workspaceId: row.id,
+        kind: 'overdue',
+        message: `No backup has finished since ${formatDate(lastSucceeded, { time: true, timeZone: 'UTC' })} UTC.`,
+      })
+    }
+
     if (!due) continue
 
     const outcome = await runBackup(deps, {
@@ -503,4 +662,40 @@ export async function sweepBackups(
   }
 
   return { checked: rows.length, ran, failed }
+}
+
+/**
+ * Backups asked for through the API or the assistant (`request_backup`): each
+ * waiting request is claimed and run as a manual backup by the person who
+ * asked. Cheap when nothing is waiting, so the scheduler calls it every minute.
+ */
+export async function runRequestedBackups(
+  deps: BackupDeps,
+): Promise<{ ran: number; failed: number }> {
+  const { rows } = await deps.pool.query<{
+    id: string
+    workspace_id: string
+    requested_by_user_id: string | null
+  }>(
+    `UPDATE internal.workspace_backup_requests
+        SET picked_up_at = now()
+      WHERE picked_up_at IS NULL
+      RETURNING id::text, workspace_id::text, requested_by_user_id`,
+  )
+
+  let ran = 0
+  let failed = 0
+
+  for (const row of rows) {
+    const outcome = await runBackup(deps, {
+      workspaceId: row.workspace_id,
+      trigger: 'manual',
+      userId: row.requested_by_user_id,
+    })
+
+    if (outcome.ok) ran += 1
+    else if (outcome.reason === 'failed') failed += 1
+  }
+
+  return { ran, failed }
 }

@@ -12,7 +12,7 @@ import type { SessionAuthDeps } from '#/lib/request-auth'
 
 import { createWorkspaceArchive } from './archive.server'
 import type { ArchiveSummary } from './archive.server'
-import { findBackup } from './backup.server'
+import { destinationOf, findBackup } from './backup.server'
 import type { BackupDeps } from './backup.server'
 
 export interface WorkspaceExportRouteDeps {
@@ -206,7 +206,9 @@ export async function handleBackupDownload(
   let opened
 
   try {
-    opened = await backup.destination.storage.getStream(found.storageKey)
+    const destination = await destinationOf(backup, who.workspaceId)
+
+    opened = await destination.storage.getStream(found.storageKey)
   } catch {
     return requestErrorResponse(
       404,

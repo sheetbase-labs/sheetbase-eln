@@ -14,7 +14,9 @@ import { FlowBoard } from '#/components/inventory/record-board'
 import type { BoardCard, BoardMoves } from '#/components/inventory/record-board'
 import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { asRequestStatus, decideRequest, nextDecisions } from '#/lib/requests'
+import { categoryOf } from '#/lib/workflow-words'
+import { requestStatusWord } from './requests-shared'
+import { decideRequest, nextDecisions } from '#/lib/requests'
 import type { RequestDecision, RequestRow } from '#/lib/requests'
 import type { RecordWorkflow } from '#/lib/record-workflows'
 
@@ -45,7 +47,7 @@ function requestStages(): RecordWorkflow {
       ['declined', 'cancelled'],
     ].map(([key, category], position) => ({
       key,
-      label: t(`requests.statuses.${asRequestStatus(key)}`),
+      label: requestStatusWord(key),
       // SAFETY: the pairs above name only the categories of the workflow.
       category: category as RecordWorkflow['statuses'][number]['category'],
       position,
@@ -59,11 +61,28 @@ function decisionOf(key: string): RequestDecision | null {
   return DECISIONS.find((decision) => decision === key) ?? null
 }
 
+/**
+ * The column a request sits in: its status when it is one of the four stages,
+ * else the stage its lab's own status falls in by category.
+ */
+function stageOf(row: RequestRow): string {
+  switch (categoryOf(row.kind, row.status)) {
+    case 'done':
+      return 'completed'
+    case 'cancelled':
+      return 'declined'
+    case 'not_started':
+      return 'requested'
+    default:
+      return 'accepted'
+  }
+}
+
 const moves: BoardMoves = {
   block: (_card, from, column) => {
     const decision = decisionOf(column.status.key)
 
-    return decision && nextDecisions(asRequestStatus(from)).includes(decision)
+    return decision && nextDecisions(from).includes(decision)
       ? null
       : { reason: 'not_allowed' }
   },
@@ -106,14 +125,16 @@ export function RequestsBoard({
         id: row.id,
         ref: row.identifier,
         title: row.title,
-        status: row.status,
+        status: stageOf(row),
         detail: formNames.get(row.kind)?.name ?? row.kind,
         person: {
           id: row.created_by_user_id,
           name: askerNames?.get(row.created_by_user_id) ?? '',
         },
         // Only a form's handlers decide, and only while it is open.
-        still: !handled.has(row.kind) || nextDecisions(row.status).length === 0,
+        still:
+          !handled.has(row.kind) ||
+          nextDecisions(row.status, row.kind).length === 0,
       })),
     [rows, formNames, askerNames, handled],
   )

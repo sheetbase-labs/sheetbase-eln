@@ -3367,6 +3367,56 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'set_backup_settings',
+    rpc: 'set_backup_settings',
+    label: 'Change the backup schedule',
+    description:
+      'Sets whether the server backs the workspace up by itself, how often (`daily` or `weekly`) and how many good copies to keep (1 to 90). Needs to manage Backups and export. Returns the settings. Sends `workspace.backup.settings_changed`.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_enabled',
+        type: 'boolean',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_frequency',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_keep_count',
+        type: 'integer',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'request_backup',
+    rpc: 'request_backup',
+    label: 'Back up now',
+    description:
+      'Asks the server to make a backup now, the same archive as the schedule makes, sent to wherever backups go. The server picks the request up within a minute; read `get_backup_status` for the result. Needs to manage Backups and export. Returns `{ requested, alreadyWaiting }`. Sends `workspace.backup.succeeded` or `workspace.backup.failed` when it ends.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+    ],
+  },
+  {
     operation: 'open_dataset_in_sheet',
     rpc: 'open_dataset_in_sheet',
     label: 'Open a dataset in a sheet',

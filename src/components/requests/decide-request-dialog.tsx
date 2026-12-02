@@ -148,7 +148,7 @@ function RequestDecision({
             {t('requests.decide.close')}
           </DialogClose>
           {request
-            ? nextDecisions(request.status).map((decision) => (
+            ? nextDecisions(request.status, request.kind).map((decision) => (
                 <Button
                   key={decision}
                   variant={decision === 'accepted' ? 'primary' : 'secondary'}

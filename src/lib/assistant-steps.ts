@@ -300,6 +300,7 @@ const READ_SPECS = {
   'sheetbase.pipeline_remote.read': lookupArea('remote pipeline data'),
   'sheetbase.projects.read': lookupArea('projects'),
   'sheetbase.workspace.read': lookupArea('the workspace'),
+  'sheetbase.backups.read': lookupArea('backups'),
   'sheetbase.record_results.read': about('read', 'results of', 'record'),
   'sheetbase.record.read': (args) => ({
     verb: 'read',

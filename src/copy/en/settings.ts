@@ -1120,7 +1120,7 @@ export const settings = {
       'A new deploy or container can lose backups kept on disk. Send a copy to a separate bucket below.',
     offsiteTitle: 'Off-site copy',
     offsiteIntro:
-      'Send every backup to a bucket on another service, ideally another account, so losing this server or its database does not lose your data. Any S3-compatible service works.',
+      'Send every backup to a bucket on another service, ideally another account, so losing this server or its database doesn’t lose your data. Any S3-compatible service works.',
     offsiteHost:
       'The server already sends backups to a bucket of its own. Setting one here replaces it for this workspace.',
     offsiteBucket: 'Bucket',
@@ -1146,7 +1146,7 @@ export const settings = {
     offsiteTestFailed: 'The last test failed: {reason}',
     offsiteNeverTested: 'Not tested yet.',
     offsiteSaveFailedToast: 'Couldn’t save the off-site copy',
-    offsiteTestFailedToast: 'The off-site copy does not work yet',
+    offsiteTestFailedToast: 'The off-site copy doesn’t work yet',
     offsiteKeyNeeded: 'Enter the secret access key.',
     offsiteViewOnly: 'Only people who manage backups can change this.',
     savedToast: 'Backup schedule saved',

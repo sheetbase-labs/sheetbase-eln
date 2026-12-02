@@ -334,6 +334,7 @@ jobs:
         tests/browser/shell-03-keyboard.test.ts
         tests/browser/workspace-same-page.test.ts
         tests/browser/journeys/admin-more.test.ts
+        tests/browser/journeys/backups.test.ts
         tests/browser/journeys/settings-simplified.test.ts
         tests/browser/journeys/record-workflows.test.ts
         tests/browser/journeys/requests-board.test.ts

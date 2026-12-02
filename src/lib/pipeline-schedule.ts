@@ -25,12 +25,7 @@
 
 import { z } from 'zod'
 import { nextCronAfter, parseCron } from './pipeline-cron'
-import {
-  EVENT_CATALOGUE,
-  eventByName,
-  resolveEventAlias,
-} from './event-catalogue'
-import type { EventCatalogueEntry, PayloadCondition } from './event-catalogue'
+import { PIPELINE_TRIGGER_EVENT_NAMES, resolveEventAlias } from './event-names'
 import { dateTimeFormat } from '#/lib/intl-cache'
 
 export type PipelineScheduleKind = 'interval' | 'daily' | 'cron' | 'event'
@@ -70,22 +65,6 @@ const INPUT_NAME_RE = /^[a-z][a-z0-9_]{0,47}$/
 
 /** Pre-catalogue name for `dataset.versioned`, accepted at the intake boundary. */
 export const LEGACY_DATASET_VERSION_EVENT = 'dataset_version_created' as const
-
-/** Catalogue families whose stable events can trigger pipelines. */
-const TRIGGERABLE_FAMILY = new Set(['record', 'dataset', 'notebook', 'sheet'])
-
-/**
- * A stable event can trigger a pipeline when its family is triggerable, or
- * when the catalogue marks it a pipeline consumer. An event that shares its
- * producer pair with others and is told apart by a payload test (`when`) is a
- * trigger only when the catalogue marks it a pipeline consumer; the sweep
- * applies the test.
- */
-function isTriggerable(entry: EventCatalogueEntry): boolean {
-  if (entry.producer?.when !== undefined) return entry.consumers.pipeline
-
-  return TRIGGERABLE_FAMILY.has(entry.family) || entry.consumers.pipeline
-}
 
 /** Fields every trigger kind shares. */
 export interface ScheduleSpecCommon {
@@ -146,55 +125,17 @@ export function normalizeTriggerEventName(name: unknown): string | null {
       ? 'dataset.versioned'
       : resolveEventAlias(parsed.data)
 
-  const entry = eventByName(canonical)
-
-  if (!entry || entry.name !== canonical) return null
-
-  if (entry.status !== 'stable' || entry.producer === null) return null
-
-  if (!isTriggerable(entry)) return null
-
-  return entry.name
+  return PIPELINE_TRIGGER_EVENTS.includes(canonical) ? canonical : null
 }
-
-/** Every canonical event name a pipeline event trigger can subscribe to. */
-export const PIPELINE_TRIGGER_EVENTS: readonly string[] = Object.freeze(
-  EVENT_CATALOGUE.filter(
-    (entry) =>
-      entry.status === 'stable' &&
-      entry.producer !== null &&
-      isTriggerable(entry),
-  ).map((entry) => entry.name),
-)
 
 /**
- * Producer pair behind a trigger event name, or null when the name is not a
- * triggerable catalogue event. The sweep derives its change_events filter
- * from this — never from a hardcoded entity_type/operation pair.
+ * Every canonical event name a pipeline event trigger can subscribe to. Written
+ * from the catalogue (`pipeline-trigger-producers.ts` says which events
+ * qualify), so a page can list them without the catalogue.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This stored-event lookup immediately delegates raw name decoding to the canonical normalizer before accessing producer metadata.
-export function producerForTriggerEvent(name: unknown): {
-  entityType: string
-  operation: string
-  /** Narrows the pair to this event: a payload key that must (or must not) equal a value. */
-  when?: PayloadCondition
-} | null {
-  const canonical = normalizeTriggerEventName(name)
-
-  if (canonical === null) return null
-  const producer = eventByName(canonical)?.producer
-
-  if (!producer) return null
-
-  const result: NonNullable<ReturnType<typeof producerForTriggerEvent>> = {
-    entityType: producer.entityType,
-    operation: producer.operation,
-  }
-
-  if (producer.when) result.when = producer.when
-
-  return result
-}
+export const PIPELINE_TRIGGER_EVENTS: readonly string[] = Object.freeze([
+  ...PIPELINE_TRIGGER_EVENT_NAMES,
+])
 
 export const DAILY_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/
 

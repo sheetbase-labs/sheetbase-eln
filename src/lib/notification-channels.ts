@@ -1,4 +1,4 @@
-import { eventLabel } from './event-catalogue'
+import { eventLabel } from './event-names'
 
 /**
  * PIPE-05.1 — the body a channel sends.

@@ -3846,7 +3846,7 @@ export const INTENTIONALLY_EXCLUDED: readonly ExcludedProducer[] =
  * Each webhook-surfaced event in the words a scientist uses, for the webhook
  * and pipeline pickers. An event not listed is spelled out from its name.
  */
-const EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({
+export const EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({
   'instrument.created': 'An instrument is added',
   'instrument.updated': 'An instrument is renamed or moved',
   'instrument.retired': 'An instrument is retired',

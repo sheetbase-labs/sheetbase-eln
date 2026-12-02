@@ -10,7 +10,7 @@
  */
 import { z } from 'zod'
 
-import { eventGroup, eventLabel } from './event-catalogue'
+import { eventLabel, triggerEventGroup } from './event-names'
 import { describeCron, parseCron } from './pipeline-cron'
 import {
   MISSED_RUN_POLICIES,
@@ -136,8 +136,8 @@ export function eventOptions(): Array<{
   return PIPELINE_TRIGGER_EVENTS.map((name) => ({
     id: name,
     label: eventLabel(name),
-    group: eventGroup(name),
-    facets: { area: eventGroup(name) },
+    group: triggerEventGroup(name),
+    facets: { area: triggerEventGroup(name) },
     keywords: [name.replace(/[._]+/g, ' ')],
   }))
 }

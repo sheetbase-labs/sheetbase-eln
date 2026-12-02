@@ -18,6 +18,12 @@ Samples, materials and files have no workflow. Their status describes the
 stock or the file (`available`, `quarantined`, `consumed` …), and other rules
 depend on it.
 
+Planner tasks and milestones, and shipments, are not records and keep fixed
+states on purpose: a task is `not_started`, `in_progress`, `review`,
+`completed`, `blocked` or `cancelled`, and a shipment is `draft`,
+`in_transit` or `received`. They describe the plan and the courier, not the
+lab's way of working, so a lab cannot rename them.
+
 A kind follows its own workflow when it has one, else the workspace default,
 else the built-in workflow for that kind. The built-in workflows are the
 statuses Sheetbase has always used, so a workspace that never changed anything
@@ -128,6 +134,9 @@ built-in words exactly as before.
   accepted to `active`, declined to `cancelled`, completed to `done`. A
   workflow that needs review refuses `completed` with `SB116`; give request
   models a workflow without review.
+- **Client sharing**: only a record in a `done` status reaches a client portal,
+  whatever the lab calls it. The share dialog, the client's list of records to
+  share and `share_record_with_client` all decide by that category.
 - **Reports** (`update_report_definition`) take the same rules as any move.
 - **A direct write to the table** (`PATCH /records`) cannot set a status that
   only a review, return, approval or signature may set, cannot set a done

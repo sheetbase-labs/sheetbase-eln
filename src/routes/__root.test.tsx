@@ -104,3 +104,17 @@ describe('RootRouteComponent — nested routes render through the outlet', () =>
     expect(getByTestId('child-marker').textContent).toBe('child-content')
   })
 })
+
+describe('root viewport', () => {
+  it('leaves pinch-zoom on (WCAG 1.4.4)', async () => {
+    const head = RootRoute.options.head
+    // SAFETY: the root head builder reads no match context, so an empty one stands in for it.
+    const built = await head?.({} as never)
+    const viewport = built?.meta?.find((m) => m?.name === 'viewport')
+
+    expect(viewport).toBeDefined()
+    expect(JSON.stringify(viewport)).not.toMatch(
+      /maximum-scale|user-scalable|minimum-scale/,
+    )
+  })
+})

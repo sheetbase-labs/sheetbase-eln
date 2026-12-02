@@ -83,15 +83,12 @@ const moves: BoardMoves = {
 }
 
 export function RequestsBoard({
-  on = true,
   rows,
   formNames,
   askerNames,
   handled,
   isLoading,
 }: {
-  /** False when the list reads as a table: the board then draws nothing. */
-  on?: boolean
   rows: readonly RequestRow[]
   /** The form a request was made on, by its kind. */
   formNames: ReadonlyMap<string, { name: string }>
@@ -121,7 +118,7 @@ export function RequestsBoard({
     [rows, formNames, askerNames, handled],
   )
 
-  if (!on || isLoading) return null
+  if (isLoading) return null
 
   return (
     <FlowBoard

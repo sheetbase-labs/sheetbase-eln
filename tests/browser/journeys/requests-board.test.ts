@@ -8,7 +8,14 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { DESIGN_USER, open, signIn, uniqueName, withAdminDb } from './helpers'
+import {
+  DESIGN_USER,
+  open,
+  signIn,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
 
 test.setTimeout(180_000)
 
@@ -21,6 +28,9 @@ test.beforeEach(async ({ page }) => {
 
 async function ask(page: Page, title: string): Promise<string> {
   await open(page, '/requests?tab=all')
+  // The New button makes the request in place once the page has hydrated; a
+  // click before that does nothing.
+  await waitForHydration(page)
   await page.getByRole('button', { name: 'New request' }).first().click()
   await page.getByRole('textbox', { name: /In a few words/ }).fill(title)
   await page.getByRole('button', { name: 'Send request' }).click()

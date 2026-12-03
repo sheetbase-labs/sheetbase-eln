@@ -407,8 +407,13 @@ async function openHome(page: Page) {
 
 /** Open the assistant from the keyboard, the way in beside the Agent page. */
 async function openAssistant(page: Page) {
-  await page.keyboard.press('Control+j')
-  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+  // ⌘J opens it once the workspace's AI settings have loaded.
+  await expect(async () => {
+    await page.keyboard.press('Control+j')
+    await expect(page.getByTestId('assistant-panel')).toBeVisible({
+      timeout: 1_000,
+    })
+  }).toPass({ timeout: 20_000 })
 
   return page.getByTestId('assistant-panel')
 }

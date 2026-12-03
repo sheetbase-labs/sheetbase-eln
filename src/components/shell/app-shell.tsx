@@ -71,8 +71,13 @@ import type { Notification, NotificationTarget } from '#/components/types'
 import type { ShellCounts } from '#/lib/shell-counts.server'
 import { markNotificationsRead } from '#/lib/notifications-data'
 import { createMenuSearch } from './create-context'
-import { PageCreateProvider, useRunPageCreate } from './page-create'
+import {
+  PageCreateProvider,
+  useHasPageCreate,
+  useRunPageCreate,
+} from './page-create'
 import { primaryCreate } from './primary-create'
+import type { PrimaryCreate } from './primary-create'
 import { ShellFoldContext } from './shell-fold'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
@@ -941,6 +946,57 @@ const PlanDialog = lazy(() =>
   })),
 )
 
+/**
+ * The top bar's primary New action. A page that makes its item in place (a
+ * dialog) takes the click itself; any other page is reached by a pane link, so
+ * Alt opens the destination beside and the click goes to the focused pane.
+ */
+function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
+  const inPlace = useHasPageCreate(primary.kind)
+  const runPageCreate = useRunPageCreate()
+
+  // On a phone it is one icon among the header's icons: a 32px square with
+  // the same corners as every button.
+  const className = 'rounded-r-none border-r-0 max-md:size-8 max-md:px-0'
+
+  const label = <span className="max-md:hidden">{primary.label}</span>
+
+  if (inPlace)
+    return (
+      <Button
+        variant="primary"
+        icon="plus"
+        aria-label={primary.label}
+        data-testid="new-primary"
+        className={className}
+        onClick={() => runPageCreate?.(primary.kind)}
+      >
+        {label}
+      </Button>
+    )
+
+  return (
+    <Button
+      variant="primary"
+      icon="plus"
+      nativeButton={false}
+      aria-label={primary.label}
+      data-pane-link=""
+      data-testid="new-primary"
+      className={className}
+      render={
+        // SAFETY: the primary action's destination is a route path and
+        // search built by `primaryCreate`, which the generated route union
+        // does not name as literals.
+        <Link to={primary.to as never} search={primary.search as never} />
+      }
+      onClick={openAnchorBesideOnAlt}
+    >
+      {label}
+    </Button>
+  )
+}
+
 function NewMenu({
   open,
   onOpenChange,
@@ -959,7 +1015,6 @@ function NewMenu({
 
   const search = createMenuSearch(pathname)
   const primary = primaryCreate(pathname)
-  const runPageCreate = useRunPageCreate()
 
   // A link item that renders a router Link does not close this menu in a
   // real browser, so it stayed open over the dialog or page it opened. The
@@ -975,38 +1030,7 @@ function NewMenu({
   return (
     <>
       <div data-testid="new-split" className="flex shrink-0 items-stretch">
-        {/* The primary action makes the natural item for the page behind it
-            (on a project, an experiment in it). It is a link so a pane can
-            take it beside (Alt), and a page that makes its item in place
-            (a dialog) claims the click first. */}
-        <Button
-          variant="primary"
-          icon="plus"
-          nativeButton={false}
-          aria-label={primary.label}
-          data-pane-link=""
-          data-testid="new-primary"
-          // On a phone it is one icon among the header's icons: a 32px
-          // square with the same corners as every button.
-          className="rounded-r-none border-r-0 max-md:size-8 max-md:px-0"
-          render={
-            // SAFETY: the primary action's destination is a route path and
-            // search built by `primaryCreate`, which the generated route
-            // union does not name as literals.
-            <Link to={primary.to as never} search={primary.search as never} />
-          }
-          onClick={(event) => {
-            if (!event.altKey && runPageCreate?.(primary.kind)) {
-              event.preventDefault()
-
-              return
-            }
-
-            openAnchorBesideOnAlt(event)
-          }}
-        >
-          <span className="max-md:hidden">{primary.label}</span>
-        </Button>
+        <PrimaryButton primary={primary} />
         <DropdownMenu open={open} onOpenChange={onOpenChange}>
           <DropdownMenuTrigger
             render={

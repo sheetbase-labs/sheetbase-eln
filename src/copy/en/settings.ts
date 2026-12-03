@@ -1835,7 +1835,7 @@ export const settings = {
         experiment: 'New experiment',
         project: 'New project',
         sample: 'Register sample',
-        materialLot: 'New material lot',
+        materialLot: 'Receive lot',
         instrument: 'New instrument',
         template: 'New template',
         protocol: 'New protocol',

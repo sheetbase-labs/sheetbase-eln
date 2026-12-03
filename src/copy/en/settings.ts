@@ -1849,7 +1849,6 @@ export const settings = {
         registry: 'Register',
         analysis: 'New analysis',
         importData: 'Import data',
-        more: 'More to create',
       },
       notificationsCouldMarked:
         'The notifications couldn’t be marked read. Try again.',

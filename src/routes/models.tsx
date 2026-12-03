@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import { useColumnFilter } from '#/components/inventory/column-filter'
@@ -549,6 +550,16 @@ function ModelsList() {
       })
     },
   })
+
+  // The top bar's New opens the dialog from here, on the page it is on.
+  usePageCreate(
+    'model',
+    () => {
+      create.reset()
+      setCreateOpen(true)
+    },
+    canCreate,
+  )
 
   const counts = useMemo(() => {
     const next = new Map<ModelTab, number>()

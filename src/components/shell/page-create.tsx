@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react'
 import type { ReactNode } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -10,6 +17,9 @@ interface PageCreateRegistry {
   register: (kind: PrimaryKind, run: () => void) => () => void
   /** Run the open page's own create step; false when no page offers one. */
   run: (kind: PrimaryKind) => boolean
+  /** Whether an open page offers its own create step for the kind. */
+  has: (kind: PrimaryKind) => boolean
+  subscribe: (listener: () => void) => () => void
 }
 
 const PageCreateContext = createContext<PageCreateRegistry | null>(null)
@@ -21,19 +31,28 @@ const PageCreateContext = createContext<PageCreateRegistry | null>(null)
  */
 export function PageCreateProvider({ children }: { children: ReactNode }) {
   const handlers = useRef(new Map<PrimaryKind, (() => void)[]>())
+  const listeners = useRef(new Set<() => void>())
 
   const registry = useMemo<PageCreateRegistry>(
     () => ({
       register(kind, run) {
         const list = handlers.current.get(kind) ?? []
         handlers.current.set(kind, [...list, run])
+        listeners.current.forEach((listener) => listener())
 
         return () => {
           handlers.current.set(
             kind,
             (handlers.current.get(kind) ?? []).filter((item) => item !== run),
           )
+          listeners.current.forEach((listener) => listener())
         }
+      },
+      has: (kind) => (handlers.current.get(kind)?.length ?? 0) > 0,
+      subscribe(listener) {
+        listeners.current.add(listener)
+
+        return () => listeners.current.delete(listener)
       },
       run(kind) {
         // With two panes of one kind open, the one mounted last is the one
@@ -50,6 +69,17 @@ export function PageCreateProvider({ children }: { children: ReactNode }) {
   )
 
   return <PageCreateContext value={registry}>{children}</PageCreateContext>
+}
+
+/** The shell's side: whether the open page makes the kind itself. */
+export function useHasPageCreate(kind: PrimaryKind) {
+  const registry = useContext(PageCreateContext)
+
+  return useSyncExternalStore(
+    (listener) => registry?.subscribe(listener) ?? (() => {}),
+    () => registry?.has(kind) ?? false,
+    () => false,
+  )
 }
 
 /** The shell's side: run the open page's create step, if it has one. */

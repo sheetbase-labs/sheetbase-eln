@@ -43,8 +43,11 @@ test('ANA-01 Chart on a dataset opens the studio on that dataset', async ({
 
 test('ANA-02 the Analysis list starts a new analysis', async ({ page }) => {
   await open(page, '/analysis')
+  // The top bar's New makes the analysis; the list has no second button.
+  await expect(page.getByRole('button', { name: 'New analysis' })).toHaveCount(
+    1,
+  )
   await page.getByRole('button', { name: 'New analysis' }).click()
-  await page.getByRole('menuitem', { name: /Chart$/ }).click()
   await expect(page).toHaveURL(/\/analysis\/new/)
   await expect(
     page.getByRole('heading', { name: 'Analysis Studio' }),

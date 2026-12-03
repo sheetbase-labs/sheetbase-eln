@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   PageCreateProvider,
+  useHasPageCreate,
   useRunPageCreate,
   usePageCreate,
 } from './page-create'
@@ -95,5 +96,32 @@ describe('page create', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New' }))
     expect(onCreate).not.toHaveBeenCalled()
     expect(screen.getByTestId('out').textContent).toBe('false')
+  })
+
+  it('tells the top bar whether the open page makes the kind itself', () => {
+    function Probe() {
+      return (
+        <output data-testid="has">
+          {String(useHasPageCreate('shipment'))}
+        </output>
+      )
+    }
+
+    const view = render(
+      <PageCreateProvider>
+        <Probe />
+        <Page onCreate={() => {}} />
+      </PageCreateProvider>,
+    )
+
+    expect(screen.getByTestId('has').textContent).toBe('true')
+
+    view.rerender(
+      <PageCreateProvider>
+        <Probe />
+      </PageCreateProvider>,
+    )
+
+    expect(screen.getByTestId('has').textContent).toBe('false')
   })
 })

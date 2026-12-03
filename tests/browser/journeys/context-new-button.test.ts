@@ -112,3 +112,67 @@ test('Alt-click on the New button opens its destination beside, in a pane', asyn
   await primary(page).click({ modifiers: ['Alt'] })
   await expect(panes(page)).toHaveCount(2)
 })
+
+/**
+ * Every list page: the New button opens that kind's create flow without a
+ * single script error. A list that registered nothing, or a handler that threw,
+ * would leave the click doing nothing or breaking the page.
+ */
+const LISTS: readonly [path: string, label: string][] = [
+  ['/projects', 'New project'],
+  ['/experiments', 'New experiment'],
+  ['/samples', 'Register sample'],
+  ['/materials', 'Receive lot'],
+  ['/instruments', 'New instrument'],
+  ['/templates', 'New template'],
+  ['/protocols', 'New protocol'],
+  ['/pipelines', 'New pipeline'],
+  ['/models', 'New model'],
+  ['/reports', 'New report'],
+  ['/plates', 'New plate run'],
+  ['/shipments', 'New shipment'],
+  ['/requests', 'New request'],
+  ['/incidents', 'Report incident'],
+  ['/analysis', 'New analysis'],
+]
+
+for (const [path, label] of LISTS) {
+  test(`the New button on ${path} opens its create flow without an error`, async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await open(page, path)
+    await waitForHydration(page)
+    await expect(primary(page)).toHaveAttribute('aria-label', label)
+
+    const before = page.url()
+    await primary(page).click()
+
+    // A dialog on the page, or the create form it navigated to.
+    await expect(async () => {
+      const dialog = await page.getByRole('dialog').count()
+
+      expect(dialog > 0 || page.url() !== before).toBe(true)
+    }).toPass({ timeout: 15_000 })
+
+    expect(errors).toEqual([])
+  })
+}
+
+test('the New button works from a record page of a kind with a list', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+
+  await open(page, '/pipelines')
+  await waitForHydration(page)
+  await page.getByRole('link', { name: /PL-/ }).first().click()
+  await expect(page).toHaveURL(/\/pipelines\/[^/]+/)
+  await expect(primary(page)).toHaveAttribute('aria-label', 'New pipeline')
+  await primary(page).click()
+  await expect(page.getByRole('dialog', { name: 'New pipeline' })).toBeVisible()
+  expect(errors).toEqual([])
+})

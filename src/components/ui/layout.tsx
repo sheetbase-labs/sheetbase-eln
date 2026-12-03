@@ -129,7 +129,7 @@ function titleClassName(compact: boolean, hasMeta: boolean): string {
   if (compact) return 'max-md:truncate'
 
   return hasMeta
-    ? 'max-md:mb-0.5 max-md:w-full'
+    ? 'max-md:mb-0.5 max-md:min-w-0 max-md:flex-1 max-md:basis-40'
     : 'max-md:flex-1 max-md:basis-40'
 }
 

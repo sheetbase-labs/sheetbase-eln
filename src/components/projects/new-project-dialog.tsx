@@ -76,6 +76,7 @@ export function NewProjectDialog({
   const [reviewer, setReviewer] = useState('')
   const [agreement, setAgreement] = useState('')
   const [startedOn, setStartedOn] = useState('')
+  const [description, setDescription] = useState('')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -104,6 +105,7 @@ export function NewProjectDialog({
                 defaultReviewerUserId: reviewer || null,
                 agreementReference: agreement || null,
                 startedOn: startedOn || null,
+                description: description.trim() || null,
                 customFields: addedFields.payload(),
                 typeKey: addedFields.typeKey,
               })
@@ -116,6 +118,18 @@ export function NewProjectDialog({
                 autoFocus
                 required
                 placeholder={t('projects.projectsPage.form.namePlaceholder')}
+              />
+            </Field>
+            <Field label={t('projects.projectsPage.form.description')}>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                maxLength={20000}
+                placeholder={t(
+                  'projects.projectsPage.form.descriptionPlaceholder',
+                )}
+                className="w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">

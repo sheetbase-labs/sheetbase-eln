@@ -220,6 +220,8 @@ export const projects = {
       agreementAndStart: 'Agreement and start date',
       agreement: 'Agreement reference',
       startDate: 'Start date',
+      description: 'Description',
+      descriptionPlaceholder: 'What is this project for?',
       creating: 'Creating…',
       create: 'Create project',
     },
@@ -412,6 +414,16 @@ export const projects = {
       lead: 'Nobody matches the lead “{lead}”',
       date: 'Started “{started}” isn’t a date like 2026-11-11',
     },
+  },
+  description: {
+    label: 'Project description',
+    add: 'Add a description',
+    edit: 'Edit description',
+    placeholder:
+      'What is this project for? Markdown works: **bold**, lists, links.',
+    hint: 'Saves when you click away. Esc discards.',
+    saved: 'Description saved',
+    failed: 'Couldn’t save the description.',
   },
   projectOverview: {
     overdue: 'Overdue',

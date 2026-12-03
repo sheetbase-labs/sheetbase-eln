@@ -27,6 +27,8 @@ export interface ProjectSummary {
   defaultReviewerUserId: string | null
   agreementReference: string | null
   startedOn: string | null
+  /** What the project is for: plain text with light Markdown. */
+  description: string | null
   revision: string
   archivedAt: string | null
   updatedAt: string
@@ -49,6 +51,7 @@ interface SummaryWire {
   default_reviewer_user_id: string | null
   agreement_reference: string | null
   started_on: string | null
+  description?: string | null
   revision: string
   archived_at: string | null
   updated_at: string
@@ -116,6 +119,7 @@ export function toProjectSummary(row: SummaryWire): ProjectSummary {
     defaultReviewerUserId: row.default_reviewer_user_id,
     agreementReference: row.agreement_reference,
     startedOn: row.started_on,
+    description: row.description ?? null,
     revision: row.revision,
     archivedAt: row.archived_at,
     updatedAt: row.updated_at,
@@ -304,6 +308,17 @@ export function createProject(input: ProjectDetailsInput) {
     'create_project',
     projectDetailsArgs(input),
   )
+}
+
+/**
+ * Writes only the project's description. It does not move the project's
+ * `revision`, so saving it never makes an open Settings form stale.
+ */
+export function setProjectDescription(projectId: string, description: string) {
+  return projectDataClient.rpc('set_project_description', {
+    p_project_id: projectId,
+    p_description: description,
+  })
 }
 
 /** The canonical RPC replaces all properties, so always send a full snapshot. */

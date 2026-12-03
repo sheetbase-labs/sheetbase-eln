@@ -4953,6 +4953,16 @@ async function seedDesignProjectDetails(
           ],
         )
       }
+
+      // A description is the lab's own text: written once, never overwritten.
+      await client.query(
+        `select api.set_project_description(id, $2)
+           from api.projects where id=$1 and description is null`,
+        [
+          current.id,
+          "Take the AAV9 purification from bench to the 200 L suite.\n\n- Lock the **upstream** and **harvest** steps\n- Qualify three consecutive runs\n- Hand the process to the plant team with the client's sign-off",
+        ],
+      )
       // Member added_at values remain real server times, not "joined today" proof.
     },
   )

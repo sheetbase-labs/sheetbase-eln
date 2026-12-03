@@ -21,6 +21,7 @@ import { createDataClient, DataClientError } from '#/lib/data-client'
 import { toast } from '#/components/ui/sonner'
 import {
   createProject,
+  setProjectDescription,
   fetchWorkspaceMemberIdentities,
   withReadDeadline,
   workspaceMemberQueryKeys,
@@ -243,7 +244,9 @@ function ProjectsIndexRoute() {
     // A project for a client that does not exist yet creates the client first,
     // so a workspace's first client project can be set up from this dialog.
     mutationFn: async (input: NewProjectInput) => {
-      const { newClientName, customFields, typeKey, ...details } = input
+      const { newClientName, customFields, typeKey, description, ...details } =
+        input
+
       let clientId = details.clientId
 
       if (newClientName) {
@@ -259,6 +262,10 @@ function ProjectsIndexRoute() {
       }
 
       const created = await createProject({ ...details, clientId })
+
+      if (description?.trim())
+        await setProjectDescription(created.id, description)
+
       await saveNewObjectFields(
         dataClient,
         PROJECT_MODEL,

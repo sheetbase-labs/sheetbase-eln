@@ -15,7 +15,7 @@ import {
   waitForHydration,
 } from './helpers'
 
-test.setTimeout(120_000)
+test.setTimeout(180_000)
 
 test.use({ viewport: { width: 1400, height: 900 } })
 
@@ -136,16 +136,16 @@ const LISTS: readonly [path: string, label: string][] = [
   ['/analysis', 'New analysis'],
 ]
 
-for (const [path, label] of LISTS) {
-  test(`the New button on ${path} opens its create flow without an error`, async ({
-    page,
-  }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+test('the New button opens its create flow on every list page without an error', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
 
+  for (const [path, label] of LISTS) {
     await open(page, path)
     await waitForHydration(page)
-    await expect(primary(page)).toHaveAttribute('aria-label', label)
+    await expect(primary(page), path).toHaveAttribute('aria-label', label)
 
     const before = page.url()
     await primary(page).click()
@@ -154,12 +154,12 @@ for (const [path, label] of LISTS) {
     await expect(async () => {
       const dialog = await page.getByRole('dialog').count()
 
-      expect(dialog > 0 || page.url() !== before).toBe(true)
+      expect(dialog > 0 || page.url() !== before, path).toBe(true)
     }).toPass({ timeout: 15_000 })
 
-    expect(errors).toEqual([])
-  })
-}
+    expect(errors, path).toEqual([])
+  }
+})
 
 test('the New button works from a record page of a kind with a list', async ({
   page,

@@ -670,34 +670,6 @@ function NavRail({
   )
 }
 
-/**
- * MOB-01.1 — the phone header's back button. Below the phone breakpoint the
- * sidebar that would otherwise show where you came from is hidden, so the header
- * carries the affordance instead. It is absent on the bottom bar's own
- * destinations, where there is nowhere to go back to.
- */
-function PhoneBackButton() {
-  const router = useRouter()
-
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  })
-
-  // A top-level destination (Home, Inbox, Experiments, ...) is one segment deep
-  // and reached from the drawer, so there is nowhere to go back to.
-  if (pathname.split('/').filter(Boolean).length <= 1) return null
-
-  return (
-    <IconButton
-      variant="quiet"
-      icon="arrowLeft"
-      label={t('common.actions.back')}
-      onClick={() => router.history.back()}
-      className="md:hidden"
-    />
-  )
-}
-
 function TopBar({
   data,
   unreadIds,
@@ -763,7 +735,6 @@ function TopBar({
           sidebar that would otherwise show where you came from is hidden. It is
           absent on the top-level destinations, where there is nowhere to go back
           to. */}
-      <PhoneBackButton />
       <Link
         to="/"
         className="flex shrink-0 items-center gap-2 xl:w-[208px] font-display text-[15px] leading-[normal] font-semibold text-fg no-underline hover:text-fg hover:no-underline"

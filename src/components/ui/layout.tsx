@@ -200,8 +200,9 @@ function HeaderActions({
           ? 'max-md:flex-nowrap max-md:items-center'
           : // Phone: the actions take a row of their own under the facts, the
             // main action filling it and the quiet ones (favourite, ⋯) sitting
-            // together after it, so no icon floats alone.
-            'max-md:order-last max-md:w-full max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
+            // together after it, so no icon floats alone. With no main action the
+            // quiet ones sit beside the title instead of alone on a row.
+            'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
       )}
     >
       {children}

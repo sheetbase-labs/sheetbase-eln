@@ -154,6 +154,7 @@ test.describe('as the seeded workspace admin', () => {
       uniqueName('Misfiled'),
     )
     await open(page, `/experiments/${experimentId}/summary`)
+    await waitForHydration(page)
     await page.getByRole('button', { name: 'More experiment actions' }).click()
     await page
       .getByRole('menuitem', { name: 'Move to another project' })

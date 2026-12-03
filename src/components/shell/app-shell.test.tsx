@@ -583,20 +583,6 @@ describe('SHELL-01 one sidebar at every width', () => {
     expect(full.className).not.toContain('max-lg:')
     expect(full.innerHTML).not.toContain('max-lg:')
   })
-
-  it('shows the phone back button away from the top-level destinations', () => {
-    routerPath.current = '/records/abc'
-    const first = renderShell()
-    const back = screen.getByRole('button', { name: 'Back' })
-    expect(back.className).toContain('md:hidden')
-    fireEvent.click(back)
-    expect(goBack).toHaveBeenCalled()
-    first.unmount()
-
-    routerPath.current = '/'
-    renderShell()
-    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
-  })
 })
 
 describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {

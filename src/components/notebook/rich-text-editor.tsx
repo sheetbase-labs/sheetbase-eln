@@ -916,7 +916,9 @@ function useNotebookTextEditing({
     // Show menu when the paragraph starts with '/' and the cursor is right
     // after it (or after filter text), with no text after the cursor, and
     // no space in the query (space closes the menu, Notion-style).
+    // Without a host to turn a block into something else, there is no menu.
     if (
+      cbRef.current.onSlashCommand &&
       textBefore.startsWith('/') &&
       $from.parentOffset >= 1 &&
       textAfter === '' &&

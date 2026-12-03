@@ -416,12 +416,7 @@ export const projects = {
     },
   },
   description: {
-    label: 'Project description',
-    add: 'Add a description',
-    edit: 'Edit description',
-    placeholder:
-      'What is this project for? Markdown works: **bold**, lists, links.',
-    hint: 'Saves when you click away. Esc discards.',
+    placeholder: 'Add a description. Select text to format it.',
     saved: 'Description saved',
     failed: 'Couldn’t save the description.',
   },

@@ -44,7 +44,7 @@ function descriptionWrite(page: Page) {
   )
 }
 
-test('a project is described from creation, edited in place with Undo, cleared and added again', async ({
+test('a project is described from creation, written in the notebook editor with Undo, cleared and typed again', async ({
   page,
 }) => {
   await signInAsDesignUser(page, DESIGN_USER)
@@ -75,68 +75,57 @@ test('a project is described from creation, edited in place with Undo, cleared a
     expect((await described).ok()).toBe(true)
     expect(await stored(projectId!)).toBe(FIRST)
 
-    // 2. It is on the Overview, read as Markdown.
+    // 2. It is on the Overview, in the notebook's own editor: no Edit link,
+    //    the text is simply there to click into.
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}`))
-    const text = page.getByTestId('project-description')
-    await expect(text.locator('[data-streamdown="strong"]')).toHaveText('AAV9')
-    await expect(text.getByRole('listitem')).toHaveCount(2)
+    const box = page.getByTestId('project-description')
+    const editor = box.getByRole('textbox')
+    await expect(editor.locator('strong')).toHaveText('AAV9')
+    await expect(editor.getByRole('listitem')).toHaveCount(2)
+    await expect(
+      page.getByRole('button', { name: /edit description/i }),
+    ).toHaveCount(0)
 
-    // 3. Edited where it stands: leaving the field saves, nothing to press.
-    await page
-      .getByRole('button', { name: 'Edit description', exact: true })
-      .click()
-    const field = page.getByRole('textbox', { name: 'Project description' })
-    await expect(field).toHaveValue(FIRST)
-    await field.fill(SECOND)
+    // 3. Typing over it and leaving the field saves, with nothing to press.
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.type(SECOND)
     const edited = descriptionWrite(page)
+
     await page.getByRole('heading', { level: 1 }).first().click()
     expect((await edited).ok()).toBe(true)
-    await expect(text).toHaveText(SECOND)
+    await expect(editor).toHaveText(SECOND)
     expect(await stored(projectId!)).toBe(SECOND)
 
     // 4. Undo puts the first text back, on screen and in the database.
     const undone = descriptionWrite(page)
+
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     expect((await undone).ok()).toBe(true)
-    await expect(text.locator('[data-streamdown="strong"]')).toHaveText('AAV9')
+    await expect(editor.locator('strong')).toHaveText('AAV9')
     expect(await stored(projectId!)).toBe(FIRST)
 
-    // 5. Escape discards what was typed.
-    await page
-      .getByRole('button', { name: 'Edit description', exact: true })
-      .click()
-    await page
-      .getByRole('textbox', { name: 'Project description' })
-      .fill('Never saved')
-    await page.keyboard.press('Escape')
-    await expect(text.locator('[data-streamdown="strong"]')).toHaveText('AAV9')
-    expect(await stored(projectId!)).toBe(FIRST)
-
-    // 6. Emptying it clears it, and the page invites a new one.
-    await page
-      .getByRole('button', { name: 'Edit description', exact: true })
-      .click()
-    await page.getByRole('textbox', { name: 'Project description' }).fill('')
+    // 5. Emptying it clears it, and the empty editor invites a new one.
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.press('Delete')
     const cleared = descriptionWrite(page)
-    await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+    await page.getByRole('heading', { level: 1 }).first().click()
     expect((await cleared).ok()).toBe(true)
     expect(await stored(projectId!)).toBeNull()
-    const add = page.getByRole('button', {
-      name: 'Add a description',
-      exact: true,
-    })
-    await expect(add).toBeVisible()
+    await expect(box.locator('[data-placeholder]')).toBeVisible()
 
-    // 7. Added again, it survives a reload and reads back through the API.
-    await add.click()
-    await page
-      .getByRole('textbox', { name: 'Project description' })
-      .fill(SECOND)
-    const added = descriptionWrite(page)
-    await page.keyboard.press('Control+Enter')
-    expect((await added).ok()).toBe(true)
+    // 6. Typed again and left alone, it saves as it rests; it survives a
+    //    reload and reads back through the API.
+    await editor.click()
+
+    const rested = descriptionWrite(page)
+
+    await page.keyboard.type(SECOND)
+    expect((await rested).ok()).toBe(true)
     await page.reload()
-    await expect(page.getByTestId('project-description')).toHaveText(SECOND)
+    await expect(page.getByTestId('project-description')).toContainText(SECOND)
 
     const summary = await page.evaluate(async (id) => {
       const response = await fetch('/api/db/rpc/project_list_summary', {

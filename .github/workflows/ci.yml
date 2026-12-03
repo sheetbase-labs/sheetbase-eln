@@ -323,6 +323,7 @@ jobs:
         tests/browser/navigation-smoothness.test.ts
         tests/browser/phase4-proof.test.ts
         tests/browser/proj-01-properties.test.ts
+        tests/browser/project-description.test.ts
         tests/browser/protocol-acknowledgement.test.ts
         tests/browser/registry-grid.test.ts
         tests/browser/registry-screens.test.ts

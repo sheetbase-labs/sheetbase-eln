@@ -727,7 +727,7 @@ function TopBar({
 
   return (
     // WCAG 1.4.10: below `md` the controls must all fit the 44px row at 320.
-    // The brand link gives way to the menu button, help and the assistant sit
+    // The brand link shrinks to the mark, help and the assistant sit
     // in other places, and the workspace name is the one control that shrinks
     // (it truncates), so nothing is clipped and the bar never wraps.
     <header
@@ -766,7 +766,7 @@ function TopBar({
       <PhoneBackButton />
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-2 max-md:hidden xl:w-[208px] font-display text-[15px] leading-[normal] font-semibold text-fg no-underline hover:text-fg hover:no-underline"
+        className="flex shrink-0 items-center gap-2 xl:w-[208px] font-display text-[15px] leading-[normal] font-semibold text-fg no-underline hover:text-fg hover:no-underline"
       >
         <BrandMark size={22} />
         <span className="max-md:sr-only">

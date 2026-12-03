@@ -157,14 +157,14 @@ test('assistant answers with a cited dataset and does not change it', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
-  // One way into the assistant: the top bar's, not a second one in the page.
-  await expect(page.getByTestId('assistant-trigger')).toBeVisible()
+  // No assistant button in the page or the top bar: it opens from ⌘J and the
+  // Agent page.
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await page.screenshot({
     path: '.amp/in/artifacts/ai-entry-points.png',
   })
 
-  await page.getByTestId('assistant-trigger').click()
+  await page.keyboard.press('Control+j')
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   await page
     .getByTestId('assistant-question')
@@ -199,7 +199,8 @@ test('assistant controls are hidden when the workspace has AI off', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
-  await expect(page.getByTestId('assistant-trigger')).toHaveCount(0)
+  await page.keyboard.press('Control+j')
+  await expect(page.getByTestId('assistant-panel')).toHaveCount(0)
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await page.screenshot({
     path: '.amp/in/artifacts/ai-assistant-disabled.png',

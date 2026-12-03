@@ -219,6 +219,13 @@ const PIN = {
   to: '/projects/p-1',
 }
 
+/** The switcher in the full sidebar; the icon rail carries one more, compact. */
+function fullSwitch(): HTMLElement {
+  return within(
+    document.querySelector<HTMLElement>('nav[class*="w-nav"]')!,
+  ).getByRole('button', { name: 'Switch workspace' })
+}
+
 describe('v3 AppShell navigation (SHELL-01)', () => {
   it('renders every destination as a focusable link', () => {
     renderShell()
@@ -362,11 +369,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     expect(within(sidebar).getByRole('link', { name: 'Samples' })).toBeTruthy()
   })
 
-  it('shows the active workspace in the top-bar switcher', () => {
+  it('shows the active workspace in the sidebar switcher', () => {
     renderShell()
-    expect(
-      screen.getByRole('button', { name: 'Switch workspace' }).textContent,
-    ).toContain('Process Development')
+    expect(fullSwitch().textContent).toContain('Process Development')
   })
 
   it('renders live counts in the sidebar', () => {
@@ -508,10 +513,10 @@ describe('SHELL-01 one sidebar at every width', () => {
     ).toContain('1 failed')
   })
 
-  it('carries the workspace switcher in the top bar', async () => {
+  it('carries the workspace switcher in the sidebar', async () => {
     const user = userEvent.setup()
     renderShell()
-    const trigger = screen.getByRole('button', { name: 'Switch workspace' })
+    const trigger = fullSwitch()
     expect(trigger.textContent).toContain('Process Development')
 
     await user.click(trigger)
@@ -526,16 +531,28 @@ describe('SHELL-01 one sidebar at every width', () => {
     )
   })
 
-  it('keeps the workspace switcher in the top bar below the sm breakpoint', () => {
-    renderShell()
-    const trigger = screen.getByRole('button', { name: 'Switch workspace' })
-    // The trigger cannot fall back to `hidden sm:flex`: it is the one place the
-    // top bar names the workspace, and the one control that shrinks (it
-    // truncates) so the rest of the phone bar fits one row.
-    expect(trigger.className).not.toContain('hidden')
-    expect(trigger.className).not.toContain('sm:flex')
-    expect(trigger.className).toContain('min-w-0')
-    expect(trigger.className).toContain('shrink')
+  it('keeps the workspace switcher out of the top bar', () => {
+    const { container } = renderShell()
+    const header = container.querySelector('header')!
+
+    expect(
+      within(header).queryByRole('button', { name: 'Switch workspace' }),
+    ).toBeNull()
+    // The sidebar names the workspace in full, and the icon rail by its initial.
+    expect(fullSwitch().className).toContain('w-full')
+
+    const rail = screen
+      .getAllByRole('button', { name: 'Switch workspace' })
+      .find((button) => button !== fullSwitch())!
+
+    expect(rail.textContent).toBe('P')
+  })
+
+  it('has no assistant button in the top bar', () => {
+    const { container } = renderShell()
+    const header = container.querySelector('header')!
+
+    expect(within(header).queryByTestId('assistant-trigger')).toBeNull()
   })
 
   it('offers the minimise control only where the full sidebar can render', () => {
@@ -566,13 +583,13 @@ describe('SHELL-01 one sidebar at every width', () => {
       within(header).getByRole('button', { name: 'Account: Gareth P.' }),
     ).toBeTruthy()
 
-    // The phone search control is `size-10`, so its container keeps room for it
-    // rather than being squeezed until the icon paints over its neighbours.
+    // The phone search control takes the room the other controls leave, so it
+    // is pushed to the bar's end rather than squeezed over its neighbours.
     const search = within(header).getByRole('button', {
       name: 'Search',
     }).parentElement!
 
-    expect(search.className).toContain('max-md:shrink-0')
+    expect(search.className).toContain('flex-1')
   })
 
   it('declares no sidebar styles for frames that never render', () => {
@@ -587,7 +604,7 @@ describe('SHELL-01 one sidebar at every width', () => {
 
 describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
   async function openWorkspaceMenu(user: UserEvent) {
-    const trigger = screen.getByRole('button', { name: 'Switch workspace' })
+    const trigger = fullSwitch()
     trigger.focus()
     await user.keyboard('{ArrowDown}')
   }
@@ -735,9 +752,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
     )
     expect(invalidate).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalledWith({ to: '/' })
-    expect(
-      screen.getByRole('button', { name: 'Switch workspace' }).textContent,
-    ).toContain('Process Development')
+    expect(fullSwitch().textContent).toContain('Process Development')
   })
 
   it('applies the stored collapse preference when the user has not touched it', async () => {

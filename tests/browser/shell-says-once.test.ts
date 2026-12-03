@@ -151,10 +151,11 @@ test('Shell: help on every page, one word for seen, a role written out, no dupli
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('the top bar names the workspace, and Help and Settings are in the account menu', async ({
+  test('the menu drawer names the workspace, and Help and Settings are in the account menu', async ({
     page,
   }) => {
     await openHome(page)
+    await page.getByRole('button', { name: 'Open navigation' }).click()
     const switcher = page.getByRole('button', { name: /Switch workspace/ })
     const name = (await switcher.innerText()).trim()
     // Not initials that read as a language code.

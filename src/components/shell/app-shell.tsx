@@ -94,7 +94,6 @@ import {
 import { ContextHelp } from '#/components/help/context-help'
 import { useEdgeSwipeOpen, useSwipeToClose } from '#/lib/pwa/edge-swipe'
 import { InstallPrompt } from '#/components/pwa/install-prompt'
-import { AssistantTrigger } from '#/components/assist/ask-ai-button'
 import { AssistantPanel } from '#/components/assist/assistant-panel'
 import { authClient } from '#/lib/auth-client'
 import { Notice } from '#/components/ui/alert'
@@ -458,8 +457,6 @@ export function AppShell({
                 onSearch={() => setSearch(true)}
                 createOpen={createOpen}
                 onCreateOpenChange={setCreateOpen}
-                onSwitchWorkspace={switchWorkspace}
-                workspaceMenuExtra={workspaceMenuExtra}
                 navCollapsed={collapsed}
                 onToggleNav={toggleCollapsed}
                 onOpenNav={() => setNavOpen(true)}
@@ -477,6 +474,8 @@ export function AppShell({
                 folded={folded}
                 onToggleFold={toggleFold}
                 settingsTo={settingsTo}
+                onSwitchWorkspace={switchWorkspace}
+                workspaceMenuExtra={workspaceMenuExtra}
               >
                 {children}
               </ShellNavigation>
@@ -528,6 +527,8 @@ function ShellNavigation({
   folded,
   onToggleFold,
   settingsTo,
+  onSwitchWorkspace,
+  workspaceMenuExtra,
   children,
 }: {
   data: ShellData
@@ -541,8 +542,20 @@ function ShellNavigation({
   folded: ReadonlySet<string>
   onToggleFold: (group: string) => void
   settingsTo: string
+  onSwitchWorkspace: (workspaceId: string) => Promise<void>
+  workspaceMenuExtra?: React.ReactNode
   children: React.ReactNode
 }) {
+  const switcher = (compact: boolean) => (
+    <WorkspaceSwitcher
+      workspace={data.workspace ?? null}
+      workspaces={data.workspaces ?? []}
+      onSwitch={onSwitchWorkspace}
+      extra={workspaceMenuExtra}
+      compact={compact}
+    />
+  )
+
   return (
     <>
       <Sheet open={navOpen} onOpenChange={onNavOpenChange}>
@@ -565,6 +578,7 @@ function ShellNavigation({
             folded={folded}
             onToggleFold={onToggleFold}
             settingsTo={settingsTo}
+            switcher={switcher(false)}
             className="min-h-full w-full! border-r-0"
           />
         </SheetContent>
@@ -581,6 +595,7 @@ function ShellNavigation({
           primaryItems={primaryItems}
           groups={groups}
           settingsTo={settingsTo}
+          switcher={switcher(true)}
         />
         {collapsed ? null : (
           <SideNav
@@ -591,6 +606,7 @@ function ShellNavigation({
             folded={folded}
             onToggleFold={onToggleFold}
             settingsTo={settingsTo}
+            switcher={switcher(false)}
             className="hidden xl:flex"
           />
         )}
@@ -607,11 +623,13 @@ function NavRail({
   primaryItems,
   groups,
   settingsTo,
+  switcher,
 }: {
   className?: string
   primaryItems: NavItem[]
   groups: NavGroup[]
   settingsTo: string
+  switcher: React.ReactNode
 }) {
   const homeSelected = useRouterState({
     select: (state) => isHomePage(state.location.pathname),
@@ -631,6 +649,7 @@ function NavRail({
         className,
       )}
     >
+      {switcher}
       {[...primaryItems, ...groups.flatMap((g) => [null, ...g.items])].map(
         (i, n) =>
           i === null ? (
@@ -677,8 +696,6 @@ function TopBar({
   onSearch,
   createOpen,
   onCreateOpenChange,
-  onSwitchWorkspace,
-  workspaceMenuExtra,
   navCollapsed,
   onToggleNav,
   onOpenNav,
@@ -689,8 +706,6 @@ function TopBar({
   onSearch: () => void
   createOpen: boolean
   onCreateOpenChange: (open: boolean) => void
-  onSwitchWorkspace: (workspaceId: string) => Promise<void>
-  workspaceMenuExtra?: React.ReactNode
   navCollapsed: boolean
   onToggleNav: () => void
   onOpenNav: () => void
@@ -699,9 +714,9 @@ function TopBar({
 
   return (
     // WCAG 1.4.10: below `md` the controls must all fit the 44px row at 320.
-    // The brand link shrinks to the mark, help and the assistant sit
-    // in other places, and the workspace name is the one control that shrinks
-    // (it truncates), so nothing is clipped and the bar never wraps.
+    // The brand link shrinks to the mark and search takes the spare room, so
+    // nothing is clipped and the bar never wraps. The workspace switcher lives
+    // in the sidebar and the assistant in the Agent page (and ⌘J).
     <header
       data-print-hide
       className="flex h-topbar shrink-0 standalone:box-content standalone:pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-border bg-surface px-2 max-md:border-transparent max-md:bg-background md:gap-3 md:px-3"
@@ -744,17 +759,10 @@ function TopBar({
           {t('settings.shell.appShell.sheetbase')}
         </span>
       </Link>
-      <WorkspaceSwitcher
-        workspace={data.workspace ?? null}
-        workspaces={data.workspaces ?? []}
-        onSwitch={onSwitchWorkspace}
-        extra={workspaceMenuExtra}
-        className="flex min-w-0 shrink max-md:flex-1 max-md:justify-start"
-      />
       {/* The phone search button is `size-10` below `md`, so the container keeps
           room for it: squeezed below its content the icon overflowed the box
           (justify-end) and painted over the brand link. */}
-      <div className="flex min-w-0 justify-end max-md:shrink-0 md:flex-1 md:justify-center">
+      <div className="flex min-w-0 flex-1 justify-end md:justify-center">
         <IconButton
           variant="quiet"
           icon="search"
@@ -780,7 +788,6 @@ function TopBar({
         </button>
       </div>
       <NewMenu open={createOpen} onOpenChange={onCreateOpenChange} />
-      <AssistantTrigger />
       <ContextHelp />
       <Notifications
         items={data.notifications}
@@ -808,13 +815,14 @@ function WorkspaceSwitcher({
   workspaces,
   onSwitch,
   extra,
-  className,
+  compact = false,
 }: {
   workspace: { id: string; name: string } | null
   workspaces: { id: string; name: string }[]
   onSwitch: (workspaceId: string) => Promise<void>
   extra?: React.ReactNode
-  className?: string
+  /** The icon rail has room for the initial only. */
+  compact?: boolean
 }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -849,29 +857,33 @@ function WorkspaceSwitcher({
           <Button
             variant="quiet"
             aria-label={t('settings.shell.appShell.switchWorkspaceAria')}
-            className={cn(
-              'max-w-52 gap-1.5',
-              className ?? 'flex min-w-16 shrink',
-            )}
+            className={
+              compact
+                ? 'mb-1 size-8 shrink-0 px-0 font-semibold'
+                : 'mb-1 h-8 w-full min-w-0 justify-between gap-1.5 px-2 font-medium'
+            }
           />
         }
       >
-        {/* `truncate` only ellipsizes a flex child that is allowed to shrink;
-            without the floor the name forced the whole bar wider. */}
-        <span className="min-w-0 truncate max-md:max-w-32">
-          {workspace?.name ?? t('settings.shell.appShell.workspace')}
+        {/* `truncate` only ellipsizes a flex child that is allowed to shrink. */}
+        <span className="min-w-0 truncate">
+          {compact
+            ? (workspace?.name ?? '').slice(0, 1).toUpperCase()
+            : (workspace?.name ?? t('settings.shell.appShell.workspace'))}
         </span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <path d="M3 4.5l3 3 3-3" />
-        </svg>
+        {compact ? null : (
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M3 4.5l3 3 3-3" />
+          </svg>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[240px]">
         <DropdownMenuGroup>
@@ -1694,6 +1706,7 @@ function SideNav({
   folded,
   onToggleFold,
   settingsTo,
+  switcher,
   className,
 }: {
   pinned: ShellData['pinned']
@@ -1704,6 +1717,7 @@ function SideNav({
   folded: ReadonlySet<string>
   onToggleFold: (group: string) => void
   settingsTo: string
+  switcher: React.ReactNode
   className?: string
 }) {
   const countsByPage = new Map(Object.entries(counts ?? {}))
@@ -1738,6 +1752,7 @@ function SideNav({
         className,
       )}
     >
+      {switcher}
       {primaryItems.map((i) => (
         <NavLink key={i.label} item={withCount(i)} />
       ))}

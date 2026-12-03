@@ -405,9 +405,9 @@ async function openHome(page: Page) {
   }
 }
 
-/** Open the assistant from the top bar, the one way in. */
+/** Open the assistant from the keyboard, the way in beside the Agent page. */
 async function openAssistant(page: Page) {
-  await page.getByTestId('assistant-trigger').click()
+  await page.keyboard.press('Control+j')
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
 
   return page.getByTestId('assistant-panel')
@@ -435,9 +435,6 @@ test('Home: no Brief me button; the brief is the first question in the assistant
 }) => {
   await openHome(page)
   await expect(page.getByRole('button', { name: 'Brief me' })).toHaveCount(0)
-  // One spark in the top bar opens the assistant.
-  await expect(page.getByTestId('assistant-trigger')).toHaveCount(1)
-
   const suggestion =
     'Brief me: what needs me today, and the next step for each of my projects'
   await askSuggestion(page, suggestion, 'Two reviews are waiting on you.')

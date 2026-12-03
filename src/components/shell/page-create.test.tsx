@@ -60,6 +60,7 @@ describe('page create', () => {
         <Page onCreate={onCreate} />
       </PageCreateProvider>,
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'New' }))
     expect(screen.getByTestId('out').textContent).toBe('false')
 
@@ -84,6 +85,7 @@ describe('page create', () => {
         <Page onCreate={onCreate} />
       </PageCreateProvider>,
     )
+
     view.rerender(
       <PageCreateProvider>
         <output data-testid="out" />

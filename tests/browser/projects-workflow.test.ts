@@ -3,6 +3,7 @@ import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
 import { signInAsDesignUser } from '../visual/sign-in'
+import { waitForHydration } from './journeys/helpers'
 
 config({ path: ['.env.local', '.env'] })
 
@@ -45,6 +46,8 @@ test('new project is created from the list and the list stays usable', async ({
   // Columns drop out of a narrow window, so give the list room.
   await page.setViewportSize({ width: 1800, height: 900 })
   await page.goto('/projects')
+  // The top bar's New takes the click in place once the page is live.
+  await waitForHydration(page)
   await page
     .getByRole('button', { name: 'New project', exact: true })
     .first()
@@ -153,6 +156,7 @@ test.describe('native project activity', () => {
       // the spec creates a project and a draft experiment of its own through
       // the app, and removes the project again, rather than reporting nothing
       // about the feature.
+      await waitForHydration(page)
       await page
         .getByRole('button', { name: 'New project', exact: true })
         .first()

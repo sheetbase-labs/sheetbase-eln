@@ -1,4 +1,4 @@
-import { pickRecord } from './journeys/helpers'
+import { pickRecord, waitForHydration } from './journeys/helpers'
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
@@ -38,6 +38,7 @@ test('PROJ-01 typed creation and unrelated title editing retain every property',
     })
     if (typeof actorId !== 'string' || !actorId)
       throw new Error('Authenticated app must return its current user ID')
+    await waitForHydration(page)
     await page.getByRole('button', { name: 'New project', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'New project' })
     const lead = dialog.getByRole('button', { name: 'Lead', exact: true })

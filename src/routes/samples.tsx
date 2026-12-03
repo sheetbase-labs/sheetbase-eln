@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useMemo, useState } from 'react'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
@@ -867,6 +868,13 @@ function SamplesList() {
         returnTo: search.returnTo,
       }),
   })
+
+  // The top bar's New registers a sample from here, keeping the tab and filters.
+  usePageCreate(
+    'sample',
+    () => navigate({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
+    canWrite,
+  )
 
   return (
     <div className="flex min-w-0 flex-1">

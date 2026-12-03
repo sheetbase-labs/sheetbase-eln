@@ -1,3 +1,4 @@
+import { usePageCreate } from '#/components/shell/page-create'
 /**
  * UI port (roadmap-4/ui-app3): the materials registry, wired to real material
  * records. Receive lot writes through record_reagent_movement.
@@ -65,6 +66,11 @@ function MaterialsList() {
 
   const panelTab = isMaterialPanelTab(tab)
   const dialogs = useMaterialsDialogs()
+  const { setRegisterOpen } = dialogs
+
+  // The top bar's New receives a lot from here, keeping the tab and selection.
+  usePageCreate('materialLot', () => setRegisterOpen(true), reads.canWrite)
+
   const model = useMaterialsListModel({ reads, tab, search })
   const columns = useMaterialColumns(reads.safetyByLot.data)
   const rowFocus = useRowFocus(model.sel?.uuid ?? null, model.setSelected)
@@ -79,8 +85,6 @@ function MaterialsList() {
 
   // The shell's New menu arrives with `?new=true`: open the dialog, then drop
   // the flag so a reload does not open it again.
-  const { setRegisterOpen } = dialogs
-
   useEffect(() => {
     if (!search.new) return
     setRegisterOpen(true)

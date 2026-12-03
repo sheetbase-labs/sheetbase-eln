@@ -872,6 +872,7 @@ function SamplesList() {
   // The top bar's New registers a sample from here, keeping the tab and filters.
   usePageCreate(
     'sample',
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- Only the top bar's New button calls this, from its click handler.
     () => navigate({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
     canWrite,
   )

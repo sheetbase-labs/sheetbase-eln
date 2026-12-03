@@ -14,14 +14,17 @@ import type { ProjectSummary } from './project-data'
 
 /** Text inside the Markdown: a record ID written there becomes a link with peek. */
 function linked(children: ComponentProps<'p'>['children']) {
-  return Children.map(children, (child, index) =>
-    isValidElement(child) ? (
-      child
-    ) : (
+  return Children.map(children, (child, index) => {
+    if (isValidElement(child)) return child
+
+    // SAFETY: Markdown's `p` and `li` hold elements, strings and numbers; once an element is ruled out, a string or number is what is left.
+    const text = String(child as string | number)
+
+    return (
       // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Markdown hands over its children in order; the same text can repeat, so the offset is the only identity.
-      <LinkedText key={`${index}-${String(child)}`} text={String(child)} />
-    ),
-  )
+      <LinkedText key={`${index}-${text}`} text={text} />
+    )
+  })
 }
 
 const COMPONENTS = {

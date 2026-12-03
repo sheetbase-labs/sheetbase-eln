@@ -1,4 +1,4 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
 /**
  * "Register instrument": the New instrument form, its own draft fields, and
  * the canonical RPC that turns them into a model record.
@@ -23,7 +23,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import {
   INTAKE_METHODS,
@@ -54,6 +53,16 @@ interface InstrumentDraft {
   method: IntakeMethod
 }
 
+const empty: InstrumentDraft = {
+  name: '',
+  type: 'qpcr',
+  make: '',
+  model: '',
+  serial: '',
+  location: '',
+  method: 'filedrop',
+}
+
 export function RegisterInstrument({
   types,
   workspaceId,
@@ -65,7 +74,6 @@ export function RegisterInstrument({
   types: string[]
   workspaceId: string
   ownerId: string
-  /** The list's header leaves the button to the top bar's New. */
   trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
@@ -90,16 +98,6 @@ export function RegisterInstrument({
     field: 'serial' | null
     message: string
   } | null>(null)
-
-  const empty: InstrumentDraft = {
-    name: '',
-    type: 'qpcr',
-    make: '',
-    model: '',
-    serial: '',
-    location: '',
-    method: 'filedrop',
-  }
 
   const [f, setF] = useState(empty)
 
@@ -212,11 +210,9 @@ export function RegisterInstrument({
         }
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-          {t('library.instruments.list.registerInstrument')}
-        </DialogTrigger>
-      ) : null}
+      <CreateTrigger show={trigger}>
+        {t('library.instruments.list.registerInstrument')}
+      </CreateTrigger>
       <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.instruments.list.registerInstrument')}

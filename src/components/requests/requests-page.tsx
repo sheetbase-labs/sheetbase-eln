@@ -594,17 +594,15 @@ export function RequestsPage({
 
   const noForms = formsQuery.isSuccess && forms.length === 0
 
-  const newButton =
-    canWrite && forms.length > 0 ? (
-      <Button onClick={() => setComposing(true)}>
-        {t('requests.newRequest')}
-      </Button>
-    ) : null
+  const canCompose = canWrite && forms.length > 0
 
-  usePageCreate(
-    'request',
-    canWrite && forms.length > 0 ? () => setComposing(true) : null,
-  )
+  const newButton = canCompose ? (
+    <Button onClick={() => setComposing(true)}>
+      {t('requests.newRequest')}
+    </Button>
+  ) : null
+
+  usePageCreate('request', () => setComposing(true), canCompose)
 
   const empty = emptyCopyFor(tab)
 

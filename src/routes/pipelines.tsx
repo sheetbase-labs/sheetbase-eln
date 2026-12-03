@@ -1,4 +1,4 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import type { ListFilter } from '#/components/inventory/list-filter'
@@ -31,7 +31,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
 import {
@@ -1013,11 +1012,9 @@ function NewPipeline({
         }
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-          {t('data.pipelinesList.newPipeline')}
-        </DialogTrigger>
-      ) : null}
+      <CreateTrigger show={trigger}>
+        {t('data.pipelinesList.newPipeline')}
+      </CreateTrigger>
       <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('data.pipelinesList.newPipeline')}

@@ -1,4 +1,4 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import { Person } from '#/components/ui/person'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -24,7 +24,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
@@ -642,11 +641,9 @@ function NewTemplateDialog({
         }
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-          {t('library.templates.list.newTemplate')}
-        </DialogTrigger>
-      ) : null}
+      <CreateTrigger show={trigger}>
+        {t('library.templates.list.newTemplate')}
+      </CreateTrigger>
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.templates.list.newTemplate')}

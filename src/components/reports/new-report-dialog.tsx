@@ -1,4 +1,4 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -45,7 +44,7 @@ export function NewReportDialog({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   // A page that starts from a project has its own New; the report list's is the top bar's.
-  usePageCreate('report', fixedProjectId ? null : () => setOpen(true))
+  usePageCreate('report', () => setOpen(true), !fixedProjectId)
   useEffect(() => {
     if (!autoOpen) return
     // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `autoOpen` is a one-shot command from the screen that asks for a new report, not a mirrored prop: it opens the dialog once on arrival and the caller drops it again.
@@ -107,11 +106,9 @@ export function NewReportDialog({
         }
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-          {t('projects.reports.new.action')}
-        </DialogTrigger>
-      ) : null}
+      <CreateTrigger show={trigger}>
+        {t('projects.reports.new.action')}
+      </CreateTrigger>
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <DialogHeader
           title={t('projects.reports.new.title')}

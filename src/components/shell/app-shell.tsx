@@ -1039,7 +1039,7 @@ function NewMenu({
                 icon="chevronDown"
                 aria-label={t('settings.shell.appShell.newHere.more')}
                 data-testid="new-menu"
-                className="rounded-l-none border-l border-l-primary-foreground/30 px-1.5 max-md:size-8 max-md:px-0"
+                className="rounded-l-none border-l border-l-primary-foreground/30 px-1.5 max-md:h-8 max-md:w-5 max-md:px-0"
               />
             }
           />

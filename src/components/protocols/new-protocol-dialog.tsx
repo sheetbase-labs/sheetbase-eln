@@ -1,4 +1,4 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -134,11 +133,9 @@ export function NewProtocolDialog({
         }
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-          {t('library.protocols.newProtocolDialog.newProtocol')}
-        </DialogTrigger>
-      ) : null}
+      <CreateTrigger show={trigger}>
+        {t('library.protocols.newProtocolDialog.newProtocol')}
+      </CreateTrigger>
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.protocols.newProtocolDialog.newProtocol')}

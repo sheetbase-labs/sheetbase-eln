@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 
+import { Button } from '#/components/ui/button'
+import { DialogTrigger } from '#/components/ui/dialog'
+
 import type { PrimaryKind } from './primary-create'
 
 interface PageCreateRegistry {
@@ -61,10 +64,11 @@ export function useRunPageCreate() {
 export function usePageCreate(
   kind: PrimaryKind,
   onCreate: (() => void) | null,
+  allowed = true,
 ) {
   const registry = useContext(PageCreateContext)
   const latest = useRef(onCreate)
-  const offered = onCreate !== null
+  const offered = onCreate !== null && allowed
 
   useEffect(() => {
     latest.current = onCreate
@@ -75,4 +79,24 @@ export function usePageCreate(
 
     return registry.register(kind, () => latest.current?.())
   }, [registry, kind, offered])
+}
+
+/**
+ * A create dialog's own button, shown only where the dialog is the page's call
+ * to action (a blank state); a list's header leaves it to the top bar's New.
+ */
+export function CreateTrigger({
+  show,
+  children,
+}: {
+  show: boolean
+  children: ReactNode
+}) {
+  if (!show) return null
+
+  return (
+    <DialogTrigger render={<Button variant="primary" icon="plus" />}>
+      {children}
+    </DialogTrigger>
+  )
 }

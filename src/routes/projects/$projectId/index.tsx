@@ -31,6 +31,8 @@ import { daysUntilDate } from '#/lib/calendar-days'
 import { formatListDate } from '#/lib/list-date'
 import { t } from '#/copy'
 import { useHasCapability } from '#/lib/use-capability'
+import { useCanManageProject } from '#/lib/project-permissions'
+import { ProjectDescription } from '#/components/projects/project-description'
 
 export const Route = createFileRoute('/projects/$projectId/')({
   component: ProjectOverview,
@@ -77,6 +79,14 @@ function ProjectOverview() {
   const canWrite = useHasCapability('record.create')
   const { projectId } = Route.useParams()
   const { project } = useProjectSummary(projectId)
+  const { context } = Route.useRouteContext()
+
+  const { canManage } = useCanManageProject(
+    projectId,
+    project?.leadUserId,
+    context.user.id,
+  )
+
   const milestonesQuery = useProjectMilestones(projectId)
 
   const milestones = (milestonesQuery.data ?? []).filter(
@@ -169,7 +179,8 @@ function ProjectOverview() {
   // project with neither says so once. "New experiment" lives in the header.
   if (loaded && milestones.length === 0 && experiments.length === 0) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+        <ProjectDescription project={project} canEdit={canManage} />
         <EmptyState
           className="py-2"
           title={t('projects.projectOverview.nothingYet.title')}
@@ -196,6 +207,7 @@ function ProjectOverview() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <ProjectDescription project={project} canEdit={canManage} />
       <OverviewMilestones milestones={milestones} />
 
       {experiments.length ? (

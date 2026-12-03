@@ -62,6 +62,8 @@ export type NewProjectInput = ProjectDetailsInput & {
   customFields?: ModelFieldRecordValues['customFields']
   /** The project subtype picked on the form, if any. */
   typeKey?: string | null
+  /** What the project is for, written in the create form. */
+  description?: string | null
 }
 
 /** Which of a tab's projects the tab lists. */

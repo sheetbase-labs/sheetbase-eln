@@ -164,8 +164,13 @@ test('assistant answers with a cited dataset and does not change it', async ({
     path: '.amp/in/artifacts/ai-entry-points.png',
   })
 
-  await page.keyboard.press('Control+j')
-  await expect(page.getByTestId('assistant-panel')).toBeVisible()
+  // ⌘J opens it once the workspace's AI settings have loaded.
+  await expect(async () => {
+    await page.keyboard.press('Control+j')
+    await expect(page.getByTestId('assistant-panel')).toBeVisible({
+      timeout: 1_000,
+    })
+  }).toPass({ timeout: 20_000 })
   await page
     .getByTestId('assistant-question')
     .fill('Summarise this dataset for a reviewer.')
@@ -199,6 +204,8 @@ test('assistant controls are hidden when the workspace has AI off', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
+  // Let the settings load, then ⌘J must still open nothing.
+  await page.waitForTimeout(2_000)
   await page.keyboard.press('Control+j')
   await expect(page.getByTestId('assistant-panel')).toHaveCount(0)
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)

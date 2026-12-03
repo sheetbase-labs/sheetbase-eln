@@ -1,9 +1,10 @@
 import { t } from '#/copy'
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { useKeyboardInset } from '#/lib/use-keyboard-inset'
+import { usePageAi } from '#/lib/use-page-ai'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Sheet, SheetContent } from '#/components/ui/sheet'
 import {
@@ -39,6 +40,15 @@ export function AssistantPanel({
   role: string | null
 }) {
   const [open, setOpen] = useState(false)
+  // The shortcut is the one way in from the top bar, so it follows the same
+  // rule as a button would: nothing opens while the workspace has no AI.
+  const { available } = usePageAi()
+  const availableRef = useRef(available)
+
+  useEffect(() => {
+    availableRef.current = available
+  }, [available])
+
   // A question the opener asked for, sent once the chat is ready.
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null)
 
@@ -74,7 +84,11 @@ export function AssistantPanel({
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'j' &&
+        availableRef.current
+      ) {
         event.preventDefault()
         setOpen((current) => !current)
       }

@@ -164,6 +164,8 @@ test.describe('on a phone', () => {
       page.getByRole('button', { name: 'Help for this page' }),
     ).toBeHidden()
 
+    // The drawer is a modal: close it to reach the bar behind.
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: /^Account/ }).click()
     await expect(
       page.getByRole('menuitem', { name: /Help and shortcuts/ }),

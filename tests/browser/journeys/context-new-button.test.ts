@@ -90,7 +90,7 @@ test('on a list the New button makes that kind, in place, and the menu keeps the
   await page.keyboard.press('Escape')
 
   // The other things to create are still in the menu beside it.
-  await page.getByTestId('new-menu').click()
+  await page.getByTestId('new-primary').click({ button: 'right' })
 
   for (const name of ['Experiment', 'Sample', 'Project', 'Working sheet']) {
     await expect(page.getByRole('menuitem', { name })).toBeVisible()

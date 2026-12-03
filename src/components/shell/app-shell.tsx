@@ -957,7 +957,7 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
 
   // On a phone it is one icon among the header's icons: a 32px square with
   // the same corners as every button.
-  const className = 'rounded-r-none border-r-0 max-md:size-8 max-md:px-0'
+  const className = 'max-md:size-8 max-md:px-0'
 
   const label = <span className="max-md:hidden">{primary.label}</span>
 
@@ -1029,19 +1029,21 @@ function NewMenu({
 
   return (
     <>
-      <div data-testid="new-split" className="flex shrink-0 items-stretch">
+      <div
+        data-testid="new-split"
+        className="flex shrink-0 items-stretch"
+        onContextMenu={(event) => {
+          event.preventDefault()
+          onOpenChange(true)
+        }}
+      >
         <PrimaryButton primary={primary} />
         <DropdownMenu open={open} onOpenChange={onOpenChange}>
+          {/* The rest of the New menu has no button of its own: a right-click
+              or a long press on the + opens it, and so does the shortcut. This
+              empty anchor only gives it somewhere to hang. */}
           <DropdownMenuTrigger
-            render={
-              <Button
-                variant="primary"
-                icon="chevronDown"
-                aria-label={t('settings.shell.appShell.newHere.more')}
-                data-testid="new-menu"
-                className="rounded-l-none border-l border-l-primary-foreground/30 px-1.5 max-md:h-8 max-md:w-5 max-md:px-0"
-              />
-            }
+            render={<span aria-hidden className="size-0" tabIndex={-1} />}
           />
           <DropdownMenuContent
             align="end"

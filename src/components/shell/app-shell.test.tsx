@@ -552,13 +552,15 @@ describe('SHELL-01 one sidebar at every width', () => {
     const header = container.querySelector('header')!
     // At 320 the controls measured 356px in a 320px bar and the account menu sat
     // outside the viewport with no ancestor able to scroll to it (WCAG 1.4.10),
-    // so below `md` the brand link gives way to the menu button and the bar
-    // stays one row: it neither wraps nor grows past its fixed height.
+    // so below `md` the brand link shrinks to its mark (its name stays for
+    // screen readers) and the workspace name truncates; the bar stays one row:
+    // it neither wraps nor grows past its fixed height.
     expect(header.className).not.toContain('flex-wrap')
     expect(header.className).not.toContain('h-auto')
-    expect(
-      within(header).getByRole('link', { name: 'Sheetbase' }).className,
-    ).toContain('max-md:hidden')
+    const brand = within(header).getByRole('link', { name: 'Sheetbase' })
+
+    expect(brand.className).not.toContain('max-md:hidden')
+    expect(brand.querySelector('.max-md\\:sr-only')).not.toBeNull()
     // Reflow, not removal: the account control stays in the bar.
     expect(
       within(header).getByRole('button', { name: 'Account: Gareth P.' }),

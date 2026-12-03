@@ -1008,6 +1008,8 @@ export const projects = api.table(
     ),
     agreementReference: text('agreement_reference'),
     startedOn: date('started_on'),
+    /** What the project is for: plain text with light Markdown. */
+    description: text('description'),
     /** PROJ-01.1 — optimistic token for update_project_details. */
     revision: bigint('revision', { mode: 'bigint' })
       .notNull()
@@ -1031,6 +1033,10 @@ export const projects = api.table(
       sql`${table.displayId} IS NULL OR ${table.displayId} ~ '^[A-Z][A-Z0-9]{0,7}-[0-9]{4,}$'`,
     ),
     check('chk_projects_revision', sql`${table.revision} > 0`),
+    check(
+      'chk_projects_description',
+      sql`${table.description} IS NULL OR length(${table.description}) <= 20000`,
+    ),
     unique('uq_projects_workspace_display_id').on(
       table.workspaceId,
       table.displayId,

@@ -15,6 +15,7 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
  */
 
 export const PROJECT_UPDATE_TOOL = 'sheetbase.project.update'
+export const PROJECT_DESCRIBE_TOOL = 'sheetbase.project.describe'
 export const PROJECT_ARCHIVE_TOOL = 'sheetbase.project.archive'
 export const PROJECT_RESTORE_TOOL = 'sheetbase.project.restore'
 export const PROJECT_COPY_TOOL = 'sheetbase.project.copy_structure'
@@ -36,6 +37,7 @@ export const PROJECTS_PROPOSE_TOOL_NAMES: readonly string[] =
 
 export type ProjectsProposeToolName =
   | typeof PROJECT_UPDATE_TOOL
+  | typeof PROJECT_DESCRIBE_TOOL
   | typeof PROJECT_ARCHIVE_TOOL
   | typeof PROJECT_RESTORE_TOOL
   | typeof PROJECT_COPY_TOOL
@@ -103,6 +105,18 @@ export const proposeProjectUpdateSchema = z.strictObject({
   project: projectRef,
   name: z.string().min(1).max(200).optional().describe('A new name.'),
   ...details,
+})
+
+export const proposeProjectDescribeSchema = z.strictObject({
+  title,
+  summary,
+  project: projectRef,
+  description: z
+    .string()
+    .max(20000)
+    .describe(
+      'The whole new description, plain text with light Markdown. Empty clears it.',
+    ),
 })
 
 export const proposeProjectStateSchema = z.strictObject({
@@ -221,6 +235,7 @@ export type ProjectsAction =
       expectedRevision: number
       fields: Record<string, string | null>
     }
+  | { kind: 'project.describe'; projectId: string; description: string }
   | { kind: 'project.archive' | 'project.restore'; projectId: string }
   | {
       kind: 'project.copy'
@@ -269,6 +284,7 @@ export type ProjectsActionKind = ProjectsAction['kind']
 
 const KINDS: readonly string[] = [
   'project.update',
+  'project.describe',
   'project.archive',
   'project.restore',
   'project.copy',

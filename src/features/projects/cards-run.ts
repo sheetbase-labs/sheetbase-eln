@@ -18,6 +18,13 @@ export async function runProjectsAction(
       })
 
       return { openHref: project(action.projectId) }
+    case 'project.describe':
+      await client.rpc('set_project_description', {
+        p_project_id: action.projectId,
+        p_description: action.description,
+      })
+
+      return { openHref: project(action.projectId) }
     case 'project.archive':
     case 'project.restore':
       await client.rpc(

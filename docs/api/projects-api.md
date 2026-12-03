@@ -83,6 +83,23 @@ Scope: `lab:write`.
 | `p_agreement_reference`      | text   | The agreement or contract reference.     |
 | `p_started_on`               | date   | When the work started.                   |
 
+### `set_project_description`
+
+Write or change what a project is for. Plain text with light Markdown (headings, lists, bold, links). Send an empty `p_description` to clear it. Only the description changes, so it never clashes with an edit to the project’s other details. Needs to manage the project. Returns the project. Sends `project.updated`.
+
+Scope: `lab:write`.
+
+| Argument          | Type |                                           |
+| ----------------- | ---- | ----------------------------------------- |
+| `p_project_id` *  | uuid | Project id.                               |
+| `p_description` * | text | The description, up to 20,000 characters. |
+
+The description is also the `description` column of `projects` and of the
+`project_list_summary` read, and it rides in the `project.created` and
+`project.updated` webhook payloads. In the assistant, ask it to describe a
+project and it shows a card with the old and new text before anything is
+saved.
+
 ### `archive_project`
 
 Archive a project. Hides the project from everyday lists. Nothing is deleted and it can be restored. Needs to manage the project. Returns the project. Sends `project.archived`.

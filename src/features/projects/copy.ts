@@ -6,6 +6,11 @@ export const copy = {
       applying: 'Saving…',
       applied: 'Project saved',
     },
+    describeProject: {
+      apply: 'Save description',
+      applying: 'Saving…',
+      applied: 'Description saved',
+    },
     archiveProject: {
       apply: 'Archive project',
       applying: 'Archiving…',

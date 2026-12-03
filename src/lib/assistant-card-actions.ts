@@ -78,6 +78,7 @@ export const CARD_ACTIONS = {
   'sheetbase.shipment.cancel': 'cancel a shipment',
   'sheetbase.project.create': 'create a project',
   'sheetbase.project.update': 'change a project',
+  'sheetbase.project.describe': 'describe a project',
   'sheetbase.project.archive': 'archive a project',
   'sheetbase.project.restore': 'restore a project',
   'sheetbase.project.copy_structure': 'copy a project’s structure',

@@ -6466,6 +6466,27 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'set_project_description',
+    rpc: 'set_project_description',
+    label: 'Describe a project',
+    description:
+      'Plain text with light Markdown (headings, lists, bold, links). Send an empty `p_description` to clear it. Only the description changes, so it never clashes with an edit to the project’s other details. Needs to manage the project. Returns the project. Sends `project.updated`.',
+    arguments: [
+      {
+        name: 'p_project_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: true,
+        nullable: true,
+      },
+    ],
+  },
+  {
     operation: 'archive_project',
     rpc: 'archive_project',
     label: 'Archive a project',

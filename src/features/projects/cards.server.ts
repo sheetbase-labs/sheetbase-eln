@@ -10,6 +10,7 @@ import {
   PROJECT_COPY_PLAN_TOOL,
   PROJECT_COPY_TOOL,
   PROJECT_RESTORE_TOOL,
+  PROJECT_DESCRIBE_TOOL,
   PROJECT_UPDATE_TOOL,
   RECORD_FOLLOW_TOOL,
   RECORD_MOVE_PROJECT_TOOL,
@@ -23,6 +24,7 @@ import {
   proposeFolderRenameSchema,
   proposeProjectCopyPlanSchema,
   proposeProjectCopySchema,
+  proposeProjectDescribeSchema,
   proposeProjectStateSchema,
   proposeProjectUpdateSchema,
   proposeRecordFollowSchema,
@@ -66,6 +68,11 @@ export function projectsProposalDefs(): ProviderToolDef[] {
       PROJECT_UPDATE_TOOL,
       `Propose changing a project's name, client, lead, default reviewer, modality, stage, agreement reference or start date. Leave out what stays. For people who manage the project. ${NOTE}`,
       proposeProjectUpdateSchema,
+    ),
+    toolDef(
+      PROJECT_DESCRIBE_TOOL,
+      `Propose writing or changing a project's description, the few lines on what it is for, with light Markdown. Send the whole new text; an empty one clears it. For people who manage the project. ${NOTE}`,
+      proposeProjectDescribeSchema,
     ),
     toolDef(
       PROJECT_ARCHIVE_TOOL,
@@ -172,10 +179,11 @@ interface ProjectRow {
   default_reviewer_user_id: string | null
   agreement_reference: string | null
   started_on: string | null
+  description: string | null
 }
 
 const PROJECT_COLUMNS =
-  'id,title,key,display_id,revision,archived_at,client_id,modality,stage,lead_user_id,default_reviewer_user_id,agreement_reference,started_on'
+  'id,title,key,display_id,revision,archived_at,client_id,modality,stage,lead_user_id,default_reviewer_user_id,agreement_reference,started_on,description'
 
 async function findProject(
   client: DataClient,
@@ -446,6 +454,37 @@ export async function buildProjectsProposal(
           projectId: project.value.id,
           expectedRevision: project.value.revision,
           fields,
+        },
+      })
+    }
+
+    case PROJECT_DESCRIBE_TOOL: {
+      const parsed = parse(proposeProjectDescribeSchema, args)
+
+      if (!parsed.ok) return fail(parsed.message)
+      const input = parsed.data
+      const project = await findProject(client, input.project, 'any')
+
+      if (!project.ok) return fail(project.message)
+      const next = input.description.trim()
+
+      if (next === (project.value.description ?? ''))
+        return fail('That is already the description. Ask what should change.')
+
+      return card(name, input, {
+        target: projectLabel(project.value),
+        deepLink: `/projects/${project.value.id}`,
+        changes: [
+          {
+            label: 'Description',
+            before: project.value.description,
+            after: next || 'Cleared',
+          },
+        ],
+        action: {
+          kind: 'project.describe',
+          projectId: project.value.id,
+          description: next,
         },
       })
     }

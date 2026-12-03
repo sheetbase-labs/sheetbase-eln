@@ -74,7 +74,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
     kind: 'read',
     inputs: [],
     result:
-      'rows:id=uuid,workspace_id=uuid,key=text,title=text,status=text,display_id=text,client_id=uuid,client_code=text,client_name=text,modality=text,stage=text,lead_user_id=text,lead_name=text,default_reviewer_user_id=text,agreement_reference=text,started_on=date,revision=bigint,created_at=ts,updated_at=ts,archived_at=ts,record_count=bigint,experiment_count=bigint,last_activity_at=ts',
+      'rows:id=uuid,workspace_id=uuid,key=text,title=text,status=text,display_id=text,client_id=uuid,client_code=text,client_name=text,modality=text,stage=text,lead_user_id=text,lead_name=text,default_reviewer_user_id=text,agreement_reference=text,started_on=date,revision=bigint,created_at=ts,updated_at=ts,archived_at=ts,record_count=bigint,experiment_count=bigint,last_activity_at=ts,description=text',
     docsPage: DOCS,
   },
   {
@@ -106,6 +106,28 @@ export const PROJECTS_OPERATIONS = defineOperations([
     ],
     result: 'row:projects',
     assistant: card('sheetbase.project.update'),
+    pipeline: {},
+    docsPage: DOCS,
+  },
+  {
+    name: 'set_project_description',
+    label: 'Describe a project',
+    summary: 'Write or change what a project is for',
+    description:
+      'Plain text with light Markdown (headings, lists, bold, links). Send an empty `p_description` to clear it. Only the description changes, so it never clashes with an edit to the project’s other details. Needs to manage the project. Returns the project. Sends `project.updated`.',
+    kind: 'write',
+    inputs: [
+      project(),
+      note(
+        'p_description',
+        'text',
+        'The description, up to 20,000 characters.',
+        true,
+        true,
+      ),
+    ],
+    result: 'row:projects',
+    assistant: card('sheetbase.project.describe'),
     pipeline: {},
     docsPage: DOCS,
   },

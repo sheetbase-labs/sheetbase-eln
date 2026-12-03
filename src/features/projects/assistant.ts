@@ -18,6 +18,7 @@ export const assistant = defineAssistant<
   },
   cardWords: {
     'project.update': words('updateProject'),
+    'project.describe': words('describeProject'),
     'project.archive': words('archiveProject'),
     'project.restore': words('restoreProject'),
     'project.copy': words('copyProject'),

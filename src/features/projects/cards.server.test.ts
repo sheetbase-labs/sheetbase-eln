@@ -101,7 +101,7 @@ describe('project and folder cards', () => {
     )
 
     expect([...defs].sort()).toEqual([...PROJECTS_PROPOSE_TOOL_NAMES].sort())
-    expect(PROJECTS_PROPOSE_TOOL_NAMES).toHaveLength(15)
+    expect(PROJECTS_PROPOSE_TOOL_NAMES).toHaveLength(16)
 
     for (const name of PROJECTS_PROPOSE_TOOL_NAMES) {
       expect(isProjectsProposalTool(name)).toBe(true)
@@ -140,6 +140,45 @@ describe('project and folder cards', () => {
       await buildProjectsProposal(
         'sheetbase.project.update',
         { ...base, project: 'Vaccine B', name: 'Vaccine B' },
+        ctx,
+      ),
+    ).toMatchObject({ ok: false })
+  })
+
+  it('describes a project with the whole new text and shows the old one', async () => {
+    const { ctx } = context({
+      projects: [{ ...project, description: 'Old plan.' }],
+    })
+
+    expect(
+      await buildProjectsProposal(
+        'sheetbase.project.describe',
+        { ...base, project: 'PRJ-1', description: 'Make **vaccine** B.' },
+        ctx,
+      ),
+    ).toMatchObject({
+      ok: true,
+      proposal: {
+        changes: [
+          {
+            label: 'Description',
+            before: 'Old plan.',
+            after: 'Make **vaccine** B.',
+          },
+        ],
+        action: {
+          kind: 'project.describe',
+          projectId: 'p1',
+          description: 'Make **vaccine** B.',
+        },
+      },
+    })
+
+    // The same text again is not a change.
+    expect(
+      await buildProjectsProposal(
+        'sheetbase.project.describe',
+        { ...base, project: 'PRJ-1', description: 'Old plan.' },
         ctx,
       ),
     ).toMatchObject({ ok: false })
@@ -435,6 +474,15 @@ describe('running project and folder cards', () => {
     })
     expect(rpc).toHaveBeenLastCalledWith('unarchive_project', {
       p_project_id: 'p1',
+    })
+    await runProjectsAction(client, {
+      kind: 'project.describe',
+      projectId: 'p1',
+      description: 'Make vaccine B.',
+    })
+    expect(rpc).toHaveBeenLastCalledWith('set_project_description', {
+      p_project_id: 'p1',
+      p_description: 'Make vaccine B.',
     })
     await runProjectsAction(client, {
       kind: 'folder.move_items',

@@ -71,6 +71,7 @@ export async function listProjectsArea(
           record_count: number
           experiment_count: number
           last_activity_at: string | null
+          description: string | null
         }>
       >('project_list_summary', {})
 
@@ -78,7 +79,7 @@ export async function listProjectsArea(
         .filter((row) => !input.openOnly || row.archived_at === null)
         .filter((row) =>
           matches(
-            `${row.title} ${row.key} ${row.display_id ?? ''} ${row.client_name ?? ''}`,
+            `${row.title} ${row.key} ${row.display_id ?? ''} ${row.client_name ?? ''} ${row.description ?? ''}`,
             input.query,
           ),
         )
@@ -93,6 +94,8 @@ export async function listProjectsArea(
           records: row.record_count,
           experiments: row.experiment_count,
           last_activity_at: row.last_activity_at,
+          // The start of it: a long description is read from the project itself.
+          description: row.description?.slice(0, 600) ?? null,
         }))
 
       return answer(items, '/projects')

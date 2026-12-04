@@ -3,7 +3,6 @@ title: Sheetbase Product Thesis
 status: canonical
 last_reviewed: 2026-08-30
 related:
-  - docs/roadmap/PRODUCT_DIRECTION.md
 ---
 
 # Sheetbase Product Thesis

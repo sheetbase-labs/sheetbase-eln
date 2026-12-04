@@ -2,8 +2,8 @@
 
 Status: assessment brief; workflow acceptance has not yet been executed.
 
-This is the bounded first design/QA exercise, not a new roadmap or release
-sign-off. [Current work](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/NEXT.md) remains the priority authority.
+This is the bounded first design/QA exercise, not a release sign-off. Work
+from the feature or aspect page for the area you are changing.
 Use [PRODUCT.md](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/PRODUCT.md), [DESIGN.md](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/DESIGN.md),
 the [product-design skill](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/.agent/design/skills/product-design/SKILL.md)
 and Impeccable together. Record findings against actual rendered behaviour and

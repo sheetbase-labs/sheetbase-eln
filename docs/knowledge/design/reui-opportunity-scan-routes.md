@@ -49,8 +49,8 @@ catalogue and hunting for a use. Counts are sites, not files, unless stated.
   `src/components/reui/sortable.tsx`. Install into a scratch directory, read the item, place files by
   hand under `src/components/reui/**`, and re-point `cn` to `#/lib/utils` (§11.1–11.3).
 - The A/B harness is live at `/component-compare`
-  ([`src/routes/component-compare.tsx`](../../../src/routes/component-compare.tsx),
-  [`src/components/component-compare/harness.tsx`](../../../src/components/component-compare/harness.tsx)),
+  (the component-compare route (removed),
+  the component-compare harness (removed)),
   with **one registered pair** (`pairs/index.ts` → `pairs/notebook-sortable.tsx`). Each candidate above
   needs a pair file and a row in
   [`docs/knowledge/design/component-comparison-record.md`](component-comparison-record.md).

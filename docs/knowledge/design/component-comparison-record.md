@@ -21,7 +21,7 @@ the second attempt could not be judged against the first, and neither reason
 could be reconstructed. A row here is what stops that happening again.
 
 The evidence comes from the comparison harness at `/component-compare`
-(development-only; runbook [`docs/knowledge/design/component-comparison-record.md`](../../development/component-compare.md),
+(development-only; runbook [`docs/knowledge/design/component-comparison-record.md`](../../development/sheetbase-components.md),
 code `src/components/component-compare/`). The harness holds the fixtures, the
 checklist and the two columns; this file holds the results and the decision.
 Neither replaces the other: an adoption is not proposed here, and a row without

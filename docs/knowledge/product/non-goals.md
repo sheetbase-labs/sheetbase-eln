@@ -6,7 +6,7 @@ last_reviewed: 2026-08-30
 
 # Sheetbase Non-Goals
 
-These boundaries prevent roadmap drift and duplicate architecture.
+These boundaries prevent architectural drift and duplicate architecture.
 
 ## Not a generic database admin UI
 
@@ -42,7 +42,7 @@ Do not create parallel Notebook, Sheet, Dataset, Record, permission, chart or au
 
 ## Not integration-first
 
-Generic interoperability matters, but integrations should not define the product roadmap. Sheetbase should mature for its own users first.
+Generic interoperability matters, but integrations should not define product direction. Sheetbase should mature for its own users first.
 
 ## Not automation-first
 
@@ -60,7 +60,7 @@ Do not introduce a universal Sheet Version or version every mutable UI object. V
 
 ## Not arbitrary code execution as the default scientific UX
 
-Roadmap 2 analysis and automation favour deterministic supported operations. General Python/R notebook execution is not a prerequisite for a strong Sheetbase scientific workspace.
+Analysis and automation favour deterministic supported operations. General Python/R notebook execution is not a prerequisite for a strong Sheetbase scientific workspace.
 
 ## Not specialist-vendor-first integrations
 

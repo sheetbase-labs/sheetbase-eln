@@ -509,7 +509,7 @@ A record moves through draft, in progress, review, returned, approved and amendm
 - Offline state is persistent but quiet, and must explain what will or will not sync.
 - Permission-denied states do not expose restricted record detail. They say what the scientist can still see and who can grant access, by name and role.
 - Stale or conflicting writes are revision-checked. Name who saved and when, show their change, and offer to merge or reload; never overwrite silently.
-- When a deployment lacks a capability, the screen shows a calm capability gap: what the area will do, what exists today instead, and, for administrators, the roadmap item. Never show placeholder data, and hide counts and actions that depend on the missing capability.
+- When a deployment lacks a capability, the screen shows a calm capability gap: what the area will do, what exists today instead. Never show placeholder data, and hide counts and actions that depend on the missing capability.
 
 **The Domain Component Rule.** A component belongs in `sheetbase/` only when it encodes reusable scientific or regulated meaning. Screen-specific arrangement remains a pattern or page composition.
 

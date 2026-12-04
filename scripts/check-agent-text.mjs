@@ -30,7 +30,7 @@ import { join } from 'node:path'
 const ROOT = process.cwd()
 
 const BUDGETS = {
-  'AGENTS.md': 5_500,
+  'AGENTS.md': 1_000,
   'CLAUDE.md': 300,
   'docs/knowledge/agent': 12_000,
   '.commandcode/taste/taste/taste.md': 3_000,

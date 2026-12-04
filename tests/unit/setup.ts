@@ -5,13 +5,13 @@
  * Node runs with `--localstorage-file`. Its presence on the global object
  * makes vitest's jsdom environment skip installing jsdom's own storage
  * bindings, so every test sees a broken `localStorage`
- * (`Cannot read properties of undefined (reading 'getItem')`). The repo
- * pins Node 22 where this collision does not occur; this setup restores a
- * functional web-storage implementation on any Node so the suites are
- * runtime-independent.
+ * (`Cannot read properties of undefined (reading 'getItem')`). This setup
+ * restores a functional web-storage implementation on any Node so the suites
+ * are runtime-independent.
  *
- * It also provides the standard `matchMedia` stub jsdom lacks, used by the
- * theme provider's system-theme resolution.
+ * It also provides the polyfills jsdom lacks and every screen shares:
+ * `ResizeObserver` (Base UI, cmdk and the chart renderer read it on mount) and
+ * `matchMedia` (the theme provider resolves the system theme through it).
  *
  * `@tanstack/react-virtual` is replaced with a synchronous window that renders
  * every row. jsdom has no layout, so the real virtualizer measures a zero-height
@@ -133,6 +133,23 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
       removeEventListener: () => {},
       dispatchEvent: () => false,
     }),
+  })
+}
+
+// jsdom has no ResizeObserver. Base UI, cmdk and the chart renderer read it on
+// mount; tests used to install their own no-op copy file by file, which leaked
+// one environment per worker. It belongs here, once.
+if (typeof globalThis.ResizeObserver !== 'function') {
+  class ResizeObserverPolyfill implements ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: ResizeObserverPolyfill,
   })
 }
 

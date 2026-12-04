@@ -2,7 +2,7 @@
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createCollabServer } from '../../../scripts/lib/collab-server.mjs'
 import type { Authorization } from '../../../scripts/lib/collab-server.mjs'
@@ -36,13 +36,13 @@ function join(who: string): CollabProvider {
   const original = globalThis.WebSocket
 
   // SAFETY: PersonSocket extends WebSocket and only adds the cookie header its constructor sends, so it satisfies the global constructor's contract for the one-argument call the provider makes.
-  globalThis.WebSocket = PersonSocket as typeof WebSocket
+  vi.stubGlobal('WebSocket', PersonSocket)
 
   const provider = new CollabProvider(
     `ws://127.0.0.1:${port}/api/collaboration/ws?room=${encodeURIComponent(ROOM)}`,
   )
 
-  globalThis.WebSocket = original
+  vi.stubGlobal('WebSocket', original)
   open.push(provider)
 
   return provider

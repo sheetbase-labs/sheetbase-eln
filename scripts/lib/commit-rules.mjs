@@ -37,6 +37,9 @@ const ATTRIBUTION_LINES = [
 
 const ASSISTANT_IDENTITY = /\b(claude|anthropic)\b/i
 
+/** The only author a commit in this repository may carry. */
+export const AUTHOR_EMAIL = '170375+iamgp@users.noreply.github.com'
+
 export const isAttributionLine = (line) =>
   ATTRIBUTION_LINES.some((pattern) => pattern.test(line))
 
@@ -83,6 +86,10 @@ export function checkCommit({
 
   if (ASSISTANT_IDENTITY.test(author))
     problems.push(`Author is an assistant: ${author}`)
+  else if (author && !author.includes(`<${AUTHOR_EMAIL}>`))
+    problems.push(
+      `Author is not iamgp <${AUTHOR_EMAIL}>: ${author} (set user.email before committing)`,
+    )
 
   if (ASSISTANT_IDENTITY.test(committer))
     problems.push(`Committer is an assistant: ${committer}`)

@@ -85,7 +85,7 @@ function runScript(pathname: string, reply: (reads: ReadSpec[]) => BatchReply) {
 
 afterEach(() => {
   window.localStorage.clear()
-  window.__sheetbaseEarlyReads = undefined
+  Reflect.deleteProperty(window, '__sheetbaseEarlyReads')
   Reflect.deleteProperty(window, STARTER_READS_GLOBAL)
   Reflect.deleteProperty(globalThis, UNBATCHED_FLAG)
 })

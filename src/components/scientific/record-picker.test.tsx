@@ -10,13 +10,6 @@ import { RecordPicker } from './record-picker'
 import type { RecordPickerResult } from './record-picker'
 import type { NotebookRecord } from '#/lib/notebook-data'
 
-// jsdom does not implement ResizeObserver; cmdk reads it on mount.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 // jsdom does not implement scrollIntoView; cmdk calls it when selecting items.
 Element.prototype.scrollIntoView = () => {}
 

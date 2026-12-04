@@ -73,62 +73,65 @@ const mocks = vi.hoisted(() => {
     search: {},
   }
 
-  globalThis.fetch = async (input, init) => {
-    const url = new URL(
-      z
-        .union([z.string(), z.instanceof(URL), z.instanceof(Request)])
-        .transform((value) => {
-          if (value instanceof URL) return value.toString()
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(
+        z
+          .union([z.string(), z.instanceof(URL), z.instanceof(Request)])
+          .transform((value) => {
+            if (value instanceof URL) return value.toString()
 
-          if (value instanceof Request) return value.url
+            if (value instanceof Request) return value.url
 
-          return value
+            return value
+          })
+          .parse(input),
+        'http://localhost',
+      )
+
+      const sent = z.string().safeParse(init?.body ?? null)
+
+      state.calls.push({
+        path: `${url.pathname}${url.search}`,
+        method: init?.method ?? 'GET',
+        body: sent.success ? sent.data : null,
+      })
+
+      if (url.pathname.startsWith('/api/db/rpc/')) {
+        const name = url.pathname.slice('/api/db/rpc/'.length)
+
+        if ((state.failOnce[name] ?? 0) > 0) {
+          state.failOnce[name] = (state.failOnce[name] ?? 0) - 1
+
+          return new Response(
+            JSON.stringify({ message: `${name} unavailable` }),
+            {
+              status: 500,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          )
+        }
+
+        return new Response(JSON.stringify(state.rpc[name] ?? null), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
         })
-        .parse(input),
-      'http://localhost',
-    )
-
-    const sent = z.string().safeParse(init?.body ?? null)
-
-    state.calls.push({
-      path: `${url.pathname}${url.search}`,
-      method: init?.method ?? 'GET',
-      body: sent.success ? sent.data : null,
-    })
-
-    if (url.pathname.startsWith('/api/db/rpc/')) {
-      const name = url.pathname.slice('/api/db/rpc/'.length)
-
-      if ((state.failOnce[name] ?? 0) > 0) {
-        state.failOnce[name] = (state.failOnce[name] ?? 0) - 1
-
-        return new Response(
-          JSON.stringify({ message: `${name} unavailable` }),
-          {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          },
-        )
       }
 
-      return new Response(JSON.stringify(state.rpc[name] ?? null), {
+      const resource = url.pathname.slice('/api/db/'.length)
+      const rows = state.rows[resource] ?? []
+
+      return new Response(JSON.stringify(rows), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Range':
+            rows.length === 0 ? '*/0' : `0-${rows.length - 1}/${rows.length}`,
+        },
       })
-    }
-
-    const resource = url.pathname.slice('/api/db/'.length)
-    const rows = state.rows[resource] ?? []
-
-    return new Response(JSON.stringify(rows), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Range':
-          rows.length === 0 ? '*/0' : `0-${rows.length - 1}/${rows.length}`,
-      },
-    })
-  }
+    },
+  )
 
   return { page, transport: state }
 })

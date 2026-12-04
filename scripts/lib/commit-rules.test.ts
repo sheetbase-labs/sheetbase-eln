@@ -42,6 +42,15 @@ describe('commit rules', () => {
     expect(problems).toHaveLength(4)
   })
 
+  it('refuses an author other than iamgp', () => {
+    expect(
+      checkCommit({
+        message: 'fix(x): y',
+        author: 'Gareth <garethprice@me.com>',
+      }),
+    ).toHaveLength(1)
+  })
+
   it('allows a human co-author', () => {
     expect(
       checkCommit({

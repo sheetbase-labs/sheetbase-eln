@@ -378,7 +378,7 @@ vi.hoisted(() => {
     return respond(await list(path, url.search))
   }
 
-  globalThis.fetch = transport
+  vi.stubGlobal('fetch', transport)
 
   return { list, count, rpc }
 })

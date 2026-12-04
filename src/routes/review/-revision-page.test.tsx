@@ -152,13 +152,6 @@ vi.mock('#/lib/signatures', async (importOriginal) => ({
   signRevision: (...args: unknown[]) => signRevisionMock(...args),
 }))
 
-// jsdom does not implement ResizeObserver; radix UI reads it on mount.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 function submission(
   overrides: Partial<ReviewSubmissionWire> = {},
 ): ReviewSubmissionWire {

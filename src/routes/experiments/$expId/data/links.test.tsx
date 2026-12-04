@@ -72,7 +72,7 @@ vi.hoisted(() => {
     )
   }
 
-  globalThis.fetch = transport
+  vi.stubGlobal('fetch', transport)
 })
 
 function renderBookings() {

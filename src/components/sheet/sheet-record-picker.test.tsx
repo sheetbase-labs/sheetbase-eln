@@ -9,12 +9,6 @@ import {
   sheetRecordSelectionLabel,
 } from './sheet-record-picker-helpers'
 
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 Element.prototype.scrollIntoView = () => {}
 
 afterEach(cleanup)

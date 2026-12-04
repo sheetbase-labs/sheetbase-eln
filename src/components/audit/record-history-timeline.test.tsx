@@ -1,7 +1,7 @@
 import { cleanup, render as plainRender, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { mapTimelineEvents } from './record-history-events'
 import { RecordHistoryTimeline } from './record-history-timeline'
@@ -18,14 +18,6 @@ function render(ui: ReactElement) {
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   )
 }
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-})
 
 const baseEvents: TimelineEventWire[] = [
   {

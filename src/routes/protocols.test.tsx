@@ -105,7 +105,7 @@ vi.hoisted(() => {
     })
   }
 
-  globalThis.fetch = transport
+  vi.stubGlobal('fetch', transport)
 })
 
 function makeProtocol(overrides: Partial<NotebookRecord> = {}): NotebookRecord {

@@ -41,7 +41,7 @@ Do not design domain semantics that exist only as local UI state.
 
 ## Credential model
 
-Roadmap 2 established a fail-closed external credential surface with canonical scope vocabulary.
+The external credential surface is fail-closed, with canonical scope vocabulary.
 
 The platform supports workspace service credentials and user-scoped personal tokens. Credential lifecycle and auditability are explicit.
 
@@ -53,7 +53,7 @@ Retired `scientific:*` scope vocabulary must not be revived.
 
 OpenAPI describes the supported credential-facing contract, not every internal database RPC.
 
-Remaining Roadmap 2 API work is to mature this surface through:
+The API surface matures through:
 
 - Python SDK;
 - TypeScript SDK;

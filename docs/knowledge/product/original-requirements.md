@@ -6,7 +6,7 @@ last_reviewed: 2026-08-30
 
 # Original Sheetbase Product Requirements
 
-These requirements capture the durable product intent that seeded the later Core and Roadmap 2 architecture.
+These requirements capture the durable product intent that seeded the later Core and analysis architecture.
 
 ## Spreadsheet-native structured data
 

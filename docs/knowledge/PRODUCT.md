@@ -97,13 +97,11 @@ The durable product model is defined in [Core Concepts](product/core-concepts.md
 - Submitted evidence preserves historical meaning while live sources can evolve.
   Audit history alone is not frozen evidence.
 
-These are product contracts, not blanket acceptance claims. Current implementation
-limits and verification gaps live in [NEXT.md](NEXT.md); consult it before promising
-capabilities. Its 7 September 2026 reconciliation records stub-backed AI, bounded
-import/analysis workloads, incomplete Sheet-cell comment anchors and outstanding
-integrated acceptance/recovery evidence. Later organisation and regulated-use
-controls remain decision- and evidence-gated. No automatic compliance, production
-readiness, live-provider quality or SDK publication claim follows from a merged PR.
+These are product contracts, not blanket acceptance claims. Current
+implementation limits must be checked in the source and tests for the area you
+are changing; do not infer capability from this document or from a merged pull
+request. No automatic compliance, production readiness, live-provider quality or
+SDK publication claim follows from a merged PR.
 
 See [Non-Goals](product/non-goals.md) for durable boundaries. Product status and
 adoption decisions must be checked in current evidence rather than inferred from
@@ -120,9 +118,10 @@ historical pre-release statements.
 - [The notebook QA pilot](../development/notebook-design-qa.md) defines assessment
   scenarios and proposed measurement targets. Untested rows remain unverified;
   setup success and HTTP readiness do not establish workflow acceptance.
-- [Current work](NEXT.md) separates merged implementation, known limits and missing
-  evidence. This record does not establish customer testimonials, regulatory
-  validation, production adoption or performance guarantees; do not invent them.
+- The feature pages under [docs/features](../README.md) state what each
+  area declares today. This record does not establish customer testimonials,
+  regulatory validation, production adoption or performance guarantees; do not
+  invent them.
 
 ## Product Principles
 

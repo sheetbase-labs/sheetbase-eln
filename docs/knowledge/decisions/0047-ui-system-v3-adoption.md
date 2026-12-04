@@ -90,7 +90,7 @@ No blocking discrepancy was found; the owner accepts by setting the status.
 - **Tokens.** `design-system/tokens.json` has 50 colour tokens with light and
   dark values and the size tokens topbar 44px, nav 232px, inspector 300px,
   row 32px (sheet 28px) and control 28px, with radius sm 4 / md 6 / lg 10. The
-  mapping in [`../roadmap-4/DESIGN_ADOPTION.md`](../roadmap-4/DESIGN_ADOPTION.md)
+  mapping in [`DESIGN.md`](../DESIGN.md)
   covers them and names the tokens `src/styles.css` lacks (`--faint-foreground`,
   `--border-subtle`, `--danger-wash`, the status washes and text, `--chart-grid`,
   `--chart-axis`, `--review`, `--analysis`, `--row-hover`, `--skeleton`,
@@ -112,7 +112,7 @@ No blocking discrepancy was found; the owner accepts by setting the status.
   them onto `src/components`.
 - **Packages.** `sheetbase-table`, `sheetbase-explorer` and
   `sheetbase-advanced-search` are the names in
-  [`../roadmap-4/tasks/COMP.md`](../roadmap-4/tasks/COMP.md); none are in the ELN
+  [`component-comparison-record.md`](../design/component-comparison-record.md); none are in the ELN
   `package.json` yet, which is the expected pre-COMP baseline.
 - **Renders.** `pnpm design:render` produces light and dark PNGs from the
   vendored snapshot (DSYS-01); that is the exact-parity reference in decision

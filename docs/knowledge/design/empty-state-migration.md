@@ -18,7 +18,7 @@ compared against the registry item live in
 
 **One component renders an empty state:**
 `src/components/ui/empty-state.tsx` — see
-[`../../development/component-compare.md`](../../development/component-compare.md)
+[`../../development/sheetbase-components.md`](../../development/sheetbase-components.md)
 for the comparison harness. The legacy kit's `ui/empty.tsx` and its barrel
 export were deleted with the change that added `description` and `action`; the
 37-line forward component it replaced is gone too. Its API:

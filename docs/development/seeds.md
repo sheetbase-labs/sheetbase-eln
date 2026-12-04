@@ -50,7 +50,7 @@ with a real account and never see it.
 
 **Design data** (`pnpm db:seed:design`) is the incomplete fixture for the
 original 126-screen UI system v3 canvas, used by the visual parity suite
-(Roadmap 4, DSYS-05). It lives in `src/db/seed/design.ts` as `designSteps`
+It lives in `src/db/seed/design.ts` as `designSteps`
 and runs only with `--design`. `DESIGN_CLOCK` is Friday 25 September 2026,
 09:40 Europe/London. It does not control every RPC's database clock.
 

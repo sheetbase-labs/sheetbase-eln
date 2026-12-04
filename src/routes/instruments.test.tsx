@@ -66,57 +66,60 @@ const transport = vi.hoisted(() => {
   vi.stubEnv('SHEETBASE_ENV', 'test')
   vi.stubEnv('SHEETBASE_NOW', '2026-10-10T12:00:00.000Z')
 
-  globalThis.fetch = async (input, init) => {
-    const url = new URL(
-      z
-        .union([z.string(), z.instanceof(URL), z.instanceof(Request)])
-        .transform((value) => {
-          if (value instanceof URL) return value.toString()
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(
+        z
+          .union([z.string(), z.instanceof(URL), z.instanceof(Request)])
+          .transform((value) => {
+            if (value instanceof URL) return value.toString()
 
-          if (value instanceof Request) return value.url
+            if (value instanceof Request) return value.url
 
-          return value
+            return value
+          })
+          .parse(input),
+        'http://localhost',
+      )
+
+      const sent = z.string().safeParse(init?.body ?? null)
+
+      state.calls.push({
+        path: `${url.pathname}${url.search}`,
+        method: init?.method ?? 'GET',
+        body: sent.success ? sent.data : null,
+      })
+
+      if (state.failure) {
+        return new Response(JSON.stringify(state.failure.body), {
+          status: state.failure.status,
+          headers: { 'Content-Type': 'application/json' },
         })
-        .parse(input),
-      'http://localhost',
-    )
+      }
 
-    const sent = z.string().safeParse(init?.body ?? null)
+      if (url.pathname.startsWith('/api/db/rpc/')) {
+        const name = url.pathname.slice('/api/db/rpc/'.length)
 
-    state.calls.push({
-      path: `${url.pathname}${url.search}`,
-      method: init?.method ?? 'GET',
-      body: sent.success ? sent.data : null,
-    })
+        return new Response(JSON.stringify(state.rpc[name] ?? null), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
 
-    if (state.failure) {
-      return new Response(JSON.stringify(state.failure.body), {
-        status: state.failure.status,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
+      const resource = url.pathname.slice('/api/db/'.length)
+      const rows = state.rows[resource] ?? []
 
-    if (url.pathname.startsWith('/api/db/rpc/')) {
-      const name = url.pathname.slice('/api/db/rpc/'.length)
-
-      return new Response(JSON.stringify(state.rpc[name] ?? null), {
+      return new Response(JSON.stringify(rows), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Range':
+            rows.length === 0 ? '*/0' : `0-${rows.length - 1}/${rows.length}`,
+        },
       })
-    }
-
-    const resource = url.pathname.slice('/api/db/'.length)
-    const rows = state.rows[resource] ?? []
-
-    return new Response(JSON.stringify(rows), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Range':
-          rows.length === 0 ? '*/0' : `0-${rows.length - 1}/${rows.length}`,
-      },
-    })
-  }
+    },
+  )
 
   return state
 })

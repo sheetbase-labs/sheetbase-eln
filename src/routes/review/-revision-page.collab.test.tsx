@@ -350,13 +350,6 @@ vi.mock('#/components/review', () => ({
   RevisionDocumentReview: () => <div />,
 }))
 
-// jsdom does not implement ResizeObserver; radix UI reads it on mount.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 afterEach(() => {
   cleanup()
   h.collaborationEnabled = true

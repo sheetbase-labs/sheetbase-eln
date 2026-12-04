@@ -17,12 +17,6 @@ import type { NotebookLink } from '#/lib/notebook-data'
 // jsdom polyfills for cmdk.
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
 
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 Element.prototype.scrollIntoView = () => {}
 
 /** The record wire the picker reads, as PostgREST answers it. */

@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import axe from 'axe-core'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AuditTrail, ApprovalStepper } from '#/components/audit'
 import { NotebookBlock } from '#/components/notebook'
@@ -44,14 +44,6 @@ vi.mock('@tanstack/react-router', () => ({
  */
 
 afterEach(() => cleanup())
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-})
 
 async function expectNoViolations(container: HTMLElement) {
   const results = await axe.run(container, {

@@ -7,13 +7,6 @@ import type { ModelFieldDefinition } from '#/lib/model-fields'
 
 afterEach(cleanup)
 
-// jsdom does not implement ResizeObserver; cmdk reads it on mount.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 function field(
   overrides: Partial<ModelFieldDefinition> = {},
 ): ModelFieldDefinition {

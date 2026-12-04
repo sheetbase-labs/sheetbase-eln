@@ -23,12 +23,6 @@ import type { ComparativeViewConfig } from '#/lib/comparative-view'
 import type { DatasetValueFlag } from '#/lib/dataset-flags'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 afterEach(() => {
   cleanup()
 })

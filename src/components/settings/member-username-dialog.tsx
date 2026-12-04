@@ -22,8 +22,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/** The short sign-in name an administrator gives a member. People see theirs on
- * Profile but can't change it. */
 export function MemberUsernameDialog({
   workspaceId,
   userId,

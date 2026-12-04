@@ -1,21 +1,5 @@
 #!/usr/bin/env node
-/**
- * Restore drill for the Railway deployment. See
- * docs/operations/railway-restore-drill.md.
- *
- * Creates two throwaway services next to the live ones: `restore-drill`
- * (docker/restore-drill: scratch PostgreSQL + PostgREST; dumps the live
- * database, restores it, compares every table) and `restore-drill-app` (the
- * app, booted against the restore). Reads the result from the drill's logs,
- * then deletes both services. The live database is only read: one
- * repeatable-read snapshot and pg_dump. Nothing is written to live services.
- *
- * Needs RAILWAY_API_TOKEN. Usage:
- *   node scripts/railway-restore-drill.mjs [--branch main] [--app-branch main]
- *     [--timeout-minutes 40] [--keep] [--cleanup-only] [--json report.json]
- *
- * Exits 0 only when DRILL_RESULT ok was read from the drill's logs.
- */
+
 import { writeFileSync } from 'node:fs'
 
 const API = 'https://backboard.railway.com/graphql/v2'
@@ -100,7 +84,6 @@ async function locate() {
   return { projectId: project.id, environmentId: env.id, services }
 }
 
-/** Reference syntax: the value is read by Railway, never by this script. */
 const ref = (service, name) => `\${{${service}.${name}}}`
 
 function drillVariables() {
@@ -145,8 +128,7 @@ function appVariables() {
     SHEETBASE_ARTIFACT_VERSION: 'restore-drill',
     SHEETBASE_ARTIFACT_DIGEST: 'untracked',
     SHEETBASE_EXPECTED_MIGRATION: 'untracked',
-    // Pause background sweeps (webhook deliveries and the like) whenever the
-    // app is not being probed: the restored data holds live subscriptions.
+
     SHEETBASE_IDLE_AFTER_MS: '2000',
     FILE_STORAGE_BACKEND: 'database',
     BETTER_AUTH_SECRET: ref('app', 'BETTER_AUTH_SECRET'),
@@ -185,8 +167,6 @@ async function createService(
   startCommand,
   rootDirectory,
 ) {
-  // Created empty and connected afterwards, so the first build already has its
-  // variables and start command.
   const data = await gql(
     `mutation($input: ServiceCreateInput!) { serviceCreate(input: $input) { id } }`,
     { input: { projectId, environmentId, name, variables } },
@@ -321,7 +301,6 @@ async function main() {
       for (const l of mine.slice(seen)) log(l)
       seen = mine.length
 
-      // The app needs the restored database to exist before it starts.
       if (
         !appId &&
         lines.some((m) => m.startsWith('DRILL_STEP postgrest started'))
@@ -337,7 +316,6 @@ async function main() {
       }
 
       if (lines.some((m) => m.startsWith('DRILL_RESULT')) && !appId) {
-        // The restore itself failed: there is nothing for an app to boot on.
         appId = 'none'
       }
 

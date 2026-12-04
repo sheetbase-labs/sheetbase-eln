@@ -8,11 +8,6 @@ import { AssistantLink } from './assistant-link'
 
 const RESPONSE_COMPONENTS = { a: AssistantLink }
 
-/**
- * One turn in the conversation, after the AI Elements `Message`. The person's
- * words sit in a soft bubble on the right; the assistant's answer runs flat on
- * the page, as Markdown, like every modern chat.
- */
 export function Message({
   className,
   from,
@@ -48,7 +43,6 @@ export function MessageContent({
   )
 }
 
-/** Markdown that tolerates half-finished text while it streams. */
 export const MessageResponse = memo(
   ({ className, ...props }: ComponentProps<typeof Streamdown>) => (
     <Streamdown

@@ -1,6 +1,3 @@
-/**
- * J-INS-13 — an enterprise connector's bucket/host settings can be edited.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,8 +17,6 @@ const update = vi.hoisted(() =>
   ),
 )
 
-// Only the RPC is replaced: the card saves through `updateConnector`, and the
-// rest of the connector client is the real one.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- the card builds its own data client at import, so updateConnector is the only seam this unit test can stand in at; every other connector-client function stays real.
 vi.mock('#/lib/connectors/client', async (importOriginal) => {
   const actual = await importOriginal<typeof ConnectorClientModule>()

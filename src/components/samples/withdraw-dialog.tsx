@@ -23,23 +23,6 @@ import { useQuantityEntry, useSampleBalances } from './quantity-hooks'
 import type { ExperimentOption } from './quantity-hooks'
 import { QuantityFields } from './quantity-fields'
 
-/**
- * LAB-01 step 3 — the withdraw dialog and its numeric keypad (DialogsRecord,
- * PhoneWithdraw), plus the reserve-for-an-experiment dialog and the small
- * actions context the Usage tab uses to open them.
- *
- * The dialogs call the canonical `api.withdraw_sample` /
- * `api.create_sample_reservation` wrappers through `src/lib/samples.tsx`; the
- * available amount comes from `api.sample_quantity_balances`, so a withdrawal
- * that would overdraw the free (current - reserved) balance is refused in the
- * dialog and again on the server. Nothing is written until the server RPC
- * succeeds.
- */
-
-// ---------------------------------------------------------------------------
-// Keypad.
-// ---------------------------------------------------------------------------
-
 const KEYPAD_KEYS = [
   '1',
   '2',
@@ -55,7 +38,6 @@ const KEYPAD_KEYS = [
   'backspace',
 ] as const
 
-/** Numeric keypad (PhoneWithdraw): digits, one decimal point and backspace. */
 export function QuantityKeypad({
   onKey,
   className,
@@ -96,16 +78,12 @@ export function QuantityKeypad({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Withdraw dialog.
-// ---------------------------------------------------------------------------
-
 export interface WithdrawDialogInput {
   quantity: number
   unit?: string
   purposeExperimentId: string
   notes?: string
-  /** When set, the server derives a linked container sample in the same tx. */
+
   newContainer?: { title?: string }
 }
 
@@ -121,9 +99,9 @@ export interface WithdrawDialogProps {
   }
   busy: boolean
   onSubmit: (input: WithdrawDialogInput) => void
-  /** Test/preview override; when omitted the dialog loads the workspace list. */
+
   experiments?: ExperimentOption[]
-  /** Test/preview override; when omitted the dialog loads the balance. */
+
   balances?: SampleQuantityBalances | null
 }
 
@@ -276,10 +254,6 @@ export function WithdrawDialog({
     </Dialog>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Reserve dialog.
-// ---------------------------------------------------------------------------
 
 export interface ReserveDialogInput {
   experimentId: string

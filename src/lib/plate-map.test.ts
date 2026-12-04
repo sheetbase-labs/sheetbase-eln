@@ -1,11 +1,3 @@
-/**
- * SCI-005 unit tests for the plate map specification model and validation.
- *
- * Covers canonical well-code parsing/derivation, dimensions/bounds, unsupported
- * format/role, duplicate well and duplicate assignment, required controls,
- * volume constraints, sample-role/link compatibility, and archived sample
- * snapshot behavior.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -34,10 +26,6 @@ import type {
   WellAssignment,
 } from './plate-map'
 
-// ---------------------------------------------------------------------------
-// Coordinate helpers
-// ---------------------------------------------------------------------------
-
 describe('rowLabel', () => {
   it('converts 0-based row index to uppercase letter', () => {
     expect(rowLabel(0)).toBe('A')
@@ -65,8 +53,8 @@ describe('parseWellCode', () => {
     expect(parseWellCode('')).toBeNull()
     expect(parseWellCode('1A')).toBeNull()
     expect(parseWellCode('A')).toBeNull()
-    expect(parseWellCode('A0')).toBeNull() // col 0 → rejected by the pattern
-    expect(parseWellCode('a1')).toBeNull() // lowercase rows rejected
+    expect(parseWellCode('A0')).toBeNull()
+    expect(parseWellCode('a1')).toBeNull()
   })
 
   it('parses multi-letter rows for large formats', () => {
@@ -111,10 +99,6 @@ describe('isValidWellCode', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// defaultPlateMapSpec
-// ---------------------------------------------------------------------------
-
 describe('defaultPlateMapSpec', () => {
   it('creates a 96-well spec with no wells', () => {
     const spec = defaultPlateMapSpec()
@@ -126,10 +110,6 @@ describe('defaultPlateMapSpec', () => {
     expect(spec.validation).toEqual({})
   })
 })
-
-// ---------------------------------------------------------------------------
-// validatePlateMapPayload
-// ---------------------------------------------------------------------------
 
 describe('validatePlateMapPayload', () => {
   it('accepts an empty draft {}', () => {
@@ -166,10 +146,6 @@ describe('validatePlateMapPayload', () => {
     expect(validatePlateMapPayload(payload)).toEqual([])
   })
 })
-
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — structural validation
-// ---------------------------------------------------------------------------
 
 function validSpec(overrides: Partial<PlateMapSpec> = {}): PlateMapSpec {
   return { ...defaultPlateMapSpec(), ...overrides }
@@ -251,10 +227,6 @@ describe('validatePlateMapSpec — structural', () => {
     ).toBe(true)
   })
 })
-
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — well validation
-// ---------------------------------------------------------------------------
 
 describe('validatePlateMapSpec — well validation', () => {
   it('rejects an invalid well code', () => {
@@ -402,10 +374,6 @@ describe('validatePlateMapSpec — well validation', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — duplicate assignment
-// ---------------------------------------------------------------------------
-
 describe('validatePlateMapSpec — duplicate assignment', () => {
   it('flags the same sample + role + replicate in multiple wells', () => {
     const ref = {
@@ -499,10 +467,6 @@ describe('validatePlateMapSpec — duplicate assignment', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — required controls
-// ---------------------------------------------------------------------------
-
 describe('validatePlateMapSpec — required controls', () => {
   it('flags a missing required role', () => {
     const errors = validatePlateMapSpec(
@@ -535,10 +499,6 @@ describe('validatePlateMapSpec — required controls', () => {
     expect(errors.some((e) => e.code === 'missing_required_role')).toBe(false)
   })
 })
-
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — volume constraints
-// ---------------------------------------------------------------------------
 
 describe('validatePlateMapSpec — volume constraints', () => {
   it('flags a volume below the minimum', () => {
@@ -590,10 +550,6 @@ describe('validatePlateMapSpec — volume constraints', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// validatePlateMapSpec — archived sample snapshot
-// ---------------------------------------------------------------------------
-
 describe('validatePlateMapSpec — archived sample snapshot', () => {
   it('accepts a sampleRef with archived=true', () => {
     const errors = validatePlateMapSpec(
@@ -614,10 +570,6 @@ describe('validatePlateMapSpec — archived sample snapshot', () => {
     expect(errors.some((e) => e.code === 'invalid_sample_ref')).toBe(false)
   })
 })
-
-// ---------------------------------------------------------------------------
-// ROLE_STYLES and ASSIGNMENT_ROLES
-// ---------------------------------------------------------------------------
 
 describe('ROLE_STYLES', () => {
   it('provides a style for every assignment role', () => {
@@ -895,10 +847,6 @@ describe('plate validation boundary evidence', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// wellsToPlateWells
-// ---------------------------------------------------------------------------
-
 describe('wellsToPlateWells', () => {
   it('converts well assignments to plate well objects with labels', () => {
     const spec = validSpec({
@@ -926,10 +874,6 @@ describe('wellsToPlateWells', () => {
     expect(result[0].role).toBe('sample')
   })
 })
-
-// ---------------------------------------------------------------------------
-// VIEW-02 well → record binding resolution
-// ---------------------------------------------------------------------------
 
 describe('resolveWellSample', () => {
   const assigned = () => well()

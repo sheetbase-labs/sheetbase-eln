@@ -7,10 +7,6 @@ import { StorageReadingsSection } from '#/components/storage/storage-readings'
 import type { StorageNode } from '#/lib/storage-locations'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 
-/**
- * Readings kept for a freezer or room (`storage-readings.tsx`): the latest
- * value against its limits, and a way to log one by hand.
- */
 const meta = {
   title: 'Storage/Readings',
   parameters: {

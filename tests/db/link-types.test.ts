@@ -1,10 +1,3 @@
-/**
- * EXP-02.3 — `follows` and `upstream` link types.
- *
- * The overview links an experiment to the one it follows and to its upstream work.
- * Those are record links, so the vocabulary the table enforces is what makes them
- * expressible; anything outside it is still refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

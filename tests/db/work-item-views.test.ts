@@ -1,7 +1,3 @@
-/**
- * RM-116: Inbox read state. `mark_work_items_seen` records the caller's own
- * seen keys; a person reads only their own; a non-member is denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

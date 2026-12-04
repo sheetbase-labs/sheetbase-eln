@@ -17,7 +17,7 @@ describe('metrics endpoint access model', () => {
     expect(response.headers.get('content-type')).toContain('text/plain')
     const body = await response.text()
     expect(body).toContain('sheetbase_http_requests_total')
-    // Correlation: the endpoint honours request ids like every other route.
+
     expect(response.headers.get('x-request-id')).toBeTruthy()
   })
 

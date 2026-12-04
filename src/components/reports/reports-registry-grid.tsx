@@ -32,18 +32,17 @@ export interface ReportsRegistryGridProps {
   isLoading?: boolean
   sorting: SortingState
   onSortingChange: OnChangeFn<SortingState>
-  /** The person's remembered columns; adds the columns-and-export menu. */
+
   view?: ListView
   rowSelection: RowSelectionState
   onRowSelectionChange: OnChangeFn<RowSelectionState>
   onOpen: (row: ReportListRow, event?: React.MouseEvent) => void
-  /** The columns, when the route built them (`useReportColumns`). */
+
   columns?: ColumnDef<DataGridFeatures, ReportListRow>[]
-  /** The toolbar's Sort and Group choice (`useListArrange`). */
+
   arranged?: ListArrange<ReportListRow>['grid']
 }
 
-/** The reports list's columns. */
 export function useReportColumns({
   ownerLabel,
   onOpen,
@@ -154,7 +153,6 @@ export function useReportColumns({
   )
 }
 
-/** The reports list's columns, through the one registry grid. */
 export function ReportsRegistryGrid({
   rows,
   ownerLabel,

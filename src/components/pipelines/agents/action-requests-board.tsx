@@ -1,8 +1,3 @@
-/**
- * The lab actions agents asked for. A request that waits for a person (the
- * action is set to Ask) is approved here or from the Inbox; approving runs the
- * action as the person pressing the button, so their own access applies.
- */
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

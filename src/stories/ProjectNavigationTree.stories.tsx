@@ -8,11 +8,6 @@ import type {
 } from '#/lib/notebook-data'
 import { screenRoutes } from './screen-stories'
 
-/**
- * The project's contents as a tree: folders, nested folders and the records in
- * them, with the open record highlighted. Records outside any folder sit at the
- * root, and names sort alphabetically.
- */
 const PROJECT: Project = {
   id: 'p1',
   key: 'TB02',
@@ -110,7 +105,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A record is open, so its row is highlighted instead of the project's. */
 export const ActiveRecord: Story = { args: { activeRecordId: 'e2' } }
 
 export const Empty: Story = { args: { folders: [], records: [] } }

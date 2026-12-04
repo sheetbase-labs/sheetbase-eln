@@ -1,4 +1,3 @@
-/** OPS-003 pure unit tests for plate layout generation and validation. */
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -457,10 +456,6 @@ describe('defaultPlateDesignDoc', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// VIEW-02 canonical PlateMapSpec bridge
-// ---------------------------------------------------------------------------
-
 describe('designerWellToWellAssignment', () => {
   it('strips designer-local fields to the canonical assignment', () => {
     const assignment = designerWellToWellAssignment({
@@ -502,8 +497,7 @@ describe('plateDesignDocToSpec', () => {
 
     expect(validatePlateDesign(doc)).toEqual([])
     const spec = plateDesignDocToSpec(doc)
-    // The designer operates on the canonical spec: envelope fields come from
-    // the draft, wells carry scientific state only.
+
     expect(spec.specVersion).toBe(1)
     expect(spec.format).toBe('96_well')
     expect(spec.rows).toBe(8)
@@ -522,7 +516,7 @@ describe('plateDesignDocToSpec', () => {
     const spec = plateDesignDocToSpec(design(filled))
     expect(validatePlateMapSpec(spec)).toEqual([])
     expect(spec.wells.length).toBeGreaterThan(0)
-    // Designer planning fields never leak into the canonical spec.
+
     expect(JSON.stringify(spec)).not.toContain('concentrationValue')
     expect(JSON.stringify(spec)).not.toContain('sampleRecordId')
   })

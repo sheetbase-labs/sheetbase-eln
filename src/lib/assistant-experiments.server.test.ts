@@ -20,10 +20,6 @@ import { ASSISTANT_PROPOSE_TOOL_NAMES } from './agent-tool-catalogue'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import { dataClientTestDouble } from './data-client-test-support'
 
-/**
- * A client carrying the one member a test exercises. The functions under test
- * read only the member the stub supplies, never the rest of the client.
- */
 function stubClient(calls: Parameters<typeof dataClientTestDouble>[0]) {
   return dataClientTestDouble(calls)
 }

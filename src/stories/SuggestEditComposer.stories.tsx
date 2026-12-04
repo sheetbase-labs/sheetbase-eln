@@ -4,11 +4,6 @@ import { SuggestionBody } from '#/components/comments/suggestion-body'
 import { SuggestEditComposer } from '#/components/review/suggest-edit-composer'
 import { encodeSuggestion } from '#/lib/review-suggestion'
 
-/**
- * Suggesting an edit in the reading room: the selected words come back in a
- * box to edit, with an optional reason. The suggestion joins the review's
- * drafts and goes to the author with the decision.
- */
 const meta = {
   title: 'Review/Suggest edit composer',
   component: SuggestEditComposer,
@@ -31,10 +26,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The words as submitted, ready to change. */
 export const Default: Story = {}
 
-/** How the author reads a suggestion: old words struck beside the new. */
 export const AsTheAuthorReadsIt: Story = {
   render: () => (
     <SuggestionBody

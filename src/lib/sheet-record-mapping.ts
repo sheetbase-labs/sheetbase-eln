@@ -1,10 +1,3 @@
-/**
- * CORE-04.5 explicit Sheet row → Model Record mapping.
- *
- * Column identity is the Definition column UUID. Labels are never used to
- * infer a target. Calculated columns cannot supply values. Record IDs stay
- * Model-generated; UUID identity is separate.
- */
 import { isWellPosition } from './well-person'
 import { z } from 'zod'
 import { isTimeOfDay } from './time-duration'
@@ -401,7 +394,6 @@ export async function validateSheetRecordBatch(
   },
   client: Pick<DataClient, 'rpc'>,
 ) {
-  // Check original values before the transport can omit or coerce them.
   recordBatchRowsSchema.parse(input.rows)
 
   const result = await client.rpc<unknown>('validate_sheet_record_batch', {

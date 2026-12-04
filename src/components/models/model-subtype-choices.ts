@@ -2,7 +2,6 @@ import { BUILT_IN_MODELS, builtInModel } from '#/lib/built-in-models'
 import { typeAncestors, typeDescendants } from '#/lib/model-subtypes'
 import type { ModelType } from '#/lib/model-subtypes'
 
-/** A model's name from its key: a built-in model or a workspace type. */
 export function modelName(types: readonly ModelType[], key: string): string {
   return (
     builtInModel(key)?.name ??
@@ -11,7 +10,6 @@ export function modelName(types: readonly ModelType[], key: string): string {
   )
 }
 
-/** A key the database accepts, from the name the scientist typed. */
 export function subtypeKey(name: string): string {
   const slug = name
     .toLowerCase()
@@ -23,7 +21,6 @@ export function subtypeKey(name: string): string {
   return key.slice(0, 60).replace(/_+$/, '') || 'type'
 }
 
-/** All potential parents except the model itself and its descendants. */
 export function parentChoices(
   types: readonly ModelType[],
   key: string,

@@ -66,11 +66,6 @@ function isDisabled(element: HTMLElement): boolean {
   return element.disabled
 }
 
-/**
- * R5-NOTE-02 regression for the review signing flow: it now renders the shared
- * ESignDialog, and the step-up requirement (password re-entry + typed name)
- * must survive the migration.
- */
 describe('review SignatureDialog on the shared e-sign dialog', () => {
   it('offers the signature that locks the record first', () => {
     setup({ meanings: ['reviewed', 'reviewed-and-approved'] })

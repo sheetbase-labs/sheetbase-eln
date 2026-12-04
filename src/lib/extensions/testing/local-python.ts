@@ -1,8 +1,3 @@
-/**
- * Test helper: runs a Python step through the same worker the isolated runner
- * runs (`docker/pipeline-python/worker.py`), as a local process. It gives the
- * plugin tests a real end-to-end run without Docker. Not isolated, test only.
- */
 import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -62,11 +57,6 @@ export async function localPython(
   }
 }
 
-/**
- * The files of an example plugin folder that belong in a package, as
- * `{ path: text }`: the manifest, `python/`, `ui/` and the readme and licence.
- * Sources such as `ui-src/` and `node_modules` stay out, as `pack` leaves them.
- */
 export function readExample(name: string) {
   const base = path.join(pluginExamplesDir, name)
   const files: Record<string, string> = {}

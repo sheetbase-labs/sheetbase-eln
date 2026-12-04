@@ -24,11 +24,6 @@ interface MaterialName {
   title: string
 }
 
-/**
- * The hazards of the materials a protocol uses, taken from its material links, so a
- * person reading the protocol sees what they will be handling before they start.
- * Nothing shows for a protocol that links no materials.
- */
 export function ProtocolHazards({
   links,
 }: {

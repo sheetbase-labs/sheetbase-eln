@@ -19,12 +19,6 @@ import {
 } from './undo'
 import type { ChangeSetRow, UndoAction, UndoPreview } from './undo'
 
-/**
- * The undo cards and the read that finds what can be undone (see
- * `assistant.ts`). The builder previews as the signed-in person, so what comes
- * back is what undoing would do right now; the button runs the ordinary RPC.
- */
-
 export type ChangesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

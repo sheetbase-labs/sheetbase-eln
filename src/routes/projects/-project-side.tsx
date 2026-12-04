@@ -1,7 +1,3 @@
-/**
- * The project's side panel on its Overview: the fields the header does not
- * say, the fields a model adds, how review is going and what happened lately.
- */
 import { statusIsIn } from '#/lib/workflow-words'
 import { useQuery } from '@tanstack/react-query'
 
@@ -75,7 +71,6 @@ export function ProjectSidePanel({ project }: { project: ProjectSummary }) {
   )
 }
 
-/** The first three members by name, then how many more. */
 function memberSummary(
   members: Awaited<ReturnType<typeof fetchProjectMembers>>,
 ): string | null {
@@ -106,8 +101,6 @@ function OverviewReview({
     statusIsIn('experiment', record.status, 'done', ['approved']),
   )
 
-  // With no experiments the overview already says so; "0 of 0 approved"
-  // would only say it again.
   if (allExperiments.length === 0) return null
 
   return (

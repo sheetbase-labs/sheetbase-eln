@@ -60,7 +60,6 @@ function InspectorSection({
   )
 }
 
-/** Settings for the selected step: what it reads and writes, what happens if it fails, what the last try showed. */
 export function StepInspector() {
   const editor = usePipelineEditor()
   const { config, selected } = editor
@@ -341,7 +340,6 @@ function DraftSection() {
 
   if (!config) return null
 
-  // A step's own problems show on its row; the rest belong to the pipeline.
   const aboutPipeline = editor.errors.filter(
     (error) => !error.field.startsWith('steps['),
   )

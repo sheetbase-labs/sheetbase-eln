@@ -16,7 +16,6 @@ import type {
 import { headlinesOf } from './analysis-headlines'
 import type { Headline } from './analysis-headlines'
 
-/** The most fitted curves a notebook block draws; the table below lists them all. */
 const MAX_FIGURES = 4
 
 function HeadlineCard({ headline }: { headline: Headline }) {
@@ -58,7 +57,6 @@ export interface ColumnLabel {
 
 type FitFigure = NonNullable<ReturnType<typeof buildRegressionFitChart>>
 
-/** Name the axes after the dataset's columns, not "Predictor" and "Outcome". */
 function named(
   figure: FitFigure,
   statistic: Extract<AnalysisDefinition, { kind: 'regression' }>,
@@ -95,7 +93,6 @@ function named(
   }
 }
 
-/** The fitted curve over its points: what a figure legend would show. */
 function useFitFigures(
   statistic: AnalysisDefinition,
   result: AnalysisResult,
@@ -137,13 +134,6 @@ function useFitFigures(
   }, [statistic, result, rows, columns])
 }
 
-/**
- * What an analysis block shows in a notebook: the fitted figure and the key
- * numbers first, the way a result is quoted, and the full tables, terms and
- * assumption checks underneath for anyone who wants to check the working. A
- * statistic with no fit to draw (a group comparison, a survival curve) shows
- * its tables straight away.
- */
 export function AnalysisBlockResult({
   statistic,
   result,

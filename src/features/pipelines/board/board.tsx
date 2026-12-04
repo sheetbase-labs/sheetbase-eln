@@ -1,9 +1,3 @@
-/**
- * The Pipelines board's shapes, as components: the step list, its rows, the reads-and-writes box,
- * line-numbered code and the Form / SQL switch. They carry the board's own class names, styled by
- * `board.css`, so every pipeline screen draws what `PipeFinalStandard.dc.html` draws.
- * Guide: /mnt/project-files/pipelines-system/board-components.md.
- */
 import type { ReactNode } from 'react'
 
 import { Icon } from '#/components/icons'
@@ -12,7 +6,6 @@ import type { Tone } from '#/components/ui/status'
 import { cn } from '#/lib/utils'
 import './board.css'
 
-/** Wrap a pipeline page body in this so the board's tokens and helpers apply. */
 export function BoardScope({
   className,
   children,
@@ -23,12 +16,10 @@ export function BoardScope({
   return <div className={cn('pb-scope', className)}>{children}</div>
 }
 
-/** The bordered card that holds the head, the start, the steps and the output. */
 export function BoardList({ children }: { children: ReactNode }) {
   return <div className="pb-list">{children}</div>
 }
 
-/** Column titles for a `BoardRow` list. Pass one string per column, five in all after the icon. */
 export function BoardHead({
   kind,
   step,
@@ -52,7 +43,6 @@ export function BoardHead({
   )
 }
 
-/** One entry of the list: a row plus anything that opens under it. `ends` is the Starts and Output tint. */
 export function BoardBlock({
   ends,
   selected,
@@ -72,7 +62,6 @@ export function BoardBlock({
   )
 }
 
-/** A row: icon, kind, what it does, rows, state, ⋯. `menu` is the ⋯ button, normally `className="more"`. */
 export function BoardRow({
   icon,
   kind,
@@ -90,9 +79,9 @@ export function BoardRow({
   icon: IconName
   kind: string
   summary: ReactNode
-  /** The whole summary, shown on hover when the row cuts it short. */
+
   summaryTitle?: string
-  /** A quiet note after the summary, such as "only if step 5 flags rows". */
+
   detail?: string
   rows?: string
   rowsWarn?: boolean
@@ -133,7 +122,6 @@ export function BoardRow({
   )
 }
 
-/** The bar under the steps that holds "Add step" and its hint. */
 export function BoardAdd({
   className,
   children,
@@ -146,7 +134,6 @@ export function BoardAdd({
   )
 }
 
-/** The Reads / Uses / Writes / Next box of the inspector. `mine` tints the row this step owns. */
 export function BoardIo({
   rows,
 }: {
@@ -173,7 +160,6 @@ export function BoardIo({
 const SQL_WORDS =
   /\b(SELECT|FROM|WHERE|AS|ROUND|CASE|WHEN|THEN|ELSE|END|JOIN|LEFT|INNER|ON|AND|OR|NOT|IN|IS|NULL|CAST|NULLIF|COALESCE|true|false)\b/
 
-/** One SQL line with the board's colours: keywords, `previous`, quoted text. */
 function sqlLine(line: string): ReactNode[] {
   return line.split(/('[^']*'|"[^"]*")/).flatMap((part, i) => {
     if (part.startsWith("'"))
@@ -208,7 +194,6 @@ function sqlLine(line: string): ReactNode[] {
   })
 }
 
-/** SQL with the board's line-number gutter and colours. Each string is one line. */
 export function BoardCode({
   lines,
   label,
@@ -229,7 +214,6 @@ export function BoardCode({
   )
 }
 
-/** The board's segmented switch (Form / Edit as SQL, Simple / Standard). */
 export function BoardSegmented({
   label,
   options,
@@ -258,7 +242,6 @@ export function BoardSegmented({
   )
 }
 
-/** The board's `.btn`: default, primary, quiet or danger; `sm` is 24px; `iconOnly` is a quiet 28px square. */
 export function BoardButton({
   variant = 'default',
   size = 'md',
@@ -295,7 +278,6 @@ export function BoardButton({
   )
 }
 
-/** The board's `.input`. Add `mono` for identifiers. */
 export function BoardInput({
   mono,
   className,
@@ -304,7 +286,6 @@ export function BoardInput({
   return <input className={cn('input', mono && 'mono', className)} {...rest} />
 }
 
-/** The board's `.input` for longer text: it wraps and grows with what is typed. */
 export function BoardTextarea({
   className,
   ...rest
@@ -312,7 +293,6 @@ export function BoardTextarea({
   return <textarea className={cn('input', className)} {...rest} />
 }
 
-/** The board's `.select`, a native select so it works with a keyboard and on phones. */
 export function BoardSelect({
   className,
   children,
@@ -325,7 +305,6 @@ export function BoardSelect({
   )
 }
 
-/** The board's `.status`: a coloured dot and the word. */
 export function BoardStatus({
   tone,
   children,

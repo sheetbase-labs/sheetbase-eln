@@ -1,10 +1,3 @@
-/**
- * The readers that ship with the product, as the workspace parser list holds
- * them. Migration 0033 seeds exactly these as approved versions in every
- * workspace (`internal.builtin_parser_catalogue`); a database test keeps the
- * two lists equal. A reader that changes behaviour gets a new version here and
- * in a new migration, never an edit to an approved one.
- */
 import { z } from 'zod'
 import type { ConnectorWire } from './types'
 import {
@@ -83,7 +76,6 @@ export function isBuiltinParserKey(key: string): boolean {
   return BUILTIN_PARSERS.some((parser) => parser.key === key)
 }
 
-/** How a parser version reads a file. */
 export type ParserKind = 'builtin' | 'columns' | 'webhook' | 'converter'
 
 const parserReferenceSchema = z.union([

@@ -1,39 +1,3 @@
-/**
- * ReUI `stepper`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/stepper     # in a scratch directory
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source, placed by hand at `src/components/reui/stepper.tsx` (the
- * item's own `files[].target` names the same path; a plain install here would
- * still resolve its bare `cn` dependency into the repository). The `cn` import
- * is re-pointed from the `cn` package to `#/lib/utils` (the helper that teaches
- * tailwind-merge the Sheetbase type scale), and the classes are restyled from
- * the item's own palette names onto the app-3 token vocabulary in
- * `src/styles.css` (`bg-surface`, `text-fg-muted`, `bg-accent-strong`,
- * `text-on-accent`, `bg-border-strong`, `outline-focus`, `text-label`). The
- * semantics it renders — `<nav>`, `<div>` items, a `role="tablist"` trigger set
- * — are the item's, and they are what the comparison in
- * the component adoption record measures.
- *
- * Local patches after ADR-0057 (this file is first-party-maintained source; a
- * registry re-sync merges these rather than taking the item over them):
- * - Each trigger registers through a stable callback ref keyed by its step.
- *   The registry form registered from an effect whose dependency was
- *   `ref.current`, so the effect could not re-run when the rendered element
- *   changed: the stepper kept a detached node, and the arrow keys stopped
- *   moving between steps. Registration is now also removed when a trigger
- *   unmounts, which the registry form never did.
- * - The trigger's key handling is a module-level function, so the component is
- *   a render function rather than a switch with a closure over six values.
- * - Both context values are memoised, and the `indicators` default is one
- *   module constant, so a step change is the only thing that re-renders the
- *   steps. The item context previously rebuilt its object every render.
- * - `stepsCount` counts children whose type is `StepperItem`; the registry form
- *   read a `displayName` this file never sets, so it always counted zero.
- * - `tabIndex` falls back with `??`, and the indicator picks its node once
- *   instead of evaluating the same four-way `||` chain twice.
- */
 import type { HTMLAttributes, KeyboardEvent, ReactElement } from 'react'
 import {
   Children,
@@ -47,12 +11,8 @@ import {
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 
-// Import-path fix (ADR-0055 decision 2): the registry item imports `cn` from
-// the `cn` package; this repository's helper teaches tailwind-merge the
-// Sheetbase type scale, so the class merge has to be ours.
 import { cn } from '#/lib/utils'
 
-// Types
 type StepperOrientation = 'horizontal' | 'vertical'
 
 type StepState = 'active' | 'completed' | 'inactive' | 'loading'
@@ -64,10 +24,8 @@ type StepIndicators = {
   loading?: React.ReactNode
 }
 
-/** One shared empty set, so an unset `indicators` does not change identity. */
 const NO_INDICATORS: StepIndicators = {}
 
-/** The handlers that move focus between the registered steps. */
 type StepperFocusActions = {
   focusNext: (currentIdx: number) => void
   focusPrev: (currentIdx: number) => void
@@ -81,14 +39,13 @@ interface StepperContextValue extends StepperFocusActions {
   stepsCount: number
   orientation: StepperOrientation
   registerTrigger: (step: number, node: HTMLButtonElement | null) => void
-  /** Registered triggers in document order. */
+
   triggerNodes: HTMLButtonElement[]
-  /** The steps those triggers belong to, in the same order. */
+
   triggerSteps: number[]
   indicators: StepIndicators
 }
 
-/** Registered triggers, keyed by step; replaced on every change, never mutated. */
 type TriggerMap = ReadonlyMap<number, HTMLButtonElement>
 
 interface StepItemContextValue {
@@ -120,16 +77,10 @@ function useStepItem() {
   return ctx
 }
 
-/** A child that is this item and nothing else, for counting a stepper's steps. */
 function isStepperItem(child: React.ReactNode): child is ReactElement {
   return isValidElement(child) && child.type === StepperItem
 }
 
-/**
- * The roving tab stop's key handling: the arrow keys move to a sibling step,
- * Home and End to the ends, and Enter or Space selects this one. Module-level,
- * so the trigger stays a render function rather than a switch over six values.
- */
 function handleTriggerKeyDown(
   event: KeyboardEvent<HTMLButtonElement>,
   index: number,
@@ -187,11 +138,6 @@ function Stepper({
 
   const [triggers, setTriggers] = useState<TriggerMap>(() => new Map())
 
-  /**
-   * Register or release one step's trigger. Stable, so a trigger can use it as
-   * the identity of its own callback ref: the ref then runs again exactly when
-   * the element it is attached to is replaced or removed.
-   */
   const registerTrigger = useCallback(
     (step: number, node: HTMLButtonElement | null) => {
       setTriggers((prev) => {
@@ -217,8 +163,6 @@ function Stepper({
     [],
   )
 
-  // Document order, not registration order: a step added above another must not
-  // put the arrow keys out of order.
   const orderedTriggers = useMemo(
     () => [...triggers.entries()].sort(([left], [right]) => left - right),
     [triggers],
@@ -247,7 +191,6 @@ function Stepper({
 
   const currentStep = value ?? activeStep
 
-  // Keyboard navigation logic
   const focusTrigger = useCallback(
     (idx: number) => {
       triggerNodes[idx]?.focus()
@@ -281,7 +224,6 @@ function Stepper({
     [focusNext, focusPrev, focusFirst, focusLast],
   )
 
-  // Context value
   const contextValue = useMemo<StepperContextValue>(
     () => ({
       activeStep: currentStep,
@@ -392,14 +334,11 @@ function StepperTrigger({
   const id = `stepper-tab-${step}`
   const panelId = `stepper-panel-${step}`
 
-  // Stable for this step, so React calls it exactly when the element it is
-  // attached to is mounted, replaced or removed.
   const triggerRef = useCallback(
     (element: HTMLButtonElement | null) => registerTrigger(step, element),
     [registerTrigger, step],
   )
 
-  // Find our index among triggers for navigation
   const myIdx = triggerSteps.indexOf(step)
 
   const select = useCallback(() => setActiveStep(step), [setActiveStep, step])

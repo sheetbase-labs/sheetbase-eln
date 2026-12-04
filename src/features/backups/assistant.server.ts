@@ -1,4 +1,3 @@
-/** Backup tools for the model: a read that answers, and cards that propose. */
 import {
   backupProposalDefs,
   buildBackupProposal,

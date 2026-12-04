@@ -116,7 +116,7 @@ function mockClient(overrides: Partial<DataClient> = {}): DataClient {
     rpc: vi.fn(),
     insert: async <T>(): Promise<T> => {
       // SAFETY: this double answers an empty written row; the suite never reads
-      // a row back from `insert`, it only counts calls.
+
       return {} as T
     },
     patch: vi.fn(async () => []),
@@ -524,18 +524,18 @@ describe('duplicateExperiment', () => {
     vi.mocked(insertSheetInstanceBlock).mockClear()
     vi.mocked(insertBlock).mockClear()
     // SAFETY: The copy path reads only `id`, `name` and `revision` from the
-    // fetched instance, which are exactly the fields this fixture supplies.
+
     // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-    // instance, which are exactly the fields this fixture supplies.
+
     vi.mocked(fetchSheetInstance).mockResolvedValue({
       id: instanceId,
       name: 'Plate map',
       revision: 3,
     } as SheetInstance)
     // SAFETY: The copy path reads only the duplicated instance's `id`, which
-    // this fixture supplies.
+
     // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-    // fixture supplies.
+
     vi.mocked(duplicateSheetInstance).mockResolvedValue({
       id: duplicatedId,
       name: 'Plate map copy',
@@ -597,14 +597,14 @@ describe('duplicateExperiment', () => {
     vi.mocked(insertSheetInstanceBlock).mockClear()
     vi.mocked(insertBlock).mockClear()
     // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-    // instance, which are exactly the fields this fixture supplies.
+
     vi.mocked(fetchSheetInstance).mockResolvedValue({
       id: instanceId,
       name: 'Readings',
       revision: 1,
     } as SheetInstance)
     // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-    // fixture supplies.
+
     vi.mocked(duplicateSheetInstance).mockResolvedValue({
       id: duplicatedId,
       name: 'Readings copy',
@@ -700,16 +700,16 @@ describe('duplicateExperiment', () => {
     vi.mocked(insertSheetInstanceBlock).mockClear()
     vi.mocked(insertBlock).mockClear()
     // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-    // instance, which are exactly the fields this fixture supplies.
+
     vi.mocked(fetchSheetInstance).mockResolvedValue({
       id: instanceId,
       name: 'Plate map',
       revision: 1,
     } as SheetInstance)
     // SAFETY: The copy path reads only the duplicated instance's `id`, which
-    // this fixture supplies.
+
     // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-    // fixture supplies.
+
     vi.mocked(duplicateSheetInstance).mockResolvedValue({
       id: duplicatedId,
       name: 'Plate map copy',
@@ -860,7 +860,7 @@ describe('groupChartTables', () => {
 
 describe('notebook review activity', () => {
   // SAFETY: These fixtures supply exactly the review fields this suite reads:
-  // submission `state`/`revision_id` and revision `id`/`superseded_by_revision_id`.
+
   const approved = {
     submission: { state: 'approved', revision_id: 'rev-sub' },
     revision: { id: 'rev-sub', superseded_by_revision_id: null },

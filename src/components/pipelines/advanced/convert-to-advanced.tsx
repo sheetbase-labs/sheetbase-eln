@@ -28,7 +28,6 @@ function Item({
   )
 }
 
-/** Convert to Advanced…: what changes, what happens to versions, and that it goes one way. */
 export function ConvertToAdvancedDialog({ onClose }: { onClose: () => void }) {
   const editor = usePipelineEditor()
   const { definition, draft, config } = editor

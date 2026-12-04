@@ -57,7 +57,6 @@ describe('ObjectHistoryTimeline', () => {
       />,
     )
 
-    // The control says what it will do, and the payload is not rendered yet.
     const trigger = screen.getByRole('button', { name: 'Raw event' })
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(

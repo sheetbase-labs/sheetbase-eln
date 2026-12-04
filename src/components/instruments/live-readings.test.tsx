@@ -79,7 +79,7 @@ it('retains the cached SVG and hydrates local range text after a server/browser 
   expect(html).not.toContain('13:00')
   expect(html).not.toContain('12:30:00')
   vi.stubEnv('TZ', 'America/New_York')
-  // The browser reads times on the person's display zone.
+
   setDisplayTimeZone('America/New_York')
   const container = document.createElement('div')
   container.innerHTML = html

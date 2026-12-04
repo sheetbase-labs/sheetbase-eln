@@ -10,20 +10,12 @@ import type { TrainingRow, UsedByRow } from './protocol-inspector-data'
 import { formatDay } from '#/lib/format-date'
 import { statusTone, statusWord } from '#/lib/status-words'
 
-/**
- * The three lists the protocol inspector shows below its change summary: who
- * approved this version, who is trained on it, and which experiments run on it.
- * Each is a section of its own with its own empty state, so a quiet protocol
- * says why it is quiet rather than rendering an empty box.
- */
-
 const TECHNICAL = new Set(['scientist', 'steward'])
 
 function shortDate(iso: string): string {
   return formatDay(iso)
 }
 
-/** Who approved this version, in the order they acted. */
 export function ProtocolApprovalTrail({
   trail,
   version,
@@ -70,7 +62,6 @@ export function ProtocolApprovalTrail({
   )
 }
 
-/** Who is trained on this protocol, and which of them trained on an older version. */
 export function ProtocolTraining({
   training,
   trained,
@@ -110,12 +101,6 @@ export function ProtocolTraining({
   )
 }
 
-/**
- * The experiments that have started from this version, and any on an older
- * one. With none it says nothing: the Used by tab already lists every record
- * that links to the protocol, and a second "none" beside its count reads as a
- * contradiction.
- */
 export function ProtocolUsedBy({
   onVersion,
   onOthers,

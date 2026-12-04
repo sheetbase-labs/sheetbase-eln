@@ -1,42 +1,3 @@
-/**
- * DSET-05 browser acceptance: prove the three-step import flow end to end in
- * a real browser against the seeded design Dataset DS-0320 (Bench ELISA,
- * planned plate PR-01) and a fixture plate-reader CSV.
- *
- * Steps exercised:
- * - 05.1 open /import, the three-step Stepper, upload a CSV (checksum first).
- * - 05.2/05.3 the registered parser is named, units/examples show, and a
- *   changed mapping is saved as the parser default and comes back.
- * - 05.4 the review shows server-computed outcomes; commit writes one snapshot
- *   plus one import record and the rows land in the Dataset.
- * - 05.5 the failure page offers its three recovery options.
- *
- * Reference differences this spec accepts (ImportMap-light.png is the
- * specification for the map/check surface):
- * - The reference draws mapping and review as one view — the Summary rail sits
- *   beside the Columns table. The app keeps its three steps: the Columns table
- *   is step 2 and the Summary belongs to the review step, where the counts it
- *   reports exist. The map table itself is asserted column for column
- *   (File column / Dataset field / Unit / Example values / Status / Note); the
- *   reference clips a long example list with an ellipsis, the app one line.
- * - The reference headline ends "saved as the default for PR-01 plate maps";
- *   the app names the parser the mapping is saved against instead, because a
- *   saved mapping is keyed by parser and target, not by a plate map the app
- *   has no identity for. Asserted below as the app words it.
- * - The reference's rail also carries the "Flagged rows" and "Record" prose
- *   blocks; those are copy with no behaviour behind them here.
- * - ImportFailed-light.png draws the unrecognised-file surface on the Upload
- *   step (file card, banner, option radios, step 1 current and unfailed). The
- *   app stores the file checksum-first and routes it to its own addressable
- *   map step, so that surface — the mismatch explanation and the same three
- *   ways out — is asserted on the map step instead. Moving it back would mean
- *   a second copy of the surface on the upload step, which is a new surface,
- *   not a missing one. The stepper's failed marker stays reserved for a file
- *   that cannot be read at all, as the reference's failed screen shows.
- *
- * Runs against the auth-free development server the Playwright config reuses
- * (127.0.0.1:3100). Self-cleaning: every artifact it creates is removed.
- */
 import { createHash } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -52,8 +13,8 @@ import { pickRecord } from './journeys/helpers'
 config({ path: ['.env.local', '.env'] })
 
 const WORKSPACE = '00000000-0000-4000-8000-000000000300'
-const DATASET = '00000000-0000-4000-8000-00000000038a' // DS-0320
-// Gareth owns the design workspace (…0300) that owns DS-0320.
+const DATASET = '00000000-0000-4000-8000-00000000038a'
+
 const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
 const SESSION_COOKIE = '__Secure-better-auth.session_token'
 
@@ -78,15 +39,8 @@ const FAILURE_CSV = `alpha,beta
 
 let admin: Client
 
-/**
- * The session the spec signs in with, as a literal `Cookie` header. Playwright's
- * API request context (page.request / context.request) does not send the
- * `__Secure-` session cookie over http, so the in-test API calls carry the same
- * session explicitly instead of 401ing.
- */
 let sessionCookie = ''
 
-/** Remove every artifact a run leaves on DS-0320 and its parser mapping. */
 async function clean() {
   const files = await admin.query<{ storage_key: string }>(
     `SELECT storage_key FROM api.dataset_import_files WHERE dataset_id = $1`,
@@ -118,7 +72,7 @@ async function clean() {
        (SELECT id FROM api.dataset_rows WHERE dataset_id = $1)`,
     [DATASET],
   )
-  // Imported rows carry no planned_key; the four seeded planned rows keep it.
+
   await admin.query(
     `DELETE FROM api.dataset_rows WHERE dataset_id = $1 AND planned_key IS NULL`,
     [DATASET],
@@ -162,7 +116,6 @@ async function count(query: string): Promise<number> {
   return Number(result.rows[0]?.n ?? 0)
 }
 
-/** Choose DS-0320 and upload a fixture, landing on the Map step. */
 async function uploadFixture(page: Page, name: string, content: string) {
   await pickRecord(page, page.getByLabel('Import into dataset'), {
     id: DATASET,
@@ -191,7 +144,6 @@ test.describe('DSET-05 import flow', () => {
   }) => {
     const checksum = createHash('sha256').update(FIXTURE_CSV).digest('hex')
 
-    // --- 05.1 — /import shows the three-step stepper. ---
     await page.goto('/import')
     const stepper = page.getByRole('list', { name: 'Steps' })
     const steps = stepper.getByRole('listitem')
@@ -200,17 +152,14 @@ test.describe('DSET-05 import flow', () => {
     await expect(steps.nth(0)).toHaveText(/Upload/)
     await expect(steps.nth(2)).toHaveText(/Review and import/)
 
-    // --- 05.1/05.2 — upload a small plate CSV; it is stored checksum-first
-    // and recognised by the registered parser. ---
     await uploadFixture(page, FIXTURE_NAME, FIXTURE_CSV)
-    // 05.2 — the registered parser is recognised and named on the map step.
+
     const mapping = page.getByRole('table', { name: 'Column mapping' })
     await expect(mapping).toBeVisible()
     await expect(
       page.getByText(/continue to save this as Plate reader CSV’s default/),
     ).toBeVisible()
-    // 05.3 — units and examples show on the mapping step. ImportMap-light.png
-    // draws File column / Dataset field / Unit / Example values / Status / Note.
+
     await expect(mapping.getByText('×10¹⁰ vg/mL')).toBeVisible()
     await expect(mapping.getByText('5.2, 4.8, 3.9')).toBeVisible()
     await expect(
@@ -219,11 +168,9 @@ test.describe('DSET-05 import flow', () => {
     await expect(
       mapping.getByRole('columnheader', { name: 'Note', exact: true }),
     ).toBeVisible()
-    // The note says how much of the file the column reads, as the reference's
-    // "Matched 34 of 34" does; the fixture holds six rows the column reads.
+
     await expect(mapping.getByText('Matched 6 of 6').first()).toBeVisible()
 
-    // The raw file is persisted with its SHA-256 before parsing.
     const file = await admin.query<{
       checksum: string
       byte_size: string
@@ -238,9 +185,6 @@ test.describe('DSET-05 import flow', () => {
     expect(Number(file.rows[0]?.byte_size)).toBe(Buffer.byteLength(FIXTURE_CSV))
     expect(file.rows[0]?.status).toBe('parsed')
 
-    // --- 05.3 — a changed mapping is saved as the parser default. ---
-    // Clear the `note` column (explicit "not imported") and continue; the
-    // mapping is persisted with the Dataset as its target.
     await page.getByLabel('Map note').selectOption('')
     await expect(page.getByText('4 of 5 mapped')).toBeVisible()
     await page.getByRole('button', { name: 'Continue' }).click()
@@ -260,16 +204,14 @@ test.describe('DSET-05 import flow', () => {
         ?.fieldId,
     ).toBeNull()
 
-    // Revisit the flow: the saved default comes back on the second upload.
     await page.goto('/import')
     await uploadFixture(page, FIXTURE_NAME, FIXTURE_CSV)
     await expect(mapping).toBeVisible()
     await expect(page.getByLabel('Map note')).toHaveValue('')
-    // Restore a real mapping for the commit run and save it as the default.
+
     await page.getByLabel('Map note').selectOption({ label: 'Note' })
     await page.getByRole('button', { name: 'Continue' }).click()
 
-    // --- 05.4 — the review shows server-computed row outcomes. ---
     const rows = page.getByRole('table', { name: 'Rows to import' })
     await expect(rows).toBeVisible()
     await expect(
@@ -299,11 +241,9 @@ test.describe('DSET-05 import flow', () => {
     )
 
     await page.getByRole('button', { name: 'Import 5 rows' }).click()
-    // A committed import lands on its read-only receipt; the "Imported 5 rows"
-    // toast can be gone by the time the page has changed.
+
     await expect(page.getByText('This import is committed')).toBeVisible()
 
-    // Exactly one snapshot plus one import receipt; the rows landed.
     expect(
       await count(
         `SELECT count(*) AS n FROM api.dataset_versions WHERE dataset_id = '${DATASET}'`,
@@ -320,7 +260,7 @@ test.describe('DSET-05 import flow', () => {
           WHERE dataset_id = '${DATASET}' AND status = 'recorded'`,
       ),
     ).toBe(5)
-    // The control was shown as skipped and never written.
+
     expect(
       await count(
         `SELECT count(*) AS n FROM api.dataset_rows r
@@ -328,7 +268,7 @@ test.describe('DSET-05 import flow', () => {
           WHERE r.dataset_id = '${DATASET}' AND v.text_value = 'BLANK'`,
       ),
     ).toBe(0)
-    // Four planned rows filled in place, one new row, and a persisted flag.
+
     expect(
       await count(
         `SELECT count(*) AS n FROM api.dataset_rows
@@ -354,14 +294,6 @@ test.describe('DSET-05 import flow', () => {
     expect(importRecord.rows[0]?.status).toBe('committed')
     expect(importRecord.rows[0]?.snapshot_version_id).toBeTruthy()
 
-    // --- 05.5 — a file nothing recognises explains the mismatch and offers the
-    // three ways out (DSET-05 "Not recognised"). ImportFailed-light.png draws
-    // that surface on the Upload step, before the file is stored, and keeps
-    // step 1 current and unfailed; the app stores the file first and addresses
-    // it (R5-SURF-04), so the same explanation and options appear on the map
-    // step it routes to, with the stepper's failed marker reserved for a file
-    // that cannot be read at all. The reference carries no "Not recognised"
-    // label: it names the mismatch, which is what the banner does here.
     await page.goto('/import')
     await uploadFixture(page, FAILURE_NAME, FAILURE_CSV)
     await expect(
@@ -545,8 +477,7 @@ test.describe('DSET-05 import flow', () => {
       ).toBeVisible()
       await settings.close()
       await page.getByRole('button', { name: 'Import 5 rows' }).click()
-      // A retained import that commits lands on its read-only receipt; the
-      // toast that announces it can be gone by the time the page has changed.
+
       await expect(page.getByText('This import is committed')).toBeVisible()
       const receipt = (
         await admin.query(

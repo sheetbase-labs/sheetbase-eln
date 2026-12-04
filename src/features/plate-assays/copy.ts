@@ -1,4 +1,3 @@
-/** Words on the plate cards, read as `t('features.plateAssays.…')`. */
 export const copy = {
   cards: {
     createRun: {

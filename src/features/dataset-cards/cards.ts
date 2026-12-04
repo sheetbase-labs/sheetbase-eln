@@ -1,7 +1,6 @@
 import { isRpcActionOf } from '#/lib/assistant-rpc-cards'
 import type { RpcAction, RpcCardInfo } from '#/lib/assistant-rpc-cards'
 
-/** Dataset and column promotion cards (see `#/lib/assistant-rpc-cards`). */
 export const DATASET_CARDS = [
   {
     tool: 'sheetbase.dataset.add_rows',

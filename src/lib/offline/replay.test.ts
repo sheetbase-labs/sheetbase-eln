@@ -1,18 +1,3 @@
-/**
- * EXP-05.3 — offline replay engine and canonical port.
- *
- * The engine is proven against a fake port so the acceptance points are
- * deterministic: edits replay in sequence order, a clean edit commits and
- * leaves the store, an overlapping cell edit raises a conflict and stays
- * queued, a refused write is never reported as committed, and a sheet with an
- * unresolved conflict holds the edits that depend on it.
- *
- * The canonical port uses the real `DataClient` with controlled HTTP responses:
- * it detects an overlap before writing, sends a stale cell to `record_cell_conflict` with
- * both sides, and refuses a draft comment that has no anchor rather than
- * inventing one.
- */
-
 import { describe, expect, it } from 'vitest'
 
 import { createDataClient, DataClientError } from '#/lib/data-client'
@@ -57,7 +42,6 @@ function cellDraft(overrides: Partial<OfflineCellEdit> = {}): OfflineEditDraft {
   }
 }
 
-/** A fake port recording what the engine asked for; `behaviour` decides each. */
 function createFakePort(
   behaviour: (edit: OfflineEdit) => 'commit' | 'overlap' | 'refuse' | 'network',
 ) {
@@ -160,7 +144,7 @@ describe('offline replay engine', () => {
     })
     expect(report.outcomes[0]?.conflictId).toMatch(/^conflict-for-/)
     expect(raised).toHaveLength(1)
-    // The overlapping edit is not dropped: it stays until it is resolved.
+
     await expect(store.listEdits(scope)).resolves.toHaveLength(1)
   })
 
@@ -202,8 +186,7 @@ describe('offline replay engine', () => {
         conflictId: `conflict-for-${saved[0].id}`,
       }),
     ])
-    // The conflicted edit and its held dependent stay queued; the block
-    // committed and left.
+
     const remaining = await store.listEdits(scope)
     expect(remaining.map((edit) => edit.id)).toEqual([saved[0].id, saved[1].id])
   })
@@ -330,7 +313,6 @@ describe('replay overlap classification', () => {
   })
 })
 
-/** Real request construction and response parsing, without a database server. */
 function controlledTransport(responses: Response[]) {
   const requests: Request[] = []
 

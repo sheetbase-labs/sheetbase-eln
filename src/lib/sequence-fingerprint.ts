@@ -1,12 +1,6 @@
-/**
- * One form for a sequence however it was written down, so two files of the same
- * plasmid give the same registry fingerprint. Pure, so the Python port in
- * plugins/sequence-tools can be tested against it.
- */
 import { reverseComplement } from '#/lib/sequence/analysis'
 import type { ParsedSequence } from '#/lib/sequence'
 
-/** The least rotation of a string (Booth's algorithm), in linear time. */
 export function leastRotation(s: string): string {
   const n = s.length
 
@@ -35,11 +29,6 @@ export function leastRotation(s: string): string {
   return s.slice(k) + s.slice(0, k)
 }
 
-/**
- * One form for a sequence however it was written down: upper case, bases only,
- * the same from either strand, and for a circle the same from any start. Two
- * files of the same plasmid cut at different places give the same text.
- */
 export function canonicalSequence(
   residues: string,
   molecule: ParsedSequence['molecule'],

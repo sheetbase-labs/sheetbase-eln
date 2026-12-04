@@ -24,7 +24,6 @@ steps:
 output: { mode: none }
 `
 
-/** The pipeline version file: coloured, a mistake marked on its line with a fix, and key suggestions. */
 export const VersionFile: Story = {
   args: { value: FILE, ariaLabel: 'Pipeline file' },
   render: function Render() {
@@ -68,7 +67,6 @@ export const VersionFile: Story = {
   },
 }
 
-/** Without line numbers, as in a SQL or Python field. */
 export const Plain: Story = {
   args: { value: 'select 1', ariaLabel: 'Code' },
   render: function Render() {

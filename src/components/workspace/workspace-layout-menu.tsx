@@ -11,11 +11,6 @@ import {
 import type { SavedLayout } from '#/lib/workspace-state'
 import { t } from '#/copy'
 
-/**
- * The saved-layouts menu: the caller's layouts, the ones shared with the team,
- * and the share, unshare and delete actions for the layout the active tab was
- * opened from.
- */
 export function WorkspaceLayoutMenu({
   layouts,
   teamLayouts,
@@ -27,11 +22,11 @@ export function WorkspaceLayoutMenu({
   onDeleteLayout,
 }: {
   layouts: SavedLayout[]
-  /** Layouts every member of the workspace can open. */
+
   teamLayouts: SavedLayout[]
-  /** The layout the active tab was opened from, if any. */
+
   layoutId?: string
-  /** The active tab's name, used in the action labels. */
+
   layoutName: string
   onOpenLayout: (id: string) => void
   onShareLayout: () => void

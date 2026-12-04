@@ -67,28 +67,20 @@ export interface RouterContext {
   auth: CurrentContext | null
   shellCounts: ShellCounts
   shellPinned: ShellPinned[]
-  /** Pages the lab took out of everyone's sidebar. */
+
   shellHiddenPages: string[]
   shellNotifications: Notification[]
   themePref: ThemePref
-  /** The lab logo's version (the `?v=` of `/api/workspace-logo`); null when there is none. */
+
   labLogo: string | null
-  /** R5-SHELL-03: the deployment's capability flags, resolved once per request. */
+
   capabilities: Capabilities
 }
 
-// Fetch the deployment context (auth, capability flags) once at the root so
-// every child route can read it from the router context without each making its
-// own server round-trip.
-// The dynamic imports inside the handler are server-only — TanStack
-// Start's import protection allows them because the handler never runs
-// in the client bundle.
 const getAuthContextFn = createServerFn({ method: 'GET' }).handler(async () => {
   const { getRequestHeaders } = await import('@tanstack/react-start/server')
   const headers = getRequestHeaders()
-  // R5-SHELL-02: the appearance preference is a cookie the server can read, so
-  // the root document renders the person's theme on the first paint. An absent
-  // or unknown cookie resolves to System, never to a stored default.
+
   const themePref = parseThemeCookie(headers.get('cookie')) ?? 'system'
 
   const [{ getCurrentContext }, { labLogoVersion }] = await Promise.all([
@@ -171,9 +163,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
     if (toPortal) throw redirect(toPortal)
 
-    // A first visit has learned no reads yet, so the page's head carries the
-    // main pages' usual ones (src/lib/starter-reads.ts). Server only: the list
-    // stays out of the browser's code.
     const starterScript =
       import.meta.env.SSR && auth?.workspace
         ? (await import('#/lib/starter-reads')).starterScriptFor(
@@ -201,9 +190,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       {
         name: 'viewport',
-        // maximum-scale=1 stops iOS zooming into a focused field, so fields
-        // can keep the same type size as the rest of the UI. The installed
-        // app does not pinch-zoom.
+
         content:
           'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover',
       },
@@ -220,8 +207,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         content: THEME_COLOURS.dark,
         media: '(prefers-color-scheme: dark)',
       },
-      // Paints the page canvas dark before the stylesheet arrives, so a
-      // dark-mode launch never flashes white between splash and app.
+
       { name: 'color-scheme', content: 'light dark' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
@@ -233,9 +219,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
     links: [
-      // PNG fallbacks first for browsers without SVG favicons, picked by the
-      // browser's light/dark setting; the SVG last so browsers that support
-      // it prefer it. `faviconScript` swaps the SVG to match the tab strip.
       {
         rel: 'icon',
         href: '/favicon-32.png',
@@ -265,31 +248,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
   }),
-  // LIVE-003: mount the live-event coordinator once for the whole
-  // session. The coordinator opens `/api/events` in the browser (after
-  // hydration) and reconciles durable change events into the shared
-  // QueryClient. It degrades to `offline` on public routes where the
-  // stream returns 401; no false `live` state.
+
   component: RootRouteComponent,
   shellComponent: RootDocument,
 })
 
-/**
- * LIVE-003: wraps every route in the live-event coordinator so the
- * SSE stream to `/api/events` lives for the whole session.
- *
- * TanStack Router renders nested matches through `<Outlet />` — route
- * components are called with no props, so `children` would be `undefined`
- * and the matched route would never appear. The `<Outlet />` surfaces the
- * active child route (e.g. `/sign-in`) inside the provider.
- */
 function RootRouteComponent() {
   const context = Route.useRouteContext()
 
   return context.workspacePane ? <Outlet /> : <AppRoot />
 }
 
-/** The frame data the app shell renders, or the empty frame before sign-in. */
 function shellDataFor(
   auth: RouterContext['auth'],
   chrome: Pick<
@@ -331,10 +300,6 @@ function shellDataFor(
   }
 }
 
-/**
- * The route body inside the root providers: the route's own chrome, the reason
- * access is blocked, the legacy shell, or the adopted (v3) app shell.
- */
 function AppRootBody({
   auth,
   bareRoute,
@@ -351,8 +316,6 @@ function AppRootBody({
   if (bareRoute) return <Outlet />
 
   if (auth && (!auth.workspace || auth.workspace.suspended)) {
-    // J-SET-03/04: no live membership. The shell and every workspace read
-    // would fail without saying why.
     return (
       <AccessBlocked
         user={auth.user}
@@ -401,17 +364,11 @@ function AppRoot() {
 
   const { auth } = resolvedRootContext
 
-  // Hydration restores the dehydrated route context without re-running
-  // `beforeLoad`, so the first browser render sets the display zone here. It
-  // is a no-op when `beforeLoad` already did.
   setDisplayTimeZone(auth?.timeZone)
   setDisplayClock(auth?.clock)
 
-  // A deploy replaces the script files this tab holds; reload to get the new ones.
   React.useEffect(() => installStaleChunkReload(), [])
 
-  // Offline: register the service worker once signed in, so the app opens
-  // without a connection and queued edits can sync in the background.
   const signedIn = Boolean(auth)
   React.useEffect(() => {
     if (!signedIn) return
@@ -428,29 +385,16 @@ function AppRoot() {
     }
   }, [signedIn])
 
-  // R5-SHELL-01: the adopted (v3) shell is the default for every route, so a
-  // new product route cannot silently appear without product navigation. Only
-  // these recorded internal reference routes keep the legacy ShellProvider
-  // wrapper, and the routes with their own chrome render bare. This replaced
-  // the hand-maintained allow-list of ported route ids, whose "any matched
-  // ancestor" semantics made most entries redundant and its gaps invisible.
   const legacyShellRouteIds = [
-    // The operator documents rendered from docs/*.md (deployment, recovery,
-    // security, …). Reference material, not product navigation.
     '/docs/$name',
-    // The legacy component gallery: it renders the pre-port kit
-    // (src/components/scientific, record, notebook) and is not in product nav.
+
     '/foundations',
-    // The printed-label redirect shim: it renders only while resolving the
-    // identifier, then replaces the location with the ported record route.
+
     '/r/$identifier',
-    // The development-only grid demo. It redirects to `/` in production and
-    // carries no business data.
+
     '/sheetbase-components',
   ]
 
-  // Routes with their own chrome (the client portal, ADR-0049) render without
-  // either shell: no internal navigation and no workspace data.
   const bareRouteIds = [
     '/client-portal',
     '/sign-in',
@@ -505,13 +449,6 @@ function initialsOf(name: string): string {
     .join('')
 }
 
-/**
- * Inline no-flash script: applies the saved theme to <html> before the React
- * tree hydrates, so there is no flash of the wrong theme on reload. Runs
- * synchronously in <head>. Production CSP allowlists inline scripts by
- * per-request nonce (see docs/operations/security-headers.md); the development
- * policy keeps 'unsafe-inline'.
- */
 function RootDocument({ children }: { children: React.ReactNode }) {
   const router = useRouter()
 
@@ -523,10 +460,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }
 
 function AppDocument({ children }: { children: React.ReactNode }) {
-  // R5-SHELL-02: the server read the `sb-theme` cookie, so the first paint
-  // already carries the person's choice. `system` cannot be resolved on the
-  // server (the device setting is not sent), so it is left unclassed here and
-  // the inline script fills it in before paint.
   const { themePref, auth, queryClient, starterScript } =
     Route.useRouteContext()
 

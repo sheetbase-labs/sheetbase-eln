@@ -15,11 +15,6 @@ import {
 } from '#/lib/data-access'
 import { t } from '#/copy'
 
-/**
- * Settings → Access: which roles see technical details (keys, API routes,
- * database names) and can create a personal read-only SQL login. Owners and
- * administrators change it; the database enforces that.
- */
 export function DataAccessRoles({
   workspaceId,
   canManage,

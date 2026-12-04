@@ -1,4 +1,3 @@
-/** Undo copy, read as `t('features.aiUndo.…')`. */
 export const copy = {
   cards: {
     undoChanges: {

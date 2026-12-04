@@ -4,11 +4,6 @@ import { SignatureRequestPreview } from '#/components/notebook/action-block-prev
 import { defaultPayloadFor } from '#/lib/blocks/registry'
 import type { SignatureWire } from '#/lib/signatures'
 
-/**
- * R5-NOTE-02 requested-signature block. The preview derives its state from
- * the payload and the revision's recorded signatures, so the stories vary
- * those two inputs the way the document does.
- */
 function signature(overrides: Partial<SignatureWire> = {}): SignatureWire {
   return {
     id: 'sig-1',
@@ -56,15 +51,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A signer is chosen, nothing is signed yet. */
 export const Awaiting: Story = {}
 
-/** The block a block-picker insertion leaves: no signer chosen. */
 export const Unassigned: Story = {
   args: { payload: defaultPayloadFor('signature_request'), context: undefined },
 }
 
-/** A signature recorded against this revision settles the request. */
 export const Signed: Story = {
   args: {
     context: {
@@ -74,7 +66,6 @@ export const Signed: Story = {
   },
 }
 
-/** A signature recorded against a superseded revision does not. */
 export const ChangedSinceSigned: Story = {
   args: {
     context: {
@@ -84,7 +75,6 @@ export const ChangedSinceSigned: Story = {
   },
 }
 
-/** In a superseded revision the request states that it moved on. */
 export const Superseded: Story = {
   args: {
     context: {

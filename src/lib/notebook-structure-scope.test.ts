@@ -6,13 +6,6 @@ import { MutationObserver, QueryClient } from '@tanstack/react-query'
 
 import { NOTEBOOK_STRUCTURE_SCOPE } from './notebook-structure-scope'
 
-/**
- * The notebook's structure version. A change reads the version when it starts
- * and is refused if another change moved it before it finished, as the
- * database does for insert, move and delete. Pressing Alt+ArrowUp then
- * Alt+Enter sent the insert with the version read before the move finished,
- * and the insert was refused.
- */
 class Structure {
   version = 0
   committed: string[] = []
@@ -36,7 +29,6 @@ class Structure {
   }
 }
 
-/** What the notebook page does: a mutation in the shared scope, as `useMutation` makes it. */
 function mutate(client: QueryClient, change: () => Promise<string>) {
   return new MutationObserver(client, {
     mutationFn: change,
@@ -49,7 +41,6 @@ interface Scenario {
   gaps: number[]
 }
 
-/** Every way of pressing up to four changes, each lasting 1 to 3 ticks and pressed 0 to 2 ticks apart. */
 function scenarios(): Scenario[] {
   const all: Scenario[] = []
   const values = [1, 2, 3]

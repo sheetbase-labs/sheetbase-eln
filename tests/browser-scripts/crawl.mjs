@@ -1,9 +1,3 @@
-// Crawl every internal link reachable from Home and report pages that error,
-// overflow, have no visible h1, or land on Not found.
-//
-// Usage: node tests/browser-scripts/crawl.mjs [baseUrl] [maxPages]
-// Adapted from sheetbase-app-3's tests/crawl.mjs: waits for DOMContentLoaded
-// rather than networkidle because the ELN keeps an SSE connection open.
 import { chromium } from 'playwright'
 
 const base = process.argv[2] || 'http://localhost:3000'
@@ -21,15 +15,12 @@ async function fresh() {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } })
   p = await ctx.newPage()
   p.on('pageerror', (e) => {
-    // Known intermittent React max-update-depth on the legacy notebook route;
-    // the page renders correctly. Tracked in UI_PORT.md.
     if (e.message.includes('Maximum update depth exceeded')) return
     errs.push(e.message)
   })
   p.on('console', (m) => {
     if (m.type() !== 'error' || m.text().includes('hydrated')) return
-    // Dev auth-free mode: Better Auth's list-sessions answers 401 on the
-    // profile screen. It is a demo artifact, not a page regression.
+
     const url = m.location()?.url ?? ''
     if (url.includes('/api/auth/list-sessions')) return
     if (
@@ -37,8 +28,7 @@ async function fresh() {
       p.url().includes('/settings/account/profile')
     )
       return
-    // Known intermittent React warning on the legacy notebook route under the
-    // dev server; the page is functional and no product error is raised.
+
     if (m.text().includes('Maximum update depth exceeded')) return
     errs.push(m.text())
   })
@@ -72,8 +62,6 @@ while (queue.length && seen.size < max) {
             h &&
             h.startsWith('/') &&
             !h.startsWith('//') &&
-            // API endpoints are not pages; file downloads also start a
-            // download that navigation cannot follow.
             !h.startsWith('/api/'),
         ),
     }))

@@ -1,19 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
-/**
- * Dev feature flags: switches a developer or admin flips from the dev toolbar
- * to try the app with a capability off. They are local to this browser and
- * only count while the toolbar is active, so no other person is ever affected
- * and a normal user's stale `localStorage` is ignored.
- *
- * They only ever turn a capability OFF for this browser. They never grant
- * anything: the deployment, the workspace settings and PostgreSQL RLS stay
- * authoritative (see `capabilities.ts`).
- *
- * To add a flag, add an entry to `devFlags` and read it with `useDevFlag` where
- * the feature starts.
- */
 export const devFlags = [
   {
     key: 'liveUpdates',
@@ -38,10 +25,8 @@ let active = false
 let overrides: DevFlagOverrides = {}
 let loaded = false
 
-/** Any object at all: each known flag's value is then decoded on its own. */
 const storedOverrides = z.looseObject({})
 
-/** Only a boolean counts as a stored override. */
 const storedFlag = z.boolean()
 
 export function parseOverrides(raw: string | null): DevFlagOverrides {
@@ -89,7 +74,6 @@ function subscribe(cb: () => void) {
   }
 }
 
-/** The flag's value: on unless the toolbar is active and switched it off. */
 export function devFlagValue(key: DevFlagKey): boolean {
   load()
 
@@ -104,7 +88,6 @@ export function useDevFlag(key: DevFlagKey): boolean {
   )
 }
 
-/** The raw overrides, for the toolbar's own list. */
 export function useDevFlagOverrides(): DevFlagOverrides {
   return useSyncExternalStore(
     subscribe,
@@ -117,7 +100,6 @@ export function useDevFlagOverrides(): DevFlagOverrides {
   )
 }
 
-/** The toolbar calls this when it shows or hides, so overrides only count while it is up. */
 export function setDevFlagsActive(next: boolean) {
   load()
 

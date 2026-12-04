@@ -104,8 +104,6 @@ describe('registry binding presentation', () => {
 })
 
 describe('RegistryShortcutsDialog', () => {
-  // A screen passes a stable definition array (useMemo in real screens); a
-  // fresh array each render would re-register forever.
   const listDefinitions = listShortcuts({ next: vi.fn(), previous: vi.fn() })
 
   function ListScene() {

@@ -153,39 +153,14 @@ import {
 import { GateBlockView, StepWaitNote } from '#/components/notebook/gates'
 import { sheetBlockInstanceId } from '#/lib/sheet-block'
 
-/**
- * Read-only preview of a block's typed payload (ELN-004). Renders the
- * content a reviewer can read and reference today; ELN-005 adds edit
- * behaviour, insertion and the block picker on top of this shape.
- *
- * Known block types render a compact, honest preview of their payload.
- * Unknown future block types — a type the DB allows but this client does
- * not yet know how to render, or a payload_schema_version ahead of the
- * client — render as a readable placeholder that preserves the block id
- * and type so the document never silently hides or rewrites them.
- */
-
 export interface BlockPreviewProps {
   block: NotebookBlock
   className?: string
-  /**
-   * NOTE-02 same-block collapse: rich_text node indexes hidden by a
-   * collapsed section (kept in the DOM for print). Absent elsewhere.
-   */
+
   hiddenNodeIndexes?: ReadonlySet<number>
-  /**
-   * VIEW-02 frozen mode: the block renders from a pinned revision snapshot
-   * (`block_snapshot`). Reconstructions must not run live reads — the plate
-   * preview resolves sample links from the stored `SampleRef` snapshots only
-   * and renders inside a frozen representation frame. Charts carry their own
-   * frozen payload and ignore this flag.
-   */
+
   frozen?: boolean
-  /**
-   * R5-NOTE-02: the revision a sign-and-attach block is being read against.
-   * Absent on live canvases; the two action block kinds then read as "applies
-   * to the next submission". Passed unchanged to their previews.
-   */
+
   actionContext?: ActionBlockContext
 }
 
@@ -210,12 +185,6 @@ const checklistItems = z
   .nullable()
   .catch(null)
 
-/**
- * NOTE-03 — compact "open the canonical object" affordance shared by the
- * scientific block previews. `to` must come from a navigation helper
- * (datasetPath, recordDestination, sheetPath, …) so the link always carries
- * the object's stable UUID, never a label or display name.
- */
 export function OpenLink({
   to,
   children,
@@ -249,11 +218,9 @@ export function BlockPreview({
   actionContext,
 }: BlockPreviewProps) {
   const { type, payload } = block
-  // EXP-05.2: a block with a local draft carries a marker where it renders.
+
   const unsynced = useUnsyncedBlock(block.id)
 
-  // NOTE-02: read previews carry the same stable heading anchors as the
-  // read-only editor view so outline links resolve in every mode.
   const body = renderPayload(
     type,
     payload,
@@ -431,9 +398,6 @@ function renderChecklist(
 }
 
 function renderCallout(payload: NotebookBlock['payload']): React.ReactNode {
-  // The callout payload contract (src/lib/blocks validateCallout) is
-  // { text, variant } with variant one of info|warning|note|danger. The
-  // renderer must read the same fields the validator enforces.
   const obj = asObject(payload)
 
   if (!obj) return null
@@ -513,15 +477,6 @@ function renderLinkedRecord(
   return <LinkedRecordPreview payload={payload} />
 }
 
-/**
- * NOTE-03 — linked_record preview. The payload optionally carries
- * `targetId`, the stable UUID of the referenced canonical object (Dataset
- * UUID for `targetKind: 'dataset'`, Record UUID otherwise), captured when
- * the link was picked from search. When present the preview offers an
- * "Open" affordance built from the navigation helpers; legacy payloads
- * store only the human identifier, which is deliberately not enough to
- * build a canonical link (identity is never carried by labels).
- */
 function LinkedRecordPreview({ payload }: { payload: unknown }) {
   const obj = asObject(payload)
 
@@ -703,8 +658,6 @@ function ProtocolReferencePreview({ payload }: { payload: unknown }) {
     asString(obj.approvalStatus) ?? t('notebook.blockPreview.unknownApproval')
 
   return (
-    // The block toolbar sits over the block's top-right corner and this row is
-    // one line tall, so keep the right-aligned link clear of it.
     <div className="flex flex-wrap items-center justify-between gap-3 pr-16">
       <div className="flex items-start gap-2.5">
         <Icon
@@ -746,7 +699,6 @@ function ProtocolReferencePreview({ payload }: { payload: unknown }) {
   )
 }
 
-/** Current availability is separate from the immutable approval citation. */
 function ProtocolAvailability({
   current,
 }: {
@@ -781,7 +733,6 @@ function ProtocolAvailability({
   return null
 }
 
-/** A material's hazards on a notebook line: pictograms and signal word, if it has any. */
 function MaterialHazards({ safety }: { safety: MaterialSafety | undefined }) {
   if (!isHazardous(safety)) return null
 
@@ -897,8 +848,6 @@ function renderMetric(payload: NotebookBlock['payload']): React.ReactNode {
   const unit = asString(obj.unit) ?? ''
   const provenance = asString(obj.provenance) ?? ''
 
-  // A value that carries its workings (a calculator answer) keeps four
-  // significant figures: a weigh-out of 12.11 mg must not read as 12.1.
   const numeric = asNumber(obj.value)
 
   const value =
@@ -926,10 +875,6 @@ function renderMetric(payload: NotebookBlock['payload']): React.ReactNode {
   )
 }
 
-// A table block can no longer be made or edited: every one in a notebook is
-// now an ad hoc sheet. A signed revision or a report section frozen before
-// that still holds the block as it was, so a frozen view draws it as it was
-// written, as plain text.
 function renderFrozenTable(payload: NotebookBlock['payload']): React.ReactNode {
   const obj = asObject(payload)
 
@@ -939,9 +884,6 @@ function renderFrozenTable(payload: NotebookBlock['payload']): React.ReactNode {
 
   if (!rawColumns || !rows) return null
 
-  // Canonical table payload (validated by validateTable): columns is an
-  // array of strings, rows is an array of arrays.  A legacy object-based
-  // format (columns with {key,label}, rows as keyed objects) is also handled.
   const stringColumns = z.array(z.string()).safeParse(rawColumns)
 
   const columns = stringColumns.success
@@ -970,8 +912,6 @@ function renderFrozenTable(payload: NotebookBlock['payload']): React.ReactNode {
         formatCellValue(Array.isArray(row) ? row[j] : asObject(row)?.[col.key]),
     }))
 
-  // The shared table box scrolls sideways, so a table wider than a phone
-  // screen can be swiped across instead of being cut off at the edge.
   return (
     <div>
       <TableBox data-testid="notebook-table-block">
@@ -1085,13 +1025,6 @@ function renderUnsupported(
   )
 }
 
-// ---------------------------------------------------------------------------
-// SCI-003 file block preview. Renders name, size, media type and the LIVE
-// file_objects status — active, quarantined, deleted, or missing — honestly.
-// Status is never cached in the block payload, so this always reflects the
-// authoritative row. An empty draft `{}` prompts the user to attach a file.
-// ---------------------------------------------------------------------------
-
 function FileBlockPreview({
   payload,
   recordId,
@@ -1127,7 +1060,6 @@ function FileBlockPreview({
   )
 }
 
-/** The storage read, not the block's draft metadata, controls preview availability. */
 function StoredFilePreview({
   payload: obj,
   fileRecordId,
@@ -1163,7 +1095,6 @@ function StoredFilePreview({
   )
 }
 
-/** Storage availability controls whether retained metadata may become a preview. */
 function StoredFileState({
   live,
   name,
@@ -1322,8 +1253,6 @@ function AvailableFilePreview({
   )
 }
 
-/** A sequence file opens as a map on request, so a notebook with several
- * does not download them all just to be read. */
 function SequenceToggle({ fileRecordId }: { fileRecordId: string }) {
   const [open, setOpen] = React.useState(false)
 
@@ -1337,10 +1266,6 @@ function SequenceToggle({ fileRecordId }: { fileRecordId: string }) {
   )
 }
 
-/**
- * The image with its marks. When there are marks, a switch shows the original
- * and a download hands back a PNG copy with the marks baked in.
- */
 function ImageWithMarks({
   src,
   name,
@@ -1456,16 +1381,6 @@ function FileIcon({ mediaType }: { mediaType: string }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// SCI-004 chart block preview. Renders the chart inside `ChartFrame` using
-// the approved palette and scientific number formatting. A frozen chart
-// renders its immutable snapshot; a live chart re-reads the current dataset
-// state through the shared scientific-sheet-data client and surfaces
-// missing-field, empty-dataset, log-scale-invalid and stale-calculation
-// states honestly instead of plotting. An empty draft `{}` prompts the user
-// to configure the chart in the editor.
-// ---------------------------------------------------------------------------
-
 function ChartBlockPreview({ payload }: { payload: unknown }) {
   const obj = asObject(payload)
 
@@ -1482,7 +1397,6 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
   const spec = parseChartSpec(obj.spec)
   const frozen = parseFrozenChart(obj.frozen)
 
-  // A broken frozen payload must never become a live chart of today's rows.
   if (obj.frozen != null && !frozen) {
     return (
       <EvidenceAlert>
@@ -1491,8 +1405,6 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
     )
   }
 
-  // No spec and no frozen snapshot: nothing to plot. Avoid the live resolver
-  // (and its React Query context) when the chart is still an empty draft.
   if (!spec && !frozen) {
     return (
       <p className="text-sm text-fg-muted">
@@ -1501,26 +1413,14 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
     )
   }
 
-  // NOTE-03: canonical Dataset affordances, shared by live and frozen charts.
-  // Both spec.datasets and frozen.datasetProvenance are ARRAYS — a chart can
-  // bind multiple sources, so every source gets its own stable-ID link.
-  // A frozen chart prefers the pinned provenance's identities; a live chart
-  // resolves the spec's sources. Both carry a stable UUID.
   const frozenSources = frozen ? chartSourcesFromFrozen(frozen) : []
 
   const sources =
     frozenSources.length > 0 ? frozenSources : chartSourcesFromSpec(spec)
 
-  // VIEW-01: the shared representation frame owns the outer chrome (title,
-  // source/version badge, frozen-vs-live badge) for spec-backed charts. The
-  // kind renderer stays plugged in as children with its own title hidden so
-  // the visible title renders once; materialisation and plot behaviour are
-  // unchanged. Legacy frozen snapshots without a spec keep the legacy path.
   const handle = chartToRepresentationHandle({ spec, frozen, title })
   const frameActions = <ChartOpenDatasetActions sources={sources} />
 
-  // Frozen charts render the immutable snapshot directly — no live re-read,
-  // no stale detection.
   if (frozen) {
     const body = (
       <PinnedFrozenChartPreview
@@ -1542,7 +1442,6 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
     )
   }
 
-  // Live chart: resolve the dataset and calculation results.
   const liveBody = (
     <LiveChartPreview
       title={title}
@@ -1562,11 +1461,6 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
   )
 }
 
-/**
- * NOTE-03 — one Dataset source a chart binds to. Live charts carry only the
- * stable Dataset UUID; frozen charts additionally pin the immutable Dataset
- * Version (SCI-04) the snapshot was reconstructed from.
- */
 interface ChartDatasetSource {
   datasetId: string
   versionId?: string
@@ -1592,13 +1486,6 @@ function chartSourcesFromFrozen(
     }))
 }
 
-/**
- * NOTE-03 — "Open dataset" affordances rendered inside the ChartFrame header
- * so both live and frozen chart blocks expose every canonical source. One
- * stable-ID link per source: single-source charts keep the plain "Open
- * dataset" label; multi-source charts disambiguate ("Dataset 1", "Dataset 2")
- * and frozen multi-source charts also surface each pinned Version short-id.
- */
 function ChartOpenDatasetActions({
   sources,
 }: {
@@ -1650,17 +1537,13 @@ function PinnedFrozenChartPreview({
   spec: ChartSpec | null
   frozen: NonNullable<ChartBlockPayload['frozen']>
   sources: ChartDatasetSource[]
-  // VIEW-01: when plugged into RepresentationFrame the frame owns the
-  // visible title; the inner ChartFrame keeps an sr-only title.
+
   hideTitle?: boolean
 }) {
   const versionId = frozenPinsDatasetVersion(frozen)
   const pinned = useFrozenPinnedRows(frozen)
   const openDataset = <ChartOpenDatasetActions sources={sources} />
 
-  // NOTE-03: the version subtitle only works when the chart pins exactly one
-  // Dataset Version; with multiple sources every pinned Version short-id is
-  // surfaced on its own link instead.
   const versionSubtitle =
     versionId && sources.length === 1
       ? t('notebook.blockPreview.datasetVersionVersionid', {
@@ -1679,8 +1562,7 @@ function PinnedFrozenChartPreview({
           materialised={emptyMaterialised(spec)}
           frozen={frozen}
           loading
-          // NOTE-03: pin the Dataset Version at a glance, not only in the
-          // sr-only description.
+
           subtitle={versionSubtitle}
           actions={openDataset}
         />
@@ -1755,8 +1637,7 @@ function LiveChartPreview({
   provenance?: string
   spec: ChartSpec | null
   sources: ChartDatasetSource[]
-  // VIEW-01: when plugged into RepresentationFrame the frame owns the
-  // visible title; the inner ChartFrame keeps an sr-only title.
+
   hideTitle?: boolean
 }) {
   const { datasetQuery } = useLiveChartDataset(spec)
@@ -1833,13 +1714,6 @@ const parseChartSpec = previewChartSpec.parse.bind(previewChartSpec)
 const previewFrozenChart = frozenChart.nullable().catch(null)
 const parseFrozenChart = previewFrozenChart.parse.bind(previewFrozenChart)
 
-// ---------------------------------------------------------------------------
-// SCI-005 plate map block preview. Renders the plate grid with assignment-
-// role colours, a legend, and honest sample-reference resolution. An empty
-// draft `{}` prompts the user to configure the plate in the editor.
-// ---------------------------------------------------------------------------
-
-/** Only live plates resolve current samples; frozen plates use their saved citations. */
 function usePlateSampleObservations(
   spec: ReturnType<typeof parsePlateMapSpec>,
   frozen: boolean,
@@ -1909,7 +1783,6 @@ function PlateMapBlockPreview({
   return <ResolvedPlateMap spec={spec} title={title} frozen={frozen} />
 }
 
-/** Only a validated plate owns sample queries and read-only well selection. */
 function ResolvedPlateMap({
   spec,
   title,
@@ -1925,8 +1798,6 @@ function ResolvedPlateMap({
 
   const observations = usePlateSampleObservations(spec, frozen)
 
-  // VIEW-01: the shared representation frame owns the outer chrome (title,
-  // frozen-vs-live badge) for spec-backed plates, as charts do. The plate grid stays plugged in as children.
   const handle = plateMapToRepresentationHandle({ spec, title, frozen })
 
   const resolutionByWell = new Map<string, WellSampleResolution>()
@@ -1948,12 +1819,9 @@ function ResolvedPlateMap({
     (o) => o.status === 'error' || o.status === 'restricted',
   )
 
-  // Convert WellAssignments to PlateWells with role-based coloring
   const plateWells: PlateWell[] = spec.wells.map((w) => {
     const roleStyle = ROLE_STYLES[w.role]
-    // In compact/read-only mode, show only the well code (A1, B2) inside
-    // the circle — full sample identifiers overflow the tiny wells. The
-    // complete info (sample ID, role, replicate) is in the tooltip/title.
+
     const displayLabel = w.role === 'empty' ? '' : w.wellCode
 
     return {
@@ -1966,7 +1834,6 @@ function ResolvedPlateMap({
     }
   })
 
-  // Build role legend from the roles present on the plate
   const presentRoles = new Set(spec.wells.map((w) => w.role))
 
   const roleLegend: PlateMapRoleLegendEntry[] = Array.from(presentRoles).map(
@@ -1976,9 +1843,6 @@ function ResolvedPlateMap({
     }),
   )
 
-  // NOTE-03: unique assigned samples as canonical open affordances. The
-  // link is built from the sample's stable UUID (SampleRef.recordId), so
-  // it survives relabelling and never carries identity by label.
   const linkedSamples = Array.from(
     new Map(
       spec.wells
@@ -1987,9 +1851,6 @@ function ResolvedPlateMap({
     ).values(),
   )
 
-  // VIEW-02 selection model: clicking a well surfaces its linked-record
-  // context (assignment summary plus an open action by stable record ID).
-  // Selection never edits — the grid stays read-only.
   const selection = selectedWellCode
     ? wellSelectionContext(spec, selectedWellCode, observations)
     : null
@@ -2177,13 +2038,6 @@ const previewPlateSpec = plateSpec
 
 const parsePlateMapSpec = previewPlateSpec.parse.bind(previewPlateSpec)
 
-// ---------------------------------------------------------------------------
-// SCI-03 analysis block preview. A live block loads the referenced saved
-// definition and executes it against current dataset rows (Reload re-runs
-// on demand). A frozen block re-executes the pinned definition over the
-// pinned inputs — never a live re-read — so evidence stays reproducible.
-// ---------------------------------------------------------------------------
-
 const previewFrozenAnalysis = frozenAnalysis.nullable().catch(null)
 
 const parseFrozenAnalysis = previewFrozenAnalysis.parse.bind(
@@ -2206,7 +2060,6 @@ export function AnalysisBlockPreview({ payload }: { payload: unknown }) {
   const provenance = asString(obj.provenance) ?? undefined
   const frozen = parseFrozenAnalysis(obj.frozen)
 
-  // Keep the immutable/live boundary even when the recorded payload is malformed.
   if (obj.frozen != null && !frozen) {
     return (
       <EvidenceAlert>
@@ -2392,7 +2245,6 @@ function LiveAnalysisExecution({
   )
 }
 
-/** Execution states are separate from chart/pinned-source query ownership. */
 function AnalysisExecutionResult({
   error,
   statistic,
@@ -2455,8 +2307,6 @@ function FrozenAnalysisPreview({
   provenance?: string
   title: string
 }) {
-  // Frozen evidence reconstructs deterministically from the pinned immutable
-  // Dataset Version — the block stores references, never source rows.
   const pin = frozen.datasetProvenance.at(0)
 
   const rowsQuery = useQuery({
@@ -2532,7 +2382,6 @@ function FrozenAnalysisPreview({
   )
 }
 
-/** Reconstruct only after the immutable input and recorded method checks pass. */
 function FrozenAnalysisEvidence({
   frozen,
   title,
@@ -2579,7 +2428,6 @@ function FrozenAnalysisEvidence({
       </EvidenceAlert>
     )
 
-  // R5-STUDIO-01: never silently execute under a different method version.
   const methodMismatch = frozenAnalysisMethodMismatch(frozen)
 
   if (methodMismatch)
@@ -2607,7 +2455,6 @@ function FrozenAnalysisEvidence({
     ? runAnalysis(parts.statistic, columns, rows.rows, rows.flags)
     : null
 
-  // Chart and statistics use the same pinned rows, never a live re-read.
   const chartMaterialised = parts.chart
     ? materialiseLiveChart(parts.chart, {
         source: {

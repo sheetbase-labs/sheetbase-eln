@@ -7,7 +7,6 @@ import type { DataClient } from '#/lib/data-client'
 import { fetchComposedSheetPaged } from '#/lib/sheet-composition-data'
 import type { ComposedSheetPagedSnapshot } from '#/lib/sheet-composition-data'
 
-/** Append only the requested window, unless a write invalidated the snapshot. */
 export function useCanonicalWorkspaceComposition({
   instanceId,
   pageCount,

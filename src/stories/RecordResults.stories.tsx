@@ -6,10 +6,6 @@ import type { RecordResultRow } from '#/lib/record-results'
 import { recordResultsQueryKey } from '#/lib/record-results'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The Results tab of a record: every dataset row linked to it, one table per
- * measurement table, live or kept in a snapshot.
- */
 const meta = {
   title: 'Records/Results',
   parameters: {
@@ -81,7 +77,6 @@ const filled = screenQueryClient({
   ],
 })
 
-/** Rows linked to the record, in the table they follow. */
 export const WithResults: Story = {
   render: () => (
     <QueryClientProvider client={filled}>
@@ -99,7 +94,6 @@ const empty = screenQueryClient({
   ],
 })
 
-/** Nothing links to the record yet. */
 export const NoResults: Story = {
   render: () => (
     <QueryClientProvider client={empty}>

@@ -1,7 +1,3 @@
-/**
- * RM-116: `my_work_items` exposes the data-issue and material-expiring kinds,
- * workspace-wide, and stays RLS-scoped to the caller's workspace.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -108,7 +104,6 @@ describe('my_work_items kinds', () => {
   })
 
   it('returns nothing for a member of another workspace', async () => {
-    // The outsider's claims name the workspace they are not a member of.
     const outsider = await actor(OUTSIDER, WS)
     const { rows } = await outsider.query('select 1 from api.my_work_items')
     expect(rows).toHaveLength(0)

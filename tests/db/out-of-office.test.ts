@@ -1,20 +1,3 @@
-/**
- * Out of office with a delegate (migration 0091).
- *
- * Proves, against a freshly migrated database:
- *  - going away with a delegate adds the delegate to the reviews waiting on the
- *    person, records whom they cover, and a review submitted during the absence
- *    is covered from the start;
- *  - the delegate is not added to a review they wrote or in a project they
- *    cannot review in;
- *  - the delegate can make the review decision, as themselves;
- *  - cancelling or finishing the absence takes the delegate off reviews they
- *    have not acted on, and leaves them on those they have;
- *  - the Inbox says whom the delegate is covering;
- *  - people set their own absence, members managers set anyone's, and nobody
- *    else sets another person's;
- *  - the colleague covering has to be an active member who can do work.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -141,7 +124,7 @@ beforeAll(async () => {
       canReview: true,
     })
   }
-  // The colleague can see but not review the second project.
+
   await grantProjectAccess(migrator, {
     workspaceId: WS,
     projectId: NO_REVIEW,
@@ -243,7 +226,7 @@ describe('cover for reviews', () => {
       [WS, day(0), day(7), COVER],
     )
     expect(await reviewers(waiting)).toEqual([AWAY, COVER])
-    // Not the colleague's own review, and not where they cannot review.
+
     expect(await reviewers(wrote)).toEqual([AWAY])
     expect(await reviewers(uncovered)).toEqual([AWAY])
     const { rows } = await migrator.query(
@@ -317,7 +300,7 @@ describe('cover for reviews', () => {
        VALUES ($1,$2,$3,$4,'request_changes',repeat('d',64),$5,'s','authenticated')`,
       [WS, acted, id('9b02', 6), id('9b01', 6), COVER],
     )
-    // The absence is over.
+
     await migrator.query(
       `UPDATE api.member_absences SET starts_on = current_date - 9, ends_on = current_date - 1
         WHERE user_id = $1 AND cancelled_at IS NULL`,

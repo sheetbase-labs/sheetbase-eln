@@ -1,16 +1,10 @@
 import type { LinkProps } from '@tanstack/react-router'
 
-/**
- * Contextual help: a short explanation of the page you are on, with a link to
- * the longer help when there is one. Matching is by path prefix, most specific
- * first, so a page with nothing written for it falls back to no help rather
- * than to a wrong explanation.
- */
 export interface ContextHelpTopic {
   title: string
-  /** One or two plain sentences; nothing here is a promise about data. */
+
   text: string
-  /** Where the longer explanation lives, when it does. */
+
   more?: { label: string; link: LinkProps }
 }
 
@@ -180,7 +174,6 @@ const TOPICS: ReadonlyArray<{
   },
 ]
 
-/** The help for a path, or null when nothing is written for that page. */
 export function contextHelpFor(pathname: string): ContextHelpTopic | null {
   for (const { prefix, topic } of TOPICS) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return topic

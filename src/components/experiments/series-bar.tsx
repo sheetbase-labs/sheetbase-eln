@@ -7,16 +7,6 @@ import { t } from '#/copy'
 import { useSeriesMembers, useSeriesMembership } from '#/lib/experiment-series'
 import { cn } from '#/lib/utils'
 
-/**
- * Where an experiment sits in its series: "3 of 5 in EXP-0142 Cell viability
- * assay", a chip for each experiment, and the ones either side. Nothing
- * renders for an experiment that is in no series, so a plain experiment page
- * is unchanged.
- *
- * On a desktop it sits under the header's meta line; on a phone it takes the
- * top of the notebook instead and gives up the chips and the neighbours' names,
- * so it is one line and adds no height to the header.
- */
 export function SeriesBar({
   recordId,
   placement,

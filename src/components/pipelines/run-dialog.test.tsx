@@ -1,8 +1,3 @@
-/**
- * "Run with…" pins each declared input to a Dataset version and supplies the
- * declared parameters; Run stays unavailable until the database would accept
- * the request. A started run is then executed, since starting only records it.
- */
 import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -71,7 +66,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Open the Dataset Version picker and list what it offers. */
 async function offeredVersions() {
   await userEvent.click(
     await screen.findByRole('button', { name: 'Dataset version for readings' }),

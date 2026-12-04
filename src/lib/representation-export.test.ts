@@ -1,12 +1,3 @@
-/**
- * VIEW-04 — representation export, embedding & evidence tests.
- *
- * Provenance-stamped export (SVG footer + CSV header, reusing the existing
- * export presets), stable versioned embed configs (fail-closed), frozen
- * evidence reconstruction byte-parity, notebook embed coverage for chart /
- * plate / compare (compare embeds via the ChartSpec hand-off — no new block
- * type), and API-readable metadata through the existing blocks contract.
- */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
@@ -265,7 +256,7 @@ describe('provenance-stamped figure export', () => {
 
   it('resolves presets into figure settings without a new engine', () => {
     // SAFETY: `Object.keys` returns exactly `EXPORT_PRESETS`' own keys, so each
-    // iteration passes a real preset key to both lookups.
+
     for (const preset of Object.keys(EXPORT_PRESETS) as Array<
       keyof typeof EXPORT_PRESETS
     >) {
@@ -325,7 +316,7 @@ describe('frozen evidence reconstruction', () => {
     expect(first.materialised).toEqual(
       materialiseChart(chartSpec(), COLUMNS, ROWS),
     )
-    // The stamped figure is byte-identical for a pinned export timestamp.
+
     const stamp = representationExportStamp(handle, EXPORTED_AT)
     const svg = '<svg><circle r="4"/></svg>'
     expect(stampFigureSvg(svg, stamp)).toBe(stampFigureSvg(svg, stamp))
@@ -348,7 +339,7 @@ describe('frozen evidence reconstruction', () => {
       kind: 'analysis',
       outcome: runAnalysis(descriptiveDefinition(), COLUMNS, ROWS),
     })
-    // CSV evidence is byte-identical for a pinned export timestamp.
+
     const stamp = representationExportStamp(handle, EXPORTED_AT)
 
     const csvAt = (rows: Array<Array<string | number | null>>) =>
@@ -406,8 +397,7 @@ describe('frozen analysis method version (R5-STUDIO-01)', () => {
       kind: 'analysis',
       outcome: runAnalysis(descriptiveDefinition(), COLUMNS, ROWS),
     })
-    // A payload frozen before the method was recorded still reconstructs; the
-    // reader reports the method as unrecorded rather than assuming agreement.
+
     expect(
       reconstructFrozenRepresentation(handle, frozenAnalysisPayload(), input),
     ).toEqual({
@@ -449,7 +439,7 @@ describe('frozen analysis method version (R5-STUDIO-01)', () => {
     )
     expect(csv).toContain('# method_runner: sheetbase-analysis-kernel@1')
     expect(csv).toContain('# check: residual_normality not_checked —')
-    // The provenance line names the method too, so a figure footer is enough.
+
     expect(buildFigureProvenanceLine(stamp)).toContain(
       `one_way_anova v${ANALYSIS_METHOD_VERSION}`,
     )
@@ -644,8 +634,7 @@ describe('notebook embedding coverage', () => {
     expect(promoted.config.kind).toBe('chart')
 
     if (promoted.config.kind !== 'chart') throw new Error('unreachable')
-    // The promoted spec passes the canonical validator — the existing chart
-    // block path (validateBlock + chart adapter) already embeds it.
+
     expect(validateChartSpec(promoted.config.config)).toEqual([])
     expect(
       validateBlock({
@@ -712,7 +701,7 @@ describe('representation metadata surface', () => {
 
     expect(blocksRow, 'blocks must stay on the public contract').toBeTruthy()
     expect(blocksRow).toMatch(/projects:read/)
-    // Metadata derives from block payloads, so no new public table is needed.
+
     expect(contract).not.toMatch(/representation_metadata/)
   })
 })

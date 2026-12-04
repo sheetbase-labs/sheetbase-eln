@@ -1,10 +1,3 @@
-/**
- * What the peek card says about a record: a few facts read straight from the
- * same tables the record's own page reads, so a peek never opens or changes
- * anything. One reader per kind of page; a record the caller cannot see (row
- * level security) reads as `null` and the card falls back to what the link
- * itself named.
- */
 import { z } from 'zod'
 
 import { isUuid } from '#/lib/identifier-resolution'
@@ -26,15 +19,14 @@ export interface PeekFact {
 export interface PeekSummary {
   identifier?: string
   title?: string
-  /** "Experiment", "Cell bank", ...: finer than the pane kind when known. */
+
   kindLabel?: string
   status?: string
-  /** One line of free text, when the record carries one. */
+
   description?: string
   facts: PeekFact[]
 }
 
-/** The reference a path names: the UUID or display id after the first segment. */
 export function peekRef(href: string): string | null {
   const path = href.split(/[?#]/)[0] ?? ''
   const match = /^\/[^/]+\/([^/]+)/.exec(path)
@@ -113,13 +105,11 @@ interface RecordRow {
   properties: JsonObject | null
 }
 
-/** A record property the peek card prints: a number, or text with something in it. */
 const shownPropertySchema = z.union([z.number(), z.string().trim().min(1)])
 
 const SCALAR_PROPERTIES = 3
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/
 
-/** A property as a person reads it: dates as dates, the rest as written. */
 const propertyText = (value: string | number) => {
   const date = z.string().regex(ISO_DATE).safeParse(value)
 
@@ -552,7 +542,6 @@ async function readReview(
   }
 }
 
-/** The reader for each kind: one per page a link can point at. */
 const READERS = new Map<
   string,
   (client: DataClient, ref: string) => Promise<PeekSummary | null>
@@ -572,7 +561,6 @@ const READERS = new Map<
   ['review', readReview],
 ])
 
-/** The summary for a record address, or null when nothing readable is there. */
 export async function fetchPeekSummary(
   href: string,
   client: DataClient = notebookDataClient,

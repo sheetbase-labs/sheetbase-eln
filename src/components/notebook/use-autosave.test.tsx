@@ -1,17 +1,3 @@
-/**
- * ELN-007 — autosave state machine tests. Covers the ticket's required
- * cases: rapid edits (coalescing), slow responses (no false "saved"),
- * transient failure (bounded retry), stale version (conflict preserves
- * both sides), validation failure (permanent, attached), offline hold +
- * flush, and tab closure / navigation-guard signal.
- *
- * A custom `mountHook` (using `useLayoutEffect` to capture the hook's
- * return value synchronously) is used instead of `@testing-library/react`'s
- * `renderHook`, whose passive `useEffect`-based `result.current` does not
- * flush reliably in this React 19 + vitest setup when called from a helper.
- * Real timers with short debounce windows are used because vitest's fake
- * timers intercept React 19's effect scheduler.
- */
 import * as React from 'react'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -170,18 +156,18 @@ describe('useAutosave — slow response cannot mark a newer draft saved', () => 
     )
 
     act(() => mount.current.setDraft({ text: 'first' }))
-    // Wait for the state, not a fixed time: a busy runner can render late.
+
     await waitFor(() => {
       expect(save).toHaveBeenCalledTimes(1)
       expect(mount.current.status).toBe('saving')
     })
-    // While the first save is still pending, keep typing.
+
     act(() => mount.current.setDraft({ text: 'second' }))
-    // Resolve the slow first save with the OLD payload's success.
+
     await act(async () => resolveFirst({ ok: true }))
-    // The hook must NOT mark clean: a newer draft exists.
+
     expect(mount.current.status).not.toBe('clean')
-    // A follow-up save for the latest draft should fire after the debounce.
+
     await waitFor(() =>
       expect(save).toHaveBeenNthCalledWith(2, { text: 'second' }),
     )
@@ -440,5 +426,4 @@ describe('useAutosave — flush and navigation guard', () => {
   })
 })
 
-// Silence the unused-typing warning for the Status alias re-export shape.
 export type { Status }

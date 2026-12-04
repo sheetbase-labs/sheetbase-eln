@@ -1,15 +1,3 @@
-/**
- * The demo's registries: constructs, cell lines, antibodies, references and
- * AAV vectors, filled with the entries an AAV and lentiviral process
- * development lab keeps, linked to each other the way the work links them.
- *
- * Nothing here is a hard-coded kind. The models come from the same starter
- * definitions the Registry page offers (`STARTER_REGISTRIES`) plus two more
- * built with the same RPCs, and every entry is created through
- * `create_registry_entry`, so the duplicate guard and the lineage rules run.
- * Public material (a published plasmid, a catalogue antibody, a paper) has no
- * project; in-house work sits in the project that made it.
- */
 import { createHash } from 'node:crypto'
 
 import { sql } from 'drizzle-orm'
@@ -35,24 +23,21 @@ const PROJECT = {
 type Fields = Record<string, string | number>
 
 interface Entry {
-  /** Key within the registry, used to link lineage. */
   ref: string
   title: string
   fields: Fields
   project: string | null
-  /** Days before the design day the entry was registered. */
+
   daysAgo: number
-  /** Parents by `ref`, with the part they played. */
+
   from?: ReadonlyArray<readonly [string, string]>
   status?: string
   retired?: boolean
 }
 
-/** Registry fields are text unless the model says otherwise. */
 const textFields = (fields: Fields): Record<string, string> =>
   Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v)]))
 
-/** The construct model's field for circular or linear (its stored name). */
 const FORM_FIELD = 'shape'
 
 const fingerprint = (name: string) =>
@@ -760,7 +745,6 @@ const VECTORS: readonly Entry[] = [
   },
 ]
 
-/** A vector lot: one production run of a registered vector. */
 const LOTS: ReadonlyArray<{
   vector: string
   title: string
@@ -909,7 +893,6 @@ const VECTOR_LOT_MODEL = {
   ],
 } as const
 
-/** Existing cell banks (by identifier) and the registered line each one holds. */
 const BANK_LINES = [
   ['CB-0010', 'hek293'],
   ['CB-0011', 'hek293'],
@@ -943,10 +926,8 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
   const ids = new Map<string, string>()
 
   await withDesignClaims(db, GARETH, PROCESS, async (client) => {
-    // One transaction: a failure leaves nothing behind, so a rerun starts clean.
     await client.query('begin')
 
-    // The ready-made registries, exactly as the Registry page would set them up.
     for (const s of STARTER_REGISTRIES) {
       const exists = await client.query(
         'select 1 from api.record_models where key = $1',
@@ -1000,8 +981,6 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
 
     for (const set of SETS) {
       for (const e of set.entries) {
-        // Made under a project the demo user can edit, then moved to the one
-        // it belongs to (or to none: public material belongs to the lab).
         const project = PROJECT.aav9
 
         const made = await client.query<{ id: string }>(
@@ -1079,7 +1058,6 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
       )
     }
 
-    // The cell banks the lab already keeps are the lots of its cell lines.
     await client.query('select api.set_registry_lot_kind($1,$2)', [
       'cell_line',
       'cell_bank',
@@ -1104,8 +1082,6 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
     await client.query('commit')
   })
 
-  // Dates, owners, statuses and the entries that belong to no project, set the
-  // way the design's other list data is: directly, once the RPCs have run.
   await db.execute(sql`alter table api.records disable trigger set_updated_at`)
 
   try {

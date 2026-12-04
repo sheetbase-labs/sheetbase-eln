@@ -6,10 +6,6 @@ import { hasCapability } from '#/lib/capability'
 import { isUuid } from '#/lib/field-value-validation'
 import type { ContractTarget } from '#/lib/data-contracts/types'
 
-/**
- * The Contract tab of a table model or a record model: rules for what good
- * data looks like, the standing, and the record of every check.
- */
 export const Route = createFileRoute('/models/$modelId/contract')({
   component: ModelContract,
 })

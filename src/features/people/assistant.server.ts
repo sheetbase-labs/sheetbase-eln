@@ -1,4 +1,3 @@
-/** People and workspace cards the model can propose. */
 import {
   buildPeopleProposal,
   isPeopleProposalTool,

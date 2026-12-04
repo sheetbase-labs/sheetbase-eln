@@ -131,11 +131,9 @@ describe('NotebookInspector Properties', () => {
       screen.getByText('Clarification runs · row 9 · Turbidity out'),
     ).toBeTruthy()
 
-    // Value and unit.
     const value = screen.getByText('61.5', { exact: false })
     expect(value.textContent).toContain('NTU')
 
-    // Validation state.
     expect(screen.getByText('Outside allowed range')).toBeTruthy()
     expect(
       screen.getByText(
@@ -143,7 +141,6 @@ describe('NotebookInspector Properties', () => {
       ),
     ).toBeTruthy()
 
-    // Provenance.
     const provenance = screen.getByRole('heading', { name: 'Source' })
       .parentElement?.parentElement
 
@@ -155,7 +152,6 @@ describe('NotebookInspector Properties', () => {
     expect(within(provenance).getByText('24 Sep 2026, 16:04')).toBeTruthy()
     expect(within(provenance).getByText('Import, PR-01 export')).toBeTruthy()
 
-    // Column definition.
     const column = screen.getByRole('heading', { name: 'Column' }).parentElement
       ?.parentElement
 
@@ -187,10 +183,10 @@ describe('NotebookInspector Properties', () => {
     )
 
     expect(screen.getByText('No value recorded')).toBeTruthy()
-    // No rule and no actions: the Validation section isn't shown at all.
+
     expect(screen.queryByRole('heading', { name: 'Validation' })).toBeNull()
     expect(screen.getByText('This cell has no column definition.')).toBeTruthy()
-    // Facts nobody recorded get no row, rather than a row of "Not available".
+
     expect(screen.queryByText('Not available')).toBeNull()
   })
 
@@ -283,7 +279,7 @@ describe('canonicalCellFacts', () => {
       datasetId: 'ds-0311',
       rowLabel: 'row-88',
     })
-    // The model carries no instrument, capture time or edit actors.
+
     expect(facts.provenance?.instrument).toBeNull()
     expect(facts.provenance?.editedAt).toBeNull()
     expect(facts.column).toMatchObject({

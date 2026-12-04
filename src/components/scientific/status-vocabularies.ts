@@ -1,8 +1,3 @@
-/**
- * The status vocabularies a StatusBadge draws on: what each domain's status
- * keys read as, their tone and their icon, plus the one label rule. They live
- * outside the component module so a Fast Refresh of the badge keeps its state.
- */
 import { t } from '#/copy'
 import type { IconName } from '#/components/icons'
 
@@ -38,8 +33,7 @@ export const experimentStatusVocabulary = {
     tone: 'violet',
     icon: 'search',
   },
-  // The stored statuses (`in_review`, `returned`, `on_hold`) as well as the
-  // short forms above, so a record in review reads "In review", not its key.
+
   'in-review': {
     label: t('notebook.statusBadge.inReviewLabel'),
     tone: 'violet',
@@ -154,11 +148,6 @@ export const sampleStatusVocabulary = {
   },
 } satisfies Record<string, StatusDefinition>
 
-/**
- * Material lifecycle vocabulary (SCI-001). Materials share the sample
- * availability/quarantine states and add a low-stock inventory state that is
- * not a lifecycle transition target but is rendered when present.
- */
 export const materialStatusVocabulary = {
   available: {
     label: t('notebook.statusBadge.availableLabel'),
@@ -192,11 +181,6 @@ export const materialStatusVocabulary = {
   },
 } satisfies Record<string, StatusDefinition>
 
-/**
- * Protocol template lifecycle vocabulary (SCI-001). Protocols are notebook-
- * backed records (kind `protocol_template`); their status drives the
- * template registry and the protocol picker.
- */
 export const protocolStatusVocabulary = {
   draft: {
     label: t('notebook.statusBadge.label'),
@@ -215,10 +199,6 @@ export const protocolStatusVocabulary = {
   },
 } satisfies Record<string, StatusDefinition>
 
-/**
- * Notebook template lifecycle vocabulary (SCI-006). Notebook templates use
- * draft → validated, with archived handled by the record's archived_at.
- */
 export const notebookTemplateStatusVocabulary = {
   draft: {
     label: t('notebook.statusBadge.label'),
@@ -255,11 +235,6 @@ export const datasetStatusVocabulary = {
   },
 } satisfies Record<string, StatusDefinition>
 
-/**
- * Project lifecycle vocabulary. Projects are workspace-level containers; their
- * status is a coarse active/archived state rather than a fine experiment
- * state machine. Used by the projects dashboard table and project header.
- */
 export const projectStatusVocabulary = {
   active: {
     label: t('notebook.statusBadge.activeLabel'),
@@ -278,7 +253,6 @@ export const projectStatusVocabulary = {
   },
 } satisfies Record<string, StatusDefinition>
 
-/** The domains a badge can name; each has its own vocabulary. */
 export const STATUS_DOMAINS = [
   'experiment',
   'review',
@@ -305,11 +279,6 @@ export const statusVocabularies: Readonly<
   project: projectStatusVocabulary,
 }
 
-/**
- * The label for a status key in a vocabulary. Badge keys are hyphenated while
- * stored statuses are underscored, so both spellings are tried; a status the
- * vocabulary does not know renders as itself rather than as a blank.
- */
 export function statusLabel(
   vocabulary: StatusVocabulary,
   status: string,
@@ -319,7 +288,7 @@ export function statusLabel(
   if (Object.hasOwn(vocabulary, status)) return vocabulary[status].label
 
   if (Object.hasOwn(vocabulary, hyphenated)) return vocabulary[hyphenated].label
-  // A status the vocabulary does not know still reads as words, not as a key.
+
   const words = status.replace(/[_-]+/g, ' ').trim()
 
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : status

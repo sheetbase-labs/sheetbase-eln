@@ -11,8 +11,7 @@ for (const state of DESIGN_STATES.filter(
   }) => {
     await visitDesignState(page, state)
     const reference = `${state.screen}-${state.theme}.png`
-    // A clean comparison must pass first. A broken page or missing reference
-    // is not evidence that the screenshot assertion detects padding drift.
+
     await expect(page).toHaveScreenshot(reference)
     const article = page.locator('#main article')
     await expect(article).toHaveCount(1)
@@ -27,7 +26,7 @@ for (const state of DESIGN_STATES.filter(
         'padding-top',
         `${parseFloat(padding) + 1}px`,
       )
-      // Same full-screen reference and global 0.001 tolerance as parity.
+
       await expect(
         expect(page).toHaveScreenshot(reference, { timeout: 1000 }),
       ).rejects.toThrow(/pixels .*are different/)

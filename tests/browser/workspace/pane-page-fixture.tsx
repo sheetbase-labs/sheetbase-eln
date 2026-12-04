@@ -329,8 +329,6 @@ function Fixture({ unmount }: { unmount: () => void }) {
   )
 }
 
-// Vite's Fast Refresh self-import can evaluate both bare and timestamped entries.
-// Bootstrap each fixture document once, including its real route wrapper.
 if (!target.hasAttribute('data-pane-page-fixture')) {
   target.setAttribute('data-pane-page-fixture', '')
   LotRoute.options.component = TestLotPage
@@ -338,7 +336,6 @@ if (!target.hasAttribute('data-pane-page-fixture')) {
     scrolls++
   })
 
-  // Observe native scroll requests without replacing their implementation.
   const scrollTo = window.scrollTo.bind(window)
 
   window.scrollTo = (...args: Parameters<typeof window.scrollTo>) => {

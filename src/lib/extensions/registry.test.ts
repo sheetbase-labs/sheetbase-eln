@@ -1,7 +1,3 @@
-/**
- * EXT-02 registry tests: one resolve path for every surface, per-action
- * capability gating, fail-closed invoke, and audit identity.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDataClient } from '../data-client'

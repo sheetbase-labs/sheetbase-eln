@@ -1,12 +1,3 @@
-/**
- * SET-03.1 — profile fields.
- *
- * The SettingsProfile board shows initials, job title and time zone beside the
- * appearance preference. The full name Better Auth holds is what a signature
- * prints (captured at signing); initials fall back to the name so every avatar
- * has one, and a time zone must be one the database knows. Only the person
- * edits their own profile.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -97,7 +88,7 @@ describe('SET-03.1 profile fields', () => {
       job_title: 'Senior scientist',
       timezone: 'Europe/Paris',
     })
-    // Another person's profile is untouched.
+
     const other = await actor('set031-other')
     expect(await profile(other)).toMatchObject({
       initials: 'ML',

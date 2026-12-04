@@ -1,18 +1,3 @@
-/**
- * SCI-008 unit tests for the scientific search application library.
- *
- * Covers the pure helpers that sit on top of the `api.search` RPC:
- * - canonical Tiptap JSON text extraction (paragraphs, H2/H3, prose lists);
- * - block text extraction for non-rich-text block types;
- * - search filter validation and RPC argument building;
- * - wire → domain result mapping and result-type discrimination;
- * - matched-context parsing and field labels;
- * - deep-link generation;
- * - archived-result handling.
- *
- * PostgreSQL and RLS remain authoritative; these helpers improve the UI and
- * drive validation.
- */
 import { QueryClient } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -56,10 +41,6 @@ import {
 } from './search'
 import type { SearchResultWire, SearchFilters, SearchResult } from './search'
 import { createDataClient, DataClientError } from './data-client'
-
-// ---------------------------------------------------------------------------
-// Canonical Tiptap JSON fixtures (ADR 0025).
-// ---------------------------------------------------------------------------
 
 const tiptapParagraph = {
   doc: {
@@ -120,11 +101,6 @@ const tiptapHeadingsAndList = {
   },
 }
 
-// H1 is the record title outside prose (ADR 0025); it is NOT present in
-// block content. The canonical validator isRichTextPayload rejects level-1
-// headings (only 2/3 are allowed). The text extractor itself does not
-// re-validate — it trusts the canonical model — so the contract relies on
-// H1 never being stored in a block payload.
 const tiptapWithH1 = {
   doc: {
     type: 'doc',
@@ -155,13 +131,6 @@ describe('extractBlockText — rich_text canonical Tiptap', () => {
   })
 
   it('does not re-validate H1 — the canonical model guarantees H1 is never in blocks', () => {
-    // The extractor trusts the canonical Tiptap model (ADR 0025): H1 is the
-    // record title outside prose and is never stored in a block payload.
-    // isRichTextPayload is the guard that rejects level-1 headings at the
-    // boundary. extractBlockText does not duplicate that check; if an H1
-    // were somehow present, its text would be extracted. This test documents
-    // that the contract relies on the canonical model, not on the extractor
-    // filtering H1.
     const text = extractBlockText('rich_text', tiptapWithH1)
     expect(text).toBe('Record Title')
   })
@@ -447,10 +416,6 @@ describe('extractAllStrings', () => {
   )
 })
 
-// ---------------------------------------------------------------------------
-// RPC argument builder.
-// ---------------------------------------------------------------------------
-
 describe('buildSearchRpcArgs', () => {
   it('builds args with defaults for limit and offset', () => {
     const args = buildSearchRpcArgs({ query: 'virus stability' })
@@ -495,10 +460,6 @@ describe('buildSearchRpcArgs', () => {
     expect(args).not.toHaveProperty('p_status')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Wire → domain mapping and result-type discrimination.
-// ---------------------------------------------------------------------------
 
 function wireRow(overrides: Partial<SearchResultWire> = {}): SearchResultWire {
   return {
@@ -620,10 +581,6 @@ describe('toSearchResult', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Deep-link generation.
-// ---------------------------------------------------------------------------
-
 describe('searchResultDeepLink', () => {
   it('opens a record result at the record itself', () => {
     expect(searchResultDeepLink('record', 'rec-1')).toBe('/records/rec-1')
@@ -636,10 +593,6 @@ describe('searchResultDeepLink', () => {
     expect(searchResultDeepLink('template', 't-1')).toBe('/templates/t-1')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Matched context parsing.
-// ---------------------------------------------------------------------------
 
 describe('parseMatchedContext', () => {
   it('returns empty array for empty context', () => {
@@ -689,10 +642,6 @@ describe('matchedFieldLabel', () => {
     }
   })
 })
-
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
 
 describe('searchQueryKeys', () => {
   it('produces stable keys that differ by filter values', () => {
@@ -759,10 +708,6 @@ describe('searchQueryKeys', () => {
     expect(one).not.toEqual(two)
   })
 })
-
-// ---------------------------------------------------------------------------
-// executeSearch — verifies the client RPC call and array normalisation.
-// ---------------------------------------------------------------------------
 
 const requestArgs = z.object({
   p_query: z.string(),
@@ -889,7 +834,6 @@ describe('search cache behaviour (filters in query key)', () => {
     const { client, calls } = countingClient()
     const queryClient = new QueryClient()
 
-    // Mirror the search route: staleTime keeps entries cached between renders.
     const fetch = async (filters: SearchFilters) =>
       queryClient.fetchQuery({
         queryKey: searchQueryKeys.search(filters),
@@ -904,11 +848,10 @@ describe('search cache behaviour (filters in query key)', () => {
       resultType: 'dataset',
     })
 
-    // Two distinct object-class filters must fire two distinct requests.
     expect(calls).toEqual(['record', 'dataset'])
     expect(recordResults[0].resultType).toBe('record')
     expect(datasetResults[0].resultType).toBe('dataset')
-    // The pre-fix bug: the dataset fetch was served from the record cache.
+
     expect(datasetResults).not.toEqual(recordResults)
   })
 
@@ -938,14 +881,9 @@ describe('search cache behaviour (filters in query key)', () => {
     await fetch({ query: 'virus', includeArchived: false })
     await fetch({ query: 'virus', includeArchived: true })
 
-    // Toggling the facet must reach the boundary rather than replay the cache.
     expect(calls).toEqual(['false', 'true'])
   })
 })
-
-// ---------------------------------------------------------------------------
-// SEARCHABLE_KINDS — sanity check the kind list matches the DB constraint.
-// ---------------------------------------------------------------------------
 
 describe('SEARCHABLE_KINDS', () => {
   it('contains all record kinds from the chk_records_kind constraint', () => {
@@ -962,18 +900,12 @@ describe('SEARCHABLE_KINDS', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Relevance ranking tiers.
-// ---------------------------------------------------------------------------
-
 describe('matchTierForField', () => {
   it('assigns tier 0 for exact identifier substring match', () => {
     expect(matchTierForField('identifier', 'EXP-2025', 'EXP-2025-0014')).toBe(0)
   })
 
   it('assigns tier 1 for identifier field match that is not a substring', () => {
-    // The FTS might match on a stemmed token, but the raw identifier doesn't
-    // contain the query as a substring.
     expect(matchTierForField('identifier', 'experiment', 'EXP-2025-0014')).toBe(
       1,
     )
@@ -1051,7 +983,7 @@ describe('rankByTier', () => {
     })
 
     const ranked = rankByTier([titleMatch, idMatch], 'EXP-2025-0001')
-    expect(ranked[0].recordId).toBe('rec-b') // identifier match first
+    expect(ranked[0].recordId).toBe('rec-b')
     expect(ranked[1].recordId).toBe('rec-a')
   })
 
@@ -1087,7 +1019,7 @@ describe('rankByTier', () => {
     })
 
     const ranked = rankByTier([low, high], 'virus')
-    expect(ranked[0].recordId).toBe('rec-b') // higher rank first
+    expect(ranked[0].recordId).toBe('rec-b')
   })
 
   it('falls back to updated_at order in browse mode (empty query)', () => {
@@ -1102,13 +1034,9 @@ describe('rankByTier', () => {
     })
 
     const ranked = rankByTier([older, newer], '')
-    expect(ranked[0].recordId).toBe('rec-b') // newer first
+    expect(ranked[0].recordId).toBe('rec-b')
   })
 })
-
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Semantic suggestions.
-// ---------------------------------------------------------------------------
 
 describe('deriveSuggestions', () => {
   it('returns no suggestions for empty query', () => {
@@ -1145,7 +1073,7 @@ describe('deriveSuggestions', () => {
 
     const suggestions = deriveSuggestions(results, 'test')
     const typeSuggestions = suggestions.filter((s) => s.kind === 'type')
-    expect(typeSuggestions.length).toBe(2) // one per kind
+    expect(typeSuggestions.length).toBe(2)
     expect(typeSuggestions[0].provenance).toContain('in current results')
   })
 
@@ -1189,15 +1117,10 @@ describe('deriveSuggestions', () => {
     )
 
     const suggestions = deriveSuggestions(results, 'ID')
-    // 7 identifier matches (all kinds have identifier matching 'ID')
-    // + 7 type suggestions (7 kinds). But limited to 6 total.
+
     expect(suggestions.length).toBeLessThanOrEqual(6)
   })
 })
-
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Saved queries (localStorage).
-// ---------------------------------------------------------------------------
 
 describe('saved queries', () => {
   const wsId = 'test-workspace-saved-queries'
@@ -1300,10 +1223,6 @@ describe('saved queries', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — URL search parameter helpers.
-// ---------------------------------------------------------------------------
-
 describe('parseSearchUrl', () => {
   it('applies defaults for missing values', () => {
     expect(parseSearchUrl({})).toEqual(SEARCH_URL_DEFAULTS)
@@ -1371,10 +1290,6 @@ describe('serializeSearchUrl', () => {
     expect(serialized.project).toBe('proj-1')
   })
 })
-
-// ---------------------------------------------------------------------------
-// SRCH-02 — result grouping shared by the results page and the palette.
-// ---------------------------------------------------------------------------
 
 describe('searchResultGroup', () => {
   it('maps files and templates to their own sections', () => {
@@ -1470,10 +1385,6 @@ describe('groupSearchResults', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// SRCH-02 — scope filtering.
-// ---------------------------------------------------------------------------
-
 describe('filterBySearchScope', () => {
   const projectA = searchResult({ recordId: 'a', projectId: 'p-a' })
   const projectB = searchResult({ recordId: 'b', projectId: 'p-b' })
@@ -1503,10 +1414,6 @@ describe('filterBySearchScope', () => {
     expect(filterBySearchScope([workspaceTemplate], 'p-a')).toEqual([])
   })
 })
-
-// ---------------------------------------------------------------------------
-// SRCH-02 — URL facets → RPC arguments.
-// ---------------------------------------------------------------------------
 
 describe('urlFiltersToSearchFilters', () => {
   it('carries the query and pagination defaults', () => {
@@ -1564,7 +1471,7 @@ describe('urlFiltersToSearchFilters', () => {
     expect(filters.dateFrom).toBeDefined()
     const from = Date.parse(z.string().parse(filters.dateFrom))
     expect(Number.isNaN(from)).toBe(false)
-    // Anchored to start-of-day, so always at or before "now - 7 days".
+
     expect(from).toBeLessThanOrEqual(Date.now() - 7 * 86_400_000)
   })
 
@@ -1589,11 +1496,10 @@ describe('urlFiltersToSearchFilters', () => {
   })
 
   it('expresses the archived scope as the RPC p_include_archived argument', () => {
-    // Default URL (no archived facet) asks the boundary for live work only.
     const live = urlFiltersToSearchFilters({ q: 'x' }, 0)
     expect(live.includeArchived).toBe(false)
     expect(buildSearchRpcArgs(live).p_include_archived).toBe(false)
-    // "Include archived" flips the same scope on.
+
     const all = urlFiltersToSearchFilters({ q: 'x', archived: true }, 0)
     expect(all.includeArchived).toBe(true)
     expect(buildSearchRpcArgs(all).p_include_archived).toBe(true)
@@ -1637,9 +1543,6 @@ describe('filterSearchResults', () => {
   })
 
   it('keeps archived rows the boundary returned (no browser filtering)', () => {
-    // The archived scope is pushed to the RPC as p_include_archived; by the
-    // time results reach this client-side facet filter, the boundary has
-    // already decided, so no row is dropped here.
     expect(
       filterSearchResults([sample, archived], { archived: true }),
     ).toHaveLength(2)
@@ -1744,10 +1647,6 @@ describe('owner and date-range facets', () => {
     }
   })
 })
-
-// ---------------------------------------------------------------------------
-// SRCH-02 — contextual actions and new-tab URLs.
-// ---------------------------------------------------------------------------
 
 describe('contextualSearchActions', () => {
   it('offers the sample register flow for a sample result', () => {

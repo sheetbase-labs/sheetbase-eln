@@ -228,9 +228,7 @@ describe('createDataClient.rpc', () => {
     )
 
     expect(row).toEqual({ id: 'p1', key: 'virus-stability', title: 'Virus' })
-    // LIVE-003: data-client now stamps headers via a Headers instance
-    // (so x-sheetbase-client-id is added); assert against the call args
-    // directly rather than objectContaining, which can't see Headers entries.
+
     expect(fetchImpl).toHaveBeenCalledTimes(1)
 
     const [path, init] = fetchImpl.mock.calls[0]
@@ -362,7 +360,7 @@ describe('createDataClient change reasons', () => {
     expect(new Headers(retried?.headers).get(CHANGE_REASON_HEADER)).toBe(
       'Corrected against the bench sheet',
     )
-    // The answer covers the next write without another question.
+
     fetchImpl.mockImplementationOnce(async () => Response.json([]))
     await client.patch('blocks', '?id=eq.b1', { payload: {} })
     const next = fetchImpl.mock.calls[2][1]
@@ -415,7 +413,7 @@ describe('createDataClient shared reads', () => {
 
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     expect(a).toEqual([{ id: '1' }])
-    // Every caller gets its own copy to change.
+
     expect(b).not.toBe(a)
     expect(c).toEqual([{ id: '1' }])
   })

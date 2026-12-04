@@ -3,10 +3,6 @@ import { Client } from 'pg'
 import type { SeedStep } from './run'
 import { seedUrl } from './url'
 
-/**
- * Runs `fn` as `actorId` in `workspaceId` through the PostgREST role with JWT
- * claims, the same write actor the app uses, so capability and RLS checks run.
- */
 export async function withDesignClaims<T>(
   db: Parameters<SeedStep['run']>[0],
   actorId: string,

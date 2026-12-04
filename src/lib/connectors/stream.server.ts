@@ -1,20 +1,3 @@
-/**
- * Live readings from an instrument.
- *
- * `POST /api/connectors/stream` takes a short batch of readings as JSON,
- *
- *   { "instrumentId": "<uuid>",
- *     "readings": [{ "feed": "Chamber temperature", "value": 4.1,
- *                    "unit": "°C", "at": "2026-11-05T09:00:00Z" }] }
- *
- * with a personal API token as `Authorization: Bearer`, and hands it to
- * api.record_instrument_readings (migration 0068). A freezer or room takes the
- * same batch under `storageUnitId` or `storageRoomId` in place of `instrumentId`
- * (api.record_storage_readings, migration 0090). The token carries the
- * creating member's identity, so who may send readings is decided by the
- * database exactly as it is for a person working in the app. The folder agent
- * (scripts/instrument-agent.mjs) is the usual sender.
- */
 import { z } from 'zod'
 
 import { DataClientError } from '../data-client'
@@ -69,7 +52,6 @@ function errorResponse(status: number, code: string, message: string) {
   })
 }
 
-/** The body, checked down to what the database will accept. */
 export function parseStreamBody(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON is untrusted; the schemas below decode each field before use.
   raw: unknown,
@@ -280,8 +262,6 @@ export async function handleStream(
     }
 
     if (error instanceof DataClientError) {
-      // The database refused: no access to the instrument, a retired
-      // instrument, a reading it will not take. Sending it again won't help.
       if (error.status === 401 || error.status === 403) {
         return errorResponse(
           403,

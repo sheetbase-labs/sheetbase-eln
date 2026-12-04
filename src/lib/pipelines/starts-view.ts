@@ -1,8 +1,3 @@
-/**
- * What the Starts and runs tab works out from a pipeline's starts and rules:
- * the next planned starts, a test of the rules against the last days, and the
- * week timeline. Pure and browser safe; the tab supplies the rows.
- */
 import { nextRunAt, specBindings } from '#/lib/pipeline-schedule'
 import type { CronSpec, DailySpec, IntervalSpec } from '#/lib/pipeline-schedule'
 import { dateTimeFormat } from '#/lib/intl-cache'
@@ -11,7 +6,6 @@ import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 import { judgeStart } from './start-rules'
 import type { StartRules } from './start-rules'
 
-/** What a stored start is, as a person names it. */
 export type StartKind = 'snapshot' | 'event' | 'schedule'
 
 export function startKind(
@@ -39,7 +33,6 @@ function timedSpec(spec: PipelineScheduleWire['spec']): TimedSpec {
   return Object.assign({}, spec) as unknown as TimedSpec
 }
 
-/** Each time a timed schedule fires from `from`, oldest first, up to `to`. */
 export function occurrences(
   schedule: TimedSchedule,
   from: Date,
@@ -61,7 +54,6 @@ export function occurrences(
   return out
 }
 
-/** Does this start read an input only when it changed (so it may skip)? */
 export function readsOnlyChanged(
   schedule: Pick<PipelineScheduleWire, 'spec'>,
 ): boolean {
@@ -73,13 +65,12 @@ export function readsOnlyChanged(
 export interface NextStart {
   at: Date
   scheduleId: string
-  /** `outside`: the hours rule would skip it. */
+
   state: 'planned' | 'outside'
-  /** Only starts if an input changed since the last run. */
+
   onlyIfChanged: boolean
 }
 
-/** The next planned timed starts across every enabled schedule, soonest first. */
 export function nextStarts(
   schedules: readonly TimedSchedule[],
   rules: StartRules,
@@ -108,7 +99,7 @@ export interface StartEvent {
   scheduleId: string
   eventId: string
   at: Date
-  /** What it was, for the log: `DS-0311 S-15`. */
+
   label: string
   newRows: number
 }
@@ -120,7 +111,7 @@ export interface PreviewRow {
   outcome: 'start' | 'batched' | 'skipped'
   reason: 'window' | 'rows' | null
   newRows: number | null
-  /** Earlier snapshots a start took with it. */
+
   joined: number
 }
 
@@ -131,13 +122,6 @@ export interface PreviewResult {
   batched: number
 }
 
-/**
- * What the rules would have done over the last `days`: every scheduled tick
- * and every snapshot a start heard, judged by the hours and the row condition,
- * with snapshots that arrived within the wait of each other joining one run.
- * It does not know which runs were going at the time, so it cannot show an
- * overlap skip.
- */
 export function previewStarts(input: {
   schedules: readonly TimedSchedule[]
   events: readonly StartEvent[]
@@ -234,19 +218,15 @@ export function previewStarts(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// The week timeline.
-// ---------------------------------------------------------------------------
-
 export type DotKind = 'ok' | 'wait' | 'bad' | 'skip' | 'live'
 
 export interface TimelineItem {
   id: string
   at: Date
   kind: DotKind
-  /** The run it stands for; skipped starts have none. */
+
   runId: string | null
-  /** A short mark shown beside it, such as `#149`. */
+
   label?: string
 }
 
@@ -279,7 +259,6 @@ const dayParts = (at: Date, timeZone: string) => {
   }
 }
 
-/** The last `days` days, oldest first, each with its dots placed by time of day. */
 export function buildTimeline(input: {
   items: readonly TimelineItem[]
   now: Date
@@ -316,7 +295,6 @@ export function buildTimeline(input: {
   return out
 }
 
-/** "Thu 12 · 07:00" in the person's zone. */
 export function dayAndTime(at: Date, timeZone: string): string {
   const day = dateTimeFormat('en-GB', {
     timeZone,

@@ -13,7 +13,6 @@ const objectValue = z.custom<object>(
   (value) => value !== null && typeof value === 'object',
 )
 
-/** Present frozen values without replacing native JSON or String semantics. */
 export function exactText(value: RevisionChange['before']): string {
   const parsedText = textValue.safeParse(value)
 

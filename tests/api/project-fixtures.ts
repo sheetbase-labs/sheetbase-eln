@@ -1,6 +1,5 @@
 import type { Client } from 'pg'
 
-/** Explicit fixture rules, never inferred from workspace role or project lead. */
 export async function grantFixtureProjectAccess({
   client,
   workspaceId,

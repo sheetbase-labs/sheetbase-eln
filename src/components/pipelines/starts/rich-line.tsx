@@ -1,4 +1,3 @@
-/** A readback sentence whose `<b>…</b>` parts are set in bold. */
 export function RichLine({ text }: { text: string }) {
   return (
     <>

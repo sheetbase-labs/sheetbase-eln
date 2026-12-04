@@ -1,11 +1,3 @@
-/**
- * ELN-003 contract proof: the notebook RPCs (create_record_with_blocks,
- * update_block_payload, move_block, archive_record, restore_record,
- * create_record_link) behave over PostgREST roles with real claim GUCs.
- * Covers create, load, edit, reorder, link, archive, restore, the
- * optimistic-concurrency stale_version error (SB001), the missing_link
- * error (SB002), and permission denial for cross-workspace callers.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -81,11 +73,6 @@ async function rpcByName<T = Record<string, unknown>>(
   client: Client,
   call: string,
 ): Promise<T> {
-  // call looks like: create_record_with_blocks('uuid','experiment','Title').
-  // to_jsonb() normalises both jsonb-returning and composite-returning RPCs
-  // to a single object the test can read uniformly (the raw pg driver
-  // returns composite columns as strings; PostgREST does this JSON-ifying
-  // for the real HTTP path).
   const { rows } = await client.query<{ result: T }>(
     `SELECT to_jsonb(api.${call}) AS result`,
   )
@@ -255,18 +242,18 @@ describe('move_block', () => {
       structure_version: number
       order: Array<{ id: string; order: number }>
     }>(owner, `move_block('${a}'::uuid, ${sv}, NULL, NULL)`)
-    // Only block a moved (to end); structure_version bumped.
+
     expect(result.structure_version).toBe(sv + 1)
     const order = result.order.map((o) => o.id)
     expect(order).toHaveLength(3)
-    // a should now be last.
+
     expect(order[order.length - 1]).toBe(a)
   })
 
   it('moves a block between two neighbours via fractional indexing', async () => {
     const owner = await asAuthenticated(OWNER, WS)
     const { a, b, c, sv } = await seedThree(owner)
-    // Move C between A and B: after=A, before=B.
+
     const result = await rpcByName<{
       order: Array<{ id: string; order: number }>
     }>(owner, `move_block('${c}'::uuid, ${sv}, '${a}'::uuid, '${b}'::uuid)`)
@@ -466,7 +453,7 @@ describe('insert_block', () => {
         '${recordId}'::uuid, 'checklist',
         '{"items":[]}'::jsonb, 1, NULL, ${first.structure_version})`,
     )
-    // Insert between A (order 1) and B (order 2).
+
     const mid = await rpcByName<{
       block: { id: string; order: number }
       structure_version: number
@@ -511,7 +498,7 @@ describe('insert_block', () => {
         '${other.recordId}'::uuid, 'checklist',
         '{"items":[]}'::jsonb, 1, NULL, 1)`,
     )
-    // after_block_id points into a different record: FK-style rejection.
+
     await expect(
       owner.query(
         `SELECT * FROM api.insert_block(
@@ -534,9 +521,6 @@ describe('insert_block', () => {
     ).rejects.toMatchObject({ code: DENIED })
   })
 
-  // NOTE-01: the before anchor makes undo a single atomic insert — a
-  // deleted first block is restored at the start without a second,
-  // non-atomic move_block call.
   it('inserts before an anchor at the start of the record (atomic undo)', async () => {
     const owner = await asAuthenticated(OWNER, WS)
     const { recordId } = await seedEmpty(owner)
@@ -558,7 +542,7 @@ describe('insert_block', () => {
         '${recordId}'::uuid, 'checklist',
         '{"items":[]}'::jsonb, 1, '${first.block.id}'::uuid, ${first.structure_version})`,
     )
-    // (null, before) resolves to the start of the record in one RPC.
+
     const restored = await rpcByName<{
       block: { id: string; order: number }
       structure_version: number
@@ -625,7 +609,6 @@ describe('insert_block', () => {
       second.block.id,
     ])
 
-    // Inverted anchors are rejected like move_block.
     await expect(
       owner.query(
         `SELECT * FROM api.insert_block(

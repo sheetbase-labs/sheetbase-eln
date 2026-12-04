@@ -1,11 +1,3 @@
-/**
- * Taking a published template version into many notebooks in one pass.
- *
- * A notebook whose upgrade needs no decision is updated straight away. One that
- * needs a decision (a conflicting sheet), is signed, or was edited since the
- * list was read is left alone and reported with the reason, so nothing is
- * decided on the owner's behalf and the rest of the pass still completes.
- */
 import type { DataClient } from '#/lib/data-client'
 import {
   applyNotebookTemplateUpgrade,
@@ -72,11 +64,6 @@ async function structureVersion(
   return Number(version)
 }
 
-/**
- * Upgrade each notebook in turn. `onProgress` fires after every notebook so a
- * long pass can show how far it has got. One notebook failing never stops the
- * others.
- */
 export async function upgradeNotebooksInBulk(
   client: DataClient,
   input: {

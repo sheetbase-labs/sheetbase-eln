@@ -1,9 +1,3 @@
-/**
- * Adding a column a person types into to a sheet definition's layout: the
- * pure half of "Add column" on a template's sheet section. It returns a new
- * configuration with the column appended and shown last, and leaves the rest
- * (calculations, bindings, the order of every other column) as it was.
- */
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { FieldValidation } from './field-definition'
@@ -26,15 +20,14 @@ export type AddableColumnType = (typeof ADDABLE_COLUMN_TYPES)[number]
 export interface NewSheetColumn {
   label: string
   type: AddableColumnType
-  /** The unit a number is stored in; numbers only. */
+
   unit?: string
   required: boolean
-  /** The lowest and highest value a number may take; numbers only. */
+
   min?: number
   max?: number
 }
 
-/** A column key as the layout stores it: lower case words joined by underscores. */
 export function columnKeyFor(
   label: string,
   taken: ReadonlySet<string>,

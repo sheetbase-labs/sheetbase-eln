@@ -1,8 +1,3 @@
-/**
- * DATA-01 validate-before-commit. Writes only through canonical RPCs:
- * `validate_dataset_row_batch` / `commit_dataset_row_batch` and
- * `validate_sheet_record_batch` / `create_model_record`.
- */
 import type { ContractGateReport } from '#/lib/data-contracts/types'
 import { createRegistryEntry, isDuplicateError } from './bio-registry'
 import type { DataClient } from './data-client'
@@ -39,7 +34,7 @@ export interface ImportCommitReport {
   errors: Array<{ row?: number; code: string; message: string }>
   datasetRevision?: number
   schemaVersionId?: string
-  /** Set when a data contract's blocking rules refused the import. */
+
   contract?: ContractGateReport
 }
 
@@ -211,8 +206,7 @@ async function commitRecordImport(
   }
 
   let committed = 0
-  // A registry with a plugin same-thing rule only takes entries that come with
-  // the rule's key, so each row goes in that way and a repeat is named.
+
   const ruled = (await getSamenessRule(client, target.recordKind)) !== null
 
   for (const [index, row] of mapped.rows.entries()) {
@@ -288,12 +282,6 @@ export function describeImportRpcCode(code: string): string {
   }
 }
 
-/**
- * The database refuses a bad Dataset batch with one exception whose text is
- * `Dataset import rejected: [{"code": ..., "fieldId": ...}, ...]`, cut at 500
- * characters. Say what that means in words, naming the fields it points at,
- * instead of showing the person the JSON. Anything else comes back unchanged.
- */
 export const REJECTED_ROWS_PREFIX = 'Nothing was imported.'
 
 export function describeRejectedImport(

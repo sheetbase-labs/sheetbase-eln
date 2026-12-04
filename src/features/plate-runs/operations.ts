@@ -1,12 +1,3 @@
-/**
- * Plate runs in experiments, and the assay setup a design remembers. One
- * declaration gives the token API entry, the MCP action, the pipeline action
- * and the webhook events (see `docs/development/adding-an-operation.md`).
- * Showing a run in the notebook is the existing `insert_block` with the
- * `plate_run` block type, so nothing more is needed for that on the API.
- * Remembering a setup takes a JSON setup, which a pipeline action cannot, so it
- * is not a pipeline step; a pipeline can still start on its event.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 export const PLATE_RUN_OPERATIONS = defineOperations([

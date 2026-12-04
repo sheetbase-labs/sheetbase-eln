@@ -10,13 +10,6 @@ import {
   TimelineTitle,
 } from '#/components/reui/timeline'
 
-/**
- * ReUI's `timeline` item, adopted at the pinned base-nova registry (ADR-0055)
- * and restyled to Sheetbase tokens. This story renders the parts as published:
- * the composition the registry's own examples use, with no history surface
- * around it. The shared history surface that consumes it is
- * `src/components/audit/history-timeline.tsx` (story: `Audit/History timeline`).
- */
 const items = [
   {
     step: 1,

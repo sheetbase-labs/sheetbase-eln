@@ -1,11 +1,6 @@
 import { t } from '#/copy'
 import { primaryNav, recordNav } from '#/components/shell/nav'
 
-/**
- * The page the person is on, by the name the sidebar gives it, so the
- * assistant knows "this week" on the Schedule means the schedule. Only the
- * name and the address go to the server, never what the page shows.
- */
 export interface AssistantPage {
   path: string
   title: string
@@ -47,10 +42,6 @@ export function pageFromPathname(
   }
 }
 
-/**
- * The questions for a page nothing more specific is written for, and for the
- * Agent page's own empty chat: the panel and the page offer the same ones.
- */
 export function generalSuggestions(): string[] {
   return (
     [
@@ -62,7 +53,6 @@ export function generalSuggestions(): string[] {
   ).map((key) => t(`features.assistantConversations.page.${key}`))
 }
 
-/** Questions that fit the page, for an empty chat. */
 export function pageSuggestions(page: AssistantPage | null): string[] {
   const say = (
     key:

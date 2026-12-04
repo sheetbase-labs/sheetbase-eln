@@ -1,9 +1,3 @@
-/**
- * AUTO-03 — pipeline_output notebook block editor: pick a Pipeline run and
- * pin its produced Dataset Version into the notebook. Empty drafts are
- * valid; choosing a run writes the run id plus the first output's Dataset
- * Version identity.
- */
 import { t } from '#/copy'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -190,7 +184,6 @@ export function PipelineOutputBlockEditor({
   )
 }
 
-/** Proposal decisions have their own server-owned lifecycle, not the run draft's. */
 function EditableProposalReference({
   proposalId,
   runId,
@@ -207,7 +200,6 @@ function EditableProposalReference({
   const [actionError, setActionError] = useState<string | null>(null)
   const proposal = proposalQuery.data ?? null
 
-  // The decision RPCs are the authority; re-read instead of merging locally.
   const settleProposal = () => {
     setActionError(null)
     void queryClient.invalidateQueries({
@@ -311,7 +303,6 @@ function EditableProposalReference({
   )
 }
 
-/** A run lookup may only persist while it is still the scientist's selection. */
 function useRunReference({
   initial,
   save,
@@ -378,7 +369,6 @@ function useRunReference({
     try {
       const outputs = await listPipelineRunOutputs(dataClient, nextRunId)
 
-      // A lookup cannot overwrite a later choice, a cleared link or an unmount.
       if (request !== selection.current) return
       const first = outputs.at(0)
       await persist(

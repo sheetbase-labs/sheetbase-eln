@@ -15,10 +15,6 @@ type ArgumentValue = PipelineStepAction['arguments'][string]
 
 const referenceSchema = z.object({ $ref: z.string() })
 
-/**
- * One box of a plugin step: a table (picked from where it can come from), a
- * yes/no, or a value typed here or taken from a pipeline setting.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one argument box covers every input type (table, yes/no, number, text, setting, row column); splitting it would spread one value contract across files.
 export function ArgumentField({
   input,
@@ -34,7 +30,7 @@ export function ArgumentField({
   value: ArgumentValue | undefined
   parameters: PipelineParameter[]
   tableSources: TableSource[]
-  /** The action runs once for each row: a box may take a column of the row. */
+
   rows?: boolean
   onChange: (value: ArgumentValue | undefined) => void
 }) {

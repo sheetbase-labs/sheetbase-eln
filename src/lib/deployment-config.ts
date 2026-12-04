@@ -34,12 +34,12 @@ const deploymentInputSchema = z.object({
   SAML_IDP_SSO_URL: z.string().optional(),
   SAML_IDP_CERT: z.string().optional(),
   SAML_EMAIL_DOMAINS: z.string().optional(),
-  /** Email sign-in links: a complete sign-in method when SMTP can deliver them. */
+
   EMAIL_LOGIN_ENABLED: z.enum(['true', 'false']).optional(),
   EMAIL_LOGIN_ALLOWED_DOMAINS: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SHEETBASE_DEV_AUTH_FREE: z.boolean().default(false),
-  /** Test seam: pins the application's notion of now (see src/lib/clock.ts). */
+
   SHEETBASE_NOW: z.string().datetime({ offset: true }).optional(),
 })
 
@@ -50,12 +50,6 @@ export interface DeploymentConfig {
   expectedMigration: string
 }
 
-/**
- * Enforces the boundaries that differ between a developer process and a
- * deployable environment. Secret values remain ordinary runtime inputs; this
- * only verifies that staging and production identify a managed injection
- * source and an immutable artifact/database contract.
- */
 export function validateDeploymentConfig(
   input: z.input<typeof deploymentInputSchema>,
 ): DeploymentConfig {
@@ -144,8 +138,6 @@ export function validateDeploymentConfig(
       )
     }
 
-    // Email links need a mail server to send them from; without one the
-    // button is not offered (see readAuthMethods), so it cannot count here.
     const emailLink =
       parsed.EMAIL_LOGIN_ENABLED === 'true' && Boolean(parsed.SMTP_HOST)
 
@@ -155,8 +147,6 @@ export function validateDeploymentConfig(
       )
     }
 
-    // A new address may only join from an allowed domain, so email links on
-    // their own with no domain would leave nobody able to create an account.
     if (
       emailLink &&
       !github &&

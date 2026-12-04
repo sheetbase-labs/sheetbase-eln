@@ -4,13 +4,6 @@ import { words } from './words'
 
 const w = words('problems')
 
-/**
- * A Simple pipeline is a recipe: When a new snapshot arrives, if some rows
- * match, then do these things. The recipe is stored on the version beside the
- * steps it compiles to (`compile.ts`), so the runner only ever runs steps and
- * Convert to Standard keeps the steps and drops the recipe.
- */
-
 export const RECIPE_SOURCE_INPUT = 'source'
 export const MAX_RECIPE_CONDITIONS = 8
 export const MAX_RECIPE_ACTIONS = 12
@@ -18,11 +11,8 @@ export const MAX_RECIPE_ACTIONS = 12
 const SLUG = /^[a-z][a-z0-9_]{0,59}$/
 const UUID = /^[0-9a-f-]{36}$/i
 
-// The shape is loose about what is chosen: a recipe being written has empty
-// pickers, and `recipeProblems` says which. A saved version has none.
 const slug = z.string().max(60)
 
-/** How a condition compares a column with a value. */
 export const CONDITION_OPERATORS = [
   'above',
   'at_least',
@@ -36,7 +26,6 @@ export const CONDITION_OPERATORS = [
 
 export type ConditionOperator = (typeof CONDITION_OPERATORS)[number]
 
-/** The operators that compare numbers; the others compare text. */
 export const NUMERIC_OPERATORS: readonly ConditionOperator[] = [
   'above',
   'at_least',
@@ -47,9 +36,9 @@ export const NUMERIC_OPERATORS: readonly ConditionOperator[] = [
 export const conditionSchema = z.object({
   column: slug,
   operator: z.enum(CONDITION_OPERATORS),
-  /** Numbers for the numeric operators; text otherwise. Unused by `is_empty`. */
+
   value: z.union([z.number(), z.string().max(200)]).optional(),
-  /** What the value is measured in, said beside it. Never run. */
+
   unit: z.string().max(40).optional(),
 })
 
@@ -65,9 +54,9 @@ export type RecipeArgument = z.infer<typeof mappedArgumentSchema>
 export const actionSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('flag_rows'),
-    /** The column whose value is flagged on each matching row. */
+
     column: slug,
-    /** That column's field id in the dataset, which the flag needs. */
+
     fieldId: z.string(),
     reason: z.string().max(200).optional(),
   }),
@@ -93,16 +82,16 @@ export const actionSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('expiring'),
-    /** Who is told about the stock that is running out of date. */
+
     userId: z.string(),
     days: z.number().int().min(1).max(365),
   }),
   z.object({
     kind: z.literal('inbox'),
-    /** A task to do, or the snapshot to look at. */
+
     mode: z.enum(['task', 'review']),
     userId: z.string(),
-    /** What they should do; the review line has its own words when empty. */
+
     text: z.string().max(200),
   }),
   z.object({
@@ -126,12 +115,10 @@ export type RecipeAction = z.infer<typeof actionSchema>
 
 export type RecipeActionKind = RecipeAction['kind']
 
-/** What else can start a recipe besides a new snapshot. */
 export const START_EVENTS = ['run_failed', 'review_decided', 'weekly'] as const
 
 export type StartEvent = (typeof START_EVENTS)[number]
 
-/** The event name each start listens for; `weekly` is a schedule, not an event. */
 export const START_EVENT_TYPES: Record<
   Exclude<StartEvent, 'weekly'>,
   string
@@ -140,10 +127,8 @@ export const START_EVENT_TYPES: Record<
   review_decided: 'review.decided',
 }
 
-/** The person an event is about: a failed run's owner, a review's author. */
 export const EVENT_PERSON = '@event'
 
-/** The kinds of action that make sense when there is no snapshot to read. */
 export const EVENT_ACTION_KINDS: readonly string[] = [
   'notify',
   'inbox',
@@ -152,16 +137,15 @@ export const EVENT_ACTION_KINDS: readonly string[] = [
 
 export const recipeSchema = z.object({
   when: z.object({
-    /** The dataset whose new snapshot starts the run. */
     datasetId: z.string(),
-    /** Only snapshots that came from this instrument; empty: from anywhere. */
+
     instrumentId: z.string().optional(),
-    /** Starts on something other than a snapshot: a failed run, a decided review, a weekday. */
+
     event: z.enum(START_EVENTS).optional(),
-    /** For `weekly`: 0 is Sunday. */
+
     weekday: z.number().int().min(0).max(6).optional(),
   }),
-  /** Joined by `join`. Empty: every row goes on. */
+
   conditions: z.array(conditionSchema).max(MAX_RECIPE_CONDITIONS),
   join: z.enum(['and', 'or']),
   actions: z.array(actionSchema).max(MAX_RECIPE_ACTIONS),
@@ -169,12 +153,10 @@ export const recipeSchema = z.object({
 
 export type PipelineRecipe = z.infer<typeof recipeSchema>
 
-/** The first recipe of a new Simple pipeline: nothing chosen yet. */
 export function emptyRecipe(datasetId = ''): PipelineRecipe {
   return { when: { datasetId }, conditions: [], join: 'and', actions: [] }
 }
 
-/** Keep-results actions: a recipe has at most one. */
 export const KEEP_KINDS: readonly RecipeActionKind[] = ['append', 'create']
 
 export interface RecipeProblem {
@@ -182,11 +164,6 @@ export interface RecipeProblem {
   message: string
 }
 
-/**
- * What is wrong with a recipe, in words for the person writing it. A recipe
- * the schema refuses is reported as one problem; the rest are about what the
- * compiled steps could not do.
- */
 export function recipeProblems(value: PipelineRecipe): RecipeProblem[] {
   const parsed = recipeSchema.safeParse(value)
 

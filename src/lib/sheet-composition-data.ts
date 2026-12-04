@@ -108,12 +108,6 @@ export interface ComposedSheetSnapshot extends Omit<
   boundProjection?: ReturnType<typeof projectBoundColumns>
 }
 
-/**
- * Bounded server-authoritative composition with the pinned Definition's bound
- * column projection. Source rows remain available for existing CORE-03.6
- * consumers; the `boundProjection` adds canonical display metadata and value
- * provenance without adding a write path.
- */
 export async function fetchComposedSheetRows(
   instanceId: string,
   options: { limit?: number; offset?: number } = {},
@@ -127,9 +121,6 @@ export async function fetchComposedSheetRows(
     }),
   )
 
-  // All output rows use the Instance's immutable resolved identity spec. The
-  // RPC returns only typed values; hashing remains exactly CORE-03.5's shared
-  // implementation rather than duplicating its encoding in SQL.
   const rowKey = (
     row: z.infer<typeof composedSheetWireSchema>['rows'][number],
   ) => rowIdentityKey(result.identity, row.identityValues)
@@ -164,49 +155,20 @@ export async function fetchComposedSheetRows(
   return snapshot
 }
 
-/** GRID-05 — one server composition window. The server clamps a single
- * `query_sheet_instance_rows` window to this many rows; larger Sheets page
- * with offset/limit and merge windows (see `mergeComposedSheetSnapshots`). */
 export const COMPOSED_SHEET_PAGE_SIZE = 200
 
-/**
- * GRID-05 — merged pages must share one authoritative revision. Offset
- * paging is only stable within a single revision: a concurrent Dataset or
- * Record change that moves the Instance revision between page fetches would
- * silently duplicate or skip rows if windows from both revisions were
- * concatenated. `fetchComposedSheetPaged` pins the revision instead, so a
- * mixed-revision merge can never reach the grid.
- */
 export interface ComposedSheetPagedSnapshot {
-  /** Coherent single-revision merge of the loaded pages. */
   snapshot: ComposedSheetSnapshot
-  /** Revision pinned by the first page every merged window agrees on. */
+
   pinnedRevision: number
-  /** True when a mid-paging revision move forced a restart from offset 0. */
+
   restarted: boolean
-  /** Visible status-bar notice for a restart; null when paging was coherent. */
+
   notice: string | null
-  /** Page fetches performed by this call (linear in newly requested pages). */
+
   fetchedPages: number
 }
 
-/**
- * GRID-05 review fix — genuinely incremental paging with a revision/snapshot
- * boundary.
- *
- * `previous` is the already-merged snapshot covering `previousPageCount`
- * pages; only the missing windows are fetched (offset = pages already
- * loaded × page size), never pages 1..N again. The first page pins the
- * dataset revision; a later window that disagrees restarts paging from
- * offset 0 against the new revision with a visible notice, so the grid
- * either shows one coherent revision or says so. Restart is the correct
- * boundary (rather than freezing stale rows) because write-back commits
- * against `composition.revision` — a frozen snapshot would only produce
- * stale-revision rejections — and it reuses the established stale-revision
- * re-read pattern (re-read authoritative state, retry once). A second move
- * mid-restart returns the fresh first window coherently with the same
- * notice instead of looping.
- */
 export async function fetchComposedSheetPaged(
   instanceId: string,
   options: {
@@ -240,7 +202,6 @@ export async function fetchComposedSheetPaged(
     return fetchPage(page * pageSize, pageSize)
   }
 
-  // A previous merge that already ran dry needs no fetch at all.
   if (options.previous && (options.previousPageCount ?? 0) >= pageCount) {
     return {
       snapshot: options.previous,
@@ -292,9 +253,6 @@ export async function fetchComposedSheetPaged(
     return { pages, pin: first.revision }
   }
 
-  // Incremental path: the cached merge already covers previousPageCount
-  // windows at its own revision — fetch only the missing window(s). A drift
-  // here consumes the restart below, so the notice survives the handoff.
   let restarts = 0
   const cachedCount = Math.max(0, Math.floor(options.previousPageCount ?? 0))
 
@@ -332,13 +290,10 @@ export async function fetchComposedSheetPaged(
         throw error
       }
 
-      // Fall through to a full restart from offset 0 below.
       restarts += 1
     }
   }
 
-  // Full load (first page, post-invalidation refetch, or a restart after a
-  // mid-paging revision move): pin on page 0 and restart once on drift.
   for (;;) {
     try {
       const { pages: done, pin } = await collect(pageCount)
@@ -368,10 +323,6 @@ export async function fetchComposedSheetPaged(
         continue
       }
 
-      // The revision kept moving under paging. Fall back to the fresh first
-      // window alone: always coherent at the latest revision with `hasMore`
-      // intact, so the grid shows current rows and Load more stays
-      // available instead of looping or mixing revisions.
       const fresh = await pull(0)
       const merged = mergeComposedSheetSnapshots([fresh])
 
@@ -393,15 +344,6 @@ export async function fetchComposedSheetPaged(
   }
 }
 
-/**
- * GRID-05 — merge paged composition windows into one snapshot for the grid.
- * Pages must arrive in offset order and share one authoritative revision
- * (see `fetchComposedSheetPaged`, which pins the revision before merging);
- * row identity stays stable because every rowKey is identity-derived (never
- * a position), so pending edits and write-back attribution survive paging.
- * `boundProjection.columns` are window-invariant; only rows concatenate.
- * `hasMore` is the last page's — the grid keeps paging until it is false.
- */
 export function mergeComposedSheetSnapshots(
   pages: ComposedSheetSnapshot[],
 ): ComposedSheetSnapshot | null {

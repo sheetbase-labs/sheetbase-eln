@@ -1,10 +1,3 @@
-/**
- * The Virus Stability demonstration data (Lentivector Stability Study), built
- * for any workspace and owner. `pnpm db:seed --demo` loads it into the
- * fixture workspace; Settings → General → Sample data loads it into the
- * workspace a lab has just set up. Every row keeps its stable id, so a rerun
- * converges instead of duplicating.
- */
 import { asc, eq, sql } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -40,8 +33,6 @@ import {
 } from './identities'
 import type { SeedStep } from './run'
 
-// OPS-002 storage demonstration fixtures. These stable IDs make preview
-// reseeds converge while keeping the storage map useful for visual review.
 const DEMO_STORAGE_IDS = {
   site: '00000000-0000-4000-8000-000000000260',
   room: '00000000-0000-4000-8000-000000000261',
@@ -59,11 +50,6 @@ const DEMO_STORAGE_IDS = {
   custodyEvent: '00000000-0000-4000-8000-00000000026d',
 } as const
 
-/**
- * The connection the demo uses to act as the owner through the same RPCs the
- * app calls. A deployment with PostgREST credentials uses them; otherwise the
- * app's own connection assumes the signed-in role.
- */
 function userSessionConnection(poolConnectionString: string): string {
   const url = seedUrl(poolConnectionString, 'the pool connection string')
 
@@ -81,9 +67,9 @@ function userSessionConnection(poolConnectionString: string): string {
 
 export interface DemoTarget {
   workspaceId: string
-  /** Owns everything the demo creates. */
+
   userId: string
-  /** Who the archived-sample story credits; defaults to `userId`. */
+
   devUserId?: string
 }
 
@@ -103,8 +89,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
             workspaceId: FIXTURE_WORKSPACE_ID,
             key: DEMO_VIRUS_STABILITY_PROJECT_KEY,
             title: 'Lentivector Stability Study',
-            // The native owner-rule trigger needs the declared lead at creation
-            // so the demo user can work in the demo project.
+
             leadUserId: FIXTURE_USER_ID,
           })
           .onConflictDoUpdate({
@@ -275,8 +260,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
     {
       name: 'demo sample alias: LVV-CAR-T harvest lot',
       run: async (db) => {
-        // LAB-06 "also known as": a harvest lot people scan or type that
-        // resolves to the drug-substance sample.
         await db
           .insert(schema.recordAliases)
           .values({
@@ -291,10 +274,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
     {
       name: 'demo archived sample: expired LVV reference lot',
       run: async (db) => {
-        // Insert (or restore) the archived reference sample, then mark it
-        // archived. The validate_record_properties trigger fires on INSERT and
-        // on UPDATE of kind/properties/workspace_id only, so setting archived_at
-        // does not re-trigger validation.
         await db
           .insert(schema.records)
           .values({
@@ -1611,8 +1590,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
     {
       name: 'demo notebook blocks: Virus Stability experiment',
       run: async (db) => {
-        // SCI-002 changes the two legacy demo blocks' immutable type. Remove
-        // only those obsolete stable-id rows once; normal reruns use upserts.
         for (const [id, type] of [
           [DEMO_BLOCK_IDS.materials, 'materials'],
           [DEMO_BLOCK_IDS.linkedProtocol, 'protocol_reference'],
@@ -1721,8 +1698,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
           {
             id: DEMO_BLOCK_IDS.resultsChart,
             type: 'chart',
-            // Placeholder. Chart specs still require a scientific-table
-            // `tableId`; CORE-03 Instances are the demo Sheet path instead.
+
             payload: {},
             order: 6,
           },
@@ -1869,9 +1845,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
             targetIdentifier: DEMO_REAGENT_IDENTIFIER,
             linkType: 'material' as const,
           },
-          // An active link to an archived target exercises the honest
-          // archived-reference rendering: target_identifier is preserved so the
-          // link resolves even though the sample is archived.
+
           {
             targetRecordId: DEMO_ARCHIVED_SAMPLE_RECORD_ID,
             targetKind: 'sample' as const,
@@ -1908,11 +1882,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
     {
       name: 'demo file attachments: Virus Stability (SCI-003)',
       run: async (db) => {
-        // Four file records exercising every lifecycle state. Storage keys
-        // are deterministic so the seed is idempotent and the local backend
-        // can materialise the active object. Bytes live behind the storage
-        // boundary; only the active file has bytes on disk (the missing file
-        // deliberately has none, and quarantined/deleted refuse download).
         const storageRoot = resolve(
           process.env.FILE_STORAGE_DIR ?? './.storage/objects',
         )
@@ -2037,7 +2006,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               updatedByUserId: FIXTURE_USER_ID,
             })
             .onConflictDoUpdate({
-              // One root file per record; versions are separate rows (PROJ-04.3).
               target: schema.fileObjects.recordId,
               targetWhere: sql`previous_version_id is null`,
               set: {
@@ -2056,7 +2024,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
             })
         }
 
-        // Link each file to the experiment with provenance (linkType 'file').
         for (const f of files) {
           await db
             .insert(schema.recordLinks)
@@ -2081,8 +2048,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
             })
         }
 
-        // A file block in the notebook referencing the active file, so the
-        // canonical block presentation is exercised alongside the inspector.
         await db
           .insert(schema.blocks)
           .values({
@@ -2247,12 +2212,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
           })
       },
     },
-    // -------------------------------------------------------------------------
-    // SCI-009: a linked_record block in the notebook body. The record_links
-    // relation rows (below) carry the authoritative graph; this block exercises
-    // the in-notebook linked-record render path so every valid block type is
-    // represented in the Virus Stability notebook and overview.
-    // -------------------------------------------------------------------------
+
     {
       name: 'demo SCI-009 linked_record block: Virus Stability',
       run: async (db) => {
@@ -2286,15 +2246,10 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
           })
       },
     },
-    // -------------------------------------------------------------------------
-    // SCI-007: submitted revision of the Virus Stability experiment for the
-    // locked/historical overview state. Snapshots all blocks that exist at
-    // seed time so the overview can render a historical version.
-    // -------------------------------------------------------------------------
+
     {
       name: 'demo SCI-007 submitted revision: Virus Stability',
       run: async (db) => {
-        // Query the live blocks to build the snapshot.
         const blocks = await db
           .select()
           .from(schema.blocks)
@@ -2330,11 +2285,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
           .onConflictDoNothing({ target: schema.revisions.id })
       },
     },
-    // -------------------------------------------------------------------------
-    // SCI-006: template fixtures. A validated notebook template, a draft
-    // notebook template, an archived protocol template, and a record
-    // instantiated from the validated template with a source-template link.
-    // -------------------------------------------------------------------------
+
     {
       name: 'demo SCI-006 archived protocol template: ELISA Protocol',
       run: async (db) => {
@@ -2413,7 +2364,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
             },
           })
 
-        // Deep-copied blocks from the template (matching the template's blocks)
         const copiedBlocks = [
           {
             id: DEMO_TEMPLATE_IDS.instantiatedBlock1,
@@ -2495,13 +2445,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
         }
       },
     },
-    // -------------------------------------------------------------------------
-    // OPS-007: Report Builder demo data. The first report is deliberately ready
-    // to export; the second retains stale live references to exercise the export
-    // gate. Created through the same RPCs the UI uses (create_report_definition,
-    // add_report_section) so invariants fire. Idempotent: lookup-or-create by
-    // document_identifier and reconcile the seeded sections on every run.
-    // -------------------------------------------------------------------------
+
     {
       name: 'demo OPS-007 report builder: reports and sections',
       run: async (db) => {
@@ -2660,7 +2604,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
           ]
 
           for (const report of reports) {
-            // Lookup-or-create by document_identifier.
             const found = await client.query<{ id: string }>(
               'select id from api.report_definitions where workspace_id=$1 and document_identifier=$2',
               [FIXTURE_WORKSPACE_ID, report.docId],
@@ -2684,9 +2627,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               reportId = res.rows[0].id
             }
 
-            // Refresh title, subtitle, and status so reruns converge even if a
-            // prior deployment created a report with the same auto-generated
-            // identifier (e.g. via the UI "New report" button).
             await rpc('update_report_definition', [
               FIXTURE_WORKSPACE_ID,
               reportId,
@@ -2695,8 +2635,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               report.status,
             ])
 
-            // Populate the canonical record through a normal authenticated
-            // write so the model-field trigger validates these demo values.
             await client.query(
               `update api.records
                   set custom_fields = custom_fields || $2::jsonb
@@ -2707,7 +2645,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               [reportId, JSON.stringify(report.customFields)],
             )
 
-            // Add sections only if none exist yet.
             const existing = await client.query(
               'select count(*)::int as n from api.report_sections where report_id=$1',
               [reportId],
@@ -2726,9 +2663,6 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               }
             }
 
-            // Reconcile the seed fields on every run. This replaces stale source
-            // configuration from a previous demo seed instead of merely painting
-            // a validation status that validate_report will immediately reject.
             const sections = await client.query(
               'select id, title from api.report_sections where report_id=$1 order by position',
               [reportId],

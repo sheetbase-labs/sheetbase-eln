@@ -1,6 +1,3 @@
-/**
- * UI port (DSET-02.1) — api.dataset_list_summary respects RLS and aggregates.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -69,16 +66,13 @@ beforeAll(async () => {
             ('${WS}', '${DATASET}', '${ROW_2}', '${FIELD}', 'missing_unit', 'unit missing', '${MEMBER}'),
             ('${WS}', '${DATASET}', '${ROW_1}', '${FIELD}', 'missing_unit', 'unit missing', '${MEMBER}')`,
   )
-  // A second flag on the same value, from the other source: a rule decided the
-  // value is out of range and a person flagged it too. Both are live rows in
-  // `dataset_value_flags`, but the value is out of range once.
+
   await migrator.query(
     `INSERT INTO api.dataset_value_flags
        (workspace_id, dataset_id, row_id, field_id, kind, source, reason, system_rule)
      VALUES ('${WS}', '${DATASET}', '${ROW_1}', '${FIELD}', 'out_of_range', 'system', 'above range (rule)', 'out_of_range')`,
   )
-  // The producing experiment (DSET-02.2): the Experiment column and the
-  // Validation suffix come from the record_links row and its status.
+
   await migrator.query(
     `INSERT INTO api.records
        (id, workspace_id, kind, identifier, title, status, created_by_user_id)
@@ -138,10 +132,9 @@ describe('api.dataset_list_summary', () => {
       review_state: 'locked',
     })
     expect(Number(rows[0]!.row_count)).toBe(2)
-    // Four active flags (two out of range, two missing unit) on two rows.
+
     expect(Number(rows[0]!.issue_count)).toBe(4)
-    // One value is out of range however many flags sit on it, and one column
-    // is missing a unit however many of its values are.
+
     expect(Number(rows[0]!.out_of_range_count)).toBe(1)
     expect(Number(rows[0]!.missing_unit_count)).toBe(1)
   })

@@ -5,11 +5,6 @@ import { WorkspaceBar } from './workspace-bar'
 import { WorkspaceStatus } from './workspace-status'
 import type { WorkspaceSession } from './workspace-session'
 
-/**
- * The bar above the stage: the workspace tabs, the layout actions, the shelf
- * count, and — on a narrow screen — the chips that pick which pane shows. The
- * address error sits under it, outside the bar, so it is never hidden.
- */
 export function WorkspaceChrome({ session }: { session: WorkspaceSession }) {
   return (
     <>
@@ -46,7 +41,6 @@ export function WorkspaceChrome({ session }: { session: WorkspaceSession }) {
   )
 }
 
-/** Narrow screens show one pane at a time; a chip picks which. */
 function PaneChips({ session }: { session: WorkspaceSession }) {
   const { tab } = session
 
@@ -85,11 +79,6 @@ function PaneChips({ session }: { session: WorkspaceSession }) {
   )
 }
 
-/**
- * The status bar under the stage: the layout's name and save state, which link
- * group the focused pane is in, and the shortcuts that pane offers. It says
- * nothing a single pane can use, so it follows the bar's own gate.
- */
 export function WorkspaceFooter({ session }: { session: WorkspaceSession }) {
   const { focusedLink, driver, tab } = session
 

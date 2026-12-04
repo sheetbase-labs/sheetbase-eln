@@ -136,9 +136,9 @@ describe('canDecide', () => {
     })
 
     expect(canDecide(req, 'approver', 'reviewer')).toBe(true)
-    expect(canDecide(req, 'submitter', 'reviewer')).toBe(false) // independence
-    expect(canDecide(req, 'approver', 'member')).toBe(false) // not named
-    expect(canDecide(req, 'approver', 'viewer')).toBe(false) // not a writer
+    expect(canDecide(req, 'submitter', 'reviewer')).toBe(false)
+    expect(canDecide(req, 'approver', 'member')).toBe(false)
+    expect(canDecide(req, 'approver', 'viewer')).toBe(false)
     expect(
       canDecide({ ...req, state: 'returned' }, 'approver', 'reviewer'),
     ).toBe(false)

@@ -50,12 +50,6 @@ function range(values: unknown[]): string | null {
   return `${Math.min(...numbers)}–${Math.max(...numbers)}`
 }
 
-/**
- * The dataset grid's column panel: what the column is, the unit it carries and,
- * when it carries none, a way to set one. A unit is read from the dataset's
- * current schema version (a snapshot keeps the version it was taken on), and
- * setting it moves the dataset to a new schema version.
- */
 export function ColumnInspector({
   datasetId,
   field,
@@ -67,9 +61,9 @@ export function ColumnInspector({
 }: {
   datasetId: string
   field: ColumnField
-  /** The column's values in the rows loaded so far. */
+
   values: unknown[]
-  /** Rows in the dataset. */
+
   rowCount: number
   flags: DatasetValueFlag[]
   fields: ColumnField[]

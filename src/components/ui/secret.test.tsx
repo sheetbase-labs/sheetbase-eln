@@ -7,7 +7,6 @@ import { Toaster, toast } from './sonner'
 
 const FAILED_COPY = 'Couldn’t copy. Select the value and copy it by hand.'
 
-/** The value beside the app's own toaster, which paints what the copy reports. */
 function renderSecret() {
   return render(
     <>
@@ -55,8 +54,6 @@ describe('Secret', () => {
   })
 
   it('reports a missing clipboard instead of confirming a copy', async () => {
-    // An insecure context serves no clipboard at all: the promise the old code
-    // ignored never ran, and the toast claimed a copy that had not happened.
     const user = userEvent.setup()
     vi.stubGlobal('navigator', { clipboard: undefined })
     renderSecret()

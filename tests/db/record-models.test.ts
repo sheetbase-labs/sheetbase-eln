@@ -1,11 +1,3 @@
-/**
- * MDL-01 step 1 (ADR-0051) — workspace-owned record model identity.
- *
- * Proves: a workspace model can be created and read; another workspace cannot
- * see it; a non-authorised member cannot create; the identifier prefix is
- * unique per workspace; and the identifier sequence increments atomically and
- * is scoped per workspace and per prefix.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -152,7 +144,6 @@ describe('api.create_workspace_model', () => {
       createModel(owner, WS_A, 'cell_line', 'CB', 'Cell line'),
     ).rejects.toMatchObject({ code: 'SB082' })
 
-    // The same key and prefix are valid in a different workspace.
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
     const modelB = await createModel(
       ownerB,
@@ -192,7 +183,6 @@ describe('api.next_record_model_identifier', () => {
     for (let i = 0; i < 3; i += 1) ids.push(await nextIdentifier(owner, bankId))
     expect(ids).toEqual(['CB-0001', 'CB-0002', 'CB-0003'])
 
-    // A second workspace with the same prefix starts its own counter.
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
     const modelB = await ownerB.query<{ id: string }>(
       `SELECT id FROM api.record_models WHERE workspace_id = $1 AND key = 'cell_bank'`,

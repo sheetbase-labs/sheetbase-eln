@@ -1,4 +1,3 @@
-/** Words on the record type cards, read as `t('features.models.…')`. */
 const done = (apply: string, applying: string, applied: string) => ({
   apply,
   applying,

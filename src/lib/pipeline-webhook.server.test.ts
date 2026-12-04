@@ -63,8 +63,7 @@ function setup(
   })
 
   // SAFETY: the webhook drives this connection through `query`, `begin`,
-  // `commit`, `rollback` and `end` only, and reads the rows below as plain
-  // records rather than through a caller-chosen QueryResultRow.
+
   const conn = {
     query,
     begin: vi.fn(),

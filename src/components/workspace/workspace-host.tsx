@@ -21,8 +21,6 @@ export function WorkspaceHost({
   // react-doctor-disable-next-line react-doctor/no-initialize-state -- the server and the first client render must match, so the session mounts only after hydration.
   useEffect(() => setMounted(true), [])
 
-  // Start hydrates the canonical page once. Independent page routers are CSR
-  // only; they must never write a second document or hydrate Start again.
   if (!mounted) return <PreMountPage>{children}</PreMountPage>
 
   return (
@@ -33,12 +31,6 @@ export function WorkspaceHost({
   )
 }
 
-/**
- * One workspace session, rendered: the chrome above the stage, the stage of
- * panes with the shelf beside it, the status bar and the overlays that belong
- * to record links. Every listener lives in `useWorkspaceSession`; this only
- * composes what it returns.
- */
 function WorkspaceSessionHost({ context }: { context: RouterContext }) {
   const session = useWorkspaceSession({ context })
 

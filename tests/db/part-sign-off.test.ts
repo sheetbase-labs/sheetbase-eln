@@ -1,10 +1,3 @@
-/**
- * Sign-off per part (see the part_sign_off migration): a part that needs a
- * signature is finished only when it is signed, signing freezes it and opens
- * the next, a signed part cannot be changed, a countersign is a request, and
- * amending reopens only that part with a reason.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import { createHash } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -112,7 +105,6 @@ async function feed(since: string) {
   }))
 }
 
-/** An experiment with `texts.length` steps in the first part and an empty second part. */
 async function experiment(texts: string[]) {
   const { rows } = await owner.query(
     `select id from api.create_record($1::uuid,'experiment',$2)`,
@@ -167,7 +159,7 @@ async function experiment(texts: string[]) {
       recordId,
     ])
   ).rows[0].p as { id: string }
-  // The last step belongs to the second part.
+
   await owner.query(`select api.set_block_part($1,$2)`, [
     stepIds[stepIds.length - 1],
     two.id,
@@ -258,7 +250,6 @@ describe('a part that needs a signature', () => {
     await owner.query(`select api.set_parts_sign_off($1,true)`, [recordId])
     await finishPartOne(stepIds)
 
-    // Work is done, but Part 1 is still the one to work on, awaiting a signature.
     expect(
       (await states(recordId)).map((p) => [p.status, p.is_current]),
     ).toEqual([
@@ -271,7 +262,7 @@ describe('a part that needs a signature', () => {
       awaiting_sign_off: true,
       signed: false,
     })
-    // Part 2's step cannot be finished until Part 1 is signed.
+
     await expect(
       owner.query(`select api.set_step_done($1)`, [stepIds[2]]),
     ).rejects.toMatchObject({ code: 'SB151' })
@@ -290,9 +281,9 @@ describe('a part that needs a signature', () => {
       awaiting_sign_off: false,
       signed_by_user_id: OWNER,
     })
-    // The next part is open and its step can now be finished.
+
     await owner.query(`select api.set_step_done($1)`, [stepIds[2]])
-    // Part 2 is finished too but waits for its own signature.
+
     expect((await states(recordId)).map((p) => p.status)).toEqual([
       'done',
       'now',
@@ -323,7 +314,6 @@ describe('a part that needs a signature', () => {
     ).rejects.toThrow(/finish the part/)
     await finishPartOne(stepIds)
 
-    // The part changed after the digest was shown.
     await expect(
       owner.query(`select api.sign_experiment_part($1,'signed',$2,$3,'nope')`, [
         one,
@@ -353,7 +343,6 @@ describe('a part that needs a signature', () => {
       ),
     ).rejects.toMatchObject({ code: 'SB002' })
 
-    // A grant for another digest or another part does not pass.
     const wrongDigest = await grant({
       who: OWNER,
       recordId,
@@ -370,7 +359,6 @@ describe('a part that needs a signature', () => {
       ]),
     ).rejects.toMatchObject({ code: 'SB002' })
 
-    // A spent grant cannot be used again.
     const token = await grant({
       who: OWNER,
       recordId,
@@ -460,16 +448,16 @@ describe('a signed part is locked', () => {
     await expect(
       owner.query(`select api.set_part_done($1,false)`, [one]),
     ).rejects.toThrow()
-    // Nothing goes into it either.
+
     await expect(
       owner.query(`select api.set_block_part($1,$2)`, [stepIds[2], one]),
     ).rejects.toMatchObject({ code: 'SB150' })
-    // The assignee is not part of what was signed.
+
     await owner.query(`select api.update_experiment_part($1,NULL,NULL,$2)`, [
       one,
       WITNESS,
     ])
-    // Another part still takes new blocks (their order moves, the signed part's does not matter).
+
     await owner.query(
       `select api.insert_block($1,'rich_text','{}'::jsonb,1,$2)`,
       [recordId, stepIds[2]],
@@ -522,7 +510,7 @@ describe('a signed part is locked', () => {
         [WS, recordId, one, 'a'.repeat(64), OWNER],
       ),
     ).rejects.toThrow()
-    // Even the migrator login through the application path may not rewrite it.
+
     await expect(
       owner.query(`select api.amend_experiment_part($1,'ab')`, [one]),
     ).rejects.toThrow(/say why/)
@@ -556,7 +544,7 @@ describe('countersigning', () => {
     await finishPartOne(stepIds)
     const since = await mark()
     await sign(owner, OWNER, recordId, one, 'signed', [WITNESS])
-    // Signing was not held up.
+
     expect((await states(recordId))[1]!.is_current).toBe(true)
     expect((await signoffs(recordId))[0]).toMatchObject({
       countersign_requested_from: [WITNESS],
@@ -568,7 +556,6 @@ describe('countersigning', () => {
     )
     expect(note.rows.at(-1)?.title).toMatch(/Countersign Part 1/)
 
-    // The signer cannot countersign their own signature.
     const digest = await previewDigest(owner, one)
     const own = await grant({
       who: OWNER,
@@ -594,7 +581,7 @@ describe('countersigning', () => {
     expect((await feed(since)).map((e) => e.wire)).toContain(
       'experiment.part_countersigned',
     )
-    // Once only.
+
     await expect(
       sign(witness, WITNESS, recordId, one, 'witnessed'),
     ).rejects.toThrow()
@@ -667,19 +654,19 @@ describe('amending a signed part', () => {
       amendment_count: 1,
       last_amendment_reason: 'Wrong cell count recorded',
     })
-    // The old signature is still on record.
+
     const old = await owner.query(
       `select count(*)::int as n from api.experiment_part_signoffs where part_id = $1`,
       [one],
     )
     expect(old.rows[0].n).toBe(1)
-    // The part can be edited again; the one after it is held up again.
+
     await owner.query(`select api.set_step_done($1,false)`, [stepIds[0]])
     await owner.query(`select api.set_step_done($1)`, [stepIds[0]])
     await expect(
       owner.query(`select api.set_step_done($1)`, [stepIds[2]]),
     ).rejects.toMatchObject({ code: 'SB151' })
-    // Signing again freezes the new state; the digest differs from the first signature only if the part did.
+
     await sign(owner, OWNER, recordId, one)
     const both = await owner.query(
       `select count(*)::int as n from api.experiment_part_signoffs where part_id = $1 and meaning = 'signed'`,

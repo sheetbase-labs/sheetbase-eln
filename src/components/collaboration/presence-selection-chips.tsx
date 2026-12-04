@@ -5,18 +5,10 @@ import { useCollaborationRoomReady } from './room-ready'
 import { remoteSelectionChips } from './selection-label'
 import type { SelectionPeer } from './selection-label'
 
-/**
- * COLLAB-01 compact chips showing where other users have a sheet selection.
-
- * Reads each other user's `presence.selection` (stable row keys only);
- * surfaces without selection broadcast simply render nothing, so the chips
- * are tolerant of the COLLAB-02 sheet work populating that data later.
- */
 export function RemoteSelectionChips({
   onSelect,
   className,
 }: {
-  /** Optional click affordance (e.g. scroll to the selected range). */
   onSelect?: (connectionId: string) => void
   className?: string
 }) {

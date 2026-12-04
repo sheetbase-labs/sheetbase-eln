@@ -31,7 +31,6 @@ export function PopoverContent({
   )
 }
 
-/** Rendered inside the portal, so it only measures the screen while open. */
 function PopoverPositioner(props: PopoverPrimitive.Positioner.Props) {
   return (
     <PopoverPrimitive.Positioner

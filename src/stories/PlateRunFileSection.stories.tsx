@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { RunFileSection } from '#/components/plates/run-file-section'
 
-/** The top of the new-run dialog: drop the reader's file, pick a plate of it. */
 const meta = {
   title: 'Plates/Run file section',
   component: RunFileSection,

@@ -10,7 +10,6 @@ const RISK: Record<Risk, { label: string; bars: number }> = {
   low: { label: t('data.boardParts.low'), bars: 1 },
 }
 
-/** Three small bars filled to the level, then its name. */
 export function RiskGlyph({
   risk,
   label = true,

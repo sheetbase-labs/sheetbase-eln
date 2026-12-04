@@ -98,7 +98,7 @@ it('reuses RPC-created project, record, protocol and file identities on two rese
         (row) => row.display_name === 'PR-01 plate reader export.csv',
       ).id,
     ).toBe(fileId)
-    // The metadata fixture does not pretend that upload bytes exist.
+
     expect(files.rows.every((row) => row.status === 'missing')).toBe(true)
     const blocks = await actor.query(
       'select * from api.blocks where record_id = $1 order by id',
@@ -230,8 +230,7 @@ it('plans rows, measures samples and follows experiments by canonical identities
     await actor.query('select api.publish_dataset_schema_version($1)', [
       versionId,
     ])
-    // Canonical catalogue creation, under the authenticated role, with both
-    // UUID and display ID omitted: the same payload createDataset posts.
+
     await actor.query(
       `insert into api.datasets(workspace_id,schema_version_id,name,primary_project_id)
        select $1,$2,'Bench lookup control ' || n,$3 from generate_series(1,320) n`,
@@ -418,8 +417,7 @@ it('creates the five original project milestones through their authority and reu
         [projectId],
       )
     const everything = (await read()).rows
-    // The plan has since grown phases and further milestones; this test is
-    // about the five it started with.
+
     const originalTitles = [
       'Upstream process locked',
       'Clarification train selected',
@@ -433,8 +431,7 @@ it('creates the five original project milestones through their authority and reu
         (a, b) =>
           originalTitles.indexOf(a.title) - originalTitles.indexOf(b.title),
       )
-    // Expected values are transcribed from immutable ProjectDetail.txt, not
-    // taken from the implementation's milestone list.
+
     expect(
       original.map((row) => [
         row.title,
@@ -458,7 +455,7 @@ it('creates the five original project milestones through their authority and reu
     expect(original.map((row) => row.progress_percent)).toEqual([
       100, 25, 0, 0, 0,
     ])
-    // The milestones now carry their done-when conditions as deliverables.
+
     expect(
       (await actor.query('select * from api.study_deliverables')).rows.length,
     ).toBeGreaterThan(0)

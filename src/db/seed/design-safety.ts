@@ -1,9 +1,3 @@
-/**
- * Demo chemical safety: hazard pictograms, statements and a safety data sheet on the
- * materials that carry them, and the protocols that use those materials. Goes
- * through the same RPCs the app does. Idempotent: skipped once a material has
- * safety information.
- */
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
@@ -48,7 +42,6 @@ const MATERIALS = [
   },
 ] as const
 
-/** The protocols that use them: protocol, material. */
 const PROTOCOL_USES = [
   ['PRT-006', 'MAT-0371'],
   ['PRT-006', 'MAT-0366'],
@@ -86,8 +79,6 @@ export async function seedDesignSafety(db: Db): Promise<void> {
         )
 
         if (material.sheet) {
-          // The sheet is a file in the lot's project, uploaded through the same
-          // RPC the app uses; its bytes arrive with the demo file step.
           await client.query(
             'select api.create_file_upload($1,$2,$3,$4,$5,$6,$7,$8)',
             [

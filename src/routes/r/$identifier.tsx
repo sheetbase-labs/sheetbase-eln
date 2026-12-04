@@ -1,13 +1,3 @@
-/**
- * LAB-05.3 — `/r/<identifier>`.
- *
- * The printed label's QR code points here; the route resolves the identifier to the
- * object it names (a record of any kind, a record's alias, or an instrument,
- * dataset, project, sheet, pipeline or analysis by its display id) and continues
- * to that object's page, so a scan lands on what the label names rather than on a
- * search or a list. An identifier that resolves to
- * nothing says so instead of silently redirecting somewhere plausible.
- */
 import { useEffect } from 'react'
 import {
   Link,
@@ -51,9 +41,7 @@ function ResolveIdentifierRoute() {
   const destination = found ? resolvedObjectPath(found) : null
   useEffect(() => {
     if (!destination) return
-    // Every kind lands on the surface that owns it: samples and lots on the page
-    // that holds their quarantine and hold state, instruments, datasets and
-    // projects on their own pages, not the generic notebook record page.
+
     void navigate({ to: destination, replace: true })
   }, [destination, navigate])
 

@@ -28,13 +28,12 @@ import {
 } from '#/lib/step-timer-alert'
 import { useWakeLock } from '#/lib/pwa/wake-lock'
 
-/** The caller's own running and finished timers, kept fresh across tabs and devices. */
 export function useStepTimers(enabled = true) {
   return useQuery({
     queryKey: stepTimerQueryKeys.all,
     queryFn: () => fetchMyStepTimers(),
     enabled,
-    // Another device or tab may start or stop a timer.
+
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
@@ -42,14 +41,13 @@ export function useStepTimers(enabled = true) {
   })
 }
 
-/** The current time, ticking every second while `active`. */
 function useNow(active: boolean): number {
   const [now, setNow] = React.useState(() => Date.now())
   React.useEffect(() => {
     if (!active) return
     setNow(Date.now())
     const id = window.setInterval(() => setNow(Date.now()), 1000)
-    // A hidden tab may not tick; catch up the moment it is shown again.
+
     const onVisible = () => setNow(Date.now())
     document.addEventListener('visibilitychange', onVisible)
 
@@ -64,10 +62,6 @@ function useNow(active: boolean): number {
 
 const StepTimersPreviewContext = React.createContext(false)
 
-/**
- * Inside a template there is no run to time, so a step's timer is shown as its
- * length ("Runs for 30 min") instead of a button that cannot start.
- */
 export function StepTimersPreview({ children }: { children: React.ReactNode }) {
   return (
     <StepTimersPreviewContext.Provider value>
@@ -90,7 +84,6 @@ function useTimerActions() {
       blockId: string
       itemId?: string
     }) => {
-      // Asked from this tap, which is the only time a browser allows it.
       await prepareTimerAlerts()
 
       return startStepTimer(blockId, undefined, undefined, itemId)
@@ -108,11 +101,6 @@ function useTimerActions() {
   return { start, end }
 }
 
-/**
- * Start, watch and stop the timer for one step. Shown under a step that has a
- * duration. Starting a timer is not an edit to the record, so it works on a
- * locked or signed notebook too.
- */
 export function StepTimerControl({
   blockId,
   itemId,
@@ -120,7 +108,7 @@ export function StepTimerControl({
   className,
 }: {
   blockId: string
-  /** Set for one item of a checklist; leave out for a procedure step. */
+
   itemId?: string
   durationSeconds: number
   className?: string
@@ -160,7 +148,7 @@ export function StepTimerControl({
       className={cn('flex flex-wrap items-center gap-2', className)}
       data-testid="step-timer"
       data-keep-preview
-      // The preview opens its block for editing when clicked; a timer button is not an edit.
+
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
@@ -228,20 +216,12 @@ export function StepTimerControl({
   )
 }
 
-/**
- * Lives in the app shell, so a timer keeps counting and alerts wherever the
- * person has navigated. It alerts once per timer per device when the timer ends
- * (or the moment the page comes back if it ended while the phone was asleep),
- * and lists running and finished timers in a small tray.
- */
 export function StepTimersHost() {
   const timers = useStepTimers()
   const { end } = useTimerActions()
   const list = timers.data ?? []
   const now = useNow(list.length > 0)
 
-  // Schedule the alert for the exact second the next timer ends; the 1s tick and
-  // the refetch on focus cover a browser that delays or freezes this one.
   const queryClient = useQueryClient()
   const nextMs = nextEndInMs(list, now)
   React.useEffect(() => {
@@ -266,11 +246,8 @@ export function StepTimersHost() {
     }
   }, [finished])
 
-  // A phone that dims mid-timer may stop counting and alerting, so keep the
-  // screen on while any timer is still running.
   useWakeLock(list.some((timer) => remainingMs(timer, now) > 0))
 
-  // The browser tab shows the soonest countdown, for when the tab is in the background.
   const soonest = list
     .filter((timer) => remainingMs(timer, now) > 0)
     .sort((a, b) => remainingMs(a, now) - remainingMs(b, now))

@@ -1,19 +1,3 @@
-/**
- * Stock shadcn `native-select`, installed from the shadcn registry and placed
- * here by hand (ADR-0055 decision 2; see the component adoption record):
- *
- *   pnpm dlx shadcn@latest add native-select
- *
- * It is **stock shadcn, not a ReUI item**: the pinned ReUI registry serves no
- * `native-select` and no `select` at all, so there is no base-nova build of
- * this job to install. Recorded that way in
- * the component adoption record.
- *
- * Copy-and-own source. The changes are the `cn` import, re-pointed from the
- * `cn` package to `#/lib/utils`, and the colour tokens, restyled to Sheetbase
- * tokens as an adoption would have to. Structure, sizes, `data-slot`s and the
- * `NativeSelectOption`/`NativeSelectOptGroup` exports are as published.
- */
 import * as React from 'react'
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
@@ -35,9 +19,7 @@ function NativeSelect({
         data-size={size}
         className={cn(
           'h-9 w-full min-w-0 appearance-none rounded-md border border-border bg-surface px-3 py-2 pr-9 text-body text-fg transition-[color,box-shadow] disabled:pointer-events-none disabled:cursor-not-allowed data-[size=sm]:h-8 data-[size=sm]:py-1',
-          // The published item uses `outline-none` with a `ring-*` focus ring;
-          // restyling to our tokens means our outline, so `outline-none` goes
-          // with it — leaving it in cancels the outline the restyle adds.
+
           'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
           'aria-invalid:border-danger aria-invalid:shadow-[0_0_0_1px_var(--danger)]',
           className,

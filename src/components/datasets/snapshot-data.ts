@@ -1,11 +1,3 @@
-/**
- * DSET-03.1 — truthful presentation helpers for the dataset Snapshots tab.
- *
- * The read model (`api.dataset_version_list`) now returns the real retention
- * state, the producer and the citations. These pure helpers turn that wire
- * data into labels, tones and copy so the UI never hardcodes "Kept" or a
- * policy the workspace did not set.
- */
 import { z } from 'zod'
 import type {
   DatasetVersionChange,
@@ -27,7 +19,6 @@ export interface SnapshotRetentionView {
   policy: string
 }
 
-/** Human-readable summary of the workspace retention policy, if reported. */
 export function describeRetentionPolicy(
   retention: DatasetVersionRetention | null | undefined,
 ): string {
@@ -40,11 +31,6 @@ export function describeRetentionPolicy(
   return `Snapshots cited by a signed record are kept for ${policy.citedYears} years; uncited snapshots lose their rows ${policy.uncitedYears} years after the dataset is archived.`
 }
 
-/**
- * Turn the retention reason into a truthful label, tone and explanation.
- * `active`, `kept` and `cited_by_signed_record` are safe; only
- * `uncited_after_archive` is prunable.
- */
 export function describeSnapshotRetention(
   retention: DatasetVersionRetention | null | undefined,
 ): SnapshotRetentionView {
@@ -90,10 +76,6 @@ export function describeSnapshotRetention(
   }
 }
 
-/**
- * DSET-04.3 — true only for the one retention reason that can lose its rows.
- * A hand keep, a signed citation or an active Dataset is never prunable.
- */
 export function isSnapshotPrunable(
   retention: DatasetVersionRetention | null | undefined,
 ): boolean {
@@ -103,21 +85,16 @@ export function isSnapshotPrunable(
 export interface SnapshotPruneWarning {
   versionId: string
   label: string
-  /** ISO date the rows become eligible for removal, if reported. */
+
   dueAt: string | null
-  /** True once the due date has passed and the rows are eligible now. */
+
   overdue: boolean
-  /** Sentence naming the snapshot and its removal date. */
+
   title: string
-  /** The "not cited…" consequence and the offered action. */
+
   detail: string
 }
 
-/**
- * DSET-04.3 — the warning a reviewer sees before retention removes rows. Null
- * for cited/kept/active snapshots and for snapshots already tombstoned. The
- * removal date comes from the read model's `keptUntil`, never a constant.
- */
 export function describePruneWarning(
   version: Pick<
     SnapshotVersion,
@@ -144,11 +121,6 @@ export function describePruneWarning(
   }
 }
 
-/**
- * DSET-04.3 — the most urgent prunable snapshot, so the warning acts on the
- * one closest to losing its rows. Overdue snapshots sort before scheduled
- * ones; ties fall back to the earliest reported due date.
- */
 export function mostUrgentPruneWarning(
   versions: readonly SnapshotVersion[],
   now: Date = appNow(),
@@ -172,29 +144,22 @@ export function mostUrgentPruneWarning(
 export interface SnapshotTombstoneView {
   label: 'Rows removed'
   tone: Tone
-  /** ISO date the job removed the rows. */
+
   removedAt: string
-  /** One-line identity/consequence statement. */
+
   detail: string
-  /** The retention rule that applied, from the workspace policy. */
+
   rule: string
-  /** Why the rows were removed, and what still resolves. */
+
   why: string
 }
 
-/** True once the retention job has removed this snapshot's rows. */
 export function isSnapshotTombstone(
   version: Pick<SnapshotVersion, 'rowsRemovedAt'> | null | undefined,
 ): boolean {
   return Boolean(version?.rowsRemovedAt)
 }
 
-/**
- * DSET-04.3 — the tombstone view for a snapshot whose rows were removed. The
- * identity, hash and history remain; the frozen row data is gone. This is
- * built from `rowsRemovedAt` and the retention policy, so it never claims
- * rows still exist.
- */
 export function describeSnapshotTombstone(
   version: Pick<SnapshotVersion, 'rowsRemovedAt' | 'retention'>,
 ): SnapshotTombstoneView {
@@ -213,11 +178,6 @@ export function describeSnapshotTombstone(
   }
 }
 
-/**
- * DSET-04.3 — one truthful "keeping" view for a list row or the inspector. A
- * tombstoned snapshot reports rows removed rather than its now-past retention
- * schedule, so the UI never shows a prunable snapshot with no rows left.
- */
 export function describeSnapshotKeeping(
   version: SnapshotVersion | null | undefined,
 ): SnapshotRetentionView | null {
@@ -237,7 +197,6 @@ export function describeSnapshotKeeping(
   return describeSnapshotRetention(version.retention)
 }
 
-/** Describe the producer of a snapshot from the read model. */
 export function describeSnapshotSource(
   source: DatasetVersionSource | null | undefined,
 ): string {
@@ -280,7 +239,6 @@ export function countSnapshotCitations(
   }
 }
 
-/** True when anything cites the snapshot; drives the inspector copy. */
 export function hasSnapshotCitations(
   citedBy: DatasetVersionCitations | null | undefined,
 ): boolean {
@@ -291,12 +249,6 @@ export function hasSnapshotCitations(
   )
 }
 
-/**
- * Individual citations for the inspector. Each line names what cites the
- * snapshot, so the count summary is not the only evidence shown. Ids are
- * shortened for the narrow inspector; the record/run/revision remains
- * traceable through its own surface.
- */
 export function describeSnapshotCitations(
   citedBy: DatasetVersionCitations | null | undefined,
 ): string[] {
@@ -319,7 +271,6 @@ export function describeSnapshotCitations(
   return lines
 }
 
-/** One page of a comparison, as returned by `compare_dataset_versions`. */
 export interface SnapshotComparePage {
   counts: DatasetVersionChange
   offset: number
@@ -327,24 +278,14 @@ export interface SnapshotComparePage {
   rows: unknown[]
 }
 
-/** Total changed rows the server counted across the whole comparison. */
 export function snapshotCompareTotalRows(counts: DatasetVersionChange): number {
   return counts.added + counts.removed + counts.changed
 }
 
-/**
- * DSET-03.3 — true while the loaded compare pages do not yet cover every
- * changed row. The server reports whole-comparison counts on every page, so
- * paging is driven by the response rather than a fixed window.
- */
 export function hasMoreSnapshotCompareRows(page: SnapshotComparePage): boolean {
   return page.offset + page.rows.length < snapshotCompareTotalRows(page.counts)
 }
 
-/**
- * Friendly copy for a failed snapshot save. The RPC stays authoritative; this
- * only translates its known codes so the toast explains what happened.
- */
 const refusalCodeSchema = z.object({ code: z.string() })
 
 export function describeSnapshotError(cause: unknown): string {
@@ -367,11 +308,6 @@ export function describeSnapshotError(cause: unknown): string {
   return 'Please try again.'
 }
 
-/**
- * DSET-04.3 — friendly copy for a failed keep. The keep RPC requires a writer
- * and a reason; the client validates the reason, so this mainly translates
- * the server's permission refusal.
- */
 export function describeKeepError(cause: unknown): string {
   const refusal = refusalCodeSchema.safeParse(cause)
 

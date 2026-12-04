@@ -21,12 +21,6 @@ import type { ReagentOrder } from '#/lib/reagent-orders'
 import { solutionQueryKeys } from '#/lib/solution-prep'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Chemical safety, reagent orders and solution prep
- * (`src/components/materials/`): the GHS pictograms, the safety section on
- * a lot, the Orders list with its dialogs, and the make-a-solution dialog.
- * Every read is seeded into a query cache hoisted outside the decorator.
- */
 const LOT_ID = '0198d970-e266-4000-8000-000000000d01'
 
 const SAFETY: MaterialSafety = {
@@ -135,7 +129,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** All nine GHS pictograms, drawn as the standard red-bordered diamond. */
 export const Pictograms: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3">
@@ -146,7 +139,6 @@ export const Pictograms: Story = {
   ),
 }
 
-/** The compact pictogram row and the signal-word badges used in lists. */
 export const HazardRowAndSignalWords: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-3">
@@ -157,7 +149,6 @@ export const HazardRowAndSignalWords: Story = {
   ),
 }
 
-/** A hazardous lot with its safety data sheet; an editor sees the Edit action. */
 export const SafetySection: Story = {
   render: () => (
     <QueryClientProvider client={ordersClient}>
@@ -171,7 +162,6 @@ export const SafetySection: Story = {
   ),
 }
 
-/** A lot with no recorded hazards says so, and an editor can add them. */
 export const SafetySectionEmpty: Story = {
   render: () => (
     <QueryClientProvider client={ordersClient}>
@@ -185,7 +175,6 @@ export const SafetySectionEmpty: Story = {
   ),
 }
 
-/** The Orders tab: open orders with the actions a buyer and a requester see. */
 export const OrdersPanel: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -197,7 +186,6 @@ export const OrdersPanel: Story = {
   ),
 }
 
-/** A viewer without ordering rights sees the list with no actions. */
 export const OrdersPanelReadOnly: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -209,7 +197,6 @@ export const OrdersPanelReadOnly: Story = {
   ),
 }
 
-/** No orders yet. */
 export const OrdersPanelEmpty: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -221,7 +208,6 @@ export const OrdersPanelEmpty: Story = {
   ),
 }
 
-/** Requesting a reorder from a material page. */
 export const ReorderDialog: Story = {
   render: () => (
     <QueryClientProvider client={ordersClient}>
@@ -239,7 +225,6 @@ export const ReorderDialog: Story = {
   ),
 }
 
-/** Making a solution from lots: the empty ingredient list. */
 export const MakeSolution: Story = {
   render: () => (
     <QueryClientProvider client={ordersClient}>

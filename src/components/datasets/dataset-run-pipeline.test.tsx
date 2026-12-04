@@ -22,7 +22,6 @@ import { dropSharedReads } from '#/lib/data-client'
 import { DatasetRunPipeline } from './dataset-run-pipeline'
 import { pipelinesThatReadADataset } from './dataset-pipeline-candidates'
 
-// The real notebook DataClient captures fetch at module initialization.
 const transport = vi.hoisted(() => {
   const http = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', http)

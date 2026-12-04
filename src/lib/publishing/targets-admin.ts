@@ -1,11 +1,3 @@
-/**
- * Setting a repository's token. The token is sealed with the app's key and kept
- * where PostgREST cannot see it; only the publisher reads it back. It is never
- * returned to any caller, so a token is set or replaced, never shown again.
- *
- * Lives in a non-`.server` module so the settings page can import the server
- * function; server-only code loads inside the handler.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 export const setPublicationTokenFn = createServerFn({ method: 'POST' })

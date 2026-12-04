@@ -3,10 +3,6 @@ import { t } from '#/copy'
 import { LinkedText } from '#/components/ui/linked-text'
 import { parseSuggestion } from '#/lib/review-suggestion'
 
-/**
- * A comment body. A suggested edit reads as the words struck out beside the
- * words suggested; anything else reads as the plain comment.
- */
 export function SuggestionBody({ body }: { body: string }) {
   const suggestion = parseSuggestion(body)
 

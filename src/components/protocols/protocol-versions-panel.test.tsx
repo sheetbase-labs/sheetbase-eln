@@ -7,8 +7,7 @@ import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { ProtocolVersionsPanel } from './protocol-versions-panel'
 
 // SAFETY: The approval index starts empty and each test installs the index it
-// needs; the mocked hook hands this value back unchanged, so its shape is the
-// witness's business, not this file's.
+
 const mocks = vi.hoisted(() => ({
   fetchProtocolVersions: vi.fn(),
   submitProtocolRevision: vi.fn(),

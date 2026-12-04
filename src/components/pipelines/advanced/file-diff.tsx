@@ -10,14 +10,12 @@ import {
   withContext,
 } from '#/lib/pipelines/version-file-diff'
 
-/** The version number is the file's own line; leaving it out keeps it from showing as a change. */
 const withoutVersion = (text: string) =>
   text
     .split('\n')
     .filter((line) => !line.startsWith('version:'))
     .join('\n')
 
-/** The published version's file against the one in the editor, line by line: the board's text diff. */
 export function FileDiff() {
   const editor = usePipelineEditor()
   const { definition, fileText } = editor

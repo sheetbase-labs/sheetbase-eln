@@ -7,7 +7,6 @@ import {
 import type { RouteComponent } from '@tanstack/react-router'
 import { QueryClient } from '@tanstack/react-query'
 
-/** Real route and query providers shared by the pipeline route suites. */
 export function routeQueryClient() {
   return new QueryClient({
     defaultOptions: {

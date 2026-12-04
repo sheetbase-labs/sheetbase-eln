@@ -1,8 +1,3 @@
-/**
- * People and continuity events (migration 0094): the change feed carries
- * passkey changes to every workspace the person belongs to, and the webhook
- * catalogue accepts the new event names.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

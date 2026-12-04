@@ -1,9 +1,3 @@
-/**
- * Lists the converters the Python runtime offers and sets a workspace up with
- * one as a parser. Signed in; choosing how files are read needs the same
- * access as registering an integration, which the database checks in
- * `api.create_converter_parser`.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from './enterprise/execution.server'
@@ -23,7 +17,6 @@ const bodySchema = z.strictObject({
   instrumentId: z.uuid().nullable().optional(),
 })
 
-/** The format a parser row carries, from the files the converter reads. */
 export function parserFormatFor(
   vendor: ConverterVendor,
 ): 'csv' | 'xlsx' | 'json' {

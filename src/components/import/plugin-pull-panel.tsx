@@ -21,12 +21,6 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-/**
- * Connectors that installed plugins add, on the import page. The person fills
- * in what the connector asks for and presses Pull; the data arrives as a table
- * and is handed to the import flow as a file, so mapping, checks and the
- * receipt are the ones every import has.
- */
 export function PluginPullPanel({
   connectors,
   onFile,

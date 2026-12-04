@@ -529,8 +529,7 @@ const deletePasskeySchema = z.strictObject({ id: z.string() })
 
 async function passkeys(page: Page, existing = false) {
   const unexpected: string[] = []
-  // WebAuthn rejects IP relying-party domains. Keep a localhost document
-  // origin while forwarding module requests to the existing IPv4 Vite server.
+
   await page.route('http://localhost:3100/**', async (route) => {
     const path = new URL(route.request().url()).pathname
 
@@ -551,17 +550,12 @@ async function passkeys(page: Page, existing = false) {
       .url()
       .replace('http://localhost:3100', 'http://127.0.0.1:3100')
 
-    // This forwards every module of the page one by one. Vite, busy with the
-    // other browsers of the job, now and then drops one of those connections;
-    // the browser would ask again, so the proxy does too.
     for (let attempt = 1; ; attempt += 1) {
       try {
         await route.fulfill({ response: await route.fetch({ url }) })
 
         return
       } catch (error) {
-        // A request still in flight when the test finishes has nothing left
-        // to serve; the page is gone, so there is no one to answer.
         if (String(error).includes('Test ended')) return
         if (attempt === 3 || !String(error).includes('ECONNRESET')) throw error
       }

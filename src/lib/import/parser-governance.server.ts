@@ -1,8 +1,6 @@
 import { db } from '#/db/client.server'
 import type { SessionAuthContext } from '#/lib/request-auth'
 
-/** Runs narrowly granted internal operations with the authenticated actor,
- * not an unscoped service identity. PostgreSQL still checks workspace authority. */
 export async function withParserActor<T>(
   context: SessionAuthContext,
   operation: (query: typeof db.$client.query) => Promise<T>,

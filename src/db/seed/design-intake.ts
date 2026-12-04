@@ -1,10 +1,3 @@
-/**
- * How the design's instruments deliver data: a parser with an approved version
- * for every instrument that drops files or posts results, and the imports each
- * one has committed (or, for TB-02 and the pressure logger, failed). The
- * Instruments registry reads its health from exactly these rows, so a
- * connected instrument reads Healthy and a failing one says so.
- */
 import { and, desc, eq } from 'drizzle-orm'
 
 import type { ResolvedParser } from '#/lib/connectors/parser-resolution'
@@ -30,13 +23,13 @@ interface Intake {
   parser: string
   format: 'csv' | 'xlsx' | 'json'
   datasetId: string
-  /** What the version looks for in a file; blank when it reads by its own code. */
+
   signature?: ResolvedParser['signature']
-  /** ISO times of the imports, with how each ended. */
+
   imports: Array<{
     at: string
     status: 'committed' | 'failed'
-    /** Why a failed import failed. */
+
     error?: string
   }>
 }

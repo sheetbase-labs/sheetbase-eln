@@ -1,14 +1,3 @@
-/**
- * SCI-02 — data layer for saved analysis definitions.
- *
- * Typed wrappers over the `api.analysis_definitions` PostgREST resource plus
- * source-revision provenance helpers. Every read/write goes through the
- * same `/api/db` boundary and RLS as the rest of the application;
- * PostgreSQL remains authoritative. Definitions reference canonical
- * Datasets (decision 0037); execution itself is pure client-side
- * TypeScript (`runAnalysis`) so rerunning a definition against the same
- * rows is deterministic and traceable to its inputs.
- */
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -40,11 +29,6 @@ export interface AnalysisDefinitionWire {
   updated_at: string
 }
 
-/**
- * Capture the source revisions for every dataset an analysis definition
- * references, so a saved definition records the exact Dataset + schema
- * revision it was written against (stale-source detection on later loads).
- */
 export function captureDefinitionSourceRevisions(
   sources: CanonicalDatasetSource[],
   definition: AnalysisDefinition,
@@ -90,7 +74,6 @@ export interface SaveAnalysisDefinitionInput {
   source_revisions: SourceRevision[]
 }
 
-/** Insert a new saved definition; the server assigns id and version 1. */
 export async function createAnalysisDefinition(
   client: DataClient,
   input: SaveAnalysisDefinitionInput,
@@ -111,11 +94,6 @@ export async function createAnalysisDefinition(
   return created[0]
 }
 
-/**
- * Update an existing definition's body and revisions. The
- * `bump_analysis_definition_version` trigger increments version and
- * updated_at server-side, so the caller re-sends the full definition.
- */
 export async function updateAnalysisDefinition(
   client: DataClient,
   id: string,
@@ -134,7 +112,6 @@ export async function updateAnalysisDefinition(
   return updated[0]
 }
 
-/** Save (upsert): insert when no id, update when one is present. */
 export async function saveAnalysisDefinition(
   client: DataClient,
   input: SaveAnalysisDefinitionInput,
@@ -158,21 +135,11 @@ export async function deleteAnalysisDefinition(
   )
 }
 
-// --- SCI-03 lifecycle RPCs -------------------------------------------------
-
 export interface FreezeAnalysisBlockArgs {
   blockId: string
   expectedVersion: number
 }
 
-/**
- * Freeze an analysis block through the transactional SECURITY DEFINER RPC.
- * The server re-reads the referenced definition, snapshots the input
- * Dataset into an immutable Dataset Version, and pins that Version plus
- * row-count/checksum provenance — frozen evidence is authoritative rather
- * than client-asserted. Binding to the submitted revision happens inside
- * submission on the server.
- */
 export async function freezeAnalysisBlock(
   client: DataClient,
   args: FreezeAnalysisBlockArgs,
@@ -193,11 +160,6 @@ export async function unfreezeAnalysisBlock(
   })
 }
 
-/**
- * A name the saved-definition check accepts: letters and digits at both ends,
- * letters, digits, space, underscore, dot and hyphen between, at most 100
- * characters. Anything else in the source name becomes a space.
- */
 export function definitionNameFrom(base: string, attempt = 1): string {
   const suffix = attempt > 1 ? ` ${attempt}` : ''
 
@@ -211,17 +173,8 @@ export function definitionNameFrom(base: string, attempt = 1): string {
   return `${head.replace(/[^\p{L}\p{N}]+$/u, '') || 'Analysis'}${suffix}`
 }
 
-/**
- * The `code` a thrown PostgREST failure carries, if it carries one.
- */
 const thrownErrorSchema = z.looseObject({ code: z.string().optional() })
 
-/**
- * Put a saved chart view into an analysis block's definition: the statistic's
- * body with the chart beside it, or a chart-only definition when there is no
- * statistic. Saves a new definition and leaves both sources as they were. A
- * name clash is retried with a number, so the person never sees it.
- */
 export async function composeAnalysisDefinition(
   client: DataClient,
   input: {

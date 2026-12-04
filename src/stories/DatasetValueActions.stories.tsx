@@ -25,18 +25,6 @@ const sample = {
   identifier: 'SMP-2231',
 }
 
-/**
- * The selected-value actions (`src/components/datasets/value-actions.tsx`).
- *
- * The same three actions wherever a dataset value is selected: mark it out of
- * range, clear the flag on it, or request a repeat. A manual flag and a
- * rule-derived (`system`) one can sit on the same value, so each is shown and
- * cleared separately — the system one through a dialog that records why a
- * reviewer dismissed the rule.
- *
- * The caller owns permission gating, so the read-only state is a story rather
- * than an assumption: a viewer sees the flags and no controls.
- */
 const meta = {
   title: 'Datasets/Selected value actions',
   component: ValueActions,
@@ -51,8 +39,7 @@ const meta = {
     ),
   ],
   parameters: { layout: 'centered' },
-  // The dialog stories below render their own component; these are the props
-  // the meta's component needs so a story without its own args still types.
+
   args: { ...base, canWrite: true },
 } satisfies Meta<typeof ValueActions>
 
@@ -60,17 +47,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A value nothing is wrong with: flag it, or ask for a repeat from its sample. */
 export const Unflagged: Story = {
   args: { ...base, canWrite: true, sourceSample: sample },
 }
 
-/** A value with no linked source sample: the repeat action says why it is off. */
 export const NoSourceSample: Story = {
   args: { ...base, canWrite: true, sourceSample: null },
 }
 
-/** A person's own flag: the kind, the reason they gave and who set it. */
 export const ManuallyFlagged: Story = {
   args: {
     ...base,
@@ -92,10 +76,6 @@ export const ManuallyFlagged: Story = {
   },
 }
 
-/**
- * A rule-derived flag, with what the rule saw: a manual and a system flag can
- * sit on one value, so both are listed and each is cleared on its own.
- */
 export const RuleFlagged: Story = {
   args: {
     ...base,
@@ -136,7 +116,6 @@ export const RuleFlagged: Story = {
   },
 }
 
-/** A viewer: the flags are readable, the actions are not offered. */
 export const ReadOnly: Story = {
   args: {
     ...base,
@@ -158,7 +137,6 @@ export const ReadOnly: Story = {
   },
 }
 
-/** The flag dialog: reason category required, comment optional. */
 export const MarkOutOfRange: Story = {
   render: () => (
     <MarkOutOfRangeDialog
@@ -171,7 +149,6 @@ export const MarkOutOfRange: Story = {
   ),
 }
 
-/** Clearing a rule's flag is an override, so it records the reason. */
 export const ClearSystemFlag: Story = {
   render: () => (
     <ClearSystemFlagDialog
@@ -183,7 +160,6 @@ export const ClearSystemFlag: Story = {
   ),
 }
 
-/** The same two dialogs mid-write: every control is held while it is pending. */
 export const DialogsBusy: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
@@ -199,7 +175,6 @@ export const DialogsBusy: Story = {
   ),
 }
 
-/** A value with no reading at all: the em dash the inspector shows. */
 export const NoValue: Story = {
   args: { ...base, value: null, canWrite: true, sourceSample: null },
 }
@@ -216,7 +191,6 @@ const flag = (overrides: Partial<DatasetValueFlag> = {}): DatasetValueFlag => ({
   ...overrides,
 })
 
-/** Every flag kind the component can label, in one column. */
 export const EveryFlagKind: Story = {
   args: {
     ...base,

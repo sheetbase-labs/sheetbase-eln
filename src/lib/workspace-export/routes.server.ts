@@ -1,12 +1,3 @@
-/**
- * Byte routes for the whole-workspace export and for stored backups.
- *
- * Same architecture as `src/lib/export/routes.ts`: thin route files delegate
- * here with injected dependencies so tests can stub the session and storage.
- * Both need the Backups and export settings area at "manage": an archive holds
- * everything the workspace has, so it is not something a viewer can pull.
- * Every download writes a receipt into api.data_exports.
- */
 import { requestErrorResponse, resolveSessionAuth } from '#/lib/request-auth'
 import type { SessionAuthDeps } from '#/lib/request-auth'
 
@@ -17,7 +8,7 @@ import type { BackupDeps } from './backup.server'
 
 export interface WorkspaceExportRouteDeps {
   auth: SessionAuthDeps
-  /** Whether this person may manage the Backups and export area. */
+
   canManage: (userId: string, workspaceId: string) => Promise<boolean>
   backup: () => BackupDeps
 }
@@ -100,10 +91,6 @@ async function recordReceipt(
   )
 }
 
-/**
- * Closes the response only after the receipt is written, so a download that
- * the audit trail cannot account for ends in an error, never a clean finish.
- */
 function closingWithReceipt(
   source: ReadableStream<Uint8Array>,
   finish: () => Promise<void>,
@@ -131,7 +118,6 @@ function closingWithReceipt(
   })
 }
 
-/** GET /api/export/workspace: a fresh archive of the whole workspace. */
 export async function handleWorkspaceExport(
   request: Request,
   deps: WorkspaceExportRouteDeps,
@@ -182,7 +168,6 @@ export async function handleWorkspaceExport(
   })
 }
 
-/** GET /api/export/workspace-backup/:id: a stored backup, as it was made. */
 export async function handleBackupDownload(
   request: Request,
   backupId: string,

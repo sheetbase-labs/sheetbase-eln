@@ -46,7 +46,7 @@ describe('readinessResponse', () => {
     expect(body.status).toBe('ready')
     expect(body.database.ok).toBe(true)
     expect(body.postgrest.ok).toBe(true)
-    // Error detail is stripped from the public body.
+
     expect(body.database.error).toBeUndefined()
   })
 
@@ -122,7 +122,6 @@ describe('runReadinessWithWake', () => {
     postgrest: { ok, latencyMs: 1 },
   })
 
-  /** A clock that moves only when the code sleeps. */
   function clock() {
     let time = 0
 

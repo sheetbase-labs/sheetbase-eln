@@ -1,8 +1,3 @@
-/**
- * The versions table's columns, apart from the panel that owns its dialogs and
- * mutations: what each version is, where its approval stands, and the one
- * action it needs from this person.
- */
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
@@ -17,7 +12,6 @@ import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { t } from '#/copy'
 import type { ApprovalFor, RowDialog } from './protocol-versions'
 
-/** What a column needs from the panel: the person, what they may do, the dialogs. */
 export interface VersionsColumnContext {
   approvalFor: (version: ProtocolVersion) => ApprovalFor
   names: { userLabel: (userId: string) => string }
@@ -30,13 +24,11 @@ export interface VersionsColumnContext {
   onRelease: (version: ProtocolVersion) => void
 }
 
-/** How one version status is painted and named. */
 interface VersionStatus {
   tone: Tone
   label: string
 }
 
-/** The status band for one version. */
 function versionStatus(status: ProtocolVersion['status']): VersionStatus {
   switch (status) {
     case 'draft':

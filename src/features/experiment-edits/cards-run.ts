@@ -4,7 +4,6 @@ import type { FeatureActionResult } from '../define'
 import { EDIT_RPCS } from './cards'
 import type { ExperimentEditsAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runExperimentEditsAction(
   client: Pick<DataClient, 'rpc'>,
   action: ExperimentEditsAction,

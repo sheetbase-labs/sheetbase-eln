@@ -6,7 +6,6 @@ import { fetchBoxChoices, positionKeys } from '#/lib/storage-positions'
 import { fetchStorageTree, locationSuggestions } from '#/lib/storage-locations'
 import { fetchStorageLocations, storageLocationsQueryKey } from './samples-data'
 
-/** Complete domain fixtures, including the quantities omitted by the old casts. */
 export function quantitySample(patch: Partial<RecordWire>) {
   return toSampleRecord({
     id: 'sample',
@@ -34,7 +33,6 @@ export function quantitySample(patch: Partial<RecordWire>) {
   })
 }
 
-/** Prefetch through the real HTTP client into the real provider, with no storage configured. */
 export async function quantityTestClients() {
   const client = createDataClient(async (input) => {
     const url = new URL(

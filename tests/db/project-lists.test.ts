@@ -1,13 +1,3 @@
-/**
- * R5-SURF-02 — a project's Experiments, Samples and Datasets rows are exactly
- * its own.
- *
- * The project tabs read at the `/api/db` boundary: `api.records` filtered by
- * `project_id`/`kind` for experiments and samples, and the
- * `dataset_list_summary` RPC filtered by `p_project_id` for datasets. This
- * suite proves the boundary returns only the named project's rows and that RLS
- * hides another project's rows even when its id is named explicitly.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -50,8 +40,7 @@ beforeAll(async () => {
       ('${WS}', '${MEMBER}', 'steward'),
       ('${OTHER_WS}', '${OUTSIDER}', 'owner')`,
   )
-  // The member can see project A only; project B is in the same workspace but
-  // has no project_access row for them.
+
   await migrator.query(
     `INSERT INTO api.project_access
        (workspace_id, project_id, user_id, can_view, can_edit, can_review, can_manage, granted_by_user_id)

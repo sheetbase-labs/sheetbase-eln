@@ -1,11 +1,3 @@
-/**
- * Everything the frame talks to: the message channel, the confirmation the
- * person is asked for a write, and the state a page or Home card keeps here.
- *
- * Split from `plugin-frame.tsx` so the screen is only markup. The frame itself
- * is sandboxed (`ui-frame.ts`); this hook is its only listener and answers only
- * for the plugin the frame belongs to.
- */
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -41,30 +33,25 @@ import type {
   PluginScreenContext,
 } from './plugin-frame-protocol'
 
-/** The frame sends its own operation calls and their answers. */
 type CallMessage = Extract<PluginFrameMessage, { type: 'call' }>
 
-/** The frame asks the app to do something on its behalf. */
 type HostMessage = Extract<PluginFrameMessage, { type: 'host' }>
 
-/** Access of each operation the plugin declares, so a write can be confirmed. */
 const operationAccessSchema = z.enum(['read', 'write'])
 
-/** Everything a message needs, gathered once by the hook. */
 interface FrameChannel {
   extensionKey: string
   point: PluginFramePoint
   operations: Record<string, 'read' | 'write'>
   scopes: readonly string[]
   insertBelow?: HostEnvironment['insertBelow']
-  /** The record the screen is on, as the latest context names it. */
+
   recordId: () => string | null
   reply: (id: string, body: FrameReply) => void
   ask: (operation: string, detail?: string) => Promise<boolean>
   declined: string
 }
 
-/** The person's answer to a write, or a refusal stated in a sentence. */
 async function confirmOrDecline(
   channel: FrameChannel,
   operation: string,
@@ -83,10 +70,6 @@ function failureReply(error: unknown): FrameReply {
   }
 }
 
-/**
- * Any tool the MCP server has, by its MCP name. The server checks the plugin's
- * declared scopes and says when a change needs the person's yes.
- */
 async function runHostCall(channel: FrameChannel, message: HostMessage) {
   const { id } = message
   const input = frameObjectSchema.safeParse(message.input).data ?? {}
@@ -185,7 +168,6 @@ async function runHostCall(channel: FrameChannel, message: HostMessage) {
   }
 }
 
-/** One of the plugin's own operations, run as the person. */
 async function runOperationCall(channel: FrameChannel, message: CallMessage) {
   const { id } = message
 
@@ -221,8 +203,7 @@ async function runOperationCall(channel: FrameChannel, message: CallMessage) {
         operationId: message.operation,
         input,
       },
-      // The operation called into the app and one call changes something: the
-      // person is asked about that call.
+
       async (confirmation) => {
         const declined = await confirmOrDecline(
           channel,
@@ -242,13 +223,12 @@ async function runOperationCall(channel: FrameChannel, message: CallMessage) {
   }
 }
 
-/** What a frame keeps: sent context and state, and the two messages that report it. */
 export interface PluginFrameLink {
   frame: React.RefObject<HTMLIFrameElement | null>
   ready: boolean
   height: number
   table: FrameTable | null
-  /** The write the person is being asked about, if any. */
+
   asking: FrameQuestion | null
 }
 
@@ -260,8 +240,7 @@ export interface PluginFrameLinkOptions {
   operations: Record<string, 'read' | 'write'>
   scopes?: readonly string[]
   insertBelow?: HostEnvironment['insertBelow']
-  // The screen's own value and messages: opaque to the frame host, which keeps
-  // or forwards exactly what the plugin sent.
+
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The plugin's own state, stored or kept as it arrived.
   onState?: (state: unknown) => void
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The plugin's own payload for a named message, forwarded as it arrived.
@@ -320,9 +299,6 @@ export function usePluginFrameLink(
     )
   }, [])
 
-  // New context or state: tell the frame, once it has said it is ready. What
-  // the frame itself just kept comes back as `state` when the block is saved;
-  // sending that back would only undo a click made since, so it is skipped.
   const contextKey = JSON.stringify(context)
   const stateKey = JSON.stringify(shownState ?? null)
   const sent = React.useRef<{ context: string; state: string } | null>(null)
@@ -341,7 +317,6 @@ export function usePluginFrameLink(
     sendContext()
   }, [ready, contextKey, stateKey, sendContext])
 
-  // The theme can change while the frame is open.
   React.useEffect(() => {
     if (!ready) return
     const observer = new MutationObserver(sendContext)

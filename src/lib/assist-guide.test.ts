@@ -1,13 +1,3 @@
-/**
- * ASSIST-03 tests. The engine is pure guidance data over canonical state:
- * steps resolve to done/current/blocked from live predicates, blocked steps
- * name their missing prerequisites, ASSIST-01 builders ground the steps they
- * fit, and next actions point only at existing surfaces/accept paths.
- * Parity: guided actions ARE the canonical accept functions (identical
- * references, identical client call sequences) and evaluated workflows carry
- * no executors — JSON-serialisable guidance only, so no new write path
- * exists behind guidance.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { acceptTextDraft, buildTextDraftProposal } from './assist-drafts'
@@ -113,7 +103,7 @@ describe('evaluateAnalysisToFigure', () => {
     expect(workflow.steps[1]?.nextActions[0]?.target).toMatchObject({
       kind: 'navigate',
     })
-    // Done steps carry no actions or reasons; current step names the live gap.
+
     expect(workflow.steps[0]?.blockedReason).toContain('no columns')
     expect(workflow.steps[0]?.nextActions).toHaveLength(1)
   })
@@ -339,8 +329,6 @@ describe('evaluateSubmissionReadiness', () => {
   })
 
   it('links the review step only to the pages the route tree has', () => {
-    // The review workspace is /review/$revisionId: bare /review has no page, so
-    // a submission without a revision must not be pointed at it.
     const awaitingRevision = evaluateSubmissionReadiness(
       submissionState({
         hasUnsavedWork: false,
@@ -483,10 +471,8 @@ describe('execution parity (no new write paths)', () => {
       rpc: guidedRpc,
     })
 
-    // Manual: the user accepts through the draft panel's canonical path.
     await acceptTextDraft(manualClient, { recordId: 'r1', proposal })
 
-    // Guided: the workflow's next action invokes the same registered accept.
     const workflow = evaluateAnalysisToFigure(
       analysisState({
         columnCount: 2,
@@ -507,8 +493,6 @@ describe('execution parity (no new write paths)', () => {
       proposal,
     })
 
-    // Same function, same actor client shape, same RPC — so permission,
-    // provenance and audit are identical by construction.
     expect(manualRpc.mock.calls).toEqual(guidedRpc.mock.calls)
     expect(manualRpc).toHaveBeenCalledWith(
       'insert_block',

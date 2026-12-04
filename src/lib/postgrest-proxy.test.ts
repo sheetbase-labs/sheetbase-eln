@@ -403,7 +403,7 @@ describe('handleProxyRequest', () => {
     const id = response.headers.get('x-request-id')
     expect(id).not.toBeNull()
     expect(id).toMatch(/^[a-z0-9-]{1,128}$/i)
-    expect(id).toHaveLength(32) // 16 random bytes as hex
+    expect(id).toHaveLength(32)
   })
 
   it('re-wraps upstream PostgREST errors into stable categories', async () => {
@@ -427,7 +427,7 @@ describe('handleProxyRequest', () => {
     expect(response.status).toBe(409)
     const body = await response.json()
     expect(body.error.category).toBe('conflict')
-    // The upstream message is preserved; details/hint that leak schema are not.
+
     expect(body.error.message).toContain('duplicate key')
     expect(JSON.stringify(body)).not.toContain('Pick another slug')
     expect(body.error.request_id).toBeDefined()
@@ -508,8 +508,6 @@ describe('handleProxyRequest — external bearer token path', () => {
       }),
     )
 
-    // ExternalTokenError mapping lives in external-token.ts; the proxy's
-    // fallback for a non-ExternalTokenError is the unauthenticated envelope.
     expect(response.status).toBe(401)
     expect((await response.json()).error.category).toBe('unauthenticated')
   })
@@ -690,7 +688,6 @@ describe('PLAT-03 proxy rate limiting', () => {
 
     expect(different.status).toBe(200)
 
-    // The first session is now over its cap; its rejection is the one counted.
     const rejected = await handleProxyRequest(req('projects'), 'projects', deps)
 
     expect(rejected.status).toBe(429)

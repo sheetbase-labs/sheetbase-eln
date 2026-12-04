@@ -1,19 +1,3 @@
-/**
- * The stock shadcn `toggle` item, pulled in as `toggle-group`'s registry
- * dependency (`registryDependencies: ["toggle"]`). See `toggle-group.tsx` for
- * the comparison context.
- *
- * Same three edits as the other candidates: `@radix-ui/react-toggle` →
- * `radix-ui`, `cn` from `#/lib/utils`, and the classes restyled to Sheetbase
- * tokens (`bg-muted` → `bg-surface-muted`, `bg-accent`/`text-accent-foreground`
- * → `bg-selection`/`text-fg`).
- *
- * Local patches after ADR-0057 (this file is first-party-maintained source; a
- * registry re-sync merges these rather than taking the item over them):
- * - `toggleVariants` carries a line-local `only-export-components` suppression:
- *   `toggle-group.tsx` imports it to style the group's items, and it is a value
- *   rather than a component.
- */
 import * as React from 'react'
 import { Toggle as TogglePrimitive } from 'radix-ui'
 import { cva } from 'class-variance-authority'

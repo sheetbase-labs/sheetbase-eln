@@ -1,15 +1,3 @@
-/**
- * Phase 6 (bench): register_samples, aliquot_sample and
- * sample_release_check_status.
- *
- * Proves, against a freshly migrated sheetbase_test database:
- *  - a pasted list registers whole or not at all, in input order;
- *  - an aliquot split writes one derived container, one consume event and one
- *    lineage link per tube, links the purpose experiment, and refuses the whole
- *    split (writing nothing) when the tubes would overdraw the free balance;
- *  - viewers cannot register or aliquot;
- *  - the release-check status reads the same verdict api.release_sample enforces.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

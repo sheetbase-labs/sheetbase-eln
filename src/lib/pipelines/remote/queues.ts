@@ -1,7 +1,6 @@
 import { REMOTE_QUEUE_RE } from './settings'
 import type { RemoteQueueOption } from './client'
 
-/** `hpc-short:60, gpu.a100:2880` as queues; null when a part is not one. */
 export function parseQueues(text: string): RemoteQueueOption[] | null {
   const parts = text
     .split(/[,\n]/)
@@ -33,7 +32,6 @@ export function parseQueues(text: string): RemoteQueueOption[] | null {
     : null
 }
 
-/** The queues as a person types them. */
 export function formatQueues(queues: RemoteQueueOption[]): string {
   return queues
     .map((q) => (q.maxMinutes ? `${q.name}:${q.maxMinutes}` : q.name))

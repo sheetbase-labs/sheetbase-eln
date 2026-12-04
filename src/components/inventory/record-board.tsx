@@ -1,16 +1,3 @@
-/**
- * A record list as a board: a column for each status of the kind's workflow,
- * grouped by category, with a card for each record.
- *
- * Dragging a card to another column moves the record (`move_record`), the same
- * move the status menu on the record makes, so every rule the workflow keeps
- * holds here too. The board reads those rules ahead of time only to explain
- * a refusal where the card landed: a status a review sets offers "Send for
- * review" instead of moving the card, and a move back asks why.
- *
- * Every card also has a Move to menu, so the board works with a keyboard and
- * on a phone, where a long press picks a card up.
- */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
@@ -75,38 +62,30 @@ import { statusWord } from '#/lib/status-words'
 import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import { cn } from '#/lib/utils'
 
-/** One record on the board. The list supplies these from the rows it already holds. */
 export interface BoardCard {
-  /** The record's id (`records.id`), which a move names. */
   id: string
-  /** Its identifier, such as EXP-0145. */
+
   ref: string
   title: string
-  /** The stored status key. */
+
   status: string
-  /** A line under the title, usually the project. */
+
   detail?: string | null
-  /** Who it belongs to, drawn as their avatar. */
+
   person?: { id?: string | null; name: string } | null
-  /** A signed or archived record stays where it is. */
+
   locked?: boolean
-  /** Stays where it is without a lock mark: nobody may move this card from here. */
+
   still?: boolean
 }
 
-/**
- * A list that moves its cards by a rule of its own, not `move_record`: it says
- * what stops a drop, whether the move asks for a note, and makes the move.
- * Requests use this, since a handler's decision is what moves one.
- */
 export interface BoardMoves {
-  /** What stops the card going to this column, or null when it may. */
   block: (
     card: BoardCard,
     from: string,
     column: BoardColumn,
   ) => MoveBlock | null
-  /** Whether the move asks for a note first. */
+
   asksWhy: (card: BoardCard, from: string, column: BoardColumn) => boolean
   move: (
     card: BoardCard,
@@ -115,7 +94,6 @@ export interface BoardMoves {
   ) => Promise<void>
 }
 
-/** How many cards a column draws before "Show more": a long Done column stays light. */
 const COLUMN_CAP = 30
 
 const CATEGORY_WORDS = {
@@ -126,7 +104,6 @@ const CATEGORY_WORDS = {
   cancelled: 'features.recordWorkflows.menu.category.cancelled',
 } as const
 
-/** The pointer decides which column a card is over; the card's edges only when it is off every column. */
 const collision: CollisionDetection = (args) => {
   const within = pointerWithin(args)
 
@@ -147,13 +124,13 @@ interface Asking {
 interface BoardProps {
   kind: string
   cards: readonly BoardCard[]
-  /** May the person move records of this list. */
+
   canWrite: boolean
-  /** Opens the way to send a record for review, when this kind has one. */
+
   onSendForReview?: (card: BoardCard) => void
-  /** The list's own way to move a card; without it a card moves by `move_record`. */
+
   moves?: BoardMoves
-  /** What the board is called to a screen reader, when its kind's name does not say it. */
+
   label?: string
 }
 
@@ -161,7 +138,6 @@ export function RecordBoard({
   isLoading = false,
   ...props
 }: BoardProps & {
-  /** The list's own read is still outstanding. */
   isLoading?: boolean
 }) {
   useWorkflowWordsVersion()
@@ -195,11 +171,6 @@ export function RecordBoard({
   return <LoadedBoard flow={workflow.data} {...props} />
 }
 
-/**
- * What a move needs and does: the choice a drop or the menu makes, the reason
- * it may ask for, the refusal it may show, and the call itself. A card sits in
- * the status it was just moved to until the list has read the change back.
- */
 function useBoardMoves({
   flow,
   kind,
@@ -249,7 +220,6 @@ function useBoardMoves({
           : t('features.recordWorkflows.menu.moveFailed'),
       )
     } finally {
-      // A later move of the same card has its own entry; leave that one.
       setMoved((prev) => {
         if (prev.get(card.id) !== column.status.key) return prev
 
@@ -293,7 +263,6 @@ function useBoardMoves({
   }
 }
 
-/** The board of a list that follows the workflow it is given and moves its cards its own way. */
 export function FlowBoard(props: BoardProps & { flow: RecordWorkflow }) {
   useWorkflowWordsVersion()
 
@@ -328,7 +297,6 @@ function LoadedBoard({
     useSensor(KeyboardSensor),
   )
 
-  // A kind with no page of its own links through the record page.
   const linkKind = objectPath(kind, 'x') ? kind : 'record'
 
   const groups = useMemo(
@@ -372,7 +340,6 @@ function LoadedBoard({
       className="overflow-x-auto px-4 py-3 md:px-6"
     >
       {flow.canManage ? (
-        // Only a role the lab let manage workflows is offered the way to change one.
         <div className="sticky left-0 mb-2 flex justify-end">
           <Button
             size="sm"
@@ -576,7 +543,6 @@ function guardWords(block: Guard['block'], column: BoardColumn) {
   }
 }
 
-/** What a drop was refused for, where the card landed, and the way forward. */
 function GuardNotice({
   guard,
   card,
@@ -644,14 +610,13 @@ function GuardNotice({
   )
 }
 
-/** The card as it reads on the board and in the air while it is dragged. */
 function CardFace({
   card,
   linkKind,
   pending = false,
 }: {
   card: BoardCard
-  /** The kind its identifier links through; none while the card is in the air. */
+
   linkKind?: string
   pending?: boolean
 }) {
@@ -735,7 +700,7 @@ function BoardCardView({
         canMove && 'cursor-grab touch-manipulation active:cursor-grabbing',
         isDragging && 'opacity-40',
       )}
-      // A click opens the record, as a row does; a drag does not reach here.
+
       onClick={(event) => onOpen(card, event)}
       {...attributes}
       tabIndex={0}
@@ -748,7 +713,7 @@ function BoardCardView({
       {canMove ? (
         <span
           className="absolute bottom-1 right-1 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-md:opacity-100"
-          // The menu is not a drag handle or a click on the card.
+
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}

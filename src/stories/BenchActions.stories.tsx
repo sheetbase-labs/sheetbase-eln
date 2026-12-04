@@ -19,12 +19,6 @@ import {
 } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Three small bench-side pieces that sit on other screens: the actions after
- * scanning a sample (`scan/scan-sample-actions`), changing a booking
- * (`schedule/edit-booking-dialog`) and the repeat fields a booking and an
- * experiment schedule share (`recurring/repeat-fields`).
- */
 const SAMPLE_ID = '0198d970-e266-4000-8000-0000000005a1'
 
 const meta = {
@@ -101,8 +95,6 @@ function sample(overrides: Partial<SampleRecord> = {}): SampleRecord {
 const scanned = (record: SampleRecord | null) =>
   seeded([{ key: sampleQueryKeys.detail(SAMPLE_ID), value: record }])
 
-// --- After a scan -----------------------------------------------------------
-
 export const ScanAvailable: Story = {
   render: () => (
     <ScanSampleActions
@@ -165,8 +157,6 @@ export const ScanNotFound: Story = {
   decorators: [withApiReads('error'), inside(scanned(null))],
 }
 
-// --- Edit a booking ---------------------------------------------------------
-
 const booking: ScheduleBooking = {
   id: 'bk-1',
   resourceId: 'ins-1',
@@ -213,8 +203,6 @@ export const EditBookingNoSamples: Story = {
   ),
   decorators: [inside(seeded([]))],
 }
-
-// --- Repeat fields ----------------------------------------------------------
 
 function RepeatHarness({
   initial,

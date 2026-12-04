@@ -75,7 +75,6 @@ function textField(name: string, label = name) {
   }
 }
 
-/** Create a subtype and publish its first version with the given fields. */
 async function subtype(
   author: Client,
   parent: string,
@@ -196,7 +195,6 @@ describe('model subtypes', () => {
       'SB070',
     )
 
-    // Back to a plain experiment: subtype values are the caller's to drop.
     const plain = (
       await author.query<{ result: Record<string, unknown> }>(
         `SELECT api.set_model_type('records',$1,null,$2) AS result`,
@@ -216,7 +214,7 @@ describe('model subtypes', () => {
       ]),
       'SB082',
     )
-    // cell_line belongs to the Cell culture subtype; Experiment can't take it.
+
     await expectDenied(
       owner.query(
         `SELECT api.create_and_activate_model_field($1,'experiment','cell_line','Cell line','text',true,null,'{}')`,
@@ -366,7 +364,6 @@ describe('model subtypes', () => {
       'viability',
     ])
 
-    // Dropping an inherited column blocks the publish.
     await author.query(
       'SELECT api.replace_dataset_schema_version_fields($1,$2::jsonb)',
       [
@@ -395,7 +392,6 @@ describe('model subtypes', () => {
       child.schema_version_id,
     ])
 
-    // A column the parent publishes later reaches the subtype's next version.
     const parentNext = (
       await author.query<{ result: Record<string, string> }>(
         'SELECT api.create_next_dataset_schema_version($1) AS result',

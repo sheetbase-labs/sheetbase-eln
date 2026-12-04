@@ -18,9 +18,6 @@ import type { ModelDatasetUse } from '#/components/models/models-data'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 
-/** UI port (roadmap-4/ui-app3): the Datasets tab lists the datasets built on
- * any version of this model. app-3 calls these "records"; in the ELN model a
- * dataset is the instance of a schema. */
 export const Route = createFileRoute('/models/$modelId/datasets')({
   component: ModelDatasets,
 })

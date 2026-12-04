@@ -1,8 +1,3 @@
-/**
- * Pin anything (migration 0089): instruments and pipelines can be pinned like
- * records and projects, only by members of their workspace, and a person can
- * fold the pins under any number of sidebar pages.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

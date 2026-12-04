@@ -1,25 +1,9 @@
-/**
- * Repeating work: the sweep that makes what has come due.
- *
- * A repeat (an instrument booked every week, an experiment started from a
- * protocol each month, a stability study's time points) is a schedule row.
- * Bookings are made ahead of time and experiments on their day, so something
- * has to wake up regularly and make them. This sweep runs
- * `api.materialise_recurring_schedule` for each active schedule, as the person
- * who set it up, so the booking and experiment rules apply exactly as if they
- * had made each one by hand. Each schedule runs in its own transaction: one
- * that fails does not hold up the others.
- *
- * Same start pattern as the reagent expiry sweep: an unref'd interval, never
- * started under test runners unless explicitly enabled.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from './logger'
 
-/** Bookings are made 60 days ahead and experiments by the day, so ten minutes is plenty. */
 export const RECURRING_WORK_INTERVAL_MS = 10 * 60 * 1000
 
 export interface RecurringConnection {
@@ -48,7 +32,6 @@ interface DueSchedule extends QueryResultRow {
   created_by_user_id: string
 }
 
-/** Run one sweep. Never throws for one schedule's failure; counts it instead. */
 export async function sweepRecurringWork(
   deps: RecurringWorkDeps,
   log: Pick<typeof logger, 'warn'> = logger,
@@ -112,10 +95,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 
 declare global {
-  /**
-   * The scheduler's process-wide guard: a hot reload can load this module
-   * twice, so the "already started" flag lives on the global object.
-   */
   var __sheetbaseRecurringWorkSchedulerStarted: boolean | undefined
 }
 
@@ -176,7 +155,6 @@ export function startRecurringWorkScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopRecurringWorkScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

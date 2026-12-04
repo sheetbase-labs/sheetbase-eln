@@ -16,12 +16,6 @@ import type { BackupsOverview } from '#/lib/workspace-backups'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/**
- * Settings → Backups → Off-site copy: where the backups are sent, set here
- * and not in the server's environment. The secret key goes in once, is stored
- * sealed and is never shown again. Saving tests the bucket straight away by
- * writing, reading back and deleting a small file.
- */
 export function BackupTargetForm({
   workspaceId,
   canManage,
@@ -159,7 +153,6 @@ function initialFields(saved: BackupsOverview['target']): TargetFields {
   }
 }
 
-/** Toasts the outcome of a save and returns the reason to keep showing, if any. */
 function saveFailure(
   result: Awaited<ReturnType<typeof saveBackupTargetFn>>,
 ): string | null {

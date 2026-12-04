@@ -1,19 +1,3 @@
-/**
- * MDL-01 step 3 — workspace-defined model definition through the /api/db
- * boundary (ADR-0051).
- *
- * Proves the additive public-API exposure:
- *  - `api.record_models` is on the fail-closed external allowlist for GET/HEAD
- *    under `projects:read`, and is read-only (no POST/PATCH/DELETE).
- *  - A personal API token reads only its own workspace's models.
- *  - Records of a workspace model are already exposed generically through
- *    `api.records` and inherit the same workspace scoping.
- *  - Model-authoring RPCs (`create_workspace_model`,
- *    `next_record_model_identifier`) stay off the credential surface.
- *
- * The suite talks to the running pinned PostgREST and local migrated database,
- * so it exercises the real boundary rather than a stub.
- */
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
@@ -89,22 +73,21 @@ beforeAll(async () => {
        ($1,$3,'owner'),($2,$4,'owner')`,
     [WS_A, WS_B, OWNER_A, OWNER_B],
   )
-  // Workspace A defines a model; workspace B does not.
+
   await admin.query(
     `INSERT INTO api.record_models
        (id,workspace_id,key,name,description,identifier_prefix,lifecycle,current_version,created_by_user_id,updated_by_user_id)
      VALUES ($1,$2,'cell_bank','Cell bank','Banked cell lines','CB','published',1,$3,$3)`,
     [MODEL_A, WS_A, OWNER_A],
   )
-  // Privileged fixture setup supplies the published definition required by
-  // records. Publication approval itself is covered by the model DB suites.
+
   await admin.query(
     `INSERT INTO api.record_model_versions
        (model_id,workspace_id,version,lifecycle,definition,published_at,created_by_user_id)
      VALUES ($1,$2,1,'published','{"fields":[]}',now(),$3)`,
     [MODEL_A, WS_A, OWNER_A],
   )
-  // A record of the workspace model — still an ordinary api.records row.
+
   await admin.query(
     `INSERT INTO api.records(id,workspace_id,kind,identifier,title,created_by_user_id)
      VALUES ($1,$2,'cell_bank','CB-0001','Banked line A', $3)`,
@@ -161,8 +144,6 @@ describe('MDL-01 record_models public API exposure', () => {
       requiredScopes('PATCH', { kind: 'table', resource: 'record_models' }),
     ).toThrow()
 
-    // The table is read-only; record types are made and changed through the
-    // schema actions, behind schema:write.
     expect(EXTERNAL_RPC_SCOPES.create_workspace_model).toEqual(['schema:write'])
     expect(EXTERNAL_RPC_SCOPES).not.toHaveProperty(
       'next_record_model_identifier',

@@ -1,12 +1,3 @@
-/**
- * Settings that do what they say.
- *
- * Signature meanings, the pinned review workflow, lock-on-sign, the reason for
- * an amendment, the instrument gate on runs and imports, and the instrument
- * administration capabilities are workspace choices. Each is read where the
- * data changes, so saving a setting changes what the database accepts.
- */
-// @requirement VAL-CHG-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -354,7 +345,7 @@ describe('an amendment needs a reason when the workspace asks for one', () => {
 
   it('lets the reason go when the workspace does not require one', async () => {
     await setSettings({ p_require_change_reason: false })
-    // Lock again so there is something to amend.
+
     const submission = await submissionFor(RECORD, [SCIENTIST])
     await signature(submission, 'reviewed-and-approved')
     await expect(amend(null)).resolves.toBeDefined()

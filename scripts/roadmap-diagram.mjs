@@ -1,46 +1,9 @@
-/**
- * Render a roadmap, capability map or workstream status as aligned text.
- *
- * This replaces the 16 KB instruction skill that used to describe five diagram
- * types by hand. The rules that mattered — ten-cell bars for capabilities,
- * twenty-cell bars for tasks, aligned columns, a status word, no invented
- * percentage — are now the renderer's behaviour.
- *
- * Input is JSON, so the source of every number is explicit:
- *
- *   node scripts/roadmap-diagram.mjs roadmap.json
- *
- * Capability map:
- *   {
- *     "title": "SHEETBASE",
- *     "pillars": [
- *       { "name": "FOUNDATION", "rows": [
- *         { "label": "Core", "percent": 100 },
- *         { "label": "API", "percent": 60 }
- *       ] }
- *     ]
- *   }
- *
- * Task roadmap:
- *   {
- *     "workstreams": [
- *       { "name": "DATA", "tasks": [
- *         { "id": "DATA-01", "title": "Import", "status": "done" },
- *         { "id": "DATA-02", "title": "Export", "status": "next" }
- *       ] }
- *     ]
- *   }
- *
- * Status is one of done, next, partial, planned, blocked, later. A partial
- * task names its percent.
- */
 import { readFileSync } from 'node:fs'
 
 const CAPABILITY_CELLS = 10
 const TASK_CELLS = 20
 const GAP = '   '
 
-/** A filled/empty bar, rounded to the nearest cell. */
 function bar(percent, cells) {
   const filled = Math.round((percent / 100) * cells)
 

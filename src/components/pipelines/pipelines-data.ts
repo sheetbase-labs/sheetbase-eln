@@ -39,12 +39,6 @@ import type {
 import { listByIds } from '#/lib/chunk-ids'
 import { runNumbers } from '#/lib/pipelines/run-steps'
 
-/**
- * UI port (roadmap-4/ui-app3): the Pipelines board reads the AUTO-01/02/03
- * registry — definitions, versions, runs, logs, outputs and schedules. Runs are
- * started through api.start_pipeline_run and executed through the same-origin
- * execute route, so capability checks and the sandbox role stay server-side.
- */
 interface PipelineStatus {
   tone: Tone
   label: string
@@ -82,11 +76,6 @@ export function versionStatus(
   }
 }
 
-/**
- * The status column of the Pipelines list. It agrees with the pipeline's own
- * page: a pipeline is Published when a version has been published (that is the
- * version runs use), Draft while it has only a draft, Retired once withdrawn.
- */
 export function definitionStatus(
   lifecycle: string,
   versions: readonly Pick<PipelineDefinitionVersionWire, 'lifecycle'>[],
@@ -111,7 +100,6 @@ export function runDuration(run: PipelineRunWire): string {
   return `${Math.round(ms / 60_000)} min`
 }
 
-/** The version a definition currently runs on: the newest published version. */
 export function currentVersion(
   versions: PipelineDefinitionVersionWire[],
 ): PipelineDefinitionVersionWire | undefined {
@@ -134,7 +122,7 @@ export interface PipelineListRow extends PipelineDefinitionWire {
   draft: PipelineDefinitionVersionWire | undefined
   runCount: number
   lastRun: PipelineRunWire | undefined
-  /** The newest few runs, for the list's side panel. */
+
   recentRuns: PipelineRunWire[]
 }
 
@@ -235,7 +223,6 @@ export function usePipelineRows(client: DataClient = notebookDataClient) {
   })
 }
 
-/** The inputs and parameters a version declares, which a run must be given. */
 const runInputsSchema = z.object({
   inputs: z
     .array(
@@ -279,7 +266,6 @@ export function declaredRunInputs(version: PipelineDefinitionVersionWire) {
   return runInputsSchema.parse(version.configuration)
 }
 
-/** A manual run needs the person to choose something first. */
 export function runNeedsDetails(
   version: PipelineDefinitionVersionWire,
 ): boolean {
@@ -288,13 +274,6 @@ export function runNeedsDetails(
   return inputs.length > 0 || parameters.length > 0
 }
 
-/**
- * Start a run and execute it. `api.start_pipeline_run` only records the run as
- * `running`: nothing else executes a manual or retried run (the scheduler
- * sweep drives only runs its own schedules start), so the app asks the
- * same-origin execute route to run it. Execution continues after this returns;
- * `onSettled` reports how it ended.
- */
 export async function startAndExecuteRun(
   input: StartPipelineRunInput,
   onSettled: (outcome: { error?: Error }) => void,
@@ -312,11 +291,6 @@ export async function startAndExecuteRun(
   return started
 }
 
-/**
- * The run an Inbox item is about. `my_work_items` carries the prompt id for a
- * waiting run and nothing but the pipeline key for a failed one, so the run is
- * read from there: the prompt's run, or the pipeline's newest failed run.
- */
 export async function resolveRunForWorkItem(
   item: { kind: string; sourceId?: string | null; identifier: string | null },
   client: DataClient = notebookDataClient,
@@ -356,7 +330,6 @@ export async function resolveRunForWorkItem(
         ),
     )
 
-    // Each group returned its own latest failure; the newest of those wins.
     runs.sort((a, b) =>
       (b.finished_at ?? '').localeCompare(a.finished_at ?? ''),
     )
@@ -367,7 +340,6 @@ export async function resolveRunForWorkItem(
   return null
 }
 
-/** Dataset id → "DS-0001 · Name", for runs that point at the Datasets they wrote. */
 export function useDatasetNames(
   datasetIds: string[],
   client: DataClient = notebookDataClient,
@@ -396,7 +368,6 @@ export function useDatasetNames(
   })
 }
 
-/** A Dataset Version a run was pinned to, with the dataset's readable name. */
 export interface RunInputInfo {
   datasetVersionId: string
   datasetId: string
@@ -404,7 +375,6 @@ export interface RunInputInfo {
   versionLabel: string
 }
 
-/** Dataset Version id → where it came from, for the inputs a run used. */
 export function useRunInputs(
   versionIds: string[],
   client: DataClient = notebookDataClient,
@@ -457,12 +427,11 @@ export function useRunInputs(
 export interface DatasetVersionChoice {
   id: string
   label: string
-  /** The Dataset Schema the version's dataset follows; empty when unknown. */
+
   schemaId: string
   schemaName: string
 }
 
-/** The distinct schemas a list of choices follows, by name. */
 export function schemasOf(
   choices: DatasetVersionChoice[],
 ): Array<{ id: string; name: string }> {
@@ -476,7 +445,6 @@ export function schemasOf(
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** Dataset Versions a run input can be pinned to, newest first per dataset. */
 export function useDatasetVersionChoices(
   enabled: boolean,
   client: DataClient = notebookDataClient,
@@ -551,15 +519,12 @@ export interface PipelineOutputTargets {
     id: string
     name: string
     displayId: string | null
-    /** The schema version the Dataset was made from; its fields are what an append must produce. */
+
     schemaVersionId: string
   }>
   schemaVersions: Array<{ id: string; label: string }>
 }
 
-/** What a pipeline output can write to: the active Datasets it can append to
- * and the active Dataset Schema Versions it can create one from. (A schema
- * version is draft, active or retired; there is no "published" state.) */
 export async function fetchPipelineOutputTargets(
   client: DataClient,
 ): Promise<PipelineOutputTargets> {
@@ -601,7 +566,6 @@ export async function fetchPipelineOutputTargets(
   }
 }
 
-/** The schemas (with their columns) and datasets an AI pipeline draft may use. */
 export async function fetchPipelineDraftContext(
   client: DataClient,
 ): Promise<PipelineDraftContext> {
@@ -654,8 +618,6 @@ export function usePipelineOutputTargets(
   })
 }
 
-/** One column of a Dataset Schema Version, as a pipeline sees it: the key a
- * SQL step reads (inputs) or a result column must be called (outputs). */
 export interface SchemaFieldInfo {
   key: string
   label: string
@@ -685,8 +647,6 @@ export async function fetchSchemaVersionFields(
   }))
 }
 
-/** The columns a Dataset Version has, by way of its schema version: what a SQL
- * step reading it as an input can name. Disabled until a version is chosen. */
 export function useDatasetVersionFields(
   datasetVersionId: string,
   client: DataClient = notebookDataClient,
@@ -710,7 +670,6 @@ export function useDatasetVersionFields(
   })
 }
 
-/** The fields of one schema version; disabled until a version is chosen. */
 export function useSchemaVersionFields(
   schemaVersionId: string,
   client: DataClient = notebookDataClient,
@@ -729,8 +688,7 @@ export function usePipelineDefinition(
 ) {
   return useQuery({
     queryKey: pipelineDataQueryKeys.definition(definitionId),
-    // An unknown id resolves to null, not undefined, so the page can tell
-    // "not found" from a failed read.
+
     queryFn: async () =>
       (await getPipelineDefinition(client, definitionId)) ?? null,
     staleTime: 15_000,
@@ -748,7 +706,6 @@ export function usePipelineVersions(
   })
 }
 
-/** Runs across every version of the definition, newest first. */
 export function useDefinitionRuns(
   versions: PipelineDefinitionVersionWire[],
   client: DataClient = notebookDataClient,
@@ -765,7 +722,6 @@ export function useDefinitionRuns(
         ),
       )
 
-      // Each group returned its newest 100; keep the newest 100 overall.
       return runs
         .sort((a, b) => b.started_at.localeCompare(a.started_at))
         .slice(0, 100)
@@ -775,7 +731,6 @@ export function useDefinitionRuns(
   })
 }
 
-/** Run numbers within a definition (the oldest run is #1), across versions. */
 export function useRunNumbers(
   versions: PipelineDefinitionVersionWire[],
   client: DataClient = notebookDataClient,
@@ -815,15 +770,13 @@ export function usePipelineRun(
   })
 }
 
-/** Resolve the pipeline a run belongs to, for the /pipelines/runs/$runId alias. */
 export function usePipelineIdForRun(
   runId: string,
   client: DataClient = notebookDataClient,
 ) {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'run-definition', runId],
-    // A query may not resolve to undefined (TanStack Query treats it as an
-    // error), so an unknown run resolves to null.
+
     queryFn: async (): Promise<string | null> => {
       const run = await client.list<PipelineRunWire>(
         'pipeline_runs',
@@ -864,7 +817,6 @@ export function useRunOutputs(
   })
 }
 
-/** The pipeline run that made a Dataset Version, when one did. */
 export function useRunForDatasetVersion(
   datasetVersionId: string | undefined,
   client: DataClient = notebookDataClient,
@@ -876,7 +828,6 @@ export function useRunForDatasetVersion(
   })
 }
 
-/** A run's reproductions, newest first. */
 export function useRunReproductions(
   runId: string,
   client: DataClient = notebookDataClient,
@@ -887,7 +838,6 @@ export function useRunReproductions(
   })
 }
 
-/** The newest reproduction verdict for each run, to badge the run history. */
 export function useLatestReproductions(
   runIds: string[],
   client: DataClient = notebookDataClient,
@@ -899,7 +849,6 @@ export function useLatestReproductions(
   })
 }
 
-/** The prompts a run has raised — the waiting step's typed form and answer. */
 export function useRunPrompts(
   runId: string,
   client: DataClient = notebookDataClient,
@@ -913,9 +862,6 @@ export function useRunPrompts(
 export type PipelineRunDeliveryStatus =
   'pending' | 'delivered' | 'failed' | 'retrying' | 'dead_letter'
 
-/** One notification delivery a run queued (PIPE-05.3). `api.webhook_deliveries`
- * records the destination and outcome; the channel type lives on the
- * destination's configuration, not on the delivery. */
 export interface PipelineRunDeliveryWire {
   id: string
   subscription_id: string
@@ -927,11 +873,10 @@ export interface PipelineRunDeliveryWire {
   error_message: string | null
   delivered_at: string | null
   created_at: string
-  /** The destination webhook, when the workspace can read it. */
+
   destination: { key: string; description: string | null } | null
 }
 
-/** The delivery ids a run recorded in `result.notificationDeliveryIds`. */
 export function readDeliveryIds(result: PipelineRunWire['result']): string[] {
   const raw = z.array(z.unknown()).safeParse(result.notificationDeliveryIds)
 
@@ -944,7 +889,6 @@ export function readDeliveryIds(result: PipelineRunWire['result']): string[] {
   })
 }
 
-/** The deliveries a run queued, joined to their destination webhooks. */
 export function useRunDeliveries(
   runId: string,
   deliveryIds: string[],
@@ -987,7 +931,6 @@ export function useRunDeliveries(
   })
 }
 
-/** The people a prompt can name: user id → display name for the workspace. */
 export function useWorkspaceMemberNames(
   client: DataClient = notebookDataClient,
 ) {
@@ -1005,21 +948,15 @@ export function useWorkspaceMemberNames(
   })
 }
 
-/**
- * What the Python runner offers right now (`GET /api/pipelines/runtime`): the
- * immutable image a saved version has to pin, the interpreter, and the packages
- * baked into it. A Python step cannot be saved without this identity, so the
- * Steps editor reads it before it lets anyone choose Python.
- */
 export interface PythonRuntimeInfo {
   available: boolean
-  /** `repository@sha256:…`, the identity a version pins. */
+
   runtime?: string
-  /** Interpreter version, e.g. `3.12.8`. */
+
   python?: string
-  /** Installed distributions, normalised name → version. */
+
   packages?: Record<string, string>
-  /** Why Python is not available, in words for the author. */
+
   message?: string
 }
 
@@ -1059,7 +996,6 @@ export function useSchedules(
   })
 }
 
-/** The newest run each trigger started, for the Last run column. */
 export function useLatestScheduleRuns(
   scheduleIds: string[],
   client: DataClient = notebookDataClient,
@@ -1074,7 +1010,6 @@ export function useLatestScheduleRuns(
   })
 }
 
-/** The runs one trigger started: its history. */
 export function useScheduleRuns(
   scheduleId: string,
   enabled: boolean,
@@ -1087,7 +1022,6 @@ export function useScheduleRuns(
   })
 }
 
-/** What one trigger did instead of running. */
 export function useScheduleActivity(
   scheduleId: string,
   enabled: boolean,

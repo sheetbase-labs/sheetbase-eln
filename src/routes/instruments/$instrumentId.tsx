@@ -26,8 +26,6 @@ import {
   instrumentUserIds,
 } from './-instrument-summary-data'
 
-/** UI port (roadmap-4/ui-app3): an instrument's record, calibration and run
- * queue (LAB-06). */
 export const Route = createFileRoute('/instruments/$instrumentId')({
   validateSearch: (
     // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack hands the raw search object here; the decode below is the only thing that reads it.
@@ -53,7 +51,6 @@ export const Route = createFileRoute('/instruments/$instrumentId')({
   component: InstrumentPage,
 })
 
-/** The one search key this route reads. */
 interface InstrumentSearch {
   record?: '1'
 }
@@ -63,7 +60,6 @@ function InstrumentPage() {
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
 
-  // A viewer reads the record; the buttons that change it are not theirs.
   const canRecord = hasCapability(context.workspace?.role, 'record.create')
 
   const canCalibrate = hasCapability(
@@ -71,7 +67,6 @@ function InstrumentPage() {
     'calibration.record',
   )
 
-  // The qualification RPCs are workspace-admin (owner) actions.
   const canQualify = hasCapability(context.workspace?.role, 'workspace.admin')
   const workspaceId = context.workspace?.id ?? ''
   const gateMode = useInstrumentGateMode(workspaceId)
@@ -104,7 +99,7 @@ function InstrumentPage() {
   })
 
   const { record: recordParam } = Route.useSearch()
-  // The registry's overdue notice deep-links here with ?record=1.
+
   useEffect(() => {
     if (recordParam === '1' && canCalibrate) setRecordOpen(true)
   }, [recordParam, canCalibrate, setRecordOpen])

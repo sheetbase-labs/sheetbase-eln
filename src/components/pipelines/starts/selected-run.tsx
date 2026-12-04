@@ -208,9 +208,6 @@ function ReproduceButton({ runId }: { runId: string }) {
   )
 }
 
-/** One run picked from the week: why it started, what it waits at, when that
- * expires, the manifest it kept, a reminder for the people it asked, and a
- * way to reproduce it. */
 export function SelectedRun({
   run,
   number,
@@ -221,9 +218,9 @@ export function SelectedRun({
 }: {
   run: PipelineRunWire
   number: number | undefined
-  /** `v4`, the version the run used. */
+
   version: string
-  /** What the start heard that began it, when it was a snapshot. */
+
   heard: string | null
   pipelineId: string
   workspaceId: string

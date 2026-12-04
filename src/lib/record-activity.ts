@@ -1,20 +1,14 @@
-/**
- * A record page's recent activity: the newest few timeline events, grouped by
- * the day they happened, with the day said as people say it.
- */
 import { mapTimelineEvents } from '#/components/audit/record-history-events'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** How many events the side panel shows before "All history". */
 export const RECENT_ACTIVITY_LIMIT = 5
 
 function dayKey(iso: string): string {
   return iso.slice(0, 10)
 }
 
-/** "Today", "Yesterday" or the date, for a group of the day's events. */
 export function activityDayLabel(iso: string, now = new Date()): string {
   const day = new Date(iso)
 
@@ -30,26 +24,23 @@ export function activityDayLabel(iso: string, now = new Date()): string {
   return formatDate(day, { year: day.getFullYear() !== now.getFullYear() })
 }
 
-/** One line of a record's activity, whatever the feed it came from. */
 export interface ActivityEntry {
   id: string
-  /** When it happened, as an ISO timestamp: the entries group by its day. */
+
   at: string
   title: string
   target?: string
   actor?: string
-  /** The time as the line says it: "4h ago". */
+
   when: string
 }
 
-/** One day of activity, with the day said as people say it. */
 export interface ActivityDay {
   day: string
   label: string
   items: ActivityEntry[]
 }
 
-/** The first `limit` entries, in the order given, grouped by day. */
 export function groupActivityByDay(
   entries: readonly ActivityEntry[],
   limit = RECENT_ACTIVITY_LIMIT,
@@ -72,13 +63,11 @@ export function groupActivityByDay(
   return groups
 }
 
-/** The newest few days of activity, and how many events there are in all. */
 export interface RecentActivity {
   groups: ActivityDay[]
   total: number
 }
 
-/** The last few events, newest first, grouped by day. */
 export function recentActivityGroups(
   events: readonly TimelineEventWire[],
   nameOf: (userId: string) => string | undefined,

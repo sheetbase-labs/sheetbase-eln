@@ -64,7 +64,6 @@ const file = {
 
 const getStream = vi.fn()
 
-/** The one storage read this route makes; the rest of the surface refuses. */
 const storage: ObjectStorage = {
   getStream,
   putStream: async () => {

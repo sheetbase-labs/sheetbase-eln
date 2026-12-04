@@ -23,12 +23,6 @@ import { blockLabel } from './evidence-block-label'
 import { EvidenceBlockTable } from './evidence-block-table'
 import { useEvidencePicker } from './use-evidence-picker'
 
-/**
- * Bring evidence into a report: pick a record that has been submitted, pick
- * the version, then pick one block of it. The block is frozen as it was. What
- * can be picked, and what is picked, is `use-evidence-picker.ts`'s; the block
- * list is `evidence-block-table.tsx`'s; this owns the dialog and the write.
- */
 export function AddEvidenceDialog({
   open,
   onOpenChange,

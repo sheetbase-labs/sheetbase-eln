@@ -1,6 +1,5 @@
 import { downloadTextFile } from '#/lib/download'
 
-/** One lineage row as the sample's surfaces render it. */
 export interface LineageCsvRow {
   identifier: string
   title: string | null
@@ -8,13 +7,6 @@ export interface LineageCsvRow {
   status: string | null
 }
 
-/**
- * LAB-03 — the export behind "Export lineage" on the sample header and the
- * Lineage tab. There is no server-side export job, so the file is written from
- * the lineage the caller already rendered; it returns false when there is
- * nothing to write, so the caller can say so rather than promise a link. A
- * browser that refuses the download throws, so the caller states that too.
- */
 export function downloadLineageCsv(
   identifier: string,
   rows: LineageCsvRow[],

@@ -1,8 +1,3 @@
-/**
- * OPS-004 integration proof for calendar resources, bookings, participants,
- * required samples, transactional overlap detection, DST transitions,
- * duplicate/cancel workflows, RLS and change events.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -110,8 +105,6 @@ describe('OPS-004 create_calendar_resource', () => {
   })
 
   it('refuses a hand-authored instrument resource', async () => {
-    // ADR-0054: an instrument's resource is derived from the registry (id =
-    // instrument id), so it is not written here — the default type included.
     const owner = await asAuthenticated(OWNER_A, WS_A)
     await expectDenied(
       owner.query(`SELECT * FROM api.create_calendar_resource($1, $2, $3)`, [
@@ -255,8 +248,7 @@ describe('OPS-004 DST transitions', () => {
   it('stores and compares booking times as absolute instants across a spring-forward boundary', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const resource = await createResource(owner, 'dst-spring')
-    // Europe/London spring-forward 2025-03-30 01:00 UTC → 02:00 BST.
-    // A booking 00:30–02:30 UTC spans the gap; instants are unambiguous.
+
     const booking = await createBooking(
       owner,
       resource.id,
@@ -265,7 +257,7 @@ describe('OPS-004 DST transitions', () => {
       '2025-03-30 02:30+00',
     )
     expect(booking.starts_at.toISOString()).toBe('2025-03-30T00:30:00.000Z')
-    // An overlapping booking in UTC instants must be rejected.
+
     await expectDenied(
       owner.query(
         `SELECT * FROM api.create_booking($1, $2, $3, $4::timestamptz, $5::timestamptz)`,
@@ -284,7 +276,7 @@ describe('OPS-004 DST transitions', () => {
   it('stores and compares booking times across an autumn-fallback boundary', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const resource = await createResource(owner, 'dst-autumn')
-    // Europe/London fall-back 2025-10-26 01:00 BST → 00:00 GMT (02:00 UTC).
+
     const booking = await createBooking(
       owner,
       resource.id,
@@ -293,7 +285,7 @@ describe('OPS-004 DST transitions', () => {
       '2025-10-26 02:30+00',
     )
     expect(booking.ends_at.toISOString()).toBe('2025-10-26T02:30:00.000Z')
-    // A non-overlapping booking after the boundary should succeed.
+
     const after = await createBooking(
       owner,
       resource.id,
@@ -442,7 +434,6 @@ describe('OPS-004 cancel_booking', () => {
     expect(cancelled[0].status).toBe('cancelled')
     expect(cancelled[0].cancelled_at).not.toBeNull()
 
-    // The slot is now free: a previously-overlapping booking succeeds.
     const rebook = await createBooking(
       owner,
       resource.id,
@@ -523,7 +514,7 @@ describe('OPS-004 participants and samples', () => {
   it('rejects a non-sample record linked as a required sample with SB009', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const resource = await createResource(owner, 'part-r2')
-    // Create an experiment record to misuse as a sample.
+
     const { rows: expRows } = await owner.query(
       `SELECT * FROM api.create_record($1, 'experiment', 'Exp for sample test', 'draft', ARRAY[]::text[], '{}'::jsonb)`,
       [PROJ_A],

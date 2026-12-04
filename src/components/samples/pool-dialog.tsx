@@ -45,11 +45,6 @@ export interface PoolDialogInput {
   place?: PositionChoice
 }
 
-/**
- * Combine this sample with others into one new sample, taking an amount from
- * each. The pool is a real sample linked back to every source and to the
- * experiment it is for.
- */
 export function PoolDialog({
   open,
   onOpenChange,
@@ -78,7 +73,7 @@ export function PoolDialog({
   }
   busy: boolean
   error?: string | null
-  /** The pool just made; when set the dialog shows it instead of the form. */
+
   created?: PoolSamplesResult | null
   onSubmit: (input: PoolDialogInput) => void
   defaultExperimentId?: string
@@ -86,7 +81,7 @@ export function PoolDialog({
   canManageStorage?: boolean
   experiments?: ExperimentOption[]
   balances?: SampleQuantityBalances | null
-  /** Other samples already chosen (for tests and stories). */
+
   initialRows?: PoolRow[]
 }) {
   const balances = useQuantityBalances(sample.id, client, balancesProp)
@@ -108,7 +103,7 @@ export function PoolDialog({
   const [place, setPlace] = useState<PlaceChoice | null>(null)
   const [title, setTitle] = useState('')
   const [printing, setPrinting] = useState(false)
-  // What the person typed for each row, by sample id.
+
   const [takes, setTakes] = useState<Record<string, string>>({})
 
   const rows = [first, ...others].map((row) => ({

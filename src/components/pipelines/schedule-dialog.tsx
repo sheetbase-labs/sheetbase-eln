@@ -104,16 +104,10 @@ const MODE_LABELS: Record<Exclude<InputMode, 'event'>, string> = {
   pinned: t('data.scheduleDialog.oneFixedDatasetVersion'),
 }
 
-/**
- * Create or edit a trigger. Everything the database will check is checked
- * here first with the same rules, so a trigger that cannot work is refused
- * before the request leaves the page — and the form shows when the first runs
- * will be, on the trigger's own clock, so the schedule can be read back.
- */
 interface ScheduleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Editing this trigger; absent when adding one. */
+
   schedule?: PipelineScheduleWire
   definitionId: string
   workspaceId: string
@@ -155,8 +149,6 @@ function initialDraft({
   if (schedule) return scheduleToDraft(schedule, inputNames, zone)
   const draft = emptyDraft(zone)
 
-  // New triggers follow the latest data: pinning is the opt-in, not the
-  // default, so a daily trigger does not read the same old version forever.
   for (const name of inputNames) {
     draft.inputs[name] = blankInput()
   }
@@ -202,7 +194,6 @@ function ScheduleForm({
     client,
   )
 
-  // An event trigger binds the version that fired it to one input.
   const boundInput =
     draft.repeat === 'event' && draft.eventType === 'dataset.versioned'
       ? draft.inputName || inputNames[0]

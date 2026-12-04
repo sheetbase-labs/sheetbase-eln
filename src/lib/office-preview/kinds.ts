@@ -1,8 +1,3 @@
-/**
- * Which viewer opens a stored file inside a notebook block. The media type
- * decides, with the file name as a fallback because browsers report Office
- * files as `application/octet-stream` when they do not know the extension.
- */
 export type PreviewKind = 'document' | 'sheet' | 'csv' | 'slides' | 'pdf'
 
 const BY_MEDIA_TYPE = {
@@ -48,16 +43,12 @@ export function previewKindOf(
   return (extension ? lookup(BY_EXTENSION, extension) : undefined) ?? null
 }
 
-/** Largest file the block opens on its own; bigger ones wait for a click. */
 export const PREVIEW_AUTO_BYTES = 8 * 1024 * 1024
 
-/** Largest file the browser will read at all. */
 export const PREVIEW_MAX_BYTES = 40 * 1024 * 1024
 
-/** Cap on bytes read out of an Office archive (zip-bomb guard). */
 export const PREVIEW_UNZIP_MAX_BYTES = 128 * 1024 * 1024
 
-/** True for the OpenDocument formats, which share one archive layout. */
 export function isOpenDocument(mediaType: string, name: string): boolean {
   return (
     mediaType.includes('opendocument') || /\.(odt|ods|odp)$/i.test(name.trim())

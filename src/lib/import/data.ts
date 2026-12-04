@@ -1,9 +1,5 @@
 import type { InferredType } from '#/lib/import-infer'
-/**
- * DSET-05 — browser data module for the import flow. Thick file work (store,
- * parse, review, commit) runs on the server at /api/import/*; the browser only
- * sends the mapped document and reads back previews and counts.
- */
+
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -22,10 +18,6 @@ export const importQueryKeys = {
   file: (fileId: string) => ['import', 'file', fileId] as const,
 }
 
-/**
- * A failed import request with the server's own code, so a caller can tell a
- * plain not-found (an unknown or foreign import id) from a real failure.
- */
 export class ImportRequestError extends Error {
   readonly status: number
   readonly code: string
@@ -65,7 +57,6 @@ async function readJson<T>(response: Response): Promise<T> {
   return body
 }
 
-/** Store the raw file (checksum first), parse it and recognise a parser. */
 export async function uploadImportFile(input: {
   file: File
   datasetId?: string | null
@@ -86,12 +77,6 @@ export async function uploadImportFile(input: {
   return readJson<ImportFileUploadResponse>(response)
 }
 
-/**
- * R5-SURF-04 — reload one stored import from its id. The id is the retained
- * import file (`dataset_import_files`), the same identity the commit path pins
- * as `p_file_id`; the server re-parses the retained bytes, so a reloaded
- * map/check step sees exactly what the upload saw.
- */
 export async function fetchImportFile(input: {
   fileId: string
   datasetId?: string | null
@@ -114,19 +99,12 @@ export type ImportTargetChoice =
       workspaceId: string
       schemaVersionId: string
       name: string
-      /** The signed-in person the new Dataset is attributed to. */
+
       createdByUserId?: string | null
-      /** The project the new Dataset belongs to (an experiment's project). */
+
       primaryProjectId?: string | null
     }
 
-/**
- * R5-SURF-04 — resolve what the import writes into: an existing Dataset, or a
- * new Dataset created through the canonical catalogue insert (the same path the
- * connector ingestion uses, and the same one `createDataset` already exposes).
- * Both branches hand the commit path a plain Dataset id, so the import receipt
- * and the snapshot are produced by one implementation and carry one provenance.
- */
 export async function resolveImportTarget(
   client: DataClient,
   choice: ImportTargetChoice,
@@ -157,7 +135,6 @@ export async function resolveImportTarget(
 }
 
 export interface StructureFieldInput {
-  /** Chosen here so the import can map each column before the table exists. */
   fieldId: string
   key: string
   label: string
@@ -165,12 +142,6 @@ export interface StructureFieldInput {
   unit: string | null
 }
 
-/**
- * Makes a measurement table from the columns of the file being imported, and
- * returns the version a new dataset is built on. Anyone who works with
- * datasets can do it; the table is marked as made from an import so a data
- * steward can tidy it later.
- */
 export async function createStructureFromFile(
   client: DataClient,
   input: {
@@ -199,7 +170,6 @@ export async function createStructureFromFile(
   return { schemaVersionId: created.schema_version_id }
 }
 
-/** Compute planned/new/flagged/skipped outcomes without writing anything. */
 export async function reviewImport(input: {
   fileId: string
   datasetId: string
@@ -217,7 +187,6 @@ export async function reviewImport(input: {
   return readJson<ImportReviewResponse>(response)
 }
 
-/** Commit through the canonical batch writer + one snapshot + one receipt. */
 export async function commitImport(input: {
   fileId: string
   datasetId: string
@@ -239,7 +208,6 @@ export async function commitImport(input: {
   return readJson<ImportCommitResponse>(response)
 }
 
-/** DSET-05.3 — save the mapping as the parser's default for this target. */
 export async function saveParserMapping(
   client: DataClient,
   input: {
@@ -255,7 +223,6 @@ export async function saveParserMapping(
   })
 }
 
-/** DSET-02.3 — one Dataset's import receipts. */
 export async function fetchDatasetImports(
   client: DataClient,
   datasetId: string,

@@ -1,7 +1,3 @@
-/**
- * REV-006 review inbox data-layer tests: mapping, workflow/status/priority
- * derivation, overdue heuristic, and client-side filter/sort/paginate.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -138,7 +134,7 @@ describe('review inbox derivation', () => {
 
     expect(isOverdueFor('submitted', recent)).toBe(false)
     expect(isOverdueFor('submitted', old)).toBe(true)
-    // Non-submitted reviews are never overdue.
+
     expect(isOverdueFor('withdrawn', old)).toBe(false)
   })
 
@@ -156,7 +152,7 @@ describe('review inbox derivation', () => {
     expect(priorityFor('submitted', fresh)).toBe('low')
     expect(priorityFor('submitted', aging)).toBe('medium')
     expect(priorityFor('submitted', stale)).toBe('high')
-    // Resolved reviews drop to low regardless of age.
+
     expect(priorityFor('approved', stale)).toBe('low')
   })
 

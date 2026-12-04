@@ -1,8 +1,4 @@
 import type { ContractGateReport } from '#/lib/data-contracts/types'
-/**
- * DSET-05 — shared wire types for the import flow (browser ↔ /api/import).
- * Field names stay snake_case where they mirror a database row (conventions).
- */
 
 import type { InferredColumn } from '#/lib/import-infer'
 
@@ -17,16 +13,15 @@ export interface ImportValueFlag {
 export interface ImportMappingEntry {
   source: string
   fieldId: string | null
-  /** Target storage unit, retained for the mapping receipt. */
+
   unit: string | null
-  /** Explicit unit of the original file values. Not inferred from `unit`. */
+
   sourceUnit?: string | null
 }
 
-/** The saved/shared mapping document stored on `api.parser_mappings`. */
 export interface ImportMappingDocument {
   sources: ImportMappingEntry[]
-  /** Interpretation of the retained bytes, frozen with the receipt. */
+
   sheetName?: string
 }
 
@@ -57,10 +52,7 @@ export interface ImportSheetPreview {
   sampleRows: Array<Record<string, string>>
   rowCount: number
   sheetNames: string[]
-  /**
-   * What a table made from this sheet would look like: a name, type and unit
-   * per column, read from the headers and every row.
-   */
+
   columns?: InferredColumn[]
 }
 
@@ -72,19 +64,16 @@ export interface ImportFileUploadResponse {
   byteSize: number
   checksum: string
   format: string
-  /** The target Dataset pinned when the file was stored, if one was chosen. */
+
   datasetId: string | null
   parsed: boolean
   parseError?: string
   parser: ImportParserSummary | null
-  /**
-   * Approved parsers of the same format that did not recognise this file on
-   * their own, so a file name can still point at one.
-   */
+
   approvedParsers?: ImportParserSummary[]
-  /** Draft parsers of the same format, offered when nothing was recognised. */
+
   draftParsers?: ImportParserSummary[]
-  /** Recognition failed: why the file did not match a registered parser. */
+
   recognitionMessage?: string
   sheet: ImportSheetPreview | null
   savedMapping: ImportMappingDocument | null
@@ -102,7 +91,7 @@ export interface ImportReviewResponse {
     flagged: number
     skipped: number
   }
-  /** Flags first, capped — the whole outcome set never reaches the browser. */
+
   rows: Array<{
     index: number
     outcome: ImportRowOutcome
@@ -122,7 +111,7 @@ export interface ImportCommitResponse {
   snapshotVersionId?: string
   datasetRevision?: number
   outcome?: Record<string, number>
-  /** Set when a data contract's blocking rules refused the import. */
+
   contract?: ContractGateReport
   errors: Array<{ row?: number; code: string; message: string }>
 }
@@ -131,9 +120,9 @@ export interface DatasetImportRecord {
   id: string
   dataset_id: string
   experiment_record_id: string | null
-  /** The instrument the file came from, when the import named one. */
+
   instrument_id?: string | null
-  /** The column mapping the commit used, as the receipt keeps it. */
+
   mapping?: Partial<ImportMappingDocument> | null
   parser_id: string | null
   parser_version_id: string | null
@@ -152,7 +141,6 @@ export interface DatasetImportRecord {
   created_at: string
 }
 
-/** The source header whose value marks a control row, for the review step. */
 export interface ImportControlHint {
   header: string
   pattern: string

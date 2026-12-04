@@ -1,7 +1,3 @@
-/**
- * Chemistry blocks: the read view shows the drawing and the worked-out table,
- * and the editor saves a payload the boundary validator accepts.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -133,10 +129,10 @@ describe('reaction block', () => {
     wrap(<BlockPreview block={block('reaction', reaction)} />)
     const table = screen.getByRole('table', { name: 'Reaction table' })
     const anhydride = within(table).getByText('Acetic anhydride').closest('tr')!
-    // 1.5 equivalents of 7.24 mmol: 10.86 mmol and 1,109 mg.
+
     expect(within(anhydride).getByText('10.86')).toBeTruthy()
     expect(within(anhydride).getByText('1,109')).toBeTruthy()
-    // 900 mg isolated of 1,304 mg possible.
+
     expect(within(table).getByText('69%')).toBeTruthy()
     expect(within(table).getByText('1,304')).toBeTruthy()
   })

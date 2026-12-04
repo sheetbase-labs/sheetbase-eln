@@ -1,4 +1,3 @@
-/** The record type cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isModelsAction } from './cards'
 import type { ModelsAction, ModelsProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<ModelsAction, ModelsProposeToolName>()(
   {
     isAction: isModelsAction,
     async run(client, action) {
-      // Loaded only when a card's button is pressed.
       const { runModelsAction } = await import('./cards-run')
 
       return runModelsAction(client, action)

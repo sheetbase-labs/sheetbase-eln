@@ -119,7 +119,7 @@ describe('resolveDataAccessHandle', () => {
       sdkOf('/experiments/00000000-0000-4000-8000-000000000350')?.code,
     ).toContain('client.records.get("00000000-0000-4000-8000-000000000350")')
     expect(sdkOf('/datasets')?.code).toContain('client.datasets.list(limit=50)')
-    // Filters the SDK's list call cannot express leave the tab out.
+
     expect(sdkOf('/samples?q=a')).toBeUndefined()
     expect(sdkOf('/models')).toBeUndefined()
   })

@@ -24,8 +24,6 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/** An incoming webhook: an instrument or another system starts a run by
- * posting to the URL with the signing token. */
 export function WebhookCard({ definitionId }: { definitionId: string }) {
   const queryClient = useQueryClient()
   const [issued, setIssued] = useState<string | null>(null)
@@ -174,8 +172,6 @@ const KEEPS = [
   { mode: 'create', title: t('data.triggersOutputs.saveStepResultNew') },
 ] as const
 
-/** What a run keeps: the output mode of the version being shown. Changing it
- * is done in Steps, where the dataset and the column match are chosen. */
 export function RunKeeps({
   config,
   pipelineId,
@@ -197,7 +193,6 @@ export function RunKeeps({
   )
 }
 
-/** An extension step reads as its own name: `plugin.k.summarise-values` becomes “Summarise values”. */
 function actionLabel(operation: string): string {
   const known = ACTION_LABEL.get(operation)
 
@@ -214,7 +209,6 @@ const ACTION_LABEL = new Map(
   PIPELINE_ACTIONS.map((a) => [a.operation, a.label] as const),
 )
 
-/** The ELN actions a run takes, and whether a person decides each one. */
 export function ElnActions({ config }: { config: Partial<PipelineConfig> }) {
   const actions = config.actions ?? []
 
@@ -273,7 +267,6 @@ interface DestinationWire {
   status: string
 }
 
-/** Who hears about a run, read from the webhook destinations it is wired to. */
 export function RunNotifications({
   config,
 }: {

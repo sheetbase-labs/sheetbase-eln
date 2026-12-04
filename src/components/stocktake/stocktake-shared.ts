@@ -29,7 +29,6 @@ export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
-/** A box's place, without the part the count already names. */
 export function relativePath(scopePath: string, path: string): string {
   return path.startsWith(`${scopePath} / `)
     ? path.slice(scopePath.length + 3)

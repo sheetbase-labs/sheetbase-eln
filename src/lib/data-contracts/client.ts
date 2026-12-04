@@ -1,7 +1,3 @@
-/**
- * Data contracts as the app reads and changes them, through the same database
- * functions the API, the assistant and pipelines call.
- */
 import type { DataClient } from '#/lib/data-client'
 import type { JsonObject } from '#/lib/workspace-admin'
 import type {
@@ -105,7 +101,6 @@ export function toRun(row: RunWire): ContractRun {
 const CONTRACT_COLUMNS =
   'id,workspace_id,dataset_schema_id,record_model_key,name,description,owner_user_id,version,lifecycle,rules,schedule_minutes,next_check_at,last_status,last_checked_at,updated_at'
 
-/** Every contract, for badges beside lists of models. */
 export async function fetchContracts(
   client: Pick<DataClient, 'list'>,
 ): Promise<DataContract[]> {
@@ -153,7 +148,7 @@ export interface SaveContractInput {
   description?: string
   ownerUserId?: string
   lifecycle?: ContractLifecycle
-  /** 0 turns scheduled checks off. */
+
   scheduleMinutes?: number
 }
 
@@ -299,7 +294,6 @@ export async function fetchDatasetStatus(
     : null
 }
 
-/** Advisory check of one record against its model's contract. */
 export async function checkRecord(
   client: Pick<DataClient, 'rpc'>,
   recordId: string,
@@ -311,7 +305,6 @@ export async function checkRecord(
   return result
 }
 
-/** Advisory check of records about to be created. */
 export async function checkRecordBatch(
   client: Pick<DataClient, 'rpc'>,
   modelKey: string,

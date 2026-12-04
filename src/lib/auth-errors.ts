@@ -1,8 +1,3 @@
-/**
- * Maps Better Auth / OAuth error parameters to recovery messages a person
- * can act on. Anything unrecognised stays generic — never echo raw provider
- * details into the page.
- */
 export function describeSignInError(error: string | undefined): string | null {
   switch (error) {
     case undefined:

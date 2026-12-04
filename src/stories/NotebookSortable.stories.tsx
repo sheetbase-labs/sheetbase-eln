@@ -9,24 +9,6 @@ import {
 } from '#/components/notebook/notebook-block-reorder'
 import { moveTargetIndex } from '#/components/notebook/block-reorder-targets'
 
-/**
- * The notebook's reorderable block list: the list that binds a drop to the
- * notebook's move contract, the row's own semantics, and the grip handle.
- *
- * The grip is hover-revealed — and only where a hover exists: the reveal is
- * gated on the pointer (`pointer-fine`), so a mouse sees it appear over the row
- * or on focus, while a touchscreen, which cannot hover and has no other route
- * to a reorder, simply sees it. That is also why a Storybook capture shows it:
- * a headless browser reports no fine pointer.
- *
- * It is rendered at every width, and below `lg` the row carries the gutter
- * itself, because the page margin there is not wide enough to hold it.
- *
- * The rows here are static frames. In the notebook each row holds a block
- * editor or preview, which is why the drag is shown by dimming the row rather
- * than by cloning it into the item's overlay.
- */
-
 const ROWS = [
   {
     id: 'objective',
@@ -50,11 +32,6 @@ const ROWS = [
   },
 ]
 
-/**
- * Reordering needs the order somewhere. In the notebook it is the route's
- * canonical blocks plus an optimistic override; here it is local state, so the
- * story carries no business data and no persistence.
- */
 function SortableRows({ enabled }: { enabled: boolean }) {
   const [order, setOrder] = React.useState(() => ROWS)
 
@@ -115,8 +92,7 @@ const meta = {
   title: 'Notebook/Sortable list',
   component: NotebookBlockList,
   tags: ['autodocs'],
-  // The list takes its contents from the caller, so the args table needs a
-  // shape rather than a payload; every story below renders its own.
+
   args: { ids: [], onMove: () => {}, children: null },
   decorators: [
     (Story) => (
@@ -131,12 +107,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The shipped shape: every row carries a grip, reordering by pointer, touch or keyboard. */
 export const Default: Story = {
   render: () => <SortableRows enabled />,
 }
 
-/** A notebook that cannot be reordered — the grip is not rendered at all. */
 export const Unavailable: Story = {
   render: () => <SortableRows enabled={false} />,
 }

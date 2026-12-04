@@ -1,17 +1,3 @@
-/**
- * INT-01 + INT-02 database proof.
- *
- * Proves the generic connector framework's execution, security and provenance
- * model against a real Postgres/PostgREST surface:
- *
- *  - connectors are steward-gated (viewer/member denied) and workspace-scoped;
- *  - runs record trigger, attempt lineage, digest idempotency and bounded errors;
- *  - run logs append in sequence;
- *  - change_events fire for connector / connector_run entities;
- *  - the instrument ingestion flow lands rows only through
- *    validate_dataset_row_batch / commit_dataset_row_batch and stamps parser
- *    provenance into the finished run result.
- */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -111,8 +97,7 @@ function pgDataClient(owner: Client): DataClient {
           await owner.query(`SELECT api.${name}(${parameters}) result`, values)
         ).rows[0].result
       }
-      // Connector RPCs share a uniform (uuid, uuid, text...) shape; cast any
-      // object argument to jsonb so jsonb parameters work over raw SQL.
+
       const values = Object.values(args).map((value) =>
         value !== null && typeof value === 'object' && !Array.isArray(value)
           ? JSON.stringify(value)
@@ -175,7 +160,7 @@ function pgDataClient(owner: Client): DataClient {
       if (resource !== 'connector_runs') {
         throw new Error(`unexpected list resource ${resource}`)
       }
-      // Query string is `?connector_id=eq.<uuid>&request_digest=eq.<hex>&status=eq.failed&order=started_at.desc&limit=1`
+
       const params = new URLSearchParams(query.replace(/^\?/, ''))
       const connectorId = (params.get('connector_id') ?? '').replace('eq.', '')
       const digest = (params.get('request_digest') ?? '').replace('eq.', '')
@@ -210,7 +195,6 @@ function pgDataClient(owner: Client): DataClient {
 }
 
 async function createWorkspaceFixture(client: Client) {
-  // Workspace + memberships (owner + viewer).
   await client.query(
     `insert into api.workspaces(id,slug,name,status) values($1,'int-a','INT A','active')
      on conflict (id) do nothing`,
@@ -341,7 +325,6 @@ describe('INT-01 connector framework', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Workspace isolation: another workspace claim sees nothing via RLS.
     await actor(OWNER_A, WS_A)
     void connector
   })
@@ -371,7 +354,6 @@ describe('INT-01 connector framework', () => {
     const changed = (await update('sheetbase.qpcr-results-csv', false)).rows[0]
     expect(changed.parser_id).toBe('sheetbase.qpcr-results-csv')
 
-    // Nothing asked for leaves it as it was.
     const untouched = (await update(null, false)).rows[0]
     expect(untouched.parser_id).toBe('sheetbase.qpcr-results-csv')
 
@@ -397,7 +379,6 @@ describe('INT-01 connector framework', () => {
       )
     ).rows[0].id
 
-    // Viewer cannot start runs either (workspace write required).
     const viewer = await actor(VIEWER_A, WS_A)
     await expect(
       viewer.query(`select * from api.start_connector_run($1,$2,$3,$4,$5)`, [
@@ -461,7 +442,6 @@ describe('INT-01 connector framework', () => {
     expect(done.status).toBe('succeeded')
     expect(done.result.rowCount).toBe(0)
 
-    // Digest dedup: same digest resolves to the same succeeded run.
     const replay = (
       await ownerAgain.query(
         `select * from api.start_connector_run($1,$2,$3,$4,$5)`,
@@ -471,7 +451,6 @@ describe('INT-01 connector framework', () => {
     expect(replay.id).toBe(first.id)
     expect(replay.status).toBe('succeeded')
 
-    // Failure path records error_code and attempt lineage on retry.
     const failing = (
       await ownerAgain.query(
         `select * from api.start_connector_run($1,$2,$3,$4,$5)`,
@@ -519,8 +498,6 @@ describe('INT-01 connector framework', () => {
       'boom',
     ])
 
-    // Same digest without retry_of: refused — the prior attempt failed and an
-    // unlinked run would silently hide the failure.
     await expect(
       owner.query(`select * from api.start_connector_run($1,$2,$3,$4,$5)`, [
         WS_A,
@@ -531,7 +508,6 @@ describe('INT-01 connector framework', () => {
       ]),
     ).rejects.toMatchObject({ code: 'SB045' })
 
-    // Explicit retry with the same request identity: new attempt created.
     const retry = (
       await owner.query(
         `select * from api.start_connector_run($1,$2,$3,$4,$5)`,
@@ -543,7 +519,6 @@ describe('INT-01 connector framework', () => {
     expect(retry.retry_of_run_id).toBe(first.id)
     expect(retry.status).toBe('running')
 
-    // Retry that succeeds becomes the canonical receipt for the digest.
     const done = (
       await owner.query(
         `select * from api.complete_connector_run($1,$2,$3::jsonb)`,
@@ -569,9 +544,6 @@ describe('INT-01 connector framework', () => {
       )
     ).rows[0].id
 
-    // Even the owner cannot INSERT/UPDATE connector lifecycle rows directly;
-    // the RPC layer (capability gates, digest/attempt semantics) is the only
-    // mutation surface, so lifecycle events cannot be fabricated.
     await expect(
       owner.query(
         `insert into api.connectors(workspace_id,key,name) values($1,'sneaky','Sneaky')`,
@@ -605,7 +577,6 @@ describe('INT-01 connector framework', () => {
   })
 
   it('enforces composite workspace/parent identity on runs, logs and secrets', async () => {
-    // A second workspace with its own connector.
     const WS_B = '0e010000-0000-4000-8000-000000000002'
     await migrator.query(
       `insert into api.workspaces(id,slug,name,status) values($1,'int-b','INT B','active')
@@ -625,7 +596,6 @@ describe('INT-01 connector framework', () => {
       )
     ).rows[0]
 
-    // Runs: workspace A cannot attach workspace B's connector.
     await expect(
       migrator.query(
         `insert into api.connector_runs(workspace_id,connector_id,actor_user_id)
@@ -634,7 +604,6 @@ describe('INT-01 connector framework', () => {
       ),
     ).rejects.toMatchObject({ code: '23503' })
 
-    // Logs: cannot attach a run from another workspace.
     const runA = (
       await migrator.query(
         `insert into api.connector_runs(workspace_id,connector_id,actor_user_id)
@@ -650,7 +619,6 @@ describe('INT-01 connector framework', () => {
       ),
     ).rejects.toMatchObject({ code: '23503' })
 
-    // Secrets: workspace A cannot hold a secret for workspace B's connector.
     await expect(
       migrator.query(
         `insert into internal.connector_secrets(workspace_id,connector_id,secret_name,ciphertext)
@@ -679,8 +647,6 @@ describe('INT-01 connector framework', () => {
   })
 
   it('hides connector tables from external credentials (fail-closed allowlist)', async () => {
-    // api_client SELECT was not granted in the migration beyond read scope;
-    // this asserts the grant boundary exists by probing role grants.
     const grants = (
       await migrator.query(
         `select grantee, privilege_type from information_schema.role_table_grants
@@ -741,8 +707,6 @@ A2,std-2,21.7`
       )
     ).rows[0].id
 
-    // The raw file was retained through the canonical file subsystem first;
-    // its canonical id and sha256 travel into run provenance.
     const result = await ingest(
       owner,
       connectorId,
@@ -761,14 +725,12 @@ A2,std-2,21.7`
     expect(result.metadata.instrument).toBe('QuantStudio 5')
     expect(result.datasetRevision).toBeGreaterThan(fixture.revision)
 
-    // Rows really landed through canonical storage.
     const stored = await owner.query(
       `select count(*)::int n from api.dataset_rows where dataset_id=$1`,
       [fixture.datasetId],
     )
     expect(stored.rows[0].n).toBe(2)
 
-    // Run provenance carries the retained file + parser identity.
     const runRow = await owner.query(
       `select status, result from api.connector_runs where id=$1`,
       [result.runId],
@@ -798,7 +760,6 @@ A2,std-2,21.7`
       checksum: 'a'.repeat(64),
     })
 
-    // Stage logs observable.
     const logs = await owner.query(
       `select stage, level from api.connector_run_logs where run_id=$1 order by sequence`,
       [result.runId],
@@ -831,11 +792,11 @@ A2,std-2,21.7`
       `UPDATE api.parser_versions SET status = 'draft', approved_at = NULL WHERE id = $1`,
       [version],
     )
-    // Regulated data refuses a version nobody approved…
+
     await expect(
       ingest(owner, connectorId, fixture, VALID_CSV, 'regulated.csv'),
     ).rejects.toThrow(/approved parser/i)
-    // …whichever way the request reaches the database.
+
     const versionRow = (
       await owner.query(
         'SELECT parser_id FROM api.parser_versions WHERE id = $1',
@@ -887,7 +848,7 @@ A2,std-2,21.7`
         )
       ).rows,
     ).toHaveLength(0)
-    // A claimed successful retry without a canonical commit cannot clear work.
+
     const forgedRetry = (
       await owner.query(
         'SELECT * FROM api.start_connector_run($1,$2,$3,$4,$5)',
@@ -980,8 +941,6 @@ A2,std-2,21.7`
     )
     expect(first.alreadyCompleted).toBe(false)
 
-    // Same retained file re-ingested: deduplicated to the same run, with the
-    // stored result reconstructed — never rowCount 0 / empty metadata.
     const replay = await ingest(
       owner,
       connectorId,
@@ -1009,13 +968,12 @@ A2,std-2,21.7`
       )
     ).rows[0].id
 
-    // Same byte length, different content.
     const csvA = 'Well,Sample,CT\nA1,std-1,18.2\n'
     const csvB = 'Well,Sample,CT\nA2,std-9,31.7\n'
     expect(Buffer.byteLength(csvA)).toBe(Buffer.byteLength(csvB))
 
     const a = await ingest(owner, connectorId, fixture, csvA, 'a.csv')
-    // The first ingest bumped the Dataset revision; re-read it for the second.
+
     const refreshed = await owner.query(
       `select revision from api.datasets where id=$1`,
       [fixture.datasetId],
@@ -1047,7 +1005,6 @@ A2,std-2,21.7`
       )
     ).rows[0].id
 
-    // Valid input, new Dataset target: dataset created with the rows.
     const created = await ingestInstrumentPayload(pgDataClient(owner), {
       workspaceId: WS_A,
       connectorId,
@@ -1068,8 +1025,6 @@ A2,std-2,21.7`
     )
     expect(stored.rows[0].n).toBe(2)
 
-    // Invalid input with a new-Dataset target: run fails and NO dataset is
-    // created — no orphan empty Dataset artefacts.
     const before = await owner.query(
       `select count(*)::int n from api.datasets where schema_version_id=$1`,
       [fixture.schemaVersionId],
@@ -1105,9 +1060,6 @@ A2,std-2,21.7`
       )
     ).rows[0].id
 
-    // Case 1: mapped value violates the Schema field type ('abc' into a
-    // decimal field). Canonical coercion rejects it during mapping — before
-    // Dataset creation.
     const before = await owner.query(
       `select count(*)::int n from api.datasets where schema_version_id=$1`,
       [fixture.schemaVersionId],
@@ -1128,9 +1080,6 @@ A2,std-2,21.7`
       }),
     ).rejects.toThrow(/mapping|coercion|invalid/i)
 
-    // Case 2: values coerce fine, but a required Schema field ('Well') is not
-    // mapped at all — the required_value rule would fail validation after
-    // creation. The pre-create required-coverage check refuses it first.
     await expect(
       ingestInstrumentPayload(pgDataClient(owner), {
         workspaceId: WS_A,
@@ -1163,8 +1112,6 @@ A2,std-2,21.7`
       )
     ).rows[0].id
 
-    // Deterministic failure: the required 'Well' field is not mapped. The
-    // first product-flow call fails (attempt 1).
     const runInput = {
       workspaceId: WS_A,
       connectorId,
@@ -1192,9 +1139,6 @@ A2,std-2,21.7`
     expect(firstRun.status).toBe('failed')
     expect(firstRun.request_digest).not.toBeNull()
 
-    // Second product-flow call with the same inputs: the library recognises
-    // the failed matching request and explicitly retries against that failed
-    // run instead of dead-ending on SB045.
     await expect(
       ingestInstrumentPayload(pgDataClient(owner), runInput),
     ).rejects.toThrow(/required/i)
@@ -1314,7 +1258,7 @@ describe('one parser model for every route', () => {
         .sort((a, b) => a.key.localeCompare(b.key))
         .map((p) => ({ ...p, status: 'approved' })),
     )
-    // The catalogue function itself agrees, so a migration can't drift from the code.
+
     const catalogue = (
       await migrator.query(
         'select * from internal.builtin_parser_catalogue() order by key',
@@ -1373,7 +1317,7 @@ describe('one parser model for every route', () => {
       IntakeError,
     )
     const checksum = await sha256Hex(new TextEncoder().encode(bad))
-    // Same file again while the problem is open: one row, two attempts.
+
     await expect(
       intake(owner, conn, fixture, bad, {
         retained: {
@@ -1399,7 +1343,6 @@ describe('one parser model for every route', () => {
     })
     expect(open[0].message.length).toBeGreaterThan(10)
 
-    // A person who can't write can see it but not close it.
     const viewer = await actor(VIEWER_A, WS_A)
     const seen = await viewer.query(
       'select id from api.intake_failures where connector_id = $1',
@@ -1584,7 +1527,7 @@ describe('one parser model for every route', () => {
         bytes,
         loadSecret: async () => 'the-key',
       })
-      // Registered but not approved: regulated data refuses what it reads.
+
       await migrator.query(
         `UPDATE api.datasets SET intended_use = 'regulated_record' WHERE id = $1`,
         [fixture.datasetId],

@@ -1,8 +1,3 @@
-/**
- * Pipeline scheduling database proof: cron triggers, input bindings (pinned,
- * latest, incremental), the missed-run policy, overlap, the activity log and
- * the event cursor — against a real PostgreSQL surface and the real sweep.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -85,7 +80,6 @@ async function updateSchedule(
   return rows[0]
 }
 
-/** Only this schedule is live, so a sweep cannot start anyone else's run. */
 async function isolate(scheduleId: string) {
   await migrator.query(
     `update api.pipeline_schedules set enabled = (id = $1)`,
@@ -111,7 +105,6 @@ function schedulerConnection(conn: Client): SchedulerConnection {
   }
 }
 
-/** Starts runs but never executes them: they stay `running` until settled. */
 function sweepDeps(): PipelineSchedulerDeps {
   return {
     connect: () => Promise.resolve(schedulerConnection(sweepConn)),
@@ -140,7 +133,6 @@ async function runsOf(scheduleId: string) {
   return rows
 }
 
-/** Why a start did not run. Starts that did run are read with `startsOf`. */
 async function activityOf(scheduleId: string) {
   const { rows } = await migrator.query<{
     kind: string
@@ -159,7 +151,6 @@ let revision = 2
 const versionIds: string[] = []
 let rowCounter = 0
 
-/** A new Dataset Version of the shared Dataset. */
 async function addVersion(label: string): Promise<string> {
   rowCounter += 1
   const rowId = `aaaaaaaa-aaaa-4aaa-8aaa-${String(rowCounter).padStart(12, '0')}`
@@ -245,7 +236,7 @@ beforeAll(async () => {
     [WS, schemaVersionId, OWNER],
   )
   datasetId = created.rows[0].id
-  // The Dataset starts at revision 1; the first version is made like the rest.
+
   await owner.query(
     `select api.commit_dataset_row_batch($1::uuid, 1::bigint, $2::jsonb, $3::text)`,
     [
@@ -362,13 +353,13 @@ describe('interval and daily next runs on the database match the page', () => {
         { dailyAt: '09:30', timeZone: 'Europe/London' },
         '2026-10-24T09:00:00Z',
       ],
-      // The hour the clocks go back: 01:30 happens twice, the first one runs.
+
       [
         'daily',
         { dailyAt: '01:30', timeZone: 'Europe/London' },
         '2026-10-24T23:00:00Z',
       ],
-      // Once it has run, the next one is the following day, not an hour later.
+
       [
         'daily',
         { dailyAt: '01:30', timeZone: 'Europe/London' },
@@ -498,7 +489,7 @@ describe('creating and updating triggers', () => {
     })
     expect(schedule.next_run_at).not.toBeNull()
     const expected = nextCronAfter('0 9 * * 1-5', 'Europe/London', new Date())!
-    // Created a moment ago: the next run is the same weekday 09:00.
+
     expect(
       Math.abs(new Date(schedule.next_run_at!).getTime() - expected.getTime()),
     ).toBeLessThan(2 * 60_000)
@@ -543,7 +534,7 @@ describe('creating and updating triggers', () => {
       eventType: 'dataset.versioned',
       inputName: 'readings',
     })
-    // It starts at the workspace's change sequence, not at zero.
+
     expect(Number(schedule.last_evaluated_sequence)).toBeGreaterThanOrEqual(
       head,
     )
@@ -604,7 +595,6 @@ describe('sample events as triggers', () => {
     })
     await isolate(schedule.id)
 
-    // A move is a different sample event on the same producer pair.
     await owner.query(
       `select api.transfer_sample($1::uuid, 'Fridge 1', $2::int, null)`,
       [rows[0].id, rows[0].metadata_version],
@@ -640,7 +630,6 @@ describe('input bindings', () => {
       readings: newest,
     })
 
-    // The same trigger a day later reads whatever is newest then.
     await settleRuns()
     const newer = await addVersion('latest-2')
     await makeDue(schedule.id, 1)
@@ -671,7 +660,6 @@ describe('input bindings', () => {
     )
     expect(marked[0].input_watermarks).toEqual({ readings: first })
 
-    // Nothing new: two ticks, no runs, one counted activity row.
     await makeDue(schedule.id, 1)
     expect(await sweepSweeps()).toBe(0)
     await makeDue(schedule.id, 1)
@@ -682,7 +670,6 @@ describe('input bindings', () => {
     expect(idle[0].kind).toBe('skipped_unchanged')
     expect(idle[0].detail.count).toBe(2)
 
-    // A new version: the next tick runs on it and moves the watermark.
     const second = await addVersion('inc-2')
     await makeDue(schedule.id, 1)
     expect(await sweepSweeps()).toBe(1)
@@ -816,7 +803,6 @@ describe('missed runs, overlap and pausing', () => {
     )
     expect(rows[0].moved).toBe(true)
 
-    // A tick that is only a little late still runs.
     await makeDue(schedule.id, 2)
     expect(await sweepSweeps()).toBe(1)
     await settleRuns()
@@ -830,7 +816,7 @@ describe('missed runs, overlap and pausing', () => {
     await isolate(schedule.id)
     await makeDue(schedule.id, 1)
     expect(await sweepSweeps()).toBe(1)
-    // The first run never finishes; the next tick is skipped, with a reason.
+
     await makeDue(schedule.id, 1)
     expect(await sweepSweeps()).toBe(0)
     expect(await runsOf(schedule.id)).toHaveLength(1)
@@ -870,11 +856,11 @@ describe('missed runs, overlap and pausing', () => {
     const pausedEvent = await changeHead()
     const a = await updateSchedule(skipping.id, { enabled: true })
     const b = await updateSchedule(catchingUp.id, { enabled: true })
-    // Skip: moved past the paused event, which is ignored.
+
     expect(Number(a.last_evaluated_sequence)).toBeGreaterThanOrEqual(
       pausedEvent,
     )
-    // Run once: the cursor stays, so the waiting event is still to process.
+
     expect(Number(b.last_evaluated_sequence)).toBeLessThan(pausedEvent)
     await isolate(catchingUp.id)
     expect(await sweepSweeps()).toBe(1)
@@ -883,7 +869,6 @@ describe('missed runs, overlap and pausing', () => {
 })
 
 describe('a run event never starts its own pipeline again', () => {
-  /** A schedule on a pipeline's runs succeeding, added as a person adds one. */
   async function onRunSucceeded(defId: string): Promise<string> {
     const { rows } = await owner.query<{ id: string }>(
       `select (api.create_pipeline_schedule($1::uuid, $2::uuid, 'event', $3::jsonb, true)).id`,
@@ -899,7 +884,6 @@ describe('a run event never starts its own pipeline again', () => {
     return rows[0].id
   }
 
-  /** Finishes the running runs as the worker does, so each says so in an event. */
   async function succeedRuns() {
     await migrator.query('BEGIN')
     await migrator.query(`select set_config('request.jwt.claims', $1, true)`, [
@@ -934,7 +918,6 @@ describe('a run event never starts its own pipeline again', () => {
       [onA, onB],
     )
 
-    // A runs by hand and succeeds.
     const { rows: published } = await migrator.query<{ id: string }>(
       `select id from api.pipeline_definition_versions
         where definition_id = $1 and lifecycle = 'published'`,
@@ -946,12 +929,10 @@ describe('a run event never starts its own pipeline again', () => {
     )
     await succeedRuns()
 
-    // B starts on A's success; A does not start itself.
     expect(await sweepSweeps()).toBe(1)
     expect(await runsOf(onB)).toHaveLength(1)
     expect(await runsOf(onA)).toHaveLength(0)
 
-    // B's success would start A (A led to B) and B (itself): neither runs.
     await succeedRuns()
     expect(await sweepSweeps()).toBe(0)
     expect(await runsOf(onA)).toHaveLength(0)
@@ -988,7 +969,6 @@ describe('start rules', () => {
     await settleRuns()
   })
 
-  // A Wednesday at 10:00 UTC, far enough ahead that every schedule is due.
   const WEDNESDAY = new Date('2030-01-02T10:00:00Z')
 
   it('stores the rules in full and refuses what cannot work', async () => {
@@ -1103,7 +1083,7 @@ describe('start rules', () => {
     const last = await addVersion('batch-2')
 
     expect(await sweepPipelines(sweepDeps())).toBe(0)
-    // A second sweep while waiting notes nothing twice.
+
     expect(await sweepPipelines(sweepDeps())).toBe(0)
     const waiting = await migrator.query(
       `select kind from api.pipeline_schedule_activity where schedule_id = $1`,
@@ -1121,7 +1101,7 @@ describe('start rules', () => {
     expect(starts).toHaveLength(1)
     expect(starts[0].detail.joined).toBe(1)
     expect(starts[0].detail.newRows).toBe(2)
-    // Nothing is left to run on the next sweep.
+
     await settleRuns()
     expect(await sweepPipelines(sweepDeps(), later)).toBe(0)
   })
@@ -1221,7 +1201,6 @@ describe('a recipe that starts on a failed run', () => {
     )
     await isolate(schedule.rows[0].id)
 
-    // A different pipeline's run: a pipeline is never started by its own failure.
     const weekly = await migrator.query<{ id: string }>(
       `select id::text from api.pipeline_definition_versions
         where definition_id = $1 and lifecycle = 'published'`,
@@ -1231,7 +1210,7 @@ describe('a recipe that starts on a failed run', () => {
       `select (api.start_pipeline_run($1::uuid, $2::uuid, 'manual', '{}'::jsonb, $3::jsonb, null, null, null)).id::text as id`,
       [WS, weekly.rows[0].id, JSON.stringify({ readings: versionIds[0] })],
     )
-    // The change event needs someone to say who made it.
+
     await migrator.query(`select set_config('request.jwt.claims', $1, false)`, [
       JSON.stringify({ role: 'authenticated', sub: OWNER, workspace_id: WS }),
     ])

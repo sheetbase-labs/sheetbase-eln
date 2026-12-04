@@ -1,4 +1,3 @@
-/** Each parameter set event, and the change event it is delivered from. */
 export const PARAMETER_SET_EVENT_CASES = [
   {
     name: 'pipeline.parameter_set.created',

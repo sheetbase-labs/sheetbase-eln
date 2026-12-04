@@ -1,8 +1,3 @@
-/**
- * Lots of a registry entry: a registry names the model its lots are made from,
- * and a lot is a record of that model linked to the entry. Core knows nothing
- * about what the registry holds. Runs against a freshly migrated database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

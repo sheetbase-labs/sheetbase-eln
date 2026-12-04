@@ -8,16 +8,11 @@ import { preSignFacts, preSignWarningText } from '#/lib/pre-sign-review'
 import type { PreSignReview } from '#/lib/pre-sign-review'
 import type { RevisionDiffResult } from '#/lib/revision-diff'
 
-/** What goes to the signing dialog: the review and the diff it came from. */
 export interface PreSignInput {
   review: PreSignReview
   diff: RevisionDiffResult | null
 }
 
-/**
- * Shown above the signing form: what changed and anything worth a second
- * look. Advisory only; the signature button never depends on it.
- */
 export function PreSignSummary({ input }: { input: PreSignInput }) {
   const { review, diff } = input
   const ai = usePageAi()

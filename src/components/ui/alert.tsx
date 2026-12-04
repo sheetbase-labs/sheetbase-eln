@@ -4,7 +4,6 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-// Notice: a local message beside what it describes. Banner: page-wide state strip under the header.
 const noticeVariants = cva(
   'flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md px-3 py-2.5 text-label leading-[18px]',
   {

@@ -1,4 +1,3 @@
-/** Remote job and lakehouse step copy, read as `t('features.pipelineRemote.…')`. */
 export const copy = {
   kinds: {
     remoteJob: 'Remote job',
@@ -8,7 +7,7 @@ export const copy = {
     groupConnect: 'Connect',
     remoteJobNote: 'HPC',
     lakehouseNote: 'Lakehouse',
-    /** What the run page and the step list call a step that waits on the cluster. */
+
     waitingJob: 'Waiting for the cluster',
   },
   remoteForm: {

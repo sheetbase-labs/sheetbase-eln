@@ -1,8 +1,3 @@
-/**
- * The Quality button on a model: tick it as an incident log, and (when the lab
- * has result limits on) set the lowest, highest and alert values for each of
- * its number fields.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -75,7 +70,6 @@ function fromDraft(draft: Draft): SpecLimits {
   }
 }
 
-/** A box with text in it that is not a number is a typo, not "no limit". */
 function hasBadNumber(draft: Draft): boolean {
   return Object.values(draft).some(
     (text) => text.trim() !== '' && parseLimit(text) === null,

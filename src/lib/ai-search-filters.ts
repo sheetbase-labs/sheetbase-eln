@@ -9,19 +9,9 @@ import { z } from 'zod'
 
 import { extractJsonObject } from './ai-import-mapping'
 
-/**
- * Plain-English search: a sentence becomes the same filter tree the rule
- * builder edits. The model is given the fields the builder offers and must
- * answer in those terms; whatever does not check out against the real fields,
- * their operators and their options is dropped (and reported) rather than
- * guessed at, so the person always lands in the builder with filters they can
- * read and change.
- */
-
 export const AI_SEARCH_MAX_FIELDS = 150
 const MAX_CONDITIONS = 12
 
-/** A value the model proposed for one filter, as JSON carries it. */
 type ProposedValue =
   | string
   | number
@@ -41,7 +31,6 @@ const proposedValueSchema: z.ZodType<ProposedValue> = z.lazy(() =>
   ]),
 )
 
-/** What a filter condition stores once the model's answer checks out. */
 type FilterValue = string | number | boolean
 
 const answerSchema = z.object({
@@ -87,11 +76,10 @@ export function searchInstruction(
 }
 
 export interface AiSearchProposal {
-  /** Words left for the full-text search. */
   q: string
-  /** The filters, or null when none survived. */
+
   filter: GroupNode | null
-  /** Plain descriptions of the parts that could not be turned into a filter. */
+
   skipped: string[]
 }
 
@@ -113,7 +101,6 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}/)
 
 const textSchema = z.union([z.string(), z.number()])
 
-/** The model's proposed value as the field stores it, or undefined when it does not fit. */
 function coerceScalar(
   field: SheetbaseField,
   value: ProposedValue | undefined,
@@ -143,7 +130,6 @@ function coerceScalar(
   return parsed.success ? String(parsed.data) : undefined
 }
 
-/** A typed name (`AAV8 TFF`) stands for the option the field would store. */
 async function resolveOption(
   field: SheetbaseField,
   value: ProposedValue | undefined,
@@ -223,7 +209,6 @@ async function buildCondition(
   return value === undefined ? null : { ...base, operator, value }
 }
 
-/** Turn the model's answer into a filter tree, keeping only what checks out. */
 export async function parseSearchAnswer(
   text: string,
   fields: readonly SheetbaseField[],
@@ -233,8 +218,6 @@ export async function parseSearchAnswer(
   if (!parsed.success) return null
   const byId = new Map(fields.map((field) => [field.id, field]))
 
-  // Each answer filter becomes one condition, or a line saying why it could not.
-  // They are built together, and read back in the order the model wrote them.
   const attempts = await Promise.all(
     parsed.data.filters.slice(0, MAX_CONDITIONS).map(async (filter) => {
       const field = byId.get(filter.field)

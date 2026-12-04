@@ -5,12 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SignNotebookDialog } from '#/components/notebook/sign-notebook-dialog'
 import { reviewWorkspaceQueryKeys } from '#/lib/review-workspace'
 
-/**
- * The notebook's signing entry point. Opening it reads the revision's
- * submission, revision and signatures, so the stories seed those reads (or
- * leave them pending) — in every case the dialog renders the shared signing
- * form, which is covered in full by `ESignDialog.stories.tsx`.
- */
 const REVISION_ID = '0198d970-e266-4000-8000-000000000071'
 
 function client(state: 'ready' | 'loading' | 'error') {
@@ -102,19 +96,15 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Closed: the dialog renders nothing until the writer asks to sign. */
 export const Default: Story = { render: () => <Harness /> }
 
-/** Opened against a revision whose submission and signatures were read. */
 export const Open: Story = { render: () => <Harness initiallyOpen /> }
 
-/** While the revision read is in flight the dialog states it. */
 export const Loading: Story = {
   decorators: [withClient('loading')],
   render: () => <Harness initiallyOpen />,
 }
 
-/** A refused read leaves signing unavailable rather than silently so. */
 export const ReadError: Story = {
   decorators: [withClient('error')],
   render: () => <Harness initiallyOpen />,

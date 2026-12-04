@@ -1,8 +1,3 @@
-/**
- * The Snapshots tab's two write confirmations: "Save a snapshot now" and
- * "Keep" a snapshot from retention. Each takes itself out of the document the
- * moment its caller records the write, so neither can be submitted twice.
- */
 import { useState } from 'react'
 import type { DialogRootActions } from '@base-ui/react/dialog'
 
@@ -29,13 +24,6 @@ interface CreateSnapshotDialogProps {
   onSubmit: (label: string) => void
 }
 
-/**
- * "Save a snapshot now" dialog. A label is required so the snapshot list and
- * comparison stay readable; the value is trimmed by the product helper before
- * it reaches the RPC. `actionsRef` lets the caller take the dialog out of the
- * document the moment the snapshot is saved, so the confirmation cannot be
- * submitted twice.
- */
 export function CreateSnapshotDialog({
   open,
   onOpenChange,
@@ -133,13 +121,6 @@ interface KeepSnapshotDialogProps {
 
 const KEEP_REASON_MAX = 500
 
-/**
- * DSET-04.3 — "Keep" a snapshot from retention. A reason is required because
- * the RPC stores it beside the snapshot and rejects an empty one; the value
- * is trimmed and length-checked here so the refusal never reaches the user as
- * a raw database error. Like the create dialog, it is unmounted by its caller
- * once the keep is recorded, so it cannot be submitted a second time.
- */
 export function KeepSnapshotDialog({
   snapshot,
   onOpenChange,

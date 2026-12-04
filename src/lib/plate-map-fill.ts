@@ -1,47 +1,39 @@
-/**
- * Laying an experiment's samples out on a plate: standards and blanks down the
- * first columns, then the samples in order, each in as many wells as it has
- * replicates, across the rows or down the columns. The layout is written in the
- * same list form a person can edit by hand (`well,role,sample,concentration,
- * unit,dilution`), so the plate map is a start, not a lock.
- */
 import type { AssayWell } from './plate-assay'
 import { FORMAT_DIMENSIONS, rowLabel } from './plate-map'
 import type { PlateFormat } from './plate-map'
 
 export interface StandardsSpec {
-  /** The highest standard. */
   top: number
   unit: string
-  /** Each standard is the one above divided by this (2 = two-fold). */
+
   fold: number
-  /** How many different concentrations. */
+
   points: number
-  /** Wells per concentration, side by side. */
+
   replicates: number
 }
 
 export interface FillOptions {
   format: PlateFormat
-  /** Sample identifiers, in the order they go on the plate. */
+
   samples: readonly string[]
-  /** Wells per sample. */
+
   replicates: number
   direction: 'across' | 'down'
-  /** How far the samples were diluted; written on each sample well when above 1. */
+
   dilution: number
   standards: StandardsSpec | null
-  /** Blank wells, placed under the standards. */
+
   blanks: number
 }
 
 export interface FillResult {
   wells: AssayWell[]
-  /** The layout as list text, ready for the layout box. */
+
   text: string
-  /** Samples that fitted on the plate. */
+
   placed: number
-  /** Samples that did not fit. */
+
   left: string[]
 }
 
@@ -49,7 +41,6 @@ export const LAYOUT_HEADER = 'well,role,sample,concentration,unit,dilution'
 
 const code = (row: number, col: number) => `${rowLabel(row)}${col + 1}`
 
-/** A standard's concentration, kept to a readable length. */
 function concentration(top: number, fold: number, index: number): number {
   return Number((top / fold ** index).toPrecision(6))
 }
@@ -79,7 +70,6 @@ export function fillPlate(options: FillOptions): FillResult {
       }
   }
 
-  // Blanks go straight under the standards, in the same columns.
   const blankColumns = std
     ? Math.max(1, Math.min(Math.floor(std.replicates), cols))
     : 1

@@ -1,18 +1,3 @@
-/**
- * Writes a DuckLake catalogue (format 1.1) for the open tables.
- *
- * DuckLake keeps the description of a lakehouse in ordinary SQL tables: which
- * tables exist, their columns, which Parquet files hold their rows, and which
- * snapshot each change belongs to. Sheetbase keeps that catalogue in Postgres
- * (one schema per workspace, made by internal.ensure_lake_catalogue) and the
- * Parquet files on the configured file store, so DuckDB's `ducklake` extension
- * attaches to it directly. A refresh of a table is one snapshot: the previous
- * files stop being current (they stay for time travel) and the new files begin.
- *
- * Only the parts of the format the app needs are written: one schema, tables
- * with flat columns, whole-file replacement, no deletes, partitions or inlined
- * data. The tests read what this writes back with DuckDB itself.
- */
 import type { QueryResultRow } from 'pg'
 
 import type { LakeColumn, LakeColumnStats } from './lake-parquet'
@@ -25,7 +10,6 @@ export interface LakeQueryable {
 }
 
 export interface LakeFileEntry {
-  /** Relative to the table folder, e.g. `ducklake-<uuid>.parquet`. */
   path: string
   recordCount: number
   fileSizeBytes: number
@@ -45,7 +29,7 @@ export interface LakeCommit {
 export interface LakeCommitResult {
   snapshotId: number
   tableId: number
-  /** True when the table was made (or remade after a column change). */
+
   created: boolean
   rowCount: number
   byteSize: number
@@ -59,7 +43,6 @@ const ident = (name: string): string => {
   return `"${name}"`
 }
 
-/** Where the file of a table lives under the catalogue's data path. */
 export function lakeFileKey(
   workspaceId: string,
   tableName: string,
@@ -68,7 +51,6 @@ export function lakeFileKey(
   return `lake/${workspaceId}/main/${tableName}/${file}`
 }
 
-/** Writes one snapshot that makes `files` the current content of the table. */
 export async function commitLakeTable(
   conn: LakeQueryable,
   commit: LakeCommit,
@@ -83,7 +65,6 @@ export async function commitLakeTable(
   await q('BEGIN')
 
   try {
-    // One writer at a time per catalogue.
     await q(`SELECT pg_advisory_xact_lock(hashtextextended($1, 1))`, [
       commit.schema,
     ])
@@ -144,7 +125,6 @@ export async function commitLakeTable(
     let rowIdStart = 0
 
     if (existing && columnsUnchanged) {
-      // The old files stop being current but stay for time travel.
       await q(
         `UPDATE ${s}.ducklake_data_file SET end_snapshot = $1
           WHERE table_id = $2 AND end_snapshot IS NULL`,
@@ -169,7 +149,6 @@ export async function commitLakeTable(
       changes.push(`deleted_from_table:${tableId}`)
     } else {
       if (existing) {
-        // The columns changed: the old table ends and a new one begins.
         await q(
           `UPDATE ${s}.ducklake_table SET end_snapshot = $1 WHERE table_id = $2`,
           [snapshot, tableId],
@@ -352,7 +331,6 @@ export async function commitLakeTable(
   }
 }
 
-/** Takes a table out of the lake: it ends in a new snapshot, files stay. */
 export async function dropLakeTable(
   conn: LakeQueryable,
   schema: string,

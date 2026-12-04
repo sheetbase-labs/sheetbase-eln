@@ -4,12 +4,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { PIPELINE_CONNECTION_OPERATIONS } from './operations'
 
-/**
- * Pipeline connections from the assistant: add an address pipelines may call,
- * switch one off or on or move it, and remove one. Every one is a card; the
- * button runs the ordinary call as the person. Secrets are never set here:
- * they are typed into Settings, so a value never passes through a chat.
- */
 export const CONNECTION_ADD_TOOL = 'sheetbase.pipeline_connection.add'
 export const CONNECTION_CHANGE_TOOL = 'sheetbase.pipeline_connection.change'
 export const CONNECTION_REMOVE_TOOL = 'sheetbase.pipeline_connection.remove'
@@ -106,7 +100,6 @@ export const proposeConnectionRemoveSchema = z.strictObject({
     .describe('The connection, by name or key.'),
 })
 
-/** What a cluster connection keeps beside its address. */
 export interface ClusterSettings {
   scheduler: 'slurm'
   user: string

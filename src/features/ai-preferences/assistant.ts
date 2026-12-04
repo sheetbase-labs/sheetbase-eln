@@ -1,4 +1,3 @@
-/** Preference cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isAiPreferenceAction } from './cards'
 import type { AiPreferenceAction, AiPreferenceProposeToolName } from './cards'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isAiPreferenceAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed, in the person's session.
     const { runAiPreferenceAction } = await import('./cards-run')
 
     return runAiPreferenceAction(client, action)

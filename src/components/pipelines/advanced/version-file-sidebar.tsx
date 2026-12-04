@@ -30,7 +30,6 @@ const span = (block: FileBlock) =>
         to: block.to,
       })
 
-/** The board's `.pls-cn` row: an icon, what it is, and where it is. */
 function Row({
   icon,
   children,
@@ -49,11 +48,6 @@ function Row({
   )
 }
 
-/**
- * Beside the version file, as the board draws it: the problems in one list,
- * what only the file holds, where starts and secrets are written, and how to
- * push the file from git or the command line.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- five sections of the version file's own facts read from one editor.
 function SidebarSections() {
   const editor = usePipelineEditor()
@@ -65,7 +59,6 @@ function SidebarSections() {
   const file = `${definition.data?.key ?? 'pipeline'}.yaml`
   const command = `sheetbase push ${pipeline} ${file}`
 
-  // The draft's last push, as the board says it.
   const lastPush = draft?.pushed_at
     ? t(
         draft.push_commit
@@ -241,7 +234,6 @@ function SidebarSections() {
   )
 }
 
-/** Beside the file on a wide screen. */
 export function VersionFileSidebar() {
   return (
     <Inspector
@@ -255,7 +247,6 @@ export function VersionFileSidebar() {
   )
 }
 
-/** Under the file below a wide screen, so nothing sits behind a button. */
 export function VersionFileStacked() {
   return (
     <div

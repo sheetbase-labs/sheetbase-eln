@@ -1,16 +1,5 @@
 import type { NotebookTemplateVersion } from './notebook-template-data'
 
-/**
- * R5-CONFIG-04: the in-use evidence over the records that are actually pinned
- * to a Notebook Template Version (`records.source_notebook_template_version_id`).
- *
- * Nothing here recomputes the pin: the version/governance records stay the
- * source of truth and these helpers only group and count the rows the surface
- * already reads. Kept free of React so the same derivation can be checked
- * against the database in `tests/db/notebook-template-in-use.test.ts`.
- */
-
-/** The three buckets the Versions and In-use screens group records into. */
 export type TemplateUseStatus = 'signed' | 'in-review' | 'in-progress'
 
 export interface TemplateUsageRecord {
@@ -26,10 +15,6 @@ export interface TemplateUsageRecord {
   source_notebook_template_version_id: string | null
 }
 
-/**
- * The record-status rule the In-use table uses: a lock (a record
- * signature) wins, then anything the workflow put in review, else in progress.
- */
 export function templateUseStatus(record: {
   status: string
   locked_at: string | null
@@ -81,11 +66,6 @@ export interface TemplateInUseMatrixRow extends TemplateUseCounts {
   version: NotebookTemplateVersion
 }
 
-/**
- * Records by version: one row per version of the template (newest first), even
- * when no record is on it, so an empty version is visible rather than implied.
- * Records pinning a version outside the list are not attributed to any row.
- */
 export function buildInUseMatrix(
   records: TemplateUsageRecord[],
   versions: NotebookTemplateVersion[],
@@ -110,19 +90,13 @@ export function buildInUseMatrix(
 }
 
 export interface InUseStaleness {
-  /** Every record pinned to a version that is no longer the current one. */
   behind: number
-  /** Of those, the ones an owner can move to the current version now. */
+
   updatable: number
-  /** Of those, signed records that stay where they are. */
+
   stays: number
 }
 
-/**
- * Whether the in-use set is behind the current published version, and how much
- * of it can move. Signed records never change; records in review wait for the
- * review to finish before they can be updated.
- */
 export function inUseStaleness(
   records: TemplateUsageRecord[],
   currentVersionId: string | undefined,
@@ -154,8 +128,6 @@ export interface InUseFilters {
   projectId?: string
 }
 
-/** The project/version filter the URL carries; the parameter was parsed but
- * unused before R5-CONFIG-04. */
 export function filterInUseRecords<T extends TemplateUsageRecord>(
   records: T[],
   filters: InUseFilters,

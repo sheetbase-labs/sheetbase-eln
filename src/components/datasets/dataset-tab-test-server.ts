@@ -13,7 +13,6 @@ interface Reply {
   ready?: Promise<void>
 }
 
-/** Exercise the real DataClient request and error-envelope paths over HTTP. */
 export async function datasetTabTestServer(...replies: Reply[]) {
   const requests: { path: string | undefined; body: string }[] = []
 

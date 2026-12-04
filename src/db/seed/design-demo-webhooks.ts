@@ -1,10 +1,3 @@
-/**
- * The demo's webhooks deliver. Their addresses (a document-management system
- * and a Teams channel) do not exist, so every delivery failed and the
- * connections page said "Failing" all day. With sign-in off they are pointed
- * at the app's own receiver (`/api/demo/webhook-sink`), so each signature the
- * demo makes is delivered and the failing history clears as it retries.
- */
 import { randomBytes } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 
@@ -37,11 +30,6 @@ export async function seedDemoWebhooks(db: Db): Promise<void> {
        AND key IN ('document-management', 'aav9-process-teams')`)
 }
 
-/**
- * A delivery is signed, and the engine will not send one for a subscription
- * with no signing secret ("no signing secret for subscription"), so the
- * seeded subscriptions need the secret a real one is created with.
- */
 async function giveSigningSecrets(db: Db): Promise<void> {
   const master = process.env.BETTER_AUTH_SECRET
 

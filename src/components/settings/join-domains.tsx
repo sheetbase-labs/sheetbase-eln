@@ -31,12 +31,6 @@ const ROLE_LABEL: Record<JoinRole, () => string> = {
   viewer: () => t('settings.joinDomains.roleViewer'),
 }
 
-/**
- * Members and roles → "Let colleagues join". An admin lists the lab's email
- * domains and the role people join as; every change saves at once. The
- * database refuses public domains and any domain the admin's own verified
- * address doesn't use, so this only has to show what it says.
- */
 export function JoinDomainsSection({
   workspaceId,
   canManage,
@@ -44,7 +38,7 @@ export function JoinDomainsSection({
 }: {
   workspaceId: string
   canManage: boolean
-  /** The signed-in admin's address; its domain is the one they can add. */
+
   ownEmail: string
 }) {
   const queryClient = useQueryClient()
@@ -180,8 +174,6 @@ export function JoinDomainsSection({
   )
 }
 
-/** The domains people join from, with the admin's own domain offered beside
- * them until it is added. */
 function JoinDomainChips({
   domains,
   suggestion,

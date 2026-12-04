@@ -33,11 +33,6 @@ import type { LotTab } from './-lot-page-model'
 import { useRecordResults } from '#/lib/record-results'
 import { useLotPageData } from './-lot-page-data'
 
-/**
- * Roadmap Phase 6 (stock): the reagent lot page. A lot has a page of its own
- * with the Use action, the full movement ledger and its certificate, rather
- * than only the registry's inspector.
- */
 export const Route = createFileRoute('/materials/$lotId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth

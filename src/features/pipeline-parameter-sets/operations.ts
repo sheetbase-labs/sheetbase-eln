@@ -1,12 +1,3 @@
-/**
- * Reusable parameter sets as operations: one declaration each gives the token
- * API entry, the MCP action, the assistant card name, the pipeline action and
- * the webhook events (see `docs/development/adding-an-operation.md`).
- *
- * A set is a named list of parameters a workspace keeps once and many
- * pipelines `include` by key. Saving or deleting one never changes a saved
- * version: a version that includes a set carries its own copy.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

@@ -1,24 +1,3 @@
-/**
- * EXT-02 contributed-UI slots.
- *
- * The three renderers every host surface shares for resolved extension
- * contributions. All render through existing primitives with host-matching
- * labels and focus behaviour — extensions supply only id/title, never
- * markup:
- *
- * - `ExtensionObjectActions`: ghost buttons for record/dataset action rows
- *   (same `size="sm"` rhythm as the neighbouring Duplicate/Submit
- *   controls). Renders nothing when there are no actions.
- * - `ExtensionCommandGroup`: an "Extensions" group inside the ⌘K palette,
- *   mounted exactly like the Favourites/Projects additive groups — absent
- *   while empty, never an error surface.
- * `toExtensionPanelTabs`, the third slot, lives in `extension-panel-tabs.ts`
- * so this module exports components only.
- *
- * Hosts own invocation: every `onSelect` callback should run
- * `invokeExtensionContribution` first so the server-side assert gates
- * execution even where the client already hid the control.
- */
 import { Icon } from '#/components/icons'
 
 import { Button } from '#/components/ui/button'

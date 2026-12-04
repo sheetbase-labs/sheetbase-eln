@@ -55,7 +55,6 @@ const shown = (key: keyof PluginLimits) => {
   return value === null ? t('plugins.admin.runtime.noLimit') : String(value)
 }
 
-/** What the form says, as the settings to save, or the first field that isn't a number. */
 function parseForm(form: Form) {
   const overrides: PluginLimitOverrides = {}
   const invalid: Partial<Record<keyof PluginLimits, string>> = {}
@@ -78,7 +77,6 @@ function parseForm(form: Form) {
       continue
     }
 
-    // Same as the default: nothing to remember.
     if (value === DEFAULT_PLUGIN_LIMITS[key]) continue
     overrides[key] = value
   }
@@ -86,10 +84,6 @@ function parseForm(form: Form) {
   return { overrides, invalid }
 }
 
-/**
- * Python settings for one plugin: the packages it installs and where they
- * stand, the hosts you approved, and how much one call may use.
- */
 export function PluginRuntimeDialog({
   name,
   info,

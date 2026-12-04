@@ -32,12 +32,6 @@ async function freePort(): Promise<number> {
   return port
 }
 
-/**
- * Every file starts from a copy of one migrated template rather than replaying
- * the whole migration history itself, which was most of a file's setup. The
- * template is rebuilt when any migration changes (its marker is a hash of
- * them all), and the first file to need it builds it under a lock.
- */
 const TEMPLATE_DATABASE = 'sheetbase_api_template'
 
 function migrationsHash(): string {
@@ -67,11 +61,10 @@ async function cloneTemplate(
           .then((result) => result.rows[0]?.hash),
       )
       .catch(() => undefined)
-    // Closed before cloning: PostgreSQL refuses to copy a database while
-    // anyone is connected to it.
+
     await probe.end().catch(() => undefined)
     if (marker !== wanted) await buildTemplate(admin, template, wanted)
-    // Cloned under the lock too, so no other file's probe is connected.
+
     await admin.query(
       `CREATE DATABASE ${database} TEMPLATE ${TEMPLATE_DATABASE} OWNER migrator`,
     )
@@ -86,7 +79,6 @@ async function buildTemplate(admin: Client, template: URL, wanted: string) {
   const db = new Client({ connectionString: template.toString() })
   await db.connect()
   try {
-    // Match the migration runner's historical Sheet Instance backfills.
     await db.query(
       "SELECT set_config('sheetbase.sheet_instance_write','rpc-v1',false)",
     )
@@ -100,7 +92,6 @@ async function buildTemplate(admin: Client, template: URL, wanted: string) {
   }
 }
 
-/** Only creates/drops its own random database on a local disposable cluster. */
 export async function startApiTestStack() {
   if (
     !['development', 'test'].includes(
@@ -128,8 +119,7 @@ export async function startApiTestStack() {
     throw new Error(
       'API tests require the real authenticator and migrator roles',
     )
-  // Compose's hostname is not valid in an orb. Only reuse credentials, never
-  // its destination or an externally supplied HTTP upstream.
+
   actorUrl.host = adminUrl.host
   const database = `sheetbase_api_${randomUUID().replaceAll('-', '')}`
   adminUrl.pathname = '/postgres'
@@ -154,8 +144,7 @@ export async function startApiTestStack() {
         postgrest.kill('SIGTERM')
         await exited
       }
-      // Private application pools release idle connections after 10 seconds.
-      // Do not force-disconnect them: pg reports those as unhandled errors.
+
       for (let attempt = 0; attempt < 150; attempt++) {
         const connections = await admin.query<{ count: number }>(
           'SELECT count(*)::int count FROM pg_stat_activity WHERE datname=$1',

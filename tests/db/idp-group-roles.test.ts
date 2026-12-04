@@ -1,16 +1,3 @@
-/**
- * Roles from single sign-on groups (migration 0092).
- *
- * Proves, against a freshly migrated database:
- *  - a members manager maps groups to roles, and nobody else can;
- *  - a group cannot give owner or client access;
- *  - groups decide the role of people who joined by their email domain and of
- *    people an administrator handed over to groups, and never of anyone else;
- *  - the highest role among a person's groups wins, and someone in no mapped
- *    group becomes a viewer;
- *  - owners and client accounts are never changed;
- *  - a role set by hand pins it again.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

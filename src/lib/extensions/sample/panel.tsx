@@ -1,21 +1,3 @@
-/**
- * EXT-02 sample extension — data panel.
- *
- * Renders a host-supplied summary through existing primitives only
- * (`#/components/ui` button/dialog/typography roles, plain description
- * rows). The panel fetches nothing itself: the host passes `loadSummary`,
- * bound to ordinary public contract reads (the record route binds the
- * canonical record/activity queries; the dataset route binds the explorer
- * summary). That injection is the whole point — this file imports no data
- * client, no store and no domain module, so the sample cannot reach past
- * the public contract even by accident.
- *
- * Design/a11y constraints (match the host inspector language):
- * - dense `text-xs` description rows, sentence-case labels;
- * - `role="status"` live region for loading/error so assistive tech hears
- *   state changes the skeleton does not announce;
- * - `aria-busy` while loading; the Retry control is a standard button.
- */
 import * as React from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -35,9 +17,8 @@ export function SampleExtensionPanel({
   loadSummary,
   onOpenRecord,
 }: {
-  /** Host-bound public-contract read; never a private import. */
   loadSummary: () => Promise<SampleSummary | null>
-  /** Optional host navigation affordance (e.g. open the full record). */
+
   onOpenRecord?: () => void
 }) {
   const [state, setState] = React.useState<

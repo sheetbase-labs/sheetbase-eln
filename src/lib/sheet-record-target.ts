@@ -1,7 +1,3 @@
-/**
- * Record actions follow the Model named on the Definition, not a hard-coded
- * golden `sample` key. Falls back only when no Model relationship is present.
- */
 export function sheetRecordTargetModelKey(
   configuration:
     | {

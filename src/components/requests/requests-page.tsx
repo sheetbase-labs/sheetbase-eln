@@ -1,9 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * The Requests page: ask the lab for work through a form made from a model, and
- * follow what happens to it. People who handle a model's requests also see the
- * ones waiting for them here.
- */
+
 import { useRowFilter } from '#/components/inventory/row-filter'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import type { ListArrange } from '#/components/inventory/list-arrange'
@@ -57,14 +53,12 @@ import {
 
 const REQUEST_TABS = ['mine', 'triage', 'all'] as const
 
-/** The starter requests by the key a set-up button names. */
 const STARTER_REQUESTS_BY_KEY = new Map(
   STARTER_REQUESTS.map((starter) => [starter.key, starter]),
 )
 
 type RequestTab = (typeof REQUEST_TABS)[number]
 
-/** The grid columns the requests list shows; a handled form can be decided here. */
 function requestColumns({
   formByKey,
   names,
@@ -75,7 +69,7 @@ function requestColumns({
   formByKey: ReadonlyMap<string, { name: string }>
   names: ReadonlyMap<string, string> | undefined
   handled: ReadonlySet<string>
-  /** The tab in view: your own requests are not yours to handle. */
+
   tab: RequestTab
   onDecide: (request: RequestRow) => void
 }): RegistryColumn<RequestRow>[] {
@@ -175,13 +169,11 @@ function requestColumns({
     },
   ]
 
-  // With one kind of request the Form column reads the same on every row.
   return formByKey.size > 1
     ? columns
     : columns.filter((column) => column.id !== 'form')
 }
 
-/** What the empty list says for the tab it is on. */
 function emptyCopyFor(tab: RequestTab) {
   if (tab === 'mine') {
     return {
@@ -200,7 +192,6 @@ function emptyCopyFor(tab: RequestTab) {
   return { title: t('requests.empty.all'), body: undefined }
 }
 
-/** The tab strip; triage appears only when this person handles a form. */
 function RequestsTabs({
   tab,
   onTabChange,
@@ -258,7 +249,6 @@ function RequestsTabs({
   )
 }
 
-/** No form exists yet: the starters set one up. */
 function NoFormsYet({
   canEditModels,
   pending,
@@ -304,7 +294,6 @@ function NoFormsYet({
   )
 }
 
-/** Nothing in this tab matches the search, or there is nothing in it yet. */
 function NothingToShow({
   searched,
   title,
@@ -329,7 +318,6 @@ function NothingToShow({
   )
 }
 
-/** This person's own requests, and the ones waiting for a form they handle. */
 function splitRequests(
   all: RequestRow[],
   userId: string,
@@ -337,7 +325,6 @@ function splitRequests(
 ) {
   const mine = all.filter((request) => request.created_by_user_id === userId)
 
-  // What is waiting for this person: requests of the forms they handle.
   const waiting = all.filter(
     (request) =>
       statusIsIn(request.kind, request.status, 'not_started', ['requested']) &&
@@ -347,7 +334,6 @@ function splitRequests(
   return { mine, waiting }
 }
 
-/** The requests in the chosen tab whose text matches the search. */
 function visibleRequests({
   tab,
   all,
@@ -379,7 +365,6 @@ function visibleRequests({
   return matching
 }
 
-/** The board, when the list is read as one; nothing for the table. */
 function boardFor(
   layout: ListLayout,
   props: ComponentProps<typeof RequestsBoard>,
@@ -387,7 +372,6 @@ function boardFor(
   return layout === 'board' ? <RequestsBoard {...props} /> : null
 }
 
-/** The requests as the board when the list is read that way, else the grid. */
 function RequestsRows({
   board,
   grid,
@@ -416,7 +400,6 @@ function RequestsRows({
   )
 }
 
-/** The list area: a load error, nothing set up, the grid, or nothing to show. */
 function RequestsListArea({
   failing,
   loadError,
@@ -452,7 +435,7 @@ function RequestsListArea({
   newButton: ReactNode
   tab: RequestTab
   readOnly: boolean
-  /** The requests as a board, when the list is read that way. */
+
   board: ReactNode
 }) {
   return (

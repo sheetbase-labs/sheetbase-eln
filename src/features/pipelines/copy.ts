@@ -1,4 +1,3 @@
-/** Words on the pipeline and plugin cards, read as `t('features.pipelines.…')`. */
 export const copy = {
   cards: {
     runPipeline: {

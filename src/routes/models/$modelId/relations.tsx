@@ -34,13 +34,6 @@ import {
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import { t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3 / MDL-02.1): the Relations tab authors
- * `api.model_relationship_rules` — the typed links a record model accepts,
- * with cardinality. A rule's source is the record model (built-in kind or
- * workspace model, ADR-0051); the target stays a built-in record-backed model.
- * The server enforces the declared pairs when links are created.
- */
 export const Route = createFileRoute('/models/$modelId/relations')({
   component: ModelRelations,
 })
@@ -48,9 +41,6 @@ export const Route = createFileRoute('/models/$modelId/relations')({
 function ModelRelations() {
   const { modelId } = Route.useParams()
 
-  // Relations apply to record models, not dataset schemas: a dataset schema's
-  // records live in dataset versions, not `record_links`. Tell the truth rather
-  // than offer a form that cannot save.
   if (isUuid(modelId)) {
     return (
       <div className="px-4 py-6 md:px-6">
@@ -80,15 +70,10 @@ function useRelationshipAuthoring(modelKey: string) {
     staleTime: 60_000,
   })
 
-  // Only built-in record-backed models are legal rule targets (the RPC and the
-  // `target_model_key` foreign key both require it).
   const targetKinds = (kindsQuery.data ?? []).filter(
     (kind) => kind.identityTable === 'api.records',
   )
 
-  // A rule narrows what the server accepts for every future link, so the form
-  // starts empty: a stray click on a pre-filled form would otherwise declare a
-  // rule the author never chose.
   const [linkType, setLinkType] = useState('')
   const [targetModelKey, setTargetModelKey] = useState('')
   const [minLinks, setMinLinks] = useState('0')
@@ -97,8 +82,6 @@ function useRelationshipAuthoring(modelKey: string) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Removing a rule loosens what the server accepts for every future link, and
-  // there is no undo, so the row action asks first.
   const [removeTarget, setRemoveTarget] = useState<{
     id: string
     description: string

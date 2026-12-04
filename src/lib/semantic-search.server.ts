@@ -1,9 +1,3 @@
-/**
- * Search by meaning, the query half. Runs under the caller's own access: the
- * query is turned into a vector with the workspace's embeddings profile, then
- * api.semantic_search ranks stored chunks through row security, so a hidden
- * object cannot appear. Merged with the ordinary word search by rank.
- */
 import {
   MIN_SIMILARITY,
   fuseRankings,
@@ -84,7 +78,6 @@ export interface ResolvedEmbeddings {
   apiKey: string | undefined
 }
 
-/** Why a workspace can or cannot be searched by meaning right now. */
 export function resolveEmbeddings(
   row: SettingsRow | null,
   profiles: readonly ProviderProfile[],
@@ -135,7 +128,6 @@ export interface SemanticSearchOptions {
   deps?: ProviderDeps
 }
 
-/** Meaning-only ranking: the closest chunks, one hit per object. */
 export async function semanticHits(
   client: DataClient,
   workspaceId: string,
@@ -169,7 +161,7 @@ export interface HybridHit {
   kind: string
   archived: boolean
   deepLink: string
-  /** Words that matched, or the passage that matched by meaning. */
+
   context: string
   byWords: boolean
   byMeaning: boolean
@@ -192,11 +184,6 @@ function fromWords(
   }
 }
 
-/**
- * Word search and meaning search merged by rank. If meaning search is not
- * available the words alone are returned and `meaning` says why, so the page
- * can say so instead of silently showing less.
- */
 export async function hybridSearch(
   client: DataClient,
   workspaceId: string,

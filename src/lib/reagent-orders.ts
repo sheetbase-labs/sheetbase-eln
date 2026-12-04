@@ -1,12 +1,3 @@
-/**
- * Reagent ordering: a reorder is requested from a material, placed with the
- * supplier, and received as a new lot (migration 0058).
- *
- * Reads go straight to `api.reagent_orders` under row-level security; every
- * change goes through an RPC so the steps, who may take them and the
- * notifications stay in the database.
- */
-
 import type { DataClient } from '#/lib/data-client'
 
 export const REAGENT_ORDER_STATUSES = [
@@ -18,7 +9,6 @@ export const REAGENT_ORDER_STATUSES = [
 
 export type ReagentOrderStatus = (typeof REAGENT_ORDER_STATUSES)[number]
 
-/** An order that has not reached the shelf or been called off. */
 export function isOpenOrder(status: ReagentOrderStatus): boolean {
   return status === 'requested' || status === 'ordered'
 }
@@ -49,7 +39,7 @@ export interface ReagentOrderWire {
 
 export interface ReagentOrder {
   id: string
-  /** "RO-0007": the number a person quotes to the supplier or a colleague. */
+
   reference: string
   materialRecordId: string | null
   materialTitle: string
@@ -61,7 +51,7 @@ export interface ReagentOrder {
   status: ReagentOrderStatus
   note: string | null
   orderReference: string | null
-  /** ISO date YYYY-MM-DD. */
+
   expectedOn: string | null
   cancelReason: string | null
   receivedRecordId: string | null
@@ -116,13 +106,11 @@ export const reagentOrderQueryKeys = {
   prices: ['ui-port', 'materials', 'orders', 'prices'] as const,
 }
 
-/** What an order cost. Only the people who place orders can read it. */
 export interface OrderPrice {
   totalPrice: number
   currency: string
 }
 
-/** Prices by order id; empty for anyone who may not read them. */
 export async function fetchReagentOrderPrices(
   client: DataClient,
 ): Promise<Map<string, OrderPrice>> {
@@ -155,7 +143,6 @@ export async function setReagentOrderPrice(
   })
 }
 
-/** Newest first; a lab's order history is short enough to read in one go. */
 export async function fetchReagentOrders(
   client: DataClient,
 ): Promise<ReagentOrder[]> {
@@ -189,13 +176,13 @@ export function requestReagentOrder(
 export interface MarkReagentOrderedInput {
   orderId: string
   orderReference?: string | null
-  /** ISO date YYYY-MM-DD. */
+
   expectedOn?: string | null
   supplier?: string | null
-  /** A record from the supplier list; its name becomes the order's supplier. */
+
   supplierRecordId?: string | null
   totalPrice?: number | null
-  /** Three-letter code, such as GBP. */
+
   currency?: string | null
 }
 
@@ -217,9 +204,9 @@ export function markReagentOrdered(
 export interface ReceiveReagentOrderInput {
   orderId: string
   lot: string
-  /** ISO date YYYY-MM-DD. */
+
   expiry: string
-  /** Defaults to the quantity that was ordered. */
+
   quantity?: number | null
 }
 

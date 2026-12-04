@@ -1,4 +1,3 @@
-// Renders fixture text where [[…]] marks a match; also marks plain occurrences of the query when there are no explicit marks.
 export function Highlight({ text, q }: { text: string; q?: string }) {
   let offset = 0
 

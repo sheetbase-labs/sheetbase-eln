@@ -110,7 +110,6 @@ function useTimestampSettings(workspaceId: string) {
   }
 }
 
-/** Which time-stamping service signatures go to, and how each signature's stamp is doing. */
 export function TimestampsDialog({
   workspaceId,
   canManage,

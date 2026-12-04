@@ -1,9 +1,3 @@
-/**
- * Code cell block: Python or SQL on dataset versions, run in the pipeline
- * sandbox. The output is kept in the block with the code, the inputs' digests
- * and the image it ran in, so a signed notebook shows exactly what was run, and
- * a run can be run again to see whether it comes out the same.
- */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -101,7 +95,6 @@ function shortDigest(digest: string | null | undefined): string {
   return hex ? `${algorithm}:${hex.slice(0, 12)}…` : digest.slice(0, 20)
 }
 
-/** A plot a cell returned: an SVG or PNG as a data URL, drawn as a picture. */
 const FIGURE_DATA = /^data:image\/(?:svg\+xml|png);base64,[A-Za-z0-9+/=]+$/
 
 const figureSchema = z.string().regex(FIGURE_DATA)
@@ -156,7 +149,6 @@ function Figures({ figures }: { figures: ReturnType<typeof figuresIn> }) {
   ))
 }
 
-/** The rows of a run as a grid, with a note when only the first are shown. */
 function OutputTable({
   output,
   shown,
@@ -206,7 +198,6 @@ function OutputTable({
   )
 }
 
-/** The output of a run: the first rows, and what was kept with it. */
 function CodeCellOutputView({
   output,
   stale,
@@ -319,7 +310,6 @@ function FragmentRow({
   )
 }
 
-/** Read-only: the code, what it reads and the output it produced. */
 export function CodeCellBlockPreview({
   payload,
 }: {
@@ -414,7 +404,6 @@ interface CodeCellEditorProps {
   readOnly?: boolean
 }
 
-/** Owns the local draft, its input identities, persistence and run/reproduction results. */
 function useCodeCellDraft({
   block,
   save,
@@ -445,7 +434,6 @@ function useCodeCellDraft({
   const [reproduction, setReproduction] = useState<CodeCellOutput | null>(null)
   const dirty = useRef(false)
 
-  // The block changed underneath (another person, a conflict resolved).
   useEffect(() => {
     if (dirty.current) return
     setLanguage(
@@ -502,7 +490,6 @@ function useCodeCellDraft({
     },
   })
 
-  // Reproduction is consumed only by local reproduction state; no run query cache exists.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const reproduce = useMutation({
     mutationFn: () =>
@@ -663,7 +650,6 @@ export function CodeCellBlockEditor(props: CodeCellEditorProps) {
   )
 }
 
-/** Language and source editing share the same save-on-blur contract. */
 function CodeCellSource({
   language,
   source,
@@ -732,7 +718,6 @@ function CodeCellSource({
   )
 }
 
-/** Presents saved run evidence and its separate reproduction comparison without changing either. */
 function CodeCellResults({
   error,
   reproduction,
@@ -774,7 +759,6 @@ function CodeCellResults({
   )
 }
 
-/** Version choices belong to the input list; editor-local keys never enter the saved payload. */
 function CodeCellInputs({
   inputRows,
   readOnly,

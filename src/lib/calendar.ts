@@ -1,26 +1,9 @@
-/**
- * OPS-004 — Lab Calendar domain model and persistence boundary.
- *
- * Wire mappers, typed wrappers around the calendar RPCs (migration 0050),
- * and timezone-aware calendar navigation helpers for the day/week/month
- * views. PostgreSQL and RLS remain the authoritative access-control
- * boundary; these helpers drive the UI, normalise wire shapes and map RPC
- * error codes to actionable messages.
- */
 import type { JSONType } from 'zod'
 
 import type { DataClient } from './data-client'
 import { DataClientError } from './data-client'
 import { dateTimeFormat } from './intl-cache'
 
-// ---------------------------------------------------------------------------
-// Wire shapes (PostgREST snake_case).
-// ---------------------------------------------------------------------------
-
-/**
- * `calendar_resources.metadata` as stored: JSONB this module only carries
- * through to the wire and the RPC arguments.
- */
 type CalendarResourceMetadata = { [key: string]: JSONType }
 
 export type CalendarResourceType = 'instrument' | 'room' | 'equipment'
@@ -51,13 +34,6 @@ export interface CalendarResourceWire {
   updated_by_user_id: string | null
 }
 
-/**
- * ADR-0054 — the bookable instrument, read from the registry.
- *
- * An instrument's calendar resource is derived: its id IS the instrument id, so
- * a booking's `resource_id` names an instrument directly and readers join
- * `instruments` on it rather than parsing `calendar_resources.metadata`.
- */
 export interface CalendarInstrumentWire {
   id: string
   display_id: string | null
@@ -113,10 +89,6 @@ export interface CalendarBookingSampleWire {
   quantity_unit: string | null
   created_at: string
 }
-
-// ---------------------------------------------------------------------------
-// Domain types (camelCase, used by the UI).
-// ---------------------------------------------------------------------------
 
 export interface CalendarResource {
   id: string
@@ -215,10 +187,6 @@ export interface CalendarBookingInput {
   }>
 }
 
-// ---------------------------------------------------------------------------
-// Wire → domain mappers.
-// ---------------------------------------------------------------------------
-
 export function toCalendarResource(
   wire: CalendarResourceWire,
 ): CalendarResource {
@@ -312,10 +280,6 @@ export function toCalendarBooking(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
-
 export const calendarQueryKeys = {
   resources: (workspaceId: string) =>
     ['ops-004', 'resources', workspaceId] as const,
@@ -327,10 +291,6 @@ export const calendarQueryKeys = {
     ['ops-004', 'participants', bookingId] as const,
   samples: (bookingId: string) => ['ops-004', 'samples', bookingId] as const,
 }
-
-// ---------------------------------------------------------------------------
-// Data fetchers.
-// ---------------------------------------------------------------------------
 
 export async function fetchCalendarResources(
   client: DataClient,
@@ -344,10 +304,6 @@ export async function fetchCalendarResources(
   return rows.map(toCalendarResource)
 }
 
-/**
- * The workspace's instruments — the booking subject since ADR-0054, and the
- * source of the INS display id the grid, the picker and the day view show.
- */
 export async function fetchCalendarInstruments(
   client: DataClient,
   workspaceId: string,
@@ -362,7 +318,6 @@ export async function fetchCalendarInstruments(
   return rows.map(toCalendarInstrument)
 }
 
-/** Fetch bookings overlapping a [start, end) window (ISO UTC instants). */
 export async function fetchCalendarBookings(
   client: DataClient,
   workspaceId: string,
@@ -377,7 +332,6 @@ export async function fetchCalendarBookings(
   )
 }
 
-/** The live bookings made for one experiment, soonest first. */
 export async function fetchExperimentBookings(
   client: DataClient,
   experimentRecordId: string,
@@ -413,18 +367,6 @@ export async function fetchBookingSamples(
   return rows.map(toCalendarSample)
 }
 
-// ---------------------------------------------------------------------------
-// RPC wrappers.
-// ---------------------------------------------------------------------------
-
-/**
- * Create a bookable resource — a room, a bench, equipment.
- *
- * ADR-0054: an instrument's resource is derived from the registry (its id IS
- * the instrument id, written by the trigger on `api.instruments`), so
- * `resource_type: 'instrument'` is not authored here and is refused by the
- * table.
- */
 export async function createCalendarResource(
   client: DataClient,
   input: {
@@ -569,10 +511,6 @@ export async function cancelBooking(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Error mapping.
-// ---------------------------------------------------------------------------
-
 export function describeCalendarError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a caught throw is untyped by definition; `instanceof` below narrows it to the client error.
   error: unknown,
@@ -611,15 +549,6 @@ export function describeCalendarError(
   return messages.get(error.code) ?? error.message
 }
 
-// ---------------------------------------------------------------------------
-// Calendar navigation helpers (timezone-aware).
-//
-// All ranges are computed in the viewer's IANA timezone so DST boundaries
-// fall on the correct wall-clock day. We rely on the platform Intl API; no
-// date library dependency is introduced.
-// ---------------------------------------------------------------------------
-
-/** One numeric field of a formatted instant, e.g. its day. */
 function datePartNumber(
   parts: readonly Intl.DateTimeFormatPart[],
   type: string,
@@ -633,10 +562,7 @@ function datePartNumber(
   return Number(part.value)
 }
 
-/** Local midnight in the given timezone as a UTC instant. */
 export function startOfDayInZone(date: Date, timeZone: string): Date {
-  // Format the wall-clock date, then construct a UTC midnight and shift by
-  // the timezone offset for that instant.
   const parts = dateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -647,15 +573,13 @@ export function startOfDayInZone(date: Date, timeZone: string): Date {
   const y = datePartNumber(parts, 'year')
   const m = datePartNumber(parts, 'month')
   const d = datePartNumber(parts, 'day')
-  // Build the wall-clock midnight, then find the UTC instant whose offset
-  // maps back to it. Round-trip via the formatter to get the offset.
+
   const wallMidnight = new Date(Date.UTC(y, m - 1, d, 0, 0, 0))
   const offsetMs = wallClockOffsetMs(wallMidnight, timeZone)
 
   return new Date(wallMidnight.getTime() - offsetMs)
 }
 
-/** Offset (ms) of the timezone at the given UTC instant. */
 function wallClockOffsetMs(instant: Date, timeZone: string): number {
   const utcParts = dateTimeFormat('en-US', {
     timeZone,
@@ -682,16 +606,14 @@ function wallClockOffsetMs(instant: Date, timeZone: string): number {
   return wallMs - instant.getTime()
 }
 
-/** Monday of the week containing `date` (in timezone). */
 export function startOfWeekInZone(date: Date, timeZone: string): Date {
   const start = startOfDayInZone(date, timeZone)
-  const day = start.getUTCDay() // 0=Sun … 6=Sat
-  const diff = (day + 6) % 7 // days since Monday
+  const day = start.getUTCDay()
+  const diff = (day + 6) % 7
 
   return new Date(start.getTime() - diff * 86_400_000)
 }
 
-/** First of the month containing `date` (in timezone). */
 export function startOfMonthInZone(date: Date, timeZone: string): Date {
   const start = startOfDayInZone(date, timeZone)
 
@@ -708,7 +630,6 @@ export function addMonths(date: Date, months: number): Date {
   )
 }
 
-/** The [start, end) window for a view centred on `cursor`. */
 export function viewRange(view: CalendarView, cursor: Date, timeZone: string) {
   if (view === 'day') {
     const start = startOfDayInZone(cursor, timeZone)
@@ -727,7 +648,6 @@ export function viewRange(view: CalendarView, cursor: Date, timeZone: string) {
   return { start, end: addMonths(start, 1) }
 }
 
-/** Weekday labels starting Monday. */
 export const WEEKDAY_LABELS = [
   'Mon',
   'Tue',
@@ -738,7 +658,6 @@ export const WEEKDAY_LABELS = [
   'Sun',
 ] as const
 
-/** Format an instant as a wall-clock time in the timezone (e.g. 08:00). */
 export function formatTimeInZone(instant: Date, timeZone: string): string {
   return dateTimeFormat('en-GB', {
     timeZone,
@@ -748,7 +667,6 @@ export function formatTimeInZone(instant: Date, timeZone: string): string {
   }).format(instant)
 }
 
-/** Format an instant as a short date in the timezone (e.g. 14 Jul). */
 export function formatDateInZone(instant: Date, timeZone: string): string {
   return dateTimeFormat('en-GB', {
     timeZone,
@@ -757,7 +675,6 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
   }).format(instant)
 }
 
-/** Format an instant as a long date in the timezone (e.g. Mon 14 Jul 2025). */
 export function formatLongDateInZone(instant: Date, timeZone: string): string {
   return dateTimeFormat('en-GB', {
     timeZone,
@@ -768,7 +685,6 @@ export function formatLongDateInZone(instant: Date, timeZone: string): string {
   }).format(instant)
 }
 
-/** Whether two instants fall on the same wall-clock day in the timezone. */
 export function isSameDayInZone(a: Date, b: Date, timeZone: string): boolean {
   const fmt = dateTimeFormat('en-CA', {
     timeZone,
@@ -780,7 +696,6 @@ export function isSameDayInZone(a: Date, b: Date, timeZone: string): boolean {
   return fmt.format(a) === fmt.format(b)
 }
 
-/** Detect whether a booking straddles a DST gap/ambiguity boundary. */
 export function dstGapHours(
   startIso: string,
   endIso: string,
@@ -812,7 +727,6 @@ function wallHourOnSameDay(instant: Date, timeZone: string): number | null {
   return hour === 24 ? 0 : hour
 }
 
-/** Colour tokens for booking categories (matches the mockup palette). */
 export const BOOKING_COLOR_TOKENS = {
   blue: 'bg-selection text-info border-info',
   green: 'bg-success-wash text-success-text border-success',

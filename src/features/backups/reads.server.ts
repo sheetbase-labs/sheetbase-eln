@@ -5,11 +5,6 @@ import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
-/**
- * What the assistant can read about backups: the schedule, the newest runs,
- * how old the last good copy is and whether backups are failing. Read through
- * the same call as the API, as the signed-in person.
- */
 export const backupReadSchema = z.strictObject({})
 
 export function backupReadDefs(): ProviderToolDef[] {

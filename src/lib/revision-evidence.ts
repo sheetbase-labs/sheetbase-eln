@@ -1,11 +1,3 @@
-/**
- * REV-04.2 — the evidence view's data.
- *
- * A signed revision is frozen, so the page shows two things: the package the server
- * exports (the canonical snapshot, its cited evidence and its integrity digest), and
- * what has moved since — the drift read model (REV-04.1). Neither is reconstructed
- * client-side.
- */
 import type { DataClient } from './data-client'
 
 export interface RevisionDrift {
@@ -27,11 +19,7 @@ export interface RevisionDrift {
     latestLabel: string | null
     changed: boolean
   }>
-  /**
-   * LAB-06.4: instruments the record's imports came through, each showing the name captured
-   * when the revision was frozen beside the name the instrument has now, so a rename is
-   * visible rather than silently applied to history.
-   */
+
   instruments: Array<{
     instrumentId: string
     displayId: string | null
@@ -55,7 +43,7 @@ export interface RevisionEvidencePackage {
   decisions?: unknown[]
   checkResults?: unknown[]
   datasetVersions?: unknown[]
-  // The package is raw `revision_evidence_package` JSON here; its canonical validator is `parseEvidencePackage` in export/evidence-package.ts.
+
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   [key: string]: unknown
 }

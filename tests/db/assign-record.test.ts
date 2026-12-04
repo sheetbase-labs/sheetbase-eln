@@ -1,12 +1,3 @@
-/**
- * assign_record: any record can name one person it is assigned to.
- *
- * Proves, against a freshly migrated sheetbase_test database:
- *  - an editor assigns a record to a workspace member, and clears it again;
- *  - each change bumps the metadata version, and a stale version is refused;
- *  - someone who is not a workspace member cannot be assigned;
- *  - a viewer cannot assign.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

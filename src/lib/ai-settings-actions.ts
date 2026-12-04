@@ -19,12 +19,6 @@ import type {
 import { logger, redact } from './logger'
 import { canManageSettings } from './settings-access'
 
-/**
- * Server functions for the workspace AI policy. The route imports only these
- * functions; every server-only dependency is loaded inside a handler so the
- * client bundle never sees the database, the environment or a provider key.
- */
-
 const AI_SETTINGS_COLUMNS = [
   'workspace_id',
   'ai_enabled',
@@ -214,8 +208,6 @@ export const updateAiSettingsFn = createServerFn({ method: 'POST' })
       }),
     )
 
-    // A different model or provider can answer differently, so the checks run
-    // again on their own and the result is there to read.
     const changed =
       (before?.ai_provider_profile ?? null) !== data.providerProfile ||
       (before?.ai_model ?? null) !== data.model

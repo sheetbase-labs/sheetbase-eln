@@ -1,8 +1,3 @@
-/**
- * Questions about how records connect: "which experiments use this material?",
- * "what is this experiment linked to?". The assistant must answer with what
- * the record page shows (same readers), in one lookup, not a string of them.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { startWorld } from './world'

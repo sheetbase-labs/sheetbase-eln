@@ -17,15 +17,6 @@ import { datasetValidation } from '#/components/datasets/datasets-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/**
- * R5-SURF-02 — the project's Datasets tab.
- *
- * Scope is `api.datasets.primary_project_id`, filtered inside the canonical
- * `dataset_list_summary` RPC (see `project-lists.ts` for the recorded scope
- * decision) — never by filtering the global registry in the browser. Archived
- * datasets are excluded from the project view, matching the design's "current
- * project" reading; the global registry still shows them.
- */
 export const Route = createFileRoute('/projects/$projectId/datasets')({
   validateSearch: (search): { page?: number } => {
     const page = parseProjectPage(search.page)

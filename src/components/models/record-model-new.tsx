@@ -55,21 +55,13 @@ import {
 import { addRegistryLot } from '#/lib/registry-lots'
 import type { ReadSequence } from '#/components/registry/registry-form'
 
-/**
- * MDL-04.2 — the "new record" form is generated from the model's active field
- * definitions: types, units, choices, record links and the model's rules shown
- * inline. The same validation kernel (`validateModelFieldValue` →
- * `parseModelFieldInput`) runs here and in `create_model_record`; the server
- * stays authoritative. No per-model form code.
- */
 function useNewRecordSchema(modelKey: string) {
   const model = useWorkspaceRecordModel(modelKey)
   const ownFields = useRecordModelFields(modelKey)
   const rulesQuery = useModelRules(modelKey)
   const projectsQuery = useRecordModelProjects()
   const recordsQuery = useRecordModelRecords(modelKey)
-  // A subtype's record is a record of the type at the top of its chain, with
-  // every field from there down.
+
   const types = useModelTypes()
   const parentKey = model.data?.parent_key ?? null
   const rootKey = parentKey && types.data ? typeRoot(types.data, modelKey) : ''
@@ -127,10 +119,6 @@ function useNewRecordSchema(modelKey: string) {
   }
 }
 
-/**
- * A registry entry belongs to the whole lab unless a project is chosen; any
- * other record is filed under one, the first when none is picked.
- */
 function chosenProject(
   isRegistry: boolean,
   projectId: string,
@@ -139,7 +127,6 @@ function chosenProject(
   return isRegistry ? projectId : projectId || projects[0]?.id || ''
 }
 
-/** Only a registry entry may go without a project. */
 function projectIsSettled(isRegistry: boolean, project: string): boolean {
   return isRegistry || project !== ''
 }
@@ -172,13 +159,11 @@ function useNewRecord(modelKey: string) {
   const [addingLot, setAddingLot] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  // Errors are held back until the person has interacted: a pristine form is
-  // not an error state, and the disabled Create button is not the message.
+
   const [interacted, setInteracted] = useState(false)
 
   const selectedProject = chosenProject(isRegistry, projectId, projects)
 
-  // The sequence file fills the sequence field, so it is not typed in too.
   const shownFields = useMemo(
     () =>
       fields.filter(
@@ -342,7 +327,6 @@ function useRegistryDuplicates({
   title: string
   customFields: ReturnType<typeof buildRecordModelCustomFields>
 }) {
-  // Ask the database whether this is already registered, once typing settles.
   const [settled, setSettled] = useState({
     title: '',
     custom: '',
@@ -416,8 +400,6 @@ function useRegistrySameness({
   settled: { title: string; custom: string }
   settledFields: ReturnType<typeof buildRecordModelCustomFields>
 }) {
-  // A same-thing rule from a plugin, when the model has one: the plugin works
-  // out a key from the fields and entries with the same key are matches too.
   const pluginPoints = useExtensionPoints()
 
   const ruleName = useQuery({

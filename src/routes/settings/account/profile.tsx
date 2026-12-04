@@ -37,11 +37,6 @@ import type { ThemePref } from '#/components/lib/theme'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): your profile. The display name is saved through
- * Better Auth, or through the server when this deployment runs without sign-in.
- * The time zone is yours alone: every time the app shows, audit and signature
- * times included, is read on that clock (stored instants stay UTC). Initials
- * and job title are yours to edit; the username is set by an administrator. */
 const roleLabels = new Map(Object.entries(WORKSPACE_ROLE_LABELS))
 
 function roleLabel(role: string | undefined): string {
@@ -71,7 +66,6 @@ function initialsOf(name: string): string {
 
 const appearanceClient = createDataClient()
 
-/** Every IANA zone the browser knows, for the time zone field's suggestions. */
 function knownTimeZones(): string[] {
   const zones = Intl.supportedValuesOf('timeZone')
 
@@ -85,8 +79,6 @@ interface ProfileValues {
   jobTitle: string
 }
 
-/** Whether two sets of profile values mean the same thing once trimmed. A
- * blank time zone means "no change", as it does when saving. */
 function sameProfile(a: ProfileValues, b: ProfileValues) {
   const zone = a.timeZone.trim()
 
@@ -98,7 +90,6 @@ function sameProfile(a: ProfileValues, b: ProfileValues) {
   )
 }
 
-/** Saves the profile as it is edited, once the values are usable. */
 function useProfileAutoSave({
   values,
   profile,
@@ -117,7 +108,6 @@ function useProfileAutoSave({
   const { name, timeZone, initials, jobTitle } = values
   const zone = timeZone.trim()
 
-  // The four fields are the identity of the draft.
   const draft = useMemo<ProfileValues>(
     () => ({ name, timeZone, initials, jobTitle }),
     [name, timeZone, initials, jobTitle],
@@ -157,9 +147,6 @@ function Profile() {
     queryFn: () => fetchMyProfile(appearanceClient),
   })
 
-  // Start from what is already known: with the profile cached from an earlier
-  // visit, empty first values would read as an edit and autosave would try to
-  // blank the saved initials and job title.
   const [initials, setInitials] = useState(profile.data?.initials ?? '')
   const [jobTitle, setJobTitle] = useState(profile.data?.jobTitle ?? '')
   useEffect(() => {
@@ -353,7 +340,6 @@ function useSaveProfile({
   const [busy, setBusy] = useState(false)
   const zone = timeZone.trim()
 
-  /** Saves the form; rejects with the reason when something was refused. */
   async function save(): Promise<void> {
     setBusy(true)
 
@@ -377,9 +363,6 @@ function useSaveProfile({
         await queryClient.invalidateQueries({ queryKey: myProfileQueryKey })
       }
 
-      // The shell and this form both read the name from the resolved
-      // route context, so re-resolve it rather than report a save the
-      // rest of the app has not seen.
       await router.invalidate()
     } finally {
       setBusy(false)
@@ -395,9 +378,6 @@ function DisplayPreferences() {
   const theme = useTheme()
   const clock = context.clock ?? '24h'
 
-  // The local choice applies immediately (this browser's cookie), so a failed
-  // account write must be stated rather than swallowed: the preference then
-  // does not follow the user to another browser.
   const chooseAppearance = (value: ThemePref) => {
     theme.setPref(value)
     void setUserAppearance(appearanceClient, value).catch((error: Error) => {
@@ -412,8 +392,6 @@ function DisplayPreferences() {
     })
   }
 
-  // The clock and the layout bar apply as soon as they are chosen, like the
-  // appearance above, and follow the person to every browser.
   const chooseDisplay = (display: {
     clock?: ClockFormat
     alwaysShowLayout?: boolean

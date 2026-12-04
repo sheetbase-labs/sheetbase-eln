@@ -1,31 +1,6 @@
-/**
- * ReUI `data-grid`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/data-grid
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source, placed by hand from a scratch install (a plain install
- * resolves the item's bare registry dependencies into the legacy Radix kit at
- * `#/components/ui`, which ADR-0055 decision 1 says is not extended). See
- * the component adoption record.
- *
- * Changes from the registry file, and nothing else:
- * - `cn` re-pointed from the `cn` package to `#/lib/utils`, the helper that
- *   teaches tailwind-merge the Sheetbase type scale.
- * - Restyled to the app-3 token vocabulary the v3 kit writes
- *   (`src/styles.css:683-707`), with row states on the v3 table's own
- *   `bg-row-hover` / `bg-selection` tokens.
- * - Imports wired to the v3 twins that exist (badge, button, checkbox, dropdown-menu, input, popover, select, separator, skeleton, spinner).
- * - `tableLabel` added to the labels and applied to the table element: the
- *   item renders an unnamed `<table>`, and the v3 table it replaces carried an
- *   accessible name. Recorded as an integration fix-up in
- *   the component adoption record (row 2, C5).
- */
 export interface DataGridI18nLabels {
-  /* The table element's accessible name. The registry item sets none; the v3
-     table this grid replaces always carried one, so the copy adds the slot. */
   tableLabel: string
-  /* The column header menu. */
+
   sortAscending: string
   sortDescending: string
   pinColumnStart: string
@@ -35,7 +10,7 @@ export interface DataGridI18nLabels {
   columnsMenu: string
   unpinColumn: (title: string) => string
   toggleColumns: string
-  /* Row and cell affordances. */
+
   rowCreate: string
   pinRow: string
   unpinRow: string
@@ -46,18 +21,18 @@ export interface DataGridI18nLabels {
   dragToReorder: string
   dragToReorderRow: string
   reorderingUnavailable: string
-  /* Grid states. */
+
   loading: string
   empty: string
   allRowsLoaded: string
-  /* Pagination. */
+
   rowsPerPage: string
   paginationInfo: (info: { from: number; to: number; count: number }) => string
   previousPage: string
   nextPage: string
   goToPage: (page: number) => string
   paginationEllipsis: string
-  /* The faceted column filter. */
+
   filterSelectedCount: (count: number) => string
   filterNoResults: string
   filterClear: string
@@ -110,12 +85,6 @@ const DEFAULT_DATA_GRID_I18N: DataGridI18nConfig = Object.freeze({
   labels: Object.freeze(DEFAULT_DATA_GRID_LABELS),
 })
 
-/**
- * A shallow merge per section, deliberately: a deep merge would leak a
- * default back into a function-valued label the consumer replaced. With no
- * overrides the frozen default is returned as-is, so the merge is free to
- * run on every render without producing a new identity.
- */
 export function mergeDataGridI18n(
   overrides?: DataGridI18nOverrides,
 ): DataGridI18nConfig {

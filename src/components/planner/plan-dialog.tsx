@@ -1,8 +1,3 @@
-/**
- * "Plan with AI": a goal goes in and a plan comes out to read. Nothing is
- * created until the person presses Create experiment, which makes the
- * experiment with its parts, plate, worklist and samples in one step.
- */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'

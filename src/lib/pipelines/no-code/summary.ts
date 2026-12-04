@@ -45,7 +45,6 @@ const formulaSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' } as const
 export const formulaSymbolFor = (op: keyof typeof formulaSymbol) =>
   formulaSymbol[op]
 
-/** One line that says what the form does, as the step list shows it. */
 export function noCodeSummary(kind: NoCodeKind, form: NoCodeForm): string {
   switch (kind) {
     case 'filter': {
@@ -102,7 +101,6 @@ export function noCodeSummary(kind: NoCodeKind, form: NoCodeForm): string {
   }
 }
 
-/** The columns a form reads, for "Uses" in the inspector. */
 export function noCodeColumnsUsed(
   kind: NoCodeKind,
   form: NoCodeForm,
@@ -134,7 +132,6 @@ export function noCodeColumnsUsed(
   return [...new Set(names.filter(Boolean))]
 }
 
-/** The columns a form adds. */
 export function noCodeColumnsWritten(
   kind: NoCodeKind,
   form: NoCodeForm,
@@ -156,7 +153,6 @@ export function noCodeColumnsWritten(
   }
 }
 
-/** A form to start from. */
 export function defaultForm(kind: NoCodeKind): NoCodeForm {
   switch (kind) {
     case 'filter':

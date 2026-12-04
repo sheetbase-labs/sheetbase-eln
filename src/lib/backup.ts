@@ -1,16 +1,7 @@
-/**
- * PLAT-01 — backup set naming, manifests and retention.
- *
- * A backup *set* is every file produced by one backup run and sharing a
- * timestamp prefix (`sheetbase-<UTC timestamp>`): the database dump, the
- * object-storage archive and the manifest. Retention prunes whole sets, so a
- * database dump is never kept without its matching storage archive.
- */
 import { z } from 'zod'
 
 export const BACKUP_PREFIX_PATTERN = /^sheetbase-\d{8}T\d{6}Z$/
 
-/** `sheetbase-20260827T234901Z` style UTC prefix for one backup run. */
 export function backupPrefix(now: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -20,7 +11,6 @@ export function backupPrefix(now: Date): string {
   )
 }
 
-/** Parses a timestamp prefix back to a Date; null when not a backup prefix. */
 export function parseBackupPrefix(
   name: string,
 ): { prefix: string; createdAt: Date } | null {
@@ -42,11 +32,6 @@ export function parseBackupPrefix(
   return { prefix, createdAt }
 }
 
-/**
- * Selects backup sets strictly older than the retention window, never
- * including the newest set. An invalid or unparseable file name is never
- * selected for deletion.
- */
 export function selectExpiredBackupPrefixes(
   files: string[],
   now: Date,
@@ -111,7 +96,6 @@ export const backupManifestSchema = z.object({
 
 export type BackupManifest = z.infer<typeof backupManifestSchema>
 
-/** True when a manifest proves the restore prerequisites for its components. */
 export function manifestIsComplete(manifest: BackupManifest): boolean {
   return backupManifestSchema.safeParse(manifest).success
 }

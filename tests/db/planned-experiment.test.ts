@@ -1,8 +1,3 @@
-/**
- * Creating an experiment from a plan (migration remove_campaigns_and_plans),
- * against a freshly migrated database: the experiment, its parts, plate,
- * worklist, reservations and schedule request are made in one step, or nothing is.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

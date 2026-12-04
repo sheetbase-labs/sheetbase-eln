@@ -1,14 +1,3 @@
-/**
- * Server-side display-identifier resolution (DSYS-06). Maps a display
- * identifier (`PRJ-0217`, `EXP-0142`, `DS-0311`, `CB-0012`, …) to the row UUID
- * for the caller's workspace.
- *
- * The lookup runs on a scoped connection with the caller's JWT claims stamped
- * (`SET LOCAL ROLE authenticated`), so PostgREST's row-level security applies,
- * and it additionally filters on `workspace_id` — one workspace can never
- * resolve another workspace's identifier. Read-only: the transaction is
- * committed by `getScopedClient`'s release.
- */
 import type { Pool } from 'pg'
 
 import { getScopedClient } from '#/lib/admin-platform'
@@ -18,10 +7,9 @@ import type { IdentifierEntity } from '#/lib/identifier-resolution'
 interface EntitySpec {
   table: string
   column: string
-  /** Records are resolved by identifier; restrict to one kind when the route
-   * names a specific one (an experiment or a sample, not any record). */
+
   kind?: string
-  /** `review` addresses a record's latest revision, not the record row. */
+
   revisionOfRecord?: boolean
 }
 
@@ -31,7 +19,7 @@ const ENTITY_SPECS: Record<IdentifierEntity, EntitySpec> = {
   instrument: { table: 'api.instruments', column: 'display_id' },
   sheet: { table: 'api.sheet_instances', column: 'display_id' },
   pipeline: { table: 'api.pipeline_definitions', column: 'display_id' },
-  // Saved charts and saved statistics share the AN- numbering and one page.
+
   analysis: {
     table: `(SELECT id, workspace_id, display_id, created_at
                FROM api.analysis_views
@@ -59,7 +47,7 @@ export interface ResolveIdentifierRequest {
   identifier: string
   workspaceId: string
   userId: string
-  /** Test seam: a pool against the test database. Defaults to the app pool. */
+
   pool?: Pool
 }
 
@@ -111,11 +99,6 @@ export async function resolveIdentifier(
   }
 }
 
-/**
- * The kind of a record, from its UUID or its display identifier. Used to send
- * an experiment opened through the generic record route to its own page before
- * anything renders. Null when the record is missing or not visible.
- */
 export async function resolveRecordKind(input: {
   ref: string
   workspaceId: string

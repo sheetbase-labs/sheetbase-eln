@@ -6,12 +6,6 @@ import type { SessionAuthDeps } from '../request-auth'
 import { handlePluginInstall } from './install.server'
 import type { PluginInstallDeps } from './install.server'
 
-/**
- * The install handler's real dependencies (the database client, the session
- * auth, the runner settings) read the server environment when they load. The
- * test gives them a disposable one instead of replacing the modules, so the
- * handler under test is the real one.
- */
 vi.hoisted(() => {
   const secret = 'x'.repeat(32)
 
@@ -72,7 +66,7 @@ describe('POST /api/plugins/install with an API token', () => {
       p_workspace_id: 'ws-1',
       p_capability: 'extensions.manage',
     })
-    // Three bytes are not a plugin: the token got as far as reading the file.
+
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({
       error: { code: 'invalid_package' },

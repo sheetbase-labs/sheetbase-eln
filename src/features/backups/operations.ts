@@ -1,15 +1,3 @@
-/**
- * Backups of the workspace: read how they are doing, change the schedule and
- * ask for one now. One declaration gives each its API entry (allowlist,
- * OpenAPI, docs, SDKs), the MCP action, the pipeline action and the assistant
- * card name.
- *
- * Every call acts as the person the token belongs to, and the database still
- * checks their access: reading needs to see Backups and export, changing the
- * schedule or asking for a backup needs to manage it. Where copies are sent
- * (the off-site bucket and its secret key) is not here: a secret never goes
- * through a token.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

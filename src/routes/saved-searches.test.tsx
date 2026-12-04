@@ -14,12 +14,10 @@ import type { SavedSearchFacets } from '#/lib/search'
 
 import { Route } from './saved-searches'
 
-/** What the page's route hands createFileRoute: its component. */
 interface SavedSearchesRouteOptions {
   component: () => React.JSX.Element
 }
 
-/** One `saved_searches` row as PostgREST returns it. */
 interface SavedSearchRow {
   id: string
   name: string

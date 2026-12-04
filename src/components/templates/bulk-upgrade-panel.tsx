@@ -28,11 +28,6 @@ const TONE: Record<BulkUpgradeOutcome['kind'], Tone> = {
   failed: 'bad',
 }
 
-/**
- * Take a published template version into every notebook that can take it, in
- * one pass. Notebooks that need a decision are listed with a Review link
- * instead of being decided for the owner.
- */
 export function BulkUpgradePanel({
   templateId,
   targetVersion,

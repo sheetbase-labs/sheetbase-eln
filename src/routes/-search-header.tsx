@@ -15,7 +15,6 @@ import { t } from '#/copy'
 
 import type { SearchPageSearch } from './-search-page-model'
 
-/** The results' title, count, subtitle and type tabs. */
 export function SearchHeader({
   active,
   q,
@@ -55,7 +54,6 @@ export function SearchHeader({
   )
 }
 
-/** Saved searches, opened from the header the way a list's views are. */
 export function SavedSearchesPopover({
   workspaceId,
   userId,
@@ -105,7 +103,6 @@ export function SavedSearchesPopover({
   )
 }
 
-/** The type tabs: one kind at a time, with how many of each the search found. */
 export function SearchTypeTabs({
   search,
   facets,

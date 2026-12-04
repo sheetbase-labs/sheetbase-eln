@@ -6,12 +6,6 @@ import { explainBlockValidation } from '#/lib/assist-explain'
 import type { AssistExplanation } from '#/lib/assist-explain'
 import { AI_WORKSPACE_ID, withPageAi } from './assist-fixtures'
 
-/**
- * A grounded explanation (ASSIST-01): what failed, why (one cited claim per rule
- * hit), how to resolve and the cited sources. The grounded facts are primary;
- * model phrasing renders in a clearly marked block under them. The panel never
- * writes anything.
- */
 const EXPLANATION = explainedFixture({
   blockType: 'rich_text',
   errors: [
@@ -54,10 +48,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Facts only, which is how it reads with AI off. */
 export const Grounded: Story = {}
 
-/** With the workspace model's plain-words rewording underneath, marked as such. */
 export const WithPhrasing: Story = {
   args: {
     phrasing: {
@@ -68,7 +60,6 @@ export const WithPhrasing: Story = {
   },
 }
 
-/** The mounted panel with AI on: the facts show at once and the rewording follows. */
 export const WithAi: Story = {
   decorators: [
     withPageAi('live', [
@@ -90,7 +81,6 @@ export const WithAi: Story = {
   render: () => <AiExplainPanel explanation={EXPLANATION} />,
 }
 
-/** The mounted panel with AI off: exactly the facts. */
 export const WithAiOff: Story = {
   decorators: [withPageAi('off')],
   render: () => <AiExplainPanel explanation={EXPLANATION} />,

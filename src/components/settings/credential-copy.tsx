@@ -1,7 +1,6 @@
 import { rich, t } from '#/copy'
 import type { CredentialPanelCopy } from './settings-credentials'
 
-/** Personal API tokens: the signed-in member's own credentials. */
 export const personalTokensCopy: CredentialPanelCopy = {
   title: t('settings.credentials.personalTokens'),
   intro: (
@@ -40,7 +39,6 @@ export const personalTokensCopy: CredentialPanelCopy = {
   },
 }
 
-/** Workspace service credentials: owner-gated, shared by every integration. */
 export const serviceCredentialsCopy: CredentialPanelCopy = {
   title: t('settings.credentials.workspaceServiceCredentials'),
   intro: <>{t('settings.credentials.authenticatesMachineIntegration')}</>,

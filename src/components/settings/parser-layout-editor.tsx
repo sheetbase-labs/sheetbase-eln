@@ -50,10 +50,6 @@ function Tip({ children, tip }: { children: React.ReactNode; tip: string }) {
   )
 }
 
-/**
- * The options that let an admin describe a new file format without code, with
- * a preview that reads a sample file in the browser as each option changes.
- */
 export function ParserLayoutEditor({
   value,
   onChange,
@@ -62,7 +58,7 @@ export function ParserLayoutEditor({
 }: {
   value: ParserLayout
   onChange: (next: ParserLayout) => void
-  /** Offered when the sample reads: set the columns a file must have. */
+
   onUseColumns?: (headers: string[]) => void
   disabled?: boolean
 }) {

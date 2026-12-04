@@ -10,7 +10,6 @@ import {
   setWorkspaceGroupMember,
 } from './workspace-access'
 
-/** What the client sent: the transport's path string and its JSON body. */
 function captured(requests: { path: string; body: unknown }[]) {
   return async (path: RequestInfo | URL, init?: RequestInit) => {
     requests.push({
@@ -97,7 +96,6 @@ describe('workspace access boundary', () => {
   it('asks the canonical RPC for edit access and grants nothing', async () => {
     const requests: { path: string; body: unknown }[] = []
 
-    // The RPC returns the created request; it starts pending, never granted.
     const client = createDataClient(async (path, init) => {
       requests.push({
         path: z.string().parse(path),

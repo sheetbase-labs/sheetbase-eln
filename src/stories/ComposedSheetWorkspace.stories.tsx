@@ -3,13 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { ComposedSheetWorkspace } from '#/components/sheet/composed-sheet-workspace'
 
-/**
- * The composed workspace is the canonical workspace under its composed name
- * (a record-linked Sheet), so it opens with the same instance read. With no
- * database behind that read the workspace reports that it could not load the
- * Sheet; `CanonicalSheetWorkspace.stories.tsx` carries the neighbouring
- * states.
- */
 const meta = {
   title: 'Sheet/Composed sheet workspace',
   component: ComposedSheetWorkspace,
@@ -43,5 +36,4 @@ type Story = StoryObj<typeof meta>
 
 export const InstanceUnavailable: Story = {}
 
-/** The reporting surface for a linked record. */
 export const ReadOnly: Story = { args: { readOnly: true } }

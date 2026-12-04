@@ -1,4 +1,3 @@
-/** SCI-005 database contract proof for plate-map blocks. */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -250,9 +249,6 @@ describe('SCI-005 plate-map blocks', () => {
   })
 
   it('accepts and refuses the same plate maps in the app and in the trigger', async () => {
-    // The app also reports a plate's own checks (required roles, volume
-    // limits); the trigger saves a plate that fails them, so those are left
-    // out and only the structure is compared.
     const plate = (overrides: Record<string, unknown> = {}) =>
       payload(undefined, { validation: {}, ...overrides })
     const well = { wellCode: 'A1', row: 0, col: 0, role: 'blank' }

@@ -1,19 +1,5 @@
-/**
- * GOV-04 — Review lifecycle presentation model.
- *
- * Pure derivations over the authoritative REV-002/REV-007/SIGN-002 state:
- * `review_submissions.state`, `records.locked_at`, and
- * `revisions.superseded_by_revision_id`. No new backend states are invented;
- * every derived value names exactly which authoritative fields produced it,
- * so the UI can never drift into a second state machine.
- */
-
 import { t } from '#/copy'
 import type { RevisionOptionWire } from './review-workspace'
-
-// ---------------------------------------------------------------------------
-// Lifecycle status.
-// ---------------------------------------------------------------------------
 
 export type ReviewLifecycleStatus =
   | 'draft'
@@ -27,24 +13,19 @@ export type ReviewLifecycleStatus =
 
 export interface ReviewLifecycle {
   status: ReviewLifecycleStatus
-  /** Human sentence naming the authoritative source of the status. */
+
   explanation: string
 }
 
 export function deriveReviewLifecycle(input: {
   submissionState: string | null
   lockedAt: string | null
-  /** Which revision the record's current lock belongs to, if known. */
+
   lockedByRevisionId?: string | null
-  /** The revision being viewed; needed to judge lock ownership precisely. */
+
   viewedRevisionId?: string | null
   supersededByRevisionId: string | null
 }): ReviewLifecycle {
-  // Supersession is a property of the revision being VIEWED; the record's
-  // lock is record-level state that belongs to the locking revision.
-  // A signed-then-amended revision stays "superseded" even after the
-  // amended successor is itself signed and re-locks the record — the same
-  // rule the signature panel applies (signatures stay on their revision).
   if (input.supersededByRevisionId) {
     return {
       status: 'superseded',
@@ -106,7 +87,6 @@ export function deriveReviewLifecycle(input: {
         ),
       }
     default:
-      // The DB CHECK makes this unreachable; stay honest if it ever changes.
       return {
         status: 'draft',
         explanation: input.submissionState
@@ -118,23 +98,14 @@ export function deriveReviewLifecycle(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Signature applicability.
-// ---------------------------------------------------------------------------
-
 export type SignatureApplicability = 'current' | 'superseded' | 'stale-view'
 
 export interface SignatureValidity {
   applicability: SignatureApplicability
-  /** Human sentence; never claims more than digest identity proves. */
+
   explanation: string
 }
 
-/**
- * Whether a recorded signature still attests the revision being viewed.
- * Signatures are immutable rows pinned to one revision digest; amendments
- * never move them, so an amended context renders them as historical.
- */
 export function deriveSignatureApplicability(input: {
   signatureDigest: string
   viewedRevisionDigest: string | null
@@ -162,10 +133,6 @@ export function deriveSignatureApplicability(input: {
     explanation: t('projects.reviewLifecycle.thisSignatureAppliesToThe'),
   }
 }
-
-// ---------------------------------------------------------------------------
-// Amendment / revision chain.
-// ---------------------------------------------------------------------------
 
 export interface RevisionChainEntry {
   id: string
@@ -209,8 +176,6 @@ export function buildAmendmentChain(
     let cursor: RevisionOptionWire | undefined = root
 
     for (;;) {
-      // Walk the supersedes edge forward: r1.superseded_by = r2 means r2
-      // replaced r1, so the next entry is the option r1 points to.
       if (cursor.superseded_by_revision_id === null) break
       const next = byId.get(cursor.superseded_by_revision_id)
 
@@ -227,8 +192,6 @@ export function buildAmendmentChain(
     chains.push(chain)
   }
 
-  // A single connected chain is the product case; multiple roots stay honest
-  // as separate branches rather than being merged by timestamp guessing.
   const longest = chains.reduce((best, chain) =>
     chain.length > best.length ? chain : best,
   )

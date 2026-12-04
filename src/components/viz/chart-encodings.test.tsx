@@ -1,11 +1,3 @@
-/**
- * R5-STUDIO-02 — encoding authoring tests.
- *
- * Both authoring paths (drag onto a role slot, keyboard through the role
- * select or a field's role menu) must build the same ChartSpec; an assignment
- * a role cannot take is refused with a stated reason and leaves the spec
- * untouched; and every role is reachable without a pointer.
- */
 import {
   cleanup,
   fireEvent,
@@ -79,7 +71,6 @@ function baseSpec(type: ChartType = 'scatter'): ChartSpec {
   }
 }
 
-/** Controlled harness: records every emitted spec and re-renders from it. */
 function Harness({
   initial,
   emitted,
@@ -101,7 +92,6 @@ function Harness({
   )
 }
 
-/** The `DataTransfer` surface a drop handler reads; jsdom builds none itself. */
 function transfer(fieldId: string) {
   const store = new Map([[FIELD_DRAG_TYPE, fieldId]])
 
@@ -147,7 +137,6 @@ function renderConfigurator(initial = baseSpec()) {
   }
 }
 
-/** Open a column picker and choose the column with this label. */
 async function pickField(field: HTMLElement, label: string) {
   await userEvent.click(field)
   await userEvent.click(await screen.findByRole('option', { name: label }))
@@ -209,7 +198,6 @@ describe('chart encoding authoring paths', () => {
     expect(spec?.fields.size?.fieldId).toBe(TIME_ID)
     expect(spec?.fields.facet?.fieldId).toBe(BUFFER_ID)
 
-    // Every role the shelf offers is bound: none is reachable only by drop.
     for (const role of CHART_ROLES)
       expect(columnsForRole(role, COLUMNS, 'scatter').length > 0).toBe(true)
   })
@@ -219,7 +207,7 @@ describe('chart encoding authoring paths', () => {
 
     view.getByRole('button', { name: 'Assign pH to a role' }).focus()
     await userEvent.keyboard('{ArrowDown}')
-    // The menu renders in a portal on document.body, outside the container.
+
     await userEvent.click(
       await screen.findByRole('menuitem', { name: /size/i }),
     )
@@ -249,7 +237,7 @@ describe('chart encoding authoring paths', () => {
     expect(within(measured).getByText('pH')).toBeTruthy()
     const metadata = view.getByRole('list', { name: 'Run metadata fields' })
     expect(within(metadata).getByText('Buffer')).toBeTruthy()
-    // No calculated marker exists on the chart source, so nothing is claimed.
+
     expect(view.queryByRole('list', { name: 'Derived fields' })).toBeNull()
   })
 

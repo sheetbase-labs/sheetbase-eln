@@ -9,10 +9,6 @@ import { StandardCurvePlot } from '#/components/plates/standard-curve-plot'
 import { quantifyPlate } from '#/lib/plate-quantify'
 import type { QuantifyWell } from '#/lib/plate-quantify'
 
-/**
- * A plate read off a standard curve: seven standards in duplicate, then six
- * samples, each with its result in the assay's unit.
- */
 const standards = [1000, 500, 250, 125, 62.5, 31.25, 15.6]
 const wells: QuantifyWell[] = []
 const readings: Record<string, number> = {}

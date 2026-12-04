@@ -39,10 +39,8 @@ import type { DatasetColumn } from './use-simple-data'
 
 const r = words('recipe')
 
-/** The instrument choice that means "from anywhere". */
 const ANY = 'any'
 
-/** The word at the left of a line: When, if, then, and. */
 function Keyword({ children }: { children?: React.ReactNode }) {
   return (
     <span className="text-right font-sans text-label font-medium leading-[30px] text-fg-muted">
@@ -445,7 +443,6 @@ function ActionLine({
   }
 }
 
-/** An ELN action: each argument comes from a column of the row or is a fixed value. */
 function ElnActionLine({
   action,
   columns,
@@ -537,11 +534,6 @@ function ElnActionLine({
   )
 }
 
-/**
- * The recipe as a sentence: When, if, then. Every boxed choice is a picker;
- * nothing is typed as code. Where Simple runs out, the catalogue says what
- * needs Standard and offers to convert.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the recipe sentence draws When, if and then from one recipe.
 export function RecipeEditor({
   recipe,
@@ -566,7 +558,6 @@ export function RecipeEditor({
   const columns = useDatasetColumns(dataset?.schemaVersionId ?? '')
   const columnList = columns.data ?? []
 
-  // With no snapshot, an Inbox task can go to whoever the event is about.
   const people =
     recipe.when.event && recipe.when.event !== 'weekly'
       ? {
@@ -793,15 +784,8 @@ export function RecipeEditor({
   )
 }
 
-/** The weekdays a weekly recipe can start on, Sunday first as the schedule counts them. */
 const WEEKDAYS = ['0', '1', '2', '3', '4', '5', '6'] as const
 
-/**
- * What starts the recipe: a new snapshot of a dataset (from any instrument or
- * one), or something else the lab does: a run fails, a review is decided, a
- * weekday comes round. One chip carries the choice so the sentence reads as the
- * board draws it.
- */
 function WhenRow({
   recipe,
   onChange,

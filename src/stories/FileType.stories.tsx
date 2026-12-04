@@ -2,17 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { FileType, getFileType } from '#/components/reui/file-type'
 
-/**
- * File Type (`@reui/file-type`, adopted under ADR-0055 and restyled to the
- * app's tokens). One resolver and one glyph set replace the three icon
- * resolvers the domain surfaces had: `getFileType` reads a file name, a URL,
- * a bare extension or a MIME type, and `FileType` draws the page with the
- * format's label — so a surface can state the type instead of implying it.
- *
- * The restyle maps the item's per-format brand colours onto four semantic
- * families plus the neutral one; see the file header for the mapping and the
- * measured contrast of the label band in both themes.
- */
 const meta = {
   title: 'UI/File Type',
   component: FileType,

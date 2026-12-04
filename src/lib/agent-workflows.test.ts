@@ -115,7 +115,6 @@ const workflow: AgentWorkflow = {
   updated_at: '2026-08-30T16:00:00Z',
 }
 
-/** A workflow step with the fields a test names, and stable defaults elsewhere. */
 function makeStep(fields: Partial<AgentWorkflowStep>): AgentWorkflowStep {
   return {
     id: 'step-1',

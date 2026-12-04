@@ -54,17 +54,14 @@ const data = vi.hoisted(() => ({
   list: vi.fn(),
 }))
 
-/** The route options the mocked factory records, so the suite renders the screen. */
 interface RouteOptions {
   component?: React.ComponentType
 }
 
-/** A redirect as this route states it; the mock hands it straight back. */
 interface RedirectOptions {
   to: string
 }
 
-/** The props the screen hands a `Link`. */
 interface LinkLikeProps {
   to?: string
   params?: Record<string, string>
@@ -222,7 +219,7 @@ vi.mock('#/components/ui/sonner', () => ({
 }))
 
 // SAFETY: the route declares `component` in its options, so this is the screen
-// a router renders for the path.
+
 const SampleRoute = Route.options.component as React.ComponentType
 
 function sample(overrides: Partial<SampleRecord> = {}): SampleRecord {
@@ -375,8 +372,7 @@ describe('sample detail state banner', () => {
 
     await screen.findByText('In quarantine since 16 Sep 2026.')
     expect(screen.getByText(/Endotoxin result pending from QC/)).toBeTruthy()
-    // The checks read the Measurements tab, so the banner goes there rather
-    // than back to the page the user is already on.
+
     expect(
       screen
         .getByRole('button', { name: 'View release basis' })
@@ -707,8 +703,7 @@ describe('sample aliquot and reading actions', () => {
     const user = userEvent.setup()
     renderRoute()
     await screen.findByText('pAAV9-RC, lot P-117')
-    // Withdraw is the main action for a sample in stock; Record reading is
-    // under ⋯.
+
     await user.click(
       screen.getByRole('button', { name: 'More sample actions' }),
     )
@@ -781,11 +776,11 @@ describe('sample lineage export', () => {
       const csv = await blob.text()
       expect(csv).toContain('SMP-2221')
       expect(csv).toContain('Derived by withdrawal')
-      // The blob URL is held open past the click so the browser can read it.
+
       expect(revokeObjectURL).not.toHaveBeenCalled()
       vi.advanceTimersByTime(60_000)
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:lineage')
-      // Nothing was promised that does not exist.
+
       expect(sonner.toast).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()

@@ -1,11 +1,3 @@
-/**
- * R5-HOME-01 — Home's pace states.
- *
- * These render the real route over the real read models: only the `/api/db`
- * HTTP boundary is faked, so the count queries, the recents derivation, the
- * coming-up window, the project approval counts and the pace ladder all run
- * for real. Quiet, near-quiet and busy are then three different count sets.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,19 +7,15 @@ import type * as router from '@tanstack/react-router'
 
 import { Home, Route } from './index'
 
-/** The options the file-route factory receives; the mock only stores them. */
 type FileRouteOptions = Parameters<ReturnType<typeof router.createFileRoute>>[0]
 
-/** A link's `search` values, as the address bar would carry them. */
 const linkSearch = z.record(z.string(), z.unknown())
 
-/** One search value written as text; anything else is left out. */
 const searchText = z
   .union([z.string(), z.number(), z.boolean()])
   .catch('')
   .transform((value) => String(value))
 
-/** What each test asks the fake counts to report. */
 interface HomeFixture {
   inbox: number
   reviews: number
@@ -47,8 +35,6 @@ const fixture = vi.hoisted<HomeFixture>(() => ({
 }))
 
 vi.hoisted(() => {
-  // Dates are relative to the run so the "next two weeks" window always holds
-  // the rows without freezing the clock the page reads.
   const at = (hours: number) =>
     new Date(Date.now() + hours * 3_600_000).toISOString()
 
@@ -203,9 +189,6 @@ vi.hoisted(() => {
           },
         ]
       case 'my_work_items':
-        // Only the materials preview reads the list now: the Inbox totals come
-        // from `inbox_needs_action_counts`, a server-side count over every row
-        // the caller can see, so the fake states the total there, not as rows.
         return []
       case 'work_item_views':
         return []
@@ -286,8 +269,6 @@ vi.hoisted(() => {
 
   const rpc = async (name: string) => {
     if (name === 'inbox_needs_action_counts') {
-      // The server's count over every needs-action row the caller can see,
-      // seen state included — not the length of a `limit=200` preview.
       return [{ total: fixture.inbox, reviews: fixture.reviews }]
     }
 
@@ -345,7 +326,6 @@ vi.hoisted(() => {
     return new Response(JSON.stringify(body), { status: 200, headers })
   }
 
-  // The one boundary this suite fakes: the same-origin `/api/db` transport.
   const transport = async (input: RequestInfo | URL, init?: RequestInit) => {
     const requestUrl = z
       .union([z.string(), z.instanceof(URL), z.instanceof(Request)])
@@ -367,8 +347,6 @@ vi.hoisted(() => {
     if (headers.get('prefer')?.includes('count=exact')) {
       const total = await count(path, url.search)
 
-      // PostgREST answers an empty set with `*/0`; a non-empty one names the
-      // single ranged row it returned.
       return respond([], total === 0 ? '*/0' : `0-0/${total}`)
     }
 
@@ -389,8 +367,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 
   return {
     ...actual,
-    // The generated route tree and the shell's router context are not built in
-    // a unit test; this factory stands in for them so the page renders here.
+
     createFileRoute: () => (options: FileRouteOptions) => ({
       options,
       useSearch: () => ({}),
@@ -403,8 +380,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
       }),
     }),
     redirect: (options: { to: string }) => options,
-    // The real Link spreads the props Base UI injects (role, class, handlers),
-    // so the mock must too: a Button rendered as a Link is a `role="button"`.
+
     Link: ({
       to,
       children,
@@ -465,7 +441,7 @@ function renderHome() {
 describe('Home landing', () => {
   it('sends a client viewer straight to the portal', async () => {
     // SAFETY: the gate reads only `context.auth` and `location`; the router's
-    // full before-load options are not needed to exercise it.
+
     const beforeLoad = Route.options.beforeLoad as (args: {
       context: { auth: { workspace?: { role: string } | null } }
       location: { href: string }
@@ -521,8 +497,6 @@ describe('Home pace', () => {
     expect(await screen.findByText('Nothing is waiting on you')).toBeTruthy()
     expect(screen.queryByText('One thing is waiting on you')).toBeNull()
 
-    // Coming up: the booking, the project milestone and the planned end, each
-    // with the reason it is on this page.
     const comingUp = screen
       .getByRole('heading', { name: 'Coming up' })
       .closest('section')!
@@ -546,7 +520,6 @@ describe('Home pace', () => {
       }),
     ).toBeTruthy()
 
-    // Pick something up: the person's own unfinished draft, not the approved one.
     const pickUp = screen
       .getByRole('heading', { name: 'Pick something up' })
       .closest('section')!
@@ -559,7 +532,6 @@ describe('Home pace', () => {
     expect(within(pickUp).getByText(/Draft/)).toBeTruthy()
     expect(within(pickUp).queryByText('VCD readings, day 6')).toBeNull()
 
-    // Per-project approval progress from the project's own record counts.
     const projects = screen
       .getByRole('heading', { name: 'Your projects' })
       .closest('section')!
@@ -568,7 +540,6 @@ describe('Home pace', () => {
     expect(within(projects).getByText(/of 14 approved/)).toBeTruthy()
     expect(within(projects).getByText('2 in review')).toBeTruthy()
 
-    // The approval bar reports a value, not a sentence read as an image.
     const approval = within(projects).getByRole('progressbar', {
       name: /^Approval for /,
     })
@@ -579,7 +550,6 @@ describe('Home pace', () => {
       '9 of 14 experiments approved',
     )
 
-    // The approved recent is not a pick-up, so it continues the list.
     const continueWorking = screen
       .getByRole('heading', { name: 'Continue working' })
       .closest('section')!
@@ -590,10 +560,8 @@ describe('Home pace', () => {
       }),
     ).toBeTruthy()
 
-    // The inspector has something useful in every one of its states.
     expect(screen.getByText('Nothing booked for you today')).toBeTruthy()
-    // ADR-0054 — the free-instrument list is the registry, with its INS id, and
-    // a retired instrument is not offered.
+
     expect(screen.getByText('Ambr 250 bay 2')).toBeTruthy()
     expect(screen.getByText('INS-0008')).toBeTruthy()
     expect(screen.queryByText('Retired reader')).toBeNull()
@@ -622,7 +590,6 @@ describe('Home pace', () => {
       screen.getByRole('link', { name: 'Open review' }).getAttribute('href'),
     ).toBe('/review/revision-1')
 
-    // The near-quiet page is still the calm surface, not the review table.
     expect(screen.getByRole('heading', { name: 'Coming up' })).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
   })
@@ -638,8 +605,6 @@ describe('Home pace', () => {
     expect(screen.queryByText('Nothing is waiting on you')).toBeNull()
     expect(screen.queryByText('One thing is waiting on you')).toBeNull()
 
-    // No counts row repeating the sections, no second New, notebook or AI
-    // button, and no extra Inbox links: the top bar and sidebar own those.
     expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Open notebook' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'New experiment' })).toBeNull()
@@ -647,7 +612,6 @@ describe('Home pace', () => {
     expect(screen.queryByText(/Open inbox/)).toBeNull()
     expect(screen.queryByRole('link', { name: 'Inbox' })).toBeNull()
 
-    // The whole review row opens the review; there is no Review button.
     expect(screen.queryAllByRole('button', { name: 'Review' })).toHaveLength(0)
     expect(screen.getAllByText(/Stability hold/)[0].closest('a')).not.toBeNull()
   })
@@ -657,8 +621,7 @@ describe('Home pace', () => {
     renderHome()
 
     await screen.findByRole('heading', { name: 'Recent activity' })
-    // The fake event names no canonical product route, so the entry opens its
-    // authoritative history rather than standing inert.
+
     expect(screen.getByRole('button', { name: /History/ })).toBeTruthy()
   })
 
@@ -674,14 +637,11 @@ describe('Home pace', () => {
     expect(interactive.length).toBeGreaterThan(10)
 
     for (const element of interactive) {
-      // Base UI marks a link acting as a button with role="button" and
-      // tabindex="0"; nothing in the calm page may leave the tab order.
       const tabindex = element.getAttribute('tabindex')
       expect(tabindex === null || Number(tabindex) >= 0).toBe(true)
       expect(element.getAttribute('aria-hidden')).toBeNull()
     }
 
-    // Every calm-page link carries an accessible name.
     for (const link of screen.getAllByRole('link')) {
       expect(link.textContent.trim().length > 0).toBe(true)
     }

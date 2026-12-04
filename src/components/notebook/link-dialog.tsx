@@ -12,13 +12,6 @@ import {
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 
-/**
- * Asks for a link's address. It replaces the browser's `window.prompt`, which
- * blocked the tab and ignored the theme. Enter in the field presses the
- * primary button (the shared Dialog does that), and the editor keeps its
- * selection while this is open, so the link lands on the words that were
- * selected.
- */
 export function LinkDialog({
   onSubmit,
   onClose,

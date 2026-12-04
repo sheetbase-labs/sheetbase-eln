@@ -124,7 +124,7 @@ describe('templateConfigurationFromBlocks', () => {
       '1 file',
       '1 sheet not made from a sheet definition',
     ])
-    // The server validates against this schema, so the draft must satisfy it.
+
     expect(() =>
       notebookTemplateConfigurationSchema.parse(draft.configuration),
     ).not.toThrow()
@@ -150,10 +150,6 @@ describe('templateConfigurationFromBlocks', () => {
   })
 })
 
-/**
- * A DataClient whose reads answer empty and whose writes refuse: the mocked
- * modules below answer everything else the orchestration asks for.
- */
 function fakeDataClient(): DataClient {
   const refuse = () =>
     Promise.reject(new Error('This test answers no client write.'))

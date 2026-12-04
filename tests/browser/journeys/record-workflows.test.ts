@@ -1,9 +1,3 @@
-/**
- * Journey: Settings → Workflows. A scientist without the Workflows setting
- * neither sees nor reaches the page; once an owner opens it to scientists they
- * give the workspace a Reviewed default and rename a status, and the database
- * holds what the page showed at each step.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -37,7 +31,6 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
     ),
   )
 
-  // 1. Without the setting: not in the navigation, and the page refuses.
   await signInAs(page, scientist)
   await open(page, '/settings/lab/record-workflows')
   await expect(page.getByText(REFUSAL)).toBeVisible()
@@ -53,7 +46,6 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
   )
   expect(none.rows[0].n).toBe(0)
 
-  // 2. The owner opens the setting to scientists.
   await withAdminDb((db) =>
     db.query(
       `insert into api.settings_access(workspace_id, area, role, level) values ($1, 'workflows', 'scientist', 'manage')`,
@@ -69,7 +61,6 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
       .getByRole('link', { name: 'Workflows' }),
   ).toBeVisible()
 
-  // 3. Give the workspace a Reviewed default.
   await page.getByRole('button', { name: 'Workspace default' }).click()
   await page.getByRole('button', { name: 'Set a default' }).click()
   await page.getByRole('radio', { name: /Reviewed/ }).click()
@@ -90,7 +81,6 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
   expect(made.rows[0].preset).toBe('reviewed')
   expect(made.rows[0].needs_review).toBe(true)
 
-  // 4. Rename the first status; it saves as it is typed.
   const first = page.getByLabel('Name of the status').first()
   const renamed = uniqueName('Queued')
   await first.fill(renamed)
@@ -112,7 +102,6 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
     )
     .toBe(1)
 
-  // 5. Taking the setting away again closes the page.
   await withAdminDb((db) =>
     db.query(
       `delete from api.settings_access where workspace_id = $1 and area = 'workflows' and role = 'scientist'`,
@@ -147,7 +136,6 @@ test('handing a reviewed kind back to the default in a regulated lab asks the ad
   await signInAs(page, owner)
   await open(page, '/settings/lab/record-workflows')
 
-  // Give Report its own Reviewed workflow.
   await page.getByRole('button', { name: 'Report', exact: true }).click()
   await page
     .getByRole('button', { name: 'Start from a preset' })
@@ -169,7 +157,6 @@ test('handing a reviewed kind back to the default in a regulated lab asks the ad
 
   expect((await own()).rows[0].n).toBe(1)
 
-  // Handing it back turns review off, so the dialog asks why and holds the button.
   await page.getByRole('button', { name: 'Use the workspace default' }).click()
   const hand = page.getByRole('button', { name: 'Use the default' })
   await expect(page.getByRole('dialog').getByLabel('Reason')).toBeVisible({
@@ -204,8 +191,6 @@ test('switching Experiment to Simple moves records in archived projects too, and
 
   const stamp = Date.now().toString(36).slice(-5).toUpperCase()
 
-  // One project in use and one archived, each holding an experiment still in
-  // the old "planned" status that no preset lists.
   const projects = await withAdminDb(async (db) => {
     const made: Record<'live' | 'old', string> = { live: '', old: '' }
 
@@ -260,7 +245,6 @@ test('switching Experiment to Simple moves records in archived projects too, and
     .click()
   await page.getByRole('radio', { name: /Simple/ }).click()
 
-  // The move table words the old status, never its stored key.
   const dialog = page.getByRole('dialog')
 
   await expect(dialog.getByRole('cell', { name: 'Planned' })).toBeVisible({
@@ -274,7 +258,6 @@ test('switching Experiment to Simple moves records in archived projects too, and
   })
   await expect(page.getByText(/project is archived/i)).toHaveCount(0)
 
-  // Both records moved to a status of the new workflow, archived project too.
   const workflow = await withAdminDb(async (db) =>
     (
       await db.query<{ key: string }>(

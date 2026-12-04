@@ -1,24 +1,3 @@
-/**
- * ASSIST-01 — Contextual Help & Explain.
- *
- * Read-only, deterministic explanations assembled from canonical state:
- * validation kernels (blocks, scientific-records, plate-designer,
- * sheet-write-back), field definitions, provenance rows and version pins.
- * Every claim in an explanation carries a citation to the underlying
- * Sheetbase object or rule.
- *
- * Grounding order (facts primary, phrasing secondary):
- * 1. Local deterministic builders below — always available, always primary.
- * 2. `attachGrounding` merges AI-01 envelope sections and AI-02 citations
- *    as additional cited sources when the caller has assembled them.
- * 3. `stubPhraseExplanation` runs the AI-03 gateway stub over the
- *    explanation for model phrasing. The result is marked as assistance and
- *    MUST be rendered beside (never instead of) the grounded facts.
- *
- * Boundaries: no mutation path anywhere in this module. Explanations are
- * assistive, not authoritative — human review boundaries are unchanged.
- */
-
 import type { AiContextEnvelope } from './ai-context'
 import type { PageAiResult } from './page-ai'
 import type { AiCitation } from './ai-retrieval'
@@ -30,26 +9,18 @@ import type {
 } from './scientific-records'
 import { z } from 'zod'
 
-/**
- * Rendered beside every explanation. Assistance is distinguishable from
- * canonical state (PRODUCT.md:91): grounded facts first, model phrasing
- * clearly marked, never authoritative.
- */
 export const ASSISTANCE_NOTE =
   'AI assistance — verify against the cited rules and provenance. ' +
   'Not authoritative; human review required before acting.'
 
-/** Model used for stub phrasing. Must stay on the AI-03 gateway allowlist. */
 export const ASSIST_STUB_MODEL = 'sheetbase-assist-1' as const
 
-/** One cited source behind a claim. Labels name the rule or object. */
 export interface AssistCitation {
   label: string
   detail: string
   deepLink?: string | null
 }
 
-/** A single grounded claim: what the rule says plus where it comes from. */
 export interface AssistClaim {
   text: string
   citation: AssistCitation
@@ -58,19 +29,15 @@ export interface AssistClaim {
 export interface AssistExplanation {
   title: string
   whatFailed: string
-  /** Why, one grounded claim per rule hit. Never empty when built. */
+
   why: AssistClaim[]
-  /** How to resolve, in the user's own workspace terms. */
+
   howTo: string[]
-  /** Every cited source, in claim order. */
+
   citations: AssistCitation[]
-  /** Which canonical state the facts were assembled from. */
+
   groundedFrom: string
 }
-
-// ---------------------------------------------------------------------------
-// Block validation (notebook validation errors).
-// ---------------------------------------------------------------------------
 
 const BLOCK_WHY: Record<BlockValidationError, string> = {
   unknown_block_type:
@@ -132,11 +99,6 @@ export function explainBlockValidation(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Record property validation (record field rules).
-// ---------------------------------------------------------------------------
-
-/** The `enum` rule a field definition may declare: the values it permits. */
 const fieldEnumRule = z.object({ enum: z.array(z.unknown()) })
 
 function describeFieldRule(def: RecordFieldDefinition): string {
@@ -194,10 +156,6 @@ export function explainPropertyValidation(input: {
       'scientific-records validation kernel (validateProperties over active field definitions)',
   }
 }
-
-// ---------------------------------------------------------------------------
-// Sheet write-back failures (pre-commit batch validation).
-// ---------------------------------------------------------------------------
 
 export interface SheetWriteBackFailure {
   code: string
@@ -268,10 +226,6 @@ export function explainSheetWriteBack(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Plate design validation (plate inspector).
-// ---------------------------------------------------------------------------
-
 export function explainPlateValidation(input: {
   errors: PlateDesignValidationError[]
 }): AssistExplanation | null {
@@ -305,21 +259,11 @@ export function explainPlateValidation(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Envelope + citation grounding (AI-01 / AI-02).
-// ---------------------------------------------------------------------------
-
 export interface AssistGrounding {
   envelope?: AiContextEnvelope | null
   citations?: AiCitation[] | null
 }
 
-/**
- * Merge AI-01 envelope sections and AI-02 citations into an explanation as
- * additional cited sources. Pure: returns a new explanation, never mutates
- * the input. Envelope objects resolve against citations by stable ID so the
- * deep link always names the canonical destination.
- */
 export function attachGrounding(
   explanation: AssistExplanation,
   grounding: AssistGrounding,
@@ -373,31 +317,19 @@ export function attachGrounding(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Model phrasing (AI-03). Marked assistance, never the facts.
-// ---------------------------------------------------------------------------
-
 export interface AssistPhrasing {
   text: string
   model: string
-  /** Always true: model phrasing is assistance, rendered beside the facts. */
+
   assistance: true
 }
 
-/** Runs one in-page AI call; `usePageAi().run` fits. */
 export type PageAiRunner = (input: {
   task: 'explain' | 'draft'
   instruction: string
   text: string
 }) => Promise<PageAiResult>
 
-/**
- * Ask the workspace's model to put an explanation in plain words. Returns
- * null when no real model answered (AI off, built-in mode, or a failure): the
- * grounded facts stand on their own and the built-in canned text is never
- * shown as if it were an answer. The result MUST be rendered with
- * ASSISTANCE_NOTE beside the facts, never instead of them.
- */
 export async function phraseExplanation(
   explanation: AssistExplanation,
   run: PageAiRunner,

@@ -1,4 +1,3 @@
-/** J-NBK-01: starts a notebook through the real transport and opens it. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,

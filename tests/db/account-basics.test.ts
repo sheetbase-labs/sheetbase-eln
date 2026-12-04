@@ -1,8 +1,3 @@
-/**
- * Account basics: following (projects, auto-follow on comment or mention,
- * follower notifications), the lab logo's admin-only writes, and leaving a
- * workspace with its guards.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -66,7 +61,7 @@ beforeAll(async () => {
     `INSERT INTO api.projects (id, workspace_id, key, title, display_id, lead_user_id)
      VALUES ('${PROJECT}', '${WS}', 'ab-project', 'AB project', 'PRJ-9001', '${OWNER}')`,
   )
-  // A project is private to its lead until someone is given access.
+
   for (const userId of [MEMBER, MENTIONED, FOLLOWER]) {
     await grantProjectAccess(migrator, {
       workspaceId: WS,
@@ -89,7 +84,7 @@ describe('following a project', () => {
   it('follows, lists in the Inbox as a Following row, and unfollows', async () => {
     const member = await as(MEMBER)
     await member.query(`SELECT api.follow_project('${PROJECT}')`)
-    // Following twice is harmless.
+
     await member.query(`SELECT api.follow_project('${PROJECT}')`)
     const rows = await member.query(
       `SELECT project_id FROM api.project_follows`,
@@ -158,8 +153,7 @@ describe('comments follow the record', () => {
         WHERE record_id = '${RECORD}' AND event_type = 'comment_or_mention'
         ORDER BY user_id`,
     )
-    // The follower hears; the author does not; the owner and the mentioned
-    // person are told by the existing comment notices, once.
+
     expect(
       notices.rows.filter((row) => row.title.includes('you follow')),
     ).toEqual([
@@ -191,7 +185,6 @@ describe('lab logo', () => {
     )
     expect(first.rows[0]?.previous).toBeNull()
 
-    // Every member of the workspace can read where it is kept.
     const seen = await member.query(
       `SELECT storage_key, media_type FROM api.workspace_logo()`,
     )

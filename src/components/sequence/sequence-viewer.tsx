@@ -22,7 +22,6 @@ import { useSequenceFile } from './use-sequence-file'
 
 type View = 'circular' | 'linear'
 
-/** The most bases that are laid out as letters at once. */
 const READABLE_BASES = 400
 
 function positionLabel(f: SequenceFeature): string {
@@ -37,7 +36,6 @@ function fastaOf(seq: ParsedSequence): string {
   return `>${seq.name}${seq.description ? ` ${seq.description}` : ''}\n${lines.join('\n')}\n`
 }
 
-/** Open a stored GenBank or FASTA file as a map. */
 export function SequenceFileViewer({
   fileRecordId,
   className,
@@ -65,7 +63,6 @@ export function SequenceFileViewer({
   return <SequenceViewer sequences={query.data} className={className} />
 }
 
-/** The map, features and bases of one or more parsed sequences. */
 export function SequenceViewer({
   sequences,
   className,
@@ -78,7 +75,6 @@ export function SequenceViewer({
 
   return (
     <SequencePane
-      // A different record starts from a fresh view.
       key={index}
       seq={seq}
       picker={
@@ -496,7 +492,6 @@ function FeatureDetail({
   )
 }
 
-/** The bases of the visible window, with the features under them. */
 function Bases({
   seq,
   from,

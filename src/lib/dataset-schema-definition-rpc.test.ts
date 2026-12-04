@@ -108,8 +108,7 @@ describe('canonical Dataset Schema Definition RPCs', () => {
       schemaVersionId: 'ver-1',
       fields: [{ key: 'titre', label: 'Titre', logicalType: 'decimal' }],
     })
-    // A caller with no revision expectation sends NULL; only canonical
-    // server-side callers that already hold the row lock do this.
+
     expect(captured[0]?.args).toMatchObject({ p_expected_revision: null })
   })
 

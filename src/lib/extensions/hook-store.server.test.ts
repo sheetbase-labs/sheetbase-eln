@@ -25,8 +25,7 @@ describe('the hook store', () => {
       actorUserId: 'user-1',
     })
     const query = new PgDialect().sqlToQuery(execute.mock.calls[0][0])
-    // A JS array spread into a query becomes `($1, $2, $3)`, which Postgres
-    // will not cast to text[]; the roles travel as one JSON value instead.
+
     expect(query.sql).not.toMatch(/\(\$\d+, \$\d+(, \$\d+)*\)::text\[\]/)
     expect(query.params).toContain(
       JSON.stringify(['reviewer', 'admin', 'owner']),

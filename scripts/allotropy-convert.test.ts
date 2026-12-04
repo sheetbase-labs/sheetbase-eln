@@ -1,8 +1,3 @@
-/**
- * The Allotrope converter runs inside the Python runtime image; these tests run
- * the same script with the host's Python. They are skipped when the host has no
- * Python with `allotropy` installed.
- */
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -24,7 +19,6 @@ function run(
   inputs: { file?: Array<{ name: string; content_b64: string }> },
   parameters: { mode: 'vendors' | 'convert'; vendor?: string },
 ) {
-  // Not isolated mode: that ignores PYTHONPATH, which a host install may need.
   const result = spawnSync('python3', [WORKER], {
     input: JSON.stringify({ statement: SCRIPT, inputs, parameters }),
     encoding: 'utf8',
@@ -87,8 +81,7 @@ describe.skipIf(!available)('Allotrope converter script', () => {
       fluorescence: '5432.1',
       'fluorescence unit': 'RFU',
     })
-    // Identifiers that change on every conversion stay out of the table, so
-    // converting a file twice gives the same rows.
+
     expect(row.columns).not.toContain('measurement identifier')
   })
 

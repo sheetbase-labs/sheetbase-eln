@@ -1,8 +1,3 @@
-/**
- * POST /api/plugins/built-in: an owner or administrator installs or updates the
- * plugins that ship with Sheetbase. Safe to repeat. The database checks
- * `extensions.manage` before anything is written.
- */
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
 import type { DataClient } from '../data-client'
 import {
@@ -17,19 +12,13 @@ import type { BuiltInResult } from './built-in.server'
 export interface BuiltInRouteDeps {
   auth: SessionAuthDeps
   makeClient: (token: string) => DataClient
-  /** Installs the built-in plugins; the route's own tests supply this seam. */
+
   ensureBuiltIn?: (
     client: DataClient,
     context: { workspaceId: string; userId: string },
   ) => Promise<BuiltInResult[]>
 }
 
-/**
- * The install running for each workspace. Every page an administrator opens
- * asks for the built-in plugins, so two tabs (or two people) ask at once; they
- * share one install instead of both inserting the same plugin, where the
- * second would be refused for a key the first had just taken.
- */
 const running = new Map<string, Promise<BuiltInResult[]>>()
 
 async function ensureOnce(
@@ -45,8 +34,6 @@ async function ensureOnce(
     try {
       return await ensure(client, context)
     } catch {
-      // Another server can still have installed a plugin in between. Once it
-      // has, a second pass finds it in place and leaves it as it is.
       return await ensure(client, context)
     }
   })()

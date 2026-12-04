@@ -1,12 +1,3 @@
-/**
- * The off-site backup target, chosen in Settings → Backups instead of in the
- * server's environment. A workspace points its backups at a bucket on any
- * S3-compatible service; the secret key is sealed with the same key as
- * connector secrets, never returned, and never written to a log.
- *
- * The environment (`SHEETBASE_BACKUP_S3_*`) still works as the host-wide
- * default. A target set here wins for its workspace.
- */
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
 import { z } from 'zod'
@@ -34,7 +25,7 @@ export const backupTargetInput = z.strictObject({
     .nullish(),
   region: z.string().trim().min(1).max(64).default('us-east-1'),
   accessKeyId: z.string().trim().min(1).max(256),
-  /** Left out to keep the stored key when only other fields change. */
+
   secretAccessKey: z.string().min(1).max(512).optional(),
   prefix: z
     .string()
@@ -47,7 +38,6 @@ export const backupTargetInput = z.strictObject({
 
 export type BackupTargetInput = z.infer<typeof backupTargetInput>
 
-/** What the page may see: everything but the secret. */
 export interface BackupTargetView {
   bucket: string
   endpoint: string | null
@@ -108,7 +98,6 @@ export async function readBackupTarget(
     : null
 }
 
-/** The storage for a workspace's own target, or null when it has none. */
 export async function backupTargetStorage(
   pool: Pick<Pool, 'query'>,
   workspaceId: string,
@@ -147,7 +136,6 @@ export async function saveBackupTarget(
     sealed = existing.secret_sealed
   }
 
-  // Changing where copies go makes the earlier test meaningless.
   await pool.query(
     `INSERT INTO internal.workspace_backup_targets
        (workspace_id, bucket, endpoint, region, access_key_id, secret_sealed,
@@ -186,7 +174,6 @@ export async function removeBackupTarget(
 
 export type TargetTestResult = { ok: true } | { ok: false; error: string }
 
-/** A reason a person can read: never the secret, a URL with credentials or a stack. */
 export function describeTargetError(error: Error, status?: number): string {
   const { message, name } = error
   const code = status ? ` ${status}` : ''
@@ -208,10 +195,6 @@ export function describeTargetError(error: Error, status?: number): string {
   return message.replace(/\s+/g, ' ').slice(0, 200)
 }
 
-/**
- * Proves the target works the way a backup will use it: writes a small object,
- * reads it back byte for byte and deletes it. Records the outcome.
- */
 export async function testBackupTarget(
   pool: Pick<Pool, 'query'>,
   workspaceId: string,

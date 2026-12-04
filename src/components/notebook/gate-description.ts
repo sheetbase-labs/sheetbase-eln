@@ -9,7 +9,6 @@ import type {
 } from '#/lib/experiment-gates'
 import { formatDate } from '#/lib/format-date'
 
-/** The named targets a gate's wording and editor can refer to. */
 export interface GateTargets {
   tables: ReadonlyArray<{
     id: string
@@ -151,7 +150,6 @@ function describeCondition(
   }
 }
 
-/** "A and B", "A, B and C": the conditions of a gate in one phrase. */
 export function describeConditions(
   conditions: readonly GateCondition[],
   context: GateContext,
@@ -159,7 +157,6 @@ export function describeConditions(
   return nameList(conditions.map((c) => describeCondition(c, context)))
 }
 
-/** Name only targets earlier than the gate or part being configured. */
 export function gateTargetsFrom(
   blocks: readonly (GateBlockLike & { tableColumns?: readonly string[] })[],
   parts: readonly GatePartLike[],

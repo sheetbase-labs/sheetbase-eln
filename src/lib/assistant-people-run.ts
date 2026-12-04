@@ -3,8 +3,6 @@ import { createInvitation, invitationLink } from './workspace-admin'
 import type { InvitationProjectGrant, WorkspaceRole } from './workspace-admin'
 import type { PeopleAction, PeopleActionResult } from './assistant-people'
 
-/** Runs a people card's action. Loaded only in the browser, when a button is pressed. */
-
 const MEMBERS = '/settings/workspace/members'
 
 export async function runPeopleAction(
@@ -17,13 +15,12 @@ export async function runPeopleAction(
         workspaceId: action.workspaceId,
         email: action.email,
         // SAFETY: buildPeopleProposal builds this action's role as the
-        // invitation schema's role enum, 'member', or 'client_viewer' — every
-        // one of them a WorkspaceRole.
+
         role: action.role as WorkspaceRole,
         expiresAfterDays: 7,
         clientId: action.clientId,
         // SAFETY: the same card fills access_level from the invitation schema's
-        // access enum, whose four values are exactly InvitedProjectLevel.
+
         projectGrants: action.projectGrants as InvitationProjectGrant[],
       })
 

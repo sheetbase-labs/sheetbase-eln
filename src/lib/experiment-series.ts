@@ -4,13 +4,6 @@ import { statusIsIn } from '#/lib/workflow-words'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/**
- * A series of experiments: one experiment heads it, and the experiments it
- * groups stay separate, each with its own owner, review and signature. The
- * database keeps the order, the planned days and the roll-up (migration 0104);
- * this module reads them and makes the changes.
- */
-
 export interface SeriesMember {
   member_record_id: string
   member_number: number
@@ -87,7 +80,6 @@ export function fetchSeriesRollup(
   })
 }
 
-/** Where an experiment sits in its series; null when it is in none. */
 export async function fetchSeriesMembership(
   client: DataClient,
   recordId: string,
@@ -99,7 +91,6 @@ export async function fetchSeriesMembership(
   return rows[0] ?? null
 }
 
-/** Whether an experiment heads a series, even one with no members yet. */
 export async function fetchIsSeriesHead(
   client: DataClient,
   recordId: string,
@@ -152,7 +143,6 @@ export function dissolveSeries(client: DataClient, recordId: string) {
   return client.rpc('dissolve_experiment_series', { p_record_id: recordId })
 }
 
-/** Arguments for `add_series_member`; each optional value is sent only when known. */
 type AddSeriesMemberArgs = {
   p_series_record_id: string
   p_member_record_id: string
@@ -196,7 +186,6 @@ export function moveSeriesMember(
   })
 }
 
-/** Arguments for `set_series_member_day`; the day is sent only when it is set. */
 type SetSeriesMemberDayArgs = {
   p_member_record_id: string
   p_planned_on?: string
@@ -216,11 +205,6 @@ export function setSeriesMemberDay(
   return client.rpc('set_series_member_day', args)
 }
 
-/**
- * The position that puts a member before or after its neighbour in the list.
- * Members are ordered by a number, so a move lands halfway between two
- * neighbours, or one step past the end.
- */
 export function positionForMove(
   positions: readonly number[],
   from: number,
@@ -241,20 +225,15 @@ export function positionForMove(
 
 export interface MemberProgress {
   kind: 'approved' | 'review' | 'active' | 'waiting' | 'plain'
-  /** The step being worked on, when the member has steps. */
+
   step?: number
   steps?: number
-  /** The identifier of the experiment before it that is not yet approved. */
+
   waitingFor?: string
-  /** The title of that experiment. */
+
   waitingTitle?: string
 }
 
-/**
- * What a series row says about where the work has got to, from the member's
- * status and steps: approved, in review, at step 2 of 4, or waiting for the
- * member before it.
- */
 export function memberProgress(
   member: SeriesMember,
   previous: SeriesMember | undefined,

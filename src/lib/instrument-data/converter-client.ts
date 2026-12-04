@@ -1,4 +1,3 @@
-/** Browser calls for the Allotrope converters (`/api/parsers/converter`). */
 import { z } from 'zod'
 
 import type { ConverterVendor } from './asm'
@@ -13,12 +12,10 @@ export class ConverterClientError extends Error {
   }
 }
 
-/** The error a failed converter call states. */
 const failureBody = z.object({
   error: z.object({ code: z.string(), message: z.string() }).partial(),
 })
 
-/** A converter the Python runtime offers. */
 const converterVendor = z.object({
   key: z.string(),
   name: z.string(),
@@ -27,10 +24,8 @@ const converterVendor = z.object({
   releaseState: z.string(),
 })
 
-/** The converters a converter call lists. */
 const converterList = z.object({ converters: z.array(converterVendor) })
 
-/** The parser version a converter installation added. */
 const addedParser = z.object({
   parserId: z.string(),
   parserVersionId: z.string(),

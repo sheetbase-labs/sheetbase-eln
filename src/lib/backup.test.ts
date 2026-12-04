@@ -30,9 +30,9 @@ describe('selectExpiredBackupPrefixes', () => {
   const now = new Date('2026-08-27T12:00:00Z')
   it('prunes sets past the retention window', () => {
     const files = [
-      'sheetbase-20260810T000000Z-db.sql.gz', // 17 days old
+      'sheetbase-20260810T000000Z-db.sql.gz',
       'sheetbase-20260810T000000Z-objects.tar.gz',
-      'sheetbase-20260820T000000Z-db.sql.gz', // 7 days old
+      'sheetbase-20260820T000000Z-db.sql.gz',
       'sheetbase-20260826T000000Z-db.sql.gz', // 1 day old
     ]
 

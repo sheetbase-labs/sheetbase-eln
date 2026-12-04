@@ -1,15 +1,3 @@
-/**
- * R5-STUDIO-02 — the drag-and-drop encoding authoring surface.
- *
- * A grouped field list (Measured · Derived · Run metadata) whose rows carry a
- * role menu, and one slot per encoding role that accepts a dropped field *and*
- * a keyboard choice through its own select. Both routes call `onAssign`, so
- * the spec they build is identical; a drop the role cannot take is refused
- * with the reason from `checkAssignment` and never reassigned.
- *
- * Drag state and outcomes are announced through a live region so the surface
- * is usable without a pointer.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import type { DragEvent } from 'react'
@@ -46,7 +34,7 @@ export interface ChartEncodingEditorProps {
   idPrefix: string
   columns: ChartColumn[]
   spec: ChartSpec
-  /** Bind `fieldId` to `role`, or clear the role when `fieldId` is null. */
+
   onAssign: (role: ChartRole, fieldId: string | null) => void
 }
 

@@ -1,7 +1,3 @@
-/**
- * Settings pages say each thing once: no restated role, no duplicate count, no
- * controls that cannot be used, no list that repeats another page.
- */
 import { expect, test } from 'playwright/test'
 
 import { open, signIn } from './helpers'

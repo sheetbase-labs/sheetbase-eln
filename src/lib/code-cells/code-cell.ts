@@ -1,10 +1,3 @@
-/**
- * Notebook code cells: a Python or SQL block bound to dataset versions. The
- * code runs in the pipeline sandbox, and the output is kept in the block next
- * to the code, the inputs' digests and the image it ran in, so a signed
- * notebook shows exactly what was run. See `run.server.ts` for the run.
- */
-
 import { z } from 'zod'
 
 export const CODE_CELL_LANGUAGES = ['python', 'sql'] as const
@@ -13,7 +6,6 @@ export type CodeCellLanguage = (typeof CODE_CELL_LANGUAGES)[number]
 
 const codeCellLanguageSchema = z.enum(CODE_CELL_LANGUAGES)
 
-/** Whether a stored or submitted value names a language a code cell can run. */
 export function isCodeCellLanguage(value: unknown): value is CodeCellLanguage {
   return codeCellLanguageSchema.safeParse(value).success
 }
@@ -21,38 +13,36 @@ export function isCodeCellLanguage(value: unknown): value is CodeCellLanguage {
 export const MAX_CODE_CELL_SOURCE = 50_000
 export const MAX_CODE_CELL_INPUTS = 5
 
-/** Rows of a run's output kept in the block. The digest covers every row. */
 export const MAX_STORED_OUTPUT_ROWS = 100
 export const CODE_CELL_ALIAS = /^[A-Za-z_][A-Za-z0-9_]{0,30}$/
 
 export interface CodeCellInput {
-  /** The name the code reads the dataset by: `inputs['samples']`, or a table in SQL. */
   alias: string
   datasetVersionId: string
   datasetId?: string
-  /** How the version was shown when it was chosen, such as "Plate reads · v3". */
+
   label?: string
 }
 
 export interface CodeCellOutput {
   runId: string
-  /** "CC-0004". */
+
   reference: string
   status: 'ok' | 'error'
   ranAt: string
   columns: string[]
-  /** The first rows of the result; `rowCount` is how many there were. */
+
   rows: Array<Record<string, z.core.util.JSONType>>
   rowCount: number
   truncated: boolean
   errorMessage?: string | null
   logs?: string[]
-  /** The code that produced this output, kept with it. */
+
   source: string
   language: CodeCellLanguage
   sourceDigest: string
   outputDigest: string | null
-  /** The image the code ran in, pinned by digest ("postgres-sandbox" for SQL). */
+
   runtime: string | null
   inputs: Array<{
     alias: string
@@ -61,7 +51,7 @@ export interface CodeCellOutput {
     rowCount: number
     digest: string
   }>
-  /** Set when this output was produced by running a run again. */
+
   reproducedFrom?: { runId: string; reference: string; matches: boolean } | null
 }
 
@@ -93,7 +83,6 @@ export function codeCellReference(number: number): string {
   return `CC-${String(number).padStart(4, '0')}`
 }
 
-/** Whether the block's code or inputs changed after its output was produced. */
 export function outputIsStale(payload: CodeCellPayload): boolean {
   const output = payload.output
 
@@ -120,11 +109,10 @@ export interface CodeCellRunRequest {
   language?: CodeCellLanguage
   source?: string
   inputs?: Array<{ alias: string; datasetVersionId: string }>
-  /** For `reproduce`: the run to run again, with its own code and inputs. */
+
   runId?: string
 }
 
-/** Run a cell, or run an earlier run again, on the server. */
 export async function requestCodeCellRun(
   request: CodeCellRunRequest,
   fetchImpl: typeof fetch = fetch,

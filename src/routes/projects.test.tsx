@@ -7,22 +7,16 @@ import type * as DataClient from '#/lib/data-client'
 import * as projectData from '#/components/projects/project-data'
 import type { ProjectsPage } from '#/components/projects/projects-page'
 
-/** What the route hands the page: the type the real page declares for its props. */
 type ProjectsPageProps = React.ComponentProps<typeof ProjectsPage>
 
-/** The route options the file-route factory stores; this suite reads `component`. */
 interface FileRouteOptions {
   component?: React.ComponentType
 }
 
-/** The props the route last handed its page. */
 interface SeenPageProps {
   props: ProjectsPageProps | null
 }
 
-/** The route owns the data wiring: which read the page sees, what a stalled
- * read becomes, and the feedback a create gives. The page itself has its own
- * tests, so it is stubbed here. */
 const { list, navigate, toast, seen } = vi.hoisted(() => {
   const captured: SeenPageProps = { props: null }
 
@@ -113,8 +107,6 @@ describe('projects route', () => {
       expect(seen.props?.loading).toBe(true)
       expect(seen.props?.error).toBeNull()
 
-      // The read never answers: after the deadline (and the one silent retry)
-      // the page is told, instead of "Loading projects…" for ever.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(
           projectData.PROJECT_READ_DEADLINE_MS * 2 + 2_000,

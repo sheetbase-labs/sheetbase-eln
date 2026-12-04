@@ -77,7 +77,6 @@ import { runDefaultRevisionChecks } from '#/lib/review-checks'
 const WORKFLOW_KEY = 'default-scientific-review'
 const WORKFLOW_VERSION = 1
 
-/** Deep copy of a block so the frozen preview cannot observe later edits. */
 function cloneBlock(block: NotebookBlock): NotebookBlock {
   return {
     ...block,
@@ -85,7 +84,6 @@ function cloneBlock(block: NotebookBlock): NotebookBlock {
   }
 }
 
-/** The frozen record metadata the preview renders while the digest holds. */
 interface FrozenRecordMeta {
   title: string
   status: string
@@ -104,32 +102,14 @@ function frozenRecordMeta(record: NotebookRecord): FrozenRecordMeta {
   }
 }
 
-/**
- * Everything the dialog needs to describe "what submitting will pin", bound
- * to the digest the server verified. Rendered exclusively from this snapshot
- * — never from the live props — while it stays valid.
- */
 interface VerifiedSubmission {
   digest: SubmissionDigestPreview
   blocks: NotebookBlock[]
   record: FrozenRecordMeta | null
-  /** Canonical signature of the inputs at verification time. */
+
   signature: string
 }
 
-/**
- * NOTE-04 — submit dialog with an honest readiness checklist and an evidence
- * preview. The checklist is derived from canonical state (unsaved drafts,
- * lifecycle state, the server digest check, reviewer requirements) and the
- * preview reuses the read-only block previews to show what submission will
- * pin. When `preview_submission_digest` verifies, an exact snapshot of the
- * verified inputs (blocks, record metadata) is frozen into dialog state and
- * bound to the digest via `submissionCanonicalSignature`; any later change to
- * those inputs invalidates the snapshot immediately, so the checklist drops
- * back to pending and the preview is withheld until re-verification. The
- * preview is explicitly not evidence: the frozen snapshot and the record lock
- * are created only when the submit RPC succeeds.
- */
 function useNotebookSubmission({
   open,
   onOpenChange,
@@ -150,13 +130,13 @@ function useNotebookSubmission({
   projectId: string
   reviewerUserId: string
   workspaceId?: string
-  /** NOTE-04: live record from the route's query cache, for snapshot binding. */
+
   record?: NotebookRecord | null
-  /** NOTE-04: live blocks in document order, for the evidence preview. */
+
   blocks?: NotebookBlock[]
-  /** NOTE-04: NotebookDocument's unsaved-work signal. */
+
   hasUnsavedWork?: boolean
-  /** NOTE-04: lifecycle fields mirrored from the live record. */
+
   archivedAt?: string | null
   lockedAt?: string | null
   activeReview?: boolean
@@ -198,7 +178,6 @@ function useNotebookSubmission({
     reviewerUserId,
   })
 
-  // WORK-01.1 — optional due date, defaulting to the project's review period.
   const [dueDate, setDueDate] = useState('')
 
   const [workflowId, setWorkflowId] = useState(
@@ -220,7 +199,6 @@ function useNotebookSubmission({
     (item) => `${item.definition_key}/${item.version}` === workflowId,
   )
 
-  // A workspace that reviews one way offers only that workflow: start on it.
   const offeredFirst = workflows.data?.[0]
   useEffect(() => {
     if (offeredFirst && !workflow) {
@@ -229,8 +207,6 @@ function useNotebookSubmission({
   }, [offeredFirst, workflow])
   const { reviewWorkflow } = useSignaturePolicy(workspaceId)
 
-  // J-NBK-07: an Authored signature needs a current certification. Read the
-  // author's own attestation so the dialog says so before any password is typed.
   const certifications = useQuery({
     queryKey: signatureCertificationQueryKeys.workspace(workspaceId ?? 'none'),
     queryFn: () =>
@@ -263,7 +239,6 @@ function useNotebookSubmission({
     }
   }
 
-  // Refs are reset only for committed sessions, not abandoned renders.
   useEffect(() => {
     if (open) {
       reviewerTouched.current = false
@@ -351,9 +326,6 @@ function useNotebookSubmission({
     onSuccess: async (result) => {
       onOpenChange(false)
 
-      // The review opens with its checks already run, so the reviewer can
-      // approve and sign without first having to find them. A failure here is
-      // not the author's problem: the review page runs them again.
       try {
         await runDefaultRevisionChecks(notebookDataClient, result.revision.id)
       } catch {
@@ -365,16 +337,11 @@ function useNotebookSubmission({
         params: { revisionId: result.revision.id },
       })
     },
-    // NOTE-04 review fix: a server rejection (e.g. SB001 — the source
-    // changed since the check snapshot) must invalidate the stale
-    // snapshot, or the checklist keeps claiming the digest is verified
-    // while Submit stays enabled against the same stale digest.
+
     onError: (error) => {
       refuseVerification()
 
       if (isExpiredSigningSession(error)) {
-        // The step-up saw no live session: a retry cannot succeed, so send the
-        // author to sign in and back to this notebook.
         onOpenChange(false)
         void navigate({
           to: '/sign-in',
@@ -429,9 +396,6 @@ function useNotebookSubmission({
 
   const blocked = submissionHasBlockingChecks(checks)
 
-  // A draft experiment is readable only by its creator and the workspace
-  // owners, so a reviewer outside that set would be assigned work they cannot
-  // open. Say so here rather than leave the reviewer with a dead end.
   const draftExperiment =
     record?.kind === 'experiment' &&
     statusIsIn('experiment', record.status, 'not_started', ['draft'])
@@ -445,11 +409,6 @@ function useNotebookSubmission({
       )
     : []
 
-  // NOTE-04 review fix: the evidence preview and its composition summary
-  // render from the FROZEN snapshot, never from the live blocks, so the
-  // dialog cannot claim "verified" while showing different content. The
-  // "Sheets to check" links stay live — they are readiness navigation, not
-  // the evidence preview.
   const sheetInstanceIds = submissionSheetInstanceIds(blocks)
 
   function toggleReviewer(userId: string) {
@@ -501,7 +460,6 @@ function useNotebookSubmission({
   }
 }
 
-/** Own verification lifetime and reject responses for superseded canonical inputs. */
 function useSubmissionPreview({
   open,
   recordId,
@@ -530,7 +488,6 @@ function useSubmissionPreview({
     }
   }
 
-  // Bind the digest to canonical metadata and ordered block versions/payloads.
   const liveSignature = submissionCanonicalSignature({ record, blocks })
 
   if (verified && verified.signature !== liveSignature) {
@@ -538,7 +495,6 @@ function useSubmissionPreview({
     setVerified(null)
   }
 
-  // Only committed inputs may supersede the last committed snapshot.
   const inputsRef = useCommittedRef({ record, blocks })
   const liveSignatureRef = useCommittedRef(liveSignature)
   const requestSignatureRef = useRef<string | null>(null)
@@ -553,7 +509,6 @@ function useSubmissionPreview({
       const { record: verifiedRecord, blocks: verifiedBlocks } =
         inputsRef.current
 
-      // A response for inputs superseded while the request was pending is stale.
       if (
         requestSignatureRef.current === null ||
         liveSignatureRef.current !== requestSignatureRef.current
@@ -573,7 +528,6 @@ function useSubmissionPreview({
     },
   })
 
-  // Check automatically, once per canonical version, and never over a draft.
   const checkedSignature = useRef<string | null>(null)
   useEffect(() => {
     if (!open) {
@@ -596,7 +550,7 @@ function useSubmissionPreview({
 
   function refuseVerification() {
     setVerified(null)
-    // A server refusal usually means the notebook moved on; check again.
+
     checkedSignature.current = null
   }
 
@@ -610,8 +564,6 @@ function useSubmissionPreview({
   }
 }
 
-/** Resolve project review access, defaults, names and absence cover, not draft choices. */
-/** Nobody reviews their own work unless they are the only eligible person. */
 function pickShownReviewers(
   reviewers: ReturnType<typeof reviewerCandidates>,
   reviewerUserId: string,
@@ -628,7 +580,6 @@ function pickShownReviewers(
   return { others, shownReviewers }
 }
 
-/** Who reviewed the round that was sent back; nobody for a first submission. */
 function usePreviousRoundReviewers(open: boolean, recordId: string) {
   return useQuery({
     queryKey: ['ui-port', 'submit-previous-reviewers', recordId],
@@ -660,7 +611,6 @@ function useSubmissionCandidates({
   Parameters<typeof useNotebookSubmission>[0],
   'open' | 'recordId' | 'projectId' | 'workspaceId' | 'reviewerUserId'
 >) {
-  // The record's reviewer takes precedence over its project's default.
   const defaultReviewer = useQuery({
     queryKey: ['ui-port', 'submit-default-reviewer', recordId, projectId],
     queryFn: async () => {
@@ -702,7 +652,6 @@ function useSubmissionCandidates({
     enabled: open && Boolean(workspaceId),
   })
 
-  // Unknown access does not exclude a candidate; the server still owns refusal.
   const reviewAccess = useQuery({
     queryKey: ['ui-port', 'project-review-candidates', projectId],
     queryFn: () =>
@@ -738,13 +687,10 @@ function useSubmissionCandidates({
     others,
   })
 
-  // A resubmission goes back to the people who sent it back, as long as they
-  // can still review it; the author can change that like any other choice.
   const previousReviewerIds = (previousRound.data ?? []).filter((id) =>
     shownReviewers.some((member) => member.userId === id),
   )
 
-  // One string, so the effect that applies it only runs when the choice changes.
   const automaticReviewerKey = (
     previousReviewerIds.length > 0
       ? previousReviewerIds
@@ -770,7 +716,6 @@ function useSubmissionCandidates({
   }
 }
 
-/** Prefer the configured reviewer; otherwise auto-select only an unambiguous choice. */
 function automaticSubmissionReviewer({
   defaultReviewerId,
   reviewerUserId,

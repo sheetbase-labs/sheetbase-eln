@@ -20,16 +20,6 @@ import {
 } from '#/lib/pipelines/types'
 import type { PipelineRunPromptWire } from '#/lib/pipelines/types'
 
-/**
- * PIPE-02.4 — the waiting run's confirm step. A `waiting` run raised one
- * pipeline_run_prompts row: the author's typed form schema, the people asked,
- * and (once given) the answer, its author and its time. The panel renders the
- * proposal the step wants confirmed, the form controls the author typed, and
- * the controls that answer it. An answered prompt shows the decision and who
- * made it instead. Nothing is fabricated: a prompt-less run renders nothing.
- */
-
-/** The author's confirm-step field vocabulary (PipelineConfirmField). */
 export type PromptFieldType = PipelineConfirmField['type']
 
 export interface PromptField {
@@ -105,7 +95,6 @@ const promptFormSchema = z.object({
   proposal: proposalSchema,
 })
 
-/** Read the author's jsonb form schema without trusting its shape. */
 function readPromptFormSchema(
   raw: PipelineRunPromptWire['form_schema'],
 ): PromptFormSchema {
@@ -149,7 +138,6 @@ function displayValue(
   return JSON.stringify(value)
 }
 
-/** Read an answered prompt's answer: the decision, the field values and why. */
 function readPromptAnswer(
   prompt: PipelineRunPromptWire,
   schema: PromptFormSchema,
@@ -184,9 +172,9 @@ function formatMoment(iso: string | null): string {
 
 export interface RunPromptPanelProps {
   prompt: PipelineRunPromptWire
-  /** The run is still `waiting`, so the prompt can be answered. */
+
   canAnswer: boolean
-  /** user id → display name for the asked people and the answerer. */
+
   nameOf?: (userId: string) => string
   onAnswer?: (answer: PipelineRunPromptAnswer) => void
   submitting?: boolean

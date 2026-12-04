@@ -18,14 +18,6 @@ import { toSampleListRow } from '#/components/samples/samples-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/**
- * R5-SURF-02 — the project's Samples tab.
- *
- * Samples are model records, so scope is `api.records.project_id` with
- * `kind = 'sample'` (see `project-lists.ts` for the recorded scope decision);
- * the `properties.project` string is display-only and is not used here. The
- * read is filtered at the `/api/db` boundary and paged.
- */
 export const Route = createFileRoute('/projects/$projectId/samples')({
   validateSearch: (search): { page?: number } => {
     const page = parseProjectPage(search.page)

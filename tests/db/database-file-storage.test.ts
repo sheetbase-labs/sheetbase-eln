@@ -1,4 +1,3 @@
-/** Real PostgreSQL: files kept in the database come back byte for byte. */
 import { createHash, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import type { Client } from 'pg'
@@ -49,7 +48,7 @@ afterAll(async () => {
 it('stores a file larger than one piece and reads it back identically', async () => {
   const bytes = randomBytes(CHUNK_BYTES * 2 + 12345)
   const k = key()
-  // Deliver in awkward slices so pieces straddle stream chunks.
+
   const slices = [
     bytes.subarray(0, 777),
     bytes.subarray(777, CHUNK_BYTES + 5),

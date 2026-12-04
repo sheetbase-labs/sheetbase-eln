@@ -8,12 +8,6 @@ import type { SemanticHit } from '#/lib/ai-embeddings'
 import type { SemanticSettingsView } from '#/lib/semantic-search-actions'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Search by meaning: the table of work that reads close to a question, the
- * "Have we done this before?" panel on an experiment, and the owner's switch
- * in Settings, AI. Nothing calls a model: each story is seeded with the
- * answer the server would give.
- */
 const WORKSPACE = '00000000-0000-4000-8000-0000000005a1'
 const EXPERIMENT = '00000000-0000-4000-8000-0000000005a2'
 
@@ -117,7 +111,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Work that reads close to the question, with the passage that matched. */
 export const CloseInMeaning: Story = {
   render: (args) => (
     <QueryClientProvider client={seeded(null)}>
@@ -126,7 +119,6 @@ export const CloseInMeaning: Story = {
   ),
 }
 
-/** On an experiment: earlier work that reads like it. */
 export const HaveWeDoneThisBefore: Story = {
   render: () => (
     <QueryClientProvider client={seeded(settings(), HITS)}>
@@ -143,7 +135,6 @@ export const HaveWeDoneThisBefore: Story = {
   ),
 }
 
-/** The owner's switch, with how much has been read so far. */
 export const SettingsOn: Story = {
   render: () => (
     <QueryClientProvider client={seeded(settings())}>
@@ -156,7 +147,6 @@ export const SettingsOn: Story = {
   ),
 }
 
-/** Off: nothing is read until an owner turns it on. */
 export const SettingsOff: Story = {
   render: () => (
     <QueryClientProvider

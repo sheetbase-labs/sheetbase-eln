@@ -7,18 +7,6 @@ import {
   TabsTrigger,
 } from '#/components/reui/tabs'
 
-/**
- * The stock shadcn `tabs` item, the candidate for comparison pair `tab-family`.
- * It is not a ReUI item — the pinned registry answers 404 for `tabs` and says it
- * is shadcn's — so it was placed from the shadcn registry with the primitive
- * import re-pointed to the unified `radix-ui` package.
- *
- * Row 16 of the component adoption record declined it:
- * both sides pass the same keyboard contract, so there is no missing behaviour
- * to buy, the tab stop sits on the `role="tablist"` container rather than on the
- * tab, and it would add a second primitive library beside Base UI. The story
- * stays so the declined candidate is reviewable in the repository.
- */
 const meta = {
   title: 'UI/Registry tabs',
   component: Tabs,
@@ -36,7 +24,6 @@ const PANELS = {
   evidence: 'Four files are attached, all pinned to a snapshot.',
 }
 
-/** The item's own shape, in place rather than as a URL tab strip. */
 export const Default: Story = {
   render: () => (
     <div className="w-[520px]">
@@ -54,7 +41,6 @@ export const Default: Story = {
   ),
 }
 
-/** A tab whose content is not available here stays visible and says so. */
 export const WithDisabledTab: Story = {
   render: () => (
     <div className="w-[520px]">
@@ -73,12 +59,6 @@ export const WithDisabledTab: Story = {
   ),
 }
 
-/**
- * The unmatched half of the job: this item has no URL mode, where the v3 kit's
- * `Tabs` has `mode="state"` and `mode="url"`, and most of the strips the app
- * migrated are URL tabs. Rendered as an anchor row to show what the item cannot
- * express.
- */
 export const UrlStripForComparison: Story = {
   render: () => (
     <div className="flex w-[520px] items-center gap-1 rounded-lg bg-surface-muted p-1 text-label text-fg-muted">

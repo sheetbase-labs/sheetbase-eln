@@ -3,7 +3,6 @@ import type { PipelineScheduleActivityKind } from '#/lib/pipelines/types'
 
 export type Tone = 'ok' | 'draft' | 'warn' | 'bad'
 
-/** What a start did with each thing it heard: its word, why, and how serious. */
 export const OUTCOMES: Record<
   PipelineScheduleActivityKind,
   { label: () => string; why: () => string; tone: Tone }

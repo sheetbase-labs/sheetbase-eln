@@ -22,11 +22,6 @@ import { usePageAi } from '#/lib/use-page-ai'
 const AREA =
   'w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 
-/**
- * "Draft steps" for a protocol being written. The draft is a list the person
- * edits before adding; nothing reaches the document until they choose to.
- * Renders nothing when AI is off for the workspace.
- */
 export function DraftStepsButton({
   recordId,
   title,
@@ -34,7 +29,7 @@ export function DraftStepsButton({
 }: {
   recordId: string
   title: string
-  /** Add these steps to the document, in order. */
+
   onAdd: (steps: string[]) => Promise<void>
 }) {
   const ai = usePageAi()

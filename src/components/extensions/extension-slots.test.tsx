@@ -1,8 +1,3 @@
-/**
- * EXT-02 slot tests: object actions render as labelled buttons, the
- * palette group stays absent while empty, and panel tabs map through the
- * host renderer (unknown extensions never mount).
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'

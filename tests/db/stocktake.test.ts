@@ -1,10 +1,3 @@
-/**
- * Stocktake: counting a freezer, shelf, rack or box with the scanner. A count
- * snapshots what should be there, scanning marks each item confirmed,
- * misplaced or unexpected, finishing turns the unseen into missing, and the
- * fixes go through the same moves and disposals as doing them by hand.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -252,7 +245,6 @@ describe('walking a rack', () => {
     expect((await scan(st.id, guest.id, boxB)).state).toBe('unexpected')
     expect((await scan(st.id, lotHere.id, boxB)).state).toBe('confirmed')
 
-    // A sample needs to know which box it was found in.
     await expectDenied(
       owner.query(`select api.record_stocktake_scan($1,$2,null)`, [
         st.id,
@@ -260,7 +252,7 @@ describe('walking a rack', () => {
       ]),
       '22023',
     )
-    // A box outside the count is refused.
+
     await expectDenied(
       owner.query(`select api.record_stocktake_scan($1,$2,$3)`, [
         st.id,
@@ -270,7 +262,6 @@ describe('walking a rack', () => {
       '22023',
     )
 
-    // Cannot fix anything before the count is finished.
     const open = await items(st.id)
     const strayedItem = open.find((i) => i.record_id === strayed.id)!
     const strayedRow = (
@@ -294,7 +285,7 @@ describe('walking a rack', () => {
     expect(state(strayed.id)).toBe('misplaced')
     expect(state(guest.id)).toBe('unexpected')
     expect(state(lost.id)).toBe('missing')
-    // Nothing more can be counted once it is finished.
+
     await expectDenied(
       owner.query(`select api.record_stocktake_scan($1,$2,$3)`, [
         st.id,
@@ -312,22 +303,19 @@ describe('walking a rack', () => {
         )
       ).rows[0].id as string
 
-    // Refile the stray sample where it was found: first free position of box 2.
     await owner.query(`select api.resolve_stocktake_item($1,'refile',null)`, [
       await rowOf(strayed.id),
     ])
     expect(await holder(boxA, 'B2')).toBeNull()
-    // Box 2 already holds a sample at A1 from the first test; A2 is next free.
+
     expect(await holder(boxB, 'A2')).toBe(strayed.id)
 
-    // File the unexpected one where it was found.
     await owner.query(`select api.resolve_stocktake_item($1,'refile',null)`, [
       await rowOf(guest.id),
     ])
     expect(await holder(boxB, 'A3')).toBe(guest.id)
     expect(await holder(boxB, 'B1')).toBe(lost.id)
 
-    // A missing sample is disposed of as lost; the position it held is freed.
     await owner.query(
       `select api.resolve_stocktake_item($1,'mark_lost','gone')`,
       [await rowOf(lost.id)],
@@ -342,14 +330,13 @@ describe('walking a rack', () => {
     )
     expect(await holder(boxB, 'B1')).toBeNull()
 
-    // Each item is fixed once.
     await expectDenied(
       owner.query(`select api.resolve_stocktake_item($1,'accept',null)`, [
         await rowOf(strayed.id),
       ]),
       '22023',
     )
-    // A confirmed item has nothing to fix.
+
     await expectDenied(
       owner.query(`select api.resolve_stocktake_item($1,'accept',null)`, [
         await rowOf(here.id),
@@ -375,7 +362,7 @@ describe('walking a rack', () => {
       )
     ).rows[0]
     expect(row.state).toBe('missing')
-    // Marking a lot lost is a sample action.
+
     await expectDenied(
       owner.query(`select api.resolve_stocktake_item($1,'mark_lost',null)`, [
         row.id,
@@ -397,7 +384,7 @@ describe('walking a rack', () => {
     const s = await record('sample', 'Found it after all')
     await file(s, boxC, 'A1')
     const st = await start('rack', rack)
-    // boxC is outside this rack, so the sample is not on this list.
+
     expect((await items(st.id)).some((i) => i.record_id === s.id)).toBe(false)
     expect((await scan(st.id, s.id, boxA)).state).toBe('unexpected')
     await owner.query(`select api.cancel_stocktake($1)`, [st.id])
@@ -420,7 +407,6 @@ describe('walking a rack', () => {
 })
 
 describe('the fixes the app offers', () => {
-  /** The database says no to an action by saying it does not fit the item. */
   const REFUSED_AS_NOT_FITTING =
     /does not apply|nothing to fix|already been dealt/
 

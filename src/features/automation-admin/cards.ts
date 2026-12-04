@@ -3,18 +3,6 @@ import { z } from 'zod'
 import { cardWords } from '#/lib/assistant-call-cards'
 import type { RpcCardAction } from '#/lib/assistant-call-cards'
 
-/**
- * Pipelines and automation from the assistant: retire a pipeline version,
- * remind someone a run is waiting, set up repeating work, change or delete a
- * saved search, change or delete a webhook and replay what it missed, ask for
- * a schedule and dismiss one, run a watcher now, and set how long the event
- * stream is kept. Each is a card: the model names things the way the lab
- * does, the server finds them and says what will change, and nothing happens
- * until the person presses the button, which calls the ordinary RPC as them.
- * The tool names are on the gateway allowlist through `agent-tool-catalogue.ts`.
- */
-
-/** Each card's kind, the tool that proposes it, and the function it calls. */
 export const AUTOMATION_ADMIN_CARDS = {
   'pipeline.version_retire': {
     tool: 'sheetbase.pipeline.retire_version',

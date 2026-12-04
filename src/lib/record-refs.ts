@@ -1,9 +1,3 @@
-/**
- * Record identifiers written in free text (a notebook paragraph, a comment, a
- * line of related work): "EXP-0142", "DS-0311". Only an identifier that names a
- * record this person can see becomes a link; anything else stays plain text, so
- * a typo or another lab's number never turns into a dead link.
- */
 import { useEffect, useState } from 'react'
 
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -15,7 +9,7 @@ export { RECORD_REF }
 interface RefSource {
   table: string
   column: string
-  /** Fixed object kind, or null when the row's own `kind` column says. */
+
   kind: string | null
 }
 
@@ -40,10 +34,8 @@ const SOURCES = new Map<string, RefSource>([
   ['AN', { table: 'analysis_views', column: 'display_id', kind: 'analysis' }],
 ])
 
-/** One piece of a sentence: plain text, or an identifier that might be a link. */
 export type RefPart = { text: string; ref: boolean }
 
-/** Splits text around the identifiers it contains. */
 export function splitRefs(text: string): RefPart[] {
   const parts: RefPart[] = []
   let last = 0
@@ -61,7 +53,6 @@ export function splitRefs(text: string): RefPart[] {
   return parts
 }
 
-/** The object kind of a known identifier, or null when no record has it. */
 async function lookUp(ref: string): Promise<string | null> {
   const source = SOURCES.get(ref.slice(0, ref.indexOf('-')))
 
@@ -80,7 +71,6 @@ async function lookUp(ref: string): Promise<string | null> {
   return source.kind ?? row.kind ?? 'record'
 }
 
-/** What each identifier resolved to (null: no such record), kept for the page's life. */
 const resolved = new Map<string, string | null>()
 const pending = new Map<string, Promise<void>>()
 
@@ -105,12 +95,10 @@ function resolve(ref: string): Promise<void> {
   return task
 }
 
-/** The kind of record an identifier names, once known; null while unknown. */
 export function useRecordRef(ref: string): string | null {
   return useRecordRefs([ref]).get(ref) ?? null
 }
 
-/** The kinds of several identifiers at once, keyed by identifier. */
 export function useRecordRefs(refs: readonly string[]): Map<string, string> {
   const unique = [...new Set(refs)]
   const key = unique.join(' ')

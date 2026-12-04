@@ -1,4 +1,3 @@
-/** The tool the model gets for start rules: a card that proposes, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildStartRulesProposal,

@@ -2,7 +2,6 @@ import type { DataClient } from './data-client'
 import type { TrailStep } from './workspace-state'
 import { now as appNow } from '#/lib/clock'
 
-/** One page on a saved trail, as the database stores it. */
 export interface TrailEvidenceStep {
   href: string
   title: string
@@ -19,9 +18,6 @@ export interface TrailEvidenceRow {
   created_at: string
 }
 
-/** The pages a pane visited, oldest first, ending at the page it is on now.
- * Only addresses inside the app are kept, because the database refuses
- * anything else. */
 export function trailEvidenceSteps(
   trail: TrailStep[],
   current: { href: string; title: string; identifier?: string },
@@ -53,7 +49,6 @@ export function trailEvidenceSteps(
   return kept.slice(-200)
 }
 
-/** Save a trail against the record it supports. */
 export async function saveTrailEvidence(
   client: DataClient,
   input: { recordId: string; steps: TrailEvidenceStep[]; note?: string },
@@ -65,7 +60,6 @@ export async function saveTrailEvidence(
   })
 }
 
-/** The trails saved against a record, newest first. */
 export function listTrailEvidence(
   client: DataClient,
   recordId: string,

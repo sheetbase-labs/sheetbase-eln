@@ -1,11 +1,3 @@
-/**
- * REV-05.2 — the nightly verification job.
- *
- * The job verifies the audit chain and every signed revision's integrity digest,
- * then records the result as a System entry so the log itself shows whether the
- * trail is intact. DEC-04 fixes the schedule at 06:00.
- */
-// @requirement VAL-AUD-02, VAL-SIG-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -62,7 +54,6 @@ beforeAll(async () => {
     [RECORD, WS, PROJECT, ADMIN],
   )
 
-  // A frozen revision and the signature that captured its digest.
   const revision = await migrator.query<{
     id: string
     integrity_digest: string

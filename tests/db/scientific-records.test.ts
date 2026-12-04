@@ -1,7 +1,3 @@
-/**
- * SCI-001 integration proof: scientific record kinds, configurable property
- * validation, lifecycle transitions, workspace isolation, links and events.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -205,7 +201,6 @@ describe('scientific record creation and properties', () => {
 
     expect(reserved[0]).toMatchObject({ status: 'reserved' })
 
-    // A reserved material can't expire: only an available one can.
     await expect(
       owner.query(
         `SELECT * FROM api.transition_record_status($1,'expired',$2)`,
@@ -221,7 +216,6 @@ describe('scientific record creation and properties', () => {
       'available',
     )
 
-    // A viewer can read the record but not change it.
     await viewer
       .query(
         `SELECT * FROM api.transition_record_status($1,'quarantined',$2)`,

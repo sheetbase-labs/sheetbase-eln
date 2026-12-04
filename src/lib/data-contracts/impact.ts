@@ -1,13 +1,7 @@
-/**
- * What publishing a new version of a model would do to its contract: which
- * rules point at a field the new version no longer has, or at a field whose
- * type or unit changed so the rule no longer fits.
- */
 import type { ContractRule } from './types'
 import { isFieldRule } from './rules'
 
 export interface ContractFieldRef {
-  /** The field's key (dataset) or field name (record model). */
   key: string
   logicalType: string
   unit?: string | null

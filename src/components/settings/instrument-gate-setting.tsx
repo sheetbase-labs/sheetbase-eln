@@ -34,11 +34,6 @@ const OPTIONS: Array<{
   },
 ]
 
-/**
- * What happens when an instrument that is overdue for calibration, retired, or
- * not qualified for the person at the keyboard takes new data. Booking always
- * refuses these; this decides whether runs and imports do too.
- */
 export function InstrumentGateSetting({
   workspaceId,
   canManage,

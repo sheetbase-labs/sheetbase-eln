@@ -1,8 +1,3 @@
-/**
- * NOTE-02 — Notebook outline: jump-to-section navigation over the document's
- * H2/H3 structure. Purely a projection of rich_text heading nodes; collapsing
- * is presentation state owned by the route, never persisted block data.
- */
 import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -47,18 +42,14 @@ export function NotebookOutlinePanel({
   requiredSections,
   partsOutline,
 }: {
-  /** The experiment's parts, listed above its sections. */
   partsOutline?: React.ReactNode
   entries: NotebookOutlineEntry[]
-  /** Present when the document supports section collapse (live authoring). */
+
   controls?: NotebookOutlineControls
-  /**
-   * R5-NOTE-02: the same block rows the document renders, so the
-   * requested-signature table can never drift from the blocks it describes.
-   */
+
   blocks?: ReadonlyArray<NotebookBlock>
   actionContext?: ActionBlockContext
-  /** R5-NOTE-02: the record type's named sections, checked against the blocks. */
+
   requiredSections?: RequiredSectionEntry[]
 }) {
   const requested = blocks ? requestedSignatureRows(blocks, actionContext) : []

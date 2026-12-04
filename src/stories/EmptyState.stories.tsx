@@ -4,16 +4,6 @@ import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 
-/**
- * The one empty state (DESIGN.md, Application states: say what is absent and
- * offer one relevant next action).
- *
- * The variants the product meets: the standard form with an icon, a title, a
- * description and one action; the compact form the Home panels use; the
- * nothing-matching form, whose action clears the search; the not-allowed form,
- * which says who to ask instead of offering an action; and the rare custom
- * leading visual, passed through `media`.
- */
 const meta = {
   title: 'UI/EmptyState',
   component: EmptyState,
@@ -40,7 +30,6 @@ export const WithoutIcon: Story = {
   },
 }
 
-/** Nothing matching: the action clears the filter rather than creating data. */
 export const NothingMatching: Story = {
   args: {
     icon: 'search',
@@ -51,7 +40,6 @@ export const NothingMatching: Story = {
   },
 }
 
-/** Not allowed: no action — say who to ask, and offer what is still possible. */
 export const NotAllowed: Story = {
   args: {
     icon: 'lock',
@@ -66,10 +54,6 @@ export const NotAllowed: Story = {
   },
 }
 
-/**
- * The custom leading visual, for the rare case an icon does not fit: a 28px
- * success mark, as the design's cleared-work empty state uses.
- */
 export const WithMedia: Story = {
   args: {
     icon: undefined,
@@ -81,7 +65,6 @@ export const WithMedia: Story = {
   },
 }
 
-/** The Home panels' density: no vertical padding, because the panel supplies it. */
 export const Compact: Story = {
   args: {
     className: 'py-2',
@@ -92,7 +75,6 @@ export const Compact: Story = {
   },
 }
 
-/** A long scientific description wraps inside 440px and stays readable. */
 export const LongDescription: Story = {
   args: {
     icon: 'box',
@@ -103,7 +85,6 @@ export const LongDescription: Story = {
   },
 }
 
-/** Every variant on one page, in light and dark. */
 export const Variants: Story = {
   render: () => (
     <div className="grid max-w-3xl gap-6 sm:grid-cols-2">

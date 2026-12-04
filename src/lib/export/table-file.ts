@@ -1,8 +1,3 @@
-/**
- * A list's rows as a file a person can open in a spreadsheet: CSV, or a plain
- * Excel workbook. Browser-safe (no node modules), because the table the person
- * is looking at is what they are exporting.
- */
 import { zipSync, strToU8 } from 'fflate'
 
 import { csvEscape } from './delimited'
@@ -20,7 +15,6 @@ function text(value: ExportValue): string {
 
 const BOM = String.fromCharCode(0xfeff)
 
-/** CSV with a byte-order mark so Excel reads accented names correctly. */
 export function tableCsv({ headers, rows }: ExportTable): string {
   const line = (cells: ExportValue[]) =>
     cells.map((cell) => csvEscape(text(cell), ',')).join(',')
@@ -29,8 +23,6 @@ export function tableCsv({ headers, rows }: ExportTable): string {
 }
 
 function xmlEscape(value: string): string {
-  // Control characters (other than tab, newline and return) are not allowed
-  // in XML 1.0 text.
   let clean = ''
 
   for (const char of value) {
@@ -47,7 +39,6 @@ function xmlEscape(value: string): string {
     .replaceAll('"', '&quot;')
 }
 
-/** A1-style column letters: 0 → A, 26 → AA. */
 export function columnLetters(index: number): string {
   let name = ''
   let n = index
@@ -63,7 +54,6 @@ export function columnLetters(index: number): string {
 function cellXml(ref: string, value: ExportValue): string {
   if (value === null || value === undefined || value === '') return ''
 
-  // Finite numbers are numeric cells; non-finite numbers remain text.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'number' && Number.isFinite(value))
     return `<c r="${ref}"><v>${value}</v></c>`
@@ -80,7 +70,6 @@ const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const REL =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 
-/** The sheet name Excel accepts: no \ / ? * [ ] :, at most 31 characters. */
 export function sheetName(name: string): string {
   const clean = name
     .replace(/[\\/?*[\]:]/g, ' ')
@@ -90,7 +79,6 @@ export function sheetName(name: string): string {
   return xmlEscape(clean || 'Sheet1')
 }
 
-/** A one-sheet .xlsx workbook; the header row is bold-free plain text. */
 export function tableXlsx(table: ExportTable, name = 'Sheet1'): Uint8Array {
   const all = [table.headers, ...table.rows]
 

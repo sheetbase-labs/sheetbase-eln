@@ -1,8 +1,3 @@
-/**
- * A File column is a link to a file record. The database holds it to the same
- * rule as every link: the value must be a file in the workspace, so a sample's
- * id, or a file from another workspace, is refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

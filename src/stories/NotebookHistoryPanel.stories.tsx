@@ -6,11 +6,6 @@ import { sign002QueryKeys } from '#/lib/sign-002'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import type { RevisionWire } from '#/lib/notebook-data'
 
-/**
- * The notebook's History tab: the record timeline plus its revisions. Both
- * reads are seeded (or refused) through the query client, so each state below
- * is the panel's own output with no request issued.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 const REVISIONS_KEY = ['notebook-experience', 'revisions', RECORD_ID] as const
 
@@ -46,7 +41,6 @@ const events: TimelineEventWire[] = [
   },
 ]
 
-/** One submitted revision: the list links it to the record and its package. */
 const revisions: RevisionWire[] = [
   {
     id: 'rev-2f4c9a10',
@@ -112,24 +106,16 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/**
- * The timeline with the viewer's own events attributed by name, and the
- * revisions list stating that nothing has been submitted yet — the panel's own
- * empty state rather than a blank list.
- */
 export const Default: Story = {}
 
-/** A submitted revision, with the record link and the evidence package. */
 export const SubmittedRevision: Story = {
   decorators: [withClient('submitted')],
 }
 
-/** While the timeline read is in flight the panel says so. */
 export const Loading: Story = {
   decorators: [withClient('loading')],
 }
 
-/** A refused read is reported, not shown as an empty history. */
 export const ReadError: Story = {
   decorators: [withClient('error')],
 }

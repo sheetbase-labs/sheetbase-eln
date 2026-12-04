@@ -106,7 +106,7 @@ describe('FavouriteToggle', () => {
         name: new URL(request.url).pathname.split('/').at(-1) ?? '',
         args,
       })
-      // Model the server: the write lands, so the RLS read returns the row.
+
       rows.push({
         user_id: 'u',
         object_kind: args.p_object_kind,
@@ -187,7 +187,7 @@ describe('FavouriteToggle', () => {
         'Couldn’t save the pin',
       )
     })
-    // Rollback: the star is unstarred again.
+
     expect(
       screen.getByRole('button', { name: 'Pin to the sidebar' }),
     ).toBeTruthy()

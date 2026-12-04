@@ -1,10 +1,3 @@
-/**
- * The shared record page on a real record, the quarantined AEX resin lot of
- * the design seed: Follow sits in the pane header and follows the record, the
- * header says the ID and status once with the lot's facts, quarantine is one
- * state line with Restore, the tabs end on History, and the side panel holds
- * Properties, Links (five, then Show all) and Activity.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'
@@ -50,7 +43,7 @@ test('follows the record from the pane header', async ({ page }) => {
     'aria-pressed',
     before === 'true' ? 'false' : 'true',
   )
-  // Put it back, so the seed's follows are as they were.
+
   await bell.click()
   await expect(bell).toHaveAttribute('aria-pressed', before ?? 'false')
 })

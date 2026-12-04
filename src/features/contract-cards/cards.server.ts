@@ -19,11 +19,6 @@ import type { DataClient } from '#/lib/data-client'
 import { CONTRACT_CARDS } from './cards'
 import type { ContractCardsProposeToolName } from './cards'
 
-/**
- * The data contract and lineage cards (see `cards.ts`). A contract sits on a
- * measurement table or a record type; a rule is one check on a field.
- */
-
 const covers = (tool: ContractCardsProposeToolName): readonly string[] =>
   CONTRACT_CARDS.find((card) => card.tool === tool)?.covers ?? []
 
@@ -117,7 +112,6 @@ const where = z.strictObject({
     .describe('Or the record type it sits on, by name or key.'),
 })
 
-/** The measurement table or record type a contract sits on. */
 async function resolveHome(
   client: DataClient,
   input: z.infer<typeof where>,
@@ -160,8 +154,6 @@ async function resolveHome(
       }
     : model
 }
-
-// ---------------------------------------------------------------------------
 
 const saveSchema = cardSchema({
   ...where.shape,
@@ -258,8 +250,6 @@ const save = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const deleteSchema = cardSchema({ contract: contractRef })
 
 const deleteContract = rpcCard({
@@ -282,8 +272,6 @@ const deleteContract = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const importSchema = cardSchema({
   ...where.shape,
@@ -321,8 +309,6 @@ const importOdcs = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const removeRuleSchema = cardSchema({
   contract: contractRef,
@@ -392,8 +378,6 @@ const removeRule = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 interface FoundTarget {
   id: string

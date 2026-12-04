@@ -1,13 +1,3 @@
-/**
- * MDL-01 step 2 (ADR-0051) — records of a workspace-owned record model.
- *
- * Proves: a record of a workspace model is created through
- * `api.create_model_record` with the model's own prefix identifier and is
- * validated against the model's active `record_field_definitions`; an unknown
- * kind is refused; another workspace cannot create (or read) a record of a
- * model it does not own; a built-in record still works; and such records are
- * searchable and linkable like built-ins.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -55,8 +45,6 @@ async function createModel(
   return rows[0]
 }
 
-// Fixture-only privileged publication. Production callers must use approval
-// RPCs; the record tests require a complete published snapshot, not live fields.
 async function seedPublishedVersion(workspaceId: string, key: string) {
   await migrator.query(
     `INSERT INTO api.record_model_versions(workspace_id,model_id,version,revision,lifecycle,definition,published_at)
@@ -119,10 +107,6 @@ describe('records of a workspace model', () => {
       identifier_prefix: 'CB',
     })
 
-    // Field editing for workspace models is MDL-02; seed an active definition
-    // through the canonical field store to exercise write-time validation.
-    // The new `record_field_definitions_kind_guard` must accept the workspace
-    // model key (this insert would previously fail the model_kinds FK).
     await migrator.query(
       `INSERT INTO api.record_field_definitions
          (workspace_id, kind, field_name, label, display_order, logical_type,
@@ -184,19 +168,16 @@ describe('records of a workspace model', () => {
     )
     expect(second.identifier).toBe('CB-0002')
 
-    // Wrong logical type is refused by the model's active definition.
     await expect(
       createRecord(owner, PROJECT_A, 'cell_bank', 'Bad type', {
         passage: 'twelve',
       }),
     ).rejects.toMatchObject({ code: 'SB071' })
 
-    // A required field cannot be omitted.
     await expect(
       createRecord(owner, PROJECT_A, 'cell_bank', 'Missing field', {}),
     ).rejects.toMatchObject({ code: 'SB071' })
 
-    // An undeclared field is refused.
     await expect(
       createRecord(owner, PROJECT_A, 'cell_bank', 'Unknown field', {
         passage: 1,
@@ -207,7 +188,7 @@ describe('records of a workspace model', () => {
 
   it('refuses an unknown record kind', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Same SQLSTATE the old fixed CHECK constraint raised.
+
     await expect(
       createRecord(owner, PROJECT_A, 'not_a_model', 'Nope'),
     ).rejects.toMatchObject({ code: '23514' })
@@ -222,8 +203,7 @@ describe('records of a workspace model', () => {
 
   it('refuses another workspace that does not own the model', async () => {
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
-    // The model key is not a built-in and not owned by WS_B, so it fails the
-    // kind allowlist exactly as an unknown kind would.
+
     await expect(
       createRecord(ownerB, PROJECT_B, 'cell_bank', 'Not mine', { passage: 1 }),
     ).rejects.toMatchObject({ code: '23514' })

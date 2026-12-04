@@ -5,21 +5,14 @@ import { z } from 'zod'
 import { Skeleton } from '#/components/ui/skeleton'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-// The chat library loads when the page opens, not with the shell.
 const AgentPage = lazy(() => import('#/components/assist/agent-page'))
 
-/** The chat in the address, when it was saved. */
 const agentSearchSchema = z.object({
   c: z.uuid().optional().catch(undefined),
 })
 
 type AgentSearch = z.infer<typeof agentSearchSchema>
 
-/**
- * The Agent page: a full-page chat with the assistant and the person's saved
- * chats. The same assistant as the side panel (tools, confirm cards, budget and
- * agent permissions); the open chat is `?c=<id>`.
- */
 export const Route = createFileRoute('/agent')({
   validateSearch: (search): AgentSearch => agentSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -56,8 +49,7 @@ function AgentRoute() {
           void navigate({
             search: { c: id },
             replace: true,
-            // Taking up the chat's id is not a new page: keep the list where
-            // the person has scrolled it.
+
             resetScroll: false,
           })
         }

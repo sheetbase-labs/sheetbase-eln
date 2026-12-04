@@ -7,7 +7,6 @@ import {
   listAnalysisVersions,
 } from './analysis-versions'
 
-/** A chart the schema accepts, distinguished only by its spec version. */
 const savedChart: ChartSpec = {
   specVersion: 1,
   type: 'line',

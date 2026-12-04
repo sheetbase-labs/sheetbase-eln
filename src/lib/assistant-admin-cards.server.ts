@@ -9,8 +9,6 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 
 import type { FeatureProposalOutcome } from '../features/define.server'
 
-/** Lookups and the card builder shared by the people, project and settings cards. */
-
 export const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -43,7 +41,6 @@ export function adminCard(
   }
 }
 
-/** A yes/no as the card says it. */
 export const onOff = (value: boolean | null | undefined): string | null =>
   value === null || value === undefined ? null : value ? 'On' : 'Off'
 
@@ -53,7 +50,6 @@ export interface MemberRow {
   role: string
 }
 
-/** A workspace member by name, or by their user id. */
 export async function findMember(
   client: DataClient,
   text: string,
@@ -107,7 +103,6 @@ export interface ClientRow {
   archived_at: string | null
 }
 
-/** A client by name or code; `archived` picks only archived or only live ones. */
 export async function findClient(
   client: DataClient,
   text: string,

@@ -1,8 +1,3 @@
-/**
- * The record history's wire-to-trail mapping. Kept out of the component module
- * so the timeline's wording can be tested as data and the component module
- * exports only its screen.
- */
 import { z } from 'zod'
 
 import { formatRelativeTime } from '#/lib/notebook-data'
@@ -13,18 +8,12 @@ import { AUDIT_DECISION_ICONS, AUDIT_OPERATION_ICONS } from './audit-icons'
 import type { AuditEvent } from './audit-trail'
 import { entityLabel } from '#/lib/audit-history'
 
-/** The stored change payload's per-field labels, when it captured them. */
 const capturedChangesSchema = z.object({
   changes: z.record(z.string(), z.object({ label: z.string() })),
 })
 
-/** A loose wire field that reads as one value. */
 const primitiveSchema = z.union([z.string(), z.number(), z.boolean()])
 
-/**
- * A loose wire field said as text: a primitive as it reads, a container or an
- * absent field as nothing, so a row never shows `[object Object]`.
- */
 function wireText(value: StoredJson | undefined): string {
   const primitive = primitiveSchema.safeParse(value).data
 
@@ -46,7 +35,6 @@ function actorLabel(
   return nameOf?.(actorUserId) ?? actorUserId.slice(0, 8)
 }
 
-/** The operation in past tense, so a title reads "Created a registry entry". */
 const PAST_TENSE = new Map<string, string>([
   ['create', 'created'],
   ['update', 'updated'],
@@ -75,12 +63,6 @@ function sentence(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/**
- * The timeline names events the way the database stores them ("registry_entry
- * create", "record_link link"). Said as one plain sentence, verb first, the
- * way every activity list says it: "Created a registry entry", "Linked a
- * record".
- */
 function friendlyTitle(event: TimelineEventWire): string {
   if (event.type === 'change_event') {
     const entity =
@@ -131,9 +113,6 @@ function pickIcon(event: TimelineEventWire) {
 function detailPhrase(event: TimelineEventWire): string {
   switch (event.type) {
     case 'change_event': {
-      // Captured facts (for example a protocol deviation's frozen and recorded
-      // step text) name themselves, so the row says what changed rather than
-      // repeating the operation.
       const captured = capturedChangesSchema.safeParse(event.payload).data
         ?.changes
 
@@ -141,7 +120,6 @@ function detailPhrase(event: TimelineEventWire): string {
 
       if (labels.length > 0) return labels.join(', ')
 
-      // The title already says what happened.
       return ''
     }
 
@@ -162,11 +140,6 @@ function detailPhrase(event: TimelineEventWire): string {
   }
 }
 
-/**
- * A record made from a model is logged twice: once as the model's own entry
- * ("Incident created") and once as the generic "Record created". Said once is
- * enough, so the generic one goes when a specific one is there.
- */
 function withoutGenericCreate(
   events: TimelineEventWire[],
 ): TimelineEventWire[] {
@@ -175,13 +148,11 @@ function withoutGenericCreate(
     event.operation === 'create' &&
     (event.eventType === 'record') === generic
 
-  // Every event here already belongs to the one record.
   if (!events.some((event) => isCreate(event, false))) return events
 
   return events.filter((event) => !isCreate(event, true))
 }
 
-/** Map RPC timeline events to the presentational AuditTrail events. */
 export function mapTimelineEvents(
   events: TimelineEventWire[],
   currentUserId?: string,

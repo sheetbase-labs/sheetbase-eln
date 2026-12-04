@@ -1,19 +1,3 @@
-/**
- * SCI-003 file-attach flow (decision 0028). Attaches an uploaded file to a
- * notebook `file` block by:
- *
- *   1. POST /api/files/upload-authorize — validates policy, creates the file
- *      record + file_objects metadata through PostgREST (RLS/events/audit),
- *      and returns a bounded upload URL.
- *   2. PUT /api/files/{fileRecordId}/upload — streams the bytes to the
- *      object-storage boundary (never through /api/db JSON), enforcing the
- *      size cap and checksum.
- *   3. update_block_payload RPC — persists the file reference in the block
- *      payload so the DB file-block trigger verifies the reference.
- *
- * The client-provided filename is display metadata only; the storage key is
- * server-generated. Errors are surfaced with stable codes for the UI.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -31,7 +15,7 @@ import { formatFileSize } from './format-numbers'
 export interface AttachFileArgs {
   blockId: string
   expectedBlockVersion: number
-  /** Project the file record is created in (the host record's project). */
+
   projectId: string
   file: File
 }
@@ -62,14 +46,12 @@ export class AttachFileError extends Error {
   }
 }
 
-/** What `POST /api/files/upload-authorize` answers for a project upload. */
 const PROJECT_UPLOAD_META = z.object({
   fileRecordId: z.string(),
   fileObjectId: z.string(),
   fileIdentifier: z.string().optional(),
 })
 
-/** What `POST /api/files/upload-authorize` answers for a block attachment. */
 const BLOCK_UPLOAD_META = z.object({
   fileRecordId: z.string(),
   fileIdentifier: z.string(),
@@ -78,7 +60,6 @@ const BLOCK_UPLOAD_META = z.object({
   maxBytes: z.number(),
 })
 
-/** The `file` block payload an upload writes. */
 type FileBlockPayload = {
   fileVersion?: number
   fileRecordId: string
@@ -88,7 +69,6 @@ type FileBlockPayload = {
   byteSize: number
 }
 
-/** The `error` object a refused upload carries; anything else reads as no code at all. */
 const REFUSAL_BODY = z.object({
   error: z.object({ code: z.string() }).optional(),
 })
@@ -121,10 +101,6 @@ function mapStatusToError(
   return new AttachFileError(`Upload failed (${status}).`, 'server_error')
 }
 
-/**
- * Validates a `File` against the upload policy before any network call, for
- * an immediate, useful client-side error. The server re-validates.
- */
 export function validateFileForUpload(
   file: File,
 ):
@@ -151,18 +127,13 @@ export function validateFileForUpload(
   return { ok: true, mediaType }
 }
 
-/**
- * Upload a file into a project's file records without attaching it to a block.
- * Returns the `file_objects` id that RPCs such as `record_instrument_calibration`
- * take as a file reference, and the file's record id that a File column holds.
- */
 export async function uploadProjectFile(args: {
   projectId: string
   file: File
 }): Promise<{
   fileObjectId: string
   fileRecordId: string
-  /** The file's identifier, such as FILE-0008. */
+
   identifier: string
   displayName: string
 }> {
@@ -256,8 +227,6 @@ export async function attachFileToBlock(
     )
   }
 
-  // The block pins the version it was written with, so a later upload shows
-  // as "newer version available" instead of silently changing the block.
   const stored = await client
     .list<{ version: number }>(
       'file_objects',

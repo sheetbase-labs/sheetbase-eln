@@ -7,7 +7,6 @@ import {
 } from './shortcut-scopes'
 import type { ShortcutDefinition } from './shortcuts'
 
-/** A real keydown event, and the spy on the browser default a binding should prevent. */
 function event(key: string) {
   const keyboardEvent = new KeyboardEvent('keydown', { key, cancelable: true })
 

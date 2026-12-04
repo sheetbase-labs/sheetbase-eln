@@ -2,17 +2,11 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
 import { t } from '#/copy'
 
-/**
- * What a list shows when its data did not load. A failed read is not an empty
- * list: this takes the empty state's place so nobody reads "0 experiments" as
- * an empty lab, and offers the one next step, a retry.
- */
 export function ListLoadError({
   list,
   onRetry,
   retrying = false,
 }: {
-  /** What did not load, lower case, e.g. "experiments". */
   list: string
   onRetry: () => void
   retrying?: boolean

@@ -1,7 +1,3 @@
-/**
- * Journeys NAV-01 to NAV-14 and AUTO-01 to AUTO-08: getting around the app and
- * running pipelines, as a scientist would on a normal day.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -188,7 +184,6 @@ test('AUTO-05 a failed run is found under Needs attention and offers a retry', a
 test('AUTO-06 agent operations lists what an agent proposed', async ({
   page,
 }) => {
-  // Agent proposals are reached from Settings › AI, not from Pipelines.
   await open(page, '/pipelines')
   await expect(action(page, 'Agents')).toHaveCount(0)
   await open(page, '/settings/workspace/ai')
@@ -217,7 +212,6 @@ test('AUTO-04 a pipeline result is added to the notebook as a pipeline output bl
 })
 
 test('NAV-12 a pipeline run opens from its link', async ({ page }) => {
-  // A seeded run, found the way a link to it would carry it: by its id.
   const runId = await withAdminDb(
     async (db) =>
       (

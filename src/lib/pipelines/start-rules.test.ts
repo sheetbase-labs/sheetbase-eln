@@ -16,7 +16,6 @@ const WEEKDAYS = {
   timeZone: 'Europe/London',
 } as const
 
-// Wednesday 12 November 2026, 10:00 in London (GMT).
 const WED_MORNING = new Date('2026-11-11T10:00:00Z')
 const SATURDAY = new Date('2026-11-14T10:00:00Z')
 
@@ -44,7 +43,6 @@ describe('parseStartRules', () => {
 
 describe('the window', () => {
   it('reads the clock in the window’s own zone', () => {
-    // 10:00 UTC is 11:00 in Paris in winter.
     expect(
       localClock(new Date('2026-11-11T10:00:00Z'), 'Europe/Paris'),
     ).toEqual({ weekday: 3, minutes: 11 * 60 })

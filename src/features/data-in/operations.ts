@@ -1,12 +1,3 @@
-/**
- * Open a dataset in a sheet. A sheet shows a dataset through a published sheet
- * definition that takes a dataset as an input. A dataset made from a file has
- * none, so the database writes one from the dataset's own columns the first
- * time (once per measurement table version) and makes the sheet from it. The
- * definition only uses columns the dataset already has, so it needs no
- * authoring right: anyone who may edit the notebook or project may open the
- * data in a sheet.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

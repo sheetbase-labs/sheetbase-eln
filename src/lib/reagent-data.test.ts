@@ -1,12 +1,3 @@
-/**
- * Unit tests for the reagent registry domain library (REG-003).
- *
- * Covers the pure, deterministic pieces: property projection, low-stock and
- * expiry attention derivation from configured thresholds, and PostgREST query
- * translation. Database-enforced behaviour (receive/consume/quarantine ledger
- * writes, optimistic concurrency, attention summary RPC) is covered by
- * tests/db/reagents.test.ts.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -214,7 +205,7 @@ describe('reagentAttention', () => {
       reagentAttention(makeReagent({ quantity: 2, lowStockThreshold: 5 }), now)
         .kind,
     ).toBe('low_stock')
-    // At the boundary (equal) it is still low stock.
+
     expect(
       reagentAttention(makeReagent({ quantity: 5, lowStockThreshold: 5 }), now)
         .kind,
@@ -551,8 +542,7 @@ describe('fetchReplacementLot', () => {
     const [table, query] = list.mock.calls[1] ?? []
     expect(table).toBe('record_links')
     expect(query).toContain('source_record_id=eq.lot-2')
-    // The regression: PostgREST reads a subquery inside `in.()` as a uuid and
-    // rejects the request, so the lookup silently found nothing.
+
     expect(query).not.toContain('select id from')
     expect(link).toEqual({
       id: 'link-1',

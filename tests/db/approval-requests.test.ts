@@ -1,18 +1,3 @@
-/**
- * MDL-03.1/03.2 — reusable approval requests and approval-gated publication.
- *
- * Proves the server-enforced contract:
- *  - a Dataset Schema Version cannot be published while its approval request is
- *    pending (and the draft is locked), nor after a return/withdraw;
- *  - a completed approval allows publication;
- *  - an approver cannot decide their own submission when independence is
- *    required, but may when it is not;
- *  - only the required approver role may approve/return, and only the submitter
- *    may withdraw;
- *  - requests are workspace-isolated by RLS;
- *  - a pending request surfaces as an `approval_requested` work item to the
- *    required approver role only.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -425,7 +410,6 @@ describe('MDL-03 approval-gated publication', () => {
     ).rows[0]!
     expect(withdrawn.state).toBe('withdrawn')
 
-    // A withdrawn request does not complete approval: publish stays refused.
     await expectDenied(
       submitter.query(`SELECT api.publish_dataset_schema_version($1)`, [
         versionId,

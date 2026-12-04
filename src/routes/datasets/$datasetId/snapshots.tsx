@@ -12,13 +12,6 @@ import {
   SnapshotsList,
 } from './-snapshots-parts'
 
-/** UI port (roadmap-4/ui-app3): the dataset Snapshots tab, wired to
- * dataset_version_list. DSET-03.1: retention, producer, hash and cited-by are
- * read from the model rather than hardcoded. DSET-03.3 adds the manual
- * "Create snapshot" action, the complete inspector and a link to compare the
- * selected snapshot against another. DSET-04.3 adds the prune warning with a
- * reason-bearing "Keep", and the tombstone state for a snapshot whose rows the
- * retention job removed. */
 export const Route = createFileRoute('/datasets/$datasetId/snapshots')({
   component: Snapshots,
 })

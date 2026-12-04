@@ -1,4 +1,3 @@
-/** Parameter set copy, read as `t('features.pipelineParameterSets.…')`. */
 export const copy = {
   cards: {
     saveParameterSet: {

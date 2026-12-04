@@ -1,18 +1,3 @@
-/**
- * ADR-0054 / R5-CONFIG-06 — a booking's subject is the instrument.
- *
- * An instrument's calendar resource is derived from the registry: its id IS the
- * instrument id, the trigger on api.instruments keeps name, code, location and
- * active/retired status in step, and a hand-authored instrument resource is
- * refused or overwritten. Booking rules (SB115 qualification, SB116 calibration,
- * the retired instrument's inactive code) therefore apply unconditionally for
- * resource_type = 'instrument' — with metadata.instrumentId present or absent.
- *
- * The previous proof (LAB-06.3) gated those rules on metadata.instrumentId, so
- * the same scenarios run here against a registered instrument that authors no
- * resource at all, a room that is unaffected, and the study planner, which keeps
- * linking planned work to calendar resources.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -49,8 +34,6 @@ beforeAll(async () => {
     [WS, ADMIN, QUALIFIED, UNQUALIFIED],
   )
 
-  // The instrument is registered through the canonical RPC and nothing else is
-  // authored for it: the resource is the registry's to write.
   const admin = await actor(ADMIN)
   const registered = await admin.query<{ id: string; display_id: string }>(
     `select * from api.create_instrument($1,'Plate reader PR-01','qpcr',null,'PR-01-SERIAL',null,'Lab A',null,'{}'::jsonb,0,'none')`,
@@ -66,7 +49,6 @@ beforeAll(async () => {
     )
   ).rows[0]!.id
 
-  // A current calibration so only the qualification rule is in play first.
   await migrator.query(
     `insert into api.instrument_calibrations(instrument_id,workspace_id,performed_at,due_at)
      values($1,$2,now() - interval '10 days',now() + interval '30 days')`,
@@ -137,11 +119,9 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
     })
     expect(resource.metadata.instrumentId).toBe(instrumentId)
 
-    // The qualification rule runs with the compatibility link present…
     const unqualified = await actor(UNQUALIFIED)
     await expectDenied(book(unqualified, instrumentId), 'SB115')
 
-    // …and with it absent: nothing depends on metadata (ADR-0054).
     await migrator.query(
       `update api.calendar_resources set metadata = '{}'::jsonb where id = $1`,
       [instrumentId],
@@ -149,7 +129,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
     expect((await resourceRow()).metadata).toEqual({})
     await expectDenied(book(unqualified, instrumentId), 'SB115')
 
-    // Qualified, the booking is taken, and the booking names its instrument.
     await qualify(UNQUALIFIED, new Date(Date.now() + 30 * 86_400_000))
     const booked = await book(unqualified, instrumentId)
     expect(booked.rows[0]!.resource_id).toBe(instrumentId)
@@ -180,7 +159,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
   })
 
   it('refuses and overwrites a hand-authored instrument resource', async () => {
-    // A resource whose id is not an instrument has no instrument to derive from.
     await expectDenied(
       migrator.query(
         `insert into api.calendar_resources(id,workspace_id,name,code,resource_type,location)
@@ -190,7 +168,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
       'SB021',
     )
 
-    // A hand-written row for a real instrument is overwritten, not trusted.
     await migrator.query(
       `update api.calendar_resources
           set name = 'Wrong name', code = 'WRONG-1', location = 'Wrong lab', status = 'inactive'
@@ -206,7 +183,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
   })
 
   it('refuses a booker whose qualification has expired', async () => {
-    // A grant always starts in the future, so the expiry is aged directly.
     await qualify(QUALIFIED, new Date(Date.now() + 30 * 86_400_000))
     await migrator.query(
       `update api.instrument_qualifications set valid_until = now() - interval '1 day'
@@ -233,9 +209,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
     )
   })
 
-  // J-INS-12: 0430's guard refused a booking when any calibration row was past due, so a
-  // fresh certificate never cleared an instrument with lapsed history. 0435 checks the
-  // latest row only.
   it('allows a booking once a newer calibration supersedes an old past-due one (J-INS-12)', async () => {
     await qualify(QUALIFIED, new Date(Date.now() + 30 * 86_400_000))
     await migrator.query(
@@ -266,8 +239,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
     const qualified = await actor(QUALIFIED)
     await expectDenied(book(qualified, instrumentId, 15), 'SB005')
 
-    // The instrument keeps the booking it already had, and reinstating it makes
-    // it bookable again.
     const history = await migrator.query(
       `select 1 from api.calendar_bookings where resource_id = $1`,
       [instrumentId],
@@ -298,7 +269,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
     )
     const taskId = task.rows[0]!.id
 
-    // A planned allocation on a free window of the instrument succeeds.
     await expect(
       admin.query(
         `select * from api.assign_task_resource($1,$2,$3,$4::timestamptz,$5::timestamptz)`,
@@ -312,7 +282,6 @@ describe('ADR-0054 the instrument owns its calendar resource', () => {
       ),
     ).resolves.toBeDefined()
 
-    // One that clashes with the instrument's calendar booking is refused.
     await expectDenied(
       admin.query(
         `select * from api.assign_task_resource($1,$2,$3,$4::timestamptz,$5::timestamptz)`,

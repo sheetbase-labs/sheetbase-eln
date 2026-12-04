@@ -1,11 +1,8 @@
-/** The neighbours a move would land between, used for the no-op check and
- * RPC destination. `beforeBlockId` null means end of list. */
 export interface DropNeighbours {
   afterBlockId: string | null
   beforeBlockId: string | null
 }
 
-/** Neighbours after removing the moved item, with the destination clamped. */
 export function neighboursForTarget(
   ids: readonly string[],
   itemId: string,
@@ -21,7 +18,6 @@ export function neighboursForTarget(
   return { afterBlockId, beforeBlockId }
 }
 
-/** The keyboard and menu destination, in the same convention as a drop. */
 export function moveTargetIndex(
   ids: readonly string[],
   itemId: string,

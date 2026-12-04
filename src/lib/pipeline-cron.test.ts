@@ -44,7 +44,6 @@ describe('parseCron', () => {
 
 describe('nextCronAfter', () => {
   it('finds the next weekday 09:00 in UTC', () => {
-    // Friday 2026-10-23 10:00 -> Monday 2026-10-26 09:00
     expect(
       nextCronAfter('0 9 * * 1-5', 'UTC', at('2026-10-23T10:00:00Z')),
     ).toEqual(at('2026-10-26T09:00:00Z'))
@@ -57,7 +56,6 @@ describe('nextCronAfter', () => {
   })
 
   it('keeps wall-clock time across a daylight-saving change', () => {
-    // London leaves BST on Sunday 2026-10-25 at 02:00.
     const before = nextCronAfter(
       '30 9 * * *',
       'Europe/London',
@@ -70,12 +68,11 @@ describe('nextCronAfter', () => {
       at('2026-10-25T09:00:00Z'),
     )
 
-    expect(before).toEqual(at('2026-10-24T08:30:00Z')) // BST, UTC+1
-    expect(after).toEqual(at('2026-10-25T09:30:00Z')) // GMT, UTC+0
+    expect(before).toEqual(at('2026-10-24T08:30:00Z'))
+    expect(after).toEqual(at('2026-10-25T09:30:00Z'))
   })
 
   it('reads the day on the zone, not on UTC', () => {
-    // 23:30 on the 21st in New York is already the 22nd in UTC.
     expect(
       nextCronAfter(
         '0 8 * * *',
@@ -86,7 +83,6 @@ describe('nextCronAfter', () => {
   })
 
   it('matches either day field when both are restricted', () => {
-    // The 1st of the month OR any Monday.
     expect(
       nextCronAfter('0 0 1 * 1', 'UTC', at('2026-10-21T00:00:00Z')),
     ).toEqual(at('2026-10-26T00:00:00Z'))

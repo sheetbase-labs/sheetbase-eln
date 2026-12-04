@@ -1,13 +1,3 @@
-/**
- * UI port (roadmap-4/ui-app3): data for the searchable record picker. Reads the
- * real search RPC through the same-origin proxy, limited to the kinds the
- * picker offers, and returns per-kind counts.
- *
- * R5-SHELL-04: an empty query shows the current person's recently viewed
- * records, read from `api.recently_viewed` (FIND-01) — the same per-user record
- * the Home recents surface uses. Nothing is fabricated from a page of results;
- * when the person has no history the picker keeps its honest "Nothing recent".
- */
 import { executeSearch } from '#/lib/search'
 import type { SearchResult } from '#/lib/search'
 import { createDataClient } from '#/lib/data-client'
@@ -18,16 +8,14 @@ import { statusTone, statusWord } from '#/lib/status-words'
 
 export type PickerKind = 'Sample' | 'Material' | 'Dataset' | 'Experiment'
 
-/** The tone and words a picker row shows for its status. */
 export interface PickerStatus {
   tone: Tone
   label: string
 }
 
 export interface PickerItem {
-  /** The canonical record id (or dataset id), the stable target identity. */
   id: string
-  /** The human identifier (e.g. SMP-2249), preserved on the link. */
+
   identifier: string
   name: string
   kind: PickerKind
@@ -49,7 +37,6 @@ export const pickerKinds: PickerKind[] = [
   'Experiment',
 ]
 
-/** Record kinds the picker offers, mapped to their picker kind. */
 const PICKER_KIND_BY_RECORD_KIND = new Map<string, PickerKind>([
   ['sample', 'Sample'],
   ['material', 'Material'],
@@ -65,11 +52,6 @@ const emptyCounts = (): Record<PickerKind, number> => ({
   Experiment: 0,
 })
 
-/**
- * Map a search result to a picker item, or null when it is not a picker kind.
- * `projectNames` resolves the item's project to its display title for the
- * subtitle; without it the subtitle line simply has no project.
- */
 export function toPickerItem(
   result: SearchResult,
   projectNames?: Map<string, string>,
@@ -116,7 +98,6 @@ export function pickerStatus(status: string): PickerStatus {
   return { tone: statusTone(status), label: statusWord(status) }
 }
 
-/** A picker limited to some kinds must not offer the others. */
 function onlyKinds(
   items: PickerItem[],
   kinds: PickerKind[] | undefined,
@@ -128,7 +109,6 @@ function onlyKinds(
   return items.filter((item) => wanted.has(item.kind))
 }
 
-/** Project ids to display titles, for the picker item subtitle. */
 async function fetchProjectNames(
   client: DataClient,
 ): Promise<Map<string, string>> {
@@ -162,12 +142,6 @@ interface RecentDatasetRow {
   primary_project_id: string | null
 }
 
-/**
- * The current person's most recently viewed pickable records, newest first.
- * Reads the per-user `api.recently_viewed` table under RLS (it is scoped to the
- * caller), resolves each row against its canonical object so only objects that
- * still exist and are not archived survive, and preserves view order.
- */
 export async function fetchPickerRecents(
   client: DataClient = pickerClient,
   limit = 5,
@@ -261,9 +235,6 @@ export async function searchPickerRecords(
 ): Promise<PickerResult> {
   const q = input.q.trim()
 
-  // Empty query: the person's own recent records. There is no page of results
-  // to fabricate them from, so a person with no history gets nothing and the
-  // picker says "Nothing recent".
   if (!q) {
     const all = await fetchPickerRecents(client)
     const counts = emptyCounts()

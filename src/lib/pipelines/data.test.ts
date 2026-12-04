@@ -113,8 +113,7 @@ describe('pipeline data client', () => {
       p_trigger_occurrence_id: 'evt:00000000-0000-4000-8000-000000000001',
       p_trigger_kind: 'manual',
     })
-    // The canonical input digest is computed server-side; the client never
-    // supplies one.
+
     expect(call.args).not.toHaveProperty('p_input_digest')
   })
 

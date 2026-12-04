@@ -41,7 +41,6 @@ describe('searchResultContext', () => {
         .map((segment) => segment.text)
         .join('')
 
-    // Only the title is left once the id goes, so the snippet says nothing.
     expect(text('<b>Virus</b> Stability Study Report — RPT-2026-0001')).toBe('')
     expect(text('RPT-2026-0001 — <b>Virus</b> titre falls by day 14')).toBe(
       'Virus titre falls by day 14',

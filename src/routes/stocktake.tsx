@@ -4,10 +4,6 @@ import { StocktakeList } from '#/components/stocktake/stocktake-list'
 import { hasCapability } from '#/lib/capability'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/**
- * Stocktake: walk a freezer, shelf, rack or box with the scanner and confirm
- * what is really there against what the records say (migration 0063).
- */
 export const Route = createFileRoute('/stocktake')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

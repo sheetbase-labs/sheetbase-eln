@@ -1,9 +1,3 @@
-/**
- * QA access default: once an administrator names a group, every project
- * created afterwards gives that group view-only access. Nothing else is
- * granted, existing projects are untouched, and a group that has come to
- * include a client user is ignored.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -117,7 +111,7 @@ describe('QA view default for new projects', () => {
         client_portal: false,
       },
     ])
-    // The project that existed before is left as it was.
+
     expect(await groupRules(BEFORE)).toEqual([])
   })
 
@@ -134,7 +128,7 @@ describe('QA view default for new projects', () => {
   it('ignores a group that has come to include a client user', async () => {
     const owner = await asOwner()
     await owner.query(`SELECT api.set_project_access_defaults($1)`, [GROUP])
-    // The group gains a client user after it was chosen.
+
     await migrator.query(
       `INSERT INTO api.workspace_group_memberships (workspace_id,group_id,user_id) VALUES ($1,$2,$3)`,
       [WS, GROUP, CLIENT_USER],

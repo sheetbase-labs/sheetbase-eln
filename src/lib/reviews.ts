@@ -1,26 +1,7 @@
-/**
- * REV-006 — Review inbox data layer.
- *
- * The inbox lists `review_submissions` rows (REV-002) enriched with their
- * linked record and project so the table can show entry, type, project and
- * submitter. The workflow definitions live in the `internal` schema and are
- * not exposed to PostgREST, so the current step is derived client-side from
- * the submission's `workflow_definition_key` + `state` using a small,
- * versioned registry of known workflows. Priority, overdue and withdrawn are
- * display derivations (no stored columns exist yet) — documented below — so
- * the inbox never fabricates data the database does not own.
- *
- * Reads go through the same-origin `/api/db` boundary and RLS like every
- * other resource; the helpers are stateless and share `notebookDataClient`.
- */
 import type { DataClient } from './data-client'
 import { notebookDataClient, recordKindLabel, toProject } from './notebook-data'
 import type { ProjectWire, RecordWire } from './notebook-data'
 import { now as appNow } from '#/lib/clock'
-
-// ---------------------------------------------------------------------------
-// Wire shapes (snake_case, as returned by PostgREST).
-// ---------------------------------------------------------------------------
 
 export interface ReviewSubmissionWire {
   id: string
@@ -41,11 +22,6 @@ export interface ReviewSubmissionWire {
   updated_at: string
 }
 
-// ---------------------------------------------------------------------------
-// Domain shapes (camelCase, consumed by the inbox UI).
-// ---------------------------------------------------------------------------
-
-/** A single step in a review workflow, as the inbox renders it. */
 export interface ReviewWorkflowStep {
   key: string
   label: string
@@ -57,11 +33,6 @@ export type ReviewInboxStatus =
 
 export type ReviewPriority = 'high' | 'medium' | 'low'
 
-/**
- * A review row in the inbox. `record*` and `project*` are joined client-side
- * from the linked `records`/`projects` rows; `currentStep`, `status`,
- * `priority`, `isOverdue` and `isWithdrawn` are display derivations.
- */
 export interface ReviewItem {
   id: string
   recordId: string
@@ -89,16 +60,6 @@ export interface ReviewItem {
   isWithdrawn: boolean
 }
 
-// ---------------------------------------------------------------------------
-// Workflow + status derivation.
-//
-// `review_workflow_definitions` is internal-only (not PostgREST-exposed), so
-// the inbox keeps a client-side map of the workflow definitions the product
-// ships with. Unknown keys fall back to a single generic step so the inbox
-// never hides a review whose workflow it has not been taught about; when a
-// new workflow ships, add it here.
-// ---------------------------------------------------------------------------
-
 const WORKFLOW_STEPS = new Map<string, ReviewWorkflowStep[]>([
   [
     'default-scientific-review',
@@ -114,7 +75,6 @@ function labelFromKey(key: string): string {
     .join(' ')
 }
 
-/** A workflow definition key as a name a person can read: "Default scientific review". */
 export function workflowLabel(workflowDefinitionKey: string): string {
   const words = workflowDefinitionKey.split(/[-_]/).filter(Boolean).join(' ')
 
@@ -137,29 +97,17 @@ export function workflowStepsFor(
   ]
 }
 
-/**
- * The current step for a submission. REV-002 only produces `state='submitted'`
- * with no transitions, so every active review is on its first step. The
- * derivation is forward-compatible: when later tickets add transitions, the
- * step index will come from persisted review state rather than a constant.
- */
 export function currentStepFor(item: {
   state: string
   workflowDefinitionKey: string
 }): ReviewWorkflowStep {
   const steps = workflowStepsFor(item.workflowDefinitionKey)
 
-  // A withdrawn / completed review is not "on" a step.
   if (item.state !== 'submitted') return steps[0]
 
   return steps[0]
 }
 
-/**
- * Map the raw submission `state` onto the inbox status vocabulary. The
- * database currently constrains `state` to `'submitted'`; the other statuses
- * are rendered when later tickets introduce them so the inbox is ready.
- */
 export function inboxStatusFor(state: string): ReviewInboxStatus {
   switch (state) {
     case 'submitted':
@@ -173,11 +121,6 @@ export function inboxStatusFor(state: string): ReviewInboxStatus {
   }
 }
 
-/**
- * WORK-01.1 — a pending review is overdue once its stored due date has
- * passed. When no due date is recorded (pre-existing submissions) fall back to
- * the ageing heuristic: overdue after `OVERDUE_DAYS`. Display only.
- */
 export const OVERDUE_DAYS = 14
 const OVERDUE_MS = OVERDUE_DAYS * 86_400_000
 
@@ -201,7 +144,6 @@ export function isOverdueFor(
   return appNow().getTime() - ts > OVERDUE_MS
 }
 
-/** True when a submission's due date is within the given window. */
 export function isDueSoon(dueAt: string | null, days = 7): boolean {
   if (!dueAt) return false
   const due = Date.parse(dueAt)
@@ -212,11 +154,6 @@ export function isDueSoon(dueAt: string | null, days = 7): boolean {
   return due >= now && due - now <= days * 86_400_000
 }
 
-/**
- * Display priority derived from ageing, not stored. Overdue reviews are high,
- * reviews pending beyond `MEDIUM_DAYS` are medium, and fresh submissions are
- * low. Kept here so the table, inspector and summary cards agree.
- */
 export const MEDIUM_DAYS = 7
 const MEDIUM_MS = MEDIUM_DAYS * 86_400_000
 
@@ -239,10 +176,6 @@ export function priorityFor(
 
   return 'low'
 }
-
-// ---------------------------------------------------------------------------
-// Mapper — joins a submission with its linked record and project.
-// ---------------------------------------------------------------------------
 
 export function toReviewItem(
   submission: ReviewSubmissionWire,
@@ -283,18 +216,6 @@ export function toReviewItem(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Fetch helpers.
-//
-// The inbox fetches submissions (server-ordered, bounded by
-// `REVIEW_FETCH_LIMIT`) and the linked records/projects in two flat queries,
-// then joins client-side. PostgREST cannot filter the parent submission by an
-// embedded record's kind, so type/search/assignee filtering and pagination
-// are applied client-side on the bounded set. A review inbox is an actionable
-// queue, not an archive, so the cap is generous and clearly surfaced.
-// ---------------------------------------------------------------------------
-
-/** Bound the inbox fetch; the oldest pending reviews beyond this are not shown. */
 export const REVIEW_FETCH_LIMIT = 500
 
 export const reviewsDataClient: DataClient = notebookDataClient
@@ -311,9 +232,7 @@ export async function fetchReviewSubmissions(
 ): Promise<ReviewSubmissionWire[]> {
   return client.list<ReviewSubmissionWire>(
     'review_submissions',
-    // Select only fields consumed by toReviewItem and the dashboard
-    // pending-review filter. Omit workspace_id, submitted_session_id,
-    // submitted_role, and idempotency_key to reduce payload size.
+
     `?select=id,record_id,revision_id,state,workflow_definition_key,workflow_definition_version,assigned_reviewer_user_ids,submitted_by_user_id,submitted_at,due_at,created_at,updated_at&order=submitted_at.desc&limit=${REVIEW_FETCH_LIMIT}`,
   )
 }
@@ -348,10 +267,6 @@ export async function fetchProjectsForReviews(
 
   return map
 }
-
-// ---------------------------------------------------------------------------
-// Filter + paginate (client-side over the bounded fetch).
-// ---------------------------------------------------------------------------
 
 export interface ReviewFilterInput {
   status: string

@@ -9,7 +9,6 @@ const TONES: Record<SpecVerdict, Tone> = {
   fail: 'bad',
 }
 
-/** One result's verdict: a coloured dot and words, never colour alone. */
 export function SpecVerdictBadge({
   verdict,
   short = false,

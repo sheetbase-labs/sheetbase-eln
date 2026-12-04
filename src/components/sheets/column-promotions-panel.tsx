@@ -53,23 +53,17 @@ type Dialog = {
   promotion: ColumnPromotion
 }
 
-/**
- * Column promotions waiting on a steward or on being applied. Approving does
- * not write anything; applying does, and lands on the dataset it wrote.
- */
 function declinedLabel(state: string): string {
   return state === 'returned'
     ? t('notebook.columnPromotionsPanel.returned')
     : t('notebook.columnPromotionsPanel.withdrawn')
 }
 
-/** How one approval state is painted and named. */
 interface ApprovalBand {
   tone: Tone
   label: string
 }
 
-/** The band a promotion's approval shows: its tone and its word. */
 function requestBand(request: ApprovalRequest | null): ApprovalBand {
   if (request?.state === 'approved')
     return { tone: 'ok', label: t('notebook.columnPromotionsPanel.approved') }
@@ -86,7 +80,6 @@ function requestBand(request: ApprovalRequest | null): ApprovalBand {
   }
 }
 
-/** What the last decision says, when the request is no longer waiting. */
 function decisionLine(request: ApprovalRequest | null): string | null {
   if (!request || request.state === 'pending') return null
 
@@ -102,7 +95,6 @@ function decisionLine(request: ApprovalRequest | null): string | null {
   return declinedLabel(request.state)
 }
 
-/** One promotion: what it asks for, where it stands, and what it needs next. */
 function PromotionRow({
   promotion,
   request,
@@ -228,7 +220,6 @@ export function ColumnPromotionsPanel({
   user,
   client = notebookDataClient,
 }: {
-  /** Limit to one sheet; omitted, every open promotion in the workspace. */
   instanceId?: string
   role: string | null | undefined
   user: { id: string; name: string } | null
@@ -344,7 +335,7 @@ export function ColumnPromotionsPanel({
             'notebook.columnPromotionsPanel.theValuesNowLiveDescription',
           ),
         })
-        // Applying lands on the dataset the column was promoted into.
+
         void navigate({
           to: '/datasets/$datasetId',
           params: { datasetId: result.datasetId },

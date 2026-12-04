@@ -1,4 +1,3 @@
-/** The statuses of a workflow and the starting points a kind can be given. */
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'

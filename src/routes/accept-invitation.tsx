@@ -11,14 +11,6 @@ import { setActiveWorkspace } from '#/lib/user-preferences'
 import { acceptInvitation, describeAdminError } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
-/**
- * J-SET-01: the redemption path for an invitation. The inviter copies the link
- * from Members and roles; the invitee signs in (the sign-in redirect keeps this
- * URL as `next`), confirms here, and `accept_invitation` creates the membership.
- * The invited workspace then becomes the active one, so they land in it rather
- * than in the personal workspace created at first sign-in.
- */
-/** The invitation token in the link, when there is one. */
 type AcceptInvitationSearch = { token?: string }
 
 const invitationSearchSchema = z.object({

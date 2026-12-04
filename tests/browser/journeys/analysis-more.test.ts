@@ -1,7 +1,3 @@
-/**
- * Journey DATA-23: a dataset linked from a notebook by its display id opens on
- * its own page. Analysis journeys ANA-06 to ANA-10 join this file below.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -39,7 +35,7 @@ test('DATA-23 a dataset linked from the notebook opens on its own page', async (
   await page.getByLabel('Target kind').selectOption({ label: 'Dataset' })
   await page.getByLabel('Search records or datasets').fill('ELISA')
   await page.getByRole('button', { name: /ELISA/ }).first().click()
-  // The block autosaves; reload to read it back as a reader would.
+
   await expect
     .poll(
       () =>
@@ -64,7 +60,6 @@ test('DATA-23 a dataset linked from the notebook opens on its own page', async (
   await link.click()
   await expect(page).toHaveURL(/\/datasets\/[0-9a-f-]{36}/, { timeout: 15_000 })
 
-  // The same dataset is on the experiment's Links tab, not only in the note.
   await open(page, `/experiments/${experimentId}/data/links`)
   await expect(
     page.getByRole('link', { name: /^DS-\d+$/ }).first(),
@@ -73,7 +68,6 @@ test('DATA-23 a dataset linked from the notebook opens on its own page', async (
 
 const ELISA_DATASET = '00000000-0000-4000-8000-000000000381'
 
-/** Save a chart view of the ELISA dataset and return its name. */
 async function saveChartView(page: Page): Promise<string> {
   const name = uniqueName('Titre view')
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
@@ -150,8 +144,6 @@ test('ANA-07 an analysis whose source changed is refreshed from the studio', asy
 test('ANA-08 an analysis is rerun on a snapshot, or on other data', async ({
   page,
 }) => {
-  // A second dataset with the columns the chart reads: a copy of the ELISA
-  // dataset's row, since no other seeded dataset has them.
   const other = uniqueName('Titre run')
   await withAdminDb(async (db) => {
     await db.query(

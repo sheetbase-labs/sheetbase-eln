@@ -1,19 +1,3 @@
-/**
- * Hosts a plugin's UI bundle in a sandboxed frame.
- *
- * The frame has `sandbox="allow-scripts"` and no `allow-same-origin`, so it has
- * no cookies or storage and cannot read this page; the document is served with
- * a policy that allows no network (`ui-frame.ts`). Its only way out is the SDK's
- * `postMessage` channel, and `usePluginFrameLink` is the only listener: it
- * ignores any message that does not come from its own frame window, decodes it,
- * and answers only for the plugin the frame belongs to.
- *
- * - `call` runs one of the plugin's own operations as the person. A read runs
- *   straight away; an operation that changes something first asks the person,
- *   because the frame could press its own buttons.
- * - `state` is kept with the block (the caller decides how).
- * - `notify` shows a toast; `resize` sizes the frame.
- */
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -44,23 +28,19 @@ export interface PluginFrameProps {
   title: string
   context: PluginScreenContext
   state?: unknown
-  /** Access of each operation the plugin declares, so a write can be confirmed. */
+
   operations: Record<string, 'read' | 'write'>
-  /** What the plugin's manifest declares it may reach (`permissions`); unlocks `sheetbase.host` calls. */
+
   scopes?: readonly string[]
-  /** Put a block below this one, where the screen is in an editable notebook. */
+
   insertBelow?: HostEnvironment['insertBelow']
-  /** The plugin's state, kept or passed on exactly as it arrived. */
+
   onState?: PluginFrameLinkOptions['onState']
-  /** Messages the screen sends up by name: `value` (a field input), `section` (a report section). */
+
   onEmit?: PluginFrameLinkOptions['onEmit']
-  /** Fill the space around the frame (a page) instead of growing with the content. */
+
   fill?: boolean
-  /**
-   * Keep what the screen saves with `setState` in this browser, under this
-   * name, for the signed-in person: for a page, settings page or Home card,
-   * which have no block to keep it with. Not shared with anyone else.
-   */
+
   persist?: string
   className?: string
 }

@@ -1,4 +1,3 @@
-/** The report cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isReportsAction } from './cards'
 import type { ReportsAction, ReportsProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isReportsAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runReportsAction } = await import('./cards-run')
 
     return runReportsAction(client, action)

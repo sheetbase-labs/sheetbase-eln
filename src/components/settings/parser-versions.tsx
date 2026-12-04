@@ -19,7 +19,6 @@ interface VersionLine {
   version: ParserSettingsVersion
 }
 
-/** Uses persisted version state, never the build-time recognition catalogue. */
 export function ParserVersions({
   parsers,
   selectedVersionId,

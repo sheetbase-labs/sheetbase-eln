@@ -12,10 +12,6 @@ import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 import { resetWorkflowWords, setWorkflowWords } from './workflow-words'
 
-/**
- * The real client with the members a test drives replaced, so each test shows
- * exactly which transport calls it exercises.
- */
 function stub<Overrides extends object>(overrides: Overrides): DataClient {
   return Object.assign(createDataClient(), overrides)
 }

@@ -132,8 +132,6 @@ it('clears pending seed retries on provider replacement and unmount', async () =
   const webSocket = globalThis.WebSocket
   vi.stubGlobal('WebSocket', undefined)
 
-  // A peer owns the seed claim. Keep the real document, awareness and room
-  // subscriptions; only the remote claim response is controlled here.
   class WaitingProvider extends CollabProvider {
     override claimSeed() {
       return Promise.resolve(false)

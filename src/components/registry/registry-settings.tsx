@@ -1,8 +1,3 @@
-/**
- * The Registry box on a model: tick it and the model's records become registry
- * entries. Choose which fields make two entries the same thing, and which one
- * holds a sequence, if any.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -39,12 +34,10 @@ import type { WorkspaceRecordModel } from '#/components/models/models-data'
 
 const MAX_KEY_FIELDS = 4
 
-/** One same-thing rule a plugin offers. */
 type SamenessRule = ReturnType<
   typeof useExtensionPoints
 >['data']['sameness-keys'][number]
 
-/** The fields that make a row's registry key, as checkboxes. */
 function KeyFieldsPicker({
   fields,
   keyFields,
@@ -88,7 +81,6 @@ function KeyFieldsPicker({
   )
 }
 
-/** The plugin's same-thing rule that names a registry key, when any exist. */
 function SamenessRuleField({
   rules,
   samenessItem,
@@ -166,7 +158,7 @@ export function RegistrySettingsDialog({
   )
 
   const [lotKind, setLotKind] = useState(model.registry_lot_kind ?? '')
-  // A same-thing rule from a plugin: which plugin function names the key.
+
   const points = useExtensionPoints()
   const rules = points.data['sameness-keys']
 

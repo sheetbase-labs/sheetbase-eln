@@ -1,10 +1,3 @@
-/**
- * R5-CONFIG-04: the In-use screen's records-by-version matrix must match the
- * records that are actually pinned to each Notebook Template Version. This
- * reads the same rows the screen reads (`records.source_notebook_template_version_id`)
- * and checks `buildInUseMatrix` against the database's own grouped counts,
- * including the project-visibility (hidden-record) case.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -207,7 +200,7 @@ describe('R5-CONFIG-04 in-use matrix over pinned records', () => {
         [a2.id, a2.metadata_version],
       )
     ).rows[0].result
-    // In review comes from a submission; the fixture only needs the status.
+
     await migrator.query(
       `update api.records set status='in_review' where id=$1`,
       [a2.id],
@@ -242,7 +235,6 @@ describe('R5-CONFIG-04 in-use matrix over pinned records', () => {
       }).toEqual(counts)
     }
 
-    // v1: A1 in progress, A2 in review, A3 in progress. v2: B1 in progress.
     expect(matrix.find((row) => row.version.version === 1)).toMatchObject({
       total: 3,
       inProgress: 2,

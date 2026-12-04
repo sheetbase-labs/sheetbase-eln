@@ -1,8 +1,3 @@
-/**
- * The change each dataset, measurement-table and intake event is delivered
- * from, as the database writes it. The event catalogue test pins these, so an
- * event cannot be added to `datasets.ts` without saying how it is produced.
- */
 export const DATASET_EVENT_FIXTURES: ReadonlyArray<{
   name: string
   entityType: string

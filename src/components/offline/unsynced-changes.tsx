@@ -1,13 +1,5 @@
 'use client'
 
-/**
- * EXP-05.2 — the unsynced-changes surface: a marker for the cell or block an
- * edit belongs to, and the inspector's list of everything waiting to sync
- * (canvas/NbOffline.dc.html). Both read the same `OfflineEdit`s the device
- * store holds; neither invents an edit that is not stored, and an empty list
- * says so rather than implying work.
- */
-
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import { Row, RowList } from '#/components/ui/row'
@@ -15,11 +7,6 @@ import type { OfflineEdit } from '#/lib/offline/store'
 import { describeOfflineEdit, formatClockTime } from './offline-edit-model'
 import type { OfflineEditDescription } from './offline-edit-model'
 
-/**
- * "Saved on this device, not yet synced" — the grey mark and dotted
- * underline the design uses on an affected cell or block. `label` is the
- * visible text; the full sentence is available to assistive tech.
- */
 export function UnsyncedMark({
   label = t('notebook.unsyncedChanges.notSyncedYet'),
   detail = t('notebook.unsyncedChanges.savedOnThisDevice'),
@@ -49,17 +36,13 @@ export function UnsyncedMark({
   )
 }
 
-/**
- * The inspector's "Unsynced changes" list. Presentational: it renders the
- * edits it is given (or a description override per edit) and nothing else.
- */
 export function UnsyncedChangesList({
   edits,
   describe = describeOfflineEdit,
   className,
 }: {
   edits: readonly OfflineEdit[]
-  /** Override the description, e.g. to name the block or column. */
+
   describe?: (edit: OfflineEdit) => OfflineEditDescription
   className?: string
 }) {

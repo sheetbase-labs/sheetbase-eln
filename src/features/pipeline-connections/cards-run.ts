@@ -5,7 +5,6 @@ import type { PipelineConnectionAction } from './cards'
 
 const PAGE = '/settings/workspace/integrations'
 
-/** Runs a connection card's action in the person's own session, when its button is pressed. */
 export async function runPipelineConnectionAction(
   client: DataClient,
   action: PipelineConnectionAction,

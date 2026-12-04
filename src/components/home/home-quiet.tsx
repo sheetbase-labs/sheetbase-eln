@@ -62,11 +62,10 @@ const START_SOMETHING = [
 export { recentTone } from './home-recent-tone'
 
 export interface HomeQuietProps {
-  /** The page header, owned by the route so its actions stay route state. */
   header: React.ReactNode
-  /** Quiet or near-quiet; the busy Home is a different surface. */
+
   pace: Exclude<HomePace, 'busy'>
-  /** The single thing waiting, for the near-quiet banner. */
+
   waiting: HomeWaitingItem | null
   comingUp: ComingUpGroup[]
   pickUp: PickUpItem[]
@@ -79,15 +78,6 @@ export interface HomeQuietProps {
   timeZone: string
 }
 
-/**
- * R5-HOME-01 — Home when nothing (or only one thing) is waiting on the person.
- * Instead of empty review and recents tables the space goes to the all-clear,
- * what is coming in the next two weeks, work that could be picked up, how the
- * person's projects stand, and a Today / Start something / Team activity
- * inspector. Every page section is omitted rather than rendered empty, and the
- * inspector says something useful in every state.
- */
-/** The all-clear, or the single thing waiting on this person. */
 function PaceBanner({
   pace,
   waiting,
@@ -136,7 +126,6 @@ function PaceBanner({
   )
 }
 
-/** Everything booked, due or ending in the coming days, grouped by day. */
 function ComingUpSection({ comingUp }: { comingUp: ComingUpGroup[] }) {
   return (
     <Section
@@ -200,7 +189,6 @@ function ComingUpSection({ comingUp }: { comingUp: ComingUpGroup[] }) {
   )
 }
 
-/** Work the person could pick up rather than start from nothing. */
 function PickUpSection({ pickUp }: { pickUp: PickUpItem[] }) {
   return (
     <>
@@ -242,7 +230,6 @@ function PickUpSection({ pickUp }: { pickUp: PickUpItem[] }) {
   )
 }
 
-/** How each of the person's projects stands on approvals. */
 function ProjectsSection({
   projects,
 }: {
@@ -329,7 +316,6 @@ function ProjectsSection({
   )
 }
 
-/** The person's own recent work, to carry on with. */
 function ContinueWorkingSection({
   continueWorking,
 }: {
@@ -386,7 +372,6 @@ function ContinueWorkingSection({
   )
 }
 
-/** Today's bookings, instruments free now, ways to start, and team activity. */
 function TodayInspector({
   todayBookings,
   freeInstruments,

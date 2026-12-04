@@ -1,12 +1,6 @@
 import type { ObjectStorage } from '#/lib/file-storage'
 import type { ImportFileWire } from '#/lib/import/server'
 
-/**
- * A workspace file's worksheet, read from storage for the import card. The
- * stored bytes are checked against the file's recorded size and checksum
- * before anything is read from them.
- */
-
 export type StoredFile = ImportFileWire
 
 export type StoredSheet =
@@ -19,7 +13,6 @@ export async function readStoredSheet(
   storage?: ObjectStorage,
 ): Promise<StoredSheet> {
   try {
-    // Loaded when a kept file is read: the storage settings are only needed then.
     const [{ readAndParse }, { getObjectStorage }] = await Promise.all([
       import('#/lib/import/server'),
       import('#/lib/file-storage'),

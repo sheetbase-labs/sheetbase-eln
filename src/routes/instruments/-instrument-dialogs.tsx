@@ -37,7 +37,6 @@ import { t } from '#/copy'
 
 import type { QualificationRow } from './-instrument-columns'
 
-/** A recorded calibration, with its optional GxP certificate. */
 export function RecordCalibrationDialog({
   open,
   onOpenChange,
@@ -184,7 +183,6 @@ export function RecordCalibrationDialog({
   )
 }
 
-/** Who may run the instrument, for how long and for what scope. */
 export function GrantQualificationDialog({
   open,
   onOpenChange,
@@ -214,9 +212,9 @@ export function GrantQualificationDialog({
   onUser: (value: string) => void
   grantUntil: string
   onUntil: (value: string) => void
-  /** The earliest date the picker offers. */
+
   minUntil: string
-  /** Today, so a date that has passed cannot be granted. */
+
   today: string
   grantScope: string
   onScope: (value: string) => void
@@ -313,7 +311,6 @@ export function GrantQualificationDialog({
   )
 }
 
-/** The revoke confirmation, naming the person and what they lose. */
 export function RevokeQualificationDialog({
   target,
   onOpenChange,
@@ -366,7 +363,6 @@ export function RevokeQualificationDialog({
   )
 }
 
-/** The instrument page's dialogs: calibration, grant, revoke and service state. */
 export function InstrumentDialogs({
   instrument,
   page,

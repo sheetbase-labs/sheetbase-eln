@@ -1,9 +1,3 @@
-/**
- * "Skip for now" on the lab setup dialog is remembered per person in their own
- * preferences row, so another device does not ask again. `api.skip_lab_setup`
- * is the only writer: it writes the caller's row, only for a workspace the
- * caller belongs to, and keeps whatever else the row holds.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

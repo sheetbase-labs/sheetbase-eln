@@ -6,18 +6,6 @@ import {
   NativeSelectOption,
 } from '#/components/reui/native-select'
 
-/**
- * The stock shadcn `native-select` item, placed here by hand as the candidate
- * for the option-picker pair. It is stock shadcn, not a ReUI item: the pinned
- * registry serves neither `native-select` nor `select`.
- *
- * Row 18 of the component adoption record kept ours and
- * declined the install: both are the same platform `<select>`, so the same eight
- * of ten checklist items pass and the same two are the measured gaps, and the
- * item's own additions — an option/optgroup wrapper, a disabled-opacity rule, a
- * Lucide chevron and a fixed pair of sizes — change nothing behaviourally. The
- * story stays so the declined candidate is reviewable in the repository.
- */
 const meta = {
   title: 'UI/Registry select',
   component: NativeSelect,
@@ -31,7 +19,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The default: the platform popup, with the item's own chevron. */
 export const Default: Story = {
   render: (args) => (
     <NativeSelect {...args} aria-label="Rounding mode">
@@ -42,7 +29,6 @@ export const Default: Story = {
   ),
 }
 
-/** The item's two sizes, which do not grow on a phone the way ours do. */
 export const Sizes: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-3">
@@ -56,7 +42,6 @@ export const Sizes: Story = {
   ),
 }
 
-/** Grouped options, for a list with sections. */
 export const GroupedOptions: Story = {
   render: () => (
     <NativeSelect defaultValue="exp-0142" aria-label="Record">
@@ -72,7 +57,6 @@ export const GroupedOptions: Story = {
   ),
 }
 
-/** Disabled, which is where the item's own opacity rule shows. */
 export const Disabled: Story = {
   render: () => (
     <NativeSelect disabled aria-label="Rounding mode">
@@ -81,7 +65,6 @@ export const Disabled: Story = {
   ),
 }
 
-/** A call that failed marks the control invalid, as ours does. */
 export const Invalid: Story = {
   render: () => (
     <NativeSelect aria-invalid aria-label="Rounding mode">

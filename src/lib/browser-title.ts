@@ -1,11 +1,5 @@
 import { t } from '#/copy'
 
-/**
- * The browser tab's title: the page's own name and the app, with the Inbox's
- * unread count in front while there is something waiting. A record names its
- * identifier first, so five open experiments are told apart in the tab strip,
- * the history and a bookmark.
- */
 export function browserTitle(input: {
   title?: string
   identifier?: string
@@ -30,7 +24,6 @@ export function browserTitle(input: {
     : page
 }
 
-/** The shell's Inbox count is text ("12", "99+"); read the number from it. */
 export function unreadFromShellCount(count: string | null | undefined): number {
   if (!count) return 0
   const parsed = Number.parseInt(count, 10)

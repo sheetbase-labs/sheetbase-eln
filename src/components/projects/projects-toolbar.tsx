@@ -17,12 +17,6 @@ import type { ProjectsSearch, ProjectsSort } from './projects-page-model'
 
 const groups = ['stage', 'lead'] as const
 
-/**
- * The list's controls: sort, filter, group, the search box, which columns are
- * shown, and the overflow menu, laid out by the shared `ListToolbar` so the
- * search box matches every other list. Everything writes straight to the URL's
- * search state.
- */
 export function ProjectsToolbar({
   sort,
   group,

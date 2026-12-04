@@ -1,4 +1,3 @@
-/** Cards in the browser: which actions are ours, how they run, their words. */
 import { isPipelineRemoteAction } from './cards'
 import type {
   PipelineRemoteAction,

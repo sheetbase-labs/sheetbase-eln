@@ -13,7 +13,6 @@ const config = {
   prefix: 'sheetbase',
 }
 
-/** The command input fields the storage sets, as the fake service reads them. */
 interface S3CommandInput {
   Bucket: string
   Key: string
@@ -21,7 +20,6 @@ interface S3CommandInput {
   ContentLength?: number
 }
 
-/** An in-memory stand-in for an S3-compatible service. */
 function fakeService() {
   const objects = new Map<string, Buffer>()
   const calls: string[] = []

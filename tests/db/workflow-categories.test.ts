@@ -1,12 +1,3 @@
-/**
- * A lab's own workflow reads by category everywhere the database used to read
- * a word. A lab that renamed its statuses (Backlog, Doing, Shipped) still has
- * records that start in its first status, requests that are accepted and
- * completed into its statuses, reports that follow its rules, a client portal
- * that shows only what its workflow calls finished, and reads (reminders,
- * counts, series) that mean what the lab means. A lab with no workflow of its
- * own sees exactly what it always did.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -170,7 +161,7 @@ afterAll(async () => {
 describe('a status counts by the workflow that names it', () => {
   it('reads the lab’s category when its workflow names the status, the built-in word otherwise', async () => {
     await clearWorkflows()
-    // No workflow of its own: the built-in words decide, as before.
+
     expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(
       true,
     )
@@ -188,11 +179,11 @@ describe('a status counts by the workflow that names it', () => {
     expect(await statusIs('report', 'doing', ['active'], ['in_progress'])).toBe(
       true,
     )
-    // A status the workflow does not name (an older record) keeps its old word.
+
     expect(await statusIs('report', 'approved', ['done'], ['approved'])).toBe(
       true,
     )
-    // Another kind is untouched by the report's workflow.
+
     expect(
       await statusIs('experiment', 'shipped', ['done'], ['approved']),
     ).toBe(false)
@@ -221,7 +212,7 @@ describe('a status counts by the workflow that names it', () => {
     expect(
       await statusIs('experiment', 'blocked', ['active'], ['in_progress']),
     ).toBe(true)
-    // Samples keep their own stock states.
+
     expect(await statusIs('sample', 'shipped', ['done'], ['shipped'])).toBe(
       true,
     )

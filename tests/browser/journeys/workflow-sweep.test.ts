@@ -1,17 +1,3 @@
-/**
- * A lab that renames its statuses keeps a working app. The lab writes its own
- * experiment and report workflows with none of the built-in words (To plan, At
- * the bench, Checking, Banked), and every screen follows the category: a new
- * draft starts in the lab's first status, Start and Finish read the status's
- * category, the list and tabs group by category, a lab that needs review has no
- * Finish at all, and a report reads in the lab's words. Each step asserts the
- * stored status and category, and that no stored key leaks onto the page.
- * A record finished in the lab's own words reaches a client; one still at the
- * bench does not.
- *
- * Tasks, shipments and materials are not in this sweep on purpose: they keep
- * the fixed states of the plan, the courier and the stock room.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -116,7 +102,6 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
   await useWorkflow(ws, 'experiment', false, STEPS)
 
   try {
-    // A new draft starts in the lab's first status, not a built-in word.
     const title = uniqueName('Sweep run')
     const id = await createExperiment(page, path, title)
 
@@ -135,12 +120,10 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
     ).toHaveCount(0)
     await expectNoKeys(page)
 
-    // Start moves it to the lab's first active status.
     await page.getByRole('button', { name: 'Start experiment' }).click()
     await expect(trigger).toContainText('At the bench', { timeout: 30_000 })
     expect(await stored(id)).toEqual({ status: 'at_bench', category: 'active' })
 
-    // The list groups it under In progress, in the lab's words, with the next move.
     await open(page, '/experiments?tab=inprogress')
     const row = page.getByRole('row', { name: new RegExp(title) })
 
@@ -149,7 +132,6 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
     await expect(row).toContainText('Finish and submit')
     await expectNoKeys(page)
 
-    // Finish goes straight to the lab's done status, with no review to pass.
     await open(page, `/experiments/${id}/notebook`)
     await page.getByRole('button', { name: 'Finish experiment' }).click()
     await expect(
@@ -185,7 +167,7 @@ test('a lab that needs review has no way to finish an experiment by hand', async
     const trigger = page.locator('[data-workflow-status-trigger]').first()
 
     await expect(trigger).toContainText('At the bench')
-    // Work goes to review, never straight to done.
+
     await expect(
       page.getByRole('button', { name: 'Finish experiment' }),
     ).toHaveCount(0)
@@ -193,7 +175,6 @@ test('a lab that needs review has no way to finish an experiment by hand', async
       page.getByRole('button', { name: /Submit for review/ }).first(),
     ).toBeVisible()
 
-    // The menu never offers Banked, and the stored status does not change.
     await trigger.click()
     await expect(
       page.getByRole('menuitem', { name: /Banked/ }),
@@ -242,7 +223,6 @@ test('a report reads in the lab’s own words and no built-in buttons', async ({
       category: 'active',
     })
 
-    // The list shows the lab's word too.
     await open(page, '/reports')
     await expect(page.getByText('Writing up').first()).toBeVisible({
       timeout: 30_000,
@@ -310,7 +290,6 @@ test('a record finished in the lab’s own words can be shared with a client, on
       .getByRole('combobox', { name: 'Client' })
       .selectOption(await clientOption.getAttribute('value'))
 
-    // The picker offers the banked record and not the one still at the bench.
     await page.getByRole('button', { name: 'Share an approved record' }).click()
     const list = page.getByRole('dialog').last()
 
@@ -321,7 +300,6 @@ test('a record finished in the lab’s own words can be shared with a client, on
     await list.locator(`[data-option-id="${banked}"]`).click()
     await page.getByRole('button', { name: 'Share', exact: true }).click()
 
-    // The database accepted it, and the shared row does not warn that it is not approved.
     await expect
       .poll(
         () =>

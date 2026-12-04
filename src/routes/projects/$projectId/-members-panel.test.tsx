@@ -68,8 +68,6 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
 const { ProjectMembers } = await import('./-members-panel')
 const { dropSharedReads } = await import('#/lib/data-client')
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,

@@ -51,12 +51,11 @@ interface SampleLinkWire {
 
 interface SampleRow extends SampleWire {
   parentId: string | null
-  /** The parent's identifier, resolved here so a cell never reads outside its row. */
+
   parentIdentifier: string | null
   relation: string | null
 }
 
-/** The text or number a sample stores under one property key. */
 const textValueSchema = z.union([z.string(), z.number()])
 
 function text(row: SampleWire, key: string): string | null {
@@ -65,7 +64,6 @@ function text(row: SampleWire, key: string): string | null {
   return value.success ? String(value.data) : null
 }
 
-/** 4,600 and 15.0: whole numbers from a hundred up, one decimal below. */
 function volume(row: SampleWire): string {
   const quantity = Number(text(row, 'quantity'))
 
@@ -80,8 +78,6 @@ function statusOf(row: SampleWire) {
   return sampleStatus(row.status, text(row, 'releasedAt'))
 }
 
-/** The experiment's samples, each with the sample it was made from, read from
- * the links between the samples themselves. */
 function useExperimentSamples(expId: string) {
   const links = useExperimentLinks(expId)
 
@@ -115,8 +111,6 @@ function useExperimentSamples(expId: string) {
       const sampleIds = new Set(ids)
 
       const parentOf = new Map(
-        // The experiment links its samples the same way, so a parent is a link
-        // whose source is itself one of these samples.
         parents.flatMap((p) =>
           p.target_record_id && sampleIds.has(p.source_record_id)
             ? [
@@ -150,7 +144,6 @@ function useExperimentSamples(expId: string) {
   })
 }
 
-/** Where a sample came from, oldest first, ending at the sample itself. */
 function chain(rows: readonly SampleRow[], id: string): SampleRow[] {
   const byId = new Map(rows.map((r) => [r.id, r]))
   const out: SampleRow[] = []
@@ -293,13 +286,10 @@ function SampleInspector({
   )
 }
 
-/** The "Type" row of the inspector's property list. */
 function typeItem(type: string): [string, string] {
   return [t('projects.expSamples.type'), type]
 }
 
-/** The experiment's samples as a table: what each one is, what it came from,
- * where it sits and what state it is in, with its lineage beside it. */
 export function ExperimentSamples({ expId }: { expId: string }) {
   const samples = useExperimentSamples(expId)
   const all = samples.data ?? []
@@ -326,7 +316,7 @@ export function ExperimentSamples({ expId }: { expId: string }) {
   )
 
   const [status, setStatus] = useState('all')
-  // Sorted by identifier until a column header says otherwise.
+
   const view = useListView('experiment-samples')
   const [picked, setPicked] = useState<string | null>(null)
   const [printOpen, setPrintOpen] = useState(false)

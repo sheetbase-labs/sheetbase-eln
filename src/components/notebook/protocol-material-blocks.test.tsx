@@ -120,8 +120,7 @@ describe('SCI-002 protocol and procedure blocks', () => {
     expect(screen.getByText('Approved')).toBeTruthy()
     expect(await screen.findByText('Protocol archived')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
-    // NOTE-03: the pinned protocol Record stays openable via its stable
-    // UUID even when the live record is archived.
+
     const openProtocol = screen.getByRole('link', { name: 'Open protocol' })
     expect(openProtocol.getAttribute('href')).toBe(
       `/protocols/${encodeURIComponent('protocol-1')}`,
@@ -163,7 +162,7 @@ describe('SCI-002 protocol and procedure blocks', () => {
         />
       </QueryClientProvider>,
     )
-    // The completed step shows a checkmark icon inside its indicator.
+
     const completedIndicator = screen.getByLabelText('Completed')
     expect(completedIndicator.querySelector('svg')).toBeTruthy()
     expect(screen.getByText('No precipitate observed')).toBeTruthy()
@@ -185,14 +184,14 @@ describe('SCI-002 protocol and procedure blocks', () => {
     const checkbox = screen.getByRole('checkbox')
     checkbox.focus()
     await user.keyboard(' ')
-    await user.tab() // checkbox blur flushes the completion change
+    await user.tab()
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
     expect(save.mock.calls[0][0]).toMatchObject({ completed: true, note: '' })
 
     const note = screen.getByRole('textbox', { name: 'Execution note' })
     expect(document.activeElement).toBe(note)
     await user.type(note, 'Observed at bench')
-    await user.tab() // note blur bypasses the autosave debounce
+    await user.tab()
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
     expect(save.mock.calls[1][0]).toMatchObject({
       completed: true,
@@ -291,9 +290,7 @@ describe('SCI-002 materials preview', () => {
     expect(screen.getByText('Unavailable')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
-    // NOTE-03: each material's name opens it on its canonical surface by
-    // stable UUID — materials via /materials, samples via /samples. The
-    // unresolvable record ("Unavailable") deliberately offers no link.
+
     expect(screen.queryByRole('link', { name: 'Open' })).toBeNull()
     const openLinks = screen.getAllByRole('link')
     expect(openLinks).toHaveLength(2)

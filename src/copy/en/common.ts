@@ -1,14 +1,8 @@
-/**
- * Text shared across the app: everyday actions, states and messages. A
- * screen uses these rather than writing its own "Cancel" or "Loading…", so
- * the same thing is always said the same way.
- */
 export const common = {
-  /** How a person is named when it is the reader. */
   people: {
     you: 'You',
   },
-  /** Stored statuses as words, read through `statusWord`. */
+
   status: {
     draft: 'Draft',
     planned: 'Planned',
@@ -42,7 +36,7 @@ export const common = {
     pending: 'Pending',
     rejected: 'Rejected',
   },
-  /** How long ago something happened, as `formatAgo` writes it. */
+
   when: {
     justNow: 'just now',
     anyMoment: 'any moment',
@@ -53,9 +47,9 @@ export const common = {
     ago: '{amount} ago',
     in: 'in {amount}',
   },
-  /** A storage path shortened to its most specific places. */
+
   locationTail: '… / {tail}',
-  /** How a list orders and groups its rows, in every list's toolbar. */
+
   list: {
     sort: 'Sort',
     sortBy: 'Sort: {by}',
@@ -66,11 +60,11 @@ export const common = {
     notSet: 'No {column}',
     ascending: 'Ascending',
     descending: 'Descending',
-    /** A list's footer, shown only while a search or filter hides rows. */
+
     hiddenByFilter: '{count} hidden by filter',
     showAll: 'Show all',
   },
-  /** Column names every record list offers in its filter. */
+
   filter: {
     id: 'ID',
     title: 'Title',
@@ -189,14 +183,14 @@ export const common = {
     items: { one: '{count} item', other: '{count} items' },
     selected: { one: '{count} selected', other: '{count} selected' },
   },
-  /** When something is due, said relative to today. */
+
   due: {
     late: { one: '{count} day late', other: '{count} days late' },
     today: 'Due today',
     tomorrow: 'Due tomorrow',
     inDays: 'Due in {count} days',
   },
-  /** The actions a list row shows while the pointer is over it. */
+
   rowActions: {
     openBeside: 'Open beside',
     copyLink: 'Copy link',

@@ -1,10 +1,3 @@
-/**
- * GuidePanel tests (ASSIST-03). The panel is guidance display only: step
- * states, missing-prerequisite reasons, ASSIST-01 explanations where they
- * fit, and next actions. It never mutates — accept buttons only call the
- * host `onAccept` with the canonical accept key, navigation is plain links,
- * and assistance stays marked throughout.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

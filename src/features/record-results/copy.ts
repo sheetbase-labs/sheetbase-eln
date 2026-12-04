@@ -1,4 +1,3 @@
-/** The Results tab on a record, read as `t('features.recordResults.…')`. */
 export const copy = {
   title: 'Results',
   tableLabel: '{table} results',

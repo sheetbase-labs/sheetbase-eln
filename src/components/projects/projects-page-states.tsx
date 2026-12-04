@@ -6,13 +6,6 @@ import { NO_PROJECT_ACCESS_BODY, noProjectAccessTitle } from './project-access'
 import { createDisabledBodyText, tabLabel } from './projects-page-model'
 import type { ArchivedMode, ProjectsTab } from './projects-page-model'
 
-/**
- * The four things this screen shows instead of a list of projects: a read that
- * has not answered, a read that failed, no projects at all (which may be access
- * rather than absence), and a filter or search that matched nothing. Each says
- * what happened and what can be done about it.
- */
-
 export function ProjectsLoading() {
   return (
     <div role="status">

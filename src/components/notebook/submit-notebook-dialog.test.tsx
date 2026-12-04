@@ -193,7 +193,6 @@ function DialogProviders({
   )
 }
 
-/** The automatic check of the notebook has finished (passed or failed). */
 async function notebookChecked() {
   await waitFor(() =>
     expect(
@@ -258,7 +257,7 @@ describe('SubmitNotebookDialog', () => {
         record={testRecord}
       />,
     )
-    // Someone without review access to the project is not listed at all.
+
     await waitFor(() => expect(screen.queryByText(/Mei L\./)).toBeNull())
     expect(screen.getByText('You (Scientist)')).toBeTruthy()
   })
@@ -303,7 +302,7 @@ describe('SubmitNotebookDialog', () => {
         record={{ ...testRecord, status: 'draft' }}
       />,
     )
-    // Mei is the only other person who could review, so she is chosen.
+
     expect(await screen.findByText('Mei L. · Reviewer')).toBeTruthy()
     expect(
       await screen.findByText(/can’t open a draft experiment/),
@@ -360,8 +359,7 @@ describe('SubmitNotebookDialog', () => {
       'disabled',
       true,
     )
-    // Nobody reviews their own work when someone else could, and candidates
-    // are named, never shown by uuid prefix or role key.
+
     expect(await screen.findByText('Mei L. · Reviewer')).toBeTruthy()
     expect(screen.queryByText(/^You \(/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Check snapshot' })).toBeNull()
@@ -371,7 +369,7 @@ describe('SubmitNotebookDialog', () => {
         false,
       ),
     )
-    // The digest, version numbers and hash are not shown.
+
     expect(document.body.textContent).not.toContain('abc123digest')
     expect(document.body.textContent).not.toMatch(/structure version/i)
     fireEvent.change(screen.getByLabelText('Review due date'), {
@@ -401,7 +399,7 @@ describe('SubmitNotebookDialog', () => {
       p_due_at: new Date('2026-10-15T00:00:00').toISOString(),
     })
     expect(requestsTo('/api/signatures/step-up')).toHaveLength(0)
-    // The review opens with its checks already run.
+
     await waitFor(() =>
       expect(requestsTo('/api/db/rpc/run_revision_checks')).toHaveLength(1),
     )
@@ -645,8 +643,7 @@ describe('SubmitNotebookDialog', () => {
       'value',
       '',
     )
-    // A refusal sends the notebook back through its check, so the person can
-    // try again without hunting for a button.
+
     await waitFor(() =>
       expect(requestsTo('/api/db/rpc/preview_submission_digest')).toHaveLength(
         2,
@@ -679,7 +676,7 @@ describe('SubmitNotebookDialog', () => {
         'Some blocks have changes that are not saved yet. Save or discard them before you submit.',
       ),
     ).toBeTruthy()
-    // Unsaved work is not part of what would be checked, so no check runs.
+
     expect(requestsTo('/api/db/rpc/preview_submission_digest')).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Submit' })).toHaveProperty(
       'disabled',
@@ -739,7 +736,7 @@ describe('SubmitNotebookDialog', () => {
         ]}
       />,
     )
-    // No preview before the notebook has been checked.
+
     expect(screen.queryByRole('group', { name: 'Evidence preview' })).toBeNull()
 
     const previewRegion = await screen.findByRole('group', {
@@ -749,7 +746,7 @@ describe('SubmitNotebookDialog', () => {
     expect(previewRegion.textContent).toContain('This is a preview')
     expect(previewRegion.textContent).toContain('2 blocks')
     expect(previewRegion.textContent).not.toMatch(/structure version/i)
-    // Blocks render read-only in document order.
+
     const headings = within(previewRegion).getAllByText('Objective')
     expect(headings.length).toBeGreaterThan(0)
     expect(within(previewRegion).getByText('Results summary.')).toBeTruthy()
@@ -841,11 +838,9 @@ describe('SubmitNotebookDialog', () => {
       ),
     )
 
-    // The second check is held open so the in-between state can be read.
     const second = pendingResponse()
     digestResponse = () => second.promise
 
-    // A live block edit lands after the check: payload change + version.
     rerender(
       ui([
         {
@@ -866,9 +861,6 @@ describe('SubmitNotebookDialog', () => {
       ]),
     )
 
-    // The dialog must not stay "checked" against the old content: the preview
-    // is cleared, the checklist drops back to checking and Submit disables
-    // until the new check lands.
     expect(screen.queryByRole('group', { name: 'Evidence preview' })).toBeNull()
     expect(screen.getByText(/being checked again/)).toBeTruthy()
     expect(screen.getByTestId('submission-readiness').textContent).toContain(
@@ -932,7 +924,6 @@ describe('SubmitNotebookDialog', () => {
       ),
     )
 
-    // Title edit bumps metadata: the checked result no longer applies.
     rerender(ui({ ...testRecord, title: 'Renamed assay', metadataVersion: 2 }))
 
     await waitFor(() =>
@@ -943,8 +934,6 @@ describe('SubmitNotebookDialog', () => {
   })
 
   it('discards the check when the notebook changes while it is still running', async () => {
-    // Hold the first check pending until the test releases it, simulating a
-    // slow response while the notebook is edited.
     const deferred = pendingResponse()
     const second = pendingResponse()
     digestResponse = () => {
@@ -1001,7 +990,6 @@ describe('SubmitNotebookDialog', () => {
       ),
     )
 
-    // The notebook changes while the first check is still pending.
     rerender(
       ui([
         {
@@ -1022,7 +1010,6 @@ describe('SubmitNotebookDialog', () => {
       ]),
     )
 
-    // The response lands for content that is no longer on screen.
     deferred.resolve(
       Response.json({
         recordId: 'r1',
@@ -1033,8 +1020,6 @@ describe('SubmitNotebookDialog', () => {
       }),
     )
 
-    // The stale response must NOT enable the preview or Submit; the notebook
-    // is checked again instead.
     await waitFor(() => {
       expect(requestsTo('/api/db/rpc/preview_submission_digest')).toHaveLength(
         2,

@@ -1,11 +1,3 @@
-/**
- * R5-SURF-04 — an import is addressable, resumable and can create a Dataset.
- *
- * These cover the flow's URL contract (the reload-at-step parse and the
- * mapping/parser pins), the per-import not-found state, the new-Dataset branch
- * resolving through the same target resolver the append branch uses, and the
- * filename parser suggestion the user can override.
- */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -408,7 +400,6 @@ describe('ImportUploadFlow', () => {
     )
     await user.upload(screen.getByLabelText('Laboratory file'), file)
 
-    // Nothing is stored yet: the dataset is only suggested.
     expect(http.matching('/api/import/files')).toEqual([])
     expect(
       screen.getByText(
@@ -756,7 +747,7 @@ describe('ImportMapCheckFlow', () => {
       .instanceof(HTMLInputElement)
       .parse(await screen.findByLabelText('Source unit for raw'))
 
-    expect(unit.value).toBe('') // The old target-unit label is not a source declaration.
+    expect(unit.value).toBe('')
     expect(
       screen.getByRole('button', {
         name: /^Import \d+ rows$/,
@@ -775,7 +766,7 @@ describe('ImportMapCheckFlow', () => {
     ).toHaveProperty('disabled', true)
     await user.clear(unit)
     await user.type(unit, 'NTU')
-    // The map step shows the rows its mapping produces, beside the mapping.
+
     await screen.findByRole('table', { name: 'Rows to import' })
     expect(latest).toMatchObject({
       sheet: 'Measurements',
@@ -808,8 +799,7 @@ describe('ImportMapCheckFlow', () => {
 
   it('reloads at the map step with the linked mapping, without reviewing', async () => {
     http.state.datasets = true
-    // A valid, fully declared map reviews automatically. Keep this map-only
-    // scenario explicitly awaiting its source-unit declaration instead.
+
     await renderFlow(
       <ImportMapCheckFlow
         importId="file-1"
@@ -854,8 +844,7 @@ describe('ImportMapCheckFlow', () => {
     expect(mapping.textContent).toContain('Example values')
     expect(mapping.textContent).toContain('Note')
     expect(mapping.textContent).toContain('1.2')
-    // `raw` is mapped, so its note says how much of the file it reads;
-    // `dilution` is not, so its note says why it is left out.
+
     expect(mapping.textContent).toContain('Matched 1 of 2')
     expect(mapping.textContent).toContain('No matching field')
     expect(http.matching('/api/import/review')).toEqual([])
@@ -956,8 +945,6 @@ describe('ImportMapCheckFlow', () => {
       />,
     )
 
-    // The file parsed with a parser; only the Dataset's fields are still on their way,
-    // which is no reason to tell the user nothing recognised the file.
     expect(await screen.findByText('Reading the target dataset…')).toBeTruthy()
     expect(screen.queryByText(/does not match a registered parser/)).toBeNull()
 
@@ -1099,8 +1086,6 @@ describe('ImportMapCheckFlow', () => {
       />,
     )
 
-    // No saved reader matched, so the columns are on screen to map: the file is
-    // a plain table, not a failure.
     expect(
       await screen.findByRole('table', { name: 'Column mapping' }),
     ).toBeTruthy()
@@ -1119,8 +1104,6 @@ describe('ImportMapCheckFlow', () => {
       />,
     )
 
-    // The review step reads the rows the mapping produces: the rows the Import
-    // button counts are on screen, and the file is not also said to be unreadable.
     expect(
       await screen.findByRole('table', { name: 'Rows to import' }),
     ).toBeTruthy()

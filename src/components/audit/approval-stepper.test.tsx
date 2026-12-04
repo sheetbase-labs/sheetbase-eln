@@ -34,7 +34,7 @@ describe('ApprovalStepper', () => {
     expect(screen.getByText('Approved & locked')).toBeTruthy()
     expect(screen.getByText(/Completed/)).toBeTruthy()
     expect(screen.getByText(/In progress/)).toBeTruthy()
-    // Pending labels appear for unstate steps.
+
     expect(screen.getAllByText(/Pending/).length).toBeGreaterThanOrEqual(2)
   })
 

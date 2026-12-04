@@ -1,8 +1,5 @@
 import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
-/**
- * "Register instrument": the New instrument form, its own draft fields, and
- * the canonical RPC that turns them into a model record.
- */
+
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -42,7 +39,6 @@ import { intakeMethodOf } from './-instruments-model'
 
 const INSTRUMENT_MODEL = requireBuiltInModel('instrument')
 
-/** The New instrument form's own fields, before they become a model record. */
 interface InstrumentDraft {
   name: string
   type: string
@@ -82,8 +78,7 @@ export function RegisterInstrument({
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   usePageCreate('instrument', () => setOpen(true))
-  // The shell's New menu arrives with `?new=true`: the page that owns the flag
-  // asks for the dialog to open once, then drops the flag.
+
   useEffect(() => {
     if (!autoOpen) return
     // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- The flag is a one-shot request from the shell's New menu: the page that owns it drops it in onAutoOpened, so this is not state that should follow a prop.
@@ -92,8 +87,6 @@ export function RegisterInstrument({
   }, [autoOpen, onAutoOpened])
   const [tried, setTried] = useState(false)
 
-  // A refusal usually belongs to the form, not to one field: only a serial clash is
-  // about the serial number, everything else (permission, workspace) shows at the top.
   const [serverError, setServerError] = useState<{
     field: 'serial' | null
     message: string
@@ -173,7 +166,7 @@ export function RegisterInstrument({
                     name: row.displayId ?? 'the instrument',
                   }),
       })
-      // Land on the new instrument, where parser, calibration and intake are set up.
+
       void navigate({
         to: '/instruments/$instrumentId',
         params: { instrumentId: row.id },

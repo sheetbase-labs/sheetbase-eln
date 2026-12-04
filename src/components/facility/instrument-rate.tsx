@@ -1,7 +1,3 @@
-/**
- * An instrument's recharge rate: what each hour booked on it is charged at.
- * Anyone can read it; instrument managers set it.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

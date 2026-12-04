@@ -1,8 +1,3 @@
-/**
- * Open tables: the pass that keeps each enabled workspace's lake up to date.
- * Does nothing until an admin turns open tables on. Guarded like the other
- * schedulers (never started under test runners unless explicitly enabled).
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { getObjectStorage } from '../file-storage'
@@ -21,7 +16,6 @@ export async function sweepLakes(
   let due: Array<{ workspace_id: string; exporter_user_id: string }> = []
 
   try {
-    // Logins belong to people with data access; drop the ones whose owner lost it.
     await conn.query(`SELECT internal.lake_revoke_orphaned_credentials()`)
     due = (
       await conn.query<{ workspace_id: string; exporter_user_id: string }>(
@@ -66,7 +60,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 const startedGlobalKey = '__sheetbaseLakeSchedulerStarted'
 
-/** The one flag this module keeps on the global object, across module reloads. */
 interface SchedulerGlobal {
   [startedGlobalKey]?: boolean
 }

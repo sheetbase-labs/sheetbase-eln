@@ -1,4 +1,3 @@
-/** Draws a record figure into a PDF page with plain lines, markers and bars. */
 import { degrees, rgb } from 'pdf-lib'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 
@@ -15,12 +14,10 @@ interface Box {
 
 const ink = rgb(0.12, 0.14, 0.19)
 
-/** The notebook figure's quiet tokens: fine gridlines, a soft axis, muted labels. */
 const grid = rgb(0.933, 0.941, 0.953)
 const axis = rgb(0.612, 0.639, 0.682)
 const muted = rgb(0.365, 0.392, 0.435)
 
-/** The notebook's series colours and markers, which cycle together by index. */
 const SERIES = ['#00A3BB', '#006EDC', '#5D646F']
 const MARKERS = ['circle', 'square', 'triangle'] as const
 
@@ -93,10 +90,8 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
 
 const tickText = (v: number) => formatMagnitude(v) ?? String(v)
 
-/** Height the figure needs, so the caller can keep it on one page. */
 export const FIGURE_HEIGHT = 200
 
-/** The y values a figure has to fit, by kind. */
 function yValues(figure: PdfFigure): number[] {
   return figure.series.flatMap((s) => [
     ...s.points.map((p) => p.y),
@@ -183,7 +178,6 @@ function panelGrid(figure: PdfFigure) {
   return { cols, rows: Math.ceil(count / cols) }
 }
 
-/** Height the figure needs: one chart, or a grid of panels. */
 export function figureHeight(figure: PdfFigure): number {
   return figure.panels
     ? 14 + panelGrid(figure).rows * PANEL_HEIGHT
@@ -515,7 +509,6 @@ export function drawFigure(
 
   labels()
 
-  // The legend sits under the axis title, with each series' own marker.
   let lx = plot.x
 
   figure.series.forEach((s, si) => {

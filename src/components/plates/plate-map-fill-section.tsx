@@ -1,9 +1,3 @@
-/**
- * Lay the experiment's samples out on the plate. The plate map is written for
- * you (standards and blanks down the first columns, then the samples in order),
- * so each well is a sample of the experiment and its result can reach that
- * sample. You can still edit the layout by hand afterwards.
- */
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -34,7 +28,7 @@ export function PlateMapFillSection({
 }: {
   samples: readonly ExperimentSample[]
   method: AssayMethod
-  /** How far the samples are diluted, from the assay's setup. */
+
   dilution: number
   format: PlateFormat
   onFill: (layoutText: string) => void

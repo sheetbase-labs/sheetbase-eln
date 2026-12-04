@@ -12,13 +12,6 @@ import {
 } from '../../sdks/typescript/src/resources/events'
 import { EVENT_CATALOGUE, EVENT_NAMES } from './event-catalogue'
 
-/**
- * EVENT-03 — catalogue == SDK vocabulary drift pin.
- *
- * The canonical catalogue (`src/lib/event-catalogue.ts`) is authoritative;
- * `pnpm generate` writes the SDKs' event vocabulary from it. This suite
- * fails when the generated lists are stale or the generator drops anything.
- */
 describe('catalogue == SDK vocabulary', () => {
   it('TypeScript SDK mirrors every canonical catalogue name', () => {
     expect([...SDK_EVENT_NAMES].sort()).toEqual([...EVENT_NAMES].sort())

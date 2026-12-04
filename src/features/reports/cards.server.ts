@@ -44,12 +44,6 @@ import {
 } from './cards'
 import type { ReportsProposeToolName } from './cards'
 
-/**
- * The report cards (see `cards.ts`). Each builder finds what the model named
- * under the signed-in person's own access, by document number or title, and
- * returns a card that says exactly what will change. Nothing is written here.
- */
-
 export function isReportsProposalTool(
   name: string,
 ): name is ReportsProposeToolName {
@@ -124,7 +118,6 @@ interface ReportRow {
   status: string
 }
 
-/** The step category each of the report card's three words means. */
 function wordCategory(word: string): 'not_started' | 'in_review' | 'cancelled' {
   if (word === 'in_review') return 'in_review'
 
@@ -202,7 +195,6 @@ const KIND_WORDS = new Map<string, string>([
   ['project_status', 'Project status'],
 ])
 
-/** Whether `part` is somewhere in `text`. */
 const contains = (text: string, part: string): boolean => text.includes(part)
 
 interface RevisionRow {
@@ -211,7 +203,6 @@ interface RevisionRow {
   block_snapshot: { id?: string; type?: string; payload?: unknown }[] | null
 }
 
-/** The words in a block, for matching a person's description of it. */
 const blockWords = (block: { type?: string; payload?: unknown }): string =>
   `${block.type ?? ''} ${JSON.stringify(block.payload ?? '')}`.toLowerCase()
 
@@ -286,8 +277,6 @@ export async function buildReportsProposal(
       let status: string | null = input.status ?? null
 
       if (status) {
-        // A lab with its own report workflow names its own steps: the three
-        // words mean the step in that category.
         const own = await fetchRecordWorkflow(client, 'report').catch(
           () => null,
         )

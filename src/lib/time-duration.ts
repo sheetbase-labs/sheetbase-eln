@@ -1,25 +1,9 @@
-/**
- * Time of day and duration values, shared by every surface that reads or
- * writes them (record forms, sheets, imports, the assistant, pipelines).
- *
- * The database is the authority (`internal.lab_time_or_null`,
- * `internal.lab_duration_seconds`); these helpers apply the same rules so a
- * person sees the problem before saving.
- *
- * - A time is a 24-hour wall-clock time with no date or zone. It is stored
- *   as `HH:MM:SS` (09:10 is stored as `09:10:00`) so values sort correctly.
- * - A duration is stored as a number of seconds, zero or more. People type
- *   it with units (`2 h 30 min`, `90 s`, `1.5 h`) or as `h:mm:ss`.
- */
-
 import { z } from 'zod'
 
 const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/
 
-/** The database's upper bound: just under 100 years. */
 export const MAX_DURATION_SECONDS = 3_155_760_000
 
-/** `HH:MM:SS` for a typed time, or null when it is not a 24-hour time. */
 export function parseTimeOfDay(input: string): string | null {
   const trimmed = input.trim()
 
@@ -43,12 +27,10 @@ export function parseTimeOfDay(input: string): string | null {
   return `${pad(Number(match[1]))}:${match[2]}:${match.at(3) ?? '00'}`
 }
 
-/** True for a stored time value (`HH:MM:SS`, or `HH:MM` from older callers). */
 export function isTimeOfDay(value: string): boolean {
   return TIME_RE.test(value)
 }
 
-/** `09:10` for a stored `09:10:00`; seconds stay when they are not zero. */
 export function formatTimeOfDay(value: string): string {
   const canonical = parseTimeOfDay(value)
 
@@ -74,11 +56,6 @@ function unitSeconds(unit: string): number | null {
   return null
 }
 
-/**
- * Seconds for a typed duration, or null when it can't be read. A bare number
- * is refused because it could be seconds, minutes or hours; a JSON number is
- * already seconds.
- */
 export function parseDuration(input: string | number): number | null {
   const stored = z.number().safeParse(input)
 
@@ -139,7 +116,6 @@ function bounded(seconds: number): number | null {
   return Math.round(seconds * 1000) / 1000
 }
 
-/** `2 h 30 min`, `45 s`, `1 d 2 h`; `0 s` for zero. */
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds)) return String(seconds)
 
@@ -171,10 +147,6 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/**
- * Typed or pasted input for a time or duration field, as its stored value.
- * Input that can't be read comes back unchanged so validation fails closed.
- */
 export function coerceTimeOrDurationInput(
   logicalType: 'time' | 'duration',
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs, sheet cells and import cells arrive as raw text or JSON; anything that does not read is returned unchanged so validation fails closed.
@@ -192,7 +164,6 @@ export function coerceTimeOrDurationInput(
   return typed.success ? (parseDuration(typed.data) ?? raw) : raw
 }
 
-/** How a stored time or duration reads in a cell or on a record page. */
 export function displayTimeOrDuration(
   logicalType: 'time' | 'duration',
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored JSON values are shown as they are when they are not the expected shape.
@@ -212,7 +183,6 @@ export function displayTimeOrDuration(
   return JSON.stringify(value)
 }
 
-/** Typed text for a time or duration field as its stored value, or the text unchanged. */
 export function timeOrDurationFromText(
   logicalType: 'time' | 'duration',
   text: string,

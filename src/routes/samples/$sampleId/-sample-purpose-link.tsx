@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 
 import type { RecordWire } from '#/lib/notebook-data'
 
-/** A link to the experiment or sample a value was produced in. */
 export function PurposeLink({
   recordId,
   purposes,

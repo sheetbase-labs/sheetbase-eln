@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-// Load .env and .env.local files for production server (vite dev loads
-// these automatically, but plain node doesn't).
 for (const envFile of ['.env.local', '.env']) {
   try {
     const content = readFileSync(resolve(__dirname, '..', envFile), 'utf8')
@@ -22,6 +20,4 @@ for (const envFile of ['.env.local', '.env']) {
   }
 }
 
-// The production server (static files, security headers, Nitro handler)
-// lives in serve-production.mjs; this entry only adds the .env loading.
 await import('./serve-production.mjs')

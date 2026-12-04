@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { PluginRunList } from '#/components/settings/plugin-logs-dialog'
 import type { PluginRunLog } from '#/lib/extensions/run-logs-client'
 
-/**
- * A plugin's recent runs in the Logs view: how each ended, which function ran,
- * when, how long it took, the error and what the plugin printed. Never the
- * inputs or the answer.
- */
 const now = Date.now()
 const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
 
@@ -55,8 +50,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A failure with its message, a run that printed, and one that printed nothing. */
 export const Runs: Story = {}
 
-/** A plugin that has not run yet. */
 export const Empty: Story = { args: { runs: [] } }

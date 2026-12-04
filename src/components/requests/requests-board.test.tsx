@@ -1,9 +1,3 @@
-/**
- * Requests as a board: a card sits in the column of its stage, a handler's move
- * is the decision on the request (`decide_request`), a decline asks for a note
- * to the asker, and a request nobody may decide, or one already settled,
- * cannot be moved.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,

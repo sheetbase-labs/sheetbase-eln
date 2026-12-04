@@ -15,10 +15,8 @@ import { DataAccessPanel } from './data-access-panel'
 
 afterEach(cleanup)
 
-/** The panel's one link target, so a real router can paint it. */
 const API_SETTINGS = '/settings/account/api'
 
-/** Render inside a real router: the panel's settings link is the router's own. */
 async function renderInRouter(ui: React.ReactNode) {
   const rootRoute = createRootRoute({
     component: () => <Popover open>{ui}</Popover>,

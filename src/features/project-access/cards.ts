@@ -2,16 +2,6 @@ import { z } from 'zod'
 
 import type { RpcCardAction } from '#/lib/assistant-admin-cards'
 
-/**
- * Project access from the assistant. Each is a card: the server finds the
- * project and the person or group, the card says what will change, and
- * nothing happens until the person presses it. The button calls the ordinary
- * RPC as them, so the project's own rules decide whether it is allowed.
- *
- * Add a person with the grant card (`sheetbase.project_access.grant`); these
- * set an exact level or the finer permissions the project page offers.
- */
-
 export const PROJECT_SET_MEMBER_TOOL = 'sheetbase.project.set_member'
 export const PROJECT_REMOVE_MEMBER_TOOL = 'sheetbase.project.remove_member'
 export const PROJECT_SET_RULE_TOOL = 'sheetbase.project.set_access_rule'
@@ -42,7 +32,6 @@ export type ProjectAccessProposeToolName =
   | typeof PROJECT_SET_REVIEW_RULES_TOOL
   | typeof PROJECT_REQUEST_EDIT_TOOL
 
-/** The RPC each card runs. */
 export const PROJECT_ACCESS_RPC = {
   'project_access.set_member': 'set_project_member',
   'project_access.remove_member': 'remove_project_member',

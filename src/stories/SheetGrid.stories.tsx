@@ -3,14 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SheetGrid } from '#/components/ui/sheet-grid'
 import type { GridColumn } from '#/components/ui/sheet-grid'
 
-/**
- * The read-and-navigate sheet: 28px rows, visible grid lines, row numbers, a
- * derived cell tinted, and a Source label in each header. It is a `role="grid"`
- * with one roving tab stop — the arrow keys move the active cell, Home and End
- * jump within the row, and only the active cell is tabbable.
- *
- * Editing, selection ranges and virtualisation are not this component's job.
- */
 type Reading = {
   time: string
   load: number
@@ -80,8 +72,6 @@ function ReadingsGrid({
 }) {
   const columns = COLUMNS.map((column) => {
     if (variant === 'override' && column.key === 'flux') {
-      // A local override is the one source that is not citable until it is
-      // promoted, so it is drawn in link blue rather than the muted grey.
       return {
         ...column,
         source: { kind: 'local' as const, label: 'Local override' },
@@ -122,19 +112,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A run's readings. Derived columns are tinted and say so in their header. */
 export const Default: Story = {}
 
-/** One value came from a person, not the instrument, and the header says which. */
 export const WithLocalOverride: Story = { args: { variant: 'override' } }
 
-/** Cells a validation failed are marked; keyboard focus reaches them like any other. */
 export const WithInvalidCells: Story = { args: { variant: 'invalid' } }
 
-/** A header with no source is a column that is not imported from anywhere. */
 export const WithoutSources: Story = { args: { variant: 'unsourced' } }
 
-/** The grid's accessible name is the caller's, and it is required. */
 export const Named: Story = {
   args: { label: 'Filtration readings, run 148' },
 }

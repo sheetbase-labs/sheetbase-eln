@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import * as requestLog from './request-log'
 import { annotateFailure, annotateSummary } from './failure-context.server'
 
-/** The reply bodies these tests write: JSON, as `JSON.stringify` accepts it. */
 type ReplyBody =
   | string
   | number
@@ -33,7 +32,7 @@ describe('annotateFailure', () => {
     expect(spy).toHaveBeenCalledWith({
       failure: { code: 'invalid_token', message: 'No.' },
     })
-    // The caller can still read the body.
+
     expect(await response.json()).toEqual({
       error: { code: 'invalid_token', message: 'No.' },
     })

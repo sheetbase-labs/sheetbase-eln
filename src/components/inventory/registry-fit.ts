@@ -2,20 +2,6 @@ import { useLayoutEffect, useMemo, useReducer } from 'react'
 import type { RefObject } from 'react'
 import type { ColumnVisibilityState } from '@tanstack/react-table'
 
-/**
- * Keeps a registry table's headers whole.
- *
- * A table wider than its pane scrolls sideways, and the column at the edge is
- * drawn cut mid-word ("Exper", "Calibration du") or sits under a pinned column.
- * Instead, when the table overflows, the lowest-priority column is dropped
- * whole, one at a time, until what is left fits. It comes back when the pane
- * grows by enough to hold it again. Priority is the order of `candidates`, first
- * dropped first; the caller leaves out the columns that always stay (the row's
- * identity, its name, a pinned status or actions column).
- *
- * The user's own column choices are not touched: this only adds to the hidden
- * set, and the columns menu still lists every column.
- */
 const REGAIN = 24
 
 function scrollerOf(root: HTMLElement): HTMLElement | null {
@@ -33,7 +19,7 @@ function scrollerOf(root: HTMLElement): HTMLElement | null {
 
 interface FitState {
   readonly ids: readonly string[]
-  /** The pane's width when each column was dropped, to know when it fits again. */
+
   readonly widths: Readonly<Record<string, number>>
 }
 
@@ -43,7 +29,7 @@ type FitAction =
 
 function fitReducer(state: FitState, action: FitAction): FitState {
   const open = new Set(action.candidates)
-  // Forget a dropped column the table no longer has (a view change).
+
   const ids = state.ids.filter((id) => open.has(id))
   const gone = ids.length !== state.ids.length
 
@@ -101,8 +87,6 @@ export function useFitColumns(
 
     measure()
 
-    // Where there is no layout engine to watch (a test renderer), the
-    // one measure above is all there is.
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
 
@@ -117,11 +101,6 @@ export function useFitColumns(
   return useMemo(() => new Set(state.ids), [state.ids])
 }
 
-/**
- * The columns that may be dropped, in the order they go: right to left, with
- * `keep` columns last. The row's identity and name (the first two data
- * columns), the pinned columns and anything the person hid are never offered.
- */
 export function dropOrder(
   ids: readonly (string | undefined)[],
   pinned: readonly string[],
@@ -138,13 +117,6 @@ export function dropOrder(
     .join('\u0000')
 }
 
-/**
- * Which columns hold an edge, which are dropped to fit, and the visibility
- * state that results. The first column (the ID) holds the start edge and a
- * trailing Status or row-actions column holds the end edge, so a Manage button
- * is never scrolled out of sight; pinning also moves a column to its edge, so
- * only columns already there are pinned.
- */
 export function useFittedColumns({
   gridRef,
   ids,
@@ -157,13 +129,13 @@ export function useFittedColumns({
 }: {
   gridRef: RefObject<HTMLDivElement | null>
   ids: readonly (string | undefined)[]
-  /** Tick boxes take the first column; the ID is then the second. */
+
   ticks: boolean
   hidden: ColumnVisibilityState
   keep?: readonly string[]
   fit?: boolean
   rowCount: number
-  /** A saved view owns column visibility, so it is always handed on. */
+
   viewing: boolean
 }) {
   const key = ids.join('\u0000')

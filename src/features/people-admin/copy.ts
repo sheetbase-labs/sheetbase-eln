@@ -1,4 +1,3 @@
-/** Words on the people and client cards, read as `t('features.peopleAdmin.…')`. */
 export const copy = {
   cards: {
     reissueInvitation: {

@@ -54,10 +54,6 @@ function install(options: {
   return { pushManager, created, notification }
 }
 
-/**
- * A real data client over a recorded RPC boundary: the calls below are the
- * requests the push code actually makes, not a stub of its collaborator.
- */
 function client(publicKey: string | null = KEY) {
   const rpcCalls: Array<{ name: string; args: unknown }> = []
 
@@ -92,7 +88,7 @@ describe('readPushState', () => {
       value: undefined,
     })
     vi.stubGlobal('PushManager', undefined)
-    // jsdom has no PushManager, so 'PushManager' in window is false.
+
     expect(await readPushState()).toBe('unsupported')
   })
 

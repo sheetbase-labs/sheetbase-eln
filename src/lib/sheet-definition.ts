@@ -348,11 +348,7 @@ const configurationSchema = z
           label,
           outputColumnId: uuid,
           inputColumnIds: z.array(uuid).max(64),
-          /**
-           * Scalar parameters of this Definition the formula reads (a pass
-           * threshold, say). They follow the columns in the formula's
-           * dependency slots.
-           */
+
           inputParameterIds: z.array(uuid).max(64).default([]),
           expression: z.strictObject({
             language: z.literal('sheetbase-formula-v1'),

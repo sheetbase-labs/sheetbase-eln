@@ -1,4 +1,3 @@
-/** Words on the Starts and runs tab and the start-rule card, read as `t('features.pipelineStarts.…')`. */
 export const copy = {
   cards: {
     setStartRules: {

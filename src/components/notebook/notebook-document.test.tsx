@@ -1,9 +1,3 @@
-/**
- * NotebookDocument component tests (ELN-005). Covers per-block editing,
- * insertion, duplication, destructive delete confirmation/cancellation,
- * undo, and read-only behaviour for archived notebooks. Mutation callbacks
- * are stubbed so no RPC or QueryClient context is required.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -262,11 +256,9 @@ describe('NotebookDocument — rendering', () => {
       />
     )
 
-    // A selection echoed by the owning router must not jump to the block top.
     second.rerender(secondCopy('block-b2'))
     expect(scrolled).toHaveLength(2)
-    // Links to other blocks must still work without remounting the document,
-    // including returning to the last locally selected block.
+
     second.rerender(secondCopy('block-b1'))
     second.rerender(secondCopy('block-b2'))
     expect(scrolled.slice(2)).toEqual([
@@ -276,11 +268,9 @@ describe('NotebookDocument — rendering', () => {
     expect(secondHash).toHaveBeenCalledTimes(1)
     expect(firstHash).not.toHaveBeenCalled()
 
-    // A canonical refresh retaining the selected block must not clear its route.
     second.rerender(secondCopy('block-b2'))
     expect(secondHash).toHaveBeenCalledTimes(1)
-    // Remote deletion has no local click handler. The committed removal must
-    // clear only this document's route hash, not the other open notebook.
+
     second.rerender(
       <NotebookDocument
         {...props}
@@ -401,7 +391,6 @@ describe('NotebookDocument — rendering', () => {
       </QueryClientProvider>,
     )
 
-    // The chart renderer loads on first use.
     expect(
       await screen.findByRole(
         'figure',
@@ -410,7 +399,7 @@ describe('NotebookDocument — rendering', () => {
       ),
     ).toBeTruthy()
     expect(screen.getByText('Snapshot')).toBeTruthy()
-    // Accessible tabular alternative renders the frozen points.
+
     expect(screen.getByText(/Show data table/)).toBeTruthy()
   })
 
@@ -490,8 +479,7 @@ describe('NotebookDocument — insertion', () => {
         onDeleteBlock={vi.fn()}
       />,
     )
-    // The insert affordance between and after blocks, not the removed
-    // foot button.
+
     await user.click(screen.getByRole('button', { name: /Insert block after/ }))
     await user.click(await screen.findByRole('option', { name: /^Text/ }))
     expect(onInsertBlock).toHaveBeenCalledWith('rich_text', 'b1')
@@ -665,8 +653,6 @@ describe('NotebookDocument — ending on a non-text block', () => {
   })
 })
 
-// EXP-04.3 — the Insert block menu opens from `/` and `+`, filters as the
-// user types, and is driven from the keyboard (arrows, Enter, Esc).
 describe('NotebookDocument — insert-block menu', () => {
   it('opens the menu from /, narrows it as the query is typed, and closes on Esc', async () => {
     const user = userEvent.setup()
@@ -692,7 +678,7 @@ describe('NotebookDocument — insert-block menu', () => {
     expect(
       await screen.findByRole('listbox', { name: 'Insert block' }),
     ).toBeTruthy()
-    // Every block, plus Heading, which turns the paragraph in place.
+
     expect(screen.getAllByRole('option')).toHaveLength(
       BLOCK_PICKER_OPTIONS.length + 1,
     )
@@ -701,7 +687,7 @@ describe('NotebookDocument — insert-block menu', () => {
     const narrowed = screen.getAllByRole('option')
     expect(narrowed).toHaveLength(1)
     expect(narrowed[0].textContent).toContain('Sheet')
-    // Only the highlighted row says what it does.
+
     expect(
       screen.getByText('Spreadsheet with dataset sources and local fields'),
     ).toBeTruthy()
@@ -733,7 +719,6 @@ describe('NotebookDocument — insert-block menu', () => {
     await user.paste('/')
     await screen.findByRole('listbox', { name: 'Insert block' })
 
-    // Text, Heading, Checklist and Sheet lead; three ArrowDowns reach Sheet.
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
 
     const highlighted = screen
@@ -765,10 +750,8 @@ describe('NotebookDocument — insert-block menu', () => {
       />,
     )
 
-    // The insert affordance between and after blocks, not the removed
-    // foot button.
     await user.click(screen.getByRole('button', { name: /Insert block after/ }))
-    // The `+` control opens the same "Insert block" menu as `/`.
+
     expect(
       await screen.findByRole('listbox', { name: 'Insert block' }),
     ).toBeTruthy()
@@ -808,9 +791,6 @@ describe('NotebookDocument — unsaved-work signal', () => {
     expect(first).toHaveBeenCalledTimes(1)
     expect(first).toHaveBeenLastCalledWith(false)
 
-    // An owner that builds its callback inline hands over a new one on every
-    // render. Announcing again each time made an owner that sets state from
-    // it render without end (React error 185).
     rerender(view(second))
     rerender(view(vi.fn()))
     expect(second).not.toHaveBeenCalled()
@@ -968,7 +948,7 @@ describe('NotebookDocument — delete confirmation', () => {
     )
     await user.click(screen.getByRole('button', { name: /Block actions/ }))
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
-    // Confirmation dialog opens; the destructive action is not yet taken.
+
     expect(onDeleteBlock).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDeleteBlock).toHaveBeenCalledWith(
@@ -1029,11 +1009,9 @@ describe('NotebookDocument — undo delete', () => {
   it('dismisses the undo status once the atomic restore resolves', async () => {
     const user = userEvent.setup()
     const onDeleteBlock = vi.fn().mockResolvedValue(undefined)
-    // Undo restores the block in a single server-authoritative insert; a
-    // resolved call means the block is back at its original position.
+
     const onUndoDelete = vi.fn().mockResolvedValue({ id: 'b1-restored' })
-    // blocks mirrors the route's cache after the undo insert upserts the
-    // restored block: the original neighbour and the restored block itself.
+
     render(
       <NotebookDocument
         record={record}
@@ -1051,8 +1029,7 @@ describe('NotebookDocument — undo delete', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
-    // The restored block is present and the undo status is dismissed: the
-    // server resolved position and content in one atomic operation.
+
     expect(screen.getByText('A')).toBeTruthy()
     expect(screen.queryByText('Block deleted.')).toBeNull()
     expect(onUndoDelete).toHaveBeenCalledWith('rich_text', expect.anything(), {
@@ -1080,10 +1057,6 @@ describe('NotebookDocument — read-only', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// ELN-006 — block ordering and keyboard movement.
-// ---------------------------------------------------------------------------
-
 function threeBlocks() {
   return [
     richTextBlock('b1', 'A'),
@@ -1092,7 +1065,6 @@ function threeBlocks() {
   ]
 }
 
-/** Read the visible block order by walking #block-<id> anchors in DOM order. */
 function blockIdOrder(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('[id^="block-"]')).map((el) =>
     el.id.replace(/^block-/, ''),
@@ -1121,17 +1093,17 @@ describe('NotebookDocument — movement via menu', () => {
     )
 
     expect(blockIdOrder(container)).toEqual(['b1', 'b2', 'b3'])
-    // Open the first block's action menu and choose Move down.
+
     await user.click(
       screen.getAllByRole('button', { name: /Block actions/ })[0],
     )
-    // First block's Move up is disabled; only Move down is enabled.
+
     const moves = await moveMenuItems()
     expect(moves.length).toBeGreaterThanOrEqual(1)
     await user.click(await screen.findByRole('menuitem', { name: 'Move down' }))
     expect(onMoveBlock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'b1' }),
-      // Moving b1 from index 0 to index 1 → after=b2, before=b3.
+
       expect.objectContaining({ afterBlockId: 'b2', beforeBlockId: 'b3' }),
     )
   })
@@ -1156,7 +1128,7 @@ describe('NotebookDocument — movement via menu', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Move up' }))
     expect(onMoveBlock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'b3' }),
-      // Moving b3 from index 2 to index 1 → after=b1, before=b2.
+
       expect.objectContaining({ afterBlockId: 'b1', beforeBlockId: 'b2' }),
     )
   })
@@ -1175,7 +1147,7 @@ describe('NotebookDocument — movement via menu', () => {
         onMoveBlock={onMoveBlock}
       />,
     )
-    // Middle block (b2) Move up → after=null, before=b1.
+
     await user.click(
       screen.getAllByRole('button', { name: /Block actions/ })[1],
     )
@@ -1241,9 +1213,6 @@ describe('NotebookDocument — movement via menu', () => {
       />
     )
 
-    // Hold the menu's close animation until after the insert has selected the
-    // new block, as a slow machine or a quick server does. Closing must not
-    // hand focus, and with it the selection, back to the block it opened on.
     let finishClose: () => void = () => {}
 
     const closing = new Promise<void>((resolve) => {
@@ -1280,8 +1249,7 @@ describe('NotebookDocument — movement via menu', () => {
     })
     animations.mockRestore()
     expect(hash).toHaveBeenLastCalledWith('block-new')
-    // A canonical refresh can precede the inserted block's appearance. Do not
-    // clear its pending selection while waiting for the returned id to arrive.
+
     rerender(ui(blocks.map((block) => ({ ...block, version: 2 }))))
     expect(hash).toHaveBeenLastCalledWith('block-new')
     rerender(ui([...blocks, richTextBlock('new', 'Inserted paragraph')]))
@@ -1472,14 +1440,11 @@ describe('NotebookDocument — optimistic reorder and rollback', () => {
       screen.getAllByRole('button', { name: /Block actions/ })[0],
     )
     await user.click(await screen.findByRole('menuitem', { name: 'Move down' }))
-    // Optimistic: b1 should now appear second in DOM order while the RPC
-    // is in flight.
+
     expect(blockIdOrder(container)).toEqual(['b2', 'b1', 'b3'])
     resolveMove()
     await new Promise((r) => setTimeout(r, 0))
-    // After success the optimistic override is cleared; the canonical
-    // blocks prop order (b1, b2, b3) is restored until the route updates
-    // its cache with the canonical RPC result.
+
     expect(blockIdOrder(container)).toEqual(['b1', 'b2', 'b3'])
   })
 
@@ -1507,10 +1472,10 @@ describe('NotebookDocument — optimistic reorder and rollback', () => {
       screen.getAllByRole('button', { name: /Block actions/ })[0],
     )
     await user.click(await screen.findByRole('menuitem', { name: 'Move down' }))
-    // After rejection the order returns to the pre-move baseline.
+
     await new Promise((r) => setTimeout(r, 0))
     expect(blockIdOrder(container)).toEqual(['b1', 'b2', 'b3'])
-    // And a stale error is surfaced on the moved block.
+
     expect(screen.getByText(/changed this notebook/i)).toBeTruthy()
     expect(container.querySelector('[data-move-error="stale"]')).toBeTruthy()
   })
@@ -1541,16 +1506,6 @@ describe('NotebookDocument — optimistic reorder and rollback', () => {
   })
 })
 
-/**
- * The drag itself is measured in a real engine, where `@dnd-kit` can measure
- * rects: `tests/browser/component-compare.test.ts` drags both columns and
- * asserts they resolve a drop to the same index, and
- * `tests/browser/note-01-authoring.test.ts` reorders a real notebook. jsdom
- * zeroes every bounding rect, so a drop here would resolve to no target at all
- * and prove nothing. What is pinned here is the wiring the swap introduced: the
- * grip is the item's single control, the row keeps the notebook's own
- * semantics, and the keyboard sensor really lifts and drops the row.
- */
 describe('NotebookDocument — drag and drop', () => {
   it('gives each movable block a grip that prints as nothing and a labelled row', () => {
     render(
@@ -1570,12 +1525,9 @@ describe('NotebookDocument — drag and drop', () => {
     expect(handles).toHaveLength(3)
 
     for (const handle of handles) {
-      // The printed document carries no authoring controls.
       expect(handle.closest('[data-print-hide]')).not.toBeNull()
     }
 
-    // Each row is a focusable group, not a widget, so its own controls stay
-    // reachable and axe stays clean.
     const firstRow = handles[0].closest('[role="group"]')
 
     expect(firstRow).not.toBeNull()
@@ -1601,17 +1553,12 @@ describe('NotebookDocument — drag and drop', () => {
     const row = blockAnchor(container, 'b1')
     expect(row.getAttribute('data-dragging')).toBe('false')
 
-    // Enter or Space on the grip is the sensor's lift, and the notebook shows
-    // it in the row's own state as well.
     fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
     expect(row.getAttribute('data-dragging')).toBe('true')
     expect(
       container.querySelector('#block-b1 [data-state="dragging"]'),
     ).toBeTruthy()
 
-    // Escape cancels: the row is put back down and nothing is persisted. The
-    // sensor attaches its document listener on a timer after the lift, so the
-    // key has to wait for it.
     await new Promise((resolve) => setTimeout(resolve, 0))
     fireEvent.keyDown(document, { code: 'Escape', key: 'Escape' })
     expect(row.getAttribute('data-dragging')).toBe('false')
@@ -1694,10 +1641,9 @@ describe('NotebookDocument — focus and selection after a move', () => {
 
     const row = blockAnchor(container, 'b1')
     fireEvent.keyDown(row, { key: 'ArrowDown', altKey: true })
-    // Wait for the optimistic move + requestAnimationFrame focus to settle.
+
     await new Promise((r) => setTimeout(r, 50))
-    // Selection remains inside block-b1 after the move. Editable blocks may
-    // move focus into their contextual editor rather than the outer anchor.
+
     const b1Anchor = blockAnchor(container, 'b1')
     expect(b1Anchor.contains(document.activeElement)).toBe(true)
   })
@@ -1719,11 +1665,10 @@ describe('NotebookDocument — focus and selection after a move', () => {
 
     const row = blockAnchor(container, 'b1')
     fireEvent.keyDown(row, { key: 'ArrowDown', altKey: true })
-    // Wait for the rollback + requestAnimationFrame focus to settle.
+
     await new Promise((r) => setTimeout(r, 50))
     const b1Anchor = blockAnchor(container, 'b1')
-    // Selection remains inside the restored block. Editable blocks may move
-    // focus into their contextual editor rather than the outer anchor.
+
     expect(b1Anchor).toBeTruthy()
     expect(b1Anchor.contains(document.activeElement)).toBe(true)
   })
@@ -1786,11 +1731,11 @@ describe('NOTE-02 sections and outline anchors', () => {
         onToggleSection={onToggleSection}
       />,
     )
-    // Section body is hidden from view but still in the DOM (print keeps it).
+
     const body = document.getElementById('block-body-1')!
     expect(body.className).toContain('hidden')
     expect(body.className).toContain('print:contents')
-    // Placeholder offers the way back, wired to the route toggle.
+
     const placeholder = screen.getByTestId('section-collapsed-section-sec-1-h0')
     expect(placeholder.textContent).toContain('2 blocks hidden')
     fireEvent.click(screen.getByRole('button', { name: 'Show' }))
@@ -1817,7 +1762,6 @@ describe('NOTE-02 sections and outline anchors', () => {
     )
   })
 
-  /** A rich_text block with a heading followed by prose nodes. */
   function headingAndProseBlock(
     id: string,
     order: number,
@@ -1883,15 +1827,12 @@ describe('NOTE-02 sections and outline anchors', () => {
       </>,
     )
 
-    // Select the block: the Tiptap editor becomes the active canvas.
     fireEvent.click(container.querySelector('#block-b1')!)
 
     const editor = await screen.findByRole('textbox', {
       name: 'Text content',
     })
 
-    // The read-view anchor id exists in the editable ProseMirror DOM —
-    // the same `#section-<blockId>-h<index>` target the outline links to.
     const heading = await waitFor(() => {
       const el = document.getElementById('section-b1-h0')
       expect(el).toBeTruthy()
@@ -1919,8 +1860,7 @@ describe('NOTE-02 sections and outline anchors', () => {
         onToggleSection={vi.fn()}
       />,
     )
-    // Prose is hidden from view but stays in the DOM (print:contents), so
-    // printed output remains fully expanded.
+
     const prose = document.getElementById('block-b1')!.querySelectorAll('p')
     expect(prose).toHaveLength(2)
 
@@ -1931,7 +1871,7 @@ describe('NOTE-02 sections and outline anchors', () => {
 
     const heading = document.getElementById('section-b1-h0')!
     expect(heading.className).not.toContain('hidden')
-    // Placeholder explains same-block collapse honestly.
+
     expect(
       screen.getByTestId('section-collapsed-section-b1-h0').textContent,
     ).toContain('content in this block is hidden')
@@ -1957,8 +1897,6 @@ describe('NOTE-02 sections and outline anchors', () => {
       name: 'Text content',
     })
 
-    // The ProseMirror node for the hidden prose carries the collapse class;
-    // the payload still holds the text (print stays expanded).
     await waitFor(() => {
       const hidden = editor.querySelectorAll('p.hidden.print\\:contents')
       expect(hidden).toHaveLength(1)
@@ -2005,13 +1943,11 @@ describe('NOTE-02 sections and outline anchors', () => {
           .querySelectorAll('[data-type="heading"], h2, h3'),
       )
 
-    // Collapsing the H2 hides its prose AND the nested H3 content (heading
-    // + prose) until the next same-level heading.
     expect(paras()[0].className).toContain('hidden')
     expect(paras()[1].className).toContain('hidden')
     expect(headings()).toHaveLength(2)
     expect(headings()[1].className).toContain('hidden')
-    // Collapsing only the H3 hides just its own prose — independent of H2.
+
     rerender(
       <NotebookDocument
         record={record}

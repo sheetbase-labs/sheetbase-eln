@@ -1,6 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/** A workspace's own workflows and their statuses, readable with `lab:read`. */
 export const RECORD_WORKFLOW_LAB_TABLES = {
   record_workflows: {
     summary:

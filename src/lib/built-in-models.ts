@@ -4,13 +4,6 @@ import type { DataClient } from '#/lib/data-client'
 import { updateRecordModelFieldValues } from '#/lib/model-fields'
 import type { ModelFieldRecordValues } from '#/lib/model-fields'
 
-/**
- * The built-in models a workspace can add its own fields to. Their standard
- * fields are fixed (pages, reviews and signatures depend on them); added
- * fields live in `record_field_definitions` with `kind` = the model key and
- * their values in the object's `custom_fields`. Core infrastructure (people,
- * workspaces, sign-in, audit, reviews, signatures) is deliberately absent.
- */
 export type BuiltInModelHost = 'record' | 'project' | 'instrument'
 
 export type BuiltInModelSurface =
@@ -24,14 +17,14 @@ export type BuiltInModelSurface =
 export interface BuiltInModel {
   key: string
   name: string
-  /** Lower-case plural for counts and copy: "experiments". */
+
   plural: string
-  /** The prefix its IDs carry, for the board's ID column. */
+
   idPrefix: string
   description: string
   host: BuiltInModelHost
   surface: { to: BuiltInModelSurface; label: string }
-  /** What every record of the model already records, in the page's words. */
+
   standardFields: readonly string[]
 }
 
@@ -173,7 +166,6 @@ export function builtInModel(key: string): BuiltInModel | undefined {
   return BUILT_IN_MODELS.find((model) => model.key === key)
 }
 
-/** A model the code names directly, so its absence is a programming error. */
 export function requireBuiltInModel(key: string): BuiltInModel {
   const model = builtInModel(key)
 
@@ -183,7 +175,6 @@ export function requireBuiltInModel(key: string): BuiltInModel {
   return model
 }
 
-/** How many objects the model has, for the board's "Used by" column. */
 export function countBuiltInModelObjects(
   client: DataClient,
   model: BuiltInModel,
@@ -200,11 +191,6 @@ export function countBuiltInModelObjects(
   )
 }
 
-/**
- * A field key from its label: lower-case words joined by underscores, unique
- * against the model's standard and existing field keys. People only ever see
- * the label; the key just has to be stable and valid.
- */
 export function fieldKeyFromLabel(
   label: string,
   taken: ReadonlySet<string>,
@@ -230,7 +216,7 @@ export function fieldKeyFromLabel(
 export interface AddedFieldValues {
   customFields: ModelFieldRecordValues['customFields']
   locked: boolean
-  /** The subtype version the object is pinned to, if it has a subtype. */
+
   modelVersionId: string | null
 }
 
@@ -257,7 +243,7 @@ export async function fetchAddedFieldValues(
       model_version_id: string | null
     }>(
       hostTable[model.host],
-      // A display ID (MAT-0420) is not a uuid: asking `id` for it is a 400.
+
       `?${model.host === 'record' && !isUuid(objectId) ? 'identifier' : 'id'}=eq.${encodeURIComponent(objectId)}&select=${select}`,
     )
   ).at(0)
@@ -271,12 +257,6 @@ export async function fetchAddedFieldValues(
   }
 }
 
-/**
- * Write added-field values onto one object. Records go through
- * `update_record_custom_fields` (history, lock and concurrency checks);
- * projects and instruments merge into `custom_fields` under row security.
- * The database validates every value against the field definitions.
- */
 export async function saveAddedFieldValues(
   client: DataClient,
   model: BuiltInModel,

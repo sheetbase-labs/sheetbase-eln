@@ -36,8 +36,6 @@ import {
 } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
-/** Out of office: the dates you're away and the colleague who covers the
- * reviews waiting on you, and where to hand your work over for good. */
 export const Route = createFileRoute('/settings/account/away')({
   component: Away,
 })

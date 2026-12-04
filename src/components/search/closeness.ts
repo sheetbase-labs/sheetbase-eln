@@ -1,7 +1,6 @@
 import { t } from '#/copy'
 import type { Tone } from '#/components/ui/status'
 
-/** How close a hit is, in words a scientist would use. */
 export function closenessLabel(similarity: number): string {
   if (similarity >= 0.6) return t('projects.searchMeaning.veryClose')
 

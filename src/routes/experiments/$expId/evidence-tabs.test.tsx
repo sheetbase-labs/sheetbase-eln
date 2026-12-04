@@ -1,7 +1,3 @@
-/**
- * The experiment Samples tab shows each sample's parent and volume, and the
- * Files tab shows what each file fed.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import * as React from 'react'

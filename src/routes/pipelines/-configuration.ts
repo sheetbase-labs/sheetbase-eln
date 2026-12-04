@@ -22,7 +22,6 @@ import {
 } from '#/lib/pipelines/types'
 import { PYTHON_COLUMN_TYPES } from '#/lib/pipelines/python'
 
-/** Zod's object clone omits own __proto__ keys; keep the original JSON entries. */
 function configurationObject<T extends Record<string, z.ZodType>>(fields: T) {
   const schema = z.object(fields)
 
@@ -86,25 +85,18 @@ const storedVersionFields = z.looseObject({
   steps: z.array(storedStep),
 })
 
-/** A stored version: its format and a list of named, typed steps. */
 const storedConfig = z.custom<PipelineConfig>(
   (value) => storedVersionFields.safeParse(value).success,
 )
 
 type JsonObject = z.output<typeof pipelineJsonObjectSchema>
 
-/** A typed value as plain JSON, keeping own `__proto__` keys and dropping unset ones. */
 function asJson(value: PipelineConfig | PipelineConfigView): JsonObject {
   return pipelineJsonObjectSchema.parse(
     editorJsonValue(editorJsonObject.parse(value)),
   )
 }
 
-/**
- * A stored version is one ordered step list; the editor works in its older
- * four-part shape. Turn a stored version into that shape, keeping any other
- * top-level keys (extension configuration) as they are.
- */
 function storedToEditor(value: JsonObject): JsonObject {
   const stored = storedConfig.safeParse(value)
 
@@ -117,11 +109,6 @@ function storedToEditor(value: JsonObject): JsonObject {
   return { ...editor, ...asJson(configView(stored.data)) }
 }
 
-/**
- * Whether the step editor can show a stored version as it is. One it cannot
- * (an ELN action between data steps, say) is not changed here, so saving never
- * reorders it.
- */
 export function editorShowsVersion(value: JsonObject): boolean {
   const stored = storedConfig.safeParse(value)
 
@@ -227,7 +214,6 @@ const editorFields = configurationObject({
   }).optional(),
 })
 
-/** Decode a stored version (or the editor's own shape) for the step editor. */
 export const editorConfiguration = pipelineJsonObjectSchema
   .transform(storedToEditor)
   .pipe(editorFields)
@@ -246,7 +232,6 @@ const editorJsonObject = z.custom<Record<string, EditorJsonValue | undefined>>(
   (value) => z.record(z.string(), z.unknown()).safeParse(value).success,
 )
 
-/** Omit optional editor properties without changing scientific JSON values. */
 function editorJsonValue(value: EditorJsonValue): z.core.util.JSONType {
   if (Array.isArray(value)) return value.map(editorJsonValue)
 
@@ -274,12 +259,10 @@ const editorViewFields = z.looseObject({
   }),
 })
 
-/** The editor's shape with its defaults filled; the server checks the rest. */
 const editorView = z.custom<PipelineConfigView>(
   (value) => editorViewFields.safeParse(value).success,
 )
 
-/** The parts of the editor's shape that become steps; the rest is kept as it is. */
 const VIEW_PARTS = ['transform', 'steps', 'actions', 'notifications']
 
 function wireView(configuration: PipelineConfiguration) {
@@ -299,7 +282,6 @@ function wireView(configuration: PipelineConfiguration) {
   return { rest, view: editorView.safeParse(view) }
 }
 
-/** The editor's shape, written as the stored step list. */
 export function configurationForWire(configuration: PipelineConfiguration) {
   const { rest, view } = wireView(configuration)
 
@@ -308,7 +290,6 @@ export function configurationForWire(configuration: PipelineConfiguration) {
   return { ...rest, ...asJson(configFromView(view.data)) }
 }
 
-/** What the shared contract says about the editor's shape, by editor part. */
 export function configurationErrors(
   configuration: PipelineConfiguration,
 ): ConfigError[] {

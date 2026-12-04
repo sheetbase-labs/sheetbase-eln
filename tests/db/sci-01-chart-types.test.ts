@@ -1,10 +1,3 @@
-/**
- * SCI-01 database contract proof for scientific chart blocks against
- * canonical Datasets (decisions 0037/0041): trigger validation of canonical
- * identity, server-side materialisation parity for distribution/grid charts,
- * and faceted freeze semantics. Fixtures build real Datasets with typed
- * row values keyed by stable field ids.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -67,8 +60,7 @@ async function insertDataset(
     )
     fieldIds.push(res.rows[0].field_id)
   }
-  // Published-version immutability guards require fields to exist while the
-  // version is still draft.
+
   await migrator.query(
     `UPDATE api.dataset_schema_versions SET lifecycle='active' WHERE id=$1`,
     [svId],
@@ -201,8 +193,7 @@ afterAll(async () => {
     PROJECT_A,
   ])
   await migrator.query(`DELETE FROM api.projects WHERE id=$1`, [PROJECT_A])
-  // freeze_chart now pins a Dataset Version that references the creating
-  // user; those versions are immutable evidence so the owner is left in place.
+
   for (const client of clients) await client.end()
 })
 
@@ -318,7 +309,6 @@ describe('SCI-01 chart blocks on canonical Datasets', () => {
     expect(facets.panels[1].chart.series[0].points).toHaveLength(2)
     expect(facets.total).toBe(2)
 
-    // Facet cap disclosure: 13 distinct values → 12 panels, total 13.
     const many: Array<[number, number, string]> = []
     for (let i = 1; i <= 13; i++)
       many.push([i, i * 10, `v${String(i).padStart(2, '0')}`])

@@ -1,12 +1,3 @@
-/**
- * Repeating work: an instrument booked every week, an experiment started from a
- * template each month, a stability study pulled at fixed time points.
- *
- * A repeat is a schedule the database keeps. It makes the real bookings and
- * experiments (see `api.materialise_recurring_schedule`), so every booking and
- * experiment rule still applies; this module is the client's read of it, the
- * RPC wrappers, and the plain-words description of a rule.
- */
 import { t } from '#/copy'
 import type { DataClient } from './data-client'
 
@@ -53,7 +44,7 @@ export interface RepeatSchedule {
   maxOccurrences: number | null
   timezone: string
   resourceId: string | null
-  /** HH:MM in the schedule's time zone. */
+
   startTime: string | null
   endTime: string | null
   notebookTemplateId: string | null
@@ -115,14 +106,10 @@ export function toRepeatOccurrence(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The repeat form: what a person picks, and what the database is asked for.
-// ---------------------------------------------------------------------------
-
 export interface RepeatForm {
   frequency: 'none' | 'daily' | 'weekly' | 'monthly'
   interval: number
-  /** ISO weekdays: 1 = Monday … 7 = Sunday. */
+
   weekdays: number[]
   endMode: 'count' | 'date'
   count: number
@@ -138,14 +125,12 @@ export const NO_REPEAT: RepeatForm = {
   until: '',
 }
 
-/** ISO weekday (1 = Monday … 7 = Sunday) of a `YYYY-MM-DD` day. */
 export function isoWeekday(day: string): number {
   const d = new Date(`${day}T12:00:00Z`).getUTCDay()
 
   return d === 0 ? 7 : d
 }
 
-/** The first thing wrong with a repeat, in words, or `null` when it is sound. */
 export function repeatFormError(
   form: RepeatForm,
   firstDay: string,
@@ -192,7 +177,6 @@ export interface CreateRepeatInput {
   notes?: string | null
 }
 
-/** What making a repeat did: how many were made now, and what could not be. */
 export interface RepeatResult {
   created: number
   skipped: number
@@ -230,7 +214,6 @@ export async function createRepeat(
   return { schedule: toRepeatSchedule(made.schedule), result: made.result }
 }
 
-/** The end of a repeat from the form: a count or a last day, never both. */
 export function repeatFormToRule(
   form: RepeatForm,
 ): Pick<
@@ -282,10 +265,6 @@ export async function endRepeat(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Words.
-// ---------------------------------------------------------------------------
-
 const repeatListFormat = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',
@@ -295,7 +274,6 @@ function listWords(items: string[]): string {
   return repeatListFormat.format(items)
 }
 
-/** "Every week on Mon and Wed", "Days 0, 7 and 30 after the start". */
 export function describeRepeatRule(schedule: {
   frequency: RepeatFrequency
   intervalCount: number
@@ -340,7 +318,6 @@ export function describeRepeatRule(schedule: {
   }
 }
 
-/** The rule and where it stops: "Every week on Mon, 8 times". */
 export function describeRepeat(
   schedule: Parameters<typeof describeRepeatRule>[0] & {
     endsOn: string | null
@@ -370,7 +347,6 @@ export function describeRepeat(
     : rule
 }
 
-/** Why an occurrence wasn't made, in a scientist's words. */
 export function describeNotMade(message: string | null): string {
   const code = message?.split(':', 1)[0]?.trim()
 
@@ -396,7 +372,6 @@ export function describeNotMade(message: string | null): string {
   }
 }
 
-/** One sentence on what making a repeat did, for the toast. */
 export function describeRepeatResult(
   kind: RepeatKind,
   result: RepeatResult,

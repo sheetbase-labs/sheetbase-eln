@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Choice, ChoiceCheckbox } from '#/components/ui/choice'
 import { RadioGroup } from '#/components/ui/radio-group'
 
-/**
- * A choice with a title and one line on its consequence. The body of a `Choice`
- * is a radio, so it belongs inside a `RadioGroup`; the safe or reversible option
- * goes first. `ChoiceCheckbox` is the same chrome around a checkbox, for a
- * question with more than one answer.
- */
 const meta = {
   title: 'UI/Choice',
   component: Choice,
@@ -30,7 +24,6 @@ const Column = ({ children }: { children: React.ReactNode }) => (
   <div className="w-[420px]">{children}</div>
 )
 
-/** Two consequences of deleting a block, the reversible one first. */
 export const SingleChoice: Story = {
   render: () => (
     <Column>
@@ -51,7 +44,6 @@ export const SingleChoice: Story = {
   ),
 }
 
-/** Nothing chosen yet. The consequence line is what makes the choice answerable. */
 export const Default: Story = {
   render: () => (
     <Column>
@@ -67,7 +59,6 @@ export const Default: Story = {
   ),
 }
 
-/** One option is not available in this deployment, and says why. */
 export const WithDisabledOption: Story = {
   render: () => (
     <Column>
@@ -83,7 +74,6 @@ export const WithDisabledOption: Story = {
   ),
 }
 
-/** A question with more than one answer uses the checkbox form. */
 export const Multiple: Story = {
   render: () => (
     <Column>

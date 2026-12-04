@@ -1,11 +1,3 @@
-/**
- * Chemical safety on materials (migration 0062): GHS hazard pictograms, a signal
- * word, hazard statements and a safety data sheet (SDS) file.
- *
- * Reads go straight to `api.material_safety` under row-level security, so anyone
- * who can see a material can see its hazards. Changes go through RPCs, which also
- * apply them to the other lots of the same material.
- */
 import { t } from '#/copy'
 import { en as enCatalogue } from '#/copy/en'
 import { listByIds } from '#/lib/chunk-ids'
@@ -30,7 +22,6 @@ export const SIGNAL_WORDS = ['danger', 'warning'] as const
 
 export type SignalWord = (typeof SIGNAL_WORDS)[number]
 
-/** Every hazard statement the catalogue words. */
 export type HazardCode = keyof typeof enCatalogue.safety.statements
 
 export function isGhsPictogram(value: string): value is GhsPictogram {
@@ -41,17 +32,14 @@ export function pictogramName(code: GhsPictogram): string {
   return t(`safety.pictograms.${code}`)
 }
 
-/** The codes the catalogue words; membership is the catalogue's own evidence. */
 const hazardStatementKeys: ReadonlySet<string> = new Set(
   Object.keys(enCatalogue.safety.statements),
 )
 
-/** Whether the catalogue words this statement code. */
 export function isHazardCode(code: string): code is HazardCode {
   return hazardStatementKeys.has(code)
 }
 
-/** The wording of a hazard statement, or the bare code when it has no wording. */
 export function hazardStatementText(code: string): string {
   if (!isHazardCode(code)) return code
 
@@ -66,7 +54,6 @@ export function hazardStatementText(code: string): string {
   }
 }
 
-/** All statement codes the catalogue words, in code order. */
 export function knownHazardCodes(): HazardCode[] {
   return [...hazardStatementKeys].filter(isHazardCode)
 }
@@ -118,7 +105,6 @@ export function toMaterialSafety(row: MaterialSafetyWire): MaterialSafety {
   }
 }
 
-/** Whether a material has anything to warn about. */
 export function isHazardous(safety: MaterialSafety | null | undefined) {
   return Boolean(
     safety &&
@@ -142,7 +128,6 @@ export async function fetchMaterialSafety(
   return row ? toMaterialSafety(row) : null
 }
 
-/** The safety information of several materials, keyed by record id. */
 export async function fetchMaterialSafetyFor(
   client: DataClient,
   recordIds: readonly string[],
@@ -159,7 +144,6 @@ export async function fetchMaterialSafetyFor(
   return new Map(rows.map((row) => [row.record_id, toMaterialSafety(row)]))
 }
 
-/** Every material in the workspace that has safety information. */
 export async function fetchAllMaterialSafety(
   client: DataClient,
 ): Promise<Map<string, MaterialSafety>> {
@@ -205,17 +189,12 @@ export function setMaterialSds(
   })
 }
 
-/** A materials block's payload: the material each item names, as the editor stored it. */
 const materialsPayloadSchema = z.object({
   items: z
     .array(z.object({ materialRecordId: z.string().nullish() }))
     .nullish(),
 })
 
-/**
- * The materials a protocol (or any notebook document) uses: ids from its
- * materials blocks, then from its material links.
- */
 export function materialIdsFromBlocks(
   blocks: readonly { type: string; payload: unknown }[],
 ): string[] {

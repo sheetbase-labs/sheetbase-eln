@@ -1,22 +1,12 @@
-/**
- * What a plugin's screen can ask Sheetbase to do for it, beyond calling the
- * plugin's own operations. Every one acts as the person using the screen (so
- * their access applies), is only offered to a plugin whose manifest declares
- * the scope named here (shown to the administrator when the plugin is added),
- * and a change asks the person first.
- *
- * The screen calls `sheetbase.host(name, input)`.
- */
 import { z } from 'zod'
 
 import type { Scope } from '../api-credential-scopes'
 
 export interface HostCapability {
-  /** The manifest `permissions` entry that unlocks it. */
   scope: Scope
-  /** A change: the person is asked before it runs. */
+
   write: boolean
-  /** One line for the person's question and for the docs. */
+
   summary: string
 }
 
@@ -67,7 +57,6 @@ export function isHostCapability(name: unknown): name is HostCapabilityName {
     .safeParse(name).success
 }
 
-/** The capabilities a plugin's declared scopes unlock. */
 export function hostCapabilitiesFor(
   scopes: readonly string[],
 ): HostCapabilityName[] {

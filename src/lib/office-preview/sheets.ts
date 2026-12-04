@@ -5,11 +5,10 @@ import {
 } from '../import-parse'
 import { openArchive, parseXml, partText } from './zip'
 
-/** One worksheet, cut to what a preview shows. */
 export interface PreviewSheet {
   name: string
   rows: string[][]
-  /** Rows and columns the sheet really has, before the cut. */
+
   totalRows: number
   totalColumns: number
 }
@@ -64,7 +63,6 @@ export async function readXlsxSheets(
 const TABLE_NS = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0'
 const TEXT_NS = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0'
 
-/** The most blank rows or columns a repeat count is allowed to add. */
 const REPEAT_CAP = 50
 
 function cellText(cell: Element): string {

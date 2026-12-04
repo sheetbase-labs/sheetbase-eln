@@ -8,7 +8,6 @@ import { buildHitWorklist, buildWorklist, hitsToPick } from './plate-worklist'
 import type { DestinationWell } from './plate-worklist'
 import type { PlatesAction, PlatesActionResult } from './assistant-plates'
 
-/** The wells a worklist fills: everything but blanks and empty wells. */
 export function destinationsOf(
   wells: Array<{
     wellCode: string
@@ -32,7 +31,6 @@ export function destinationsOf(
   )
 }
 
-/** Runs a plates card's action. Loaded only in the browser, when a button is pressed. */
 export async function runPlatesAction(
   client: DataClient,
   action: PlatesAction,

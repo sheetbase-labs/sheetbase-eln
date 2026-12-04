@@ -1,10 +1,3 @@
-/**
- * SubmissionReadinessGuide entry-point tests (ASSIST-03). The dialog mount
- * mirrors the NOTE-04 checklist state and routes accepts to the dialog's
- * own canonical mutations: snapshot check and guarded submit run the same
- * paths as the dialog buttons, and review accepts navigate to the review
- * workspace.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

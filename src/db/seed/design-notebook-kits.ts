@@ -1,10 +1,3 @@
-/**
- * What each demo project's experiments are about, in the lab's own words.
- * Experiments named in the design get their topic from `NAMED_TOPICS`; the
- * numbered runs behind each project draw their titles and objectives from the
- * project's kit in order, repeating with a "repeat" suffix once the list runs
- * out.
- */
 import type { Kit, Readout, Topic } from './design-notebook-content'
 
 const titre = (base = 6.8): Readout => ({
@@ -1196,7 +1189,6 @@ export const KITS = {
   },
 } satisfies Record<string, Kit>
 
-/** Which kit each project's numbered runs draw from. */
 export const KIT_FOR_PROJECT = {
   'aav9-process-transfer': 'aav9',
   'legacy-gareth-aav9-old': 'aav9',
@@ -1224,11 +1216,6 @@ export const KIT_FOR_PROJECT = {
   'legacy-aav1-vector-design': 'aav1',
 } satisfies Record<string, keyof typeof KITS>
 
-/**
- * Experiments the design names, with the question each one answers. The title
- * stays as the design has it; the topic supplies what was being asked and how
- * the work was set up.
- */
 export const NAMED_TOPICS = {
   'EXP-0091': {
     objective:
@@ -1456,7 +1443,6 @@ export function namedTopicFor(identifier: string) {
   return namedTopics.get(identifier)
 }
 
-/** Which kit a named experiment draws its defaults from, by its project. */
 export function kitFor(projectKey: string): Kit {
   return KITS[projectKits.get(projectKey) ?? 'aav9']
 }

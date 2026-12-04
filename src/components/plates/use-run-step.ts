@@ -1,7 +1,3 @@
-/**
- * Which protocol step a new plate run goes in: the one the Now card named,
- * else the open step that names plates. The person can pick another, or none.
- */
 import { useState } from 'react'
 
 import { suggestPlateStep } from '#/lib/plate-step'
@@ -25,7 +21,7 @@ export function useRunStep(input: {
     steps,
     wants,
     step,
-    /** What the run is saved with: a step id, null for none, undefined to leave it be. */
+
     saved: wants ? step || null : undefined,
     onPick: setPicked,
   }

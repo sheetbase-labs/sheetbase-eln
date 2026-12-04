@@ -173,8 +173,6 @@ function useProjectAccessRules() {
 
   const requestRows = requests.data ?? []
 
-  // Requesters and deciders are workspace members; one resolver names both so
-  // a decision is attributable, never a bare user id.
   const { userLabel } = useUserNames(
     requestRows.flatMap((r) => [r.user_id, r.decided_by_user_id ?? '']),
     context.user,
@@ -497,7 +495,6 @@ function AccessMatrix({
         if (!activeRules.length) return '—'
         const editable = permissions?.get(row.original.id)?.can_manage
 
-        // The tooltip keeps the full list when names reach the column's edge.
         return (
           <span
             className="block max-w-36 truncate"
@@ -580,9 +577,6 @@ function AccessRequestDecision({
   )
 }
 
-/** The group that can view every project created from now on. View only: edit,
- * review, manage and the client portal are never granted by this default, and
- * projects that already exist keep the access they have. */
 function QaDefault({
   workspaceId,
   groups,

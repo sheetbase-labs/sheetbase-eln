@@ -2,10 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { PreviewGrid } from '#/components/inventory/preview-grid'
 
-/**
- * A preview of rows whose columns are only known at run time (a source table,
- * a mapped file, a step's output). Synthetic rows; nothing is read.
- */
 const meta = {
   title: 'UI/Preview grid',
   component: PreviewGrid,
@@ -42,7 +38,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Number columns sit right-aligned, and a tall preview is capped and scrolls. */
 export const NumbersAndCap: Story = {
   args: {
     numericColumns: ['Day', 'VCD (×10⁶ cells/mL)', 'Viability (%)'],
@@ -50,5 +45,4 @@ export const NumbersAndCap: Story = {
   },
 }
 
-/** The row a chart point came from is shaded. */
 export const SelectedRow: Story = { args: { selectedRow: 1 } }

@@ -1,4 +1,3 @@
-/** Words on the automation cards, read as `t('features.automationAdmin.…')`. */
 export const copy = {
   cards: {
     save: { apply: 'Save', applying: 'Saving…', applied: 'Saved' },

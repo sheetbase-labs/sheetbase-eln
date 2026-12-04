@@ -11,13 +11,11 @@ import type { AiContextActor, AiObjectRef } from './ai-context'
 import { validSheetInstanceState } from './sheet-instance.test'
 import type { JsonValue } from './workspace-admin'
 
-/** The argument bag `DataClient.rpc` takes; the stub records and answers it. */
 type RecordedRpcArgs = Parameters<DataClient['rpc']>[1]
 
 const WS = '20000000-0000-4000-8000-000000000001'
 const ACTOR: AiContextActor = { kind: 'user', id: 'user-1' }
 
-/** A `records` row as this suite builds it; a test overrides the columns it reads. */
 interface RecordRow {
   id: string
   workspace_id: string
@@ -69,7 +67,6 @@ function recordWire(overrides: Partial<RecordRow> = {}): RecordRow {
   }
 }
 
-/** A stubbed client with the mocks a test inspects, beside the transport it stands in for. */
 type StubClient = DataClient & {
   rpcMock: ReturnType<typeof vi.fn>
   list: ReturnType<typeof vi.fn>
@@ -78,7 +75,6 @@ type StubClient = DataClient & {
   remove: ReturnType<typeof vi.fn>
 }
 
-/** The methods the stub supplies; each test replaces none of them. */
 interface StubMethods {
   list: ReturnType<typeof vi.fn>
   count: ReturnType<typeof vi.fn>
@@ -89,7 +85,6 @@ interface StubMethods {
   rpcMock: ReturnType<typeof vi.fn>
 }
 
-/** RLS-filtered mock: `tables` is what the actor is allowed to see. */
 function mockClient(
   tables: Record<string, unknown[]>,
   rpcImpl?: (name: string, args: RecordedRpcArgs) => JsonValue,
@@ -328,7 +323,6 @@ describe('notebook summaries', () => {
 
 describe('permission isolation', () => {
   it('marks RLS-invisible objects with an explicit omission marker', async () => {
-    // Empty tables simulate RLS hiding every row from this actor.
     const client = mockClient({})
 
     const envelope = await assemble(client, [
@@ -670,8 +664,7 @@ describe('sheet and analysis summaries', () => {
     const object = envelope.objects[0]
 
     expect(object.freshness).toBe('live')
-    // Saved definitions have no product deep-link surface; AI-02 cites the
-    // source datasets/versions instead.
+
     expect(object.deepLink).toBeNull()
     expect(object.sections[1].body).toContain(
       'dataset ds-1: schema version 3, revision 7',

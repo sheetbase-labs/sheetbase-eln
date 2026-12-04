@@ -1,13 +1,3 @@
-/**
- * R5-SHELL-05 — the sign-in surface's reachable states and its honest
- * absences.
- *
- * The product signs in with GitHub OAuth only: there is no password sign-in
- * and no sign-in attempt limit, so the design's `password` and `locked`
- * states are stated plainly rather than rendered as forms that cannot work.
- * The one lock the product has is the signing-password lock, enforced by the
- * step-up endpoint; nothing on this surface can unlock it.
- */
 import {
   cleanup,
   fireEvent,
@@ -21,7 +11,6 @@ import { SignInSurface, Route } from './sign-in'
 import type { SignInSurfaceProps } from './sign-in'
 import { parseSignInSearch, states } from './-sign-in-search'
 
-// Better Auth captures fetch at construction; keep its real client and replace only HTTP.
 const passkeyHttp = vi.hoisted(() => {
   const transport = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', transport)
@@ -145,7 +134,7 @@ describe('R5-SHELL-05 sign-in states', () => {
     renderSurface({ state: 'locked' })
     expect(screen.getByText('There is nothing to unlock here.')).toBeTruthy()
     expect(screen.getByText('Sign in with your company account.')).toBeTruthy()
-    // The design's fabricated reference and admin-unlock copy must not appear.
+
     expect(screen.queryByText(/LCK-/)).toBeNull()
     expect(screen.queryByText(/administrator unlocks/i)).toBeNull()
   })
@@ -168,14 +157,10 @@ describe('R5-SHELL-05 sign-in states', () => {
   it('states the open access posture of an auth-free environment and offers a way onward', () => {
     renderSurface({ devAuthFree: true, next: '/inbox' })
 
-    // An environment that needs no sign-in cannot also be described as an
-    // authorised-users-only controlled system.
     expect(screen.queryByText(/Authorised users only/i)).toBeNull()
     expect(screen.queryByText(/controlled system/i)).toBeNull()
     expect(screen.getByText(/Open preview environment/i)).toBeTruthy()
 
-    // The page had no link at all, so a visitor landing here by URL had no way
-    // into the app.
     expect(
       screen
         .getByRole('link', { name: 'Continue to Sheetbase' })
@@ -222,9 +207,6 @@ describe('R5-SHELL-05 — the callback stays on this origin', () => {
     'evil.example',
     '/review/rev-42\n',
   ])('drops %s as a return path', (next) => {
-    // Anything that is not a rooted path on this origin would take the person
-    // off-site after sign-in, so the route refuses it and the callback falls
-    // back to the app root.
     expect(validateSearch({ next }).next).toBeUndefined()
   })
 
@@ -270,9 +252,6 @@ describe('R5-SHELL-05 — a locked-out person cannot bypass the lock through a d
   it.each([...states, undefined])(
     'offers no credential path in state %s',
     (state) => {
-      // Whatever sign-in URL a locked-out person opens (any `?state=` value),
-      // this surface exposes no password/email form and no second method: the
-      // signing lock lives on the step-up endpoint and cannot be unlocked here.
       renderSurface({ state })
       expect(credentialInputs()).toHaveLength(0)
       expect(

@@ -52,7 +52,6 @@ describe('buildRevisionDocument', () => {
       'Cells were seeded at 2.0 × 10⁶ cells/mL and transfected at 1.0 µg DNA/mL.',
     )
 
-    // A removal keeps the predecessor as the block the document still shows.
     const removed = document.blocks.find(
       (block) => block.id === 'block-removed',
     )
@@ -61,7 +60,6 @@ describe('buildRevisionDocument', () => {
     expect(removed?.before).toBeUndefined()
     expect(removed?.changes[0].kind).toBe('removed')
 
-    // A modification carries both readings so the marks can name what changed.
     expect(modified?.before?.id).toBe('block-method')
     expect(modified?.block.id).toBe('block-method')
   })
@@ -116,8 +114,7 @@ describe('placeDocumentComments', () => {
         },
       }),
       commentFixture({ id: 'comment-revision' }),
-      // The table carries no change, so it has no marked section — its anchor
-      // still resolves against the frozen revision.
+
       commentFixture({
         id: 'comment-unchanged-table',
         target_kind: 'table_region',
@@ -194,7 +191,7 @@ describe('placeDocumentComments', () => {
       ['comment-gone-table', 'table-not-in-revision'],
       ['comment-gone-sheet', 'sheet-not-in-revision'],
     ])
-    // The change the orphan named still exists: it must not be re-pointed at it.
+
     expect(
       document.diff.changes.some((change) => change.id === textChange.id),
     ).toBe(true)

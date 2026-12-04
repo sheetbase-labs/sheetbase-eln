@@ -1,12 +1,3 @@
-/**
- * ANALYSIS-001 — Analysis Studio route component tests.
- *
- * Covers the header states, the controls (chart-type / axis / grouping /
- * aggregation / normalisation / overlay), the saved-views panel, the export
- * panel, the preview's error states (missing field, excessive size), and the
- * accessible data-table alternative. Mocks react-query and chart-data so the
- * studio never hits the network.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
@@ -30,7 +21,6 @@ import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import * as downloads from '#/lib/download'
 
-/** Records the spec the configurator hands back, before the test reads it. */
 interface SpecSink {
   spec: ChartSpec | null
 }
@@ -149,8 +139,6 @@ function spec(overrides: Partial<ChartSpec> = {}): ChartSpec {
   }
 }
 
-// --- AnalysisStudioHeader -------------------------------------------------
-
 describe('AnalysisStudioHeader', () => {
   it('renders a skeleton while loading', () => {
     render(
@@ -201,8 +189,6 @@ describe('AnalysisStudioHeader', () => {
     expect(select.textContent).toContain(t.name)
   })
 })
-
-// --- Shared chart configuration ------------------------------------------
 
 describe('ChartConfigurator', () => {
   it('renders chart-type, axis, grouping and overlay controls', () => {
@@ -327,8 +313,6 @@ describe('ChartConfigurator', () => {
   })
 })
 
-// --- SavedViewsPanel ------------------------------------------------------
-
 function view(overrides: Partial<AnalysisViewWire> = {}): AnalysisViewWire {
   return {
     id: 'v-1',
@@ -412,11 +396,8 @@ describe('SavedViewsPanel', () => {
   })
 })
 
-// --- ExportPanel ----------------------------------------------------------
-
 describe('ExportPanel', () => {
   beforeEach(() => {
-    // The panel reads the experiment it was handed, if any: none here.
     // SAFETY: the panel reads only `data` and `isLoading` from its query; the rest of the query result is unreachable in this render.
     vi.mocked(useQuery).mockReturnValue({
       data: undefined,
@@ -544,8 +525,7 @@ describe('ExportPanel', () => {
     const preview = chartRoot.current?.querySelector('[data-analysis-chart]')
 
     if (!preview) throw new Error('Missing test preview')
-    // Match the export helper's existing SVG fixtures, including namespace
-    // parsing; JSX's xmlns attribute has different namespace metadata in jsdom.
+
     preview.innerHTML =
       '<svg xmlns="http://www.w3.org/2000/svg"><text>Own pane figure</text></svg>'
     await userEvent
@@ -562,8 +542,6 @@ describe('ExportPanel', () => {
   })
 })
 
-// --- DataTableAlternative -------------------------------------------------
-
 describe('DataTableAlternative', () => {
   it('renders a loading skeleton while data loads', () => {
     // SAFETY: a loading table renders its skeleton before it reads any materialised chart, so no value is needed here.
@@ -575,7 +553,6 @@ describe('DataTableAlternative', () => {
       />,
     )
 
-    // The v3 Skeleton renders as a div with the skeleton surface token.
     expect(container.querySelector('.bg-skeleton')).toBeTruthy()
   })
 
@@ -665,8 +642,6 @@ describe('DataTableAlternative', () => {
   })
 })
 
-// --- EmptyAnalysisState ---------------------------------------------------
-
 describe('EmptyAnalysisState', () => {
   it('renders an error alert on failure', () => {
     render(<EmptyAnalysisState loading={false} error={new Error('boom')} />)
@@ -680,11 +655,6 @@ describe('EmptyAnalysisState', () => {
 })
 
 describe('AnalysisStudioHeader reflows at 400 % zoom (QA4-zoom-studio)', () => {
-  // The header is a flex item of the studio tool row. With `shrink-0` it stayed
-  // at its max-content width (380 px in a 312 px column at 400 % zoom) and the
-  // data-source select was pushed past the pane, clipped by its `overflow-hid-
-  // den` ancestors with nothing able to scroll to it (WCAG 1.4.10). It shrinks
-  // and wraps instead.
   it('shrinks and wraps rather than holding its max-content width', () => {
     const t = source()
     // SAFETY: the header reads only the id, name and lifecycle of each dataset; the rest of the wire row is unread here.

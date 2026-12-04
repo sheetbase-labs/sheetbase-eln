@@ -6,11 +6,6 @@ import {
   SplitIntoPartsDialog,
 } from '#/components/notebook/parts-menu'
 
-/**
- * Adding or changing a part, and splitting a notebook that has none. The
- * writes are only sent on submit; the stories record nothing. The dialogs call
- * mutations, so they need a client in context, as the router gives them.
- */
 const meta = {
   title: 'Notebook/Parts dialogs',
   component: PartFormDialog,
@@ -39,10 +34,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A new part starts empty, after the last one. */
 export const Add: Story = {}
 
-/** Divide a notebook that has no parts at its level-2 headings. */
 export const Split: Story = {
   render: (args) => (
     <SplitIntoPartsDialog

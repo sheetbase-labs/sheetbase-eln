@@ -11,10 +11,6 @@ const KIND_ICON: Record<AttachmentRef['kind'], IconName> = {
   document: 'fileText',
 }
 
-/**
- * The files in a message or waiting in the box: a small pill each, with its
- * kind and name. Waiting files can be removed; a sent message's cannot.
- */
 export function AttachmentChips({
   files,
   reading = [],

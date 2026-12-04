@@ -1,16 +1,3 @@
-/**
- * Handing over a leaver's work (migration 0090).
- *
- * Proves, against a freshly migrated database:
- *  - the preview counts only open work the person still holds;
- *  - handing over moves records, tasks, reviews, instruments and standing
- *    reviewer roles to the recipient, and leaves signed or finished work alone;
- *  - work in a project the recipient cannot open stays put and is reported;
- *  - a review never moves to the person who wrote it;
- *  - a lead can hand over for anyone, a person can hand over their own work,
- *    and nobody else can;
- *  - the recipient has to be an active member who can do work.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -77,7 +64,7 @@ beforeAll(async () => {
       ('${OPEN}','${WS}','open','Open project','${LEAD}','${LEAVER}'),
       ('${CLOSED}','${WS}','closed','Closed project','${LEAD}','${LEAVER}')`,
   )
-  // The heir can open and review the first project and cannot open the second.
+
   for (const user of [LEAVER, AUTHOR]) {
     for (const project of [OPEN, CLOSED]) {
       await grantProjectAccess(migrator, {
@@ -99,8 +86,6 @@ beforeAll(async () => {
     canReview: true,
   })
 
-  // Records: two experiments and a sample in the open project, an experiment in
-  // the closed project, a signed experiment and an archived one.
   await migrator.query(
     `INSERT INTO api.records
        (id, workspace_id, project_id, kind, identifier, title, status, created_by_user_id,
@@ -116,7 +101,6 @@ beforeAll(async () => {
     `UPDATE api.records SET archived_at = now() WHERE id = '${id('9001', 5)}'`,
   )
 
-  // Tasks: one open, one done.
   await migrator.query(
     `INSERT INTO api.study_tasks (id, workspace_id, project_id, title, status) VALUES
       ('${id('9002', 1)}','${WS}','${OPEN}','Open task','in_progress'),
@@ -134,7 +118,6 @@ beforeAll(async () => {
       ('${WS}','${id('9002', 4)}','${HEIR}','reviewer')`,
   )
 
-  // Instrument and a review waiting on the leaver (and one the heir wrote).
   await migrator.query(
     `INSERT INTO api.instruments (id, workspace_id, name, owner_id) VALUES
       ('${id('9003', 1)}','${WS}','Plate reader','${LEAVER}')`,
@@ -253,18 +236,18 @@ describe('hand_over_member_work', () => {
       ],
     )
     const { moved, kept } = rows[0].result
-    // Of the three open experiments, the one in the closed project cannot move.
+
     expect(moved['record:experiment']).toBe(2)
     expect(kept['record:experiment']).toBe(1)
     expect(moved['record:sample']).toBe(1)
     expect(moved.record_reviewer).toBe(1)
-    // The shared task drops the leaver; the open task passes on.
+
     expect(moved.task).toBe(3)
-    // The review the heir wrote stays; the other moves, replacing the leaver.
+
     expect(moved.review).toBe(1)
     expect(kept.review).toBe(1)
     expect(moved.instrument).toBe(1)
-    // The closed project cannot be taken by someone who cannot open it.
+
     expect(moved.project_reviewer).toBe(1)
     expect(kept.project_reviewer).toBe(1)
 
@@ -321,7 +304,7 @@ describe('hand_over_member_work', () => {
       `SELECT api.hand_over_member_work($1::uuid, $2, $3, ARRAY['record:experiment']) AS result`,
       [WS, LEAVER, OTHER],
     )
-    // The one left sits in the project the other member cannot open.
+
     expect(rows[0].result.moved).toEqual({})
     expect(rows[0].result.kept['record:experiment']).toBe(1)
   })

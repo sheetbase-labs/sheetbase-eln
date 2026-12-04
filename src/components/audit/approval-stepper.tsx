@@ -3,41 +3,29 @@ import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * ApprovalStepper — a presentational view of an approval workflow. It takes
- * a workflow definition (steps with id, title, role) and an immutable review
- * state (per-step state + optional actor/at), and renders the current
- * status. It never mutates review state; the commands that do (approve,
- * reject, return, reassign) live elsewhere (UI-007).
- *
- * Step states: pending, active, completed, rejected, returned, unavailable.
- * Connector graphics are decorative; each step exposes a complete sr-only
- * sentence so screen readers do not rely on the connector lines.
- */
-
 export type ApprovalStepState =
   'pending' | 'active' | 'completed' | 'rejected' | 'returned' | 'unavailable'
 
 export interface ApprovalStepDef {
   id: string
   title: string
-  /** Role/assignee label, e.g. "Scientific review" or "Emma Liu". */
+
   role?: string
 }
 
 export interface ApprovalStepStatus {
   state: ApprovalStepState
-  /** Who acted, when known. */
+
   actor?: { name: string; unknown?: boolean }
-  /** When the action happened. */
+
   at?: string
 }
 
 export interface ApprovalStepperProps {
   steps: ApprovalStepDef[]
-  /** Immutable current review state keyed by step id. Missing = pending. */
+
   reviewState: Record<string, ApprovalStepStatus>
-  /** Max height before the stepper scrolls; keeps long workflows usable. */
+
   maxHeight?: string
   className?: string
 }

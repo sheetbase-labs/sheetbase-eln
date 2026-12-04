@@ -1,8 +1,3 @@
-/**
- * SCI-02 database contract proof for saved analysis definitions: RLS
- * isolation (workspace read, owner-only mutation), the version-bump trigger
- * with immutable identity, and stale-source revision storage.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -77,7 +72,6 @@ describe('SCI-02 analysis definitions', () => {
     )
     expect(updated.rows[0].version).toBe(2)
 
-    // Identity is immutable even for the owner.
     await expect(
       owner.query(
         `UPDATE api.analysis_definitions SET workspace_id='00000000-0000-4000-8000-000000000099' WHERE id=$1`,
@@ -92,8 +86,6 @@ describe('SCI-02 analysis definitions', () => {
     const read = await other.query(`SELECT id FROM api.analysis_definitions`)
     expect(read.rows).toHaveLength(1)
 
-    // Foreign rows are invisible under RLS: mutations resolve but touch
-    // nothing.
     const hijack = await other.query(
       `UPDATE api.analysis_definitions SET name=$1 WHERE name='Recovery fit'`,
       ['Hijacked'],

@@ -1,7 +1,3 @@
-/**
- * The instrument page's side panel: the fields the header does not say, the
- * model's added fields, and who has it booked this week.
- */
 import { AddedFields } from '#/components/models/added-fields'
 import { formatInstrumentDay } from '#/components/instruments/instruments-data'
 import type { InstrumentRow } from '#/components/instruments/instruments-data'
@@ -11,7 +7,6 @@ import { formatDate } from '#/lib/format-date'
 import { instrumentTypeLabel } from '#/lib/instrument-type-label'
 import { t } from '#/copy'
 
-/** One booking in the week the side panel lists. */
 export interface InstrumentWeekBooking {
   id: string
   title: string

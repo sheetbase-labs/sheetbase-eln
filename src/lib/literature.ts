@@ -1,13 +1,3 @@
-/**
- * Literature search against open indexes: Europe PMC, PubMed and OpenAlex.
- * Only a short search phrase leaves the server, and only when a workspace
- * owner has turned literature search on. Nothing from the workspace is sent.
- * Every call takes the fetch to use so tests never reach the network.
- *
- * The three indexes answer untyped JSON, so each reply is decoded once by a
- * Zod schema at the boundary and the rest of the module works with the decoded
- * rows.
- */
 import { z } from 'zod'
 
 export const LITERATURE_SOURCES = ['europepmc', 'pubmed', 'openalex'] as const
@@ -26,7 +16,6 @@ export interface Paper {
   source: LiteratureSource
 }
 
-/** A JSON document as an index sends it, before a schema narrows it. */
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
@@ -43,7 +32,7 @@ export interface LiteratureOptions {
   source?: LiteratureSource
   limit?: number
   fetch?: FetchLike
-  /** Optional OpenAlex key and contact address; never required. */
+
   openAlexKey?: string | undefined
   contact?: string | undefined
 }
@@ -72,7 +61,6 @@ function yearOf(value: string | number | null | undefined): number | null {
   return match ? Number(match[1]) : null
 }
 
-/** A DOI without its resolver prefix, lower case, or an empty string. */
 export function cleanDoi(value: string | null | undefined): string {
   return trimmed(value)
     .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
@@ -333,7 +321,6 @@ export function literatureSourceLabel(source: LiteratureSource): string {
   return LABELS[source]
 }
 
-/** Search one index for papers. The phrase is the only thing sent. */
 export async function searchLiterature(
   query: string,
   options: LiteratureOptions = {},
@@ -397,7 +384,6 @@ export async function searchLiterature(
   return parseOpenAlex(body)
 }
 
-/** What the assistant and API return: a short, citable line per paper. */
 export interface PaperSummary {
   title: string
   authors: string

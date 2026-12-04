@@ -1,12 +1,3 @@
-/**
- * Test-run a Python step on sample rows, before anything is saved or published.
- *
- * The code runs where every Python step runs: in the broker's fresh, network-less
- * container. Nothing here is stored. The sample rows, the code and the logs travel
- * to the runner and back; no run, log entry, dataset or file is created. What a
- * person gets back is the same thing a run would give them: rows, the step's own
- * output, the environment it ran in, and on failure the message and the line.
- */
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -33,17 +24,15 @@ import {
 } from './pipeline-python.server'
 import type { PythonTransformResult } from './pipeline-python.server'
 
-/** Sample data is a sample: bounded well below what a real run may read. */
 export const TEST_ROW_LIMIT = 1_000
 export const TEST_CELL_LIMIT = 50_000
 export const TEST_BODY_BYTES = 2 * 1024 * 1024
 
-/** Rows echoed back; the count says how many there were. */
 export const TEST_RESULT_ROWS = 200
 
 export interface PythonTestRunDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
-  /** The workspace the person writes in, or null when they are a viewer or have none. */
+
   getWriterWorkspace: (userId: string) => Promise<string | null>
   execute: (
     input: Parameters<typeof executePythonTransform>[0],
@@ -53,10 +42,6 @@ export interface PythonTestRunDeps {
 
 const limiter = createRateLimiter({ maxRequests: 20, windowSeconds: 60 })
 
-/**
- * A request body as it arrives: a JSON value, before any of its fields are
- * checked. A key the sender left out reads as `undefined`.
- */
 export type TestRunBody =
   | null
   | boolean
@@ -71,7 +56,6 @@ const statementSchema = z.string().max(MAX_STATEMENT_LENGTH)
 
 const requirementsSchema = z.array(z.string()).optional()
 
-/** A JSON object, the only body shape the route reads. */
 const isObject = (
   value: TestRunBody,
 ): value is { [key: string]: TestRunBody | undefined } =>
@@ -83,7 +67,6 @@ const reply = <T>(body: T, status = 200) =>
 const refuse = (status: number, message: string) =>
   reply({ error: message }, status)
 
-/** Why a request body cannot be run; null when it can. */
 export function testRunRequestError(body: TestRunBody): string | null {
   if (!isObject(body)) return 'Send a JSON object.'
 
@@ -183,7 +166,7 @@ export async function handlePythonTestRun(
   const statement = statementSchema.parse(body.statement)
 
   // SAFETY: `contractErrors` has just accepted the contract, and it checks
-  // every field a contract carries.
+
   const contract =
     body.contract === undefined ? undefined : (body.contract as PythonContract)
 
@@ -259,7 +242,6 @@ const defaultDeps: PythonTestRunDeps = {
       preference?.activeWorkspaceId,
     )
 
-    // GOV-01 writer set: anyone but the read-only viewer.
     return membership && !membership.suspendedAt && membership.role !== 'viewer'
       ? membership.workspaceId
       : null

@@ -10,13 +10,6 @@ import {
 } from '#/lib/pwa/install'
 import { t } from '#/copy'
 
-/**
- * Offers to install Sheetbase as an app, in one slim line. On Chrome and Edge
- * it triggers the browser's install dialog; on iPhone and iPad, which have no
- * such dialog, it says where Add to Home Screen is. It shows for one visit
- * (see `noteInstallOfferShown`), never once installed, and "Not now" hides it
- * at once.
- */
 export function InstallPrompt() {
   const offer = useInstallOffer()
 

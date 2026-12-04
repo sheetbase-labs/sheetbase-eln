@@ -1,12 +1,3 @@
-/**
- * Minimal MCP JSON-RPC 2.0 protocol surface.
- *
- * The repository deliberately does not take the MCP SDK as a dependency:
- * there is no network install in this change, and the server only needs the
- * request/response subset below. The wire contract follows MCP 2025-06-18:
- * `initialize`, `tools/*`, `resources/*`, `prompts/*` and `ping`, returned as
- * `application/json` (Streamable HTTP permits a JSON response).
- */
 import { z } from 'zod'
 
 export const MCP_PROTOCOL_VERSION = '2025-06-18'

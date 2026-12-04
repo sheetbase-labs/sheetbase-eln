@@ -1,7 +1,3 @@
-/**
- * SCI-003 byte upload route (decision 0028). Thin wrapper around the testable
- * handler; see src/lib/file-routes.ts for the contract.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleUpload } from '#/lib/file-routes'

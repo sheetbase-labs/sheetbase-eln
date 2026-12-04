@@ -1,7 +1,3 @@
-/**
- * Result quality: result limits, the incident log, legal holds and retention.
- * Each part is optional for a lab.
- */
 export const quality = {
   general: {
     title: 'Quality',

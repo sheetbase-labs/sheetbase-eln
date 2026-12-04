@@ -14,7 +14,6 @@ const tones = {
 
 export type AvatarTone = keyof typeof tones
 
-/** The size scale. A stack's `+N` chip is drawn on the same one. */
 const sizes = {
   xs: 'size-5 text-[0.6rem]',
   sm: 'size-[22px] text-[10px]',
@@ -24,14 +23,12 @@ const sizes = {
 
 export type AvatarSize = keyof typeof sizes
 
-/** One person in an avatar stack. */
 export interface AvatarPerson {
-  /** Stable key; the position is the fallback. */
   id?: string
   name: string
-  /** Overrides the name-derived initials. */
+
   initials?: string
-  /** Shows this person's profile photo when they have one. */
+
   userId?: string | null
   tone?: AvatarTone
 }
@@ -46,20 +43,18 @@ export function Avatar({
   className,
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & {
-  /** Shown as given; when absent, derived from `name`. */
   initials?: string
   name?: string
-  /** The person's profile photo replaces the initials when they have one. */
+
   userId?: string | null
-  /** A photo to show as given (a preview); wins over `userId`. */
+
   src?: string
   tone?: AvatarTone
   size?: AvatarSize
 }) {
   const stored = useAvatarPhotoUrl(userId)
   const photo = src ?? stored
-  // A photo that fails to load falls back to the initials, and a new photo
-  // gets a fresh chance.
+
   const [failed, setFailed] = useState<string | null>(null)
   useEffect(() => setFailed(null), [photo])
   const showPhoto = photo !== undefined && failed !== photo
@@ -92,12 +87,6 @@ export function Avatar({
   )
 }
 
-/**
- * Overlapping avatars with a `+N` overflow chip. The stack owns the overlap,
- * the surface ring that separates the circles and the chip, so the three
- * surfaces that show a group of people draw it the same way; `label` names the
- * group for assistive tech (`"4 here"`).
- */
 export function AvatarStack({
   people,
   max = 4,
@@ -106,7 +95,7 @@ export function AvatarStack({
   className,
 }: {
   people: readonly AvatarPerson[]
-  /** How many avatars to show before collapsing into `+N`. */
+
   max?: number
   size?: AvatarSize
   label?: string

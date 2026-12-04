@@ -1,7 +1,3 @@
-/**
- * Material stock on the token API: record a movement (receive, consume,
- * quarantine, restore) and read the counts the Materials page shows.
- */
 import { t } from '#/copy'
 import { defineOperations, input } from '#/lib/operations/descriptor'
 

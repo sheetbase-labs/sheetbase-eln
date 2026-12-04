@@ -1,4 +1,3 @@
-/** Sequence files: GenBank and FASTA, the map viewer and where it appears. */
 export const sequences = {
   title: 'Sequences',
   add: 'Add sequence',

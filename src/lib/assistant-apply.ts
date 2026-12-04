@@ -23,14 +23,6 @@ import {
 } from '#/lib/assistant-card-outcomes'
 import type { CardOutcome } from '#/lib/assistant-card-outcomes'
 
-/**
- * What pressing a card's button does. The chat card and the end-to-end tests
- * run this same code, so a test that applies a card applies it exactly as a
- * person would: the ordinary propose, approve and execute steps, or the same RPC
- * the page itself would run, as the signed-in person.
- */
-
-/** The pipeline a followed-up proposal created: its id and revision. */
 const createdPipeline = z.object({
   id: z.string().optional(),
   revision: z.union([z.number(), z.string()]).optional(),
@@ -49,13 +41,11 @@ export function failureReason(error: unknown): string {
       })
 }
 
-/** What pressing the card's button did, and anything it made along the way. */
 export type ApplyOutcome =
   | { kind: 'signature'; opened?: string }
   | { kind: 'failed'; reason: string; opened?: string }
   | { kind: 'applied'; opened?: string; note?: string }
 
-/** Runs one agent operation through propose, approve and execute; null means it waits on a signature. */
 async function runOperation(
   client: DataClient,
   proposal: AssistantProposal,
@@ -98,7 +88,6 @@ async function runOperation(
   return row
 }
 
-/** The everyday action path: the same RPC the page itself would run. */
 export async function applyAction(
   client: DataClient,
   proposal: AssistantProposal,
@@ -128,7 +117,6 @@ export async function applyAction(
   }
 }
 
-/** The proposal path: propose, approve and execute, then any follow-up. */
 export async function applyProposal(
   client: DataClient,
   proposal: AssistantProposal,
@@ -160,8 +148,6 @@ export async function applyProposal(
 
     if (!proposal.followUp) return { kind: 'applied' }
 
-    // The first change made something (a new pipeline); the second fills it
-    // in, pinned to the revision the first one returned.
     const made = createdPipeline.safeParse(first.result)
 
     if (!made.success || !made.data.id)
@@ -199,10 +185,6 @@ export async function applyProposal(
   }
 }
 
-/**
- * Tells the assistant what became of a card: at once, then again with the ID
- * of the record an applied card led to, once that record has been read.
- */
 export async function rememberOutcome(
   client: DataClient,
   callId: string,

@@ -1,23 +1,9 @@
-/**
- * AUTO-04 typed contract for agent-authored operation proposals.
- *
- * The proposal envelope is durable, but execution always delegates to the
- * existing canonical RPC named by the operation variant. Safe draft changes
- * can run automatically; consequential writes use human approval or an
- * explicit bounded policy. Publish, submit, sign, amend, lock, and multi-step
- * workflow actions are intentionally absent.
- */
 import type { DataClient } from './data-client'
 import type { DatasetCommitRow } from './dataset-product'
 import type { DatasetSchemaFieldInput } from './dataset-schema-definition-rpc'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { PipelineConfig } from './pipelines/config'
 
-/**
- * A JSONB document an operation or its proposal record carries. Its keys
- * belong to the feature whose RPC the operation names, so this contract cannot
- * name them; every executor hands it to that feature's validated write.
- */
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
 export type AgentJsonDocument = Record<string, unknown>
 
@@ -241,14 +227,14 @@ export type AgentOperation =
   | {
       kind: 'reagent_order.set_price'
       orderId: string
-      /** `null` clears the price. */
+
       totalPrice: number | null
       currency?: string
     }
   | {
       kind: 'instrument_rate.set'
       instrumentId: string
-      /** `null` clears the rate. */
+
       ratePerHour: number | null
       currency?: string
     }
@@ -382,13 +368,13 @@ export interface AgentOperationProposal {
   result: unknown
   error_code: string | null
   error_message: string | null
-  /** PR-0412: the number a person can quote. */
+
   display_id: string | null
   agent_definition_id: string | null
   agent_run_id: string | null
-  /** Who the proposal is routed to, when someone in particular. */
+
   approver_user_id: string | null
-  /** Approval is an electronic signature, signed before it is approved. */
+
   signature_required: boolean
   approval_meaning: string | null
   approval_signed_at: string | null
@@ -414,7 +400,6 @@ export interface AgentOperationEvent {
   created_at: string
 }
 
-// The full column list outgrew the proxy's 500-character query-value limit.
 const PROPOSAL_FIELDS = '*'
 
 export async function proposeAgentOperation(
@@ -447,11 +432,6 @@ export async function listAgentOperationProposals(
   )
 }
 
-/**
- * Read one proposal by id (PIPE-03 notebook proposal block). Returns null when
- * the row is absent or not readable for the caller rather than throwing, so a
- * block linked to a withdrawn proposal renders an honest "not available" state.
- */
 export async function fetchAgentOperationProposal(
   client: DataClient,
   proposalId: string,

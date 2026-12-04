@@ -37,7 +37,6 @@ export interface RuleProblems {
   wait?: string
 }
 
-/** Problems a person can fix before saving; the database checks the same. */
 export function ruleProblems(
   rules: StartRules,
   rowsText: string,
@@ -68,7 +67,6 @@ export function ruleProblems(
   return problems
 }
 
-/** The way a stored start is heard: a webhook counts when it is on. */
 export function startWays(
   schedules: readonly PipelineScheduleWire[],
   webhookOn: boolean,
@@ -82,8 +80,6 @@ export function startWays(
   return ways
 }
 
-/** What the form on screen holds: the rules as edited, the text boxes behind
- * the numbers, and how that compares with what is saved. */
 export function useRuleForm(rules: StartRules) {
   const [draft, setDraft] = useState<StartRules>(rules)
   const [rowsText, setRowsText] = useState(String(rules.minNewRows ?? 1))

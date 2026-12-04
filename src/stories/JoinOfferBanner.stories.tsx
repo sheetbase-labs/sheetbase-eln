@@ -12,13 +12,6 @@ import {
 import { joinDomainKeys } from '#/lib/join-domains'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The lab someone's email domain opens, offered to a person who signed up
- * before the domain was added and so has a workspace of their own. Nothing
- * moves until they choose Join; Not now hides the offer on this device. The
- * offer is seeded in the query cache; joining is refused because a story never
- * reaches the server.
- */
 const OFFER = {
   workspace_id: '0198d970-e266-4000-8000-0000000000e2',
   workspace_name: 'Acme Bio',
@@ -56,10 +49,8 @@ type Story = StoryObj<typeof meta>
 
 export const Offered: Story = {}
 
-/** No domain matches this person: the banner is silent. */
 export const NoOffer: Story = { decorators: [withOffer(null)] }
 
-/** The workspace menu's own row for the same offer. */
 export const MenuItem: Story = {
   render: () => (
     <DropdownMenu open>

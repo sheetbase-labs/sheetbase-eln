@@ -1,4 +1,3 @@
-/** The tools the model gets for samples and storage: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildSampleStorageProposal,

@@ -72,12 +72,6 @@ import { shipmentReference } from './shipments'
 import type { ManifestLine } from './shipments'
 import { describeRepeatRule } from './recurring'
 
-/**
- * Reads and cards for planning and follow-up. Everything is looked up under
- * the person's own access and by the names they use; the card runs the
- * ordinary RPC when they press its button (see `assistant-planning.ts`).
- */
-
 export type PlanningOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -261,10 +255,6 @@ export function planningProposalDefs(): ProviderToolDef[] {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// What is waiting on the person.
-// ---------------------------------------------------------------------------
-
 function hrefOf(link: WorkItemLink): string {
   if ('params' in link) {
     return Object.entries<string>(link.params).reduce<string>(
@@ -317,10 +307,6 @@ export async function readInbox(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The steps of an experiment.
-// ---------------------------------------------------------------------------
-
 interface StepRow {
   block_id: string
   step_number: number | null
@@ -340,7 +326,6 @@ function stepRows(client: DataClient, recordId: string): Promise<StepRow[]> {
   return client.rpc<StepRow[]>('record_steps', { p_record_id: recordId })
 }
 
-/** The step the person means: words from it, or else the current one. */
 function pickStep(
   rows: readonly StepRow[],
   words: string | undefined,
@@ -442,10 +427,6 @@ export async function readSteps(
     isError: false,
   }
 }
-
-// ---------------------------------------------------------------------------
-// A series of experiments.
-// ---------------------------------------------------------------------------
 
 interface SeriesMemberRow {
   member_record_id: string
@@ -550,10 +531,6 @@ export async function readSeries(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The parts of an experiment.
-// ---------------------------------------------------------------------------
-
 interface PartSignoffRow {
   part_id: string
   requires_sign_off: boolean
@@ -595,7 +572,6 @@ export function partRows(
   return client.rpc<PartRow[]>('record_parts', { p_record_id: recordId })
 }
 
-/** The part the person means: a number, words from its title, or else the current one. */
 export function pickPart(
   rows: readonly PartRow[],
   words: string | undefined,
@@ -718,7 +694,6 @@ export async function readParts(
 
         const s = signoffs.get(row.part_id)
 
-        // A part only reports signature state once it needs or has one.
         if (!s?.requires_sign_off && !s?.signed) return part
 
         return {
@@ -829,10 +804,6 @@ export async function readGates(
     isError: false,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Lookups by the names people use.
-// ---------------------------------------------------------------------------
 
 type Lookup<T> = { ok: true; value: T } | { ok: false; message: string }
 
@@ -950,10 +921,6 @@ export async function findPerson(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
-
 const recordLink = (id: string) => `/records/${id}`
 
 function recordTarget(row: RecordRow): string {
@@ -1056,7 +1023,6 @@ async function repeatProposal(
     return { ok: false, message: 'That pattern has no dates in it.' }
   }
 
-  // Which of the dates the instrument is already taken on.
   const taken: string[] = []
 
   for (const date of dates.slice(0, 60)) {
@@ -1150,7 +1116,6 @@ async function repeatProposal(
   }
 }
 
-/** The one procedure-step payload member this reader matches a step on. */
 const procedureStepText = z.looseObject({ text: z.string() })
 
 const checklistTimerItems = z.looseObject({
@@ -1163,7 +1128,6 @@ const checklistTimerItems = z.looseObject({
   ),
 })
 
-/** Other names a model gives the template start's inputs. */
 const TEMPLATE_START_ALIASES = {
   protocol: 'template',
   protocolTemplate: 'template',
@@ -1175,7 +1139,6 @@ const TEMPLATE_START_ALIASES = {
   experiment_title: 'experimentTitle',
 } satisfies Record<string, string>
 
-/** The template start's input, under any of the names a model may give it. */
 const templateStartInput = z
   .looseObject({})
   .transform((given) => {
@@ -1212,8 +1175,6 @@ export async function buildPlanningProposal(
       ])
 
       if (!template.ok) {
-        // A notebook template (TPL-0006) is not a protocol record. A model
-        // that names one here means "start a notebook from it".
         const notebook = await client.list<{ id: string }>(
           'notebook_templates',
           `?or=(display_id.ilike.${likeValue(input.template)},name.ilike.${likeValue(input.template)},key.ilike.${likeValue(input.template)})&select=id&limit=1`,
@@ -1406,7 +1367,6 @@ export async function buildPlanningProposal(
         `?record_id=eq.${encodeURIComponent(record.value.id)}&type=in.(procedure_step,checklist)&order=order.asc&select=id,type,payload&limit=200`,
       )
 
-      // A checklist item can be timed once it has its own length in the notebook.
       const blocks: {
         id: string
         itemId?: string

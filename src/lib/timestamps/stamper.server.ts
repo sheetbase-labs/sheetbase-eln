@@ -1,15 +1,3 @@
-/**
- * Trusted timestamps: the sweep that asks each workspace's time-stamping
- * authority to timestamp signatures made since the last pass.
- *
- * Nothing is sent anywhere until an admin picks an authority in Settings >
- * Audit. A signature is stamped within a minute of being made; a failed
- * attempt is retried with a growing wait and the signature is left alone
- * (it stays valid, just unstamped) once the sixth attempt fails.
- *
- * What leaves the install is a SHA-256 digest of the signature facts, never
- * the facts themselves.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
@@ -52,7 +40,6 @@ interface DueRow {
   authority_url: string | null
 }
 
-/** Normalise any Postgres timestamptz text to UTC with microseconds. */
 export function isoMicros(text: string): string {
   const ms = Date.parse(text)
 
@@ -63,7 +50,6 @@ export function isoMicros(text: string): string {
   return `${base}.${fraction.padEnd(6, '0')}Z`
 }
 
-/** One pass. Returns how many signatures were stamped and how many failed. */
 export async function sweepTimestamps(
   deps: TimestampSweepDeps,
 ): Promise<{ stamped: number; failed: number }> {
@@ -178,7 +164,6 @@ export function startTimestampScheduler(
   const deps = options.deps ?? { connect: defaultConnect }
 
   const tick = async () => {
-    // A slow authority must not let passes pile up.
     if (running) return
     running = true
 

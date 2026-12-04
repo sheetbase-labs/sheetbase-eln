@@ -1,15 +1,3 @@
-/**
- * Notebook mutation helpers (ELN-005). Thin, typed wrappers around the
- * ELN-003/0011 RPCs the editable notebook uses: update a block's payload,
- * insert a block, duplicate a block, and delete a block. Each helper maps
- * the PostgREST wire shape to the camelCase domain shape from
- * `notebook-data` and surfaces `DataClientError` so the route can branch on
- * stable error categories (`stale_version`, `validation_error`, …).
- *
- * The route owns optimistic-concurrency versions and invalidation; these
- * helpers are stateless and only translate args and results.
- */
-
 import type { DataClient } from '#/lib/data-client'
 import { toBlock } from '#/lib/notebook-data'
 import type { BlockWire, NotebookBlock } from '#/lib/notebook-data'
@@ -24,12 +12,6 @@ export interface UpdateBlockArgs {
   payloadSchemaVersion?: number
 }
 
-/**
- * Restore an archived record (`restore_record`). The server clears
- * `archived_at` under the same row-level rules as any other record edit, so a
- * caller without edit rights on the project is refused with a permission
- * error. `expectedMetadataVersion` is the version the caller last saw.
- */
 export async function restoreRecord(
   client: DataClient,
   recordId: string,
@@ -61,11 +43,11 @@ export interface InsertBlockArgs {
   type: string
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the caller owns the block payload it writes; this helper only passes its JSONB through to insert_block.
   payload: Record<string, unknown>
-  /** Block that should precede the inserted block after the insert. */
+
   afterBlockId?: string
-  /** Block that should follow the inserted block after the insert. */
+
   beforeBlockId?: string
-  /** Expected record structure_version; a mismatch raises stale_version. */
+
   expectedStructureVersion?: number
   payloadSchemaVersion?: number
 }
@@ -78,9 +60,9 @@ export interface BlockOrderEntry {
 export interface InsertBlockResult {
   block: NotebookBlock
   structureVersion: number
-  /** True when the RPC re-keyed the record's orders (precision recovery). */
+
   rebalanced?: boolean
-  /** Full (id, order) list after the insert, for one-round-trip reconcile. */
+
   order?: BlockOrderEntry[]
 }
 
@@ -142,11 +124,6 @@ export interface DuplicateBlockArgs {
   expectedStructureVersion: number
 }
 
-/**
- * Duplicate a block by inserting a copy with the same type and payload
- * immediately after the source. Canonical Sheet Instance blocks duplicate
- * the Instance independently rather than sharing it.
- */
 export async function duplicateBlock(
   client: DataClient,
   args: DuplicateBlockArgs,
@@ -205,9 +182,9 @@ export async function deleteBlock(
 
 export interface MoveBlockArgs {
   blockId: string
-  /** Block that should immediately precede the moved block after the move. */
+
   afterBlockId?: string | null
-  /** Block that should immediately follow the moved block after the move. */
+
   beforeBlockId?: string | null
   expectedStructureVersion?: number
 }
@@ -219,12 +196,6 @@ export interface MoveBlockResult {
   order: Array<{ id: string; order: number }>
 }
 
-/**
- * Atomically reorder a block via fractional indexing (ELN-006). Either
- * neighbour may be null: (null, B) → start; (A, null) → end; (A, B) →
- * between A and B; (null, null) → end. The caller supplies the record
- * structure_version it last saw; a mismatch raises stale_version.
- */
 export async function moveBlock(
   client: DataClient,
   args: MoveBlockArgs,

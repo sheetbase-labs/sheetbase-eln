@@ -1,10 +1,3 @@
-/**
- * SCI-006 API contract proof: authenticated template CRUD, lifecycle RPC,
- * instantiation RPC (success and failure), filters, cross-workspace
- * isolation, archived/draft rejection, invalid status transitions, and
- * REST mutation event/audit parity — all through the same-origin /api/db
- * proxy against the running PostgREST service.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

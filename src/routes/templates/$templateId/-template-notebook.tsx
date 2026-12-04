@@ -54,7 +54,6 @@ type Draft = ReturnType<typeof useTemplateDraft>
 
 type Part = NonNullable<NotebookTemplateConfiguration['parts']>[number]
 
-/** A template's day, read as an experiment's part that has not started. */
 function plannedPart(
   part: Part,
   index: number,
@@ -90,10 +89,6 @@ function plannedPart(
   }
 }
 
-/**
- * The notebook draws a template the way it draws an experiment; this is the
- * experiment it is drawn as. Nothing reads it as a stored record.
- */
 function templateRecord(template: NotebookTemplate): NotebookRecord {
   return {
     id: template.id,
@@ -117,7 +112,6 @@ function templateRecord(template: NotebookTemplate): NotebookRecord {
   }
 }
 
-/** The parts of a template and the one being shown, with its blocks. */
 interface PartView {
   parts: Part[]
   shownPart: Part | undefined
@@ -137,7 +131,6 @@ function partView(
   const shownPart =
     parts.find((part) => part.id === pickedPartId) ?? parts.at(0)
 
-  // A block with no part of its own is on the first day.
   const partOf = (block: NotebookBlock) => block.partId ?? parts.at(0)?.id
 
   const shownBlocks = shownPart
@@ -157,7 +150,6 @@ function partView(
   }
 }
 
-/** A sheet or an empty section, which the template page draws itself. */
 function templateOnlyBlock(
   block: NotebookBlock,
   placements: NotebookTemplatePlacement[],
@@ -186,13 +178,6 @@ function templateOnlyBlock(
   return null
 }
 
-/**
- * A template shown as the notebook it makes: its days as parts along the
- * top, and the blocks themselves, steps, checklists, notes, plate maps and
- * sheets, drawn and edited with the experiment's own notebook. Edits collect
- * in a draft; saving it makes a new version, because a published version pins
- * the experiments already made from it.
- */
 export function TemplateNotebook({
   template,
   version,
@@ -348,7 +333,6 @@ type ConfigChange = (
   ) => NotebookTemplateConfiguration,
 ) => void
 
-/** The blocks of one part, drawn and edited with the experiment notebook. */
 function TemplateBlocks({
   record,
   blocks,
@@ -398,7 +382,7 @@ function TemplateBlocks({
       record={record}
       blocks={blocks}
       readOnly={readOnly}
-      // Nobody asks to edit a template from here, so a reader sees it plainly.
+
       partLocked={readOnly}
       renderBlock={renderBlock}
       onSaveBlock={async (block, payload) => {
@@ -445,7 +429,6 @@ function TemplateBlocks({
   )
 }
 
-/** The parts or settings of a template, edited in a dialog. */
 function TemplateDialog({
   dialog,
   draft,
@@ -483,7 +466,6 @@ function TemplateDialog({
   )
 }
 
-/** A browser leaving the page with edits not yet saved asks first. */
 function useWarnBeforeLeaving(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return
@@ -498,7 +480,6 @@ function useWarnBeforeLeaving(dirty: boolean) {
   }, [dirty])
 }
 
-/** Edits waiting to be saved, and the two things a person can do with them. */
 function DraftBar({
   nextVersion,
   saving,
@@ -532,7 +513,6 @@ function DraftBar({
   )
 }
 
-/** The template's days in the inspector, with the way to change them. */
 function PartsSummary({
   parts,
   canEdit,
@@ -570,7 +550,6 @@ function PartsSummary({
   )
 }
 
-/** What a person is asked when they use the template. */
 function SettingsSummary({
   config,
   canEdit,
@@ -616,7 +595,6 @@ function SettingsSummary({
   )
 }
 
-/** The days, their rules, and which day each section is on. */
 function PartsDialogBody({
   draft,
   regulated,
@@ -658,7 +636,6 @@ function PartsDialogBody({
   )
 }
 
-/** The settings a person fills in when they make an experiment from the template. */
 function SettingsDialogBody({
   draft,
   version,

@@ -1,11 +1,3 @@
-/**
- * Record workflows on the API, the SDKs, MCP (`sheetbase.lab.act`), the
- * assistant and pipeline actions: reading one, moving a record by it,
- * previewing a change, and the three ways to change one (save, start from a
- * preset, hand back to the workspace default). Changing one needs the
- * Workflows settings area (manage); taking review or signatures away from a
- * regulated lab needs an admin in the app and a reason.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

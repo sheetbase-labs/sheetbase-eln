@@ -1,17 +1,3 @@
-/**
- * COLLAB-04 review-workspace coordination tests. Renders the full review
- * route component with the Liveblocks config hooks and the route's data
- * clients mocked, asserting:
- *
- * 1. Collaboration disabled (or identity missing) -> the workspace renders
- *    unchanged: no presence area, no Discussion section.
- * 2. Collaboration enabled -> the record room mounts, the header shows who
- *    else is reviewing (PresenceStack) and the inspector exposes the
- *    record-anchored Discussion thread panel.
- *
- * No review/workflow state is exercised here beyond rendering; reviewer
- * assignment, decisions and signatures remain Sheetbase RPC territory.
- */
 import type * as CommentsData from '#/lib/comments-data'
 import type * as roomHooks from '#/lib/collaboration/room-hooks'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -30,22 +16,16 @@ import type { ReactNode } from 'react'
 import { ReviewWorkspaceRoute } from './-revision-page'
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 
-// ---------------------------------------------------------------------------
-// Hoisted state the mocks read per test.
-// ---------------------------------------------------------------------------
-
 interface RouteContextStub {
   user: { id: string; name: string; email: string }
   workspace: { id: string; name: string; role: string }
 }
 
-/** One peer the room reports: the hosted connection's identity, as presence reads it. */
 interface RoomPeer {
   connectionId?: number
   info?: { name?: string }
 }
 
-/** The state the hoisted mocks read, one field per seam. */
 interface HoistedState {
   collaborationEnabled: boolean
   tab: string
@@ -70,10 +50,6 @@ const REVISION_ID = '33333333-3333-4333-8333-333333333333'
 const SUBMISSION_ID = '55555555-5555-4555-8555-555555555555'
 const USER_ID = '44444444-4444-4444-8444-444444444444'
 
-// ---------------------------------------------------------------------------
-// Router seams.
-// ---------------------------------------------------------------------------
-
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The review route builds its route object from the generated route tree at import time; this suite renders that component on its own with the context, params and search the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({
@@ -90,11 +66,6 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({ tab: h.tab }),
   Link: ({ children }: { children?: ReactNode }) => <a>{children}</a>,
 }))
-
-// ---------------------------------------------------------------------------
-// Data layer seams. The route's queries resolve to a submitted revision of
-// an unlocked record in the current workspace.
-// ---------------------------------------------------------------------------
 
 const revisionRow = {
   id: REVISION_ID,
@@ -267,12 +238,6 @@ vi.mock('#/lib/notebook-data', () => ({
     value ? String(value).slice(0, 10) : '',
 }))
 
-// ---------------------------------------------------------------------------
-// Collaboration seams. The real CollaborationRoom / PresenceStack run with the
-// connection stubbed out and the room's peers supplied by the test, so the
-// readiness context and presence rendering behave exactly as in production.
-// ---------------------------------------------------------------------------
-
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Liveblocks is a hosted service with no server here; the stub keeps the room's own readiness and presence components real, as the comment above records.
 vi.mock('#/lib/collaboration/provider', () => ({
   CollabProvider: class {
@@ -292,7 +257,6 @@ vi.mock('#/lib/collaboration/collaboration-enabled', () => ({
   useCollaborationEnabled: () => h.collaborationEnabled,
 }))
 
-// Heavy non-collaboration panels are not under test here.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The audit panels are heavy surfaces with their own suites; the review header, checks and discussion are this suite's subject.
 vi.mock('#/components/audit', () => ({
   ApprovalStepper: () => <div />,
@@ -410,12 +374,10 @@ describe('review workspace collaboration gating', () => {
 
     renderWorkspace()
 
-    // The review surface itself is untouched.
     expect(
       (await screen.findAllByText('Titration curve')).length,
     ).toBeGreaterThan(0)
 
-    // No presence area anywhere.
     expect(screen.queryByRole('group', { name: /here/ })).toBeNull()
   })
 

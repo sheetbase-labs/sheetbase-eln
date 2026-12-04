@@ -1,9 +1,3 @@
-/**
- * Workspace bootstrap. Every successful sign-up gets a personal workspace
- * with an owner membership (decision record 0004). The same function backs
- * the automatic database hook and the manual recovery action, so a partially
- * failed first attempt can be retried safely.
- */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { eq, sql } from 'drizzle-orm'
 
@@ -20,13 +14,6 @@ export function workspaceSlugForUser(userId: string): string {
   return `ws-${userId}`
 }
 
-/**
- * Adds a new sign-up to the workspace that claims their verified email domain
- * (Settings → Members and roles → Let colleagues join). Returns that workspace,
- * or null when none does, so the caller falls back to a personal one. The
- * database holds the rules: the address must be verified, and a person already
- * suspended from the workspace stays suspended.
- */
 export async function joinWorkspaceByEmailDomain(
   db: Db,
   userId: string,
@@ -38,11 +25,6 @@ export async function joinWorkspaceByEmailDomain(
   return result.rows[0]?.id ?? null
 }
 
-/**
- * Creates the user's initial workspace and owner membership in one
- * transaction. Idempotent: a user who already has a membership is left
- * untouched, so repeat callbacks and retries never duplicate rows.
- */
 export async function bootstrapWorkspaceForUser(
   db: Db,
   user: BootstrapUser,
@@ -65,8 +47,6 @@ export async function bootstrapWorkspaceForUser(
       .onConflictDoNothing({ target: schema.workspaces.slug })
       .returning({ id: schema.workspaces.id })
 
-    // onConflictDoNothing returns no row when the slug already exists; the
-    // type signature does not admit that, so check the length explicitly.
     const workspaceId =
       inserted.length > 0
         ? inserted[0].id

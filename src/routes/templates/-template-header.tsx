@@ -21,11 +21,6 @@ import { GovernanceDialog } from './$templateId/-governance-dialog'
 import { templateState } from './-template-state'
 import { t } from '#/copy'
 
-/**
- * The template detail header: the template's status and current version in the
- * middle, and the open-draft and use-template actions on the right, with the
- * Sections, Versions and In use tabs underneath.
- */
 export function TemplatePageHeader({
   item,
   versions,
@@ -39,11 +34,11 @@ export function TemplatePageHeader({
   versions: NotebookTemplateVersion[]
   versionCount: number | undefined
   inUseCount: number | undefined
-  /** Resolves the owner's display name; the page keeps that read where it was. */
+
   ownerLabel: (userId: string) => string
-  /** The reader is on the Versions tab, so the draft action shows there. */
+
   onVersions: boolean
-  /** The reader may publish a version. */
+
   canPublish: boolean
 }) {
   const params = { templateId: item.id }

@@ -1,9 +1,3 @@
-/**
- * The shared Checkbox. Every call site wraps it in a `<label>` that carries the
- * visible text, so the control must be the element that label labels — Base
- * UI's default `<span>` left the label pointing at the visually hidden input
- * and the control with no accessible name.
- */
 import { readFileSync } from 'node:fs'
 
 import { cleanup, render, screen } from '@testing-library/react'
@@ -62,26 +56,11 @@ describe('Checkbox', () => {
   })
 })
 
-// --- What the mixed state paints -------------------------------------------
-// The bug this guards was paint, not structure: the control reported
-// `aria-checked="mixed"` and rendered its tick, but the box kept `bg-surface`
-// while the tick inherited `text-on-accent`, so a white mark sat on a white box
-// and a partly selected grid's header checkbox looked empty.
-//
-// jsdom does not run Tailwind, so the colours are resolved the way the cascade
-// would resolve them. Every rule for every state is in the class list at once,
-// and a `data-*` variant applies when the element carries that attribute, which
-// is the attribute Base UI sets; the last applicable class wins, because
-// Tailwind emits variant classes after the utility they refine. The values come
-// from `src/styles.css`: `@theme inline` maps the utility to a token, and
-// `:root` (or `.dark`) declares that token.
-
 const styles = readFileSync('src/styles.css', 'utf8').replace(
   /\/\*[\s\S]*?\*\//g,
   '',
 )
 
-/** Every declaration in every block of that selector, later blocks winning. */
 function declarations(selector: string): Map<string, string> {
   const found = new Map<string, string>()
   let from = 0
@@ -109,7 +88,6 @@ function declarations(selector: string): Map<string, string> {
   return found
 }
 
-/** The colour one utility paints in one theme, through its `var()` hops. */
 function utilityColour(utility: string, theme: 'light' | 'dark'): Oklch {
   const themeVars = declarations('@theme inline')
   const rootVars = declarations(':root')
@@ -133,14 +111,6 @@ function utilityColour(utility: string, theme: 'light' | 'dark'): Oklch {
   }
 }
 
-/**
- * The colour an element paints as its background (`bg`) or its ink (`text`):
- * the class that wins the cascade among the ones the element's own attributes
- * select. The winner is the highest specificity (most variant selectors), then
- * the last such class, which is how Tailwind's own output resolves — a
- * `data-*` variant adds its attribute selector, so `data-disabled:data-checked:`
- * beats a plain `data-disabled:` rule whatever order Tailwind emits them in.
- */
 function painted(
   element: Element,
   property: 'bg' | 'text',
@@ -178,8 +148,7 @@ describe('Checkbox — the mixed state paints a visible mark', () => {
     (theme) => {
       render(<Checkbox indeterminate aria-label="Select all rows" />)
       const box = screen.getByRole('checkbox')
-      // The state itself, before the paint: Base UI marks it mixed, and not
-      // mixed with the checked fill.
+
       expect(box.getAttribute('aria-checked')).toBe('mixed')
       expect(box.hasAttribute('data-indeterminate')).toBe(true)
 
@@ -188,11 +157,10 @@ describe('Checkbox — the mixed state paints a visible mark', () => {
       expect(fill, 'a background colour for the mixed box').not.toBeNull()
       expect(ink, 'an ink colour for the mark').not.toBeNull()
 
-      // The defect was this pair being the same colour.
       expect(
         contrastRatio(oklchToSrgb(ink!), oklchToSrgb(fill!)),
       ).toBeGreaterThanOrEqual(3)
-      // And it is a fill, not the unfilled box the mixed state used to keep.
+
       expect(oklchToSrgb(fill!)).not.toEqual(
         oklchToSrgb(utilityColour('surface', theme)),
       )
@@ -200,9 +168,6 @@ describe('Checkbox — the mixed state paints a visible mark', () => {
   )
 
   it('keeps the fill and the mark on a set box that is also disabled', () => {
-    // The same defect in its other half: a disabled checked box kept the
-    // disabled surface while the tick stayed `on-accent`, so it was invisible
-    // too. Both set states must be filled and visible when disabled.
     render(
       <div>
         <Checkbox defaultChecked disabled aria-label="Checked and disabled" />

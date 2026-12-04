@@ -1,9 +1,3 @@
-/**
- * Plate assays (migration 0105): bigger plate formats, plate runs that keep
- * their layout, readout and analysis together, and liquid handler worklists
- * that withdraw from the source samples when they are completed.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -268,7 +262,6 @@ describe('plate runs', () => {
       testedSamples: 20,
     })
 
-    // A rename keeps the analysis; a new readout clears it.
     const renamed = await owner.query(
       `select * from api.update_plate_run($1,'Renamed')`,
       [id],

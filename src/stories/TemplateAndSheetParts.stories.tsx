@@ -21,13 +21,6 @@ import { parseSheetInstanceState } from '#/lib/sheet-instance'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Template screens' parts (`src/components/templates/`) and the project's
- * Sheets tab (`src/components/projects/project-sheets`): taking a new
- * template version into notebooks already made, the version inspector of a
- * template, starting a notebook from a template, and the working
- * sheets of a project.
- */
 const TEMPLATE_ID = '0198d970-e266-4000-8000-000000000f01'
 const PROJECT_ID = '0198d970-e266-4000-8000-000000000009'
 
@@ -138,8 +131,6 @@ const v1 = version(1, 'published')
 const v2 = version(2, 'draft')
 const v3 = version(3, 'published', true)
 
-// --- Bulk upgrade -----------------------------------------------------------
-
 const notebooks = [
   { id: 'n-1', identifier: 'EXP-0101', locked_at: null },
   { id: 'n-2', identifier: 'EXP-0108', locked_at: null },
@@ -161,8 +152,6 @@ export const BulkUpgrade: Story = {
 export const BulkUpgradeResults: Story = {
   ...BulkUpgrade,
   play: async () => {
-    // Nothing reaches the server in a story, so every notebook comes back in
-    // the "left alone" list with the reason it gives.
     await userEvent.click(
       await screen.findByRole('button', { name: /Update all/ }),
     )
@@ -187,8 +176,6 @@ export const BulkUpgradeNothingToDo: Story = {
   ),
   decorators: [inside(seeded([]), 760)],
 }
-
-// --- Sections board ---------------------------------------------------------
 
 const boardUsers = (versions: NotebookTemplateVersion[]): ReadSeed => {
   const ids = versions.map((v) => v.id)
@@ -234,8 +221,6 @@ export const VersionInspectorPublished: Story = {
   ],
 }
 
-// --- Use a template ---------------------------------------------------------
-
 const useSeeds: ReadSeed[] = [
   {
     key: ['ui-port', 'templates', 'use', 'projects'],
@@ -267,8 +252,6 @@ export const UseTemplateNoPublishedVersion: Story = {
   render: () => <UseTemplateDialog templateName="Harvest run" version={null} />,
   decorators: [inside(seeded(useSeeds), 240)],
 }
-
-// --- Project sheets ---------------------------------------------------------
 
 const sheet = (
   n: number,

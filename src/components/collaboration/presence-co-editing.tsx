@@ -8,22 +8,13 @@ import { useCollaborationRoomReady } from './room-ready'
 import { coEditingPeerNames } from './co-editing-peers'
 import type { CoEditingPeer } from './co-editing-peers'
 
-/**
- * COLLAB-01 block-level co-editing awareness for Notebook blocks. While the
- * local user is editing a block, shows a subtle inline badge naming other
- * users whose presence reports the same `activeBlockId` with mode
- * 'editing'. Awareness only — no blocking, no lock UI; presence is never
- * authoritative.
- */
-
 export function BlockCoEditBadge({
   blockId,
   active,
   className,
 }: {
-  /** Stable id of the block being edited locally. */
   blockId: string
-  /** True while the local user is editing this block. */
+
   active: boolean
   className?: string
 }) {

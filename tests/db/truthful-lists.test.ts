@@ -1,9 +1,3 @@
-/**
- * Lists that tell the truth: search lists a dataset once however many of its
- * cells match, the experiment tab counts follow the list's own filters, the
- * next dataset ID reads the highest one issued, and the storage-location
- * picker lists every place once.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -67,7 +61,7 @@ beforeAll(async () => {
   await experiment(2, 'approved', COLLEAGUE, PROJECT, 90)
   await experiment(3, 'in_progress', OWNER, ARCHIVED_PROJECT, 5)
   await experiment(4, 'approved', OWNER, null, 400)
-  // A project is archived after its work, as in the demo; its experiments stay.
+
   await migrator.query(
     `UPDATE api.projects SET archived_at = now() WHERE id = $1`,
     [ARCHIVED_PROJECT],

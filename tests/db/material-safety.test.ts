@@ -1,8 +1,3 @@
-/**
- * Chemical safety on materials (migration 0062): hazards and a safety data sheet are
- * saved once for every lot of a material, a replacement lot inherits them, only
- * writers may change them, and bad codes are refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -109,7 +104,6 @@ describe('material safety', () => {
     expect(rows.rows[0].hazard_statements).toEqual(['H225', 'H319'])
     expect(rows.rows.find((r) => r.record_id === other)).toBeUndefined()
 
-    // Only this lot when asked.
     const one = await buyer.query(
       `SELECT api.set_material_safety($1, ARRAY['GHS05'], 'warning', ARRAY[]::text[], false) AS n`,
       [b],
@@ -121,7 +115,6 @@ describe('material safety', () => {
     )
     expect(aAfter.rows[0].pictograms).toEqual(['GHS02', 'GHS07'])
 
-    // A safety data sheet is a file object of the workspace; none is also fine.
     await expectDenied(
       buyer.query(`SELECT api.set_material_sds($1, gen_random_uuid(), true)`, [
         a,
@@ -130,7 +123,6 @@ describe('material safety', () => {
     )
     await buyer.query(`SELECT api.set_material_sds($1, NULL, false)`, [a])
 
-    // The replacement lot is the same chemical.
     const replacement = await buyer.query(
       `SELECT api.register_replacement_lot($1, 'L-NEW', '2028-01-01', 5) AS r`,
       [a],

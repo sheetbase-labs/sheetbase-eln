@@ -2,11 +2,6 @@ import type { SVGProps } from 'react'
 
 import { BRAND_MARK_SPOKES } from './brand-mark-spokes'
 
-/**
- * The Sheetbase mark. It is drawn in the surrounding text colour, so it follows
- * the light and dark themes. Decorative by default; pass a title through
- * `aria-label` where it stands alone.
- */
 export function BrandMark({
   size = 20,
   ...props

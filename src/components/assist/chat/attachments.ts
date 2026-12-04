@@ -10,21 +10,13 @@ import {
 } from '#/lib/assistant-attachments'
 import type { ChatAttachment } from '#/lib/assistant-attachments'
 
-/**
- * The files in an assistant chat, kept in the browser by chat. A file is read
- * once on the server (`/api/assistant/attachments`) and the reading rides
- * along with each question, so a follow-up still sees it. Closing the panel
- * does not lose them; "New chat" does.
- */
-
 export interface ChatFilesState {
-  /** Every file in the chat, in the order attached. */
   files: ChatAttachment[]
-  /** Files attached since the last question went out. */
+
   unsent: string[]
-  /** Names being read right now. */
+
   reading: string[]
-  /** The last thing that went wrong, for a line under the box. */
+
   error: string | null
 }
 
@@ -54,14 +46,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** The longest side of a picture sent to the model, in pixels. */
 const IMAGE_MAX_SIDE = 1568
 
-/**
- * Shrinks a picture before it is sent: a phone photo is several megabytes and
- * the model reads no more detail than this. Falls back to the original when
- * the browser cannot decode it.
- */
 export async function prepareImage(file: File): Promise<File> {
   if (!/^image\/(?:png|jpeg|webp)$/.test(file.type)) return file
 
@@ -102,13 +88,11 @@ export async function prepareImage(file: File): Promise<File> {
   }
 }
 
-/** What the upload route answers. */
 const answerSchema = z.object({
   message: z.string().optional(),
   attachment: z.unknown().optional(),
 })
 
-/** The line the upload route gave for a refusal, or a plain one. */
 async function failureMessage(response: Response): Promise<string> {
   const failure = answerSchema.safeParse(
     await response.json().catch(() => null),
@@ -148,7 +132,6 @@ async function readOne(
   return parsed.data
 }
 
-/** Reads each dropped file and adds it to the chat. */
 export async function addChatFiles(
   key: string,
   workspaceId: string,
@@ -218,10 +201,6 @@ export function clearChatFiles(key: string) {
   for (const listener of listeners) listener()
 }
 
-/**
- * What the next question carries: every file's reading, with a picture's
- * pixels only for the ones attached since the last question.
- */
 export function filesForRequest(key: string): ChatAttachment[] {
   const state = get(key)
 
@@ -232,7 +211,6 @@ export function filesForRequest(key: string): ChatAttachment[] {
   )
 }
 
-/** Marks the unsent files as sent and drops the pictures' pixels. */
 export function markChatFilesSent(key: string): string[] {
   const state = get(key)
   const sent = state.unsent
@@ -249,7 +227,6 @@ export function dismissChatFileError(key: string) {
   set(key, { error: null })
 }
 
-/** The chat's files as state, and the ways to change them. */
 export function useChatFiles(key: string, workspaceId: string) {
   const state = useSyncExternalStore(
     subscribe,

@@ -1,8 +1,3 @@
-/**
- * Operation settings: declared in the manifest, set by an administrator, and
- * handed to the function as `_settings` without reaching the audit or the
- * run history.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildPluginPackage } from './package'
@@ -398,7 +393,7 @@ describe('invokeExtension', () => {
     )
     expect(loadSettings).toHaveBeenNthCalledWith(1, 'w1', 'e1', 'operations')
     expect(loadSettings).toHaveBeenNthCalledWith(2, 'w1', 'e1', 'operations')
-    // The second operation declares only token, so it gets only token.
+
     expect(calls[1]).toMatchObject({
       input: { id: 'p1', _settings: { token: 'one-value' } },
     })

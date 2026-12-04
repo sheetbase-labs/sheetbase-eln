@@ -7,7 +7,6 @@ import { parseTypedSearch } from '#/lib/search-query'
 import type { TypedSearch } from '#/lib/search-query'
 import { useSearchFields } from './use-search-fields'
 
-/** Debounced canonical search and correction requests, guarded against stale completion. */
 export function usePaletteSearch({
   open,
   initialQuery,

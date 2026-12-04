@@ -1,14 +1,3 @@
-/**
- * The workspace rule for open steps and a missing decision before submission.
- * Declared once, so the API, the SDKs, MCP and the assistant all come from this
- * entry. The change is sent as `workspace.settings.updated`.
- *
- * It is not a pipeline action: a run that could switch the check off would let
- * automation loosen the guardrail that stops an unfinished experiment being
- * signed. Tokens and the assistant are allowed, as for any workspace rule: the
- * person they act for still needs Signatures settings access, and the
- * assistant waits for them to press the card.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 export const SUBMIT_READINESS_OPERATIONS = defineOperations([

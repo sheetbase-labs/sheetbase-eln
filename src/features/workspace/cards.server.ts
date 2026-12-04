@@ -24,13 +24,6 @@ import type {
 } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
-/**
- * Workspace cards (see `assistant.ts`). Each builder finds what the model
- * named under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here; the button calls the
- * ordinary RPC, which checks the person's admin or settings access again.
- */
-
 export type WorkspaceOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

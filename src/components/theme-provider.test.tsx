@@ -24,7 +24,6 @@ describe('ThemeProvider', () => {
   })
 
   it('throws when useTheme is used without a provider', () => {
-    // Suppress the error boundary noise from React in this expected-throw test.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Probe />)).toThrow(
       'useTheme must be used within ThemeProvider',

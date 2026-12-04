@@ -1,12 +1,3 @@
-/**
- * ASSIST-01 — read-only Explain panel.
- *
- * Renders a grounded explanation: what failed, why (one cited claim per
- * rule hit), how to resolve, and the cited sources. Grounded facts are
- * primary; optional model phrasing renders in a clearly marked assistance
- * block. The panel never mutates anything — it has no action that writes,
- * commits, or navigates away from the scientist's current context.
- */
 import { t } from '#/copy'
 import { ASSISTANCE_NOTE } from '#/lib/assist-explain'
 import type { AssistExplanation, AssistPhrasing } from '#/lib/assist-explain'

@@ -19,17 +19,11 @@ import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * The assistant's view of extension tools (see `assistant-extensions.ts`).
- * Tools are looked up per question from the person's own view of the
- * workspace's installs, so a switched-off or removed extension is gone at once.
- */
-
 export type ExtensionToolItem = RunnerItem<ExtensionOperationDeclaration>
 
 export interface ExtensionToolset {
   items: ExtensionToolItem[]
-  /** The tools as the model sees them. Writes only when agents may draft. */
+
   defs: (allowWrites: boolean) => ProviderToolDef[]
   find: (name: string) => ExtensionToolItem | undefined
 }
@@ -44,7 +38,6 @@ export async function loadExtensionToolset(
   try {
     const installs = await listExtensions(client)
     items = resolveRunnerPoints(installs).operations.filter(
-      // A name providers would refuse never reaches the model.
       (item) => wireName(item.name).length <= MAX_WIRE_TOOL_NAME,
     )
   } catch {
@@ -76,7 +69,6 @@ export type ExtensionToolOutcome =
   | { ok: true; text: string; proposal?: AssistantProposal }
   | { ok: false; message: string }
 
-/** Runs a read tool, or builds the card for a write tool. */
 export async function runExtensionTool(
   toolset: ExtensionToolset,
   name: string,
@@ -86,7 +78,7 @@ export async function runExtensionTool(
     workspaceId: string
     userId: string
     allowWrites: boolean
-    /** The person's own access, for an operation that calls into the app. */
+
     client?: DataClient
   },
 ): Promise<ExtensionToolOutcome> {
@@ -152,7 +144,6 @@ export async function runExtensionTool(
       input: args,
     }
 
-    // A read may call into the app (`host_call`) for what it needs to read.
     const hostClient = context.client
 
     const outcome = hostClient

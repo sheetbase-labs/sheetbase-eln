@@ -1,8 +1,3 @@
-/**
- * Publishers and notification channels, run end to end with the example plugin's
- * real Python: the plugin plans, the app sends (to a stand-in, never the
- * network), the plugin reads the answers.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildPluginPackage } from './package'

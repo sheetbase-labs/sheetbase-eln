@@ -112,10 +112,6 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { undoToast } from '#/lib/undo-toast'
 import { rich, t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the sample detail frame, wired to real sample
- * records; Withdraw and Move use the canonical custody RPCs. LAB-02 step 3 adds
- * the truthful hold/quarantine/consumed/disposal banner and the capability-gated
- * release, quarantine and disposal actions the design places on the page. */
 export const Route = createFileRoute('/samples/$sampleId')({
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the two accepted spellings are compared directly and nothing else is read.
   validateSearch: (search: Record<string, unknown>): { withdraw?: boolean } =>
@@ -129,7 +125,6 @@ export const Route = createFileRoute('/samples/$sampleId')({
       throw redirect(signInRedirect(location))
     }
 
-    // "New sample" is a dialog on the list, not a sample called "new".
     if (params.sampleId === 'new')
       throw redirect({ to: '/samples', search: { new: true } })
     await resolveIdentifierParam({
@@ -166,10 +161,6 @@ type SampleDialog =
   | 'archive'
   | 'restore'
 
-/**
- * The record, its reads and every change the page can make, kept apart from the
- * parts that render them.
- */
 function useSamplePage(sampleId: string) {
   const { context } = Route.useRouteContext()
   const canManageStorage = canManageSettings(context.workspace, 'storage')
@@ -181,8 +172,6 @@ function useSamplePage(sampleId: string) {
   const [dialog, setDialog] = useState<SampleDialog>(null)
   const [withdrawOpened, setWithdrawOpened] = useState(false)
 
-  // The registry's "Withdraw…" opens the record with the dialog already up;
-  // the search is read once the record has arrived, so a slow read still opens it.
   const { withdraw: openWithdraw } = Route.useSearch()
 
   if (openWithdraw && sample && !withdrawOpened) {
@@ -191,8 +180,6 @@ function useSamplePage(sampleId: string) {
     if (canWithdrawSample(sample.status)) setDialog('withdraw')
   }
 
-  // Labels of the release checks the last release attempt failed, shown in the
-  // release dialog with a way to the measurements they read.
   const [releaseFailure, setReleaseFailure] = useState<string[] | null>(null)
 
   const events = useQuery({
@@ -295,8 +282,6 @@ function useSamplePage(sampleId: string) {
         expectedMetadataVersion: sample!.metadataVersion,
       })
 
-      // The tubes are real samples: file them in free positions, starting where
-      // the person chose, else beside the source when it sits in a box.
       const start = input.place
         ? {
             boxId: input.place.box.id,
@@ -599,7 +584,6 @@ function useSamplePage(sampleId: string) {
 
 type SamplePage = ReturnType<typeof useSamplePage>
 
-/** The flags the page derives from the record once it has arrived. */
 function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const { context, measurements, events, reservations, derivedSamples } = page
 
@@ -614,10 +598,10 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const state = sampleStateKind(sample)
   const terminal = isTerminalSampleStatus(sample.status)
   const withdrawable = canWithdrawSample(sample.status)
-  // A sample with no volume has nothing to withdraw: it needs a place, or stock.
+
   const noVolume = sample.quantity == null || Number(sample.quantity) <= 0
   const placed = Boolean(sample.storageLocation)
-  // A reading on record settles "Awaiting measurement" for a reserved sample.
+
   const hasReading = (measurements.data?.length ?? 0) > 0
   const awaitingReading = status.tone === 'progress' && !hasReading
   const allowRelease = canReleaseSample(role)
@@ -626,9 +610,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const allowEdit = canEditSample(role)
   const archived = Boolean(sample.archivedAt)
 
-  // Release is the quarantine exit. A past-hold or expired sample exits through
-  // disposal, or through release as a re-qualification once the hold has been
-  // extended (the server evaluates the same release checks).
   const showRelease =
     (state === 'quarantined' ||
       state === 'hold_exceeded' ||
@@ -638,8 +619,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const showDispose =
     (state === 'hold_exceeded' || state === 'expired') && allowDispose
 
-  // QA-121: the tab badge counts live usage — consumptions plus reservations
-  // that still hold volume — so a cancelled reservation cannot inflate it.
   const usageCount =
     (events.data ?? []).filter((event) => event.operation === 'consume')
       .length +
@@ -691,7 +670,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   }
 }
 
-/** The one main action the sample's state earns. */
 type SampleMainAction =
   | 'restore'
   | 'export'
@@ -719,7 +697,6 @@ function sampleMainAction(
   return flags.withdrawable && !flags.awaitingReading ? 'withdraw' : 'reading'
 }
 
-/** Record reading goes to the readings page and comes back to this sample. */
 function readingLink(sample: SampleRecord) {
   return (
     <Link
@@ -729,11 +706,6 @@ function readingLink(sample: SampleRecord) {
   )
 }
 
-/**
- * Favourite, then the one main action: Restore for an archived sample, Export
- * lineage for a used-up one, Release while it waits on release, Withdraw for
- * one in stock, else Record reading.
- */
 function SampleActions({
   sample,
   flags,
@@ -763,7 +735,6 @@ function SampleActions({
   )
 }
 
-/** The main action's button: its words, weight and what it does. */
 interface SampleMainActionSpec {
   label: string
   variant: 'primary' | 'secondary'
@@ -826,7 +797,6 @@ function mainActionSpec(
   }
 }
 
-/** Everything else a person may do with a live sample, under ⋯. */
 function SampleMoreItems({
   page,
   sample,
@@ -903,7 +873,6 @@ function SampleMoreItems({
   )
 }
 
-/** The one action the state banner offers for the sample's state. */
 function SampleBannerAction({
   page,
   flags,
@@ -974,12 +943,6 @@ function SampleLayout() {
   return <SampleRecordPage page={page} sample={sample} />
 }
 
-/**
- * The sample on the shared record page: its ID, status and four facts once,
- * one main action with the rest under ⋯, its state as one line, the tabs from
- * Details to History, and its label, release checks, workflow, hold, links
- * and recent activity in the side panel.
- */
 function SampleRecordPage({
   page,
   sample,
@@ -1103,10 +1066,6 @@ function SampleRecordPage({
   )
 }
 
-/**
- * The side panel: for a live sample its label (with Print), release checks
- * while quarantined, its workflow and hold; then links and recent activity.
- */
 function SampleSidePanel({
   page,
   sample,
@@ -1172,7 +1131,6 @@ function SampleSidePanel({
   )
 }
 
-/** Every dialog the record's actions open, and the label document it prints. */
 function SampleDialogs({
   page,
   sample,

@@ -1,4 +1,3 @@
-/** Dataset and measurement table cards in the browser: which actions are ours, how they run, their words. */
 import { isDatasetsAction } from '#/lib/assistant-datasets'
 import type {
   DatasetsAction,

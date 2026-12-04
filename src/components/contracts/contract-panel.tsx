@@ -58,7 +58,6 @@ import { RuleDialog } from './rule-dialog'
 
 const SCHEDULES = [0, 60, 360, 1440, 10080] as const
 
-/** Every state a contract can be moved to, in the order the select offers them. */
 const LIFECYCLES = [
   'draft',
   'active',
@@ -70,7 +69,6 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The contract fields the standing panel can change. */
 interface ContractPatch {
   lifecycle?: ContractLifecycle
   ownerUserId?: string
@@ -78,7 +76,6 @@ interface ContractPatch {
   description?: string
 }
 
-/** The latest full check of each dataset, folded to what each rule found. */
 function latestFindings(
   runs: ContractRun[],
 ): Map<string, ContractRuleResult[]> {
@@ -100,7 +97,6 @@ function latestFindings(
   return byRule
 }
 
-/** The contract's lifecycle, as a select for an editor and as text for a reader. */
 function LifecycleValue({
   contract,
   canEdit,
@@ -134,7 +130,6 @@ function LifecycleValue({
   )
 }
 
-/** The contract's owner: whoever the workspace names, or the reader's fallback. */
 function OwnerValue({
   contract,
   canEdit,
@@ -172,7 +167,6 @@ function OwnerValue({
   )
 }
 
-/** How often the contract checks itself, as a select or as its schedule. */
 function ScheduleValue({
   contract,
   canEdit,
@@ -210,7 +204,6 @@ function ScheduleValue({
   )
 }
 
-/** The tab before any contract exists, and its start action. */
 function ContractEmptyPanel({
   error,
   canEdit,
@@ -252,7 +245,6 @@ function ContractEmptyPanel({
   )
 }
 
-/** Everything the contract says about itself: its standing, owner and schedule. */
 function ContractStanding({
   contract,
   canEdit,
@@ -353,7 +345,6 @@ function ContractStanding({
   )
 }
 
-/** Every rule the contract states, and what the latest check found for each. */
 function ContractRulesSection({
   contract,
   canEdit,
@@ -465,7 +456,6 @@ function ContractRulesSection({
   )
 }
 
-/** The record of every check the contract has run. */
 function ContractHistorySection({
   runs,
   datasetNames,
@@ -551,10 +541,6 @@ function ContractHistorySection({
   )
 }
 
-/**
- * The Contract tab of a model: what good data looks like, whether the data
- * meets it, and the record of every check.
- */
 export function ContractPanel({
   target,
   contract,

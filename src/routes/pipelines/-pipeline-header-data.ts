@@ -1,8 +1,3 @@
-/**
- * The pipeline's header as data for the shared record page: its version
- * status, when it was published, who owns it and how much of the editor it
- * shows, and its sections from Steps to Activity.
- */
 import { versionStatus } from '#/components/pipelines/pipelines-data'
 import type {
   RecordFact,
@@ -18,7 +13,6 @@ type Version = Pick<
   'version' | 'lifecycle' | 'published_at'
 >
 
-/** The draft being edited, else the current version, else none yet. */
 export function pipelineStatus(
   current: Version | null | undefined,
   draft: Version | null | undefined,
@@ -65,7 +59,6 @@ export function pipelineFacts({
   return facts.filter((fact) => fact !== null)
 }
 
-/** Steps first, the pipeline's own document; Activity at the far end. */
 export function pipelineTabs({
   params,
   steps,

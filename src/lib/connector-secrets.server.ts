@@ -1,16 +1,3 @@
-/**
- * INT-01 — sealed connector secrets (server-side).
- *
- * Third-party credentials never live in `api.connectors.config` or any JSON a
- * client can read. Values are stored AES-256-GCM encrypted in the internal
- * schema (invisible to PostgREST) and can only be set, rotated or removed via
- * the steward-gated server functions in `connector-secret-admin.ts`. Plaintext
- * exists transiently server-side and is never returned to any caller.
- *
- * The key is derived from BETTER_AUTH_SECRET with a domain-separated HKDF info
- * string so a future dedicated `SHEETBASE_SECRET_SOURCE` swap does not rederive
- * silently into unreadable ciphertexts.
- */
 import {
   createCipheriv,
   createDecipheriv,
@@ -28,7 +15,6 @@ export function deriveConnectorSecretKey(masterSecret: string): Buffer {
   )
 }
 
-/** Encrypt to a self-contained token: v1.<iv b64>.<authTag b64>.<ciphertext b64>. */
 export function sealSecret(value: string, key: Buffer): string {
   const iv = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', key, iv)
@@ -152,7 +138,6 @@ export async function setConnectorSecret(
   const { db, context } = await loadSession(workspaceId)
   const { connectorSecrets, connectors } = await import('#/db/schema')
 
-  // Composite FK enforces this at rest; verify explicitly for a clear error.
   const owned = await db
     .select({ id: connectors.id })
     .from(connectors)
@@ -169,7 +154,6 @@ export async function setConnectorSecret(
 
   const sealed = sealSecret(value.trim(), secretKey())
 
-  // Insert or rotate. Only the name + timestamp leave this function.
   const existing = await db
     .select({ id: connectorSecrets.id })
     .from(connectorSecrets)

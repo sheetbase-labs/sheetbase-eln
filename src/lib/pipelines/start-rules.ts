@@ -1,11 +1,3 @@
-/**
- * Start rules: what sits across all of a pipeline's starts (new snapshots, a
- * webhook, schedules). Stored on the pipeline as `start_rules`; read by the
- * scheduler, the webhook, the Starts and runs tab and its "Test against the
- * last 7 days". Pure and browser safe, so all of them judge a start the same
- * way. `api.normalise_pipeline_start_rules` in the database checks the same
- * shape on the way in.
- */
 import { z } from 'zod'
 
 import { dateTimeFormat } from '#/lib/intl-cache'
@@ -39,10 +31,8 @@ export type StartRules = z.infer<typeof startRulesSchema>
 
 export type StartWindow = z.infer<typeof startWindowSchema>
 
-/** No extra rules: every start starts a run. */
 export const DEFAULT_START_RULES: StartRules = startRulesSchema.parse({})
 
-/** What stored rules mean; anything unreadable counts as no extra rules. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored JSON is decoded here before any field is read.
 export function parseStartRules(raw: unknown): StartRules {
   const parsed = startRulesSchema.safeParse(raw ?? {})
@@ -50,7 +40,6 @@ export function parseStartRules(raw: unknown): StartRules {
   return parsed.success ? parsed.data : DEFAULT_START_RULES
 }
 
-/** Where a start came from. */
 export type StartSource = 'event' | 'schedule' | 'webhook'
 
 export type StartVerdict =
@@ -58,7 +47,6 @@ export type StartVerdict =
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
-/** Weekday (0 = Sunday) and minutes since midnight at `at` in `timeZone`. */
 export interface LocalClock {
   weekday: number
   minutes: number
@@ -91,7 +79,6 @@ const toMinutes = (hhmmValue: string) => {
   return h * 60 + m
 }
 
-/** Is `at` inside the window (days, hours, zone)? Opens inclusive, closes exclusive. */
 export function inStartWindow(window: StartWindow, at: Date): boolean {
   const { weekday, minutes } = localClock(at, window.timeZone)
   const weekend = weekday === 0 || weekday === 6
@@ -106,16 +93,10 @@ export function inStartWindow(window: StartWindow, at: Date): boolean {
 export interface StartContext {
   at: Date
   source: StartSource
-  /** Rows the snapshot added; only snapshot events have one. */
+
   newRows?: number | null
 }
 
-/**
- * Do the conditions let this start through? The window judges every start;
- * the row condition judges snapshot events and lets a schedule or a webhook
- * through. With "all", every condition that applies must hold; with "any",
- * one is enough.
- */
 export function judgeStart(rules: StartRules, ctx: StartContext): StartVerdict {
   const failures: Extract<StartVerdict, { pass: false }>[] = []
   let applied = 0
@@ -156,7 +137,6 @@ export function judgeStart(rules: StartRules, ctx: StartContext): StartVerdict {
   return failures[0] ?? { pass: true }
 }
 
-/** Has the newest event waited long enough? `waitMinutes` of 0 never waits. */
 export function batchIsReady(
   rules: StartRules,
   lastEventAt: Date,

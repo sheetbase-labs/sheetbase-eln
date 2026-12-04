@@ -1,9 +1,3 @@
-/**
- * The shared record page on a project of the design seed: the header says its
- * ID, status and four facts once, Follow sits in the pane header, the tabs end
- * on Settings, and the Overview's side panel holds only what the header does
- * not say.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'
@@ -43,7 +37,7 @@ test('keeps the rest in the side panel on the Overview only', async ({
 
   await expect(side.getByRole('heading', { name: 'Properties' })).toBeVisible()
   await expect(side.getByText('Members')).toBeVisible()
-  // The header already says the client and lead.
+
   await expect(side.getByText('Lead', { exact: true })).toHaveCount(0)
 
   const tabs = page.locator('[data-record-page] [data-page-tabs] a')

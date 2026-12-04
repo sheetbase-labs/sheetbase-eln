@@ -7,7 +7,6 @@ import { DEFAULT_WINDOW } from './composer-model'
 import type { RuleProblems } from './composer-model'
 import { Group, LinkButton, OpTag, Row, RowButton } from './composer-parts'
 
-/** The hours and new-row conditions that gate a start. */
 export function ConditionsGroup({
   draft,
   setDraft,

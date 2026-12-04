@@ -1,10 +1,3 @@
-/**
- * Lays conditions out on a plate: each condition gets its wells (more than one
- * when replicates are asked for), spread over the plate in a seeded random order
- * so a trend across the plate cannot line up with a condition, with blank and
- * control wells at fixed positions in the first column. When there is a liquid
- * handler, a worklist stamps the prepared conditions into the sample wells.
- */
 import { shuffleWithSeed } from '#/lib/plate-designer'
 import {
   FORMAT_DIMENSIONS,
@@ -50,7 +43,6 @@ export interface RoundPlate {
   transfers: LaidOutTransfer[]
 }
 
-/** A round's plate (null when no format was asked for) and its conditions with their wells. */
 export interface RoundLayout {
   plate: RoundPlate | null
   trials: Trial[]
@@ -62,7 +54,6 @@ export function isPlateFormat(value: string): value is PlateFormat {
   return value in FORMAT_DIMENSIONS
 }
 
-/** How many wells the conditions need. */
 export function wellsNeeded(layout: PlateLayout, trialCount: number) {
   const replicates = Math.max(1, layout.replicates ?? 1)
 
@@ -74,10 +65,6 @@ export function wellsNeeded(layout: PlateLayout, trialCount: number) {
   )
 }
 
-/**
- * The plate for the conditions, or null when no plate format is given. Throws
- * with a plain sentence when the batch does not fit.
- */
 export function layoutRound(
   trials: readonly Trial[],
   layout: PlateLayout,
@@ -97,7 +84,6 @@ export function layoutRound(
       `The batch needs ${needed} wells (replicates and controls included) but a ${plateWellCount(format)}-well plate has fewer. Make the batch smaller or use a bigger plate.`,
     )
 
-  // Controls fill the first column from the top: blanks, then negatives, then positives.
   const wells: LaidOutWell[] = []
   const reserved = new Set<string>()
   let nextControl = 0

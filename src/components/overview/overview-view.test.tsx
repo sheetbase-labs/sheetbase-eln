@@ -29,8 +29,6 @@ const pending = new Set<Promise<Response>>()
 const releases: (() => void)[] = []
 let auditReply = () => Promise.resolve(Response.json(null))
 
-// AuditCheckLine captures fetch when its module creates the production client.
-// Install the controlled HTTP boundary before importing that module tree.
 vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
   const url = input instanceof Request ? input.url : input.toString()
 
@@ -289,11 +287,11 @@ describe('EXP-02.2 protocol progress', () => {
     )
     expect(screen.getByText('Equilibrate the column')).toBeDefined()
     expect(screen.getByText('Load the clarified harvest')).toBeDefined()
-    // The completed step names who finished it and when.
+
     expect(screen.getByText('Done')).toBeDefined()
     expect(screen.getAllByText(/Gareth P\./).length).toBeGreaterThan(0)
     expect(screen.getByText('20 CV at 150 cm/h')).toBeDefined()
-    // The unfinished step is not presented as done.
+
     expect(screen.getByText('Not started')).toBeDefined()
   })
 
@@ -320,7 +318,6 @@ describe('EXP-02.4 ExperimentOverview', () => {
       )
     }
 
-    // The comment is attributed and the check names the offending column.
     expect(
       screen.getByText(/Priya S\.: Why is turbidity 61\.5\?/),
     ).toBeDefined()
@@ -361,7 +358,6 @@ describe('EXP-02.4 ExperimentOverview', () => {
       />,
     )
 
-    // A dataset link without a record id is still an experiment dataset.
     expect(screen.getByText('DS-0310')).toBeDefined()
     expect(
       screen.queryByText(/No datasets or analyses are linked yet/),
@@ -410,17 +406,14 @@ describe('EXP-02.4 ExperimentOverview', () => {
       />,
     )
 
-    // Owner, reviewer and dates are header facts, so the side panel does
-    // not repeat them. Optional facts nobody recorded (client,
-    // collaborators) get no row at all.
     expect(screen.queryByText('Reviewer')).toBeNull()
     expect(screen.queryByText('Planned end')).toBeNull()
     expect(screen.queryByText('Client')).toBeNull()
-    // Protocol step progress is not modelled, and the page says so.
+
     expect(
       screen.getByText('Steps appear here as you work through the protocol.'),
     ).toBeDefined()
-    // No signatures: the honest empty state, not an empty table.
+
     expect(screen.getByText('No signatures yet')).toBeDefined()
   })
 })

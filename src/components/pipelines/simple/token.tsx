@@ -5,11 +5,6 @@ import { cn } from '#/lib/utils'
 const CHIP =
   'inline-flex h-7 max-w-full items-center whitespace-nowrap gap-1.5 rounded-md border border-border bg-surface-muted pl-2 pr-1.5 font-sans text-body font-medium text-fg hover:bg-surface-hover'
 
-/**
- * One boxed choice in the recipe sentence. It is a native select dressed as the
- * chip: the chip shows the chosen words, and the transparent select on top of
- * it gives the keyboard, the screen reader and the phone picker for free.
- */
 export function TokenSelect({
   label,
   value,
@@ -22,19 +17,18 @@ export function TokenSelect({
   mark,
   className,
 }: {
-  /** Names the control for people who cannot see the sentence. */
   label: string
   value: string
-  /** Shown when nothing is chosen yet. */
+
   placeholder: string
   options: Array<{ value: string; label: string }>
   onChange: (value: string) => void
   icon?: IconName
-  /** Words inside the chip before the choice, such as `ask`. */
+
   lead?: string
-  /** Words inside the chip after the choice, such as `to confirm`. */
+
   trail?: string
-  /** The choice's own mark, such as a person's avatar. */
+
   mark?: (chosen: { value: string; label: string }) => React.ReactNode
   className?: string
 }) {
@@ -78,7 +72,6 @@ export function TokenSelect({
   )
 }
 
-/** A boxed text or number the person types into, sized to what it holds. */
 export function TokenInput({
   label,
   value,
@@ -114,7 +107,6 @@ export function TokenInput({
   )
 }
 
-/** The dashed "and…" button that adds a line. */
 export function TokenAdd({
   children,
   onClick,

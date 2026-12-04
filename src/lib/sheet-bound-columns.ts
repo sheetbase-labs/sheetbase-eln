@@ -74,10 +74,6 @@ function structuralError(message: string): never {
   throw new Error(`Invalid composed bound-column mapping: ${message}`)
 }
 
-/**
- * Projects only Definition `bound` columns. Write permission is configuration
- * evidence only; row-level resolution still rejects unmatched provenance.
- */
 export function projectBoundColumns(input: {
   definitionVersionId: string
   configuration: SheetDefinitionConfiguration

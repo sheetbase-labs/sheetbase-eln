@@ -9,7 +9,6 @@ export type FormulaColumnMatch = (
   context: Pick<SpreadsheetCustomEditorContext, 'point' | 'columnId'>,
 ) => boolean
 
-/** Build the formula-column editor entry for the grid's customEditors hook. */
 export function createFormulaReferenceEditor(
   matches: FormulaColumnMatch,
 ): SpreadsheetCustomEditor {

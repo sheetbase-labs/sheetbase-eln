@@ -29,14 +29,12 @@ test('splits compose a grid of real pages and survive a reload', async ({
   await page.setViewportSize({ width: 2560, height: 1800 })
   await signIn(page)
   await open(page, '/samples')
-  // The pane menus take clicks only once the page has hydrated; a click
-  // before that is lost and the menu never opens.
+
   await waitForHydration(page)
   const workspace = region(page)
   const panes = workspace.locator('[data-workspace-pane]')
   await expect(panes).toHaveCount(1)
 
-  // One pane: nothing to number, nothing to close.
   const onlyHeader = panes.nth(0).locator('[data-pane-header]')
   await expect(
     onlyHeader.getByRole('button', { name: /^Focus pane/ }),
@@ -51,7 +49,7 @@ test('splits compose a grid of real pages and survive a reload', async ({
   await page.keyboard.press('Escape')
 
   await menu(page, panes.nth(0), /^Split right/)
-  // Two panes: each is numbered and can close.
+
   await expect(
     onlyHeader.getByRole('button', { name: /^Focus pane 1/ }),
   ).toBeVisible()
@@ -80,7 +78,7 @@ test('splits compose a grid of real pages and survive a reload', async ({
       }),
     )
   await expect.poll(visible).toBe(true)
-  // The workspace mounts after hydration, so wait for it before counting.
+
   await page.reload()
   await waitForHydration(page)
   await expect(panes).toHaveCount(4)
@@ -162,7 +160,6 @@ test('actual pages stay independent through splitting, navigation, resizing and 
     .poll(async () => (await panes.nth(0).boundingBox())!.width)
     .toBeGreaterThan(initialWidth)
 
-  // Sidebar navigation drives the focused pane only.
   await page.getByRole('link', { name: 'Samples', exact: true }).click()
   await expect(
     workspace
@@ -173,7 +170,6 @@ test('actual pages stay independent through splitting, navigation, resizing and 
     workspace.getByRole('heading', { name: dataset.name, exact: true }),
   ).toHaveCount(1)
 
-  // Maximise is the header's button; the More menu does not repeat it.
   await panes
     .nth(0)
     .getByRole('button', { name: /^More actions for/ })
@@ -189,7 +185,6 @@ test('actual pages stay independent through splitting, navigation, resizing and 
   await waitForHydration(page)
   await expect(panes).toHaveCount(2)
 
-  // Narrow viewports show one pane with number chips to switch.
   await page.setViewportSize({ width: 600, height: 900 })
   await expect(
     workspace.getByRole('group', { name: 'Panes', exact: true }),
@@ -236,12 +231,12 @@ test('unsaved chart edits ask Save, Discard or Cancel before a pane closes', asy
     .nth(1)
     .getByRole('button', { name: 'Close Analysis Studio pane' })
     .click()
-  // Closing asks what to do with the unsaved chart; Cancel keeps the pane.
+
   const prompt = page.getByRole('alertdialog', { name: 'Save your changes?' })
   await expect(prompt).toBeVisible()
   await prompt.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(panes).toHaveCount(2)
-  // The header offers Save too; saving clears the unsaved state.
+
   await panes
     .nth(1)
     .getByRole('group', { name: 'Unsaved changes' })
@@ -259,7 +254,6 @@ test('unsaved chart edits ask Save, Discard or Cancel before a pane closes', asy
     .click()
   await expect(panes).toHaveCount(1)
 
-  // Discard from the close prompt throws the edit away and closes the pane.
   await menu(page, panes.nth(0), /^Split right/)
   await expect(panes).toHaveCount(2)
   await pickRecord(
@@ -285,7 +279,7 @@ test("the browser's Back and Forward step the focused pane through its pages", a
   await expect(
     pane.getByRole('heading', { name: 'Samples', exact: true }),
   ).toBeVisible()
-  // The sidebar link also carries a badge ("Datasets 3 errors"), so match its start.
+
   await page
     .getByRole('navigation', { name: 'Main', exact: true })
     .getByRole('link', { name: /^Datasets/ })

@@ -4,16 +4,6 @@ import { materialiseLiveChart } from '#/lib/chart-data'
 import { CHART_PALETTE } from '#/lib/chart-spec'
 import type { ChartSpec, MaterialisedChart } from '#/lib/chart-spec'
 
-/**
- * The renderer takes a spec, the rows the spec was materialised against, and
- * the optional frozen payload. Both fixtures are typed against those contracts
- * rather than `any`: the renderer reads `spec.typeParams` for the bar and
- * histogram parameters, so an untyped fixture fails at render instead of
- * drawing a chart.
- *
- * The dataset is fictitious and stands for the rows a chart block carries; no
- * read is issued.
- */
 const spec = {
   specVersion: 1,
   type: 'line',
@@ -164,7 +154,6 @@ const largeMaterialised = materialiseLiveChart(largeSpec, {
   totalCount: 100000,
 })
 
-/** The fit uses all 100k observations; only the 4k display marks are sampled. */
 export const FullData: Story = {
   args: {
     title: '100,000-row instrument series',

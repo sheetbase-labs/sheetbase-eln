@@ -6,10 +6,6 @@ import { moveListSelection, rowKey } from '#/lib/work-items/inbox-rows'
 import type { RecentItem } from '#/lib/recents'
 import type { WorkItem } from '#/lib/work-items/data'
 
-// WORK-02 — first-run checklist, Home "Continue working" status tone, and
-// Inbox J/K navigation. The pure helpers live next to the routes they drive and
-// are exercised here without rendering the route trees.
-
 describe('firstRunSteps', () => {
   const base = {
     workspaceName: 'Process Development',

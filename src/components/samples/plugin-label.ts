@@ -1,9 +1,3 @@
-/**
- * What the plugins installed in this workspace add to a printed label: a layout
- * (which lines print) and a code (bars or a grid). Both are asked for by name,
- * `plugin.<plugin>.<item>`, from the template. What comes back is data, so no
- * plugin code ever runs where a label is shown or printed.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import {

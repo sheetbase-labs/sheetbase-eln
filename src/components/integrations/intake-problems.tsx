@@ -1,9 +1,3 @@
-/**
- * Files an instrument sent that Sheetbase couldn’t read: which file, why, and
- * the three things a person can do — try again, try with another parser, or
- * dismiss it. Shown wherever someone looks after an instrument's data, whether
- * the file came from the folder agent or was uploaded by hand.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -81,14 +75,12 @@ const SHORT_REASON: ReadonlyMap<string, ShortReasonValue> = new Map([
   ['empty_file', 'empty'],
 ])
 
-/** One short line for the table; the full explanation goes in a tooltip. */
 function shortReason(code: string): string {
   const key = SHORT_REASON.get(code) ?? 'unreadable'
 
   return t(`data.intake.problems.short.${key}`)
 }
 
-/** Rows shown before "Show all"; the rest stay one click away. */
 const PREVIEW_ROWS = 5
 
 export function IntakeProblems({
@@ -137,7 +129,6 @@ export function IntakeProblems({
   )
 }
 
-/** The problems table and the actions that retry or import each read. */
 function ProblemsSection({
   rows,
   total,
@@ -244,7 +235,7 @@ function ProblemRow({
       setChoosing(false)
       await refresh()
     },
-    // The problem stays listed with its newest reason and attempt count.
+
     onSettled: () => refresh(),
   })
 
@@ -361,7 +352,6 @@ function ProblemRow({
   )
 }
 
-/** The section's lead-in and the message last import left. */
 function ProblemsSummary({
   count,
   imported,
@@ -385,7 +375,6 @@ function ProblemsSummary({
   )
 }
 
-/** Show every failed read, or go back to the preview. */
 function ShowAllToggle({
   count,
   showAll,
@@ -413,7 +402,6 @@ function ShowAllToggle({
   )
 }
 
-/** The row's actions: try again, pick a parser, or dismiss the read. */
 function ProblemActions({
   file,
   canManage,

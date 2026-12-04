@@ -4,8 +4,6 @@ import { listPipelineRunLogs } from '#/lib/pipelines/data'
 
 afterEach(() => vi.unstubAllGlobals())
 
-// The compiled-browser diagnostics case renders this same identity. Verify the
-// service's real HTTP query here, without replacing its DataClient with a cast.
 it('keys pipeline run logs by the request ID shown in diagnostics', async () => {
   const requestId = '11111111-1111-4111-8111-111111111111'
   const requests: URL[] = []

@@ -1,11 +1,3 @@
-/**
- * LAB-07.3 — read-and-acknowledge reminders.
- *
- * A version becoming effective, and a project pinning a version, each raise one
- * reminder for the members who must read that exact version. Acknowledging first
- * means no reminder, and the two trigger points never duplicate one.
- */
-// @requirement VAL-PRT-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -182,11 +174,9 @@ describe('LAB-07 protocol training reminders', () => {
         project_id: PROJECT,
       },
     ])
-    // The actor who released it, the already-trained member and client viewers
-    // are not reminded.
+
     expect(await reminders(await actor(ADMIN), title)).toEqual([])
-    // A member who is still untrained at release is reminded; acknowledging
-    // afterwards does not retract the reminder or duplicate it.
+
     const trained = await actor(TRAINED)
     expect(await reminders(trained, title)).toHaveLength(1)
     await trained.query('select * from api.acknowledge_protocol_version($1)', [
@@ -203,7 +193,7 @@ describe('LAB-07 protocol training reminders', () => {
     await pin(version)
     const untrained = await actor(UNTRAINED)
     expect(await reminders(untrained, title)).toHaveLength(1)
-    // Re-pinning the same version is not a second reminder.
+
     await pin(version)
     expect(await reminders(untrained, title)).toHaveLength(1)
   })

@@ -3,13 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Avatar, AvatarStack } from '#/components/ui/avatar'
 import { initialsFromName } from '#/components/ui/initials'
 
-/**
- * The v3 Avatar (DSYS). One component and one initials rule for every surface:
- * `initialsFromName` takes the first letter of the first two words, so
- * `Gareth Price` reads `GP` in a bare avatar, in a contributor stack and in a
- * comment chip. Six hand-rolled spellings were deleted in favour of this
- * component; three of them spelled the same person three different ways.
- */
 const meta = {
   title: 'UI/v3 Avatar',
   component: Avatar,

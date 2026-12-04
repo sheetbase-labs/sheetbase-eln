@@ -1,8 +1,3 @@
-/**
- * Journeys DATA-04, DATA-05 and DATA-15: an import refused for a bad row is fixed by
- * uploading the corrected file, and a wrong value in a dataset is flagged and
- * corrected by importing it again into the same dataset, and a record gains a late model field.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -32,11 +27,9 @@ test('DATA-04 a refused row is fixed by uploading a corrected file that keeps th
 }) => {
   const name = uniqueName('Titre run')
   await open(page, '/import')
-  // The target lists load after the page does, and a choice made before they
-  // arrive is replaced by the default, so wait for them.
+
   await page.waitForTimeout(3000)
-  // The choice is lost if the page reloads under it, so it is made again until
-  // the structure picker shows.
+
   await expect(async () => {
     await page.getByRole('radio', { name: /^Start a new dataset like/ }).check()
     await expect(
@@ -67,7 +60,6 @@ test('DATA-04 a refused row is fixed by uploading a corrected file that keeps th
   await waitForHydration(page)
   await page.getByLabel('Source unit for Capsid titre').fill('×10¹¹ cp/mL')
 
-  // The check names the row that stops the import and offers the way out.
   await expect(page.getByText('These rows stop the import')).toBeVisible()
   await expect(
     page.getByRole('button', { name: /^Import \d+ rows/ }),
@@ -78,14 +70,12 @@ test('DATA-04 a refused row is fixed by uploading a corrected file that keeps th
     buffer: Buffer.from(GOOD_FILE),
   })
 
-  // The corrected file arrives on the map step of the same dataset.
   await expect(page.getByText(`${name}`).first()).toBeVisible()
   await expect(page.getByText('These rows stop the import')).toHaveCount(0)
   const send = page.getByRole('button', { name: 'Import 3 rows' })
   await expect(send).toBeEnabled()
   await send.click()
-  // The page says so for a moment, then moves on to the import's receipt; the
-  // receipt is what lasts, so a slow run that misses the message passes too.
+
   await expect(
     page
       .getByText('Imported 3 rows')
@@ -97,7 +87,6 @@ test('DATA-04 a refused row is fixed by uploading a corrected file that keeps th
 test('DATA-05 a wrong value is flagged, and Correct by re-import opens the import on the same dataset', async ({
   page,
 }) => {
-  // The row details sit in a side panel that needs a wide window.
   await page.setViewportSize({ width: 1800, height: 900 })
   await open(page, `/datasets/${ELISA_DATASET}/rows`)
   await page.getByRole('row').nth(2).click()
@@ -112,7 +101,7 @@ test('DATA-05 a wrong value is flagged, and Correct by re-import opens the impor
   await expect(
     inspector.getByText('Plate edge effect, repeat needed.'),
   ).toBeVisible()
-  // Put the seeded dataset back as it was.
+
   await inspector.getByRole('button', { name: 'Clear flag' }).click()
   await expect(inspector.getByText('No flag on this value')).toBeVisible()
 
@@ -145,10 +134,6 @@ test('DATA-15 a field added to the model after the record was made can be filled
   ).toHaveCount(0)
 })
 
-/**
- * A model of its own with a dataset on v1, and a published v2 that adds one
- * optional field. Publishing v2 leaves the dataset on v1 until a steward moves it.
- */
 async function datasetBehindItsModel(name: string): Promise<string> {
   return withAdminDb(async (db) => {
     const workspace = '00000000-0000-4000-8000-000000000300'
@@ -207,7 +192,7 @@ test('DATA-19 a steward upgrades an existing dataset to the newer model version'
   await open(page, `/datasets/${datasetId}`)
   await page.getByRole('button', { name: 'Version 2 available' }).click()
   const dialog = page.getByRole('dialog')
-  // The preview says what the move changes before anything is written.
+
   await expect(dialog.getByText(/Reviewer/)).toBeVisible()
   await dialog.getByRole('button', { name: 'Upgrade to version 2' }).click()
   await expect(page.getByText('Dataset updated to version 2')).toBeVisible()

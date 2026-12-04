@@ -1,7 +1,3 @@
-/**
- * SET-01.2 — identifier assignment reads the workspace prefix and never
- * reuses a number.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

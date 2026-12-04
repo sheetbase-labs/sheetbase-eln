@@ -1,18 +1,6 @@
 import { t } from '#/copy'
 import { z } from 'zod'
 import { pipelineJsonObjectSchema } from './types'
-/**
- * Python step contract: what a Python step declares about its environment and
- * its data, as pure functions shared by the authoring UI, the configuration
- * validator and the test-run route.
- *
- * Isolation does not change. Code still runs in the broker's fresh container
- * with no network, so a step cannot install anything. A step *declares* the
- * packages it needs (pinned `name==version`); the runner checks the pinned
- * runtime image provides exactly those versions before the code runs. The
- * contract describes the rows going in and the DataFrame coming out; the
- * worker enforces it inside the container (docker/pipeline-python/worker.py).
- */
 
 export const PYTHON_COLUMN_TYPES = [
   'text',
@@ -29,18 +17,10 @@ export type PythonColumnType = (typeof PYTHON_COLUMN_TYPES)[number]
 export interface PythonColumn {
   name: string
   type: PythonColumnType
-  /** Whether a missing value (None) is acceptable. Default true. */
+
   nullable?: boolean
 }
 
-/**
- * The rows a Python step receives and returns.
- *
- * `inputs` names the columns each input alias must have (`previous` and
- * `answer` are valid aliases too). `output` is the DataFrame the step must
- * return; undeclared columns are refused unless `additionalColumns` is true,
- * so a result always has the shape the output mapping was written against.
- */
 export interface PythonContract {
   inputs?: Record<string, PythonColumn[]>
   output?: {
@@ -49,19 +29,17 @@ export interface PythonContract {
   }
 }
 
-/** The interpreter and declared-package versions a step actually ran with. */
 export interface PythonEnvironment {
   python: string
   packages: Record<string, string>
 }
 
-/** What the test-run route returns for a step that ran. */
 export interface PythonTestRunSuccess {
   ok: true
   rows: PythonResultRow[]
   rowCount: number
   truncated: boolean
-  /** The result's columns with the types its values have. */
+
   columns: PythonColumn[]
   logs: string[]
   runtime: string
@@ -69,7 +47,6 @@ export interface PythonTestRunSuccess {
   durationMs: number
 }
 
-/** What it returns for a step that failed: the message, its output and the line. */
 export interface PythonTestRunFailure {
   ok: false
   error: string
@@ -83,13 +60,11 @@ export const MAX_PYTHON_REQUIREMENTS = 50
 export const MAX_CONTRACT_COLUMNS = 256
 export const PYTHON_COLUMN_NAME_RE = /^[^\s\0][^\0]{0,127}$/
 
-/** `name==version`, nothing else: no ranges, extras, URLs or index options. */
 export const PYTHON_REQUIREMENT_RE =
   /^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)==([A-Za-z0-9](?:[A-Za-z0-9.!+_-]*[A-Za-z0-9])?)$/
 
 const rawObjectSchema = z.record(z.string(), z.unknown())
 
-/** JSON rows returned by the isolated worker, after scientific-value serialization. */
 export const pythonResultRowsSchema = z.array(pipelineJsonObjectSchema)
 
 export type PythonResultRow = z.infer<typeof pythonResultRowsSchema>[number]
@@ -98,7 +73,6 @@ const rawColumnsSchema = z.array(z.unknown())
 const columnNameSchema = z.string().regex(PYTHON_COLUMN_NAME_RE)
 const columnTypeSchema = z.enum(PYTHON_COLUMN_TYPES)
 
-/** PEP 503 name normalisation, so `Scikit_Learn` and `scikit-learn` agree. */
 export function normalisePackageName(name: string): string {
   return name.toLowerCase().replace(/[-_.]+/g, '-')
 }
@@ -113,7 +87,6 @@ export function parseRequirement(
     : null
 }
 
-/** Why a list of requirement lines cannot be saved; empty when it can. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public validator is the untrusted authoring/HTTP boundary; schema failures must become the existing user-facing diagnostics.
 export function requirementErrors(requirements: unknown): string[] {
   const list = rawColumnsSchema.safeParse(requirements)
@@ -156,10 +129,6 @@ export function requirementErrors(requirements: unknown): string[] {
   return errors
 }
 
-/**
- * The declared requirements the runtime does not provide. `installed` maps
- * normalised distribution names to versions, as the runner reports them.
- */
 export function unmetRequirements(
   requirements: readonly string[],
   installed: Partial<Record<string, string>>,
@@ -226,7 +195,6 @@ function columnErrors(
   return errors
 }
 
-/** Why a contract cannot be saved; empty when it can. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public validator decodes untrusted saved/HTTP contracts and returns all existing diagnostics instead of throwing.
 export function contractErrors(input: unknown): string[] {
   const parsed = rawObjectSchema.safeParse(input)
@@ -280,14 +248,10 @@ export function contractErrors(input: unknown): string[] {
   return errors
 }
 
-// ---------------------------------------------------------------------------
-// Starting code
-// ---------------------------------------------------------------------------
-
 export interface SkeletonOptions {
   inputs: Array<{ name: string }>
   parameters: Array<{ name: string; type: string }>
-  /** Whether an earlier step's result arrives as `previous`. */
+
   hasPrevious?: boolean
   contract?: PythonContract
 }
@@ -302,11 +266,6 @@ const PY_DEFAULTS: Record<PythonColumnType, string> = {
   json: t('common.states.none'),
 }
 
-/**
- * A starting point written from what the pipeline already declares: one
- * DataFrame per input, a note for each parameter, and a result with the
- * contract's columns. It is only a head start; the person edits it freely.
- */
 export function pythonSkeleton(options: SkeletonOptions): string {
   const lines = [
     'import pandas as pd',
@@ -357,10 +316,8 @@ export function pythonSkeleton(options: SkeletonOptions): string {
   return `${lines.join('\n')}\n`
 }
 
-/** The code a new SQL step starts with, and so a language switch can tell it is untouched. */
 export const DEFAULT_SQL_STATEMENT = 'select * from previous'
 
-/** True when a statement is a starter (empty, the SQL default or a skeleton). */
 export function isStarterStatement(statement: string): boolean {
   const trimmed = statement.trim()
 
@@ -371,17 +328,12 @@ export function isStarterStatement(statement: string): boolean {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Static feedback while typing
-// ---------------------------------------------------------------------------
-
 export interface PythonDiagnostic {
   level: 'error' | 'warning'
   message: string
   line?: number
 }
 
-/** Python 3.12 standard-library top-level modules; imports of these need no package. */
 const STDLIB = new Set(
   (
     '__future__ abc argparse array ast asyncio base64 bisect builtins calendar cmath collections ' +
@@ -394,7 +346,6 @@ const STDLIB = new Set(
   ).split(' '),
 )
 
-/** Import names that differ from their distribution name. */
 const MODULE_DISTRIBUTION = new Map([
   ['sklearn', 'scikit-learn'],
   ['yaml', 'pyyaml'],
@@ -406,7 +357,6 @@ const MODULE_DISTRIBUTION = new Map([
   ['statsmodels', 'statsmodels'],
 ])
 
-/** Top-level module names a program imports (approximate, line-based). */
 export function importedModules(
   code: string,
 ): Array<{ module: string; line: number }> {
@@ -484,7 +434,6 @@ export function analysePython(
   return diagnostics
 }
 
-/** Parse the contents of a requirements textarea, ignoring blanks and comments. */
 export function parseRequirementsText(text: string): string[] {
   return text
     .split('\n')
@@ -492,11 +441,6 @@ export function parseRequirementsText(text: string): string[] {
     .filter(Boolean)
 }
 
-// ---------------------------------------------------------------------------
-// Editing a contract
-// ---------------------------------------------------------------------------
-
-/** A contract with nothing left in it is no contract: drop empty parts, or all of it. */
 export function normaliseContract(
   contract: PythonContract | undefined,
 ): PythonContract | undefined {
@@ -571,10 +515,6 @@ function columnTypeOf(value: PythonResultRow[string]): PythonColumnType {
   return 'json'
 }
 
-/**
- * The columns a set of result rows has, with the narrowest type that holds every
- * value. Used to turn a test run's result into a contract in one click.
- */
 export function inferColumns(
   rows: readonly Partial<PythonResultRow>[],
 ): PythonColumn[] {

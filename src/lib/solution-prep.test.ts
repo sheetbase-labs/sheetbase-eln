@@ -49,14 +49,13 @@ describe('isUsableIngredient', () => {
   })
 })
 
-/** A client whose reads answer `rows`, keeping the queries it was asked. */
 function client(rows: unknown[] = []) {
   const calls: Array<{ resource: string; query: string | undefined }> = []
   const rpc = vi.fn(async () => ({ id: 'new' }))
   const refuse = () => Promise.reject(new Error('No other client call.'))
 
   // SAFETY: the `rpc` spy answers every call with the one row this suite
-  // asserts on, which the caller's `T` describes.
+
   const dataClient: DataClient = {
     list: async <T>(resource: string, query?: string): Promise<T[]> => {
       calls.push({ resource, query })
@@ -107,7 +106,7 @@ describe('searchIngredientLots', () => {
     expect(query).toContain('status=in.(available,reserved)')
     expect(query).toContain('archived_at=is.null')
     expect(query).toContain('properties->>lot.ilike.')
-    // Delimiters in what was typed are dropped so they cannot add a second condition.
+
     expect(decodeURIComponent(query)).toContain('"*tris   x*"')
   })
 })

@@ -1,17 +1,3 @@
-/**
- * Registry parity and goldens.
- *
- * The registry is a pure re-point of declarations that previously lived in six
- * modules, so the valuable tests here are the ones that pin the *behaviour a
- * user can observe* — the default payload a new block starts with, and the
- * summary the conflict banner shows — plus the invariants the type system
- * cannot express: which types are editable, which render wide, and which the
- * insert menu offers.
- *
- * Type-level completeness (every `BlockType` has a descriptor) is enforced by
- * `Record<BlockType, BlockDescriptor>` and is deliberately not re-asserted.
- */
-
 import { describe, expect, it } from 'vitest'
 
 import { BLOCK_DECLARATIONS, EXTRA_PICKER_OPTIONS } from './declarations'
@@ -33,8 +19,6 @@ describe('block allow-list', () => {
       expect(isBlockType(type)).toBe(true)
     }
 
-    // Decision 0015: an unknown future type is reported as unsupported and
-    // preserved as a readable placeholder, never rewritten.
     expect(isBlockType('quantum_state')).toBe(false)
     expect(isBlockType('')).toBe(false)
     expect(isBlockType('constructor')).toBe(false)
@@ -42,12 +26,6 @@ describe('block allow-list', () => {
 })
 
 describe('editable types', () => {
-  /**
-   * A4 closed the gap for `callout` and `metric`. The static `table` block is
-   * still read-only, and `sheet` is rendered by the document rather than the
-   * editor switch: pinning the set means an editor arriving for either has to
-   * be acknowledged rather than passing silently.
-   */
   it('is exactly the types the editor switch handles', () => {
     expect(editableBlockTypes()).toEqual([
       'rich_text',
@@ -84,8 +62,6 @@ describe('editable types', () => {
 
 describe('insert catalogue', () => {
   it('offers only real block types, plus the shared-sheet and calculator affordances', () => {
-    // `sheet_shared` is not a stored type: it resolves to a `sheet` block bound
-    // to an existing instance, so it is the one permitted alias.
     const aliases = BLOCK_PICKER_OPTIONS.map((o) => o.type).filter(
       (type) => !isBlockType(type),
     )

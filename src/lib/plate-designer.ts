@@ -1,10 +1,3 @@
-/**
- * OPS-003 — Plate Designer domain model and persistence boundary.
- *
- * Provides deterministic layout generation, validation, CSV preview helpers,
- * undo history, wire mappers, and typed wrappers around the plate RPCs.
- */
-
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -28,17 +21,11 @@ import type {
   WellAssignment,
 } from './plate-map'
 
-/** Every well role, as a set the CSV preview can check raw text against. */
 const ASSIGNMENT_ROLE_SET: ReadonlySet<string> = new Set(ASSIGNMENT_ROLES)
 
-/** A stored plate layout: the JSON a plate map spec is validated from. */
 const storedPlateLayout = z.record(z.string(), z.json())
 
 type StoredPlateLayout = z.output<typeof storedPlateLayout>
-
-// ---------------------------------------------------------------------------
-// Domain types
-// ---------------------------------------------------------------------------
 
 export interface PlateDesignDoc {
   id: string | null
@@ -83,11 +70,6 @@ export interface ControlPlacement {
   volume?: Volume
 }
 
-// ---------------------------------------------------------------------------
-// Deterministic automatic filling
-// ---------------------------------------------------------------------------
-
-/** Mulberry32's compact, deterministic 32-bit pseudo-random generator. */
 export function mulberry32(seed: number): () => number {
   let state = seed >>> 0
 
@@ -224,10 +206,6 @@ export function autoFillPlate(
   return assignments
 }
 
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
-
 export interface PlateDesignValidationError {
   code: string
   field?: string
@@ -275,10 +253,6 @@ export function validatePlateDesign(
   return base
 }
 
-// ---------------------------------------------------------------------------
-// Undo history
-// ---------------------------------------------------------------------------
-
 export class UndoStack<T> {
   private history: T[] = []
   private state: T
@@ -314,10 +288,6 @@ export class UndoStack<T> {
     return this.state
   }
 }
-
-// ---------------------------------------------------------------------------
-// CSV import and preview
-// ---------------------------------------------------------------------------
 
 export interface CsvImportRow {
   wellCode: string
@@ -505,10 +475,6 @@ export function previewCsvImport(
 
   return { rows: imported, errors, mapping, detectedColumns }
 }
-
-// ---------------------------------------------------------------------------
-// PostgREST wire shapes and persistence
-// ---------------------------------------------------------------------------
 
 export interface PlateDesignWire {
   id: string
@@ -821,10 +787,6 @@ export function describePlateDesignerError(
   return messages.get(error.code) ?? error.message
 }
 
-// ---------------------------------------------------------------------------
-// Defaults
-// ---------------------------------------------------------------------------
-
 export function defaultPlateDesignDoc(workspaceId: string): PlateDesignDoc {
   const now = new Date().toISOString()
   const dimensions = FORMAT_DIMENSIONS['96_well']
@@ -846,26 +808,12 @@ export function defaultPlateDesignDoc(workspaceId: string): PlateDesignDoc {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Canonical PlateMapSpec bridge (VIEW-02)
-// ---------------------------------------------------------------------------
-
-/**
- * Presentation-only well annotation: a visual flag on the designer surface
- * that is never written back as scientific state. Annotations live on the
- * view state below, never on `PlateDesignDoc` or `PlateMapSpec`.
- */
 export interface PlateWellAnnotation {
   wellCode: string
   kind: 'flag' | 'note' | 'highlight'
   text?: string
 }
 
-/**
- * Designer view state: the canonical draft plus presentation-only surface
- * state (annotations, selection). Only `doc` serialises — `annotations` and
- * `selectedWellCode` never reach the spec, the database, or evidence.
- */
 export interface PlateDesignerViewState {
   doc: PlateDesignDoc
   annotations: PlateWellAnnotation[]
@@ -878,13 +826,6 @@ export function emptyDesignerViewState(
   return { doc, annotations: [], selectedWellCode: null }
 }
 
-/**
- * Strip designer-local well fields to the canonical `WellAssignment`. The
- * designer tracks `concentrationValue`/`concentrationUnit` (planning aid with
- * no canonical home on the spec) and a redundant `sampleRecordId` mirror of
- * `sampleRef.recordId`; neither is scientific state on the plate map and both
- * are excluded so the result validates via the canonical validators.
- */
 export function designerWellToWellAssignment(
   well: PlateWellAssignment,
 ): WellAssignment {
@@ -906,13 +847,6 @@ export function designerWellToWellAssignment(
   return assignment
 }
 
-/**
- * Serialise a designer draft to the canonical `PlateMapSpec`. The designer
- * operates on this spec shape: round-tripping through
- * `validatePlateMapSpec` must yield no errors for a valid draft.
- * Presentation-only view state (annotations, selection) never serialises —
- * use this function, not a manual pick, so exclusions stay in one place.
- */
 export function plateDesignDocToSpec(doc: PlateDesignDoc): PlateMapSpec {
   return {
     specVersion: PLATE_MAP_SPEC_VERSION,
@@ -924,11 +858,6 @@ export function plateDesignDocToSpec(doc: PlateDesignDoc): PlateMapSpec {
   }
 }
 
-/**
- * Serialise designer view state to the canonical spec. Identical to
- * `plateDesignDocToSpec(state.doc)` — annotations and selection are
- * presentation-only and never written back as scientific state.
- */
 export function designerViewStateToSpec(
   state: PlateDesignerViewState,
 ): PlateMapSpec {

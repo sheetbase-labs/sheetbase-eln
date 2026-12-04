@@ -14,14 +14,6 @@ import { mySessionsQueryKey, describeDevice } from './settings-sessions-display'
 
 export { mySessionsQueryKey, describeDevice } from './settings-sessions-display'
 
-/**
- * SET-03.2 — the caller's own sessions, with sign-out per session. The list is
- * resolved server-side so a deployment without Better Auth sign-in still shows
- * its one session instead of a permanent 401. The current session is marked and
- * cannot be ended from the list (sign out does that from the account menu).
- * UI port: v3 kit.
- */
-
 function formatWhen(value: string | Date): string {
   return formatDate(value)
 }

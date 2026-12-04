@@ -1,15 +1,5 @@
 import { z } from 'zod'
 
-/**
- * The split tree behind the multiplex workspace. Panes tile flush inside one
- * tree: a split holds two or more children laid out in a row or a column, and
- * a leaf is one pane. There are no tab stacks; "which page am I looking at" is
- * answered by the pane header and its trail, and "which layouts do I keep" by
- * the workspace tabs above the tree.
- *
- * Everything here is pure so the arrangement can be tested without a DOM.
- */
-
 export type SplitDirection = 'row' | 'column'
 
 export interface PaneLeaf {
@@ -22,7 +12,7 @@ export interface PaneSplit {
   id: string
   direction: SplitDirection
   children: PaneTree[]
-  /** One fraction per child; they always sum to 1. */
+
   sizes: number[]
 }
 
@@ -31,7 +21,6 @@ export type PaneTree = PaneLeaf | PaneSplit
 export type LayoutPreset =
   'single' | 'columns-2' | 'columns-3' | 'primary-context' | 'rows-2'
 
-/** Panes a preset needs before it reads as its name. */
 export const presetPaneCount: Record<LayoutPreset, number> = {
   single: 1,
   'columns-2': 2,
@@ -80,7 +69,6 @@ export function hasPane(tree: PaneTree, id: string): boolean {
   return listPaneIds(tree).includes(id)
 }
 
-/** A leaf or split directly above `id`, or null when `id` is the root. */
 function parentOf(tree: PaneTree, id: string): PaneSplit | null {
   if (tree.type === 'pane') return null
 
@@ -94,11 +82,6 @@ function parentOf(tree: PaneTree, id: string): PaneSplit | null {
   return null
 }
 
-/**
- * Put `newId` beside `targetId`. A split in the direction the target already
- * sits in adds a sibling and shares the target's space; any other direction
- * wraps the target in a new split. `before` puts the new pane first.
- */
 export function splitPane(
   tree: PaneTree,
   targetId: string,
@@ -154,10 +137,6 @@ function mapTree(tree: PaneTree, fn: (node: PaneTree) => PaneTree): PaneTree {
   }
 }
 
-/**
- * Take a pane out and give its space to its neighbours. A split left with one
- * child collapses into that child. Returns null when the last pane is removed.
- */
 export function removePane(tree: PaneTree, id: string): PaneTree | null {
   if (tree.type === 'pane') return tree.id === id ? null : tree
   const children: PaneTree[] = []
@@ -180,7 +159,7 @@ export function removePane(tree: PaneTree, id: string): PaneTree | null {
   const total = sizes.reduce((sum, size) => sum + size, 0) + freed
   const scale = total / (total - freed)
   const scaled = sizes.map((size) => size * scale)
-  // A child that is itself a split in this direction merges up.
+
   const flatChildren: PaneTree[] = []
   const flatSizes: number[] = []
   children.forEach((child, index) => {
@@ -198,10 +177,6 @@ export function removePane(tree: PaneTree, id: string): PaneTree | null {
   return { ...tree, children: flatChildren, sizes: flatSizes }
 }
 
-/**
- * Move the divider after child `index` of a split by `delta` (a fraction of
- * the split), keeping both neighbours at least `min` of the split.
- */
 export function resizeSplit(
   tree: PaneTree,
   splitIdValue: string,
@@ -225,7 +200,6 @@ export function resizeSplit(
   })
 }
 
-/** Swap two panes' places without changing the shape of the tree. */
 export function swapPanes(tree: PaneTree, a: string, b: string): PaneTree {
   return mapTree(tree, (node) =>
     node.type === 'pane' && node.id === a
@@ -236,11 +210,6 @@ export function swapPanes(tree: PaneTree, a: string, b: string): PaneTree {
   )
 }
 
-/**
- * Tile `ids` (in order, with `primaryId` first for primary + context) in the
- * shape a preset names. Every pane is always placed; a preset never closes
- * anything.
- */
 export function applyPreset(
   preset: LayoutPreset,
   ids: string[],
@@ -268,7 +237,6 @@ export function applyPreset(
   }
 }
 
-/** The preset a tree currently looks like, if it is exactly one. */
 export function detectPreset(tree: PaneTree): LayoutPreset | null {
   if (tree.type === 'pane') return 'single'
   const flat = tree.children.every((child) => child.type === 'pane')
@@ -302,7 +270,6 @@ export function detectPreset(tree: PaneTree): LayoutPreset | null {
   return null
 }
 
-/** A persisted tree: a named pane, or a split of two or more sized children. */
 const paneTreeSchema: z.ZodType<PaneTree> = z.lazy(() =>
   z.union([
     z.looseObject({ type: z.literal('pane'), id: z.string().min(1) }),
@@ -318,12 +285,10 @@ const paneTreeSchema: z.ZodType<PaneTree> = z.lazy(() =>
   ]),
 )
 
-/** Runtime check for persisted trees. */
 export function isPaneTree(value: unknown): value is PaneTree {
   return paneTreeSchema.safeParse(value).success
 }
 
-/** The pane after `id` in reading order, wrapping to the first. */
 export function nextPaneId(tree: PaneTree, id: string): string | null {
   const ids = listPaneIds(tree)
 
@@ -333,7 +298,6 @@ export function nextPaneId(tree: PaneTree, id: string): string | null {
   return ids[(index + 1) % ids.length]
 }
 
-/** The neighbour a link or move should reach for: next, else previous. */
 export function neighbourOf(tree: PaneTree, id: string): string | null {
   const ids = listPaneIds(tree)
   const index = ids.indexOf(id)

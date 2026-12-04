@@ -59,11 +59,6 @@ const STATUS_LABEL: Record<SqlLogin['status'], string> = {
 
 type LoginConfirmation = { kind: 'revoke' | 'rotate'; login: SqlLogin }
 
-/**
- * Settings → API: the member's personal read-only SQL logins. A login sees the
- * same data its member sees and can only read the reporting views. The password
- * is shown once, when the login is created or rotated.
- */
 export function SqlLogins({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)

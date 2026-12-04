@@ -21,13 +21,6 @@ import type { ProviderToolDef } from './ai-providers/types'
 import { parsePlanAnswer, plateCounts } from './planner/plan'
 import type { PlannerContext } from './planner/plan'
 
-/**
- * Cards for the experiment planner (see `assistant-planner.ts`). Each
- * builder finds what the person named under their own access, checks what it
- * can and returns a card saying exactly what will change. Nothing is written
- * here.
- */
-
 export type PlannerOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -59,7 +52,6 @@ interface NotebookTemplate {
   label: string
 }
 
-/** The latest published version of the notebook template the person named, or none when they named none. */
 async function findNotebookTemplate(
   context: LabToolContext,
   text: string | undefined,
@@ -191,8 +183,6 @@ export async function buildPlannerProposal(
 
   if (!project.ok) return fail(project.message)
 
-  // The keys the plan parser reads are positions in these short lists, so
-  // the answer is built against exactly what was found.
   const planContext: PlannerContext = {
     protocols: [],
     instruments: [],
@@ -201,7 +191,6 @@ export async function buildPlannerProposal(
 
   let protocolKey: string | null = null
 
-  // A notebook template (TPL-0004) is not a protocol record: it fills the notebook.
   const notebook = await findNotebookTemplate(
     context,
     input.notebookTemplate ??

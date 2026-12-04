@@ -3,45 +3,8 @@ import { codeText } from './code-text'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * A code or payload block: statement, JSON, log — text shown as text.
- *
- * It started life inside `pipelines/pipeline-code.tsx` (R5-SHELL-06), where it
- * was the only one of the app's payload renderers that was deliberate. Next to
- * it, four screens each spelled out their own `<pre>`: four class strings, four
- * max-heights, three of them with no label, an empty state or a copy affordance,
- * and the two holding exactly the JSON a person pastes into a bug report.
- *
- * **The code is text.** It is placed in the tree as a text node, never through
- * `dangerouslySetInnerHTML`, and nothing here executes, evaluates or interprets
- * it. Content that is not valid UTF-16 (lone surrogates, as produced by
- * truncated or mis-decoded bytes) or that carries a NUL is shown with U+FFFD, so
- * a corrupt payload renders as visibly broken text rather than throwing or
- * smuggling a control character into the DOM.
- *
- * **Highlighting stays deferred, deliberately** — see ADR-0055's record row for
- * this component. A highlighter is a large dependency (`shiki@4` installs
- * 13.1 MB across 1,062 files) and it would add colour to text, not information
- * to it; the language chip names the syntax instead. This is the decision §11.3
- * asked to be revisited by the owner rather than side-stepped, and the record
- * states what would reverse it.
- *
- * Long content scrolls in both directions, and the scroll container is
- * focusable so a keyboard user can reach the whole payload.
- */
-
-/**
- * Code is text: lone surrogates and NUL become U+FFFD, so a corrupt statement
- * renders as visibly broken text. The sanitiser lives in `code-text.ts`; it is
- * re-exported here because it is the rule this component exists to keep.
- */
 export { codeText } from './code-text'
 
-/**
- * How tall a payload may get before it scrolls. The three values are the three
- * heights the hand-rolled blocks had chosen for themselves, so a migrated site
- * keeps the bound it asked for and the vocabulary stops drifting.
- */
 const MAX_HEIGHT = {
   sm: 'max-h-40',
   md: 'max-h-48',
@@ -49,15 +12,14 @@ const MAX_HEIGHT = {
 } as const
 
 export interface CodeBlockProps {
-  /** The payload exactly as stored. */
   readonly code: string
-  /** The stored language, e.g. `sql`; omitted when the config does not say. */
+
   readonly language?: string
-  /** Accessible name for the scrollable code region. */
+
   readonly label: string
-  /** Bound the payload's height; it scrolls past it. */
+
   readonly maxHeight?: keyof typeof MAX_HEIGHT
-  /** Offer a copy control. On by default: a payload exists to be pasted. */
+
   readonly copyable?: boolean
   readonly className?: string
 }

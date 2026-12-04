@@ -238,8 +238,6 @@ describe('portal date formatting', () => {
     afterEach(() => setDisplayTimeZone(undefined))
 
     it('names the day the lab means for a milestone late in the evening', () => {
-      // 23:30 on the 24th in London is already the 25th in Sydney, and 00:30
-      // on the 25th in London is still the 24th in Los Angeles.
       setDisplayTimeZone('Europe/London')
       expect(formatPortalDay('2026-09-24T22:30:00.000Z')).toBe('24 Sep')
       setDisplayTimeZone('Australia/Sydney')
@@ -251,7 +249,7 @@ describe('portal date formatting', () => {
 
     it('decides Today by the same clock', () => {
       setDisplayTimeZone('Australia/Sydney')
-      // 22:30 UTC on the 24th is 08:30 on the 25th in Sydney, "now" is the 25th.
+
       expect(
         formatPortalDate(
           '2026-09-24T22:30:00.000Z',
@@ -263,7 +261,6 @@ describe('portal date formatting', () => {
 })
 
 describe('the lab logo', () => {
-  // A 2 x 1 PNG, enough for the renderer to embed.
   const logo = Uint8Array.from(
     Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEklEQVR4nGP4z8Dwn+E/AwMDAA0AAv8kzP5hAAAAAElFTkSuQmCC',

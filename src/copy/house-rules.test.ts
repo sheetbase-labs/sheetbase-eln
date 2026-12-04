@@ -3,11 +3,6 @@ import { en } from './en'
 import { HOUSE_RULES, brokenRules, catalogueLeaves } from './house-rules'
 import pending from './house-rules-pending.json'
 
-/**
- * Messages written before the rules were checked. The list only shrinks: a
- * new message must follow the rules, and a message that now follows them
- * leaves the list.
- */
 const known: Readonly<Record<string, readonly string[]>> = pending
 
 const leaves = catalogueLeaves(en)

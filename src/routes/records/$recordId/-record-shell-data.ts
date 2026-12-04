@@ -1,7 +1,3 @@
-/**
- * The record shell's header facts and tabs, kept out of the component file so
- * the page module exports components only.
- */
 import type { RecordFact } from '#/components/record-page/record-page'
 import type { TabsProps } from '#/components/ui/tabs'
 import { formatDate } from '#/lib/format-date'
@@ -18,11 +14,6 @@ export type RecordShellTab =
   | 'signatures'
   | 'history'
 
-/**
- * The fields the record's model chooses for the header come first; project,
- * owner and last change fill the room that is left. The model's name is the
- * breadcrumb, so it is not a fact.
- */
 export function recordShellFacts({
   record,
   projectTitle,
@@ -54,7 +45,6 @@ export function recordShellFacts({
   return withHeaderFacts(modelFacts, facts)
 }
 
-/** Details first, the notebook beside it, History at the far end. */
 export function recordShellTabs({
   tab,
   onTab,
@@ -79,8 +69,7 @@ export function recordShellTabs({
     items: [
       { key: 'details', label: t('notebook.recordPage.detailsTab') },
       { key: 'notebook', label: t('notebook.recordPage.notebookTab') },
-      // A record shows the sections it uses: Links, Sequences, Revisions and
-      // Signatures appear once it has any (or while the reader is on one).
+
       ...(
         [
           {

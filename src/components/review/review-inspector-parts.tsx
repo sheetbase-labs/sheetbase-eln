@@ -15,9 +15,9 @@ export interface ReviewStep {
   id: string
   title: string
   state: ReviewStepState
-  /** Who acted, when known. */
+
   actor?: string
-  /** When the step happened. */
+
   at?: string
 }
 
@@ -30,7 +30,6 @@ const TONE: Record<ReviewStepState, Tone> = {
   unavailable: 'none',
 }
 
-/** Where the review stands, one line per step, in the same list style as the rest of the panel. */
 export function ReviewProgress({ steps }: { steps: readonly ReviewStep[] }) {
   return (
     <InspectorSection title={t('projects.revisionPage.inspector.workflow')}>
@@ -51,7 +50,6 @@ export function ReviewProgress({ steps }: { steps: readonly ReviewStep[] }) {
   )
 }
 
-/** The people the review was sent to. */
 export function ReviewReviewers({
   reviewers,
 }: {

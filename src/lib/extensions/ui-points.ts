@@ -1,18 +1,3 @@
-/**
- * Extension points that are whole screens a plugin draws itself, in code it
- * ships (HTML, JavaScript or TypeScript built to JavaScript, CSS). Each runs
- * only in the sandboxed frame (see `ui-frame.ts`) and reaches the lab only
- * through the UI SDK: context in, the plugin's own operations out.
- *
- * - **pages**: a page in the sidebar, under "Plugins".
- * - **settings-pages**: a page in Settings, for the plugin's own settings.
- * - **dashboard-widgets**: a card on Home.
- * - **report-sections**: a section a person adds to a report; what the plugin
- *   hands back is frozen into the report as text.
- *
- * The same strict rules as `hooks.ts`: anything unknown is rejected, never
- * ignored. Browser safe, no server imports.
- */
 import { z } from 'zod'
 
 import type { ExtensionContributions } from './manifest'
@@ -31,7 +16,6 @@ export function isUiPoint(value: string): value is ExtensionUiPoint {
   return z.enum(EXTENSION_UI_POINTS).safeParse(value).success
 }
 
-/** The `.html` file in `ui/` a screen runs as. */
 export const PLUGIN_UI_FILE_ENTRY_RE = /^ui\/[A-Za-z0-9._/-]{1,100}\.html$/
 const ICON_RE = /^[a-z][a-z0-9-]{0,39}$/
 
@@ -39,14 +23,13 @@ export interface ExtensionUiDeclaration {
   id: string
   title: string
   description?: string
-  /** A name from the app's icon set; unknown names fall back to the plug icon. */
+
   icon?: string
-  /** The bundle's entry file, such as `ui/page.html`. */
+
   ui: string
 }
 
 export interface ExtensionWidgetDeclaration extends ExtensionUiDeclaration {
-  /** `wide` spans two columns on Home. */
   size?: 'normal' | 'wide'
 }
 
@@ -57,9 +40,6 @@ export interface ExtensionUiContributions {
   'report-sections'?: ExtensionUiDeclaration[]
 }
 
-// Fields are checked below in contract order so an author gets the same first
-// error as before. A separate strict parse retains unknown-key diagnostics,
-// including __proto__, which a parsed object's output deliberately omits.
 const uiEntryInput = z.object({
   id: z.unknown().optional(),
   title: z.unknown().optional(),
@@ -208,7 +188,6 @@ export function parseUiPoint(
   return out
 }
 
-/** Every point whose declaration can carry a UI bundle, and the setting that names its entry file. */
 export const PLUGIN_FRAME_POINTS = {
   blocks: 'ui',
   panels: 'ui',
@@ -226,7 +205,6 @@ export function isFramePoint(value: string): value is PluginFramePoint {
   return Object.hasOwn(PLUGIN_FRAME_POINTS, value)
 }
 
-/** The bundle entry a declaration of `point` runs, or undefined when it draws no UI. */
 export function frameEntryOf(
   point: PluginFramePoint,
   declaration:

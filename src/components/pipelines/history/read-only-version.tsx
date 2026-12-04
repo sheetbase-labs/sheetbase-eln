@@ -20,7 +20,6 @@ interface ShownStep {
   note?: string
 }
 
-/** One version as it was written: a recipe for a Simple one, its steps for the rest. */
 export function ReadOnlyVersion({
   version,
 }: {

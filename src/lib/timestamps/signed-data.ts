@@ -1,8 +1,3 @@
-/**
- * The bytes a time-stamping authority is asked to vouch for. They are stored
- * exactly as stamped (api.signature_timestamps.signed_data), so a bundle ships
- * the very same bytes and anyone can hash them again.
- */
 import { createHash } from 'node:crypto'
 
 export const SIGNED_DATA_FORMAT = 'sheetbase-signature/1'
@@ -15,11 +10,10 @@ export interface SignedDataInput {
   revisionIntegrityDigest: string
   signerUserId: string
   meaning: string
-  /** ISO 8601, UTC, microseconds, e.g. 2026-11-06T10:00:00.123456Z. */
+
   signedAt: string
 }
 
-/** Fixed key order and no whitespace, so the same signature always gives the same bytes. */
 export function canonicalSignedData(input: SignedDataInput): string {
   return JSON.stringify({
     format: SIGNED_DATA_FORMAT,
@@ -38,7 +32,6 @@ export function sha256Hex(data: string | Uint8Array): string {
   return createHash('sha256').update(data).digest('hex')
 }
 
-/** The authorities a workspace can pick from. */
 export const TIMESTAMP_AUTHORITIES = {
   dfn: { name: 'DFN-Verein', url: 'https://zeitstempel.dfn.de' },
   digicert: { name: 'DigiCert', url: 'http://timestamp.digicert.com' },

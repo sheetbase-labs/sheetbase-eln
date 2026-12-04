@@ -2,8 +2,6 @@ import { z } from 'zod'
 
 import { t } from '#/copy'
 
-/** The webhook that starts a run, as the management endpoint reports it. The
- * token is only ever returned when it is created or rotated. */
 export interface WebhookTriggerState {
   enabled: boolean
   url: string

@@ -1,4 +1,3 @@
-/** Notebooks, sheets, records, comments and the assistant guide. */
 export const notebook = {
   conflict: {
     useServer: 'Use their version',

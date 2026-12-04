@@ -162,8 +162,6 @@ describe('itemLink', () => {
 })
 
 describe('itemLink for items that name a record', () => {
-  // Every item below is about one thing. With that thing's identity in hand,
-  // the link must open it — never the Inbox or a list page it appears in.
   const named: WorkItemKind[] = [
     'review_requested',
     'witness_requested',

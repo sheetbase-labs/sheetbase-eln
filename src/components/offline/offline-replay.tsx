@@ -1,19 +1,5 @@
 'use client'
 
-/**
- * EXP-05.3 — the reconnect trigger for offline replay.
- *
- * The device store holds the drafts; `replayOfflineEdits` knows how to send
- * them. This component is the seam between them and the connection: when the
- * live-event stream becomes `live` (the connection returned), or a tab mounts
- * already live with drafts waiting, it replays the queue once, refreshes the
- * unsynced list, and reports the result.
- *
- * It states what it could not send rather than hiding it: while a conflict is
- * unresolved, or an edit is held behind one or was refused, a notice says so.
- * Renders nothing when every edit committed.
- */
-
 import { t } from '#/copy'
 import * as React from 'react'
 
@@ -44,16 +30,15 @@ import { describeOfflineEdit } from './offline-edit-model'
 export interface OfflineReplayRunnerProps {
   store: OfflineEditStore
   scope: OfflineEditScope
-  /** Defaults to the canonical write path against `/api/db`. */
+
   port?: OfflineReplayPort
-  /** Called once per replay with everything the queue did. */
+
   onReport?: (report: OfflineReplayReport) => void
-  /** The connection status to react to; defaults to the live-event stream. */
+
   status?: LiveStatus
   className?: string
 }
 
-/** True when a report has work a person still has to deal with. */
 function unresolved(report: OfflineReplayReport): boolean {
   return (
     report.conflicts.length > 0 ||
@@ -113,8 +98,7 @@ export function OfflineReplayRunner({
       if (!mounted.current) return
       setReport(next)
       onReport?.(next)
-      // A retry or an earlier discard changes what the list shows even when
-      // nothing committed, so always re-read the store.
+
       refresh()
     } finally {
       running.current = false
@@ -127,8 +111,6 @@ export function OfflineReplayRunner({
     const previous = previousStatus.current
     previousStatus.current = status.status
 
-    // `null` is the mount case: a tab that loads already live also has drafts
-    // to send, so the first live status counts as the reconnect.
     if (
       previous !== null &&
       !shouldReplayOfflineEdits(previous, status.status)
@@ -140,8 +122,6 @@ export function OfflineReplayRunner({
     void runReplay()
   }, [status.status, runReplay])
 
-  // Background sync: the service worker wakes this window when the browser
-  // regains a connection, even if the live stream has not reconnected yet.
   React.useEffect(() => {
     const onSync = () => void runReplay()
     window.addEventListener(OFFLINE_SYNC_EVENT, onSync)
@@ -156,7 +136,6 @@ export function OfflineReplayRunner({
       try {
         await writer.keepMyBlockEdit(edit)
       } catch {
-        // Still queued; the next replay says why.
         await runReplay()
 
         return

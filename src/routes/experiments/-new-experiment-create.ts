@@ -1,9 +1,3 @@
-/**
- * Creating the experiment the form asks for: the wizard's decisions, carried
- * out as the ordinary RPCs so permissions, versions and the audit trail are
- * the page's own. Separate from the screen so the sequence is readable on its
- * own and the route holds no branching business logic.
- */
 import { addSeriesMember } from '#/lib/experiment-series'
 import { t } from '#/copy'
 import { acknowledgeProtocolVersion } from '#/lib/controlled-protocols'
@@ -22,17 +16,15 @@ import type { askedParameters } from '#/components/templates/templates-data'
 
 const EXPERIMENT_MODEL = requireBuiltInModel('experiment')
 
-/** Where the new experiment starts. */
 export type StartFrom = 'blank' | 'protocol' | 'template'
 
-/** What the form has decided when the author presses Create. */
 export interface NewExperimentCreate {
   projectId: string
   title: string
   reviewerUserId: string
   plannedEnd: string
   startFrom: StartFrom
-  /** The pinned template version to instantiate, when starting from a template. */
+
   templateVersionRow: { id: string } | null
   parameters: ReturnType<typeof askedParameters>
   parameterValues: Record<string, string>
@@ -48,7 +40,6 @@ export interface NewExperimentCreate {
   addedFieldsPayload: () => Parameters<typeof saveNewObjectFields>[4]
 }
 
-/** What the create left behind, for the toast and the redirect. */
 export interface CreatedExperiment {
   record: { id: string; identifier: string }
   started: boolean
@@ -112,8 +103,6 @@ export async function runCreateExperiment(
     })
   }
 
-  // The workspace's own Experiment fields go on before anything else
-  // reads the record's version.
   await saveNewObjectFields(
     notebookDataClient,
     EXPERIMENT_MODEL,
@@ -126,8 +115,7 @@ export async function runCreateExperiment(
     copyFromRecordId: input.copyFromRecordId || undefined,
     sampleRecordId: input.sampleRecordId,
   })
-  // The protocol goes into the notebook as a pinned block with its steps,
-  // so the notebook and the chosen protocol cannot disagree.
+
   let protocolInNotebook = false
   let protocolPinError: string | undefined
 
@@ -147,8 +135,6 @@ export async function runCreateExperiment(
     }
   }
 
-  // The new experiment joins the series it was made from. The experiment
-  // exists either way, so a refusal is said afterwards, not thrown.
   let seriesRefusal: string | undefined
 
   if (series) {
@@ -164,10 +150,6 @@ export async function runCreateExperiment(
   }
 
   if (input.startNow) {
-    // Starting is a server decision: PROJ-03 and LAB-07 authority (effective
-    // version, exact-version acknowledgement) are enforced by the RPC.
-    // Only the checkbox starts the experiment; choosing a protocol version
-    // pins the version on start, it does not start anything by itself.
     const current = await notebookDataClient.list<{
       metadata_version: number
     }>('records', `?id=eq.${record.id}&select=metadata_version&limit=1`)

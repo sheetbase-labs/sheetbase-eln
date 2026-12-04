@@ -70,8 +70,6 @@ function RegistrationIssues({ issues }: { issues: BulkSampleIssue[] }) {
     >
       <ul className="m-0 pl-4">
         {issues.slice(0, 8).map((issue) => (
-          // The parser emits at most one issue per immutable source line,
-          // including its list-limit issue. This is not the filtered list index.
           <li key={issue.line}>
             {t('library.samples.bulkRegisterDialog.line', {
               line: issue.line,
@@ -85,13 +83,6 @@ function RegistrationIssues({ issues }: { issues: BulkSampleIssue[] }) {
   )
 }
 
-/**
- * Register many samples from a pasted list or a CSV/TSV file. The list is read
- * and shown back before anything is written, with each unreadable line named;
- * the server registers it in one transaction, so it lands whole or not at all.
- * The finished step names what was created, links each sample, and offers the
- * labels as one sheet.
- */
 export function BulkRegisterDialog({
   open,
   onOpenChange,
@@ -105,7 +96,7 @@ export function BulkRegisterDialog({
   projects: { id: string; title: string }[]
   defaultProjectId?: string
   client?: DataClient
-  /** Called once the list is registered, so the caller can refresh its list. */
+
   onRegistered?: (samples: SampleRecord[]) => void
 }) {
   const [projectId, setProjectId] = useState(defaultProjectId ?? '')

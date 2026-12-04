@@ -152,22 +152,22 @@ describe('pane kinds and modes', () => {
   it('names the mode and the revision a pane shows', () => {
     expect(modeLabel(paneMode('/experiments/EXP-0142', true))).toBe('Editing')
     expect(modeLabel(paneMode('/review/abc', true))).toBe('In review')
-    // a record read in review, and one approved and locked, say which
+
     expect(
       modeLabel(paneMode('/experiments/EXP-0142', true, true, 'review')),
     ).toBe('Read-only · in review')
     expect(
       modeLabel(paneMode('/experiments/EXP-0142', true, true, 'approved')),
     ).toBe('Approved · locked')
-    // a record locked by an approved signature is frozen, not being edited
+
     expect(paneMode('/experiments/EXP-0142', true, true, true)).toEqual({
       kind: 'signed',
     })
-    // a primary pane with nothing to edit shows no badge
+
     expect(paneMode('/', true)).toEqual({ kind: 'plain' })
     expect(paneMode('/datasets', true)).toEqual({ kind: 'plain' })
     expect(paneMode('/experiments/new', true)).toEqual({ kind: 'plain' })
-    // a record that doesn't exist has nothing to edit, review or sign
+
     expect(paneMode('/experiments/EXP-9999', true, true, false, true)).toEqual({
       kind: 'plain',
     })
@@ -180,11 +180,10 @@ describe('pane kinds and modes', () => {
     expect(modeLabel(paneMode('/experiments/EXP-0142', false))).toBe(
       'Read-only',
     )
-    // Home, lists and tools beside the primary pane have nothing to be
-    // read-only about
+
     expect(paneMode('/', false)).toEqual({ kind: 'plain' })
     expect(paneMode('/datasets', false)).toEqual({ kind: 'plain' })
-    // signed evidence is signed whichever pane it is in
+
     expect(modeLabel(paneMode('/evidence/rev-1', false))).toBe(
       'Frozen evidence',
     )
@@ -217,7 +216,7 @@ describe('saved layouts', () => {
     const reopened = tabFromLayout(restored[0])
     expect(reopened.name).toBe('Bench · Today')
     expect(reopened.panes.every((pane) => pane.trail.length === 0)).toBe(true)
-    // fresh pane ids so two tabs of one layout never share state
+
     expect(reopened.panes.map((pane) => pane.id)).not.toContain('initial')
     expect(listPaneIds(reopened.tree).sort()).toEqual(
       reopened.panes.map((pane) => pane.id).sort(),

@@ -1,8 +1,3 @@
-/**
- * SCI-007 integration proof: experiment overview data and its linked records
- * and revision snapshots remain workspace-scoped, and changing overview
- * properties is represented as a metadata change in the durable event log.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -150,8 +145,6 @@ describe('SCI-007 experiment overview database integration', () => {
   })
 
   it('properties update emits change event with changedMetadata', async () => {
-    // Change-event emission requires the request identity that PostgREST sets;
-    // retain migrator privileges while supplying that request context.
     await migrator.query("SELECT set_config('request.jwt.claims', $1, false)", [
       claims(OWNER, WS),
     ])

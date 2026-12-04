@@ -1,15 +1,3 @@
-/**
- * Dose-response and standard-curve fitting: the four- and five-parameter
- * logistic (4PL, 5PL) fitted by Levenberg-Marquardt least squares.
- *
- *   4PL  y = D + (A − D) / (1 + (x / C)^B)
- *   5PL  y = D + (A − D) / (1 + (x / C)^B)^G
- *
- * A is the response at zero dose, D the response at infinite dose, C the
- * inflection (the EC50 in a 4PL), B the slope and G the asymmetry. B, C and G
- * are fitted on a log scale so they stay positive; a falling curve is simply
- * A > D. Pure functions: the same points always give the same fit.
- */
 import { tCritical95 } from './stats'
 
 export const CURVE_MODELS = ['4pl', '5pl'] as const
@@ -21,22 +9,21 @@ export const CURVE_PARAMETERS = ['A', 'B', 'C', 'D', 'G'] as const
 export type CurveParameter = (typeof CURVE_PARAMETERS)[number]
 
 export interface CurveParameters {
-  /** Response at zero dose. */
   A: number
-  /** Slope (Hill coefficient), always positive. */
+
   B: number
-  /** Inflection point, in the units of x. */
+
   C: number
-  /** Response at infinite dose. */
+
   D: number
-  /** Asymmetry; 1 for a 4PL. */
+
   G: number
 }
 
 export interface CurveParameterEstimate {
   name: CurveParameter
   estimate: number
-  /** Standard error on the parameter's own scale; null when not estimable. */
+
   se: number | null
   ci95: { lo: number; hi: number } | null
 }
@@ -46,17 +33,17 @@ export interface CurveFit {
   params: CurveParameters
   estimates: CurveParameterEstimate[]
   n: number
-  /** Residual degrees of freedom, n − number of parameters. */
+
   dfResidual: number
   sse: number
   r2: number
   rmse: number
-  /** Residual standard error; null with no residual degrees of freedom. */
+
   sigma: number | null
-  /** Dose giving the response halfway between the two asymptotes. */
+
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
-  /** True when the response falls as the dose rises (an IC50 curve). */
+
   falling: boolean
   iterations: number
   converged: boolean
@@ -65,7 +52,6 @@ export interface CurveFit {
 
 const PARAMETER_COUNT: Record<CurveModel, number> = { '4pl': 4, '5pl': 5 }
 
-/** The curve's response at dose x. */
 export function curveValue(
   params: CurveParameters,
   x: number,
@@ -78,10 +64,6 @@ export function curveValue(
   return D + (A - D) / denominator
 }
 
-/**
- * The dose that gives response y, or null when y is not strictly between the
- * curve's two asymptotes (there is no dose that produces it).
- */
 export function curveInverse(
   params: CurveParameters,
   y: number,
@@ -101,7 +83,6 @@ export function curveInverse(
   return Number.isFinite(x) ? x : null
 }
 
-/** The dose halfway between the asymptotes: C·(2^(1/G) − 1)^(1/B). */
 export function curveEc50(
   params: CurveParameters,
   model: CurveModel = '4pl',
@@ -110,10 +91,6 @@ export function curveEc50(
 
   return model === '5pl' ? C * (2 ** (1 / G) - 1) ** (1 / B) : C
 }
-
-// ---------------------------------------------------------------------------
-// Fitting
-// ---------------------------------------------------------------------------
 
 function paramsFromTheta(t: number[], model: CurveModel): CurveParameters {
   return {
@@ -139,7 +116,6 @@ function sumSquares(ys: number[], fitted: number[]): number {
   return Number.isFinite(sse) ? sse : Number.POSITIVE_INFINITY
 }
 
-/** Central-difference Jacobian of the model in θ, one row per point. */
 function jacobian(t: number[], xs: number[], model: CurveModel): number[][] {
   const rows = xs.map(() => Array.from<number>({ length: t.length }).fill(0))
 
@@ -172,7 +148,6 @@ function normalMatrix(J: number[][]): number[][] {
   return m
 }
 
-/** Solves M·x = v by Gaussian elimination with partial pivoting. */
 function solve(M: number[][], v: number[]): number[] | null {
   const p = v.length
   const a = M.map((row, i) => [...row, v[i]])
@@ -286,7 +261,6 @@ function levenbergMarquardt(
     }
 
     if (!improved) {
-      // No damped step lowers the error: this is a minimum.
       converged = true
       break
     }
@@ -303,7 +277,6 @@ function median(sorted: number[]): number {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
-/** A few sensible starting curves; the best fit of them all is kept. */
 function startingPoints(
   xs: number[],
   ys: number[],
@@ -343,11 +316,6 @@ function startingPoints(
   return starts
 }
 
-/**
- * Fits a 4PL or 5PL to dose–response points. Every x must be positive. Returns
- * null when there are too few points for the model or no start converges to a
- * finite curve.
- */
 export function fitCurve(
   xs: number[],
   ys: number[],
@@ -383,7 +351,6 @@ export function fitCurve(
   const dfResidual = n - p
   const sigma = dfResidual > 0 ? Math.sqrt(best.sse / dfResidual) : null
 
-  // Parameter covariance in θ: σ²·(JᵀJ)⁻¹.
   let covariance: number[][] | null = null
 
   if (sigma !== null) {
@@ -410,8 +377,6 @@ export function fitCurve(
 
     if (seTheta === null) return { name, estimate, se: null, ci95: null }
 
-    // B, C and G are fitted on a log scale: delta method for the standard
-    // error, and an interval that is symmetric on that scale.
     if (name === 'A' || name === 'D')
       return {
         name,
@@ -438,7 +403,6 @@ export function fitCurve(
   let ec50Ci95: CurveFit['ec50Ci95'] = null
 
   if (covariance) {
-    // ln EC50 as a function of θ, by central differences, then the delta method.
     const lnEc50 = (t: number[]) =>
       Math.log(curveEc50(paramsFromTheta(t, model), model))
 
@@ -483,7 +447,6 @@ export function fitCurve(
   }
 }
 
-/** Points along the fitted curve, evenly spaced on a log dose axis. */
 export function curvePoints(
   params: CurveParameters,
   model: CurveModel,

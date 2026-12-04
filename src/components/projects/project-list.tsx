@@ -15,14 +15,10 @@ import { MobileList } from './mobile-list'
 import type { MobileRow } from './mobile-list'
 import type { IconName } from '#/components/icons'
 
-/** A project tab that lists one kind of its own records (R5-SURF-02). Same
- * table pattern as the project Overview sections; phones get stacked rows.
- * The read is already project-scoped at the boundary, so this component only
- * renders — it never filters. */
 export type ProjectListCol<T> = {
   key: string
   label: string
-  /** A column of buttons has a name for assistive tech but shows no heading. */
+
   hideLabel?: boolean
   align?: 'right'
   cell: (row: T) => React.ReactNode
@@ -39,14 +35,13 @@ export function ProjectList<T extends { key: string }>({
   empty,
   footer,
 }: {
-  /** The list's heading; also the table and phone-list accessible name. */
   title: string
   count?: React.ReactNode
   action?: React.ReactNode
   cols: ProjectListCol<T>[]
   rows: T[]
   mobile: MobileRow[]
-  /** What to show with no rows, and the one next action that fills them. */
+
   empty: {
     icon?: IconName
     title: string
@@ -103,11 +98,6 @@ export function ProjectList<T extends { key: string }>({
   )
 }
 
-/**
- * The honest state for a page past the end of a project list: a hand-edited
- * `?page=` must not read as "this project has no rows". The link returns to the
- * first page.
- */
 export function ProjectListOutOfRange({
   total,
   label,
@@ -134,12 +124,6 @@ export function ProjectListOutOfRange({
   )
 }
 
-/**
- * The honest state for a project tab whose read failed. A refused read (RLS or
- * the proxy's denial envelope) says so rather than rendering an empty list that
- * would read as "this project has no rows"; any other failure offers a retry
- * and never substitutes sample data.
- */
 export function ProjectListFailure({
   error,
   onRetry,

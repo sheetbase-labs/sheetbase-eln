@@ -33,11 +33,6 @@ const OPTIONS: Array<{
   },
 ]
 
-/**
- * Whether protocol steps nobody finished and a missing decision stop an
- * experiment being submitted. The database reads the same setting, so the
- * list on the experiment and the block cannot disagree.
- */
 export function SubmitReadinessSetting({
   workspaceId,
   canManage,

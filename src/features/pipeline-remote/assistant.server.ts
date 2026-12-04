@@ -1,4 +1,3 @@
-/** Tools for the model: a read that answers, and a card that proposes. */
 import {
   buildPipelineRemoteProposal,
   isPipelineRemoteProposalTool,

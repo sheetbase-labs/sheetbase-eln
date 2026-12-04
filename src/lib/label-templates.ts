@@ -1,15 +1,8 @@
-/**
- * Settings → Storage and labels: the label templates a lab prints with. A
- * template is the size of the label, the kind of code on it and which facts it
- * carries. What a printed 2D code resolves to is fixed (see `labels.ts`); a
- * template cannot change it.
- */
 import type { DataClient } from '#/lib/data-client'
 import { labelTemplateFromRow } from '#/lib/labels'
 import type { BarcodeType, LabelTemplate } from '#/lib/labels'
 import { z } from 'zod'
 
-/** One `api.label_templates` row, as the list and save calls return it. */
 const labelTemplateRow = z.record(z.string(), z.json())
 
 type LabelTemplateRow = z.output<typeof labelTemplateRow>
@@ -18,7 +11,6 @@ export const labelTemplateKeys = {
   all: (workspaceId: string) => ['label-templates', workspaceId] as const,
 }
 
-/** The kinds of record a label can be made for. */
 export const LABEL_RECORD_KINDS = [
   { key: 'sample', label: 'Samples' },
   { key: 'material', label: 'Materials' },
@@ -43,7 +35,6 @@ export async function fetchLabelTemplates(
   return rows.map(labelTemplateFromRow)
 }
 
-/** Templates a person can print with: not archived, the default first. */
 export function activeLabelTemplates(
   templates: readonly LabelTemplate[],
   recordKind: string,
@@ -101,7 +92,6 @@ export function inputFromTemplate(template: LabelTemplate): LabelTemplateInput {
   }
 }
 
-/** The first thing wrong with a template form, in the words a person would use. */
 export function validateLabelInput(input: LabelTemplateInput): string | null {
   if (!input.name.trim()) return 'Give the template a name.'
 

@@ -3,18 +3,6 @@ import { Button } from '#/components/ui/button'
 import type { DraftConflict } from '#/lib/dataset-schema-draft'
 import { t } from '#/copy'
 
-/**
- * R5-CONFIG-03 — the stale-draft banner.
- *
- * The server refused a save because the draft moved underneath it (SB001).
- * Nothing has been written, and nothing is written until the author chooses:
- * Reload theirs, or — when the two sides changed different fields — Merge and
- * keep editing, or — when they overlap — an explicit Keep mine that overwrites
- * their version. There is no silent resolution.
- *
- * The copy is derived from `conflict.overlap`, which comes from comparing the
- * field contract snapshots, not from a guess.
- */
 export function DraftConflictBanner({
   conflict,
   onReload,

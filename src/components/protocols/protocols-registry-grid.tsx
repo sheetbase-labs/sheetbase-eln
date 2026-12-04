@@ -26,48 +26,33 @@ export { protocolStatus } from './protocol-status'
 
 export type { ProtocolStatus } from './protocol-status'
 
-/**
- * The protocols registry's columns, rendered through the one registry grid
- * (`src/components/inventory/registry-grid.tsx`). The screen's chrome — the
- * flush table, its header band and its `ListFooter` — is that component's, so
- * this file holds only what is specific to protocols.
- *
- * The route's toolbar owns the sort menu and writes the table's sorting state,
- * so there is one owner. The columns pass the registry's collation as a
- * `sortFn` rather than using the bundle's `alphanumeric` built-in, which orders
- * `AAV9…` before `AAV …` where the registry's en-GB collation does not.
- */
-
-/** The registry's own collation: en-GB, with numbers in identifiers in their
- * numeric order (PRT-9 before PRT-10). */
 function compareRegistryText(a: string, b: string): number {
   return a.localeCompare(b, 'en-GB', { numeric: true })
 }
 
 export interface ProtocolsRegistryGridProps {
   rows: NotebookRecord[]
-  /** Owner column: user id to display name. */
+
   ownerLabel: (userId: string) => string
   isLoading?: boolean
   sorting: SortingState
   onSortingChange: OnChangeFn<SortingState>
-  /** The person's remembered columns; adds the columns-and-export menu. */
+
   view?: ListView
   rowSelection: RowSelectionState
   onRowSelectionChange: OnChangeFn<RowSelectionState>
-  /** Open a protocol: from its name link (with the click) or a row click. */
+
   onOpen: (row: NotebookRecord, event?: React.MouseEvent) => void
-  /** Columns for the workspace's own Protocol fields, placed before Updated. */
+
   addedColumns?: ColumnDef<DataGridFeatures, NotebookRecord>[]
-  /** Tick boxes for bulk actions. */
+
   bulk?: BulkSelection
-  /** The columns, when the route built them (`useProtocolColumns`). */
+
   columns?: ColumnDef<DataGridFeatures, NotebookRecord>[]
-  /** The toolbar's Sort and Group choice (`useListArrange`). */
+
   arranged?: ListArrange<NotebookRecord>['grid']
 }
 
-/** The protocols list's columns: its own, then the workspace's added fields before Updated. */
 export function useProtocolColumns({
   ownerLabel,
   onOpen,

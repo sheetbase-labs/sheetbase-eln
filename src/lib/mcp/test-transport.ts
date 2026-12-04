@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { createDataClient } from '../data-client'
 import type { DataClient } from '../data-client'
 
-/** Exercise the real JSON transport; only the HTTP server is a fixture. */
 export function testClient(
   replies: Partial<{
     [Method in 'rpc' | 'list' | 'count']: Mock<DataClient[Method]>

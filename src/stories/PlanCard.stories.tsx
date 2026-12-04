@@ -6,13 +6,6 @@ import type { PlanAction } from '#/features/plans/plan'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 
-/**
- * A plan from the assistant: several changes approved once and run in order.
- * Nothing has happened until a button is pressed. A step that removes or ends
- * something waits for its own OK unless the workspace lets this person run
- * everything. A story never reaches the server, so pressing Approve here shows
- * the first step's failed state and the plan stopping there.
- */
 const WORKSPACE = '0198d970-e266-4000-8000-0000000000a1'
 
 const ACTION: PlanAction = {
@@ -90,7 +83,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A role the workspace allows to run everything also gets Run all. */
 export const WithRunAll: Story = {
   args: {
     callId: 'story-plan-2',

@@ -57,18 +57,12 @@ import { LayoutSwitch, useListLayout } from '#/components/inventory/list-layout'
 import { hasCapability } from '#/lib/capability'
 import { t } from '#/copy'
 
-/**
- * MDL-04.1: records list for a workspace-defined record model (ADR-0051).
- * Columns are the model's active fields in display order; the table is the
- * shared grid, and CSV export reuses the canonical delimited
- * serializers. No second table or field engine.
- */
 export function RecordModelRecords({
   modelKey,
   role,
 }: {
   modelKey: string
-  /** The reader's workspace role: who may move a record on the board. */
+
   role?: string | null
 }) {
   const model = useWorkspaceRecordModel(modelKey)
@@ -78,7 +72,6 @@ export function RecordModelRecords({
   return <RecordModelRecordList modelKey={modelKey} role={role} />
 }
 
-/** The popover's filters, applied to what the search left: every one must hold. */
 function applyFilters(
   records: RecordModelRecord[],
   fields: ModelFieldDefinition[],
@@ -125,7 +118,6 @@ function useRecordList(modelKey: string) {
   const [filters, setFilters] = useState<SheetbaseGridFilter[]>([])
   const [results, setResults] = useState<'' | 'out'>('')
 
-  // Result limits: a column and a filter, only for a model that has limits.
   const quality = useQualityOptions(model.data?.workspace_id)
 
   const limitsQuery = useQuery({
@@ -194,8 +186,6 @@ function useRecordList(modelKey: string) {
       : matching
   }, [records, fields, q, filters, judged, results, verdictByRecord])
 
-  // The ticked records feed the plugin actions; the list keeps what a person
-  // chose to hide and how they sorted it.
   const bulk = useBulkSelection()
   const view = useListView(`model-records:${modelKey}`)
 

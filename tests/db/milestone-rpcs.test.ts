@@ -1,10 +1,3 @@
-/**
- * PROJ-02.2 — milestone RPCs over the existing planner model.
- *
- * The decision recorded in the task is that milestones reuse api.study_deliverables
- * rather than a second planning model. These RPCs give it the operations the project
- * page needs: create, update, reorder within the owning task, and link evidence.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

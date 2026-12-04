@@ -1,27 +1,5 @@
-/**
- * Builds the one HTML document a plugin UI bundle runs as.
- *
- * The bundle (`ui/index.html` and the scripts, styles and images it points at)
- * is turned into a single file with everything inlined and the Sheetbase UI SDK
- * added, then served with a content security policy that allows no network, no
- * form posts and no navigation, and a `sandbox` directive without
- * `allow-same-origin`: the frame has no cookies, no storage, no way to read the
- * page around it, and its only way out is the SDK's `postMessage` channel. The
- * page that embeds it checks every message comes from that frame.
- *
- * Pure: no server imports, so it can be tested without one.
- */
 import { PLUGIN_UI_SDK_NAME } from './package'
 
-/**
- * Sent with the document. The bundle is inlined into it, so scripts and styles
- * need no source; what the policy still refuses is the network, form posts and
- * navigation. Bundles may use what real libraries need: modules, `eval`-style
- * code, WebAssembly, workers and blob or data URLs for images, fonts and
- * media. None of that reaches outside the frame: it has an opaque origin
- * (`sandbox` without `allow-same-origin`), no cookies or storage, and no
- * network, so its only way out is the SDK's `postMessage` channel.
- */
 export const PLUGIN_FRAME_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
@@ -66,10 +44,6 @@ const styleSafe = (source: string) => source.replace(/<\/(style)/gi, '<\\/$1')
 
 const MIME = new Map([['svg', 'image/svg+xml']])
 
-/**
- * The frame document for `entry` (such as `ui/index.html`), or null when the
- * entry is not in the package.
- */
 export function buildPluginFrame(
   files: Readonly<Partial<Record<string, string>>>,
   entry: string,
@@ -79,9 +53,7 @@ export function buildPluginFrame(
 
   if (html === undefined) return null
   let sdkReferences = 0
-  // Code and styles that are put into the page are set aside while the page's
-  // own `src` and `href` attributes are rewritten, so a string inside a script
-  // that happens to read `href="..."` is never touched.
+
   const inlined: string[] = []
   const stash = (block: string) => `\uE000${inlined.push(block) - 1}\uE001`
 
@@ -98,8 +70,7 @@ export function buildPluginFrame(
       const code = path ? files[path] : undefined
 
       if (code === undefined) return ''
-      // A module stays a module (its imports were bundled in; `import` of a
-      // sibling file is not supported because everything is inlined).
+
       const module = /\btype\s*=\s*["']?module["']?/i.test(`${before} ${after}`)
 
       return stash(

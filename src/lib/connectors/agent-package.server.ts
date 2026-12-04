@@ -1,16 +1,3 @@
-/**
- * The folder agent as a download, and whether it is running.
- *
- * Someone setting up an instrument gets one zip: the agent, a settings file
- * that already names this Sheetbase, the instrument and its results folder,
- * an access token made for the download, and a start file for the computer's
- * system. Nothing is typed in afterwards. Downloading again replaces the
- * token, so an old copy stops working.
- *
- * "Running" is read from the token: the agent signs in again whenever its
- * short-lived sign-in is about to lapse, even when no files arrive, and each
- * sign-in stamps the token's last-used time.
- */
 import { zipSync, strToU8 } from 'fflate'
 import { z } from 'zod'
 
@@ -129,7 +116,6 @@ export const realAgentPackageDeps: AgentPackageDeps = {
   agentSource: realAgentSource,
 }
 
-/** Whether the agent holding the token called `name` has been seen lately. */
 async function tokenStatus(
   all: Awaited<ReturnType<Credentials['listCredentials']>>,
   name: string,
@@ -154,7 +140,6 @@ async function tokenStatus(
   }
 }
 
-/** The connector, only if the signed-in person can see it. */
 async function findConnector(
   client: DataClient,
   workspaceId: string,
@@ -184,10 +169,6 @@ function origin(request: Request): string {
   return `${proto}://${host}`
 }
 
-/**
- * `GET ?connector=<id>`: is the agent for this instrument running?
- * `POST {connectorId, system, folder}`: the download.
- */
 export async function handleAgentPackage(
   request: Request,
   deps: AgentPackageDeps = realAgentPackageDeps,
@@ -204,8 +185,6 @@ export async function handleAgentPackage(
 
   const { context } = auth
 
-  // Both loaders import definitions, not credential mutations. Preserve the
-  // original database-first failure when either import rejects.
   const [database, credentialModule] = await Promise.allSettled([
     deps.loadDb(),
     deps.loadCredentials(),
@@ -221,7 +200,6 @@ export async function handleAgentPackage(
   const client = (deps.createClient ?? createServerDataClient)(context.token)
   const now = deps.now?.() ?? new Date()
 
-  // Replacing the token: copies made earlier stop signing in.
   const mint = async (name: string) => {
     const earlier = (
       await credentials.listCredentials(db, context.workspaceId)

@@ -1,10 +1,3 @@
-/**
- * Member-gated server functions for personal API tokens. A personal token
- * acts as its creating member under the same canonical scopes and fail-closed
- * external allowlist, but it is edited by the member themselves — not by a
- * workspace owner — so it lives beside the member's account surface rather
- * than in owner-only Administration.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import type { Scope } from '#/lib/api-credential-scopes'
@@ -65,7 +58,6 @@ function toWire(row: {
 }
 
 async function loadSession(workspaceId: string) {
-  // The server modules this needs are independent, so they load together.
   const [{ getRequestHeaders }, { getCurrentContext }, { db }, credentials] =
     await Promise.all([
       import('@tanstack/react-start/server'),
@@ -121,8 +113,6 @@ export const createPersonalTokenFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<CreatedPersonalTokenWire> => {
     const { db, credentials, context } = await loadSession(data.workspaceId)
 
-    // The mutation and its activity event commit together: a token must
-    // never exist without its audit trail.
     const created = await db.transaction(async (tx) => {
       const minted = await credentials.createCredential(tx, {
         workspaceId: data.workspaceId,

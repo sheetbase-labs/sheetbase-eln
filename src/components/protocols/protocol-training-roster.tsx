@@ -62,11 +62,6 @@ function errorText(error: unknown): string {
     : t('library.protocols.trainingRoster.failed')
 }
 
-/**
- * Who is expected to keep up with the protocol and where each person stands.
- * Standing is read from the acknowledgements, the same fact that decides
- * whether an experiment may start, so this table can never disagree with it.
- */
 export function ProtocolTrainingRoster({
   protocolId,
   members,

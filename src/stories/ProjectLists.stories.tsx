@@ -11,22 +11,12 @@ import {
 import { DataClientError } from '#/lib/data-client'
 import { screenRoutes } from './screen-stories'
 
-/**
- * A project tab's list and its phone form (`src/components/projects/`).
- *
- * `project-list.tsx` renders one kind of a project's own records — desktop
- * table, phone rows — and owns the three honest states around it: nothing yet,
- * a page past the end of the list, and a read that failed or was refused.
- * `mobile-list.tsx` is the phone row itself, used here and by the project
- * Overview lists.
- */
 const meta = {
   title: 'Projects/Project lists',
   parameters: {
     layout: 'fullscreen',
     tanstack: {
       router: {
-        // Project rows link to their record; the out-of-range notice links back.
         route: screenRoutes('/projects/$projectId', ['/records/$recordId']),
         path: '/projects/$projectId',
         params: { projectId: 'prj-1' },
@@ -93,7 +83,6 @@ const mobile: MobileRow[] = [
   },
 ]
 
-/** Both forms of the same list: the table above md, the stacked rows below. */
 export const WithRows: Story = {
   render: () => (
     <ProjectList
@@ -107,7 +96,6 @@ export const WithRows: Story = {
   ),
 }
 
-/** Nothing yet, with the one action the tab's reason implies. */
 export const Empty: Story = {
   render: () => (
     <ProjectList
@@ -126,7 +114,6 @@ export const Empty: Story = {
   ),
 }
 
-/** A `?page=` past the end of the list: not an empty project, a bad address. */
 export const PageOutOfRange: Story = {
   render: () => (
     <ProjectListOutOfRange
@@ -137,7 +124,6 @@ export const PageOutOfRange: Story = {
   ),
 }
 
-/** A read the workspace refuses: who to ask, with no retry that could not work. */
 export const Denied: Story = {
   render: () => (
     <ProjectListFailure
@@ -148,7 +134,6 @@ export const Denied: Story = {
   ),
 }
 
-/** Any other failure: the retry, and the fact that nothing was substituted. */
 export const Failed: Story = {
   render: () => (
     <ProjectListFailure
@@ -159,7 +144,6 @@ export const Failed: Story = {
   ),
 }
 
-/** The phone row on its own: selected, linked, and with no status at all. */
 export const MobileRows: Story = {
   render: () => (
     <div className="w-[390px] border-y border-border">
@@ -181,7 +165,6 @@ export const MobileRows: Story = {
   ),
 }
 
-/** Several rows marked selected, as a bulk action shows them. */
 export const MobileRowsSelected: Story = {
   render: () => (
     <div className="w-[390px] border-y border-border">

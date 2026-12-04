@@ -28,7 +28,6 @@ import { t } from '#/copy'
 
 const client = notebookDataClient
 
-/** Whether the notebook already shows a run in a plate run block. */
 function useInNotebook(recordId: string, runId: string) {
   return useQuery({
     queryKey: ['plate-runs', 'in-notebook', recordId, runId],
@@ -116,7 +115,6 @@ function PlateRunCard({
   )
 }
 
-/** The Plates section of an experiment's Data tab: every plate run that belongs to it. */
 export function ExperimentPlates({
   expId,
   canWrite,
@@ -127,7 +125,7 @@ export function ExperimentPlates({
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
   const [dropped, setDropped] = useState<File | null>(null)
-  // The drop zone keeps the file it was given; a new key clears it once the dialog is done.
+
   const [dropKey, setDropKey] = useState(0)
 
   const runs = useQuery({
@@ -144,7 +142,6 @@ export function ExperimentPlates({
 
   const data = runs.data ?? []
 
-  // Two or more analysed plates are read against each other.
   const analysed = useMemo(
     () => (runs.data ?? []).filter((run) => run.results !== null),
     [runs.data],

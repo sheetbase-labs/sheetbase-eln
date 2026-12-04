@@ -9,10 +9,6 @@ import { t } from '#/copy'
 
 import type { QualificationRow } from './-instrument-columns'
 
-/**
- * Who may run this instrument: the qualification table, the people waiting to
- * be qualified, and the grant or request action for the reader.
- */
 export function QualificationSection({
   instrumentId,
   instrumentName,
@@ -118,7 +114,6 @@ export function QualificationSection({
   )
 }
 
-/** The people who have asked to be qualified, and the two answers to each. */
 function QualificationRequests({
   requests,
   userLabel,
@@ -174,7 +169,6 @@ function QualificationRequests({
   )
 }
 
-/** Grant, for an owner; ask, for anyone else who may run the instrument. */
 function QualificationActions({
   instrumentId,
   instrumentName,

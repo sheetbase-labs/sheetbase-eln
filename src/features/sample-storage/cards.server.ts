@@ -45,13 +45,6 @@ import {
 } from './cards'
 import type { SampleStorageAction, SampleStorageProposeToolName } from './cards'
 
-/**
- * The sample and storage cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access, by ID as well as by
- * name, and returns a card that says exactly what will change. Nothing is
- * written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 

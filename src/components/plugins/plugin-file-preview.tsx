@@ -11,30 +11,20 @@ import { fileExtension, previewWithPlugin } from '#/lib/extensions/plugin-files'
 import type { PluginFilePreview } from '#/lib/extensions/plugin-files'
 import { useExtensionPoints } from '#/lib/extensions/use-extension-points'
 
-/** One row of a plugin's preview table, named by the plugin contract that sends it. */
 type PluginPreviewRow = Extract<
   PluginFilePreview,
   { kind: 'table' }
 >['rows'][number]
 
-/**
- * One cell of a plugin's preview table, decoded to the text the table shows.
- *
- * A plugin answers with JSON values, so a missing cell and a JSON `null` both
- * read as the em dash, and every other value is read the way JavaScript reads
- * it (`String`), which is what the table showed before it was decoded.
- */
 const previewCellText = z.preprocess(
   (value) => (value === null || value === undefined ? '—' : value),
   z.coerce.string(),
 )
 
-/** The text a plugin preview table shows for one cell of one row. */
 function previewCellTextOf(row: PluginPreviewRow, column: string): string {
   return previewCellText.parse(row[column])
 }
 
-/** The preview a plugin offers for this file name, if any. */
 export function usePluginPreview(fileName: string) {
   const points = useExtensionPoints()
   const extension = fileExtension(fileName)
@@ -46,11 +36,6 @@ export function usePluginPreview(fileName: string) {
   )
 }
 
-/**
- * A button that shows a file the way a plugin reads it: a table or some text.
- * Nothing is fetched until the button is pressed, so a notebook with several
- * files does not download them all to be looked at.
- */
 export function PluginFilePreview({
   fileRecordId,
   fileName,
@@ -83,8 +68,6 @@ export function PluginFilePreview({
   if (!preview) return null
 
   return (
-    // A press inside a notebook block opens it for editing, which would drop
-    // this preview, so the press stays here.
     <div
       className="space-y-2"
       data-keep-preview

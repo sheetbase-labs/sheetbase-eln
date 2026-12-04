@@ -16,15 +16,6 @@ import type {
 } from '#/lib/pipelines/types'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Pipeline triggers and outputs (`src/components/pipelines/`).
- *
- * The add/edit trigger dialog and one trigger's history, plus the cards that
- * say how a version starts and what it does when it ends: the incoming webhook,
- * what a run keeps, the ELN actions it takes and who hears about it. Reads are
- * seeded by query key; the webhook card's endpoint is a `fetch`, so its state
- * is seeded too and no story turns it on or off.
- */
 const meta = {
   title: 'Pipelines/Triggers and outputs',
   parameters: {
@@ -213,7 +204,6 @@ export const EditTrigger: Story = {
   ),
 }
 
-/** The runs a trigger started and the times it chose not to run. */
 export const TriggerHistory: Story = {
   decorators: [withClient],
   render: () => (

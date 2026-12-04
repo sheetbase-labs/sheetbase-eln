@@ -11,7 +11,6 @@ type Seen = Pick<PublishApproval, 'canDecide' | 'busy'> & {
   pending: { object_id: string } | null
 }
 
-// The button reads only these few fields of the approval.
 function approval(seen: Partial<Seen> = {}): PublishApproval {
   const base: Seen & { ask: { isPending: boolean; mutate: () => void } } = {
     pending: null,

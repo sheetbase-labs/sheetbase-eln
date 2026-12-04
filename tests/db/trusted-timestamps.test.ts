@@ -1,14 +1,3 @@
-/**
- * Trusted timestamps and the export signing key (migration 0107).
- *
- * Proves, against a freshly migrated database:
- *  - an audit manager turns timestamps on, picks an authority and nobody else can;
- *  - nothing is due while it is off, and a signature is due once it is on;
- *  - a stamp is kept beside the signature and announced on the change feed;
- *  - failures back off, give up after six attempts, and can be asked for again;
- *  - the export key is made once per workspace and only its public half is readable.
- */
-// @requirement VAL-TS-01
 import { createHash } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -235,7 +224,7 @@ describe('stamping', () => {
         [signatureId, signedData],
       )
     await stamp()
-    await stamp() // a second replica: the first stamp stands, with one event
+    await stamp()
     expect(await due()).toHaveLength(0)
     const member = await as(MEMBER)
     const { rows } = await member.query(
@@ -253,7 +242,7 @@ describe('stamping', () => {
       [WS],
     )
     expect(events.rows).toHaveLength(1)
-    // A stamped signature cannot be reset by asking again.
+
     const owner = await as(OWNER)
     const again = await owner.query(
       `select status from api.request_signature_timestamp($1)`,
@@ -355,7 +344,7 @@ describe.skipIf(!opensslAvailable)('the sweep', () => {
     )
     expect(info.trusted).toBe(true)
     expect(row.authority_name).toBe('tsa.lab.test')
-    // Nothing left to do.
+
     expect(await sweepTimestamps({ connect, fetch: authority.fetch })).toEqual({
       stamped: 0,
       failed: 0,

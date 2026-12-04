@@ -1,12 +1,3 @@
-/**
- * KNOW-02 — per-object lineage unit tests.
- *
- * Covers the seeded BFS scope/depth bound, the revisionId plumbing for
- * submitted/frozen evidence nodes, the evidence-vs-live destination mapping,
- * the `?seed=` param parser, and the PostgREST `in.()` filter syntax used by
- * the seeded fetch path. Pure functions plus a capturing fake client — no
- * network.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -122,7 +113,6 @@ function makeNode(overrides: Partial<LineageNode> = {}): LineageNode {
   }
 }
 
-// A → B → C → D chain for depth assertions.
 const chainRecords = [
   makeRecord('a', 'sample', 'SMP-A'),
   makeRecord('b', 'experiment', 'EXP-B'),
@@ -179,7 +169,7 @@ describe('buildLineageGraph seeded scope', () => {
     expect(ids.has('a')).toBe(true)
     expect(ids.has('b')).toBe(true)
     expect(ids.has('c')).toBe(true)
-    // Depth 3 from the seed stays out of the miniature.
+
     expect(ids.has('d')).toBe(false)
   })
 
@@ -385,7 +375,7 @@ describe('seeded fetch filter syntax', () => {
             rows = [experiment]
 
           // SAFETY: each branch holds the wire row the caller asks for when it
-          // lists this resource, and the list contract's `T` is that row.
+
           return rows as T[]
         },
       }
@@ -453,7 +443,7 @@ describe('seeded fetch filter syntax', () => {
         )
 
         // SAFETY: each route carries the wire rows its resource prefix returns,
-        // and the list contract's `T` is that row.
+
         return Promise.resolve((route ? route.rows : []) as T[])
       },
     }

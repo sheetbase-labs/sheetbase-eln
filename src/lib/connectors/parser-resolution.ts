@@ -1,13 +1,3 @@
-/**
- * Finds the parser version that reads a file.
- *
- * The workspace parser list (`api.parsers` and `api.parser_versions`) is the
- * only source. A built-in reader, a parser that lists the columns a file must
- * have, and a webhook parser are all rows there; this module picks the newest
- * approved version of one and says how to run it. The Import page, the folder
- * agent and the connector page all come through here, so approval means the
- * same thing on every route.
- */
 import { z } from 'zod'
 import type { DataClient } from '../data-client'
 import { ImportParseError, parseImportText } from '../import-parse'
@@ -19,7 +9,7 @@ import { parserKindOf } from './builtin-parsers'
 import type { ParserKind } from './builtin-parsers'
 import { getParser } from './registry'
 import type { ParsedInstrumentPayload } from './registry'
-// Register the built-in readers before anything resolves against them.
+
 import './plate-reader'
 import './instrument-parsers'
 
@@ -43,7 +33,6 @@ export interface ResolvedParser {
   kind: ParserKind
 }
 
-/** A reason a file can't be read, with a stable code the app words for people. */
 export class ParserResolutionError extends Error {
   readonly code: string
   readonly parserKey: string | null
@@ -68,7 +57,6 @@ interface ParserRow {
   }>
 }
 
-/** `identity` of a resolved parser, as recorded in a run: `key@version`. */
 export function parserIdentity(parser: {
   key: string
   version: number
@@ -76,7 +64,6 @@ export function parserIdentity(parser: {
   return `${parser.key}@${parser.version}`
 }
 
-/** Makes sure the workspace has the built-in readers (new workspaces start without). */
 export async function ensureBuiltinParsers(
   client: DataClient,
   workspaceId: string,
@@ -84,12 +71,6 @@ export async function ensureBuiltinParsers(
   await client.rpc('ensure_builtin_parsers', { p_workspace_id: workspaceId })
 }
 
-/**
- * The version of the parser with this key to read a file with: the newest
- * approved one, or the newest unretired one when none is approved. A parser
- * with nothing left to use is refused with its own code, so the person is told
- * that rather than that it is missing.
- */
 export async function resolveParserVersion(
   client: DataClient,
   workspaceId: string,
@@ -110,9 +91,6 @@ export async function resolveParserVersion(
     )
   }
 
-  // Approval is only required where the data is regulated, and the database
-  // enforces that when the file is committed. Here an approved version wins,
-  // and otherwise the newest one that hasn't been retired is used.
   const usable = parser.parser_versions.filter(
     (version) => version.status !== 'retired',
   )
@@ -146,7 +124,6 @@ export async function resolveParserVersion(
   }
 }
 
-/** The code reader behind a version, when there is one. */
 export function builtinReader(parser: ResolvedParser) {
   const engine = z.string().safeParse(parser.signature['engine']).data ?? null
 
@@ -154,8 +131,6 @@ export function builtinReader(parser: ResolvedParser) {
 
   if (!reader) return null
 
-  // An engine reference names its version; a built-in key means the reader's
-  // own. Either way a reader that has moved on is never run as the old version.
   if (engine && `${reader.parserId}@${reader.version}` !== engine) return null
 
   if (!engine && reader.version !== parser.version) return null
@@ -163,7 +138,6 @@ export function builtinReader(parser: ResolvedParser) {
   return reader
 }
 
-/** Reads text through a parser that lists the columns a file must have. */
 export function readWithColumns(
   parser: ResolvedParser,
   text: string,

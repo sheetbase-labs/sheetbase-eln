@@ -13,12 +13,6 @@ import type {
 } from '#/components/inventory/registry-grid'
 import { Status } from '#/components/ui/status'
 
-/**
- * The registry grid the inventory lists share
- * (`src/components/inventory/registry-grid.tsx`): selectable rows that
- * drive an inspector, group bands, a right-aligned numeric column, and the
- * loading state. Rows are static fixtures.
- */
 interface Row {
   id: string
   name: string
@@ -103,12 +97,10 @@ function Focusable({ rows }: { rows: RegistryRow<Row>[] }) {
   )
 }
 
-/** A selectable grid: one row focused, as when an inspector shows it. */
 export const Default: Story = {
   render: () => <Focusable rows={ROWS} />,
 }
 
-/** A grouped grid: bands between groups carry a label and the group's size. */
 export const WithBands: Story = {
   render: () => (
     <Focusable
@@ -123,7 +115,6 @@ export const WithBands: Story = {
   ),
 }
 
-/** A detail table whose rows are not a selection. */
 export const NotSelectable: Story = {
   render: () => (
     <RegistryGrid
@@ -136,7 +127,6 @@ export const NotSelectable: Story = {
   ),
 }
 
-/** Rows still loading. */
 export const Loading: Story = {
   render: () => (
     <RegistryGrid

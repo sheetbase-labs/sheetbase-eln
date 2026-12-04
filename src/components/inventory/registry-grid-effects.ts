@@ -19,7 +19,6 @@ import { isBand } from './registry-grid-data'
 import type { RegistryRow } from './registry-grid-data'
 import type { RegistryGridProps } from './registry-grid'
 
-/** Table options outlive renders. Only committed screen callbacks may escape through them. */
 export function useRegistryEvents<T extends RowData>(
   props: Pick<
     RegistryGridProps<T>,
@@ -72,7 +71,6 @@ export function useRegistryEvents<T extends RowData>(
   }
 }
 
-/** A followed row moves the inspector only when the followed selection changes. */
 export function useLinkedRegistrySelection<T extends RowData>({
   rows,
   getRowId,
@@ -107,7 +105,6 @@ export function useLinkedRegistrySelection<T extends RowData>({
   }, [followedSelection])
 }
 
-/** Roving row focus. Space is intentionally left to the workspace peek shortcut. */
 export function useRegistryRowKeys<T extends RowData>(
   selectable: boolean,
   rows: RegistryRow<T>[],
@@ -174,10 +171,6 @@ export function useRegistryRowKeys<T extends RowData>(
   return gridRef
 }
 
-/**
- * Ticks a row without a tick box: Space on the focused row, or a Ctrl, Cmd or Shift click.
- * The boxes themselves appear once a row is ticked (see `RegistryGrid`).
- */
 export function useRegistryTickKeys<T extends RowData>(
   gridRef: RefObject<HTMLDivElement | null>,
   toggleBulk: ((id: string) => void) | undefined,

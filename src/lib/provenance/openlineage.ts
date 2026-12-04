@@ -1,11 +1,3 @@
-/**
- * OpenLineage RunEvents for the things a lab runs: pipeline runs, imports,
- * instrument runs, plate runs and worklists. Pure: the sweep reads the rows and
- * this shapes them. Dataset versions are the inputs and outputs; where a
- * pipeline's output columns match input columns by name, a column lineage facet
- * says so.
- */
-
 import type { ChangeEventInput } from '#/lib/webhook-events'
 
 export const OPENLINEAGE_SCHEMA_URL =
@@ -17,7 +9,7 @@ export interface LineageDatasetRef {
   datasetId: string
   name: string
   versionId?: string | null
-  /** Column names, for the schema facet and column lineage. */
+
   columns?: string[]
 }
 
@@ -107,7 +99,6 @@ function datasetOf(
   return { namespace, name: `datasets/${ref.datasetId}`, facets }
 }
 
-/** Output columns that exist by the same name in an input, as column lineage. */
 export function columnLineageFor(
   namespace: string,
   inputs: LineageDatasetRef[],
@@ -197,7 +188,6 @@ export function buildRunEvent(
   }
 }
 
-/** A change event's meaning for lineage, before the rows behind it are read. */
 export interface LineageChange {
   entityType: string
   operation: string
@@ -206,11 +196,10 @@ export interface LineageChange {
 
 export interface LineageIntent {
   kind: LineageActivity['jobType']
-  /** What to read to finish the activity. */
+
   eventType: LineageEventType | 'FROM_STATUS'
 }
 
-/** Which change events matter to lineage, and as what. Null for the rest. */
 export function lineageIntent(change: LineageChange): LineageIntent | null {
   const status = change.payload.status
 
@@ -261,7 +250,6 @@ function payloadSaysCompleted(payload: ChangeEventInput['payload']): boolean {
   return payload.status === 'completed' || payload.action === 'completed'
 }
 
-/** The lineage event type for a pipeline run's status; null while it is not over. */
 export function eventTypeForRunStatus(status: string): LineageEventType | null {
   if (status === 'succeeded') return 'COMPLETE'
 

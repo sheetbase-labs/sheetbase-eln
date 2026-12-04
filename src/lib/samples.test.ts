@@ -1,10 +1,3 @@
-/**
- * REG-002 unit tests for the samples domain library. These cover the pure
- * application-boundary helpers: property parsing, PostgREST query building
- * for the registry composition, low-stock projection and summary metrics.
- * Database integrity (negative-quantity prevention, custody attribution,
- * isolation) is covered by tests/db/samples.test.ts.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -28,7 +21,6 @@ import type { DataClient } from './data-client'
 import type { RecordWire } from './notebook-data'
 import type { RegistryQuery } from './registry'
 
-/** A property or custom-field value as the sheets store it: JSON. */
 type FixtureValue =
   | string
   | number
@@ -37,7 +29,6 @@ type FixtureValue =
   | FixtureValue[]
   | { [key: string]: FixtureValue }
 
-/** An RPC argument bag as the data client accepts it. */
 type RpcArgs = Parameters<DataClient['rpc']>[1]
 
 const baseQuery: RegistryQuery = {
@@ -155,8 +146,8 @@ describe('isLowStock', () => {
 describe('computeSampleSummaries', () => {
   it('uses the server total and projects page buckets with honest hints', () => {
     const rows = [
-      toSampleRecord(wire({ quantity: 1, lowStockThreshold: 2 })), // available + low
-      toSampleRecord(wire({ quantity: 5, lowStockThreshold: 2 })), // available
+      toSampleRecord(wire({ quantity: 1, lowStockThreshold: 2 })),
+      toSampleRecord(wire({ quantity: 5, lowStockThreshold: 2 })),
       toSampleRecord(wire({ quantity: 0, lowStockThreshold: 2 })),
     ]
 
@@ -339,7 +330,6 @@ describe('recordSampleLabelPrint', () => {
       identifier: 'SMP-2231',
     })
 
-    // LAB-05.2: printing records its own event rather than editing the sample.
     expect(calls).toEqual([
       {
         name: 'record_sample_label_print',
@@ -350,7 +340,7 @@ describe('recordSampleLabelPrint', () => {
         },
       },
     ])
-    // The appended sample_events row comes back.
+
     expect(sample.operation).toBe('print')
   })
 })
@@ -369,8 +359,6 @@ describe('fetchSampleEvents', () => {
 
     await fetchSampleEvents(client, 's-1')
 
-    // The History tab counts what it renders and `deriveSampleVolumeSummary`
-    // reads the same stream, so older events must not be dropped.
     expect(requests).toEqual([
       'sample_events?record_id=eq.s-1&order=created_at.desc',
     ])

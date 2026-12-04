@@ -1,18 +1,10 @@
 import { z } from 'zod'
 
-/**
- * Backup cards from the assistant: change the schedule, or back up now. The
- * server reads how backups stand and sends back a card; nothing happens until
- * the person presses the button, which calls the ordinary RPC as them. Where
- * backups are sent needs a secret key, so that is set only on the Backups page.
- */
-
 export const BACKUP_SETTINGS_TOOL = 'sheetbase.backups.settings'
 export const BACKUP_RUN_TOOL = 'sheetbase.backups.run'
 export const BACKUP_READ_TOOL = 'sheetbase.backups.read'
 export const BACKUP_READ_TOOL_NAMES = [BACKUP_READ_TOOL] as const
 
-/** Written out, not read from the operations: this runs when the page loads. */
 export const BACKUP_PROPOSE_TOOL_NAMES: readonly string[] = [
   BACKUP_SETTINGS_TOOL,
   BACKUP_RUN_TOOL,

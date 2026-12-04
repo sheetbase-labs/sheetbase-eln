@@ -1,10 +1,3 @@
-/**
- * LINEAGE-001 — Lineage data layer tests.
- *
- * Tests the pure graph-building functions for cycles, missing records,
- * restricted nodes, large neighbourhoods, filtering, timeline building,
- * table representation and inspector helpers.
- */
 import { describe, expect, it } from 'vitest'
 
 import { createDataClient } from './data-client'
@@ -34,10 +27,6 @@ import type {
   ReviewSubmissionWire,
   SignatureWire,
 } from './lineage-data'
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 function makeRecord(
   id: string,
@@ -94,7 +83,6 @@ const NO_DECISIONS: ReviewDecisionWire[] = []
 const NO_SIGNATURES: SignatureWire[] = []
 const NO_EVENTS: ChangeEventWire[] = []
 
-// A simple experiment → sample → dataset graph
 const experiment = makeRecord(
   'exp-1',
   'experiment',
@@ -148,10 +136,6 @@ function buildSimpleGraph(): LineageGraph {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Entity type mapping
-// ---------------------------------------------------------------------------
-
 describe('entity type mapping', () => {
   it('maps record kinds to entity types', () => {
     expect(kindToEntityType('experiment')).toBe('experiment')
@@ -175,10 +159,6 @@ describe('entity type mapping', () => {
     expect(relationshipLabel('custom_type')).toBe('custom_type')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Graph building
-// ---------------------------------------------------------------------------
 
 describe('buildLineageGraph', () => {
   it('builds a graph centred on the seed record', () => {
@@ -251,13 +231,11 @@ describe('buildLineageGraph', () => {
       1, // maxDepth = 1
     )
 
-    // ds-2 is at depth 2, should not be included
     const ds2 = graph.nodes.find((n) => n.id === 'ds-2')
     expect(ds2).toBeUndefined()
   })
 
   it('respects maxNodes', () => {
-    // Create many records to trigger truncation
     const manyRecords: RecordWire[] = [experiment]
     const manyLinks: RecordLinkWire[] = []
 
@@ -295,10 +273,6 @@ describe('buildLineageGraph', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Cycle detection
-// ---------------------------------------------------------------------------
-
 describe('detectCycles', () => {
   it('returns null for an acyclic graph', () => {
     const graph = buildSimpleGraph()
@@ -306,7 +280,6 @@ describe('detectCycles', () => {
   })
 
   it('detects a simple cycle', () => {
-    // A → B → C → A
     const recA = makeRecord('a', 'experiment', 'A', 'A')
     const recB = makeRecord('b', 'experiment', 'B', 'B')
     const recC = makeRecord('c', 'experiment', 'C', 'C')
@@ -356,7 +329,6 @@ describe('detectCycles', () => {
     const records: RecordWire[] = [experiment]
     const links: RecordLinkWire[] = []
 
-    // Create a linear chain: exp → r1 → r2 → ... → r50
     for (let i = 0; i < 50; i++) {
       const rec = makeRecord(`chain-${i}`, 'sample', `CH-${i}`, `Chain ${i}`)
       records.push(rec)
@@ -389,10 +361,6 @@ describe('detectCycles', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Missing records
-// ---------------------------------------------------------------------------
-
 describe('missing records', () => {
   it('creates a missing node when target_record_id is null', () => {
     const linkWithMissingTarget = makeLink(
@@ -423,7 +391,6 @@ describe('missing records', () => {
   })
 
   it('creates a restricted node when target record is not in the fetched set', () => {
-    // Link to a record that exists but was not fetched (permission-restricted)
     const linkToRestricted = makeLink(
       'link-restricted',
       'exp-1',
@@ -434,7 +401,7 @@ describe('missing records', () => {
     )
 
     const graph = buildLineageGraph(
-      [experiment], // only the experiment is fetched, not the target
+      [experiment],
       [linkToRestricted],
       NO_REVIEWS,
       NO_DECISIONS,
@@ -489,13 +456,8 @@ describe('missing records', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Restricted nodes / permission boundaries
-// ---------------------------------------------------------------------------
-
 describe('permission boundaries', () => {
   it('does not include records absent from the fetched set', () => {
-    // Only fetch experiment, not the samples
     const graph = buildLineageGraph(
       [experiment],
       simpleLinks,
@@ -506,9 +468,8 @@ describe('permission boundaries', () => {
       'exp-1',
     )
 
-    // Samples are not in the record set, so they become restricted nodes
     const smp1 = graph.nodes.find((n) => n.id === 'smp-1')
-    expect(smp1).toBeUndefined() // not as an accessible node
+    expect(smp1).toBeUndefined()
 
     const restrictedSmp1 = graph.nodes.find((n) => n.id === 'restricted:smp-1')
     expect(restrictedSmp1).toBeDefined()
@@ -574,10 +535,6 @@ describe('permission boundaries', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Large neighbourhoods
-// ---------------------------------------------------------------------------
-
 describe('large neighbourhoods', () => {
   it('limits nodes to maxNodes', () => {
     const records: RecordWire[] = [experiment]
@@ -617,7 +574,7 @@ describe('large neighbourhoods', () => {
     )
 
     expect(graph.truncated).toBe(true)
-    // Accessible nodes (not counting restricted/missing) should be <= 20
+
     const accessibleCount = graph.nodes.filter((n) => n.accessible).length
     expect(accessibleCount).toBeLessThanOrEqual(20)
   })
@@ -626,7 +583,6 @@ describe('large neighbourhoods', () => {
     const records: RecordWire[] = [experiment]
     const links: RecordLinkWire[] = []
 
-    // 200 nodes all connected to the seed
     for (let i = 0; i < 200; i++) {
       const rec = makeRecord(`wide-${i}`, 'sample', `SMP-W-${i}`, `Wide ${i}`)
       records.push(rec)
@@ -659,10 +615,6 @@ describe('large neighbourhoods', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Filtering
-// ---------------------------------------------------------------------------
-
 describe('filterLineageGraph', () => {
   it('filters by entity type', () => {
     const graph = buildSimpleGraph()
@@ -672,9 +624,8 @@ describe('filterLineageGraph', () => {
       entityTypes: ['sample'],
     })
 
-    // Seed is always kept, plus sample nodes
     const types = new Set(filtered.nodes.map((n) => n.entityType))
-    expect(types.has('experiment')).toBe(true) // seed
+    expect(types.has('experiment')).toBe(true)
     expect(types.has('sample')).toBe(true)
     expect(types.has('dataset')).toBe(false)
   })
@@ -687,14 +638,12 @@ describe('filterLineageGraph', () => {
       relationshipTypes: ['sample'],
     })
 
-    // Only sample edges remain
     const relTypes = new Set(filtered.edges.map((e) => e.relationshipType))
     expect(relTypes.has('sample')).toBe(true)
     expect(relTypes.has('dataset')).toBe(false)
   })
 
   it('filters by direction (upstream only)', () => {
-    // Build a graph where exp has upstream links
     const upstreamLink = makeLink(
       'up-1',
       'smp-1',
@@ -719,7 +668,6 @@ describe('filterLineageGraph', () => {
       direction: 'upstream',
     })
 
-    // Only upstream edges should remain
     for (const edge of filtered.edges) {
       expect(
         edge.direction === 'upstream' || edge.direction === 'bidirectional',
@@ -754,10 +702,6 @@ describe('filterLineageGraph', () => {
     expect(seed).toBeDefined()
   })
 })
-
-// ---------------------------------------------------------------------------
-// Timeline building
-// ---------------------------------------------------------------------------
 
 describe('buildTimeline', () => {
   it('sorts events by created_at descending', () => {
@@ -844,10 +788,6 @@ describe('buildTimeline', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Table data
-// ---------------------------------------------------------------------------
-
 describe('buildTableData', () => {
   it('produces one row per node-edge pair', () => {
     const graph = buildSimpleGraph()
@@ -855,7 +795,6 @@ describe('buildTableData', () => {
 
     expect(rows.length).toBeGreaterThan(0)
 
-    // Each row should have an identifier and type label
     for (const row of rows) {
       expect(row.identifier).toBeTruthy()
       expect(row.entityTypeLabel).toBeTruthy()
@@ -879,16 +818,11 @@ describe('buildTableData', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Inspector helpers
-// ---------------------------------------------------------------------------
-
 describe('getLineageSummary', () => {
   it('counts upstream and downstream links', () => {
     const graph = buildSimpleGraph()
     const summary = getLineageSummary(graph, 'exp-1')
 
-    // exp-1 has 3 outgoing links (to smp-1, smp-2, ds-1) and 0 incoming
     expect(summary.downstreamCount).toBe(3)
     expect(summary.upstreamCount).toBe(0)
     expect(summary.totalLinks).toBe(3)
@@ -928,8 +862,6 @@ describe('getLinkedRecordsByType', () => {
     expect(sampleGroup).toBeDefined()
     expect(sampleGroup!.count).toBe(2)
 
-    // ds-1 has kind='experiment' (datasets are experiment records with
-    // dataset links), so its entity type is 'experiment', not 'dataset'.
     const experimentGroup = groups.find((g) => g.entityType === 'experiment')
     expect(experimentGroup).toBeDefined()
     expect(experimentGroup!.count).toBe(1)
@@ -941,7 +873,6 @@ describe('getTransformationHistory', () => {
     const graph = buildSimpleGraph()
     const chain = getTransformationHistory(graph, 'exp-1')
 
-    // exp-1 → ds-1 → ds-2 (following dataset links)
     expect(chain.length).toBeGreaterThan(1)
     expect(chain[0].id).toBe('exp-1')
     expect(chain.some((c) => c.id === 'ds-1')).toBe(true)
@@ -956,10 +887,6 @@ describe('getTransformationHistory', () => {
     expect(chain[0].id).toBe('smp-1')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Reviews, decisions and signatures
-// ---------------------------------------------------------------------------
 
 describe('reviews, decisions and signatures', () => {
   it('adds review nodes and edges', () => {
@@ -1149,7 +1076,6 @@ describe('bulk filters stay under the proxy limit', () => {
   function recordingClient() {
     const queries: string[] = []
 
-    /** The list read is the recorded mock; the rest of the transport is real. */
     const client: Parameters<typeof fetchLineageSignatures>[0] = Object.assign(
       createDataClient(),
       {

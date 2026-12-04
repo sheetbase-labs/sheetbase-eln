@@ -1,4 +1,3 @@
-/** Webhook events for parameter sets: saved (made or changed) and deleted. */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
 import { WEBHOOK_SSE_PIPELINE } from '../define'

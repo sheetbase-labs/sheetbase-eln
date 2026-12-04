@@ -1,24 +1,5 @@
-/**
- * Shared scientific number formatting for notebook previews (ELN-004).
- *
- * Keeps metric values, table cells and counts readable and consistent with
- * the product mockups: thousands separators for integers (`23,100,000`),
- * scientific notation for very large or very small non-integers, sensible
- * precision for decimals, and human-readable file sizes (`12.6 MB`).
- *
- * The chart axis formatter (`formatScientific` in `chart-spec`) is a
- * separate, axis-tuned formatter; this module serves the document blocks.
- */
 import { z } from 'zod'
 
-/**
- * Format a numeric value for display in a metric, table cell or count.
- *
- * - Integers → thousands separators (`23,100,000`, `28`, `0`).
- * - Very large / very small non-integers → exponential with 2 sig figs.
- * - Other decimals → up to 3 significant digits.
- * - Non-finite → em dash.
- */
 export function formatCount(value: number): string {
   if (!Number.isFinite(value)) return '—'
 
@@ -36,10 +17,6 @@ export function formatCount(value: number): string {
   return Number(value.toPrecision(3)).toString()
 }
 
-/**
- * Format a numeric string the way a metric reads, or leave it exactly as it is
- * when it is not a number (`"4 °C"`, `"EXP-2025-0014"`).
- */
 function formatNumericText(value: string): string {
   const trimmed = value.trim()
 
@@ -50,7 +27,6 @@ function formatNumericText(value: string): string {
   return Number.isFinite(parsed) ? formatCount(parsed) : value
 }
 
-/** A stored value decoded into the alternatives these formatters render. */
 type DisplayValue =
   | { kind: 'number'; value: number }
   | { kind: 'text'; value: string }
@@ -62,7 +38,6 @@ const storedScalar = z.union([
   z.string().transform((value): DisplayValue => ({ kind: 'text', value })),
 ])
 
-/** Decode a raw cell or metric value; anything else renders as its string form. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step itself: it is the one place raw notebook JSON turns into the DisplayValue union.
 function decodeDisplayValue(raw: unknown): DisplayValue {
   const parsed = storedScalar.safeParse(raw)
@@ -75,13 +50,6 @@ function decodeDisplayValue(raw: unknown): DisplayValue {
   return { kind: 'other', text: String(raw) }
 }
 
-/**
- * Format a metric value that may be stored as a number or a string.
- *
- * Numeric strings (e.g. `"23100000"`) are parsed and formatted; values that
- * are already human-readable strings (`"4 °C"`, `"EXP-2025-0014"`) are
- * returned unchanged so units and identifiers keep their original form.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Metric block values arrive as raw notebook JSON, which is what this formatter exists to render.
 export function formatMetricValue(raw: unknown): string {
   const value = decodeDisplayValue(raw)
@@ -98,11 +66,6 @@ export function formatMetricValue(raw: unknown): string {
   }
 }
 
-/**
- * Format a table cell value. Numbers are formatted with `formatCount`;
- * everything else is stringified. `null`/`undefined` → empty string so the
- * cell stays a stable, queryable element.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Cell values arrive as raw notebook JSON, which is what this formatter exists to render.
 export function formatCellValue(raw: unknown): string {
   const value = decodeDisplayValue(raw)
@@ -119,11 +82,6 @@ export function formatCellValue(raw: unknown): string {
   }
 }
 
-/**
- * Human-readable file size using decimal-style units matching the product
- * mockups (`340 KB`, `12.6 MB`, `1.4 GB`). Bytes below 1 KiB show the raw
- * byte count.
- */
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '—'
 
@@ -152,7 +110,6 @@ const SUPERSCRIPT = new Map([
   ['9', '⁹'],
 ])
 
-/** A number or numeric string, decoded once for the magnitude check below. */
 const magnitudeValue = z.union([
   z.number(),
   z
@@ -162,12 +119,6 @@ const magnitudeValue = z.union([
     .transform((value) => Number(value)),
 ])
 
-/**
- * A very large or very small number the way a scientist writes it
- * (`7.8 × 10¹¹`), or `undefined` for every number that reads fine as it is, so
- * the grid keeps its own rendering for those. Used for cells and the inspector,
- * where `780000000000` is unreadable.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Grid cells and inspector values arrive as raw notebook JSON, which is what this formatter exists to check.
 export function formatMagnitude(raw: unknown): string | undefined {
   const parsed = magnitudeValue.safeParse(raw)

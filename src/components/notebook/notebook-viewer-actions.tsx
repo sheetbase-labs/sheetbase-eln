@@ -1,18 +1,3 @@
-/**
- * EXP-04.5 — the actions a reader who cannot edit still has.
- *
- * View-only mode (`NbViewer`): the reader can read, copy and comment, and the
- * only write they may ask for is project edit access. That request goes
- * through the existing SET-02 RPC (`api.request_project_edit_access`, wrapped
- * by `requestProjectEditAccess`); a sent request is reported as pending
- * approval and a refusal is shown in the server's own words — never as a
- * success. The clipboard only ever receives what the reader selected.
- *
- * Signed mode (`NbSigned`): the notebook is read-only and the immutable
- * signatures bound to the record are shown inline with the frozen evidence,
- * reusing REV-02.3's `SignaturesTable` rather than a second table.
- */
-
 import { t } from '#/copy'
 import { useRecordReviewing } from '#/components/notebook/record-actions'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -36,11 +21,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { fetchSignaturesForRecord, signatureQueryKeys } from '#/lib/signatures'
 import { requestProjectEditAccess } from '#/lib/workspace-access'
 
-/**
- * The comment affordance a block header renders for `blockId`. The reader's
- * Comment action opens the same thread the block's own button opens, so there
- * is one comment surface, not a second one.
- */
 function blockCommentButton(
   root: HTMLElement | null,
   blockId: string | null,
@@ -55,11 +35,6 @@ function blockCommentButton(
   )
 }
 
-/**
- * SET-02 access request, surfaced where the reader hits the wall. The dialog
- * states the three honest outcomes: sending, sent-and-pending, and the
- * server's refusal verbatim.
- */
 export function RequestEditAccessDialog({
   open,
   onOpenChange,
@@ -69,7 +44,7 @@ export function RequestEditAccessDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   projectId: string
-  /** Called only after the server accepted the request. */
+
   onRequested: () => void
 }) {
   const [reason, setReason] = React.useState('')
@@ -142,30 +117,21 @@ export function RequestEditAccessDialog({
 }
 
 export interface NotebookViewerActionsProps {
-  /** The project the record belongs to; the access request needs it. */
   projectId: string | null
-  /** True when block comments can be opened. */
+
   commentEnabled: boolean
-  /** The block the reader has selected, if any. */
+
   selectedBlockId: string | null
-  /** The mounted document this bar acts on, never another copy. */
+
   documentRef?: React.RefObject<HTMLDivElement | null>
-  /**
-   * The reader may edit, but another pane of the workspace is the one that
-   * edits right now. The words must not read like a permission limit.
-   */
+
   referenceCopy?: boolean
-  /** Which pane holds the editing seat, so the bar can name it truthfully. */
+
   editingPane?: { identifier?: string; sameRecord: boolean }
-  /** Make this pane the editing one (reference copy only). */
+
   onEditHere?: () => void
 }
 
-/**
- * Why a pane is a reference copy. It only claims "another pane is editing this
- * record" when another pane shows this same record; otherwise it says which
- * pane holds the editing seat.
- */
 function referenceCopyMessage(
   editingPane: NotebookViewerActionsProps['editingPane'],
 ): string {
@@ -188,10 +154,6 @@ function referenceCopyMessage(
   })
 }
 
-/**
- * The view-only bar: what the reader may do, and the one thing they may ask
- * for. Rendered above the document on the read-only path.
- */
 export function NotebookViewerActions({
   projectId,
   commentEnabled,
@@ -201,8 +163,6 @@ export function NotebookViewerActions({
   editingPane,
   onEditHere,
 }: NotebookViewerActionsProps) {
-  // The reviewer reads the submitted version: nothing to ask for, and no
-  // other pane to edit in.
   const reviewing = useRecordReviewing()
   const [requestOpen, setRequestOpen] = React.useState(false)
   const [requested, setRequested] = React.useState(false)
@@ -210,8 +170,6 @@ export function NotebookViewerActions({
   const [copyError, setCopyError] = React.useState<string | null>(null)
   const [selection, setSelection] = React.useState('')
 
-  // Copy is offered exactly when there is a selection to copy, so the button
-  // never promises the clipboard something it cannot deliver.
   React.useEffect(() => {
     const read = () => {
       const current = window.getSelection()
@@ -230,9 +188,6 @@ export function NotebookViewerActions({
     return () => document.removeEventListener('selectionchange', read)
   }, [documentRef])
 
-  // A genuinely new selection invalidates the previous copy's confirmation.
-  // Keying this on the selection text means a redundant selectionchange event
-  // (same text) does not clear it.
   React.useEffect(() => {
     setCopied(false)
     setCopyError(null)
@@ -335,12 +290,6 @@ export function NotebookViewerActions({
   )
 }
 
-/**
- * The signatures a signed (locked) record is bound to, shown with the frozen
- * evidence they attest. Reads only where a query client exists: SSR, the
- * pre-hydration paint and presentational renders have none, and they must not
- * open a connection or claim a failed load is an empty table.
- */
 export function NotebookSignedSection({ recordId }: { recordId: string }) {
   const signatures = useQuery({
     queryKey: signatureQueryKeys.forRecord(recordId),

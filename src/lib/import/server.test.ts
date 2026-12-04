@@ -145,7 +145,6 @@ function fixture(
   return storage
 }
 
-/** The commit body fields a test may replace. */
 interface CommitOverrides {
   fileId?: string
   datasetId?: string
@@ -153,7 +152,6 @@ interface CommitOverrides {
   sheetName?: string
 }
 
-/** The file-read response body this suite inspects. */
 const fileReadBodySchema = z.object({
   parser: z.unknown().nullable(),
   recognitionMessage: z.string(),

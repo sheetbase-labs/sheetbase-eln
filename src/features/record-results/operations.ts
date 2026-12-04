@@ -1,12 +1,3 @@
-/**
- * Every result on a record: the dataset rows whose link column holds it,
- * grouped by the measurement table they follow. Declared once, so the public
- * API, the SDKs, MCP (`sheetbase.lab.act`), the assistant and pipeline actions
- * come from this entry.
- *
- * It only reads. The person (or the token) sees the datasets they may see, and
- * nothing else.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

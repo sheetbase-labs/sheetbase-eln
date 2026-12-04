@@ -1,22 +1,3 @@
-/**
- * INT-03B — generic S3-compatible inbound connector adapter (server-only).
- *
- * Not AWS-specific: any S3-compatible object store (MinIO, Cloudflare R2,
- * Ceph, on-prem gateways) via custom endpoint + path-style addressing.
- * Reuses the INT-01 connector framework — runs, sealed secrets, provenance,
- * retry/idempotency — through the shared enterprise adapter seam. No second
- * integration framework.
- *
- * Safety model:
- *  - all network access happens server-side; the browser only receives
- *    metadata (keys, sizes, versions) and bounded previews;
- *  - credentials come from the sealed connector-secret subsystem and are
- *    decrypted only inside trusted server execution;
- *  - endpoint URLs pass the connector host policy before any request;
- *  - ETag is treated as opaque metadata — never assumed to be an MD5;
- *  - downloads are byte-capped and flow through the canonical file platform
- *    before parsing, so retained evidence is not just the external object.
- */
 import { Readable } from 'node:stream'
 import { z } from 'zod'
 import {
@@ -52,7 +33,6 @@ import type {
   TestConnectionResult,
 } from './types'
 
-/** Stable parser identity for plain delimited S3 objects (provenance only). */
 export const S3_PARSER_IDENTITY = 'sheetbase.delimited@1'
 
 export { parseS3Config } from './config-validation'
@@ -76,7 +56,6 @@ function s3Client(
   })
 }
 
-/** Map any SDK failure onto a bounded, safe error code + message. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An SDK rejection may be any JavaScript value; only decoded error metadata determines the bounded code.
 function mapS3Error(error: unknown, code: string): ConnectorExecutionError {
   const decoded = z
@@ -154,7 +133,6 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
       const client = s3Client(source, context.secrets)
       await client.send(new HeadBucketCommand({ Bucket: source.bucket }))
 
-      // Prefix accessibility is proven by a bounded listing when configured.
       if (source.prefix) {
         const page = await client.send(
           new ListObjectsV2Command({
@@ -206,11 +184,9 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
                   byteSize: object.Size ?? 0,
                   lastModified: object.LastModified?.toISOString() ?? null,
                   contentType: null,
-                  // ListObjectsV2 does not surface version ids; version-aware
-                  // listing (ListObjectVersions) is deliberately out of INT-03
-                  // scope. GetObject still returns the version id for provenance.
+
                   versionId: null,
-                  // Opaque metadata only: ETags are not guaranteed to be MD5s.
+
                   etag: (object.ETag ?? '').replace(/"/g, '') || null,
                 },
               ]
@@ -219,7 +195,7 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
 
       return {
         objects,
-        // IsTruncated=false ⇒ null: the listing is complete.
+
         continuationToken: page.IsTruncated
           ? (page.NextContinuationToken ?? null)
           : null,
@@ -230,8 +206,6 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
   },
 
   async preview(context, source, selector) {
-    // S3 has no server-side row query; preview = download + local parse of a
-    // bounded text object (the same bytes the import retains).
     const download = await downloadObject(context, source, selector, {
       previewByteCap: 512 * 1024,
     })
@@ -265,13 +239,6 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
       )
     }
 
-    // The governed run starts FIRST; download, retention, parsing and commit
-    // all happen inside it, so connection/auth/download/limit failures are
-    // recorded as failed runs with bounded codes. The canonical content-aware
-    // request digest is established inside the attempt before commit, so a
-    // changed object under the same key is a new logical request and an
-    // identical object replays the prior result without duplicating the
-    // retained file.
     let downloaded: S3Download | null = null
 
     return ingestExternalPayload(context.client, {
@@ -297,8 +264,6 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
           {},
         )
 
-        // Retained for the retention stage; the digest was established over
-        // exactly these bytes.
         downloaded = download
         const checksum = await sha256Hex(download.bytes)
 
@@ -372,11 +337,6 @@ interface S3Download {
   lastModified: string | null
 }
 
-/**
- * Read a bounded byte stream, aborting as soon as the cap is exceeded. Never
- * buffers an untrusted external object beyond the configured cap: the reader
- * stops consuming (and destroys the stream) at cap + 1 bytes.
- */
 export async function readBoundedBytes(
   body: AsyncIterable<Uint8Array> & { destroy?: () => void },
   cap: number,
@@ -399,7 +359,6 @@ export async function readBoundedBytes(
       chunks.push(chunk)
     }
   } finally {
-    // Stop the transfer as soon as we stop consuming (cap exceeded or error).
     body.destroy?.()
   }
 
@@ -459,7 +418,6 @@ async function downloadObject(
       )
     }
 
-    // Fail before reading when the store already declares the size.
     if (response.ContentLength !== undefined && response.ContentLength > cap) {
       throw new ConnectorExecutionError(
         'row_limit_exceeded',
@@ -467,7 +425,6 @@ async function downloadObject(
       )
     }
 
-    // Otherwise stream with an enforced cap: the read stops at the cap.
     if (!(response.Body instanceof Readable)) {
       throw new ConnectorExecutionError(
         'download_failed',
@@ -491,7 +448,6 @@ async function downloadObject(
   }
 }
 
-/** Bounded local parse used by preview. */
 export function parsePreviewBytes(download: S3Download) {
   const parsed = parseObjectText(download.text)
 
@@ -526,8 +482,6 @@ export function parseObjectText(text: string): ParsedInstrumentPayload {
   }
 }
 
-// Register the provenance parser identity used by S3 imports. Pure text →
-// sheet, matching the INT-01 parser contract (no network, no side effects).
 registerParser({
   parserId: 'sheetbase.delimited',
   version: 1,

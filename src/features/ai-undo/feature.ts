@@ -1,8 +1,3 @@
-/**
- * Undo for what the assistant changed: one set per approved card or plan, a
- * preview of what undoing would do, and the undo itself, on the API, MCP, the
- * assistant, pipelines and webhooks.
- */
 import { AI_UNDO_LAB_TABLES } from './api-tables'
 import { AI_UNDO_EVENT_LABELS, AI_UNDO_EVENTS } from './events'
 import { AI_UNDO_OPERATIONS } from './operations'

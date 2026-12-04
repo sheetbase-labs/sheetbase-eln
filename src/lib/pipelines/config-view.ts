@@ -25,16 +25,6 @@ import type {
 import type { PythonContract } from './python'
 import type { PipelineWebCall } from './web-call'
 
-/**
- * The shape today's step editor works in: a first analysis step, further
- * steps that may each pause for a person, then ELN actions and notifications.
- *
- * A stored version is one ordered list of typed steps (`PipelineConfig`). The
- * editor still shows the four parts it always has, so it reads a version
- * through `configView` and saves through `configFromView`. The two are exact
- * inverses for every version the editor can show; `viewSupported` says
- * whether it can, and the editor saves nothing it cannot show.
- */
 export interface PipelineConfigView {
   configVersion: typeof PIPELINE_CONFIG_VERSION
   mode: PipelineMode
@@ -47,7 +37,7 @@ export interface PipelineConfigView {
     language: 'sql' | 'python' | 'none'
     statement: string
     contract?: PythonContract
-    /** The step's name in the list. `analysis` when it was made here. */
+
     name?: string
     note?: string
   }
@@ -58,31 +48,27 @@ export interface PipelineConfigView {
 }
 
 export interface PipelineViewStep {
-  /** The step's name; for a step that pauses, the name of its ask step. */
   name: string
   language: 'sql' | 'python' | 'plugin' | 'web_call'
-  /** The code of a SQL or Python step. A plugin or web call step has none (empty). */
+
   statement: string
   plugin?: PipelinePluginStep
   webCall?: PipelineWebCall
   contract?: PythonContract
-  /** Pause after this step and ask a person about its rows. */
+
   confirm?: PipelineStepConfirm
-  /** For a step that pauses: the name of the data step before the ask. */
+
   dataName?: string
   note?: string
   onlyIfRows?: boolean
 }
 
-/** The name the first analysis step gets when the editor makes it. */
 export const ANALYSIS_STEP_NAME = 'analysis'
 
-/** The name of the data step in front of an ask the editor makes. */
 export function shownStepName(askName: string): string {
   return `${askName.slice(0, 42)}_shown`
 }
 
-/** The data steps the editor's older shape can show: not a job on a cluster or SQL over the lakehouse. */
 type ViewDataStep = Exclude<
   PipelineDataStep,
   PipelineLakehouseStep | PipelineRemoteJobStep
@@ -97,10 +83,6 @@ function isData(step: PipelineStep | undefined): step is ViewDataStep {
   )
 }
 
-/**
- * Whether the editor can show this version as it is stored: data steps (each
- * optionally followed by one ask) first, then actions and notifications.
- */
 export function viewSupported(config: PipelineConfig): boolean {
   let effects = false
 
@@ -126,7 +108,7 @@ function viewStep(
 ): PipelineViewStep {
   const view: PipelineViewStep = {
     name: ask ? ask.name : step.name,
-    // A no-code step is shown to this older view as the SQL it writes.
+
     language:
       stepRuns(step.kind) === 'plugin'
         ? 'plugin'
@@ -157,7 +139,6 @@ function viewStep(
   return view
 }
 
-/** Read a stored version in the editor's shape. */
 export function configView(config: PipelineConfig): PipelineConfigView {
   const view: PipelineConfigView = {
     configVersion: PIPELINE_CONFIG_VERSION,
@@ -197,7 +178,6 @@ export function configView(config: PipelineConfig): PipelineConfigView {
       continue
     }
 
-    // The editor cannot show these two; `viewSupported` keeps it from saving.
     if (
       step.kind === 'ask' ||
       step.kind === 'lakehouse' ||
@@ -207,8 +187,6 @@ export function configView(config: PipelineConfig): PipelineConfigView {
     const next = config.steps.at(index + 1)
     const ask = next?.kind === 'ask' ? next : undefined
 
-    // The first SQL or Python step, with nothing to ask after it, is the
-    // editor's analysis step.
     if (
       index === 0 &&
       !ask &&
@@ -240,7 +218,6 @@ export function configView(config: PipelineConfig): PipelineConfigView {
   return view
 }
 
-/** Unique names for notifications the editor added without one. */
 function notifyName(index: number, taken: Set<string>): string {
   let name = `notify_${index + 1}`
 
@@ -249,20 +226,13 @@ function notifyName(index: number, taken: Set<string>): string {
   return name
 }
 
-/** Write the editor's shape back as the ordered step list. */
 export function configFromView(view: PipelineConfigView): PipelineConfig {
   return storedFromView(view).config
 }
 
-/**
- * Validate the editor's shape as it will be stored, with each error pointed at
- * the part of the editor it belongs to (`transform`, `steps[j]`, `actions`,
- * `notifications`), not at its place in the stored list.
- */
 export function viewConfigErrors(view: PipelineConfigView): ConfigError[] {
   const { config, origins } = storedFromView(view)
 
-  // The action steps are checked together as one list, reported on `steps`.
   const actionMessages = new Set(
     validatePipelineActions(pipelineActionSteps(config)),
   )
@@ -284,7 +254,6 @@ export function viewConfigErrors(view: PipelineConfigView): ConfigError[] {
   })
 }
 
-/** A stored version, with where in the editor each of its steps came from. */
 interface StoredView {
   config: PipelineConfig
   origins: string[]
@@ -294,14 +263,12 @@ type ViewAction = NonNullable<PipelineConfigView['actions']>[number]
 
 type ViewNotify = NonNullable<PipelineConfigView['notifications']>[number]
 
-/** Set a step's note only when it has one. */
 function noted<T extends { note?: string }>(item: T, note?: string): T {
   if (note) item.note = note
 
   return item
 }
 
-/** Set a Python step's contract only when it has one. */
 function contracted(
   step: PipelineCodeStep,
   contract?: PythonContract,
@@ -313,7 +280,7 @@ function contracted(
 
 function storedFromView(view: PipelineConfigView): StoredView {
   const steps: PipelineStep[] = []
-  // Where in the editor each stored step came from, by index.
+
   const origins: string[] = []
 
   if (view.transform.language !== 'none') {

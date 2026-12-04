@@ -2,17 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { ToggleGroup, ToggleGroupItem } from '#/components/reui/toggle-group'
 
-/**
- * The stock shadcn `toggle-group` item, the candidate for comparison pair
- * `pressed-chips`. Not a ReUI item: the pinned registry answers 404 and says it
- * is shadcn's.
- *
- * Row 17 of the component adoption record declined it.
- * Two things are visible in the stories below and are the reason: the group
- * announces `role="toolbar"` where the shipped chip row announces
- * `role="group"`, and it puts one tab stop on the container and forwards focus
- * to the first chip, so a multi-select group has no roving focus per chip.
- */
 const meta = {
   title: 'UI/Registry toggle group',
   component: ToggleGroup,
@@ -26,7 +15,6 @@ type Story = StoryObj<typeof meta>
 
 const KINDS = ['Experiment', 'Dataset', 'Sample', 'Instrument']
 
-/** Single selection: one kind at a time. */
 export const Single: Story = {
   render: () => (
     <ToggleGroup type="single" defaultValue="dataset" aria-label="Kind">
@@ -39,7 +27,6 @@ export const Single: Story = {
   ),
 }
 
-/** Multiple selection, which is the job the shipped chips do. */
 export const Multiple: Story = {
   render: () => (
     <ToggleGroup
@@ -61,7 +48,6 @@ export const Multiple: Story = {
   ),
 }
 
-/** Outline, at the three sizes the underlying `toggle` publishes. */
 export const OutlineAndSizes: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-3">
@@ -83,7 +69,6 @@ export const OutlineAndSizes: Story = {
   ),
 }
 
-/** A disabled group, for a filter that is not available in this deployment. */
 export const Disabled: Story = {
   render: () => (
     <ToggleGroup type="multiple" disabled aria-label="Status">

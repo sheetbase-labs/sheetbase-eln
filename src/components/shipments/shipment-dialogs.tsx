@@ -1,7 +1,3 @@
-/**
- * Setting up a shipment and handling one: the manifest, sending it on its way,
- * receiving it line by line, or calling it off.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -58,7 +54,6 @@ const client = notebookDataClient
 
 let lineCounter = 0
 
-/** The direction a chosen option names; anything else is outbound. */
 const DIRECTIONS = ['outbound', 'inbound'] as const
 
 function directionOf(optionValue: string): ShipmentDirection {
@@ -96,8 +91,6 @@ export function NewShipmentDialog({
   )
 }
 
-/** The manifest form. It exists only while its dialog is open, so every open
- * starts from a blank manifest. */
 function NewShipmentForm({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient()
   const projects = useRecordModelProjects().data ?? []
@@ -424,7 +417,6 @@ export function ShipmentDialog({
   )
 }
 
-/** The shipment's facts, from the document's own header. */
 function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
   const facts: Array<[string, string]> = [
     [t('shipments.detail.with'), shipment.counterparty],
@@ -463,7 +455,6 @@ function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
   )
 }
 
-/** One manifest line, as the receipt marks it arrived or missing. */
 function ShipmentItemRow({
   item,
   receiving,
@@ -526,7 +517,6 @@ function ShipmentItemRow({
   )
 }
 
-/** The manifest table: what the shipment carries and what arrived. */
 function ShipmentManifest({
   items,
   loading,
@@ -578,7 +568,6 @@ function ShipmentManifest({
   )
 }
 
-/** The dialog's close action, in the footer. */
 function CloseShipmentAction() {
   return (
     <DialogClose render={<Button variant="quiet" />}>
@@ -587,7 +576,6 @@ function CloseShipmentAction() {
   )
 }
 
-/** Confirming a cancellation, with the reason already typed above. */
 function CancelConfirmActions({
   pending,
   onKeep,
@@ -609,7 +597,6 @@ function CancelConfirmActions({
   )
 }
 
-/** Confirming what arrived, with the receipt already marked above. */
 function ReceiveConfirmActions({
   pending,
   itemsPending,
@@ -637,7 +624,6 @@ function ReceiveConfirmActions({
   )
 }
 
-/** A shipment that can still move: cancel it, send it, or mark what arrived. */
 function ShipmentActions({
   shipment,
   sendPending,
@@ -677,7 +663,6 @@ function ShipmentActions({
   )
 }
 
-/** The dialog's actions: send, receive, cancel, or just close. */
 function ShipmentFooter({
   shipment,
   canWrite,
@@ -757,8 +742,6 @@ function ShipmentFooter({
   )
 }
 
-/** One shipment's manifest and actions. Keyed by its own id, so opening
- * another shipment starts from its own receipt state. */
 function ShipmentDetail({
   shipment,
   canWrite,

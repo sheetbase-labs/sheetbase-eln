@@ -1,11 +1,3 @@
-/**
- * Files handed to Sheetbase from outside: the phone's share sheet ("Share to
- * Sheetbase") and the desktop's "Open with" both land on /share-target. The
- * service worker (public/sw.js) receives a share as a POST and parks the files
- * in this cache before sending the person to the page; opened files arrive
- * through the launch queue. Keep the cache name and key shape in step with the
- * worker.
- */
 export const SHARE_CACHE = 'sheetbase-share-v1'
 export const SHARE_KEY_PREFIX = '/__shared/'
 
@@ -21,7 +13,6 @@ declare global {
   }
 }
 
-/** Files the service worker parked for this page, oldest share first. */
 export async function readSharedFiles(): Promise<File[]> {
   if (typeof caches === 'undefined') return []
 
@@ -64,11 +55,6 @@ export async function clearSharedFiles(): Promise<void> {
   }
 }
 
-/**
- * Files the person opened Sheetbase with ("Open with…" on a desktop that
- * installed the app). Calls back once per launch; returns a function that
- * stops listening.
- */
 export function onLaunchedWithFiles(
   callback: (files: File[]) => void,
 ): () => void {

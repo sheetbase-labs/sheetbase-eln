@@ -4,7 +4,6 @@ import { SUPPLIER_STARTER } from '#/lib/suppliers'
 import type { FeatureActionResult } from '../define'
 import type { ModelsAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runModelsAction(
   client: Pick<DataClient, 'rpc'>,
   action: ModelsAction,
@@ -157,8 +156,6 @@ export async function runModelsAction(
       return { openHref: `/models/${action.modelKey}` }
 
     case 'model_field.semantics':
-      // A value left undefined is left out of the call, so a column the person
-      // did not mention keeps what it has.
       await client.rpc('configure_model_field_semantics', {
         p_definition_id: action.fieldId,
         p_quantity: action.quantity ?? undefined,

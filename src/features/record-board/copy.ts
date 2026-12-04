@@ -1,4 +1,3 @@
-/** Words for the board view of a record list, read as `t('features.recordBoard.…')`. */
 export const copy = {
   view: {
     label: 'View',

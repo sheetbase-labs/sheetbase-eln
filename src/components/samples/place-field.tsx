@@ -14,11 +14,6 @@ import { t } from '#/copy'
 import { describePlace } from '#/lib/storage-positions'
 import type { PlaceChoice } from '#/lib/storage-positions'
 
-/**
- * A place for a sample inside a form: it reads as the chosen position (or the
- * typed place) with a button that opens the box picker. Forms that are already
- * crowded use this instead of carrying the whole picker.
- */
 export function PlaceField({
   value,
   onChange,
@@ -28,7 +23,7 @@ export function PlaceField({
 }: {
   value: PlaceChoice | null
   onChange: (choice: PlaceChoice | null) => void
-  /** The picker's heading, for example "Where should SMP-12 go?". */
+
   title: string
   canManageStorage?: boolean
   textLocations?: readonly string[]

@@ -423,8 +423,7 @@ it('resolves native Analysis citations with live readable sources and denies for
           )
         ).rows[0].id,
       )
-    // A hidden project source is real, but the source experiment's grant must
-    // not authorize it. The view itself remains visible in the workspace.
+
     const hiddenProjectId = z
       .uuid()
       .parse(

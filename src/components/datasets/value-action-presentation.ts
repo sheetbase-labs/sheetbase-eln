@@ -15,14 +15,11 @@ interface RuleThresholdMembers {
   maxCvPercent?: DatasetSystemFlagProvenance['threshold']
 }
 
-// Members remain opaque native values. Keep the original object, including
-// inherited properties, getters and proxies; parsing must not read members.
 const ruleThresholdSchema = z.custom<RuleThresholdMembers>((value) => {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Historical thresholds accept every non-null object, including arrays and native objects, without reading or validating its members.
   return value !== null && typeof value === 'object'
 })
 
-/** Object provenance uses JSON; non-objects retain native String semantics. */
 export function formatProvenanceValue(
   value: DatasetSystemFlagProvenance['evaluatedValue'],
 ): string {
@@ -35,7 +32,6 @@ export function formatProvenanceValue(
   return String(value)
 }
 
-/** Selected values use native String, not provenance's object JSON encoding. */
 export function formatSelectedValue(
   value: MarkOutOfRangeDialogProps['value'],
 ): string {
@@ -43,13 +39,8 @@ export function formatSelectedValue(
   return value == null ? '—' : String(value)
 }
 
-/**
- * A dataset cell as people read it: times as 09:10, durations as 2 h 30 min,
- * dates as 28 Nov 2026, date and time as 28 Nov 2026, 08:46, people by name.
- */
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 
-/** 4600000000000 as 4.6×10¹², or as 4,600,000,000,000, per the workspace. */
 export function formatNumberByWorkspace(
   value: number,
   format: 'decimal' | 'scientific',
@@ -116,7 +107,6 @@ export function formatDatasetValue(
   return formatSelectedValue(value)
 }
 
-/** Rule summaries preserve each rule's original property reads and coercion. */
 export function formatRuleThreshold(
   rule: DatasetSystemFlagProvenance['rule'],
   threshold: DatasetSystemFlagProvenance['threshold'],

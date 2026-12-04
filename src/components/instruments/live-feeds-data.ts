@@ -5,17 +5,11 @@ import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/**
- * Live readings an instrument reports as it runs (migration 0068): the feeds it
- * has, each feed's latest value and limits, and a feed's readings over a window.
- * The agent beside the instrument writes them; the page only reads, and asks
- * again every few seconds while it is open.
- */
 export type LimitState = 'ok' | 'low' | 'high'
 
 export interface FeedRow {
   id: string
-  /** The instrument, storage unit or room the feed belongs to. */
+
   ownerId: string
   instrumentId: string | null
   storageUnitId: string | null
@@ -73,7 +67,6 @@ export const LIVE_WINDOWS = [
 
 export type LiveWindowId = (typeof LIVE_WINDOWS)[number]['id']
 
-/** A feed that has not reported for this long is no longer coming in live. */
 export const FEED_QUIET_SECONDS = 120
 
 export const liveFeedQueryKeys = {
@@ -119,7 +112,7 @@ export function useInstrumentFeeds(
           `?select=${FEED_FIELDS}&instrument_id=eq.${encodeURIComponent(instrumentId)}&order=name.asc&limit=100`,
         )
         .then((rows) => rows.map(toFeed)),
-    // Live: ask again every few seconds while the page is open and visible.
+
     refetchInterval: 3000,
     staleTime: 1000,
   })
@@ -127,7 +120,6 @@ export function useInstrumentFeeds(
 
 export type StoragePlaceKind = 'unit' | 'room'
 
-/** The measurements kept for a freezer, other storage unit or room (migration 0090). */
 export function useStorageFeeds(
   kind: StoragePlaceKind,
   placeId: string,
@@ -150,7 +142,6 @@ export function useStorageFeeds(
   })
 }
 
-/** Every freezer and room measurement that is outside its limits right now. */
 export const outOfRangeQueryKey = [
   'ui-port',
   'storage',
@@ -174,7 +165,6 @@ export function useOutOfRangeStorageFeeds(
   })
 }
 
-/** Log a reading by hand, for example a daily temperature check. */
 export async function logStorageReading(
   input: {
     kind: StoragePlaceKind
@@ -275,7 +265,6 @@ export async function removeFeed(
   await client.rpc('remove_instrument_feed', { p_feed_id: feedId })
 }
 
-/** Whether a feed is still coming in: reported within the last couple of minutes. */
 export function feedIsLive(
   feed: Pick<FeedRow, 'lastAt'>,
   now: number,
@@ -286,7 +275,6 @@ export function feedIsLive(
   )
 }
 
-/** A reading for display: enough digits to be useful, no trailing noise. */
 export function formatReadingValue(value: number | null): string {
   if (value === null) return '—'
   const abs = Math.abs(value)
@@ -297,7 +285,6 @@ export function formatReadingValue(value: number | null): string {
   })
 }
 
-/** "5s ago" style: how long since a reading, from the shared formatter. */
 export function formatAgo(iso: string | null, now: number): string {
   return formatAgoShared(iso, now)
 }
@@ -311,11 +298,6 @@ export interface ChartGeometry {
   y: (value: number) => number
 }
 
-/**
- * Lays a series out in a width by height box: the average as a line, and the
- * min to max spread as a band behind it. Limits stretch the vertical range so a
- * line that crosses one is seen to.
- */
 export function layoutSeries(
   points: SeriesPoint[],
   window: { since: number; until: number },
@@ -366,7 +348,6 @@ export function layoutSeries(
   return { line, band, yMin, yMax, x, y }
 }
 
-/** The window's readings as a CSV a spreadsheet opens. */
 export function seriesCsv(feed: FeedRow, points: SeriesPoint[]): string {
   const unit = feed.unit ? ` (${feed.unit})` : ''
   const label = `${feed.name}${unit}`.replace(/"/g, '""')

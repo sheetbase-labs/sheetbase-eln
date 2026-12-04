@@ -1,17 +1,3 @@
-/**
- * DATA-02 API contract proof: dataset/version/sheet/record/revision exports
- * through the real PostgREST stack.
- *
- * Key evidence: a Dataset Version export remains byte-identical to the frozen
- * snapshot AFTER the live Dataset is mutated, proving version exports are
- * historical evidence while live exports are not.
- *
- * Published Dataset Schema Versions and their fields are immutable evidence
- * (SB072), and Dataset Versions pin their parent dataset forever, so this
- * suite mints a fresh dataset/schema-version per run instead of deleting
- * them. Reusable parents (workspace, users, project, schema definition) are
- * idempotent fixtures.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { inflateRawSync } from 'node:zlib'
@@ -35,7 +21,6 @@ const OWNER_A = 'data-02-api-owner-a'
 const OWNER_B = 'data-02-api-owner-b'
 const SECRET = process.env.PGRST_JWT_SECRET ?? ''
 
-// Fresh identities per file; setup.ts drops the entire disposable database.
 const SCHEMA_DEF_A = crypto.randomUUID()
 const SCHEMA_VER_A = crypto.randomUUID()
 const FIELD_SAMPLE = crypto.randomUUID()
@@ -64,10 +49,6 @@ function authDeps(userId: string, workspaceId: string) {
   }
 }
 
-/**
- * Receipts persist asynchronously right after a stream closes; poll briefly
- * so assertions observe the committed audit row rather than racing it.
- */
 async function pollForReceipts(
   query: () => Promise<boolean>,
   attempts = 40,
@@ -84,7 +65,6 @@ function exportRequest(path: string, search = '') {
   })
 }
 
-/** Minimal ZIP reader (store + raw-deflate entries). */
 function unzip(bytes: Uint8Array): Map<string, Uint8Array> {
   const files = new Map<string, Uint8Array>()
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -129,7 +109,6 @@ beforeAll(async () => {
   await admin.connect()
   startedAt = new Date()
 
-  // Minimal parents owned by this file's disposable database.
   await admin.query(`
     insert into internal."user"(id,name,email,"emailVerified") values
       ('${OWNER_A}','A','data-02-api-a@test.invalid',true),
@@ -158,7 +137,6 @@ beforeAll(async () => {
     );
   `)
 
-  // Per-run schema version: draft -> fields -> published.
   await admin.query(
     `insert into api.dataset_schema_versions(id,schema_id,version,lifecycle)
      values ($1,$2,1,'draft')`,
@@ -201,8 +179,6 @@ beforeAll(async () => {
   )
   fieldIdByKey = Object.fromEntries(fieldRows.map((f) => [f.key, f.id]))
 
-  // Two live rows written as migrator keep this suite independent of import
-  // wiring; the export path itself reads only through canonical contracts.
   const rowIds = [crypto.randomUUID(), crypto.randomUUID()]
   for (const [index, rowId] of rowIds.entries()) {
     await admin.query(
@@ -221,7 +197,6 @@ beforeAll(async () => {
     }
   }
 
-  // Sheet Instance fixture: guard GUC required even for migrator inserts.
   await admin.query(
     `select set_config('sheetbase.sheet_instance_write','rpc-v1',false)`,
   )
@@ -394,9 +369,6 @@ describe('DATA-02 dataset exports', () => {
     )
     expect(await second.text()).toBe(body1)
 
-    // Mandatory receipt: actor attribution + exact streamed row count. The
-    // receipt persists right after the stream closes, so allow the async
-    // write to land before asserting.
     async function csvReceiptCount(): Promise<number> {
       const { rows } = await admin.query(
         `select count(*)::int as n from api.data_exports
@@ -410,8 +382,7 @@ describe('DATA-02 dataset exports', () => {
       if ((receipts = await csvReceiptCount()) === 2) break
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
-    // Exactly one authoritative receipt per successful export: this describe
-    // issued two identical exports, so exactly two rows exist.
+
     expect(receipts).toBe(2)
     const { rows: receiptRows } = await admin.query(
       `select actor_user_id, object_type, row_count
@@ -452,8 +423,6 @@ describe('DATA-02 dataset exports', () => {
   })
 
   it('keeps version exports historically correct after live mutation', async () => {
-    // Freeze the current two-row state. snapshot_dataset resolves the actor
-    // workspace from request claims even on a migrator connection.
     await admin.query(
       `select set_config('request.jwt.claims', $1::text, false)`,
       [
@@ -479,7 +448,6 @@ describe('DATA-02 dataset exports', () => {
     expect(before.status).toBe(200)
     const frozenCsv = await before.text()
 
-    // Mutate the LIVE dataset afterwards: change the pH value and add a row.
     await admin.query(
       `update api.dataset_row_values set numeric_value = 9.9
         where field_id=$1`,
@@ -495,7 +463,6 @@ describe('DATA-02 dataset exports', () => {
       [newRow, fieldIdByKey.sample],
     )
 
-    // Version export is unchanged; live export reflects the mutation.
     const afterVersion = await handleDatasetExport(
       exportRequest(`/api/export/dataset-version/${versionId}`, '?format=csv'),
       versionId,
@@ -512,7 +479,6 @@ describe('DATA-02 dataset exports', () => {
     const liveCsv = await live.text()
     expect(liveCsv).not.toBe(frozenCsv)
 
-    // The version meta marks frozen evidence; the live meta does not claim it.
     const versionJson = JSON.parse(
       await (
         await handleDatasetExport(
@@ -571,8 +537,6 @@ describe('DATA-02 dataset exports', () => {
       ).rows[0].n,
     ).toBe(1)
 
-    // Only this disposable dataset is archived beyond its retention period.
-    // The real pruning job removes rows while retaining the version identity.
     await admin.query(
       `update api.datasets set lifecycle='archived',
          archived_at=now() - make_interval(years => coalesce(
@@ -696,8 +660,6 @@ describe('DATA-02 receipt lifecycle invariant', () => {
     expect((now['record'] ?? 0) - (base['record'] ?? 0)).toBe(1)
     expect((now['sheet_instance'] ?? 0) - (base['sheet_instance'] ?? 0)).toBe(1)
 
-    // Only this run's receipts: the long-lived dev database keeps earlier,
-    // pre-fix rows that must not leak into the attribution assertion.
     const { rows: actors } = await admin.query(
       `select distinct actor_user_id from api.data_exports
         where workspace_id=$1 and created_at >= $2`,
@@ -705,7 +667,6 @@ describe('DATA-02 receipt lifecycle invariant', () => {
     )
     expect(actors.length).toBeGreaterThan(0)
     for (const row of actors) {
-      // Server-derived actor: always the session identity, never null/forged.
       expect(row.actor_user_id).toBe(OWNER_A)
     }
   })
@@ -717,7 +678,7 @@ describe('DATA-02 receipt lifecycle invariant', () => {
       DATASET_A,
       authDeps(VIEWER, WS_A),
     )
-    // Export is read-plane: the read-only role may extract readable data.
+
     expect(res.status).toBe(200)
     const body = await res.text()
     expect(body).toContain('Sample,pH')
@@ -801,7 +762,7 @@ describe('DATA-02 sheet, record and evidence exports', () => {
     const doc = JSON.parse(await res.text())
     const runId = RECORD_A.replaceAll('-', '').slice(0, 8)
     expect(doc.record.identifier).toBe(`EXP-2026-${runId}`)
-    // A live Record export is never evidence, even for locked/archived rows.
+
     expect(doc._meta.state).toBe('live')
     expect(doc._meta.notes.join(' ')).toContain('NOT immutable evidence')
     expect(Array.isArray(doc.blocks)).toBe(true)
@@ -815,8 +776,6 @@ describe('DATA-02 sheet, record and evidence exports', () => {
   })
 
   it('packages submitted revisions as verifiable evidence', async () => {
-    // Insert a submitted revision as migrator: the retention trigger only
-    // requires the canonical files array, which an empty manifest satisfies.
     await admin.query(
       `insert into api.revisions(id,workspace_id,record_id,reason,structure_version,metadata_version,metadata_snapshot,block_snapshot,canonical_snapshot,integrity_digest,created_by_user_id)
        values ($1,$2,$3,'submit',1,1,'{"title":"Export host"}','[]','{"files":[]}',repeat('c',64),$4)`,

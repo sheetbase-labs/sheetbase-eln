@@ -1,6 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/** Parameter sets on the external API, read with `pipelines:read`. */
 export const PARAMETER_SET_LAB_TABLES = {
   pipeline_parameter_sets: {
     summary:

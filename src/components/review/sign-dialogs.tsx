@@ -1,13 +1,3 @@
-/**
- * R5-NOTE-02 — the review workspace's signing entry point.
- *
- * The review route's SignaturePanel renders this; it is a thin wrapper over the
- * one shared `ESignDialog`, so the step-up (`purpose: 'sign'`) and the
- * `sign_revision` write stay in the route's `handleSigned` and the dialog owns
- * only the entered meaning, confirmation and password. Kept as a component file
- * (rather than an inline function in the route) so the review signing flow has
- * its own regression test without mounting the whole workspace.
- */
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
 import { ESignDialog } from '#/components/notebook/e-sign-dialog'
@@ -33,7 +23,6 @@ export function SignatureDialog({
   hideTrigger = false,
   onConfirm,
 }: {
-  /** Something else opens the dialog (the review bar), so it has no button of its own. */
   hideTrigger?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -44,11 +33,11 @@ export function SignatureDialog({
   currentUserName: string
   signing: boolean
   error: string | null
-  /** What leaving without signing is called, e.g. "Sign later". */
+
   cancelLabel?: string
-  /** What changed and what to double-check; shown above the form. */
+
   preSign?: PreSignInput | null
-  /** Approving and signing in this one dialog: the words say so. */
+
   approving?: boolean
   onConfirm: (
     meaning: PostSubmissionSignatureMeaning,
@@ -56,9 +45,6 @@ export function SignatureDialog({
     password: string,
   ) => void
 }) {
-  // After approval the signature that locks the record is "reviewed and
-  // approved", so that is the one offered first; a plain "reviewed" signature
-  // does not lock it and is a deliberate choice.
   const initialMeaning =
     requestedMeaning && meanings.includes(requestedMeaning)
       ? requestedMeaning

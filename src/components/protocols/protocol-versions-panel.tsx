@@ -33,13 +33,6 @@ import { versionsColumns } from './protocol-versions-columns'
 
 export { protocolVersionsKey } from './protocol-versions'
 
-/**
- * The protocol's one list of versions: each is a frozen copy of the text with
- * its own approval chain. Submitting freezes the current text, the chain
- * (technical review, then QA) approves it, and the last approval makes it the
- * effective version, which the next experiment starts from.
- */
-/** The banner that names the version experiments start from. */
 function EffectiveBanner({ effective }: { effective: ProtocolVersion }) {
   return (
     <Banner
@@ -63,7 +56,6 @@ function EffectiveBanner({ effective }: { effective: ProtocolVersion }) {
   )
 }
 
-/** The table, or what stands in for it while the list loads, fails or is empty. */
 function VersionsList({
   versions,
   rows,

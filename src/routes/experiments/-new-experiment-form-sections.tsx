@@ -16,10 +16,8 @@ import type { NewExperimentFormModel } from './-new-experiment-form-model'
 import { copyFromSearch, createErrorMessage } from './-new-experiment-form-data'
 import { FormNotes } from './-new-experiment-form-notes'
 
-/** A new experiment's inputs as the form has them, from the model. */
 type Form = NewExperimentFormModel
 
-/** The project picker, and what the linking page handed over about it. */
 export function ProjectFieldSection({ form }: { form: Form }) {
   return (
     <>
@@ -69,12 +67,10 @@ export function ProjectFieldSection({ form }: { form: Form }) {
   )
 }
 
-/** Nothing changes after the page loads; the snapshot differs only between the server and the browser. */
 function noSubscription(): () => void {
   return () => undefined
 }
 
-/** The title: what is being tested, first among the details. */
 export function TitleFieldSection({ form }: { form: Form }) {
   const input = useRef<HTMLInputElement>(null)
 
@@ -84,8 +80,6 @@ export function TitleFieldSection({ form }: { form: Form }) {
     () => false,
   )
 
-  // The page is drawn by the server first, and typing into that copy is lost
-  // when the live page takes over. The box stays closed until then.
   useEffect(() => {
     if (live) input.current?.focus()
   }, [live])
@@ -110,7 +104,6 @@ export function TitleFieldSection({ form }: { form: Form }) {
   )
 }
 
-/** The reviewer and planned end, and any fields the model adds. */
 export function DetailsFieldSection({ form }: { form: Form }) {
   return (
     <>
@@ -154,7 +147,6 @@ export function DetailsFieldSection({ form }: { form: Form }) {
   )
 }
 
-/** Start now, the protocol acknowledgement it asks for, and the copy-from picker. */
 export function StartOptionsSection({ form }: { form: Form }) {
   return (
     <>
@@ -203,7 +195,6 @@ export function StartOptionsSection({ form }: { form: Form }) {
   )
 }
 
-/** Create and cancel, followed by what the form's reads are doing. */
 export function FormActionsSection({ form }: { form: Form }) {
   return (
     <>
@@ -213,8 +204,6 @@ export function FormActionsSection({ form }: { form: Form }) {
           variant="primary"
           disabled={
             form.create.isPending ||
-            // The notebook is still opening: a second press would file a
-            // second draft.
             form.create.isSuccess ||
             form.accessPending ||
             !form.project.effectiveProjectId

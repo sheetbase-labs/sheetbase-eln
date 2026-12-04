@@ -1,10 +1,3 @@
-/**
- * SCI-004 chart block preview tests. Verifies the ChartBlockPreview
- * resolves a live dataset through the shared scientific-sheet-data client,
- * surfaces missing-field, empty-dataset, log-scale-invalid and stale
- * states, renders a frozen snapshot without live re-read, and shows
- * loading/permission/empty states, using real query providers and controlled HTTP.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -179,9 +172,6 @@ describe('ChartBlockPreview — live resolution', () => {
       />,
     )
     await waitFor(() => {
-      // VIEW-01: the RepresentationFrame owns the visible chrome; the inner
-      // ChartFrame hides its figcaption (badges included) and keeps only an
-      // sr-only title, so the title renders twice but each badge once.
       expect(screen.getAllByText('Stability curve')).toHaveLength(2)
       expect(screen.getByText('Live')).toBeTruthy()
     })
@@ -350,11 +340,10 @@ describe('ChartBlockPreview — frozen snapshot', () => {
         })}
       />,
     )
-    // VIEW-01: the frame owns the visible Snapshot badge; the inner
-    // figcaption is hidden when framed, so exactly one badge renders.
+
     expect(screen.getByText('Snapshot')).toBeTruthy()
     expect(screen.queryByText('Live')).toBeNull()
-    // Frozen path must not call the live dataset resolver.
+
     expect(transport).not.toHaveBeenCalled()
     expect(document.querySelector('[role="img"]')).toBeTruthy()
   })
@@ -410,15 +399,13 @@ describe('ChartBlockPreview — NOTE-03 canonical dataset affordances', () => {
         })}
       />,
     )
-    // The pinned version is visible at a glance, not only in the sr-only
-    // description, and the open affordance targets the canonical Dataset.
+
     expect(await screen.findByText(/Dataset version 22222222/)).toBeTruthy()
     const open = screen.getByRole('link', { name: 'Open dataset' })
     expect(open.getAttribute('href')).toBe(
       `/datasets/${TABLE_ID}/rows?snapshot=${versionId}`,
     )
-    // VIEW-01: the frame owns the visible Snapshot badge; the inner
-    // figcaption is hidden when framed, so exactly one badge renders.
+
     expect(screen.getByText('Snapshot')).toBeTruthy()
   })
 })

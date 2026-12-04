@@ -1,31 +1,16 @@
-/**
- * Checks for the assistant: what the list is, and how a run is shown.
- *
- * A check is a small lab task with a known right answer, run against a fixture
- * workspace (a handful of orders, instruments and freezers invented for the
- * purpose, never the lab's own data). The tasks themselves live in
- * `ai-evals.server.ts`; this file holds the names the screens need.
- */
-
 export type EvalArea = 'find' | 'summarise' | 'propose' | 'guardrails'
 
 export type EvalStatus = 'passed' | 'failed' | 'skipped'
 
-/**
- * - `tools`: no model needed. The assistant's own lookups and cards run against
- *   the fixture, so a change that breaks them shows up even with AI off.
- * - `model`: the connected model is asked in plain words and its answer and
- *   the cards it proposes are checked.
- */
 export type EvalMode = 'tools' | 'model'
 
 export interface EvalTaskMeta {
   key: string
   area: EvalArea
   title: string
-  /** The question put to the model in model mode. */
+
   prompt: string
-  /** Needs a model to be connected to run in model mode; always runs in tools mode. */
+
   usesModel: boolean
 }
 

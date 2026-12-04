@@ -1,8 +1,3 @@
-/**
- * The lot page's side panel: its other fields, the printable label, the
- * replacement lot when there is one, links and recent activity. It reads only
- * what the page has already loaded, apart from links and activity.
- */
 import type { ComponentProps } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -40,7 +35,7 @@ export function LotSidePanel({
   labelSource: ComponentProps<typeof SampleLabelCard>['source']
   hazards: ComponentProps<typeof SampleLabelCard>['hazards']
   replacement: { targetIdentifier: string; reason: string | null } | null
-  /** The certificate file, which the Details tab already shows. */
+
   certificateId?: string | null
   onShowHistory: () => void
 }) {
@@ -59,7 +54,7 @@ export function LotSidePanel({
           },
           {
             label: t('library.materials.lot.expiry'),
-            // An expiring lot says the date once, in its state line.
+
             value: row.expiry && !row.expiryNote ? dayLabel(row.expiry) : null,
           },
         ]}

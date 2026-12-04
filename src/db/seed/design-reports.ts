@@ -1,10 +1,3 @@
-/**
- * More reports for the demo, in every state a report moves through. Sections
- * that cite results are bound to a frozen block of an approved experiment's
- * revision (the same call the builder makes), so a report shows its evidence
- * and the checks read "valid". Approved and published reports have been
- * generated at least once; one report belongs to no project.
- */
 import { sql } from 'drizzle-orm'
 
 import { PEOPLE, PROCESS, daysBefore, inTransaction } from './design-operations'
@@ -251,7 +244,7 @@ export async function seedDesignReports(db: Db): Promise<void> {
              cross join lateral jsonb_array_elements(rv.block_snapshot) b
             where r.identifier = $1 and b->>'type' = $2
             order by rv.created_at desc limit 1`,
-          // A results table is an ad hoc sheet in the notebook.
+
           [s.from, s.block === 'table' ? 'sheet' : s.block],
         )
 
@@ -306,8 +299,6 @@ export async function seedDesignReports(db: Db): Promise<void> {
     }
   })
 
-  // Reports made under no project are then filed under the one they are about,
-  // and dated the way the design's other documents are.
   await db.execute(sql`alter table api.records disable trigger set_updated_at`)
 
   try {
@@ -337,8 +328,6 @@ export async function seedDesignReports(db: Db): Promise<void> {
     await db.execute(sql`alter table api.records enable trigger set_updated_at`)
   }
 }
-
-// Scheduled reports ----------------------------------------------------------
 
 export async function seedDesignScheduledReports(db: Db): Promise<void> {
   const done = await db.execute(sql`

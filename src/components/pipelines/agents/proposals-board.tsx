@@ -58,12 +58,6 @@ import {
 
 export { proposalBoardGroups } from './board-data'
 
-/**
- * The Agents Proposals board: what needs you, what waits on someone else, and
- * what was decided, with the proposed change, its evidence and why it needs
- * approval beside the list. The raw operation stays under Technical details.
- */
-
 function statusTone(
   proposal: AgentOperationProposal,
   stage: ProposalStage,
@@ -224,12 +218,12 @@ export function AgentProposalsBoard({
   events: AgentOperationEvent[]
   selectedId: string | null
   onSelect: (id: string) => void
-  /** Approve, and run what was approved. `meaning` is the signature, when asked for. */
+
   onApprove: (proposal: AgentOperationProposal, meaning: string | null) => void
   onReject: (proposal: AgentOperationProposal, reason: string) => void
   onExecute: (proposal: AgentOperationProposal) => void
   me: { userId: string | null; canApprove: boolean }
-  /** Whether this person's role may decide this kind of proposal. */
+
   canApproveProposal: (proposal: AgentOperationProposal) => boolean
   nameOf: (userId: string | null) => string | null
   now: Date

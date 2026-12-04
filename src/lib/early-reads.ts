@@ -1,27 +1,3 @@
-/**
- * Early reads: the page's data, asked for before the app's code has loaded.
- *
- * On a first load the browser spends most of its time fetching the app's
- * scripts, and the page only asks for its data once they have run, rendered
- * and mounted: data waits for code. The warm start (route-warm-start.ts)
- * already remembers which reads each page made last time. This script runs
- * inline in the page's head, before any script file arrives, and sends those
- * reads for the page being opened as one batch, so the answers travel while
- * the code does. When the app starts it hands each answer to the read that asks
- * for it (`adoptEarlyReads`); a read nobody asks for is dropped after a few
- * seconds, as with every warm-start guess. A first visit has learned nothing, so
- * the server leaves the main pages' usual reads beside the script instead
- * (starter-reads.ts) and the script falls back to them.
- *
- * The inline script repeats the warm start's page matching (which page this
- * is, and its ids) in plain browser JavaScript; `early-reads.test.ts` checks
- * that both send the same reads. Reads still go through the batch route as the
- * signed-in person, so row-level security applies exactly as for the page.
- *
- * A page that keeps its reads unbatched (`UNBATCHED_FLAG`, set by browser specs
- * that answer reads by their own URL) sends nothing early either: the page asks
- * for each read itself, where the spec can answer it.
- */
 import { z } from 'zod'
 
 import { primeReadWith } from './data-client'
@@ -29,27 +5,16 @@ import type { ReadAnswer, ReadSpec } from './data-client'
 import { BATCH_MAX_READS, BATCH_URL, UNBATCHED_FLAG } from './read-batch'
 import { IDENTIFIER, STORAGE_KEY, UUID } from './route-warm-start'
 
-/**
- * Where the server leaves the starter reads of the page being opened
- * (starter-reads.ts), for a first visit that has learned nothing yet.
- */
 export const STARTER_READS_GLOBAL = '__sheetbaseStarterReads'
 
-/** Where the inline script leaves the batches it sent. */
 export const EARLY_READS_GLOBAL = '__sheetbaseEarlyReads'
 
 declare global {
   interface Window {
-    /** Set by the inline script; read and cleared once by `adoptEarlyReads`. */
     __sheetbaseEarlyReads?: unknown
   }
 }
 
-/**
- * The inline script. Plain ES2017 so it runs as written in every browser the
- * app supports, before any bundle; any failure leaves the page to ask for
- * itself.
- */
 export const earlyReadsScript = `(function(){try{
 if(${JSON.stringify(UNBATCHED_FLAG)} in window)return;
 var s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||'null')||{};
@@ -92,7 +57,6 @@ const earlyBatches = z.object({
   ),
 })
 
-/** The batches the inline script sent, if it sent any. */
 function sentEarly(): z.infer<typeof earlyBatches> | null {
   const parsed = earlyBatches.safeParse(window.__sheetbaseEarlyReads)
 
@@ -101,11 +65,6 @@ function sentEarly(): z.infer<typeof earlyBatches> | null {
   return parsed.success ? parsed.data : null
 }
 
-/**
- * Hands each early answer to the read that will ask for it. `hold` is the
- * data client's `primeReadWith`; tests pass their own. Returns how many reads
- * were handed over.
- */
 export function adoptEarlyReads(
   hold: (
     read: ReadSpec,

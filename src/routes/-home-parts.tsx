@@ -1,7 +1,3 @@
-/**
- * Home's rendered sections: the page header, the status chips, the first-run
- * checklist, the busy page's tables and the inspector.
- */
 import { useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useOpenRow } from '#/components/workspace/workspace-navigation'
@@ -48,7 +44,6 @@ import { TodayBookingsList } from '#/components/home/today-bookings-list'
 import type { TodayBooking } from '#/components/home/today-bookings-list'
 import { formatTime } from '#/lib/format-date'
 
-/** Where a flagged dataset opens: the flagged value when Home knows it. */
 function datasetIssuePath(issue: {
   id: string
   rowId: string | null
@@ -59,14 +54,11 @@ function datasetIssuePath(issue: {
     : datasetPath(issue.id)
 }
 
-/** A material that still needs attention, as Home reads it. */
 export type AttentionMaterial = Pick<
   WorkItem,
   'recordId' | 'identifier' | 'title' | 'dueAt' | 'reason'
 >
 
-/** The one booking shape the sections state. */
-/** A section that could not be read says so and offers the retry. */
 export function SectionUnavailable({
   what,
   onRetry,
@@ -84,12 +76,6 @@ export function SectionUnavailable({
   )
 }
 
-/**
- * QA2-Home-2 — an activity entry must name the thing it changed and offer a
- * way to open it. A subject with a canonical product route opens it; one
- * without (workspace settings, template versions, …) opens its authoritative
- * history instead, so no entry is inert.
- */
 export function ActivitySubject({
   described,
 }: {
@@ -104,8 +90,6 @@ export function ActivitySubject({
       </a>
     )
 
-  // An object with no page of its own opens its history from the subject, so
-  // the line reads as one sentence instead of breaking around a button.
   return (
     <ObjectHistoryDialog
       objectId={described.event.entityUuid}
@@ -122,7 +106,6 @@ export function ActivitySubject({
   )
 }
 
-/** The page header: what Home is, today's date, the workspace and its actions. */
 export function HomeHeader({
   greeting,
   today,
@@ -130,7 +113,6 @@ export function HomeHeader({
   unavailable,
   onRetryUnavailable,
 }: {
-  /** The page's heading: a greeting by name, or "Home" without one. */
   greeting?: string
   today: string
   joinedToday: boolean
@@ -171,7 +153,6 @@ export function HomeHeader({
   )
 }
 
-/** The bookings section a phone shows first: what the person is doing next. */
 export function HomeBookingsSection({
   bookings,
   timeZone,
@@ -210,7 +191,6 @@ export function HomeBookingsSection({
   )
 }
 
-/** The person's own recent work. */
 export function HomeRecentsSection({
   recents,
 }: {
@@ -253,7 +233,6 @@ export function HomeRecentsSection({
   )
 }
 
-/** The submissions waiting on this reader, with the way into each. */
 export function HomeReviewsSection({
   reviews,
   count,
@@ -335,7 +314,6 @@ export function HomeReviewsSection({
   )
 }
 
-/** The busy Home's work: today, the counts, what is waiting and what is recent. */
 export function HomeBusySections({
   todayBookings,
   timeZone,
@@ -397,7 +375,6 @@ export function HomeBusySections({
   )
 }
 
-/** The first-run checklist, for a person who has not opened anything yet. */
 export function HomeFirstRunSections({
   workspaceId,
   workspaceName,
@@ -490,7 +467,6 @@ export function HomeFirstRunSections({
   )
 }
 
-/** One row of the recent-activity list: who, what, and what changed. */
 export function ActivityRow({
   described,
   userId,
@@ -528,9 +504,7 @@ export function ActivityRow({
           <div key={`${change.label}:${change.kind}`} className="text-fg-muted">
             {isStructuredChangeValue(change.from) ||
             isStructuredChangeValue(change.to)
-              ? // A block's captured payload is data, not a sentence: the
-                // audit log keeps it, Home only says that it changed.
-                t('projects.home.activity.edited')
+              ? t('projects.home.activity.edited')
               : t('projects.home.activity.change', {
                   label: change.label,
                   value:
@@ -548,7 +522,6 @@ export function ActivityRow({
   )
 }
 
-/** Today, what needs attention and what changed while the person was away. */
 export function HomeInspectorToday({
   todayBookings,
   timeZone,
@@ -679,7 +652,6 @@ export function HomeInspectorToday({
   )
 }
 
-/** Who is here, which projects the person can open, and where to read more. */
 export function HomeInspectorFirstRun({
   projects,
   role,
@@ -758,7 +730,6 @@ export function HomeInspectorFirstRun({
   )
 }
 
-/** The whole page could not be read: say so and offer the retry. */
 export function HomeUnavailable({
   onRetry,
 }: {
@@ -775,8 +746,6 @@ export function HomeUnavailable({
   )
 }
 
-/** The page while its reads are outstanding: the real header and the busy
- * page's own sections, drawn as placeholders, so the page does not move. */
 export function HomeLoading(): React.ReactElement {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">

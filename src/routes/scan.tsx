@@ -15,20 +15,11 @@ import {
   ScanRecentList,
 } from './-scan-results'
 
-/**
- * UI port (roadmap-4/ui-app3): the Scan screen (MOB-02 / LAB-05). Camera
- * scanning comes from the shared CameraScanner (the browser BarcodeDetector
- * where available); typing an identifier or an "also known as" alias always
- * works. Results resolve against real records and instruments.
- */
-/** The Scan screen's search: the code it was opened with, if any. */
 interface ScanSearch {
   code?: string
 }
 
 export const Route = createFileRoute('/scan')({
-  // A detour from a result (Record reading, Book) comes back with the code, so
-  // the scan reappears resolved instead of empty.
   validateSearch: (search): ScanSearch => {
     const code = z.string().safeParse(search.code)
 
@@ -48,7 +39,6 @@ export const Route = createFileRoute('/scan')({
   component: ScanPage,
 })
 
-/** How many resolved codes the session remembers. */
 const RECENT_LIMIT = 5
 
 function ScanPage() {
@@ -82,8 +72,6 @@ function ScanPage() {
           )
         }
       } catch (cause) {
-        // A failed lookup is not a miss: say the code could not be read rather
-        // than stopping the spinner with nothing on screen.
         setResult(null)
         setError(
           cause instanceof Error
@@ -97,8 +85,6 @@ function ScanPage() {
     [resolveScanCode],
   )
 
-  // Resolve the code the page was opened with once, on arrival; the ref is
-  // cleared so a later resolver identity does not scan it again.
   const startedWith = useRef<string | undefined>(search.code)
 
   useEffect(() => {

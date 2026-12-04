@@ -38,7 +38,6 @@ afterEach(() => {
 
 afterAll(() => vi.unstubAllGlobals())
 
-/** A client that answers each resource with its rows. */
 function listingClient(rows: Record<string, readonly unknown[]>) {
   return {
     list: async <T,>(resource: string): Promise<T[]> =>
@@ -105,7 +104,6 @@ describe('fetchReviewQueueFacts', () => {
         },
       ],
       review_check_results: [
-        // Newest first: the later run of rev-2 is the one that counts.
         {
           revision_id: 'rev-2',
           overall_status: 'pass',

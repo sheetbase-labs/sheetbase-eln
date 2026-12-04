@@ -1,7 +1,3 @@
-/**
- * Datasets objects kept off tokens, with the reason. Everything else in the
- * area is on the API (see `operations.ts` and `api-tables.ts`).
- */
 const SCI_010 =
   'Part of the older SCI-010 schema and scientific-table subsystem, which ADRs 0038 and 0041 replace with measurement tables (`dataset_schema_definitions`), and those are on the API. Its functions have no grant at all and run DDL on generated tables; it is to be removed, not opened.'
 

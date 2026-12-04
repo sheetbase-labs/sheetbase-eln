@@ -1,22 +1,3 @@
-/**
- * Keep agent-facing text small, honest and linked to real files.
- *
- * The audit that produced this check found most instruction text either
- * restated code, restated another document, or described a rule that a script
- * already enforced. This check makes the cleaned-up shape durable:
- *
- *   - byte budgets for always-loaded text (AGENTS.md, CLAUDE.md, skills,
- *     docs/knowledge/agent/*);
- *   - every local link in AGENTS.md resolves;
- *   - PRODUCT.md and DESIGN.md stay symlinks to the canonical documents;
- *   - generated files stay git-ignored;
- *   - skill frontmatter names its folder and keeps its description short.
- *
- * The budgets are deliberately below the sizes before the audit. Raise one only
- * with the same evidence the audit used: the text earns its context window.
- *
- * Usage: node scripts/check-agent-text.mjs
- */
 import { execFileSync } from 'node:child_process'
 import {
   existsSync,
@@ -49,7 +30,6 @@ function problem(message) {
   PROBLEMS.push(message)
 }
 
-/** Every file under a directory, relative to ROOT. */
 function filesUnder(dir) {
   return readdirSync(join(ROOT, dir), { withFileTypes: true })
     .flatMap((entry) => {
@@ -57,10 +37,9 @@ function filesUnder(dir) {
 
       return entry.isDirectory() ? filesUnder(path) : [path]
     })
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
 }
 
-// 1. Budgets.
 for (const [path, budget] of Object.entries(BUDGETS)) {
   if (!existsSync(join(ROOT, path))) continue
 
@@ -78,7 +57,6 @@ for (const [path, budget] of Object.entries(BUDGETS)) {
     )
 }
 
-// 2. Skills: valid frontmatter, name matches the folder, short description.
 for (const file of filesUnder('.agents/skills')) {
   if (!file.endsWith('/SKILL.md')) continue
 
@@ -109,8 +87,6 @@ for (const file of filesUnder('.agents/skills')) {
     )
 }
 
-// 3. AGENTS.md links point at files that exist. Ignore external URLs, anchors
-// and the design submodule, which a clone may not have initialised.
 const LINK = /\[[^\]]*\]\(([^)]+)\)/g
 
 for (const [, target] of readFileSync(join(ROOT, 'AGENTS.md'), 'utf8').matchAll(
@@ -126,7 +102,6 @@ for (const [, target] of readFileSync(join(ROOT, 'AGENTS.md'), 'utf8').matchAll(
     problem(`AGENTS.md links to ${target}, which does not exist.`)
 }
 
-// 4. Root product/design files are symlinks to the canonical documents.
 for (const [link, target] of [
   ['PRODUCT.md', 'docs/knowledge/PRODUCT.md'],
   ['DESIGN.md', 'docs/knowledge/DESIGN.md'],
@@ -149,7 +124,6 @@ for (const [link, target] of [
   }
 }
 
-// 5. Generated files are ignored. Committing one forces a rebase on every PR.
 for (const path of [
   'src/routeTree.gen.ts',
   'docs/api/openapi/external-api-v0.json',

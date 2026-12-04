@@ -33,7 +33,6 @@ import { versionFileText } from '#/lib/pipelines/version-file'
 import { ConvertToAdvancedDialog } from '#/components/pipelines/advanced/convert-to-advanced'
 import { usePipelineEditor } from './use-pipeline-editor'
 
-/** Save text as a file in the browser. */
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement('a')
@@ -44,10 +43,6 @@ function download(name: string, text: string, type: string) {
   URL.revokeObjectURL(url)
 }
 
-/**
- * The ⋯ of the pipeline header: Run now, History, Download version file, Retire.
- * Duplicate and Convert are the next builds' to add here, each one item.
- */
 export function PipelineMenu({
   onRun,
   canRun,

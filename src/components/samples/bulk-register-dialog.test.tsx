@@ -120,7 +120,7 @@ describe('BulkRegisterDialog', () => {
       ],
     })
     expect(onRegistered).toHaveBeenCalled()
-    // Each new sample is a link to its page, and the labels are one action.
+
     expect(
       screen.getByRole('link', { name: 'SMP-1' }).getAttribute('href'),
     ).toBe('/samples/s-1')

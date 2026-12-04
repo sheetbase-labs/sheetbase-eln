@@ -10,10 +10,6 @@ import {
 import type { RegistryEntry, RegistryModel } from '#/lib/bio-registry'
 import { t } from '#/copy'
 
-/**
- * What the registry can be filtered by: the columns every entry has, then
- * whatever fields the shown entries' models add (each typed by its values).
- */
 export function useRegistryFilterFields(
   models: readonly RegistryModel[],
   entries: readonly RegistryEntry[],

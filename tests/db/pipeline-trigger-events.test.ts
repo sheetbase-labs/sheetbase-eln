@@ -1,8 +1,3 @@
-/**
- * Every event the trigger picker offers is accepted by the database when a
- * schedule is saved (api.normalize_pipeline_event_type), so a trigger that can
- * be picked can be saved.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 

@@ -1,9 +1,3 @@
-/**
- * Instrument data and run quality control (migration 20261107011617): ASM
- * documents kept with an instrument run, and Westgard-judged quality control
- * series fed by plate runs or sent in by hand.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -60,7 +54,6 @@ async function feed(since: string) {
   }))
 }
 
-/** Send in values one after another; the last result is returned. */
 async function send(seriesId: string, values: number[], startMinute = 0) {
   let last
   for (const [index, value] of values.entries()) {
@@ -137,7 +130,7 @@ describe('Westgard rules', () => {
       [series.id],
     )
     expect(rows[0].state).toBe('out_of_control')
-    // The owner of the instrument and the creator are told once, with a link.
+
     const notes = await migrator.query(
       `select user_id, link from internal.notifications where event_type = 'qc_violation' and body like '1-3s:%'`,
     )
@@ -321,7 +314,7 @@ describe('plate runs feed their assay design', () => {
       'signal_to_background',
       'z_prime',
     ])
-    // Tracking twice does not add the same series again.
+
     const again = await owner.query(
       `select * from api.track_plate_assay_qc($1,$2)`,
       [design.id, INSTRUMENT],
@@ -333,7 +326,7 @@ describe('plate runs feed their assay design', () => {
       [z.id],
     )
     expect(first.rows).toEqual([{ value: 0.8, label: 'PLR-0001' }])
-    // A run analysed after tracking adds a point; re-analysing updates it.
+
     const second = await run('After tracking', 0.7)
     await owner.query(
       `select * from api.save_plate_run_analysis($1,$2::jsonb,'pass')`,
@@ -370,7 +363,7 @@ describe('ASM documents', () => {
     expect((await feed(before)).map((e) => e.wire)).toEqual([
       'instrument.run.converted',
     ])
-    // Converting again replaces the document; there is one per run.
+
     await owner.query(
       `select * from api.record_instrument_run_document($1,$2::jsonb,'allotropy','0.1.152')`,
       [run.id, JSON.stringify(doc)],

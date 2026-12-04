@@ -17,11 +17,6 @@ import type { WorkflowEvent, WorkflowRun } from '#/lib/sample-workflows'
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 import { SAMPLE_ID, sampleFixture } from './sample-fixtures'
 
-/**
- * The panels on a sample's own screens (`src/components/samples/`): the
- * registry inspector, the workflow panel, the release checks and the batch
- * label sheet. Reads are seeded under the keys the components use.
- */
 const meta = {
   title: 'Samples/Record panels',
   parameters: {
@@ -54,8 +49,6 @@ type Story = StoryObj<typeof meta>
 const sample = sampleFixture()
 const noop = () => {}
 
-// --- Inspector --------------------------------------------------------------
-
 const inspectorClient = screenQueryClient({
   data: [
     {
@@ -71,7 +64,6 @@ const inspectorClient = screenQueryClient({
   ],
 })
 
-/** The registry's right-hand panel: key properties, derived samples, citing experiments. */
 export const Inspector: Story = {
   render: () => (
     <QueryClientProvider client={inspectorClient}>
@@ -89,7 +81,6 @@ holdRead(loadingInspector, [
   SAMPLE_ID,
 ])
 
-/** Lineage still reading: the panel says so rather than claiming nothing was made. */
 export const InspectorReadingLineage: Story = {
   render: () => (
     <QueryClientProvider client={loadingInspector}>
@@ -97,8 +88,6 @@ export const InspectorReadingLineage: Story = {
     </QueryClientProvider>
   ),
 }
-
-// --- Workflow ---------------------------------------------------------------
 
 const run: WorkflowRun = {
   id: 'run-1',
@@ -160,7 +149,6 @@ const idleWorkflowClient = screenQueryClient({
   ],
 })
 
-/** A sample partway through a workflow: due date, next steps and history. */
 export const Workflow: Story = {
   render: () => (
     <QueryClientProvider client={workflowClient}>
@@ -173,7 +161,6 @@ export const Workflow: Story = {
   ),
 }
 
-/** In no workflow yet: the ones that fit the sample's type are offered. */
 export const WorkflowStartable: Story = {
   render: () => (
     <QueryClientProvider client={idleWorkflowClient}>
@@ -186,7 +173,6 @@ export const WorkflowStartable: Story = {
   ),
 }
 
-/** Read-only viewer: the step and history show, with no moves offered. */
 export const WorkflowReadOnly: Story = {
   render: () => (
     <QueryClientProvider client={workflowClient}>
@@ -198,8 +184,6 @@ export const WorkflowReadOnly: Story = {
     </QueryClientProvider>
   ),
 }
-
-// --- Release checks ---------------------------------------------------------
 
 const failing: SampleReleaseCheckStatus = {
   passed: false,
@@ -223,7 +207,6 @@ const failing: SampleReleaseCheckStatus = {
   ],
 }
 
-/** One check not met: the reason and where to record the missing value. */
 export const ReleaseChecksFailing: Story = {
   render: () => (
     <ReleaseChecksSummary
@@ -234,7 +217,6 @@ export const ReleaseChecksFailing: Story = {
   ),
 }
 
-/** Every check passes: the sample can be released. */
 export const ReleaseChecksPassing: Story = {
   render: () => (
     <ReleaseChecksSummary
@@ -250,7 +232,6 @@ export const ReleaseChecksPassing: Story = {
   ),
 }
 
-/** Checks over no data pass by default, which is not the same as checked. */
 export const ReleaseChecksNotCheckedYet: Story = {
   render: () => (
     <ReleaseChecksSummary
@@ -266,7 +247,6 @@ export const ReleaseChecksNotCheckedYet: Story = {
   ),
 }
 
-/** No rules apply to this sample. */
 export const ReleaseChecksNone: Story = {
   render: () => (
     <ReleaseChecksSummary
@@ -280,7 +260,6 @@ const checksClient = screenQueryClient({
   data: [{ key: sampleQueryKeys.releaseChecks(SAMPLE_ID), value: failing }],
 })
 
-/** The live panel, with its read answered from the seeded cache. */
 export const ReleaseChecksLive: Story = {
   render: () => (
     <QueryClientProvider client={checksClient}>
@@ -288,8 +267,6 @@ export const ReleaseChecksLive: Story = {
     </QueryClientProvider>
   ),
 }
-
-// --- Labels -----------------------------------------------------------------
 
 const labelRecords = [1, 2, 3].map((n) => ({
   ...sample,
@@ -301,7 +278,6 @@ const labelClient = screenQueryClient({
   data: [{ key: ['label-templates', 'picker'], value: [] }],
 })
 
-/** The batch dialog: how many labels, then print. The sheet itself is print-only. */
 export const PrintLabels: Story = {
   render: () => (
     <QueryClientProvider client={labelClient}>
@@ -315,7 +291,6 @@ export const PrintLabels: Story = {
   ),
 }
 
-/** The print-only sheet is portalled and hidden on screen; this renders it for the print view. */
 export const LabelSheet: Story = {
   render: () => (
     <div className="text-label text-fg-muted">

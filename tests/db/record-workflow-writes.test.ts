@@ -1,9 +1,3 @@
-/**
- * Changing record workflows: only roles with the Workflows setting (manage)
- * can write, a view-only role can look, presets and edits move the records
- * that sit in a status that goes away, and taking review or signatures from a
- * regulated lab takes an admin in the app with a reason in the audit log.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -569,7 +563,7 @@ describe('presets, the default and handing a kind back', () => {
       },
     ])
     expect(p.needsReason).toBe(false)
-    // Nothing moved by looking.
+
     expect(await statusesOf('experiment')).toEqual([
       'approved:1',
       'completed:1',
@@ -613,7 +607,7 @@ describe('presets, the default and handing a kind back', () => {
 
     expect(keys(w)).toContain(after.rows[0].status)
     expect(after.rows[0].status).not.toBe('planned')
-    // The guard still holds for every other change, and the bypass is gone.
+
     await expect(
       migrator.query(
         `UPDATE api.records SET title = 'Renamed' WHERE identifier = 'RWA-1'`,
@@ -682,16 +676,15 @@ describe('turning off review or signatures in a regulated lab', () => {
     expect(signed.needsSignature).toBe(true)
     expect(keys(signed)).toContain('signed')
 
-    // A person with manage but not an admin cannot loosen.
     await expect(
       preset(scientist, 'report', 'reviewed', 'we do not need signing'),
     ).rejects.toThrow(/Only an admin/)
-    // An admin without a reason cannot.
+
     await expect(preset(admin, 'report', 'reviewed')).rejects.toThrow(/Say why/)
     await expect(preset(admin, 'report', 'reviewed', 'no')).rejects.toThrow(
       /Say why/,
     )
-    // An admin through a token (not in the app) cannot.
+
     await expect(
       preset(
         await token(ADMIN),
@@ -700,7 +693,7 @@ describe('turning off review or signatures in a regulated lab', () => {
         'process development only',
       ),
     ).rejects.toThrow(/in the app/)
-    // An admin signed in without a session cannot either.
+
     await expect(
       preset(
         await actor(ADMIN, {}),
@@ -711,7 +704,6 @@ describe('turning off review or signatures in a regulated lab', () => {
     ).rejects.toThrow(/in the app/)
     expect((await read(admin, 'report')).needsSignature).toBe(true)
 
-    // Saving the rules alone is guarded the same way.
     await expect(
       save(admin, 'report', {
         statuses: signed.statuses,
@@ -790,7 +782,6 @@ describe('turning off review or signatures in a regulated lab', () => {
 
       expect(back.rows[0].w.source).not.toBe('kind')
 
-      // With no workflow of its own, a kind has nothing left to hand back.
       const after = await previewOf(admin)
 
       expect(after.needsReason).toBe(false)

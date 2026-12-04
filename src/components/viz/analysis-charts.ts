@@ -102,7 +102,6 @@ function applyTransform(
   return TRANSFORM_FNS[kind](value)
 }
 
-/** The plotted space is the fitted space; grouped models cannot share an honest overlay. */
 export function buildRegressionFitChart({
   definition,
   fit,
@@ -190,7 +189,6 @@ export function buildRegressionFitChart({
   })
 }
 
-/** Standards, fitted logistic curve and unknown read-backs share a log10 dose axis. */
 export function buildCurveFitChart(
   row: CurveFitRow,
 ): ReturnType<typeof preview> | null {

@@ -3,21 +3,7 @@ import { z } from 'zod'
 import { CONTRACT_RULE_KINDS } from './data-contracts/types'
 import type { ContractRule } from './data-contracts/types'
 
-/** A rule as a card carries it: the database makes the id. */
 export type ContractRuleInput = Omit<ContractRule, 'id'>
-
-/**
- * Keeping the lab tidy from the assistant: start a project, follow a record or
- * project, mark notifications read, move a reagent order on or cancel it,
- * cancel a shipment, reserve some of a sample for an experiment, quarantine or
- * dispose of a sample, and log a service visit.
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button calls the ordinary RPC as the signed-in
- * person, so permissions, versions and the audit trail are the page's own.
- * Signing, approving, deciding requests and releasing samples stay with people.
- */
 
 export const PROJECT_CREATE_TOOL = 'sheetbase.project.create'
 export const FOLLOW_TOOL = 'sheetbase.follow'
@@ -496,11 +482,10 @@ export const proposeGroupRoleRemoveSchema = z.strictObject({
 export const proposeScimTokenRevokeSchema = z.strictObject({
   title,
   summary,
-  /** The label the token was given when it was made. */
+
   token: z.string().min(1).max(200),
 })
 
-/** What an upkeep card does when its button is pressed. */
 export type UpkeepAction =
   | { kind: 'project.create'; title: string; startedOn: string | null }
   | {
@@ -670,7 +655,6 @@ export function isUpkeepAction(action: {
   return KINDS.includes(action.kind)
 }
 
-/** What running a card gave back, for the card to link to. */
 export interface UpkeepActionResult {
   openHref?: string
 }

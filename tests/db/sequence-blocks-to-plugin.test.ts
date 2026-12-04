@@ -1,9 +1,3 @@
-/**
- * Sequence blocks became blocks of the Sequence tools plugin. The migration keeps
- * every saved payload as the plugin block's state, even in a notebook of an
- * archived project or a workspace that asks for a reason on every change, and
- * the words in the block stay searchable.
- */
 import { readFileSync } from 'node:fs'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -56,11 +50,6 @@ const big = {
   title: 'Big one',
 }
 
-/**
- * The block type no longer exists once the migrations have all run, so the old
- * type is allowed again for the length of this test, to put old blocks in place
- * for the conversion, and refused again afterwards.
- */
 async function allowSequenceType(allowed: boolean) {
   const { rows } = await migrator.query<{ def: string }>(
     `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint

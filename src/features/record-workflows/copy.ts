@@ -1,4 +1,3 @@
-/** Words for the record workflows page, its cards and the status menu, read as `t('features.recordWorkflows.…')`. */
 export const copy = {
   cards: {
     moveRecord: {

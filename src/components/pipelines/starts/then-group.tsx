@@ -5,7 +5,6 @@ import type { StartRules } from '#/lib/pipelines/start-rules'
 import type { RuleProblems } from './composer-model'
 import { Group, OpTag, Row } from './composer-parts'
 
-/** What a start does: how long it waits, overlap and missed runs. */
 export function ThenGroup({
   draft,
   setDraft,

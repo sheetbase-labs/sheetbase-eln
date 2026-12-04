@@ -1,7 +1,3 @@
-/**
- * Day one: joining a lab by email domain, the first admin's setup, starter
- * tables, and making a table from the columns of a file.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

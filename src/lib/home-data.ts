@@ -43,7 +43,6 @@ export function homeMaterialExpiryLabel(
     day: '2-digit',
   })
 
-  // Compare wall-calendar dates, not elapsed 24-hour periods across DST.
   const [expiryDay, today] = [new Date(material.dueAt), now].map((date) => {
     const parts = formatter.formatToParts(date)
 
@@ -127,7 +126,6 @@ export async function fetchHomeReviews(client: DataClient, userId: string) {
   return submissions.flatMap((submission) => {
     const record = records.find((row) => row.id === submission.record_id)
 
-    // The record's read authority is required for every displayed review.
     if (!record) return []
 
     return [
@@ -171,7 +169,7 @@ export async function fetchHomeDatasetIssues(client: DataClient) {
       return {
         id: row.uuid,
         identifier: row.id,
-        // The first flagged value, so Home opens the value itself.
+
         rowId: flags.at(0)?.rowId ?? null,
         fieldId: flags.at(0)?.fieldId ?? null,
         label: homeDatasetIssueLabel(row),
@@ -190,8 +188,6 @@ export async function hasOpenedHomeProject(
 ) {
   if (!projectIds.length) return false
 
-  // The proxy refuses a query value over 500 characters, so a person on more
-  // than a dozen projects is checked in groups (see chunk-ids).
   const counts = await Promise.all(
     chunkIds([...new Set(projectIds)]).map((group) =>
       client.count(
@@ -229,8 +225,6 @@ export function homeAssignedProjects<T extends { id: string; title: string }>(
 export function homeDayRange(now: Date, timeZone: string) {
   const start = startOfDayInZone(now, timeZone)
 
-  // Resolve the following wall-clock midnight independently: DST days are
-  // not necessarily 24 hours. Noon tomorrow is safely inside that next day.
   const end = startOfDayInZone(
     new Date(start.getTime() + 36 * 60 * 60 * 1000),
     timeZone,
@@ -253,8 +247,6 @@ export async function fetchHomeCounts(
     inboxCounts,
     unreadNotifications,
   ] = await Promise.all([
-    // This security-invoker RPC returns one row per readable Dataset,
-    // independent of how many active flags that Dataset has.
     client.count(
       'rpc/dataset_list_summary',
       '?issue_count=gt.0&archived_at=is.null',
@@ -263,21 +255,14 @@ export async function fetchHomeCounts(
       'records',
       `?${workspace}&kind=eq.experiment&status=eq.in_progress&deleted_at=is.null`,
     ),
-    // What the Schedule shows for today: the day's live bookings, so Home and
-    // Schedule never disagree about how busy the instruments are.
+
     client.count(
       'calendar_bookings',
       `?${workspace}&status=neq.cancelled&starts_at=gte.${encodeURIComponent(range.start)}&starts_at=lt.${encodeURIComponent(range.end)}`,
     ),
-    // QA2-Inbox-1: the Inbox totals come from the one Inbox predicate, not a
-    // second state-only count, so Home's chips and the list they open agree.
-    // QA4: they are the server's count over every row the caller can see
-    // (seen state included), not the length of `fetchWorkItems`' 200-row
-    // preview, so a large workspace cannot read smaller here than in the
-    // sidebar badge.
+
     fetchNeedsActionCounts(client),
-    // R5-HOME-01: the same unread authority the notifications bell reads, so
-    // the quiet condition cannot call a page calm while the bell shows unread.
+
     client.count('my_notifications', '?read_at=is.null'),
   ])
 

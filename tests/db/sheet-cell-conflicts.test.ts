@@ -1,11 +1,3 @@
-/**
- * EXP-05.4 — a cell conflict keeps both sides and how it was settled.
- *
- * The replay (EXP-05.3) raises the conflict; this covers the record of it and the
- * resolution: both values with their authors and times survive, resolving requires a
- * reason, a second decision is refused, and the decision lands in the history attributed
- * to the person who made it.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -63,7 +55,6 @@ async function actor(userId: string): Promise<Client> {
   return client
 }
 
-/** A conflict as the offline replay would raise it: this device's edit, and theirs. */
 async function raiseConflict(instanceId: string): Promise<string> {
   const { rows } = await migrator.query<{ id: string }>(
     `insert into api.sheet_cell_conflicts(
@@ -107,7 +98,6 @@ describe('EXP-05.3 raising a conflict', () => {
     expect(raised.state).toBe('open')
     expect(raised.local_author_user_id).toBe(USER)
 
-    // A second replay of the same cell finds the conflict it already raised.
     const again = (
       await user.query(
         `select to_jsonb(api.record_cell_conflict($1,$2,$3,
@@ -171,7 +161,7 @@ describe('EXP-05.4 cell conflicts', () => {
     expect(resolved.state).toBe('resolved')
     expect(resolved.resolved_by_user_id).toBe(USER)
     expect(resolved.reason).toContain('measured later')
-    // Both sides survive the decision — that is the point of recording it.
+
     expect(resolved.local_value).toEqual({ v: 'offline' })
     expect(resolved.remote_value).toEqual({ v: 'theirs' })
 
@@ -182,7 +172,6 @@ describe('EXP-05.4 cell conflicts', () => {
     ])
     expect(resolvedValue[0]!.resolved_value).toEqual({ v: 'decided' })
 
-    // The decision is in the history, under the resolver's name.
     const events = await migrator.query<{ payload: Record<string, unknown> }>(
       `select payload from api.change_events
         where entity_type='scientific_row' and entity_uuid=$1
@@ -194,7 +183,6 @@ describe('EXP-05.4 cell conflicts', () => {
       resolvedBy: USER,
     })
 
-    // A second decision is not a second decision.
     await expect(
       user.query(
         `select api.resolve_cell_conflict($1,'{"v":"again"}'::jsonb,'changed my mind') result`,
@@ -228,7 +216,6 @@ describe('EXP-05.4 cell conflicts', () => {
     expect(listed.rows).toHaveLength(1)
     expect(listed.rows[0]!.reason).toContain('two places')
 
-    // Somebody who did not raise the conflicting edit has no such item.
     const other = await actor(OTHER)
     const hidden = await other.query(
       `select kind from api.my_work_items where kind='cell_conflict'`,

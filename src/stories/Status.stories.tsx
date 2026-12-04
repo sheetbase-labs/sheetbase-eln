@@ -2,12 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Dot, Status } from '#/components/ui/status'
 
-/**
- * The scientific status vocabulary: colour sits in the dot, the text stays in
- * text colour, so a status is still readable in greyscale and in the dark theme.
- * `Status` is the dot plus its label; `Dot` is the dot alone, for a cell that
- * carries the word in a neighbouring column.
- */
 const meta = {
   title: 'UI/Status',
   component: Status,
@@ -32,7 +26,6 @@ const TONES = [
   'analysis',
 ] as const
 
-/** Every tone the system defines, at the one size the vocabulary has. */
 export const AllTones: Story = {
   render: () => (
     <div className="flex flex-col gap-2 text-body">
@@ -45,7 +38,6 @@ export const AllTones: Story = {
   ),
 }
 
-/** The states a sample actually passes through, in the words the app uses. */
 export const InUse: Story = {
   render: () => (
     <div className="flex flex-col gap-2 text-body">
@@ -59,7 +51,6 @@ export const InUse: Story = {
   ),
 }
 
-/** The dot alone, beside a word held in its own column. */
 export const DotAlone: Story = {
   render: () => (
     <table className="num text-body">

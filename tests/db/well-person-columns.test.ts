@@ -1,9 +1,3 @@
-/**
- * Well position and person columns are checked by the database on every way
- * a value arrives. A well is stored as A1 (so a01 and A01 are the same value
- * and A0 or AG1 are refused) and sorts row by row; a person is a user id of
- * someone in the workspace and sorts by their name.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -29,7 +23,6 @@ async function actor() {
   return client
 }
 
-/** A published measurement table with a Well and a Person column. */
 async function plateDataset() {
   const key = `plate_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
 
@@ -231,7 +224,6 @@ describe('well position and person dataset columns', () => {
       ).rows,
     )
 
-    // Zoe Analyst sorts after Ana Owner, so comes first descending.
     expect(sorted.indexOf(ZOE)).toBeGreaterThan(-1)
     expect(sorted.indexOf(ZOE)).toBeLessThan(sorted.indexOf(OWNER))
   })

@@ -1,14 +1,3 @@
-/**
- * .eln archive export and import byte-routes.
- *
- * Same architecture as `src/lib/export/routes.ts`: thin TanStack Start route
- * files delegate here with injected auth deps. Every read goes through the
- * RLS-scoped PostgREST token, so a caller can only export what they can see,
- * and cross-workspace requests fail closed as `404 not_found`. File bytes come
- * from the object-storage boundary. Each exported experiment writes a
- * provenance receipt into api.data_exports (format `eln`) after the archive is
- * built; a project export therefore leaves one receipt per experiment.
- */
 import { z } from 'zod'
 
 import { PAYLOAD_SCHEMA_VERSION } from '../blocks'
@@ -41,13 +30,10 @@ import type {
 } from './eln-archive'
 import { ElnImportError, parseElnArchive } from './eln-import'
 
-/** Per-export ceiling on attached-file bytes held in memory. */
 export const ELN_EXPORT_FILE_BYTES = 256 * 1024 * 1024
 
-/** Per-export ceiling on experiments in a project archive. */
 export const ELN_EXPORT_MAX_EXPERIMENTS = 200
 
-/** Per-export ceiling on Dataset rows written to a CSV. */
 const DATASET_ROW_CAP = 100_000
 
 class UpstreamError extends Error {}
@@ -173,7 +159,6 @@ async function auditCsvFor(recordId: string, token: string): Promise<string> {
   return auditEventsCsv(events)
 }
 
-/** The argument object of each row-reading dataset RPC. */
 type DatasetRowsArgs =
   { p_dataset_id: string } | { p_dataset_version_id: string }
 
@@ -235,14 +220,12 @@ async function datasetCsv(
   }
 }
 
-/** The payload a `linked_record` block carries when it cites a dataset. */
 const linkedDatasetPayloadSchema = z.object({
   targetKind: z.literal('dataset'),
   targetId: z.string(),
   datasetVersionId: z.string().optional(),
 })
 
-/** Dataset ids (and pinned versions) an experiment's blocks cite. */
 function citedDatasets(
   blocks: BlockWire[],
 ): Array<{ datasetId: string; versionId: string | null }> {
@@ -274,7 +257,6 @@ export interface ExportBudget {
   remainingFileBytes: number
 }
 
-/** The payload a `file` block carries: the record that holds the file. */
 const fileBlockPayloadSchema = z.object({
   fileRecordId: z.string().optional(),
 })
@@ -423,8 +405,6 @@ async function receipts(
   workspaceId: string,
   byteSize: number,
 ): Promise<void> {
-  // Receipt persistence is part of the successful-export contract: if the
-  // audit record cannot be written, the export fails.
   for (const exp of experiments) {
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Receipts are audit appends: each one must be written before the next, in experiment order.
     await recordDataExportReceipt({
@@ -573,7 +553,6 @@ export async function handleProjectElnExport(
   }
 }
 
-/** The reply `create_record_with_blocks` answers with. */
 const createRecordReplySchema = z.object({
   record: z
     .object({ id: z.string(), identifier: z.string(), title: z.string() })

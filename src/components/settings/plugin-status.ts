@@ -10,6 +10,5 @@ export const environmentTone: Record<PluginEnvironmentState, Tone> = {
   unavailable: 'warn',
 }
 
-/** Whether a connection still needs something filled in. */
 export const connectionNeedsSetup = (connection: ConnectionWire) =>
   connection.settings.some((setting) => setting.required && !setting.isSet)

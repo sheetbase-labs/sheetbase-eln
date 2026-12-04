@@ -37,8 +37,7 @@ function surface(
 describe('/accept-invitation', () => {
   it('keeps the invitation link through sign-in when signed out', async () => {
     // SAFETY: this route's beforeLoad reads only `context.auth` and
-    // `location`; the remaining router arguments are supplied by the framework
-    // and are not reachable without rendering the whole router.
+
     const routerArgs = {
       context: { auth: null },
       location: { href: '/accept-invitation?token=abc' },

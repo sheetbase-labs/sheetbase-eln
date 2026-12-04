@@ -1,8 +1,3 @@
-/**
- * Registries: a record model ticked as a registry gets a duplicate check that
- * the database enforces, lineage without loops, and ready-made starter
- * registries. Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

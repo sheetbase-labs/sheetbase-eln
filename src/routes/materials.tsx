@@ -12,16 +12,12 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { filterSearch } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 
-/** The screen's tab, as the URL names it. */
 const tabField = z.enum(materialsTabs)
 
-/** A search field the URL carries as text. */
 const textField = z.string()
 
-/** The shell's one-shot New command, as a link or a typed URL spells it. */
 const newField = z.union([z.literal(true), z.literal('true')])
 
-/** The materials screen's search, as the URL carries it. */
 interface MaterialsSearch {
   q?: string
   tab?: MaterialTab

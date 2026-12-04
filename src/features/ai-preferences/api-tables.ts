@@ -1,9 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Tokens read the lab's preferences and, for a personal token, the person's
- * own. Another person's personal preferences never show.
- */
 export const AI_PREFERENCE_LAB_TABLES = {
   ai_preferences: {
     summary:

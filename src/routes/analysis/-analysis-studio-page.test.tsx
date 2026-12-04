@@ -1,15 +1,3 @@
-/**
- * WCAG 2.1.1 (Keyboard) and the ARIA tabs pattern — the Analysis Studio's mode
- * switch announces `role="tab"` on each control inside a `role="tablist"`, so it
- * owes the tablist's keyboard contract: a single tab stop, ArrowLeft/ArrowRight
- * (and ArrowUp/ArrowDown) between the tabs, Home/End at the ends, and selection
- * that follows the focused tab.
- *
- * It shipped with none of it: three buttons, all in the tab order, that a
- * screen-reader user was told were tabs and could not arrow through. The
- * assertions below are written against the behaviour, not the mechanism, so
- * they hold when the strip moves onto the shared tab component.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -77,7 +65,6 @@ function renderStudio() {
   )
 }
 
-/** The studio's mode switch, however its items are rendered. */
 function studioTabs() {
   const list = document.querySelector('[role="tablist"]')
 
@@ -101,7 +88,6 @@ describe('Analysis Studio mode switch', () => {
       'Compare',
     ])
 
-    // One tab stop: only the selected tab is in the tab order.
     expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual([
       '0',
       '-1',
@@ -119,7 +105,6 @@ describe('Analysis Studio mode switch', () => {
       '-1',
     ])
 
-    // Wrap backwards from the first tab to the last.
     await user.keyboard('{End}')
     expect(document.activeElement).toBe(tabs[2])
     expect(tabs[2].getAttribute('aria-selected')).toBe('true')

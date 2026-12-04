@@ -1,9 +1,3 @@
-/**
- * The demo's day-to-day lab operations: shipments in and out, analysis
- * requests, reagent orders, stocktakes and saved searches. Every row goes
- * through the same RPCs the pages call, as the person who would have done it,
- * so statuses, events and notifications are the real ones.
- */
 import { sql } from 'drizzle-orm'
 import type { Client } from 'pg'
 
@@ -26,7 +20,6 @@ export const PEOPLE = {
 
 const DESIGN_DAY = new Date('2026-09-25T09:40:00+01:00')
 
-/** An instant `days` before (or, negative, after) the design day. */
 export const daysBefore = (days: number, hour = 0) =>
   new Date(
     DESIGN_DAY.getTime() - days * 86_400_000 + hour * 3_600_000,
@@ -34,14 +27,11 @@ export const daysBefore = (days: number, hour = 0) =>
 
 export const dayOnly = (days: number) => daysBefore(days).slice(0, 10)
 
-/** Run `fn` in one transaction as `actor`, so a failure leaves nothing behind. */
 export async function inTransaction<T>(
   db: Db,
   actor: string,
   fn: (client: Client) => Promise<T>,
 ): Promise<T> {
-  // The people with a design session act as a signed-in person would; what a
-  // token or pipeline may not do (a lab-wide AI preference) needs one.
   const session = Object.entries({
     [PEOPLE.gareth]: DESIGN_SESSION_IDS.gareth,
     [PEOPLE.priya]: DESIGN_SESSION_IDS.priya,
@@ -71,14 +61,12 @@ export async function inTransaction<T>(
   )
 }
 
-/** The value a query was sure to return, or a plain error naming what is missing. */
 export function required<T>(value: T | null | undefined, what: string): T {
   if (value === null || value === undefined) throw new Error(`seed: no ${what}`)
 
   return value
 }
 
-/** Record ids by identifier, for the identifiers the demo names. */
 export async function recordIds(
   db: Db,
   identifiers: readonly string[],
@@ -94,15 +82,13 @@ export async function recordIds(
   return new Map(found.rows.map((r) => [r.identifier, r.id]))
 }
 
-// Shipments ------------------------------------------------------------------
-
 interface ShipmentSeed {
   direction: 'inbound' | 'outbound'
   counterparty: string
   carrier: string | null
   tracking: string | null
   notes: string
-  /** Days before the design day it was created. */
+
   daysAgo: number
   items: ReadonlyArray<{
     record?: string
@@ -408,7 +394,6 @@ export async function seedDesignShipments(db: Db): Promise<void> {
     }
   })
 
-  // The RPCs stamp the wall clock; the design's shipments keep their own dates.
   for (const { id, seed } of created) {
     const end = seed.end
 
@@ -429,8 +414,6 @@ export async function seedDesignShipments(db: Db): Promise<void> {
        where id = ${id}`)
   }
 }
-
-// Analysis requests ----------------------------------------------------------
 
 const REQUEST_MODEL = {
   key: 'analysis_request',
@@ -685,8 +668,6 @@ export async function seedDesignRequests(db: Db): Promise<void> {
   }
 }
 
-// Reagent orders -------------------------------------------------------------
-
 export async function seedDesignReagentOrders(db: Db): Promise<void> {
   const done = await db.execute(sql`
     select 1 from api.reagent_orders where workspace_id = ${PROCESS} limit 1`)
@@ -730,7 +711,6 @@ export async function seedDesignReagentOrders(db: Db): Promise<void> {
       return required(made.rows[0]?.id, 'request')
     }
 
-    // Requested, waiting for someone to place it.
     await request(
       'MAT-0377',
       4,
@@ -739,7 +719,6 @@ export async function seedDesignReagentOrders(db: Db): Promise<void> {
       2,
     )
 
-    // Ordered, on its way.
     const pei = await request(
       'MAT-0371',
       500,
@@ -748,7 +727,6 @@ export async function seedDesignReagentOrders(db: Db): Promise<void> {
       11,
     )
 
-    // Received.
     const medium = await request(
       'MAT-0366',
       20,
@@ -765,7 +743,6 @@ export async function seedDesignReagentOrders(db: Db): Promise<void> {
       33,
     )
 
-    // Cancelled.
     const tff = await request(
       'MAT-0342',
       2,
@@ -817,7 +794,6 @@ export async function seedDesignReagentOrders(db: Db): Promise<void> {
   }
 }
 
-/** Ordering and receiving need the lab lead, not the person who asked. */
 async function withLead(
   client: Client,
   fn: () => Promise<void>,
@@ -831,8 +807,6 @@ async function withLead(
   ])
   await fn()
 }
-
-// Stocktakes -----------------------------------------------------------------
 
 export async function seedDesignStocktakes(db: Db): Promise<void> {
   const done = await db.execute(sql`
@@ -855,7 +829,6 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
   const ids: string[] = []
 
   await inTransaction(db, PEOPLE.priya, async (client) => {
-    // A finished count of the cell bank box: every vial found but one.
     const first = await client.query<{ id: string }>(
       `select id from api.start_stocktake('box',$1,$2)`,
       [box('CB-1'), 'Quarterly count of the working cell banks.'],
@@ -897,7 +870,6 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
 
     await client.query('select api.complete_stocktake($1)', [firstId])
 
-    // A count in progress: half of the filtrate box scanned so far.
     const second = await client.query<{ id: string }>(
       `select id from api.start_stocktake('box',$1,$2)`,
       [box('BX-7B'), 'Clear-out before the freezer defrost.'],
@@ -928,8 +900,6 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
   await db.execute(sql`
     update api.stocktakes set started_at = ${daysBefore(1)}::timestamptz where id = ${ids[1]}`)
 }
-
-// Saved searches -------------------------------------------------------------
 
 const SAVED_SEARCHES: ReadonlyArray<{
   by: string

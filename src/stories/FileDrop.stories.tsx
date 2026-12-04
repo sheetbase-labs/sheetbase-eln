@@ -3,33 +3,15 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import { FileDrop } from '#/components/ui/file-drop'
 
-/**
- * `FileDrop` — the app's pick-and-drop file field (ADR-0055; ReUI's
- * `@reui/use-file-upload` with Sheetbase's tokens and the caller's transport).
- *
- * The default story is the field at rest. The others pick a file through the
- * same hidden input the "Choose file" button opens, so each row state is a real
- * state of this component rather than mocked markup, and a failure is a real
- * rejected transport. Nothing here needs business data: the file is a literal
- * `File` and the transport is a story-local promise.
- */
-
 const CSV = new File(['sample,value\nA,1.2\n'], 'plate-01.csv', {
   type: 'text/csv',
 })
 
-/** Pick `file` through the field's own input, as a person does. */
 async function pick(canvasElement: HTMLElement, file: File = CSV) {
   const canvas = within(canvasElement)
   await userEvent.upload(await canvas.findByLabelText('Laboratory file'), file)
 }
 
-/**
- * Drop `file` on the drop target — how a dragged file arrives, and the one
- * route the input's `accept` does not filter, since a browser applies `accept`
- * to the dialog and not to a drop. The story dispatches the event itself: a
- * story runner has no pointer, so nothing else can produce a drag.
- */
 function drop(canvasElement: HTMLElement, file: File) {
   const transfer = new DataTransfer()
   transfer.items.add(file)
@@ -63,13 +45,9 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** At rest: the drop target, with nothing picked yet. */
 export const Default: Story = {}
 
-/** A pick in flight: the row carries the field's progress while it runs. */
 export const Uploading: Story = {
-  // A transport that never settles is the only honest way to hold this state
-  // for a reader; it is what a slow store looks like.
   args: { onFile: () => new Promise<void>(() => {}) },
   play: async ({ canvasElement }) => {
     await pick(canvasElement)
@@ -79,7 +57,6 @@ export const Uploading: Story = {
   },
 }
 
-/** Stored: the transport resolved and the row says so. */
 export const Uploaded: Story = {
   args: { onFile: async () => {} },
   play: async ({ canvasElement }) => {
@@ -90,7 +67,6 @@ export const Uploaded: Story = {
   },
 }
 
-/** Refused by the caller's own validation: the pick never leaves the browser. */
 export const Refused: Story = {
   args: {
     validate: () => ({
@@ -112,7 +88,6 @@ export const Refused: Story = {
   },
 }
 
-/** The transport rejected: the message and its retry sit on the row. */
 export const Failed: Story = {
   args: {
     onFile: async () => {

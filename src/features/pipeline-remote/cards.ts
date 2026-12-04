@@ -3,21 +3,13 @@ import { z } from 'zod'
 import { PIPELINE_REMOTE_OPERATIONS } from './operations'
 import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
-/**
- * Cards from the assistant for the lakehouse SQL switch. The model names what
- * the person wants, the server sends back a card, and nothing happens until the
- * person presses the button, which calls the ordinary RPC as them.
- */
-
 export const LAKEHOUSE_SQL_TOOL = 'sheetbase.pipeline_remote.lakehouse_sql'
 
-/** The tool names come from the operation declarations, so they cannot drift. */
 export const PIPELINE_REMOTE_PROPOSE_TOOL_NAMES: readonly string[] =
   assistantToolsFrom(PIPELINE_REMOTE_OPERATIONS, 'propose')
 
 export type PipelineRemoteProposeToolName = typeof LAKEHOUSE_SQL_TOOL
 
-/** The read tool: remote jobs and the lakehouse switch. */
 export const PIPELINE_REMOTE_READ_TOOL = 'sheetbase.pipeline_remote.read'
 
 export const PIPELINE_REMOTE_READ_TOOL_NAMES = [

@@ -1,8 +1,3 @@
-/**
- * REUSE-01: discovery helper tests — purpose facets from tags in use,
- * protocol lifecycle states, consistent lifecycle badge variants, and
- * requirement summaries for all three reusable structures.
- */
 import { describe, expect, it } from 'vitest'
 
 import {

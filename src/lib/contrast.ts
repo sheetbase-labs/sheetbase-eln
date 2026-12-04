@@ -1,17 +1,9 @@
-/**
- * WCAG 2.2 contrast utilities. Converts OKLCH design tokens (the format
- * used in src/styles.css) to sRGB, then to relative luminance, then to the
- * WCAG contrast ratio. Used by the contrast test so the AA check is a real
- * measurement of the tokens rather than a hand-written assertion.
- */
-
 export interface Oklch {
   L: number
   C: number
   h: number
 }
 
-/** Inverse of the OKLab → linear sRGB transform from Björn Ottosson's spec. */
 export function oklchToSrgb({ L, C, h }: Oklch): [number, number, number] {
   const hr = (h * Math.PI) / 180
   const a = C * Math.cos(hr)
@@ -38,12 +30,10 @@ function linearToSrgb(c: number): number {
   return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
 }
 
-/** Convert a gamma-encoded sRGB channel (0..1) to linear light. */
 function srgbToLinear(c: number): number {
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
 }
 
-/** WCAG relative luminance of an sRGB colour (gamma-encoded channels 0..1). */
 export function relativeLuminance([r, g, b]: [number, number, number]): number {
   return (
     0.2126 * srgbToLinear(r) +
@@ -52,7 +42,6 @@ export function relativeLuminance([r, g, b]: [number, number, number]): number {
   )
 }
 
-/** WCAG 2.2 contrast ratio between two sRGB colours (channels 0..1). */
 export function contrastRatio(
   a: [number, number, number],
   b: [number, number, number],
@@ -65,16 +54,10 @@ export function contrastRatio(
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** Convert an sRGB channel (0..1, gamma-encoded) to linear light. */
 function srgbChannelToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
 }
 
-/**
- * Inverse of {@link oklchToSrgb}: gamma-encoded sRGB (channels 0..1) to OKLCH.
- * Used by `scripts/design-tokens.mts` to convert the design's hex values
- * without hand-typing them.
- */
 export function srgbToOklch([r, g, b]: [number, number, number]): Oklch {
   const rl = srgbChannelToLinear(r)
   const gl = srgbChannelToLinear(g)
@@ -98,7 +81,6 @@ export function srgbToOklch([r, g, b]: [number, number, number]): Oklch {
   return { L, C, h }
 }
 
-/** Parse `#rgb`/`#rrggbb` to gamma-encoded sRGB channels (0..1). */
 export function hexToSrgb(hex: string): [number, number, number] {
   const value = hex.trim().replace(/^#/, '')
 

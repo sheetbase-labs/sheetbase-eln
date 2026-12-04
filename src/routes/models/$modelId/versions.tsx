@@ -49,9 +49,6 @@ import type {
 } from '#/components/models/model-version-impact'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the Versions tab. Publishing runs the publish
- * RPC, so the database holds the rules. Each row also records the field changes
- * since the previous version and what publishing did to records (MDL-02.4). */
 export const Route = createFileRoute('/models/$modelId/versions')({
   component: ModelVersions,
 })

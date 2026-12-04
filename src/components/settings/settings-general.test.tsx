@@ -110,10 +110,8 @@ afterEach(() => {
 
 afterAll(() => vi.unstubAllGlobals())
 
-/** Autosave waits for typing to pause, then writes. */
 const eventually = (check: () => void) => waitFor(check, { timeout: 4000 })
 
-/** Long enough for an autosave that was going to happen to have happened. */
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 1200))
 
 describe('SettingsGeneral', () => {
@@ -131,7 +129,6 @@ describe('SettingsGeneral', () => {
     await user.click(toggle)
     expect(toggle.getAttribute('aria-checked')).toBe('true')
 
-    // EXP-05.5: offline editing is a workspace-wide switch.
     const offline = screen.getByRole('checkbox', {
       name: /Allow offline editing on this workspace’s devices/,
     })
@@ -140,7 +137,6 @@ describe('SettingsGeneral', () => {
     await user.click(offline)
     expect(offline.getAttribute('aria-checked')).toBe('false')
 
-    // Locking on approval and asking for a reason are real switches now.
     const lock = screen.getByRole('checkbox', {
       name: /Lock a record once it is approved and signed/,
     })
@@ -240,8 +236,6 @@ describe('SettingsGeneral', () => {
     await quiet()
     expect(writes).toEqual([])
 
-    // Restoring the stored zone clears the error; the form is unchanged, so
-    // there is still nothing to save.
     await user.clear(timezone)
     await user.type(timezone, 'Europe/London')
     expect(screen.queryByText(/valid IANA time zone/i)).toBeNull()
@@ -256,8 +250,6 @@ describe('SettingsGeneral', () => {
     const name =
       await screen.findByLabelText<HTMLInputElement>('Workspace name')
 
-    // Empty the field through its input, as the audit did, with another
-    // change pending.
     await user.type(name, 'X')
     await user.clear(name)
     expect(name.value).toBe('')
@@ -293,8 +285,6 @@ describe('SettingsGeneral', () => {
     await screen.findByDisplayValue('Process Development')
     const prefix = screen.getByLabelText<HTMLInputElement>('sample prefix')
 
-    // Type then clear: nothing differs from the stored map, so nothing is
-    // written.
     await user.type(prefix, 'QA2X')
     await user.clear(prefix)
     expect(prefix.value).toBe('')
@@ -303,8 +293,6 @@ describe('SettingsGeneral', () => {
   })
 
   it('starts a workspace that has never saved settings from its name and the defaults', async () => {
-    // The settings row is written by the first save, so a workspace that
-    // skipped setup reads none.
     noSettings = true
     const user = userEvent.setup()
     renderSection('Fixture Workspace')

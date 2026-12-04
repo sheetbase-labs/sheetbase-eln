@@ -14,7 +14,6 @@ import { useDataAccess } from '#/lib/data-access'
 import { canManageSettings } from '#/lib/settings-access'
 import { t } from '#/copy'
 
-/** Open tables, ontology lookup and publishing repositories. */
 export const Route = createFileRoute('/settings/workspace/open-data')({
   component: OpenData,
 })

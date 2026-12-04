@@ -16,7 +16,6 @@ interface StateStatus {
   label: string
 }
 
-/** The last run's word for a step, in the Run column. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- runStateStatus words a run state for the list row beside it; both read the same states.
 export function runStateStatus(
   state:
@@ -48,7 +47,6 @@ export function runStateStatus(
   }
 }
 
-/** One row of the step list: icon, kind, summary, rows from the last try, the last run's word, ⋯. */
 export function StepRow({
   icon,
   kind,
@@ -66,7 +64,7 @@ export function StepRow({
   icon: IconName
   kind: string
   summary: string
-  /** A quiet note after the summary, such as "skipped when no rows". */
+
   detail?: string
   rows?: string
   rowsWarn?: boolean
@@ -103,7 +101,6 @@ export function StepRow({
   )
 }
 
-/** The ⋯ of a step row. */
 export function StepMenu({
   label,
   index,

@@ -1,4 +1,3 @@
-/** Parameter set cards the model can propose. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildParameterSetProposal,

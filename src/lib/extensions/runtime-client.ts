@@ -1,7 +1,3 @@
-/**
- * Browser side of `GET/POST /api/plugins/runtime`: each plugin's Python
- * packages, approved hosts, run limits and where its packages stand.
- */
 import { z } from 'zod'
 
 import type {
@@ -12,7 +8,6 @@ import type {
 
 export const pluginRuntimeQueryKey = ['plugins', 'runtime'] as const
 
-/** The limits a plugin runs with, as the settings route reports them. */
 const pluginLimitsSchema = z.object({
   timeoutSeconds: z.number(),
   memoryMb: z.number(),
@@ -24,7 +19,6 @@ const pluginLimitsSchema = z.object({
   callsPerMinute: z.number().nullable(),
 }) satisfies z.ZodType<PluginLimits>
 
-/** Only what an administrator changed from the defaults. */
 const pluginLimitOverridesSchema = z.object({
   timeoutSeconds: z.number().optional(),
   memoryMb: z.number().optional(),
@@ -36,7 +30,6 @@ const pluginLimitOverridesSchema = z.object({
   callsPerMinute: z.number().nullable().optional(),
 }) satisfies z.ZodType<PluginLimitOverrides>
 
-/** One plugin's runtime, as `/api/plugins/runtime` describes it. */
 const pluginRuntimeInfoSchema = z.object({
   extensionId: z.string(),
   requirements: z.array(z.string()),
@@ -50,7 +43,6 @@ const pluginRuntimeInfoSchema = z.object({
   }),
 }) satisfies z.ZodType<PluginRuntimeInfo>
 
-/** The route's answer: one plugin's runtime, every plugin's, or a refusal. */
 const runtimeAnswerSchema = z.object({
   runtime: z
     .union([pluginRuntimeInfoSchema, z.array(pluginRuntimeInfoSchema)])
@@ -78,7 +70,6 @@ export async function listPluginRuntime(): Promise<PluginRuntimeInfo[]> {
   return answer(await fetch('/api/plugins/runtime', { cache: 'no-store' }))
 }
 
-/** What a settings change asks the route to do. */
 type PluginRuntimeRequest =
   | { action: 'set-limits'; extensionId: string; limits: PluginLimitOverrides }
   | { action: 'reinstall-packages'; extensionId: string }
@@ -91,7 +82,6 @@ function post(body: PluginRuntimeRequest) {
   })
 }
 
-/** Saves a plugin's limits: only what differs from the defaults. */
 export async function setPluginLimits(
   extensionId: string,
   limits: PluginLimitOverrides,
@@ -103,7 +93,6 @@ export async function setPluginLimits(
   return info
 }
 
-/** Installs a plugin's Python packages again, after a failure. */
 export async function reinstallPluginPackages(
   extensionId: string,
 ): Promise<PluginRuntimeInfo> {

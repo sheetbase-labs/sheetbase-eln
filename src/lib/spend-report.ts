@@ -1,12 +1,3 @@
-/**
- * Spend on reagent orders (migration 0100).
- *
- * Every order that has been placed carries, when someone has entered it, a
- * price and a currency. Spend adds those up by project, supplier or month,
- * per currency (a lab may buy in more than one, and no exchange rate is
- * guessed). Orders placed with no price are counted so the totals are never
- * mistaken for the whole story. Lines come from `api.report_spend_lines`.
- */
 import type { DataClient } from '#/lib/data-client'
 import { csvEscape } from '#/lib/export/delimited'
 import { addMoney, monthKey } from '#/lib/report-period'
@@ -82,13 +73,11 @@ export async function fetchSpendLines(
   return rows.map(toSpendLine)
 }
 
-/** What one line is grouped by when spend is totalled: its key and its label. */
 export interface SpendKey {
   key: string
   label: string
 }
 
-/** A whole period's money: totals per currency and how many orders have no price. */
 export interface SpendTotals {
   orders: number
   unpriced: number
@@ -101,7 +90,7 @@ export interface SpendGroup {
   key: string
   label: string
   orders: number
-  /** Orders placed with no price, which the totals leave out. */
+
   unpriced: number
   totals: MoneyTotals
 }
@@ -135,7 +124,6 @@ export function spendKey(
   return { key: month, label: month }
 }
 
-/** One row per project, supplier or month. Months run oldest first, the rest by spend. */
 export function groupSpend(
   lines: readonly SpendLine[],
   by: SpendGrouping,
@@ -168,7 +156,6 @@ export function groupSpend(
   return rows.sort((a, b) => sum(b) - sum(a) || b.orders - a.orders)
 }
 
-/** The whole period in one go: totals per currency and how many have no price. */
 export function totalSpend(lines: readonly SpendLine[]): SpendTotals {
   const totals: MoneyTotals = {}
   let unpriced = 0
@@ -189,7 +176,6 @@ function csv(rows: readonly (readonly string[])[]): string {
   )
 }
 
-/** Every order in the period, one row each. */
 export function spendCsv(
   lines: readonly SpendLine[],
   unknown: { project: string; supplier: string },

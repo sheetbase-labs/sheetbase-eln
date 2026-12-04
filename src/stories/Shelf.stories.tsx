@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Shelf } from '#/components/workspace/shelf'
 
-/**
- * Records kept for later. Nothing on the shelf is open or editable; promoting a
- * card opens it as a pane beside the focused one. A record can be dragged onto
- * the shelf from any link.
- */
 const meta = {
   title: 'Workspace/Shelf',
   component: Shelf,
@@ -52,5 +47,4 @@ export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }
 
-/** A link is being dragged over the shelf. */
 export const DropActive: Story = { args: { dropActive: true } }

@@ -1,59 +1,24 @@
-/**
- * Design screen registry for the visual parity suite (DSYS-05/06).
- *
- * `DESIGN_SCREEN_SIZES` lists every vendored design screen and its frame size
- * (from canvas.json). `DESIGN_STATES` maps a screen + theme to the route, the
- * seeded user and the state actions that reproduce it; the spec drives each
- * entry and compares it with the DSYS-01 render.
- *
- * Unmapped screens are documented in `DESIGN_PENDING`, not silently skipped.
- * Pending screens fail coverage. Every board must compare in both themes
- * before DSYS-06 can pass.
- *
- * **The notebook's authoring affordances have no counterpart in the canvas.**
- * The `Nb*` and `Notebook` screens draw the document's content, not how it is
- * authored: no grip, no insertion line, no drop preview. The app draws them —
- * the grip on every row at every width, hover-revealed only where a pointer can
- * hover, and, since the ReUI sortable adoption (B2 of
- * `docs/knowledge/design/notebook-editor-and-reui.html`), a drop preview in which the dragged
- * row dims while the rows around it shift, in place of the insertion line the
- * hand-rolled drag drew. Those screens stay in `DESIGN_PENDING` until that
- * difference is settled, by re-vendoring the canvases with the affordances
- * drawn or by an owner decision recorded against them: a comparison that
- * ignored it would pass on a screen the design does not describe.
- */
 export interface DesignState {
-  /** Design screen name, e.g. "Main" (matches the rendered PNG stem). */
   screen: string
-  /** Route that should reproduce the screen, using design display IDs. */
+
   route: string
-  /** Seeded user to sign in as (a key of `DESIGN_USER_IDS`). */
+
   user: string
   theme: 'light' | 'dark'
-  /** Frame size; taken from `DESIGN_SCREEN_SIZES` for the screen. */
+
   size: { width: number; height: number }
-  /** How to drive the route into the screen's state. */
+
   state?: DesignStateSpec
-  /**
-   * Historical mismatch measurement for diagnosis only. This never changes
-   * the expected result, tolerance or whether the comparison runs.
-   */
+
   historicalMismatch?: {
-    /** Latest measured diff, "ratio (pixels)" at the 0.001 gate. */
     ratio: string
-    /** Root causes behind the mismatch (see DESIGN_CAUSES). */
+
     causes: readonly DesignCauseId[]
-    /** Human-readable annotation for the test report. */
+
     text: string
   }
 }
 
-/**
- * The states the driver can reach. These are the states the design screens
- * show: the plain screen, a screen with no data, a screen whose data request
- * failed or has not resolved, a screen with no network, a save conflict, an
- * open dialog, or a specific seeded record.
- */
 export type DesignStateSpec =
   | { kind: 'default' }
   | { kind: 'record'; identifier: string }
@@ -67,14 +32,8 @@ export type DesignStateSpec =
   | { kind: 'offline' }
   | { kind: 'conflict' }
 
-/** Root-cause ids shared by the mapped screens and their annotations. */
 export type DesignCauseId = 1 | 2 | 3 | 4
 
-/**
- * Root causes behind the current mismatches. Each mapped comparison
- * names the causes that apply, so the expected-failure annotations stay
- * actionable and this is the one place to edit when a cause is fixed.
- */
 export const DESIGN_CAUSES: Record<DesignCauseId, string> = {
   1: 'body font cascade: the package :root --font-sans beat the ELN @theme, so app chrome rendered Instrument Sans, not the design Inter (fixed in src/styles.css in this pass)',
   2: 'shell chrome: RESOLVED in this pass — the topbar New is a filled primary button (component CSS layered below app utilities), the trailing bell shows its unread dot (shell now loads api.my_notifications), the pinned projects rail renders three rows (shell now loads api.user_favourites), and the Datasets badge counts distinct datasets. The remaining Inbox (9 vs 8) and Pipelines (2 failed vs 1) counts are a seed discrepancy, counted under cause 3',
@@ -214,16 +173,8 @@ export const DESIGN_SCREEN_SIZES: Record<
   TokenExpired: { width: 1440, height: 900 },
 }
 
-/** The design seed's fixed clock (DSYS-05.1); parity freezes the browser to it. */
 export const DESIGN_CLOCK = new Date('2026-09-25T09:40:00+01:00')
 
-/**
- * Root causes per mapped screen (see DESIGN_CAUSES) — only the causes that
- * still apply. Cause 1 (font cascade), cause 2 (shell chrome) and cause 4
- * (display-ID routing) are fixed, so no screen lists them. The original
- * tranche lists seeded content (cause 3). HelpRecords passes the original
- * full-frame gate in both themes and has no expected-failure annotation.
- */
 const CAUSE_BY_SCREEN: Record<string, readonly DesignCauseId[]> = {
   Main: [3],
   HelpRecords: [],
@@ -263,12 +214,6 @@ const CAUSE_BY_SCREEN: Record<string, readonly DesignCauseId[]> = {
   IntegrationDeliveries: [3],
 }
 
-/**
- * Latest measured diff per mapped screen, per theme: "ratio (pixels)" against
- * the 0.001 gate, measured 2026-10-04 with the font-cascade, display-ID
- * routing and shell-chrome fixes applied. Refresh these when re-running the
- * suite; they are reported in each annotation.
- */
 const MEASURED_BY_SCREEN: Record<string, { light: string; dark: string }> = {
   Main: { light: '0.04 (46888 px)', dark: '0.04 (45687 px)' },
   HelpRecords: {
@@ -311,7 +256,6 @@ const MEASURED_BY_SCREEN: Record<string, { light: string; dark: string }> = {
   IntegrationDeliveries: { light: '0.02 (19503 px)', dark: '0.02 (18960 px)' },
 }
 
-/** One screen and theme, with the route/user/state that reach it. */
 interface MappedScreen {
   screen: string
   route: string
@@ -319,7 +263,6 @@ interface MappedScreen {
   state?: DesignStateSpec
 }
 
-/** Expand a screen list into both themes with the frame size from the canvas. */
 function bothThemes(screens: readonly MappedScreen[]): DesignState[] {
   const themes = ['light', 'dark'] as const
   return screens.flatMap(({ screen, route, user = 'gareth', state }) => {
@@ -354,11 +297,6 @@ const rec = (identifier: string): DesignStateSpec => ({
   identifier,
 })
 
-/**
- * The first tranche: every screen whose route exists and whose seeded record
- * (DSYS-05) is in place. Each of these is a real comparison; a screen moves
- * here from `DESIGN_PENDING` only when it can be driven and compared.
- */
 export const DESIGN_STATES: DesignState[] = bothThemes([
   { screen: 'Main', route: '/' },
   { screen: 'HelpRecords', route: '/help/records' },
@@ -501,15 +439,7 @@ export const DESIGN_STATES: DesignState[] = bothThemes([
     route: '/datasets/DS-0311/compare',
     state: rec('DS-0311'),
   },
-  // `RecordDetail` renders the notebook surface (`/records/CB-0012` redirects
-  // into it), inspector included. Deliberate divergence recorded 2026-10-16:
-  // the inspector's list rows are compact and borderless (JH-1 row chrome),
-  // which the design's own referenced-record rows (`table.ref` in
-  // `Notebook.dc.html`) and `.row-l` hairline also are. The comparison sits at
-  // cause 3 already; the `Notebook-light/dark` rows that would compare these
-  // lists are pending. See
-  // the row-chrome migration §Design-set impact before
-  // re-measuring or re-rendering this row.
+
   { screen: 'RecordDetail', route: '/records/CB-0012', state: rec('CB-0012') },
   {
     screen: 'RecordInstrument',
@@ -532,10 +462,6 @@ export const DESIGN_STATES: DesignState[] = bothThemes([
   },
 ])
 
-/**
- * Screens that cannot be compared yet, with the reason. Grouped by the work
- * that unblocks them; every screen not in `DESIGN_STATES` must appear here.
- */
 export const DESIGN_PENDING: ReadonlyArray<{
   reason: string
   screens: readonly string[]
@@ -645,10 +571,6 @@ export const DESIGN_PENDING: ReadonlyArray<{
   },
 ]
 
-/**
- * Seeded design users (DSYS-05.1). Kept here as plain IDs so the parity suite
- * does not import the seed module (which opens a database connection).
- */
 export const DESIGN_USER_IDS: Record<string, string> = {
   gareth: '00000000-0000-4000-8000-000000000310',
   priya: '00000000-0000-4000-8000-000000000311',

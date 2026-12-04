@@ -9,16 +9,6 @@ import {
 } from './design-states'
 import { visitDesignState } from './state-driver'
 
-/**
- * Visual parity suite (DSYS-06). Each mapped design screen opens its route as
- * the screen's seeded user, in the screen's state, theme and frame size, and
- * compares the result with the DSYS-01 render, which is the expected image
- * (`tests/visual/design-reference/<Screen>-<theme>.png`).
- *
- * The comparison is the gate: a migrated route that stops matching its design
- * fails here. Pending screens are reported, but do not satisfy coverage.
- * The gate passes only when every design screen is mapped in both themes.
- */
 for (const state of DESIGN_STATES) {
   test(`${state.screen} — ${state.theme}`, async ({ page }) => {
     await visitDesignState(page, state)
@@ -60,8 +50,6 @@ test('parity coverage', () => {
 
   const pending = new Map<string, string>()
   for (const group of DESIGN_PENDING) {
-    // A reason-free or screen-free group must never be a way to silence the
-    // gate; the whitelist has to say what each screen is waiting on.
     if (group.reason.trim().length === 0 || group.screens.length === 0) {
       throw new Error(
         `DESIGN_PENDING has an empty reason or screen list: ${JSON.stringify(group)}`,
@@ -93,8 +81,6 @@ test('parity coverage', () => {
     'screens neither mapped in DESIGN_STATES nor listed in DESIGN_PENDING',
   ).toEqual([])
 
-  // A mapped screen must compare in both themes; a missing theme is a silent
-  // gap in the gate.
   const missingThemes = DESIGN_STATES.flatMap((state) =>
     mappedEntries.has(`${state.screen}-light`) &&
     mappedEntries.has(`${state.screen}-dark`)

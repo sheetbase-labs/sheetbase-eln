@@ -22,11 +22,6 @@ import { t } from '#/copy'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 
-/**
- * Save an experiment's writing, method and sheet structure as a notebook
- * template. Creating lands on the template, where its first version is a draft
- * to publish; what was not carried over is named in the confirmation.
- */
 export function SaveAsTemplateDialog({
   open,
   onOpenChange,

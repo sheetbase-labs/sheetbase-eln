@@ -5,11 +5,6 @@ import { PluginRuntimeDialog } from '#/components/settings/plugin-runtime-dialog
 import { DEFAULT_PLUGIN_LIMITS } from '#/lib/extensions/runtime-config'
 import type { PluginRuntimeInfo } from '#/lib/extensions/runtime-config'
 
-/**
- * Python settings for one plugin: the packages it installs and where that
- * stands, the hosts the administrator approved, and how much one call may
- * use. Saving only happens on the button; the story sends nothing.
- */
 const info: PluginRuntimeInfo = {
   extensionId: '0198d970-e266-4000-8000-0000000000b1',
   requirements: ['rdkit>=2024.3', 'biopython==1.84'],
@@ -50,10 +45,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Packages installed, hosts approved, one limit changed from its default. */
 export const Installed: Story = {}
 
-/** The packages could not be installed: the installer's words and a way to try again. */
 export const InstallFailed: Story = {
   args: {
     info: {
@@ -69,7 +62,6 @@ export const InstallFailed: Story = {
   },
 }
 
-/** A plugin that needs nothing beyond the runner's own Python. */
 export const NoPackages: Story = {
   args: {
     info: {

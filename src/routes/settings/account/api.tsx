@@ -38,8 +38,6 @@ import { SERVICE_SCOPE_GROUPS } from '#/lib/api-credential-scopes'
 import type { Scope } from '#/lib/api-credential-scopes'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): personal API tokens and (for owners) workspace
- * service credentials, both in Settings. */
 export const Route = createFileRoute('/settings/account/api')({
   component: ApiSettings,
 })

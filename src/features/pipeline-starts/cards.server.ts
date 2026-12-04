@@ -20,13 +20,6 @@ import type {
   PipelineStartsProposeToolName,
 } from './cards'
 
-/**
- * The start-rule card (see `cards.ts`). The builder finds the pipeline the
- * model named under the person's own access, merges what they asked for into
- * the rules it has now, and returns a card that says what changes. Nothing is
- * written here; the button runs the ordinary call as the person.
- */
-
 export type StartRulesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -55,7 +48,6 @@ const DAYS = {
   weekends: 'weekends',
 } as const
 
-/** The rules as lines a person reads; the same lines show before and after. */
 interface RuleLines {
   [label: string]: string
 }

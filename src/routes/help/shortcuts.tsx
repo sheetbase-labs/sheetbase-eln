@@ -13,14 +13,12 @@ import { requestShortcutsDialog } from '#/lib/shortcuts-dialog'
 import { ReleaseCard } from '../help'
 import { rich, t } from '#/copy'
 
-/** The keyboard the reader asked about; anything else leaves the platform to decide. */
 const shortcutsSearchSchema = z.object({
   os: z.enum(['mac', 'windows']).optional().catch(undefined),
 })
 
 type ShortcutsSearch = z.infer<typeof shortcutsSearchSchema>
 
-/** Keyboard shortcuts. `?os=windows` (the default off a Mac) shows Ctrl/Alt/Shift instead of ⌘/⌥/⇧. */
 export const Route = createFileRoute('/help/shortcuts')({
   validateSearch: (search): ShortcutsSearch =>
     shortcutsSearchSchema.parse(search),
@@ -29,7 +27,7 @@ export const Route = createFileRoute('/help/shortcuts')({
 
 function Shortcuts() {
   const platform = usePlatform()
-  // Open on the tab for the keyboard the reader actually has.
+
   const { os = platform === 'mac' ? 'mac' : 'windows' } = Route.useSearch()
   const { registry } = useShortcuts()
 

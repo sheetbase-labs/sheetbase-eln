@@ -44,11 +44,6 @@ import { reportingColumnName } from '#/lib/data-access-handles'
 import { FieldPluginTypePicker } from '#/components/extensions/field-type-hooks'
 import { t } from '#/copy'
 
-/**
- * The record model's Fields tab (ModelFields board): the published version's
- * fields, grouped by section, with the first version each arrived in and a
- * panel for the selected one. Edits go to the draft, never here.
- */
 function useRecordFields(modelKey: string) {
   const model = useWorkspaceRecordModel(modelKey)
   const versions = useRecordModelVersionList(model.data?.id)
@@ -72,14 +67,12 @@ function useRecordFields(modelKey: string) {
     setSelected,
   )
 
-  /** First published version that has the field. */
   const since = (field: ModelVersionField) =>
     [...list]
       .filter((v) => v.lifecycle === 'published')
       .sort((a, b) => a.version - b.version)
       .find((v) => v.definition.fields.some((f) => f.id === field.id))?.version
 
-  // Below inherited fields, the model's own get a band even when unsectioned.
   const ownName =
     model.data?.name ?? t('library.models.recordModelFieldsTab.thisModel')
 

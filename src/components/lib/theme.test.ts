@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { THEME_COOKIE } from '#/lib/theme-cookie'
 
-/** A minimal matchMedia stub that records its change listener. */
 function stubMatchMedia(matches: boolean) {
   const listeners = new Set<(e: { matches: boolean }) => void>()
 
@@ -27,7 +26,6 @@ function stubMatchMedia(matches: boolean) {
   }
 }
 
-/** A fresh store module per test, so its one-time listeners are re-installed. */
 async function loadStore(matches = false) {
   vi.resetModules()
   const mm = stubMatchMedia(matches)
@@ -101,7 +99,7 @@ describe('appearance store (SHELL-02)', () => {
     const { mod } = await loadStore(false)
     mod.initTheme()
     mod.applyThemePref('light')
-    // Another tab writes the shared cookie, then the cross-tab token.
+
     document.cookie = `${THEME_COOKIE}=dark; path=/`
     window.dispatchEvent(
       new StorageEvent('storage', {

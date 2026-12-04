@@ -1,13 +1,3 @@
-/**
- * Plugin reactions to events. When something happens in the workspace, every
- * enabled plugin reaction listening for that event runs. What it answers is
- * done as the person whose change set it off: notes in their Inbox (until dealt with),
- * flags a gate waits on, sign-offs for people to press, summaries, search index
- * entries and changes to fields on the record concerned (see `hook-answers.ts`).
- *
- * A reaction that fails costs only its own answer, and a plugin's own audit
- * events and its own writes never set reactions off.
- */
 import { logger } from '#/lib/logger'
 import { runExtensionEventHook } from './data-runtime.server'
 import {
@@ -31,20 +21,20 @@ export interface HookEvent {
   recordId: string | null
   entityType: string
   entityId: string
-  /** The stable event name, as webhooks use. */
+
   name: string
   data: unknown
-  /** Set when a plugin made the change; such events never set reactions off. */
+
   clientId?: string | null
 }
 
 export interface EventHookDeps {
   runtime?: ExtensionRuntimeDeps
-  /** The reactions switched on in a workspace for an event. */
+
   hooksFor: (workspaceId: string, eventName: string) => Promise<Hook[]>
-  /** What a reaction's answer is done with. */
+
   store: HookStore
-  /** The record an event is about, as the person who made the change sees it. */
+
   loadRecord?: (
     workspaceId: string,
     actorUserId: string,
@@ -121,13 +111,10 @@ export function defaultEventHookDeps(): EventHookDeps {
   }
 }
 
-/** Runs the reactions for one event. Never throws: a reaction must not hold up delivery. */
 export async function runEventHooks(
   event: HookEvent,
   deps: EventHookDeps = defaultEventHookDeps(),
 ): Promise<number> {
-  // A plugin's own audit events and its own writes must not set reactions off,
-  // or one could feed itself.
   if (event.entityType === 'extension') return 0
 
   if (event.clientId === PLUGIN_CLIENT_ID) return 0
@@ -138,8 +125,6 @@ export async function runEventHooks(
 
     if (hooks.length === 0) return 0
 
-    // Everything a reaction does is done as the person whose change it was; a
-    // change with no person has nobody to do it as.
     if (!event.actorUserId) return 0
     let record: RecordSnapshot | null | undefined
 

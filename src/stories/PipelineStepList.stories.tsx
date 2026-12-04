@@ -9,15 +9,6 @@ import { NO_CODE_KINDS } from '#/lib/pipelines/no-code/forms'
 import type { NoCodeForm, NoCodeKind } from '#/lib/pipelines/no-code/forms'
 import { defaultForm } from '#/lib/pipelines/no-code/summary'
 
-/**
- * The Standard editor's building blocks (`src/components/pipelines/step-list/`).
- *
- * A row of the step list in the states a run can leave it in, the grouped Add
- * step menu, and the pickers of each no-code step. The pickers hold their form
- * in state, so each one really edits it. The list itself, the settings panel
- * and the step bodies read the pipeline's draft and its runs, so they are
- * covered by the Steps route tests.
- */
 const meta = {
   title: 'Pipelines/Step list',
   parameters: { layout: 'centered' },

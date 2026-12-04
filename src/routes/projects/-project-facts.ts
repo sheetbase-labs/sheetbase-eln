@@ -1,8 +1,3 @@
-/**
- * The project's header facts for the shared record page: who it is for, what
- * it makes, where it is and who leads it. When it started stays in the side
- * panel.
- */
 import type { ProjectSummary } from '#/components/projects/project-data'
 import type { RecordFact } from '#/components/record-page/record-page'
 import { t } from '#/copy'

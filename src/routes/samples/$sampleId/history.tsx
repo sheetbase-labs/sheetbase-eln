@@ -19,12 +19,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
 
-/**
- * LAB-03 / step 4 — the sample History tab. It renders the canonical,
- * append-only `api.sample_events` chain of custody (who, when, action, detail
- * and the quantity/location change) and nothing else. The recent-history
- * inspector summary lives in the sample frame.
- */
 export const Route = createFileRoute('/samples/$sampleId/history')({
   component: SampleHistory,
 })

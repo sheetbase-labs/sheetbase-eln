@@ -1,7 +1,3 @@
-/**
- * A robot instrument: how it is reached, whether its agent is running, and the
- * worklist jobs sent to it. A person presses Start on each job.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -501,7 +497,6 @@ const LABWARE_LABELS = {
   echoSourceType: 'automation.robot.sourceType',
 } as const satisfies Record<keyof RobotLabware, CopyKey>
 
-/** A volume limit typed in a box: a number above zero, or none. */
 function limitValue(text: string): number | null {
   const value = Number(text.trim())
 
@@ -821,7 +816,6 @@ function RobotAgentDialog({
   )
 }
 
-/** Instruments that are robots, for choosing where to send a worklist. */
 export function useRobotInstruments() {
   return useQuery({
     queryKey: [...robotQueryKeys.allSettings, 'with-names'],
@@ -862,7 +856,6 @@ export function useRobotInstruments() {
   })
 }
 
-/** Send a planned worklist to one of the robots. */
 export function SendToRobotDialog({
   worklistId,
   reference,
@@ -953,8 +946,6 @@ export function SendToRobotDialog({
   )
 }
 
-/** Where a worklist is on a robot, when a job for it is open. */
-/** The job a worklist is on right now, if a robot has not finished with it. */
 export function useWorklistOpenJob(worklistId: string | undefined) {
   const jobs = useQuery({
     queryKey: robotQueryKeys.jobsForWorklist(worklistId ?? ''),

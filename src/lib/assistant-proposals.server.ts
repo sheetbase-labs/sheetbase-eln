@@ -35,12 +35,6 @@ import type {
 } from './pipelines/config-view'
 import { pipelineJsonValueSchema } from './pipelines/types'
 
-/**
- * Turns a model's proposal arguments into a card payload, against the person's
- * own data. Reads only. A bad id, a record the person cannot see, or a block
- * that is not plain text comes back as a short message the model can act on.
- */
-
 export type ProposalOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -55,7 +49,6 @@ function clip(text: string): string {
   return tidy.length <= MAX_SHOWN ? tidy : `${tidy.slice(0, MAX_SHOWN)}…`
 }
 
-/** A custom-field or cell value, shown as text; the stored value is arbitrary JSON. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored custom-field or sheet-cell value is arbitrary JSONB; this is the decoder that turns it into one line of card text.
 function show(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null
@@ -83,20 +76,9 @@ type PipelineArgs = Partial<
   >
 >
 
-/**
- * A configuration read back from storage. Older drafts can lack the empty
- * lists the current contract asks for, so they stay optional here.
- */
 type StoredPipelineConfig = Omit<StoredVersionConfig, 'parameters' | 'inputs'> &
   Partial<Pick<StoredVersionConfig, 'parameters' | 'inputs'>>
 
-/**
- * A stored version's configuration as the draft editor reads it.
- *
- * A version is only created from a configuration the app validated with
- * `validatePipelineConfig`, and this module refuses to propose an invalid one,
- * so the stored document is the configuration it was written from.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A version's configuration is a JSONB document read straight from the API; this is the decoder that turns it into the draft contract.
 function storedPipelineConfig(configuration: unknown): PipelineConfig {
   // SAFETY: pipeline_definition_versions.configuration is written only from a configuration validatePipelineConfig accepted.
@@ -120,11 +102,6 @@ function blankPipelineConfig(): PipelineConfig {
   }
 }
 
-/**
- * The assistant's edit laid over a configuration. Only what was given
- * changes. A step it names that already exists keeps its language, contract
- * and confirmation, so a Python step is never turned into SQL by accident.
- */
 function applyPipelineArgs(
   base: PipelineConfig,
   args: PipelineArgs,
@@ -174,7 +151,6 @@ function applyPipelineArgs(
     next.steps = args.steps.map((step): PipelineStep => {
       const kept = existing.find((entry) => entry.name === step.name)
 
-      // A plugin step has no code: it is the plugin step and what it is given.
       if (step.plugin) {
         const { contract: _contract, ...rest } = kept ?? {}
 
@@ -190,7 +166,6 @@ function applyPipelineArgs(
       const statement = step.statement ?? ''
 
       if (kept?.language === 'plugin') {
-        // Naming a plugin step with SQL turns it into a SQL step on purpose.
         const { plugin: _plugin, ...rest } = kept
 
         return { ...rest, language: 'sql', statement }
@@ -225,7 +200,6 @@ function listNames(items: Array<{ name: string }> | undefined): string | null {
     : null
 }
 
-/** The lines of a card: only what differs between two configurations. */
 function pipelineChanges(
   before: PipelineConfig | null,
   after: PipelineConfig,
@@ -278,7 +252,6 @@ function pipelineChanges(
 
 function configProblem(config: PipelineConfig): string | null {
   const errors = validatePipelineConfig(configFromView(config)).filter(
-    // A draft may be incomplete about where its result goes; a person sets that.
     (error) => !error.field.startsWith('output'),
   )
 
@@ -289,18 +262,10 @@ function configProblem(config: PipelineConfig): string | null {
     : null
 }
 
-/** The arguments of one proposal tool, as its own schema describes them. */
 type ProposalArguments<T extends ProposalToolName> = z.infer<
   (typeof PROPOSAL_TOOLS)[T]['schema']
 >
 
-/**
- * The arguments of the tool the caller named, typed by that tool's own schema.
- *
- * The object that arrived comes back, not the schema's clone: a scientific key
- * that is an own `__proto__` property would not survive the clone, and the
- * parse in `buildAssistantProposal` already accepted every key.
- */
 function toolArguments<T extends ProposalToolName>(
   _name: T,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The raw arguments of a model tool call; the caller parsed them against this tool's own schema before dispatching.
@@ -334,8 +299,6 @@ export async function buildAssistantProposal(
     }
   }
 
-  // The model-facing defaults use z.json(); validate their original values too,
-  // because its record clone can omit a scientific key named __proto__.
   if (
     (name === 'sheetbase.pipeline_definition.draft' ||
       name === 'sheetbase.pipeline_definition.update_draft') &&
@@ -354,8 +317,6 @@ export async function buildAssistantProposal(
     }
   }
 
-  // Keep the raw arguments: the schema clone can discard own __proto__
-  // scientific keys, and every branch below reads through its own schema.
   const { title, summary } = toolArguments(name, args)
 
   switch (name) {

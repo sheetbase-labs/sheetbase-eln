@@ -1,12 +1,3 @@
-/**
- * The web call step, against real PostgreSQL: a connection an administrator
- * approved, a call that signs in with a secret by name, and the rows it brings
- * back feeding the SQL step after it. The network is a fake; what is checked is
- * what the run keeps (the recording and the manifest), that nothing secret
- * lands in either, that a run asking again from the top (a pause) and a
- * Reproduce read the recording instead of asking, and who may manage
- * connections.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -260,7 +251,6 @@ const goodAnswer = (): Response =>
     { status: 200, headers: { 'content-type': 'application/json' } },
   )
 
-/** The fake network: what was asked, and what it answers next. */
 const network = {
   calls: [] as Call[],
   answer: goodAnswer,
@@ -511,7 +501,6 @@ describe('a web call step between two steps', () => {
     })
     expect(JSON.parse(kept[0].body).items).toHaveLength(2)
 
-    // The log says where the call went, not what it asked, and never the secret.
     const log = logs.find((l) => l.stage === 'web_call')
     expect(log?.message).toBe('Web call step 1 completed.')
     expect(JSON.stringify(log?.detail)).not.toContain('project')
@@ -529,7 +518,7 @@ describe('a web call step between two steps', () => {
         bodyDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
       }),
     ])
-    // The manifest holds digests, not the answer.
+
     expect(JSON.stringify(manifest)).not.toContain('"titre"')
     expect(
       (manifest.steps as Array<{ name: string; language: string }>)[0],
@@ -542,7 +531,7 @@ describe('a web call step between two steps', () => {
     expect(report.ok, JSON.stringify(report)).toBe(true)
     expect(report.run?.status).toBe('waiting')
     expect(network.calls).toHaveLength(1)
-    // Recorded at the pause, so resuming has it.
+
     expect(await stored(runId)).toHaveLength(1)
 
     const { deps, close } = await makeExecDeps(OWNER, {
@@ -610,7 +599,6 @@ describe('a web call step between two steps', () => {
     expect(refused.errorMessage).toContain('A try does not send a POST')
     expect(network.calls).toHaveLength(0)
 
-    // Once a run has sent that POST and recorded the answer, a try can use it.
     const sent = await run([post, tidy])
     expect(sent.report.ok, JSON.stringify(sent.report)).toBe(true)
     expect(network.calls).toHaveLength(1)
@@ -630,7 +618,7 @@ describe('a web call step between two steps', () => {
     expect(report.errorMessage).toContain(
       'Web call step titres: LIMS answered 503.',
     )
-    // The first call and three retries.
+
     expect(network.calls).toHaveLength(4)
     expect(await stored(runId)).toHaveLength(0)
     expect(JSON.stringify(report)).not.toContain(SECRET)

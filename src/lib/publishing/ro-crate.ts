@@ -1,16 +1,3 @@
-/**
- * RO-Crate packages for publishing a dataset version.
- *
- * The package is an RO-Crate 1.1: the data as CSV, a description of every
- * column (with its unit and ontology terms), the licence and the authors.
- * When a pipeline run produced the version it also carries a Workflow Run
- * Crate (https://www.researchobject.org/workflow-run-crate/): the pipeline as
- * the workflow, the run as a CreateAction with its parameters, the input
- * dataset versions and the output, so someone else can see exactly how the
- * numbers were made.
- *
- * Pure and deterministic: bytes derive from the input alone.
- */
 import { createHash } from 'node:crypto'
 
 import { delimitedHeaderLine, delimitedRowLine } from '../export/delimited'
@@ -41,7 +28,7 @@ export interface CrateRun {
     version: number
     configuration: unknown
   }
-  /** The signed manifest of the run, when one was kept. */
+
   manifestDigest: string | null
 }
 
@@ -56,7 +43,7 @@ export interface DatasetCrateInput {
   exportedAt: string
   fields: ExportField[]
   rows: ExportRow[]
-  /** Ontology terms by field key. */
+
   terms: Record<string, CrateOntologyTerm[]>
   authors: Array<{ name: string }>
   license: PublicationLicense
@@ -64,7 +51,6 @@ export interface DatasetCrateInput {
   run: CrateRun | null
 }
 
-// JSON-LD extension values retain native values until JSON.stringify serializes the crate.
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type Json = Record<string, unknown>
 
@@ -75,7 +61,6 @@ const PROCESS_PROFILE = 'https://w3id.org/ro/wfrun/process/0.5'
 const WORKFLOW_PROFILE = 'https://w3id.org/ro/wfrun/workflow/0.5'
 const PROVENANCE_PROFILE = 'https://w3id.org/ro/wfrun/provenance/0.5'
 
-// Preserve the existing open logical-type lookup, including ordinary object inheritance.
 // oxlint-disable-next-line anti-slop/no-known-value-widening
 const DATA_TYPE: Record<string, string> = {
   integer: 'Integer',
@@ -119,7 +104,6 @@ export async function buildDatasetCrate(
   const graph: Json[] = []
   const rootParts: Json[] = [{ '@id': csvPath }]
 
-  // The table and its columns.
   const columns = input.fields.map((field) => {
     const terms = input.terms[field.key] ?? []
 
@@ -163,7 +147,6 @@ export async function buildDatasetCrate(
     })
   }
 
-  // The licence and the authors.
   graph.push({
     '@id': input.license.url,
     '@type': 'CreativeWork',
@@ -287,10 +270,8 @@ export async function buildDatasetCrate(
       })
     }
 
-    // The run itself.
     const paramEntities: Json[] = []
 
-    // Native run metadata is enumerated without JSON-only validation or copying.
     // SAFETY: the assertion follows a non-null, non-array object check; property values remain unknown.
     // oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type
     const asRecord = (v: unknown): Record<string, unknown> =>
@@ -306,7 +287,7 @@ export async function buildDatasetCrate(
         '@id': id,
         '@type': 'PropertyValue',
         name: key,
-        // Native objects serialize through JSON.stringify; primitives stay unchanged here.
+
         // oxlint-disable-next-line anti-slop/no-runtime-typeof
         value: typeof value === 'object' ? JSON.stringify(value) : value,
       })
@@ -322,7 +303,6 @@ export async function buildDatasetCrate(
           '@type': 'PropertyValue',
           name: key,
           value:
-            // Input references retain the historical JSON/object versus native String coercion.
             // oxlint-disable-next-line anti-slop/no-runtime-typeof, typescript/no-base-to-string
             typeof value === 'object' ? JSON.stringify(value) : String(value),
         })
@@ -364,7 +344,6 @@ export async function buildDatasetCrate(
         { '@id': workflowPath },
         { '@id': '#sheetbase-run-engine' },
       ]
-    // The workflow is the main entity of a Workflow Run Crate.
   }
 
   const root = {

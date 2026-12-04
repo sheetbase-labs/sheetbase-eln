@@ -1,13 +1,3 @@
-/**
- * Write `docs/README.md` from the frontmatter of the feature and aspect pages.
- *
- * The pages are hand-written. Only the index is generated, from the `title`
- * and `description` each page already carries, so the index cannot drift from
- * the files it lists.
- *
- *   node scripts/generate-docs-index.mjs          write
- *   node scripts/generate-docs-index.mjs --check  fail if stale
- */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -17,7 +7,6 @@ const ASPECTS = join(ROOT, 'docs/aspects')
 const INDEX = join(ROOT, 'docs/README.md')
 const CHECK = process.argv.includes('--check')
 
-/** `title` and `description` from a page's frontmatter. */
 function meta(path) {
   const text = readFileSync(path, 'utf8')
   const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? ''

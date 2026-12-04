@@ -6,18 +6,8 @@ import { BUILT_IN_MODELS } from '#/lib/built-in-models'
 import { listByIds } from '#/lib/chunk-ids'
 import { matchOptions } from '#/lib/search-fields'
 
-/**
- * Model fields in the search builder. Every field a workspace adds to a model
- * (Sample, Experiment, a Cell culture subtype, Project, Instrument…) is offered
- * as "Sample · Concentration (mg/mL)". The id names the kind of thing the index
- * holds and the field key, `model:<kind>:<key>`, and `filterToRpc` sends it as
- * that kind AND `fields.<key>`, so two models with a field of the same name
- * stay apart.
- */
-
 export const MODEL_FIELD_PREFIX = 'model:'
 
-/** Kinds of things the search index holds that carry model fields. */
 const INDEXED_KINDS = new Set([
   'experiment',
   'sample',
@@ -56,7 +46,6 @@ export function modelFieldId(kind: string, fieldName: string): string {
   return `${MODEL_FIELD_PREFIX}${kind}:${fieldName}`
 }
 
-/** `{ kind, key }` for a model field id, or undefined for any other field. */
 export function parseModelFieldId(
   id: string,
 ): { kind: string; key: string } | undefined {
@@ -85,10 +74,6 @@ function dataTypeOf(type: FieldLogicalType): SheetbaseField['dataType'] {
   }
 }
 
-/**
- * The kind the index files a model's objects under: a subtype's top model. A
- * workspace's own top-level model (Cell bank) is indexed under its own key.
- */
 function indexedKind(
   key: string,
   models: ReadonlyMap<string, RecordModelWire>,
@@ -108,11 +93,6 @@ function indexedKind(
   return undefined
 }
 
-/**
- * The builder fields for the workspace's model fields. Multi-value fields and
- * references are left out: the index keeps single values only, so they could
- * never match.
- */
 export function modelSearchFields(
   definitions: readonly ModelFieldWire[],
   options: readonly ModelOptionWire[],
@@ -166,7 +146,6 @@ export function modelSearchFields(
   return [...out.values()].sort((a, b) => a.label.localeCompare(b.label))
 }
 
-/** Every active model field the person can see, as builder fields. */
 export async function fetchModelSearchFields(
   client: DataClient,
 ): Promise<SheetbaseField[]> {
@@ -194,7 +173,6 @@ export async function fetchModelSearchFields(
     ),
   ])
 
-  // Read in groups: the proxy refuses an `in.(…)` list of many ids.
   const options = await listByIds(
     builtInFields.map((f) => f.id),
     (ids) =>
@@ -204,7 +182,6 @@ export async function fetchModelSearchFields(
       ),
   )
 
-  // A record type's fields live on its newest published version.
   const keyOf = new Map(recordModels.map((m) => [m.id, m.key]))
   const latest = new Set<string>()
   const typeFields: ModelFieldWire[] = []

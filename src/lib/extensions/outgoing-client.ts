@@ -1,12 +1,3 @@
-/**
- * Browser side of the points that send data out:
- *
- * - `GET/POST /api/plugins/connections` (administrators): what a plugin's
- *   publishers, channels and connectors need set up;
- * - `GET/POST /api/plugins/channels` (each person): the notification channels
- *   plugins add and where the person wants theirs sent;
- * - `POST /api/plugins/data` with `kind: 'publish'`: send rows to another system.
- */
 import { z } from 'zod'
 
 export interface ConnectionSettingWire {
@@ -15,7 +6,7 @@ export interface ConnectionSettingWire {
   secret: boolean
   required: boolean
   isSet: boolean
-  /** Only for a setting that is not a secret. */
+
   value: string | null
 }
 
@@ -54,16 +45,13 @@ export interface PublishResult {
   requests: number
 }
 
-/** One row a publisher sends: the values it read, by column name. */
 export type PublishRow = Record<string, z.core.util.JSONType>
 
-/** The parameters a publisher reads with. */
 export type PublishParameters = Record<string, z.core.util.JSONType>
 
 export const connectionsQueryKey = ['plugins', 'connections'] as const
 export const channelsQueryKey = ['plugins', 'channels'] as const
 
-/** A setting a connection offers, as the route describes it. */
 const connectionSettingWire = z.object({
   name: z.string(),
   label: z.string(),
@@ -76,7 +64,6 @@ const connectionSettingWire = z.object({
     .transform((value) => value ?? null),
 })
 
-/** One connection a plugin point needs set up. */
 const connectionWire = z.object({
   extensionId: z.string(),
   extensionKey: z.string(),
@@ -94,7 +81,6 @@ const connectionWire = z.object({
   settings: z.array(connectionSettingWire),
 })
 
-/** One notification channel a plugin adds. */
 const channelWire = z.object({
   extensionKey: z.string(),
   extensionName: z.string(),
@@ -124,14 +110,12 @@ const channelWire = z.object({
     .transform((value) => value ?? null),
 })
 
-/** What a publish answered. */
 const publishResult = z.object({
   message: z.string(),
   link: z.string().optional(),
   requests: z.number(),
 })
 
-/** The error a failed plugin call states: a sentence or a message object. */
 const statedError = z.union([
   z.string().transform((text) => ({ message: text })),
   z.object({ message: z.string() }),
@@ -176,7 +160,7 @@ export async function saveConnection(input: {
   extensionId: string
   point: ConnectionWire['point']
   itemId: string
-  /** A value sets a setting, `null` clears it, a setting left out is kept. */
+
   values: Record<string, string | null>
 }): Promise<ConnectionWire> {
   const body = await read(

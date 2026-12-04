@@ -48,7 +48,6 @@ describe('SampleLabelCard', () => {
       name: 'Label code resolving to https://app.sheetbase.test/r/SMP-2231',
     })
 
-    // A real code, not the old fixed decorative pattern.
     const path = code.querySelector('path')
     expect(path?.getAttribute('d')).toBeTruthy()
     expect(path!.getAttribute('d')!.length).toBeGreaterThan(100)

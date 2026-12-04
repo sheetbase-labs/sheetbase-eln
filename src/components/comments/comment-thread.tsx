@@ -12,32 +12,26 @@ import { SuggestionBody } from './suggestion-body'
 import { MentionTextarea } from './mention-textarea'
 import { formatAgo } from '#/lib/format-date'
 
-/**
- * REV-004: a single anchored comment thread with replies, a reply composer,
- * and resolve/reopen actions. Renders departed authors ("Deleted user") and
- * unavailable targets honestly.
- */
 export interface CommentThreadProps {
   root: CommentWire
   replies: CommentWire[]
   resolved: boolean
-  /** Current signed-in user id, for attributing the actor's own comments. */
+
   currentUserId: string | null
   currentUserName: string
-  /** Whether the viewer may write (workspace member). */
+
   canComment: boolean
   onReply: (parentId: string, body: string) => Promise<void>
   onResolve: (commentId: string) => Promise<void>
   onReopen: (commentId: string) => Promise<void>
   pendingReplyId?: string | null
   targetUnavailable?: boolean
-  /** Display names by user id, so another author is named rather than "Reviewer". */
+
   names?: Record<string, string>
-  /** Members a reply can @mention; with none, the reply box is plain text. */
+
   mentionCandidates?: readonly MentionCandidate[]
 }
 
-/** No mention candidates offered, shared so the default keeps its identity. */
 const NO_MENTIONS: readonly MentionCandidate[] = []
 
 const TARGET_KIND_LABEL: Record<CommentTargetKind, string> = {
@@ -74,7 +68,6 @@ function describeTarget(
 
   if (kind === 'record') return TARGET_KIND_LABEL.record
 
-  // A block's id means nothing to a reader; the comment sits beside the block.
   if (kind === 'block') return TARGET_KIND_LABEL.block
 
   if (kind === 'sheet_cell' || kind === 'sheet_row' || kind === 'sheet_range') {

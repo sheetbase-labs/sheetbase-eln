@@ -1,15 +1,3 @@
-/**
- * The TB-02 turbidimeter gets a firmware update, and its export changes: a
- * block of details above the table, semicolons, decimal commas and the unit in
- * the column name. The parser that read the old export can't read the new one,
- * so two files arrive and fail. An admin describes the new layout as a parser,
- * tries the first file again with it (it reads), and starts a second version
- * that is still waiting to be approved. The second file's problem is still
- * open, so "Try again" can be shown working on the live site.
- *
- * The files' bytes are in demo-files.json so the app can keep them in its own
- * object store (scripts/stage-demo-files.mjs does that at start-up).
- */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
@@ -40,7 +28,6 @@ interface DemoFile {
 
 export const DEMO_FILES: DemoFile[] = demoFiles
 
-/** Where a demo file's bytes live in the object store. */
 export function demoFileKey(file: { id: string }): string {
   return `${PROCESS}/${file.id}/${createHash('md5').update(file.id).digest('hex')}`
 }
@@ -93,7 +80,6 @@ export async function seedDesignIntakeStory(db: Db): Promise<void> {
 
   if (done) return
 
-  // Where TB-02 readings go: a small schema, with a dataset made on first read.
   const schemaVersionId = await withDesignClaims(
     db,
     GARETH,
@@ -146,7 +132,6 @@ export async function seedDesignIntakeStory(db: Db): Promise<void> {
     },
   )
 
-  // The old parser reads the old export. Give it the columns it looks for.
   await db.execute(sql`
     update api.parser_versions
        set signature = '{"requiredHeaders": ["sample", "turbidity", "dilution"]}'::jsonb
@@ -315,7 +300,6 @@ export async function seedDesignIntakeStory(db: Db): Promise<void> {
   const firstFailed = await failedRun(0, DAY(0, '09:58:20'))
   const secondFailed = await failedRun(1, DAY(0, '10:03:10'))
 
-  // The admin tried the first file again once the new parser was approved.
   const [retried] = await db
     .insert(schema.connectorRuns)
     .values({

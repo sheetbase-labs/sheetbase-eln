@@ -147,7 +147,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-/** Make the next save fail; the other calls still answer. */
 function row(id: string, name: string, created: string, used?: string) {
   return {
     id,
@@ -267,7 +266,7 @@ describe('SavedSearches', () => {
       target: { value: 'All samples' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    // Filters alone are saved with an empty query.
+
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith(
         'save_search',

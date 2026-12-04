@@ -1,9 +1,3 @@
-/**
- * ELN-002 integration proof: notebook domain schema constraints, optimistic
- * concurrency, the create_record RPC identifier sequence, and the
- * cross-workspace record_link guard. Runs against a freshly migrated
- * sheetbase_test database.
- */
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
@@ -156,7 +150,7 @@ describe('notebook domain schema', () => {
         createdByUserId: OWNER,
       })
       .returning({ id: schema.records.id })
-    // No throw => pass.
+
     expect(true).toBe(true)
   })
 
@@ -306,7 +300,7 @@ describe('notebook domain schema', () => {
       order: 2,
       createdByUserId: OWNER,
     })
-    // Insert between them at order 1.5 — no rewrite of existing rows.
+
     await db.insert(schema.blocks).values({
       recordId,
       type: 'rich_text',
@@ -429,8 +423,7 @@ describe('create_record RPC identifier sequence', () => {
     expect(a.rows[0].identifier).toMatch(/^EXP-\d{4}$/)
     expect(b.rows[0].identifier).toMatch(/^EXP-\d{4}$/)
     expect(c.rows[0].identifier).toMatch(/^PRT-\d{3}$/)
-    // The sequence is per (workspace, kind), so the two EXP ids differ by one
-    // and the PRT starts at its own 001.
+
     const aSeq = Number(a.rows[0].identifier.split('-')[1])
     const bSeq = Number(b.rows[0].identifier.split('-')[1])
     expect(bSeq).toBe(aSeq + 1)
@@ -448,7 +441,6 @@ describe('create_record RPC identifier sequence', () => {
 
 describe('Virus Stability demo fixtures', () => {
   it('applies demo seeds idempotently without bypassing constraints', async () => {
-    // Demo steps depend on the minimal fixture user/workspace/membership.
     for (const step of fixtureSteps) await step.run(db)
     for (const step of demoSteps) await step.run(db)
     for (const step of demoSteps) await step.run(db)
@@ -457,14 +449,7 @@ describe('Virus Stability demo fixtures', () => {
       `SELECT count(*)::text AS n FROM api.blocks
        WHERE record_id = '${DEMO_VIRUS_STABILITY_RECORD_ID}'`,
     )
-    // 10 representative blocks plus two copied execution steps, with no
-    // duplicates after two runs.
-    // 10 representative blocks plus two copied execution steps plus one
-    // SCI-003 file block, with no duplicates after two runs.
-    // SCI-004 adds a Sheet Instance block. Charts no longer bind a
-    // scientific table. SCI-005 adds a plate map. SCI-009 adds a
-    // linked_record block. The static design table is gone (the notebook
-    // sheet is the table). Total 15.
+
     expect(Number(rows[0]?.n)).toBe(15)
 
     const { rows: sheet } = await migrator.query<{
@@ -486,8 +471,7 @@ describe('Virus Stability demo fixtures', () => {
       `SELECT count(*)::text AS n FROM api.record_links
        WHERE source_record_id = '${DEMO_VIRUS_STABILITY_RECORD_ID}'`,
     )
-    // 1 protocol link + 3 SCI-001 links (sample, reagent, archived sample)
-    // + 4 SCI-003 file links (active, quarantined, deleted, missing).
+
     expect(Number(links[0]?.n)).toBe(8)
 
     const { rows: demoRec } = await migrator.query<{ title: string }>(
@@ -558,8 +542,7 @@ describe('Virus Stability demo fixtures', () => {
     ).toBe(false)
     const materials = rows.find((row) => row.id === DEMO_BLOCK_IDS.materials)
     expect(materials?.type).toBe('materials')
-    // Two active materials: an expired lot cannot be recorded as used (LAB-04.2),
-    // so the demo no longer cites the expired reference lot.
+
     expect(materials?.payload.items).toHaveLength(2)
   })
 
@@ -569,8 +552,6 @@ describe('Virus Stability demo fixtures', () => {
        WHERE record_id = '${DEMO_VIRUS_STABILITY_RECORD_ID}'`,
     )
     for (const row of rows) {
-      // SCI-002 intentionally lands its durable DB contract separately from
-      // the application validators.
       if (
         ['materials', 'protocol_reference', 'procedure_step'].includes(row.type)
       )
@@ -606,25 +587,23 @@ describe('Virus Stability demo fixtures', () => {
     expect(files).toHaveLength(4)
 
     const byStatus = Object.fromEntries(files.map((f) => [f.status, f]))
-    // Active: checksum and bytes are consistent; no lifecycle timestamps.
+
     expect(byStatus.active.display_name).toBe('stability-run07-4c.csv')
     expect(byStatus.active.media_type).toBe('text/csv')
     expect(byStatus.active.quarantined_at).toBeNull()
     expect(byStatus.active.deleted_at).toBeNull()
     expect(byStatus.active.storage_key).toMatch(/\/[0-9a-f]{32}$/)
-    // Quarantined: reason and timestamp set, no deletion.
+
     expect(byStatus.quarantined.quarantined_at).not.toBeNull()
     expect(byStatus.quarantined.deleted_at).toBeNull()
-    // Deleted: timestamp set, no quarantine.
+
     expect(byStatus.deleted.deleted_at).not.toBeNull()
     expect(byStatus.deleted.quarantined_at).toBeNull()
-    // Missing: no bytes on disk and no lifecycle timestamps; honest render.
+
     expect(byStatus.missing.status).toBe('missing')
     expect(byStatus.missing.quarantined_at).toBeNull()
     expect(byStatus.missing.deleted_at).toBeNull()
 
-    // The active file block references the active file record and carries
-    // display metadata that matches the storage object.
     const { rows: blocks } = await migrator.query<{
       type: string
       payload: {
@@ -648,7 +627,6 @@ describe('Virus Stability demo fixtures', () => {
     expect(blocks[0].payload.mediaType).toBe('text/csv')
     expect(blocks[0].payload.byteSize).toBe(Number(byStatus.active.byte_size))
 
-    // Four file links to the experiment, one per lifecycle state.
     const { rows: links } = await migrator.query<{ n: string }>(
       `SELECT count(*)::text AS n FROM api.record_links
         WHERE source_record_id = '${DEMO_VIRUS_STABILITY_RECORD_ID}'

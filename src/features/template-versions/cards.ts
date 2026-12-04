@@ -40,7 +40,6 @@ export const proposeTemplateUpgradeSchema = z.strictObject({
     .describe('The notebook, by ID (EXP-0042) or title.'),
 })
 
-/** What a card does when its button is pressed. */
 export type TemplateVersionsAction =
   | {
       kind: 'template.use'

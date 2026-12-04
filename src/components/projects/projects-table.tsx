@@ -25,7 +25,6 @@ import type {
 import { ProjectsNoResults } from './projects-page-states'
 import type { ProjectRow } from './types'
 
-/** How wide each optional column starts; the project's name takes the rest. */
 const COLUMN_SIZE: Record<ProjectColumnKey, number> = {
   client: 100,
   modality: 110,
@@ -34,20 +33,11 @@ const COLUMN_SIZE: Record<ProjectColumnKey, number> = {
   experiments: 110,
 }
 
-/** The columns every list keeps while narrower ones give way. */
 const KEEP_COLUMNS = ['status', 'owner', 'updated']
 
-/** Who leads a project: the person when the server names one, else the name. */
 const leadKey = (p: ProjectRow) =>
   p.leadUserId ?? (p.lead === '—' ? '' : p.lead)
 
-/**
- * The projects list: a phone list below the medium breakpoint and the shared
- * grid above it, both fed by the same rows. The grid's first column is the bulk
- * selection, which exists only for a role the server will accept; a band above
- * each group spans the columns on screen. The page's own Sort, Group and
- * Columns menus order and trim the list, so the headers do not sort.
- */
 export function ProjectsTable({
   rows,
   grouped,
@@ -76,7 +66,7 @@ export function ProjectsTable({
   archived: ArchivedMode
   archivedMatches: number
   openProject: (project: ProjectRow, event?: React.MouseEvent) => void
-  /** The project whose details the side panel shows. */
+
   peekId: string | null
   onPeek: (project: ProjectRow) => void
   onToggleAll: (on: boolean) => void
@@ -94,7 +84,7 @@ export function ProjectsTable({
     has: (id) => checked.has(id),
     toggle: (id) => onToggleRow(id, !checked.has(id)),
     setMany: (_ids, on) => onToggleAll(on),
-    // The page's own selection prunes itself.
+
     retain: () => undefined,
     replace: () => undefined,
     clear: () => onToggleAll(false),
@@ -215,8 +205,7 @@ export function ProjectsTable({
           bulk={canBulkArchive ? bulk : undefined}
           rowLabel={(p) => p.id}
           rowSelection={peekId ? { [peekId]: true } : {}}
-          // A click opens the project, as on every other list; moving along the
-          // rows with the keyboard keeps the side preview following.
+
           onRowClick={(p) => openProject(p)}
           onRowSelectionChange={(next) => {
             const chosen = Object.keys(

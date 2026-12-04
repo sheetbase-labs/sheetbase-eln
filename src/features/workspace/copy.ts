@@ -1,4 +1,3 @@
-/** Workspace copy, read as `t('features.workspace.…')`. */
 export const copy = {
   cards: {
     addStarterTables: {

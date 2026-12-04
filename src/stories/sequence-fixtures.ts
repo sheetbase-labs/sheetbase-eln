@@ -1,10 +1,5 @@
 import { parseGenBank } from '#/lib/sequence'
 
-/**
- * A small plasmid written as GenBank text and read by the app's own parser, so
- * the sequence stories show real parser output without a stored file. The bases
- * are a repeating pattern: the stories are about the map, not the biology.
- */
 function origin(length: number): string {
   const bases = 'atgcgtacctgagtcaggtcaactgcatgcca'
 

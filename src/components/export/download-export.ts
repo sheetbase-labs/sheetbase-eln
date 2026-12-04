@@ -1,7 +1,3 @@
-/**
- * Start a download from an export endpoint. Navigation triggers it through
- * content-disposition, so the page stays where it is.
- */
 export function downloadExport(
   path: string,
   format: string,

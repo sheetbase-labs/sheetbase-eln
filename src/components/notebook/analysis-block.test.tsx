@@ -1,9 +1,3 @@
-/**
- * SCI-03 analysis block preview tests. A frozen block reconstructs evidence
- * from the pinned immutable Dataset Version (no live reads, no embedded
- * rows); a live block loads the saved definition and canonical Dataset rows
- * through real query providers with owner-typed cached fixtures.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -188,8 +182,8 @@ describe('analysis block preview', () => {
       'cell',
     )
 
-    expect(cells[1].textContent).toBe('2') // n
-    expect(cells[3].textContent).toBe('2') // mean, not 34.7 or 3
+    expect(cells[1].textContent).toBe('2')
+    expect(cells[3].textContent).toBe('2')
   })
 
   it('reconstructs the frozen result from the pinned Dataset Version', async () => {
@@ -201,7 +195,7 @@ describe('analysis block preview', () => {
     }
     renderPreview({ title: 'Recovery', definitionId: 'def-1', frozen: FROZEN })
     expect(screen.getByText(/Frozen snapshot/i)).toBeTruthy()
-    // Pinned descriptive statistics for [10, 30]: mean 20, median 20.
+
     await screen.findByRole('table')
     expect(screen.getAllByText('20').length).toBeGreaterThan(0)
     expect(screen.getByText(/deadbeef/)).toBeTruthy()

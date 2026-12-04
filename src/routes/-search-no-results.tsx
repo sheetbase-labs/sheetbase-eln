@@ -5,7 +5,6 @@ import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { rich, t } from '#/copy'
 
-/** The miss state: why nothing matched, did-you-mean, and how to widen the search. */
 export function NoResults({
   q,
   archived,

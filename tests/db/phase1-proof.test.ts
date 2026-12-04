@@ -1,21 +1,3 @@
-/**
- * API-007: the Phase 1 fresh-environment proof. A single test target that
- * starts from an empty test database, applies the full migration history and
- * then proves the Phase 1 exit gate from ROADMAP.md:
- *
- *   - a fresh checkout can be started predictably;
- *   - GitHub authentication creates a user and workspace membership;
- *   - an authenticated browser request and an external API request can read
- *     the same project through PostgREST;
- *   - anonymous and cross-workspace access tests fail correctly.
- *
- * The "fresh checkout" half is exercised by `prepareTestDatabase`, which
- * drops and recreates sheetbase_test then applies every migration. This file
- * proves the rest in one place so a regression in any boundary surfaces here
- * first.
- *
- * Run with: pnpm test:db phase1-proof
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -33,7 +15,6 @@ let migrator: Client
 let db: ReturnType<typeof drizzle<typeof schema>>
 const clients: Array<Client> = []
 
-// Two workspaces, one owner each, one project in workspace A.
 const WS_A = '00000000-0000-4000-8000-00000000090a'
 const WS_B = '00000000-0000-4000-8000-00000000090b'
 const OWNER_A = 'phase1-owner-a'
@@ -42,16 +23,9 @@ const PROJ_A_KEY = 'virus-stability'
 const PROJ_A_TITLE = 'Virus Stability'
 
 beforeAll(async () => {
-  // The fresh-environment half: prepareTestDatabase drops, recreates and
-  // migrates sheetbase_test from scratch. If any migration fails, the whole
-  // proof fails here.
   ;({ migrator } = await prepareTestDatabase())
   db = drizzle(migratorUrl(), { schema })
 
-  // Stand in for "GitHub sign-up created a user and workspace": the auth
-  // bootstrap (AUTH-002) does this transactionally in the app; here we
-  // insert the equivalent rows directly as migrator, which is how the
-  // production bootstrap path runs.
   await db.insert(schema.user).values([
     {
       id: OWNER_A,
@@ -82,7 +56,6 @@ afterAll(async () => {
   await migrator.end()
 })
 
-/** Connects as authenticator, switches to a request role, sets jwt claims. */
 async function asRole(
   role: 'authenticated' | 'api_client',
   claims: Record<string, unknown>,
@@ -109,8 +82,6 @@ async function projectRows(
 describe('API-007 — Phase 1 fresh-environment proof', () => {
   describe('fresh checkout', () => {
     it('applies every migration to an empty database without error', () => {
-      // prepareTestDatabase in beforeAll is the proof; reaching this test
-      // means the migration set applied cleanly. Assert the schema exists.
       void expect(true).toBe(true)
     })
 
@@ -166,9 +137,6 @@ describe('API-007 — Phase 1 fresh-environment proof', () => {
         ttlSeconds: 30,
       })
       expect(typeof token).toBe('string')
-      // The token is what the proxy would forward; we don't decode it here
-      // (AUTH-003 contract tests cover the claim set). The next test uses
-      // the equivalent claims directly against the database.
     })
   })
 
@@ -188,17 +156,12 @@ describe('API-007 — Phase 1 fresh-environment proof', () => {
         scopes: ['projects:read'],
       })
 
-      // The proxy's resolver verifies the token, re-checks revocation and
-      // enforces scope. If it returns the workspace id, the proxy would
-      // forward the request and api_client RLS would scope the read.
       const resolved = await resolveExternalToken(db, token, SECRET, 'GET', {
         kind: 'table',
         resource: 'projects',
       })
       expect(resolved.workspaceId).toBe(WS_A)
 
-      // Simulate the PostgREST side: api_client with the token's claims sees
-      // exactly the same project the browser session saw.
       const client = await asRole('api_client', {
         workspace_id: WS_A,
         credential_id: cred.id,
@@ -214,7 +177,7 @@ describe('API-007 — Phase 1 fresh-environment proof', () => {
   describe('anonymous access fails correctly', () => {
     it('returns no projects as anon with no claims', async () => {
       const client = await asRole('authenticated', {})
-      // No workspace_id claim → claim_probe returns NULL → RLS hides everything.
+
       const rows = await projectRows(client)
       expect(rows).toEqual([])
     })
@@ -243,8 +206,6 @@ describe('API-007 — Phase 1 fresh-environment proof', () => {
     })
 
     it('owner B cannot read workspace A through an external credential', async () => {
-      // Owner B creates a credential in their own workspace; it must not
-      // reach workspace A's project.
       const cred = await createCredential(db, {
         workspaceId: WS_B,
         createdByUserId: OWNER_B,
@@ -279,7 +240,7 @@ describe('API-007 — Phase 1 fresh-environment proof', () => {
         scopes: ['projects:read'],
       })
       const token = await mintApiClientToken(SECRET, {
-        workspaceId: WS_B, // tampered
+        workspaceId: WS_B,
         credentialId: cred.id,
         scopes: ['projects:read'],
       })

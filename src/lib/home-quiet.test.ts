@@ -24,7 +24,6 @@ import {
 const NOW = new Date('2026-09-25T09:30:00.000Z')
 const TZ = 'Europe/London'
 
-/** The URL a fetch double was called with, as the screen built it. */
 function requestedUrl(input: RequestInfo | URL): URL {
   return new URL(
     input instanceof Request ? input.url : String(input),
@@ -225,7 +224,6 @@ describe('the coming-up window', () => {
   })
 
   it('resolves the ISO day in the workspace timezone, not UTC', () => {
-    // 23:30 UTC on the 25th is already the 26th in London (BST).
     expect(homeIsoDay(new Date('2026-09-25T23:30:00.000Z'), TZ)).toBe(
       '2026-09-26',
     )
@@ -524,9 +522,6 @@ describe('freeInstruments', () => {
       TZ,
     )
 
-    // The booking's resource_id IS the instrument id (ADR-0054), so 'busy' is
-    // covered, 'later' is next free at 15:00, and a retired instrument is not
-    // offered at all.
     expect(free).toEqual([
       {
         id: 'later',

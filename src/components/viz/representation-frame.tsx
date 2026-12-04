@@ -6,25 +6,11 @@ import { Badge } from '#/components/ui/badge'
 import { Icon } from '#/components/icons'
 import type { RepresentationHandle } from '#/lib/representations'
 
-/**
- * VIEW-01 — shared embedding chrome for scientific representations.
- *
- * `RepresentationFrame` owns the generic chrome (title, source/version
- * badge, frozen-vs-live badge, error state) and leaves the kind-specific
- * rendering to its children, so it never ties to a chart library, plate
- * grid, analysis table or sheet surface. Kind renderers plug in as children;
- * permission enforcement stays with RLS/RPCs — the badges display source
- * identity only.
- *
- * Adopted first by the chart block preview; other embed sites migrate in
- * VIEW-02..04.
- */
-
 export interface RepresentationFrameProps {
   title: string
   handle: RepresentationHandle
   loading?: boolean
-  /** When set, the frame renders an error state instead of children. */
+
   error?: string | null
   actions?: React.ReactNode
   children: React.ReactNode
@@ -62,9 +48,6 @@ export function RepresentationFrame({
   const sourceBadge = sourceBadgeText(handle)
   const titleId = React.useId()
 
-  // A frozen handle pinning exactly one Dataset Version surfaces the pin at
-  // a glance; multi-source
-  // affordances stay with the kind renderer.
   const versionLine =
     frozen && handle.source.versionId
       ? t('data.representationFrame.datasetVersion', {

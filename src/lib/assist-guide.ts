@@ -1,21 +1,3 @@
-/**
- * ASSIST-03 — Guided Scientific Workflows.
- *
- * Step-aware guidance across multi-object workflows. Workflow definitions are
- * data: ordered steps with object context, prerequisites as checkable
- * predicates over canonical state, and next actions that navigate to or
- * invoke the existing surface/accept path. The engine is pure and local —
- * evaluation returns JSON-serialisable guidance (no closures, no executors,
- * no writes). Execution happens through the same accept functions a user
- * would take (`GUIDED_ACCEPTS`, identical references to the canonical
- * operations), never through a parallel guided-write path — so permission,
- * provenance and audit are identical to the manual operations by
- * construction.
- *
- * assistance is marked throughout: every evaluated workflow carries the
- * assistance badge + note (PRODUCT.md:91), grounded facts first, guidance
- * never authoritative.
- */
 import { t } from '#/copy'
 import type { AssistExplanation, SheetWriteBackFailure } from './assist-explain'
 import {
@@ -31,22 +13,12 @@ import { submissionReadinessChecks } from './notebook-submission'
 import type { SubmissionReadinessInput } from './notebook-submission'
 import { approveReview, requestChangesOnReview } from './review-workspace'
 
-/**
- * Badge rendered beside every guided workflow. Guidance is distinguishable
- * from canonical state: grounded step facts first, assistance clearly
- * marked, never authoritative.
- */
 export const GUIDE_ASSISTANCE_BADGE = t(
   'notebook.assistGuide.guidedWorkflowAssistanceGuidance',
 )
 
 export type GuideStepState = 'done' | 'current' | 'blocked'
 
-/**
- * Canonical accept functions a guided next action may invoke. Each entry is
- * the identical reference to the canonical operation (see the parity tests):
- * no new write path exists behind guidance.
- */
 export const GUIDED_ACCEPTS = {
   promoteToChartSpec,
   acceptTextDraft,
@@ -79,11 +51,11 @@ export interface GuideStep {
   detail: string
   objects: GuideObjectContext[]
   state: GuideStepState
-  /** Why the step cannot advance: missing prerequisites (blocked) or the live-state reason (current). Null when done. */
+
   blockedReason: string | null
-  /** ASSIST-01 grounded explanation where a builder fits the blocked step; null otherwise. */
+
   explanation: AssistExplanation | null
-  /** Next actions for the current step; blocked steps point at the first missing prerequisite. Empty when done. */
+
   nextActions: GuideAction[]
 }
 
@@ -106,7 +78,7 @@ interface GuideStepDef<TState> {
   detail: string
   objects: (state: TState) => GuideObjectContext[]
   isDone: (state: TState) => boolean
-  /** Live-state reason the step cannot advance yet (current step). Null when actionable. */
+
   waitingDetail: (state: TState) => string | null
   explanation: (state: TState) => AssistExplanation | null
   nextActions: (state: TState) => GuideAction[]
@@ -201,10 +173,6 @@ function evaluate<TState>(
   }
 }
 
-// ---------------------------------------------------------------------------
-// (a) Analysis → figure: dataset → compare → chart propose → notebook embed.
-// ---------------------------------------------------------------------------
-
 export interface AnalysisToFigureState {
   datasetId: string
   columnCount: number
@@ -212,9 +180,9 @@ export interface AnalysisToFigureState {
   compareConfigValid: boolean
   chartSpecReady: boolean
   embeddedBlockId: string | null
-  /** Notebook record the figure embeds into (navigation context). */
+
   recordId?: string
-  /** Live block validation errors on the embed target (ASSIST-01 grounding). */
+
   blockErrors?: Array<{
     code: BlockValidationError
     field?: string
@@ -350,7 +318,6 @@ const ANALYSIS_DEFS: Array<GuideStepDef<AnalysisToFigureState>> = [
   },
 ]
 
-/** Evaluate the analysis-to-figure workflow against live canonical state. Pure: returns guidance data only. */
 export function evaluateAnalysisToFigure(
   state: AnalysisToFigureState,
 ): GuidedWorkflow {
@@ -363,16 +330,12 @@ export function evaluateAnalysisToFigure(
   )
 }
 
-// ---------------------------------------------------------------------------
-// (b) Submission readiness: NOTE-04 checks → evidence preview → review.
-// ---------------------------------------------------------------------------
-
 export interface SubmissionReadinessState extends SubmissionReadinessInput {
   recordId: string
   submissionId: string | null
   revisionId?: string
   decision: string | null
-  /** Live sheet write-back failures blocking the snapshot (ASSIST-01 grounding). */
+
   sheetFailures?: SheetWriteBackFailure[]
 }
 
@@ -398,11 +361,6 @@ function readinessDetails(
   )
 }
 
-/**
- * Voice the NOTE-04 checklist detail as guidance: same canonical fact, but
- * marked as a live re-check so the guide never reads as a verbatim copy of
- * colocated dialog chrome (and stays distinguishable for assistive tech).
- */
 function tracked(detail: string | null | undefined): string | null {
   if (!detail) return null
 
@@ -413,12 +371,6 @@ function recordLink(state: SubmissionReadinessState): string {
   return `/records/${state.recordId}`
 }
 
-/**
- * The review workspace is addressed by revision (`/review/$revisionId`); there
- * is no page for bare `/review`. Until a revision exists the submission's state
- * is only readable on its record, so the link names the record instead of a
- * route the router answers with 'Not found'.
- */
 function reviewLink(state: SubmissionReadinessState): string {
   return state.revisionId ? `/review/${state.revisionId}` : recordLink(state)
 }
@@ -567,9 +519,7 @@ const SUBMISSION_DEFS: Array<GuideStepDef<SubmissionReadinessState>> = [
           ),
         },
       },
-      // The review workspace only exists once a revision does, so before then
-      // the step carries the decision accepts alone rather than a link to a
-      // route the router answers with 'Not found'.
+
       ...(s.revisionId
         ? [
             {
@@ -586,7 +536,6 @@ const SUBMISSION_DEFS: Array<GuideStepDef<SubmissionReadinessState>> = [
   },
 ]
 
-/** Evaluate the submission-readiness workflow against live canonical state. Pure: returns guidance data only. */
 export function evaluateSubmissionReadiness(
   state: SubmissionReadinessState,
 ): GuidedWorkflow {

@@ -1,30 +1,6 @@
 import { featureNotExposed } from '../features/collect'
 import { PENDING_EXPOSURE } from './integration-pending'
 
-/**
- * Database objects that are deliberately NOT on the external API.
- *
- * Every table and function in the `api` schema (the whole app, from the
- * first migration on) must be reachable by API tokens (and so by MCP and the
- * docs), or be listed here with the reason it is not. The guard test
- * (`integration-coverage.test.ts`) enforces that, so a new feature cannot
- * ship as a screen only.
- *
- * Reasons that hold up: the object is a person's own device or display
- * setting; it shows a one-time secret; it is an attestation a person makes in
- * the app (signing, approving or deciding, releasing a sample, "I've read this
- * protocol"); or it is plumbing the database runs for itself (an inner step
- * of a public call, a trigger, an index). Schema authoring is not a reason:
- * record types, fields, rules, sheet definitions, templates and measurement
- * tables are open behind `schema:write`, and publishing a version behind
- * `schema:publish`. "Not got round to it" is not a reason.
- *
- * Plumbing the database runs for itself (who is signed in, whether they hold a
- * capability) is not a feature: group it in `NOT_EXPOSED_PATTERNS` with one
- * reason instead of listing every name.
- */
-
-/** Groups of plumbing that no caller needs. Each pattern must match something. */
 export const NOT_EXPOSED_PATTERNS: readonly {
   readonly pattern: RegExp
   readonly reason: string
@@ -73,7 +49,6 @@ export const NOT_EXPOSED_PATTERNS: readonly {
   },
 ]
 
-/** The reason an object is not exposed, or undefined when it has none. */
 export function notExposedReason(name: string): string | undefined {
   return (
     NOT_EXPOSED_BY_NAME.get(name) ??
@@ -83,17 +58,15 @@ export function notExposedReason(name: string): string | undefined {
 }
 
 export const NOT_EXPOSED = {
-  // Each feature folder's own (`notExposed` in `src/features/<name>/feature.ts`).
   ...featureNotExposed(),
-  // Plate formats (migration 0104): existing functions rewritten to accept the
-  // 6 to 1536-well formats. Nothing new is added to them.
+
   validate_scientific_block:
     'Database trigger that checks notebook blocks as they are saved.',
   pipeline_config_errors:
     'Checks a pipeline configuration as it is saved; rewritten only to accept plugin steps. Saving a version through the pipeline API runs it.',
   can_run_validation:
     'Tells the Validation page whether this person may start a run; starting one is for a signed-in person in the app, and finished runs are on validation_runs.',
-  // Robots, the scheduler and code cells.
+
   schedule_proposal_bookings:
     'Which bookings an accepted proposal made, so a later plan can replace them; the bookings themselves are on the calendar and the proposal on schedule_proposals.',
   agent_instrument_jobs:
@@ -102,14 +75,13 @@ export const NOT_EXPOSED = {
     'The folder agent reports a job moving on and what the robot did, through POST /api/connectors/jobs; people and scripts use queue, start and cancel.',
   record_code_cell_run:
     'Written by the server when a code cell has run in the app, so a run always carries what really ran; the runs are on code_cell_runs.',
-  // Plugin rules for registry models.
+
   set_registry_sameness_value:
     'Stores the key a plugin worked out for an entry; the app writes it right after the plugin ran, so a caller cannot claim a key the plugin did not give. Read on registry_sameness_values.',
-  // Part sign-off: signing is an attestation a person makes in the app with a
-  // fresh password, so tokens, MCP and pipelines can ask for it but not do it.
+
   sign_experiment_part:
     'Signing or countersigning a part is a person attesting in the app with a fresh password check; others can read it (record_part_signoffs) and ask for it (request_part_signoff).',
-  // Provenance (lineage events and reproducing runs).
+
   pipeline_reproduction_requests:
     'The queue behind the Reproduce run pipeline action; the finished reproductions are on pipeline_reproductions.',
   request_pipeline_reproduction:
@@ -126,19 +98,19 @@ export const NOT_EXPOSED = {
     'Makes a repository record public with a DOI, which cannot be undone; a person confirms it in the app after seeing the draft.',
   create_scim_token:
     'Hands out a directory sync secret, shown once to the person who makes it.',
-  // Plugin hooks on save and upload.
+
   sign_off_plugin_step:
     'Pressing a plugin sign-off step is a person approving in the app, and the database checks their role and that they did not make the change; others can read the steps and who pressed them (plugin_flags, plugin_flag_sign_offs).',
   plugin_search_entries:
     'Entries a plugin hook put in its own search index, with their number vectors; read results through search_plugin_index, which applies the same access rules.',
-  // Search by meaning.
+
   search_embeddings:
     'Derived number vectors kept for ranking; read results through semantic_search and similar_work, which apply the same access rules.',
   set_semantic_search_settings:
     'Turns search by meaning and literature search on or off and chooses the embeddings model; an owner does it in Settings, AI, signed in as a person, because it can send text to a provider.',
   reindex_embeddings:
     'Clears and rebuilds the stored vectors; an owner does it in Settings, AI, signed in as a person.',
-  // Personal devices and display settings.
+
   my_push_devices:
     'Lists the phones and browsers that get this person’s push notifications.',
   save_push_subscription:
@@ -155,11 +127,11 @@ export const NOT_EXPOSED = {
   set_list_view: 'A person’s saved column and sort choices for a list.',
   my_step_timers:
     'View behind the app’s timer bar; step_timers is the readable table.',
-  // Covered another way.
+
   my_request_forms: 'A no-argument lookup; request_forms lists the same forms.',
   legal_hold_counts:
     'A no-argument count; legal_hold_records holds the same rows.',
-  // File uploads (tokens have no file access yet).
+
   set_my_photo: 'Needs an uploaded image from the person’s device.',
   clear_my_photo: 'Removes the person’s own profile photo.',
   member_photo: 'Serves a profile image file.',
@@ -171,10 +143,10 @@ export const NOT_EXPOSED = {
   set_material_sds: 'Attaches an uploaded safety data sheet file.',
   record_file_sequence:
     'Reads a sequence file’s contents, which needs file access.',
-  // Account and onboarding, done by the person.
+
   leave_workspace: 'A person leaves their own workspace from their profile.',
   skip_lab_setup: 'Onboarding step in the app.',
-  // Attestation and policy decisions made by a person in the app.
+
   decide_request: 'Approving or declining a request is a person’s decision.',
   release_legal_hold:
     'Releasing a hold is a compliance decision made in the app.',
@@ -184,18 +156,17 @@ export const NOT_EXPOSED = {
   set_retention_enabled: 'Turns retention on for the workspace; admin setting.',
   set_spec_limits_enabled:
     'Turns result limits on for the workspace; admin setting.',
-  // Helpers.
+
   normalize_pipeline_event_type:
     'Checks the event name on a pipeline schedule; the schedule calls already take it.',
-  // Instrument data and run quality control.
+
   my_notifications:
     'A person’s own bell list, rebuilt only to carry the page a notification opens; read in the app.',
-  // Labels.
+
   save_label_template:
     'Saves how a label looks, including the plugin code and layout it uses; a settings screen with its own admin route, and the plugin points are listed in the plugins API.',
 } satisfies Record<string, string>
 
-/** The two exemption lists, for lookups by a name that may be absent. */
 const NOT_EXPOSED_BY_NAME = new Map(Object.entries(NOT_EXPOSED))
 
 const PENDING_BY_NAME = new Map(Object.entries(PENDING_EXPOSURE))

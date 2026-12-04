@@ -1,8 +1,5 @@
 // @vitest-environment node
-/**
- * GET/POST /api/plugins/connections for an operation's settings: listed under
- * the `operations` point, set under the one scope `operations`, secrets never read back.
- */
+
 import { describe, expect, it, vi } from 'vitest'
 
 import type { DataClient } from '../data-client'
@@ -71,7 +68,6 @@ const unused = async (): Promise<never> => {
   throw new Error('not used by this route')
 }
 
-/** A data client that answers the one list and the one capability check the route makes. */
 const dataClient: DataClient = {
   // SAFETY: the route lists `extensions` and nothing else, so the rows are the install row below whatever T the caller names.
   list: async <T>() =>
@@ -130,7 +126,7 @@ describe('plugin connections for operations', () => {
     )
 
     const body: { connections: unknown[] } = await res.json()
-    // Two operations declare token; the admin sees it once.
+
     expect(body.connections).toHaveLength(1)
     expect(body.connections[0]).toMatchObject({
       point: 'operations',

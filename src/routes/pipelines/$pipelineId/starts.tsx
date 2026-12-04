@@ -12,8 +12,6 @@ import {
 import { StartsPage } from '#/components/pipelines/starts/starts-page'
 import { useStartRules } from '#/components/pipelines/starts/starts-data'
 
-/** The Starts and runs tab: how a run begins, what has to be true first, what
- * the starts heard and did, and the week of runs that followed. */
 export const Route = createFileRoute('/pipelines/$pipelineId/starts')({
   component: PipelineStarts,
 })
@@ -57,7 +55,6 @@ function PipelineStarts() {
 
   return (
     <StartsPage
-      // A saved change resets the form to what the database holds.
       key={JSON.stringify(rules.data)}
       pipelineId={pipelineId}
       workspaceId={workspaceId}

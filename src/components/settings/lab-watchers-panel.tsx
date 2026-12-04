@@ -1,8 +1,3 @@
-/**
- * Lab watchers: a review for each of the five things the lab can keep an eye
- * on, how often it looks, and the findings it has left. A person turns on
- * their own; the findings go to their Inbox.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -167,7 +162,6 @@ function watcherState(line: WatcherLine) {
   }
 }
 
-/** The watchers table's columns: on/off, what it looks for, how often, and its last look. */
 function watcherColumnsFor({
   busy,
   looking,

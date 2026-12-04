@@ -1,10 +1,3 @@
-/**
- * EXP-05.3 — the reconnect runner.
- *
- * The runner must not send anything while the connection is down, must replay
- * once the stream is live again, and must say so when an edit conflicts or is
- * held behind an unresolved conflict rather than looking synced.
- */
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -119,7 +112,7 @@ describe('OfflineReplayRunner', () => {
     )
 
     await waitFor(() => expect(port.commits).toHaveLength(2))
-    // The clean edit left the store; the conflicting one stays until resolved.
+
     await waitFor(async () => {
       const remaining = await store.listEdits(SCOPE)
       expect(remaining).toHaveLength(1)

@@ -16,17 +16,6 @@ import type {
   PipelineRunDeliveryWire,
 } from './pipelines-data'
 
-/**
- * PIPE-05.3 — the run's notification delivery status (canvas
- * `PipelineRun.dc.html`: "Notify · queued, sent 10:13", "Sent 1 message to
- * #aav9-process"). A run queues one delivery per configured destination after
- * it succeeds; this panel reads those real `api.webhook_deliveries` rows.
- *
- * The delivery engine records the destination webhook and the outcome. It does
- * not record a channel *type* (Teams, email) per row, so the panel names that
- * gap instead of inventing a channel.
- */
-
 const DELIVERY_STATUS: Record<
   PipelineRunDeliveryStatus,
   { tone: Tone; label: string }
@@ -41,7 +30,6 @@ const DELIVERY_STATUS: Record<
   },
 }
 
-/** The destination the canvas shows: its description, else its key. */
 function deliveryChannel(delivery: PipelineRunDeliveryWire): string {
   const description = delivery.destination?.description?.trim()
 
@@ -55,7 +43,6 @@ function deliveryChannel(delivery: PipelineRunDeliveryWire): string {
   })
 }
 
-/** Why a delivery did not arrive, using whatever the engine recorded. */
 function deliveryFailureReason(delivery: PipelineRunDeliveryWire): string {
   const message = delivery.error_message?.trim()
 
@@ -71,7 +58,6 @@ function deliveryFailureReason(delivery: PipelineRunDeliveryWire): string {
   return t('data.runDeliveries.reasonRecorded')
 }
 
-/** What happened to the delivery, in the canvas's words. */
 function deliveryOutcome(delivery: PipelineRunDeliveryWire): string {
   switch (delivery.status) {
     case 'delivered': {
@@ -93,7 +79,6 @@ function deliveryOutcome(delivery: PipelineRunDeliveryWire): string {
   }
 }
 
-/** The honest state when a run has no delivery to show. */
 function emptyDeliveryMessage(status: PipelineRunStatus): string {
   switch (status) {
     case 'running':
@@ -108,9 +93,9 @@ function emptyDeliveryMessage(status: PipelineRunStatus): string {
 
 export interface RunDeliveriesPanelProps {
   deliveries: PipelineRunDeliveryWire[]
-  /** The run's own status, so the empty state tells the truth. */
+
   runStatus: PipelineRunStatus
-  /** How many deliveries the run queued; the readable rows are `deliveries`. */
+
   queuedCount: number
   isLoading?: boolean
 }

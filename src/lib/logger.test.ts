@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 import { logger, redact } from './logger'
 
-// Hoisted above the import, so the logger starts in JSON mode.
 vi.hoisted(() => {
   process.env.LOG_FORMAT = 'json'
 })
@@ -48,7 +47,6 @@ describe('redact', () => {
 })
 
 describe('logger', () => {
-  // evlog writes through console: log/debug to stdout, warn/error to stderr.
   let stdoutSpy: ReturnType<typeof vi.spyOn>
   let warnSpy: ReturnType<typeof vi.spyOn>
   let errorSpy: ReturnType<typeof vi.spyOn>

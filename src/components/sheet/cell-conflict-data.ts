@@ -5,7 +5,6 @@ export type CellConflictState = 'open' | 'resolved'
 
 type CellValue = SheetInstanceState['localValues'][string][string]
 
-/** Wire shape of api.sheet_cell_conflicts. Values follow the local cell contract. */
 export interface CellConflictRow {
   id: string
   sheet_instance_id: string
@@ -53,7 +52,6 @@ export function resolveCellConflict(
   })
 }
 
-/** Interpret entered text without changing finite numbers or booleans to strings. */
 export function parseEnteredValue(text: string): string | number | boolean {
   const trimmed = text.trim()
 

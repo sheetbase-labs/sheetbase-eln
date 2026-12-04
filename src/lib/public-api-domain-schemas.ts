@@ -1689,7 +1689,7 @@ export const PUBLIC_API_DOMAIN_SCHEMAS = {
       structure_version: INT,
     },
   },
-  // -- AUTO-04/05: Agent operation and workflow contracts --------------------
+
   AgentProvenance: {
     type: 'object',
     required: ['agentId', 'tool', 'model', 'invocationId'],
@@ -2531,7 +2531,7 @@ export const PUBLIC_API_DOMAIN_SCHEMAS = {
       costMicrousd: { ...BIGINT, minimum: 0 },
     },
   },
-  // -- API-06: Webhook result schemas -----------------------------------------
+
   WebhookSubscriptionResult: {
     type: 'object',
     required: ['subscription', 'signing_secret'],

@@ -13,10 +13,6 @@ import { fetchSignaturesForRecord, signatureQueryKeys } from '#/lib/signatures'
 import { t } from '#/copy'
 import { driftSummary } from './evidence-drift'
 
-/**
- * The signatures that attest this revision. The signed record renders once, in
- * the page; who signed it, and when, sits beside it in the inspector.
- */
 export function EvidenceSignatures({
   recordId,
   revisionId,
@@ -52,13 +48,12 @@ export function EvidenceSignatures({
   )
 }
 
-/** What has moved since the revision was signed, from the drift read model. */
 export function EvidenceDrift({
   revisionId,
   signed = true,
 }: {
   revisionId: string
-  /** Whether anyone has signed this revision; drift is measured from then. */
+
   signed?: boolean
 }) {
   const drift = useQuery({

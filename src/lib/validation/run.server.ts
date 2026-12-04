@@ -1,9 +1,3 @@
-/**
- * Runs the validation checks for a workspace and keeps the result.
- *
- * Uses the migration login when there is one: the audit check runs a function
- * that only its owner may call, the same as the server's own audit schedule.
- */
 import { PooledClient } from '#/db/pool.server'
 import { db } from '#/db/client.server'
 import { env } from '#/env.server'

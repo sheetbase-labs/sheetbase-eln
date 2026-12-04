@@ -116,7 +116,7 @@ describe('model field semantics flow', () => {
         2.5,
       ),
     ).toBe('2500 µg/mL')
-    // A display unit of another kind is ignored: the stored unit is shown.
+
     expect(
       displayModelFieldValue(
         field('decimal', {
@@ -182,7 +182,7 @@ describe('model field semantics flow', () => {
       'configure_model_field_semantics',
       'activate_model_field',
     ])
-    // The kernel `pattern` persists under the server `regex` key.
+
     expect(calls[0].args.p_validation).toEqual({ min: 0, regex: '^\\d' })
     expect(calls[1].args).toMatchObject({
       p_definition_id: 'definition-1',
@@ -249,8 +249,6 @@ describe('fetchModelFields', () => {
       const table = url.pathname.split('/').at(-1) ?? ''
       tables.push(table)
 
-      // A built-in model has no record model, and a version lookup without
-      // an id must not loop back into the record-model branch.
       return Response.json(table === 'record_models' ? [{}] : [])
     })
 

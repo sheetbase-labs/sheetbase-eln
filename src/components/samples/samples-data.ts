@@ -13,9 +13,6 @@ import type { PostgrestColumns } from '#/lib/list-filter'
 import { fetchMyProjectAssignments } from '#/lib/workspace-access'
 import { statusWord } from '#/lib/status-words'
 
-/** UI port (roadmap-4/ui-app3): the sample registry, mapped from real sample
- * records onto the app-3 list shape. */
-
 export interface SampleListRow {
   uuid: string
   id: string
@@ -45,13 +42,6 @@ const STATUS = Object.fromEntries<SampleListRow['status']>(
 
 Object.setPrototypeOf(STATUS, null)
 
-/**
- * How the registry words a sample's state. A sample that is in stock reads
- * "Stored", or "Released" once it carries a release record; one waiting for a
- * reading reads "Awaiting measurement". A sample in stock with no storage
- * location says "Not placed" rather than claiming it is stored somewhere. The
- * stored status stays the lifecycle the database enforces.
- */
 export function sampleStatus(
   status: string,
   releasedAt?: string | null,
@@ -60,7 +50,6 @@ export function sampleStatus(
   if (status === 'available') {
     if (releasedAt) return { tone: 'ok', label: 'Released' }
 
-    // Callers that do not know the location leave it undefined and keep "Stored".
     return storageLocation === null || storageLocation === ''
       ? { tone: 'none', label: 'Not placed' }
       : { tone: 'stored', label: 'Stored' }
@@ -91,14 +80,8 @@ export function toSampleListRow(
   const tabs: string[] = []
 
   if (record.archivedAt) {
-    // An archived sample is out of every working list; it is found, and
-    // restored, from the Archived tab.
     tabs.push('archived')
   } else if (record.status === 'consumed' || record.status === 'disposed') {
-    // Both are terminal states kept for lineage and audit. The registry's
-    // terminal tab is "Consumed"; a dedicated Disposed tab would live in
-    // src/routes/samples.tsx and is outside this slice, so a disposed row is
-    // grouped with consumed rather than shown as in stock or hidden entirely.
     tabs.push('consumed')
   } else {
     tabs.push('instock')
@@ -133,8 +116,6 @@ export function toSampleListRow(
 }
 
 export const sampleListQueryKeys = {
-  /** Every sample list and count read starts with this key, so invalidating it
-   * refreshes the rows and the tab numbers together. */
   page: ['ui-port', 'samples', 'page'] as const,
   projects: ['ui-port', 'samples', 'projects'] as const,
   writableProjects: ['ui-port', 'samples', 'projects', 'writable'] as const,
@@ -151,8 +132,6 @@ export const SAMPLE_TABS = [
 
 export type SampleTabKey = (typeof SAMPLE_TABS)[number]
 
-/** How many samples the list loads at a time; the footer says how many more
- * the open tab holds and loads them on request. */
 export const SAMPLE_LIST_PAGE_SIZE = 200
 
 const SAMPLE_BASE = 'kind=eq.sample&deleted_at=is.null'
@@ -160,10 +139,6 @@ const SAMPLE_BASE = 'kind=eq.sample&deleted_at=is.null'
 const SAMPLE_SELECT =
   'select=id,workspace_id,project_id,kind,identifier,title,status,tags,structure_version,metadata_version,created_at,updated_at,archived_at,deleted_at,created_by_user_id,updated_by_user_id,properties,custom_fields'
 
-/** The PostgREST filters for a sample tab and search. These put the tabs of
- * `toSampleListRow` in the database: a terminal sample (consumed or disposed)
- * leaves stock, quarantined and reserved samples are in stock and also have
- * their own tab, and Mine is the caller's own samples in any state. */
 export function sampleListFilters(
   tab: SampleTabKey,
   userId: string | undefined,
@@ -175,7 +150,6 @@ export function sampleListFilters(
     tab === 'archived' ? 'archived_at=not.is.null' : 'archived_at=is.null',
   ]
 
-  // The Archived tab holds everything archived, whatever state it was in.
   if (tab === 'instock') clauses.push('status=not.in.(consumed,disposed)')
   else if (tab === 'quarantine') clauses.push('status=eq.quarantined')
   else if (tab === 'awaiting') clauses.push('status=eq.reserved')
@@ -191,13 +165,11 @@ export function sampleListFilters(
     )
   }
 
-  // The person's own filter (`and=(...)`), on top of the tab and the search.
   if (filter) clauses.push(filter)
 
   return clauses
 }
 
-/** The columns a person can filter the samples by, as the database holds them. */
 export const SAMPLE_FILTER_COLUMNS: PostgrestColumns = {
   identifier: 'identifier',
   name: 'title',
@@ -210,8 +182,6 @@ export const SAMPLE_FILTER_COLUMNS: PostgrestColumns = {
   updated: { column: 'updated_at', kind: 'date' },
 }
 
-/** The database's column for each column a person can sort the list by. The
- * others (quantity, added fields) order the rows already loaded. */
 const SAMPLE_SORT_COLUMNS = Object.fromEntries<string>(
   Object.entries({
     identifier: 'identifier',
@@ -225,8 +195,6 @@ const SAMPLE_SORT_COLUMNS = Object.fromEntries<string>(
 
 Object.setPrototypeOf(SAMPLE_SORT_COLUMNS, null)
 
-/** The PostgREST `order` for a header sort: newest first unless a column was
- * clicked. Sorting in the database keeps a click right past the first page. */
 export function sampleOrder(sorting: SortingState | undefined): string {
   const first = sorting?.find((entry) => SAMPLE_SORT_COLUMNS[entry.id])
 
@@ -236,8 +204,6 @@ export function sampleOrder(sorting: SortingState | undefined): string {
   return `${SAMPLE_SORT_COLUMNS[first.id]}.${direction}.nullslast,identifier.${direction}`
 }
 
-/** One page of the open tab, newest first (identifiers are issued in order, so
- * the registration time is the same order without sorting the text). */
 export function useSampleList(
   tab: SampleTabKey,
   userId: string | undefined,
@@ -272,8 +238,6 @@ export function useSampleList(
   })
 }
 
-/** How many samples each tab holds under the current search, counted by the
- * database so the numbers stay right past the first page. */
 export function useSampleTabCounts(
   userId: string | undefined,
   query: string | undefined,
@@ -323,12 +287,6 @@ export function useProjectNames(client: DataClient = notebookDataClient) {
   })
 }
 
-/**
- * The projects the signed-in person can file a new record under: editable and
- * not archived. `api.projects` returns every project they can open, and the
- * create calls fail on a view-only one with a raw row-level-security error, so
- * creation pickers use this instead of `useProjectNames`.
- */
 export function useWritableProjectNames(
   client: DataClient = notebookDataClient,
 ) {
@@ -357,7 +315,6 @@ export function useWritableProjectNames(
   })
 }
 
-/** The distinct, non-empty locations in a list, sorted for a picker. */
 export function distinctLocations(
   values: readonly (string | null | undefined)[],
 ): string[] {
@@ -381,9 +338,6 @@ export const storageLocationsQueryKey = [
   'locations',
 ] as const
 
-/** Every location a sample is already stored at, so a move or a registration
- * can pick one instead of retyping it. The database lists each place once, so
- * a large registry is not cut off. */
 export async function fetchStorageLocations(
   client: DataClient,
 ): Promise<string[]> {

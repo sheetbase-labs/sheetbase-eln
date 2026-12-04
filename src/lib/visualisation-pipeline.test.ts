@@ -1,7 +1,3 @@
-/**
- * SCI-04 pipeline: filters, transforms, summaries, error bars, sampling,
- * OLS overlays and plot-type encoding.
- */
 import { assert, describe, expect, it } from 'vitest'
 
 import {

@@ -35,24 +35,19 @@ import {
   countBuiltInModelObjects,
 } from '#/lib/built-in-models'
 
-/** A shared discovery row, not a shared storage authority: Record Models and
- * Dataset Schemas keep their own lifecycle and version vocabularies. */
 export interface ModelRow extends CanonicalDatasetSchemaDefinition {
-  /** `builtin` is one of Sheetbase's own models (Experiment, Sample…) that a
-   * workspace extends with its own fields. */
   kind: 'record' | 'dataset' | 'builtin'
   recordCount?: number
-  /** The pattern the IDs of a record type's objects follow (EXP-####). A
-   * record type has no ID of its own, so `display_id` stays empty for it. */
+
   idPattern?: string
-  /** The model a subtype extends, by key, and its name. */
+
   parent_key?: string | null
   parentName?: string | null
-  /** What one of its objects is called on the board: "experiment", "record". */
+
   objectNoun?: string
   versions: CanonicalDatasetSchemaVersion[]
   latestVersion: CanonicalDatasetSchemaVersion | null
-  /** The in-service version: the highest published version, else the newest. */
+
   publishedVersion: CanonicalDatasetSchemaVersion | null
   fieldCount: number
   datasetCount: number
@@ -60,7 +55,6 @@ export interface ModelRow extends CanonicalDatasetSchemaDefinition {
 
 export function modelStatus(lifecycle: string) {
   switch (lifecycle) {
-    // One word for a model in service: Published, as the version pages say.
     case 'active':
     case 'published':
       return { tone: 'ok', label: 'Published' } as const
@@ -90,7 +84,6 @@ export const modelsQueryKeys = {
     ['ui-port', 'models', 'datasets', modelId] as const,
 }
 
-/** Pure aggregation so the list mapping can be tested without a client. */
 export function buildModelRows(
   definitions: CanonicalDatasetSchemaDefinition[],
   versions: CanonicalDatasetSchemaVersion[],
@@ -124,10 +117,7 @@ export function buildModelRows(
 
   return definitions.map((d) => {
     const list = bySchema.get(d.id) ?? []
-    // The board describes the in-service version: the highest published
-    // version, or the newest when nothing is published yet. Counting the
-    // newest unconditionally would describe an unpublished draft's fields for
-    // a model whose datasets are pinned to a published version.
+
     const published = list.find((v) => v.lifecycle === 'active') ?? null
     const reported = published ?? list.at(0) ?? null
 
@@ -186,7 +176,6 @@ export function useModels(client: DataClient = notebookDataClient) {
         ),
       ])
 
-      // Projects and instruments of a subtype pin its version, as records do.
       const typedHosts = (
         await Promise.all(
           ['projects', 'instruments'].map((table) =>
@@ -207,8 +196,6 @@ export function useModels(client: DataClient = notebookDataClient) {
         '?select=id,schema_id,version,revision,lifecycle,published_at&order=version.desc',
       )
 
-      // Fetch fields and datasets for the version the board reports on — the
-      // highest published version, else the newest — matching buildModelRows.
       const reportedVersionIds = definitions
         .map((d) => {
           const own = versions.filter((v) => v.schema_id === d.id)
@@ -220,8 +207,6 @@ export function useModels(client: DataClient = notebookDataClient) {
         })
         .filter((id): id is string => Boolean(id))
 
-      // The proxy refuses a query value over 500 characters, so a long id list
-      // is read in groups instead of one `in.(…)`.
       const groups: string[][] = []
 
       for (let i = 0; i < reportedVersionIds.length; i += 12)
@@ -286,8 +271,7 @@ export function useModels(client: DataClient = notebookDataClient) {
           ...model,
           id: model.key,
           kind: 'record',
-          // A record model has no ID of its own, only the prefix its records
-          // use.
+
           display_id: null,
           idPattern: `${model.identifier_prefix}-####`,
           versions: versionRows,
@@ -311,8 +295,7 @@ export function useModels(client: DataClient = notebookDataClient) {
             BUILT_IN_MODELS.find(
               (m) => m.key === rootOf(model.key),
             )?.name.toLowerCase() ?? 'record',
-          // A subtype's objects are counted by the version they pin, since
-          // they keep the kind of the model at the top of the chain.
+
           recordCount: model.parent_key
             ? pinned.filter(
                 (row) =>
@@ -345,7 +328,7 @@ export function useModels(client: DataClient = notebookDataClient) {
           versions: [],
           latestVersion: null,
           publishedVersion: null,
-          // Standard fields plus the ones this workspace added.
+
           fieldCount: m.standardFields.length + own.length,
           datasetCount: 0,
           recordCount: builtInCounts[index] ?? 0,
@@ -409,8 +392,6 @@ export type ModelVersionField = CanonicalDatasetSchemaField & {
   schema_version_id: string
 }
 
-/** Fields for every version of one model in a single read, so the Versions tab
- * can diff each version against its predecessor without a query per version. */
 export function useModelVersionFields(
   versionIds: string[],
   client: DataClient = notebookDataClient,
@@ -464,16 +445,6 @@ export function useModelDatasets(
 
 export type { CanonicalDatasetSchemaField, CanonicalDatasetSchemaVersion }
 
-// ---------------------------------------------------------------------------
-// MDL-04.1 — records of a workspace-defined record model (ADR-0051).
-//
-// A workspace model is a `record_models` row keyed by its stable `key`. Its
-// active `record_field_definitions` (kind = key) are the list columns; its
-// records are `api.records` rows with `kind = key`, scoped by workspace RLS.
-// The helpers here are pure so the list/CSV behaviour is unit-testable without
-// a live client.
-// ---------------------------------------------------------------------------
-
 export interface WorkspaceRecordModel {
   id: string
   workspace_id: string
@@ -481,15 +452,15 @@ export interface WorkspaceRecordModel {
   name: string
   description: string | null
   identifier_prefix: string
-  /** The model this one is a subtype of, by key. */
+
   parent_key?: string | null
-  /** True when the model's records are governed registry entries. */
+
   is_registry?: boolean
-  /** Fields that together identify a duplicate; all must match. */
+
   registry_key_fields?: string[]
-  /** The field holding the sequence fingerprint, when the model has one. */
+
   registry_sequence_field?: string | null
-  /** The model a lot of a compound is made from. */
+
   registry_lot_kind?: string | null
   lifecycle: string
   current_version: number
@@ -521,7 +492,6 @@ export interface RecordModelRecord {
   model_version?: { version: number } | null
 }
 
-/** Decode the extensible scientific values at the PostgREST boundary. */
 function decodeRecordModelValues(record: RecordModelRecord): RecordModelRecord {
   return {
     ...record,
@@ -546,8 +516,6 @@ const WORKSPACE_MODEL_COLUMNS =
 const RECORD_MODEL_RECORD_COLUMNS =
   'id,identifier,title,kind,status,custom_fields,properties,tags,created_at,updated_at,archived_at,metadata_version,model_version_id,model_version:record_model_versions(version)'
 
-/** Resolve a workspace-defined record model by its stable key. RLS keeps this
- * workspace-scoped; another workspace's model reads as not found. */
 export function useWorkspaceRecordModel(
   key: string,
   client: DataClient = notebookDataClient,
@@ -566,8 +534,6 @@ export function useWorkspaceRecordModel(
   })
 }
 
-/** Resolve a built-in `model_kinds` row, so a built-in key can be told apart
- * from a workspace model and linked to its existing surface. */
 export function useBuiltInModelKind(
   key: string,
   client: DataClient = notebookDataClient,
@@ -586,7 +552,6 @@ export function useBuiltInModelKind(
   })
 }
 
-/** The model's active field definitions in display order — the list columns. */
 export function useRecordModelFields(
   key: string,
   client: DataClient = notebookDataClient,
@@ -600,7 +565,6 @@ export function useRecordModelFields(
   })
 }
 
-/** Records of the model. `kind` is the model key; RLS scopes the workspace. */
 export function useRecordModelRecords(
   key: string,
   client: DataClient = notebookDataClient,
@@ -619,8 +583,6 @@ export function useRecordModelRecords(
   })
 }
 
-/** Built-in kind surfaces. Built-ins keep their own list routes; a workspace
- * model key can never shadow one (create_workspace_model refuses it). */
 type BuiltInKindSurface =
   | '/samples'
   | '/materials'
@@ -640,10 +602,6 @@ export const BUILT_IN_KIND_SURFACES = new Map<
   ['notebook_template', { to: '/templates', label: 'Templates' }],
 ])
 
-/**
- * Workspace models store field values in `custom_fields`; the legacy registry
- * `properties` object is an honest fallback so older records still render.
- */
 export function recordFieldValue(
   record: Pick<RecordModelRecord, 'custom_fields' | 'properties'>,
   fieldName: string,
@@ -655,7 +613,6 @@ export function recordFieldValue(
   return record.properties?.[fieldName]
 }
 
-/** Free text a row matches on: identifier, title, status and shown field values. */
 export function buildRecordSearchText(
   record: RecordModelRecord,
   fields: ModelFieldDefinition[],
@@ -701,7 +658,6 @@ export function filterRecordModelRecords(
       if (!shown.includes(fieldValue)) return false
     }
 
-    // buildRecordSearchText returns string; partial matches must remain substring searches, not Set membership.
     // react-doctor-disable-next-line react-doctor/js-set-map-lookups
     if (q && !buildRecordSearchText(record, fields).includes(q)) return false
 
@@ -709,14 +665,12 @@ export function filterRecordModelRecords(
   })
 }
 
-/** Distinct statuses present in the data, for the status filter. */
 export function recordStatusOptions(records: RecordModelRecord[]): string[] {
   return [
     ...new Set(records.flatMap((r) => (r.status ? [r.status] : []))),
   ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
-/** Export the visible rows as CSV via the canonical delimited serializers. */
 export function recordModelCsv(
   records: RecordModelRecord[],
   fields: ModelFieldDefinition[],
@@ -782,17 +736,12 @@ export function recordModelCsv(
   ].join('\n')
 }
 
-// ---------------------------------------------------------------------------
-// MDL-04.2/.3 — generated form, record page and related reads.
-// ---------------------------------------------------------------------------
-
 export interface RecordModelProject {
   id: string
   key: string
   title: string
 }
 
-/** Incoming link (who uses this record), with the source record resolved. */
 export interface RecordModelUsedBy {
   linkType: string
   createdAt: string
@@ -813,7 +762,6 @@ export const recordModelDetailQueryKeys = {
     ['ui-port', 'record-models', 'timeline', id] as const,
 }
 
-/** Rules for a workspace model, evaluated client-side for inline form hints. */
 export function useModelRules(
   key: string,
   client: DataClient = notebookDataClient,
@@ -826,11 +774,6 @@ export function useModelRules(
   })
 }
 
-/**
- * Projects a new record can be filed under: editable and not archived.
- * `api.projects` lists every project the person can open, and a create call on
- * a view-only one fails with a raw row-level-security error.
- */
 export function useRecordModelProjects(
   client: DataClient = notebookDataClient,
 ) {
@@ -874,7 +817,6 @@ export function useRecordModelRecord(
   })
 }
 
-/** Records that link to this one, with the source record resolved. */
 export function useRecordModelUsedBy(
   recordId: string,
   client: DataClient = notebookDataClient,
@@ -902,7 +844,6 @@ export function useRecordModelUsedBy(
   })
 }
 
-/** The canonical record timeline (change events, revisions, reviews…). */
 export function useRecordModelTimeline(
   recordId: string,
   client: DataClient = notebookDataClient,
@@ -915,12 +856,6 @@ export function useRecordModelTimeline(
   })
 }
 
-/**
- * The identifier the next record will get, e.g. `CB-0013`. The durable counter
- * lives server-side in `internal.id_sequences`, which is not exposed; this is
- * an estimate from the highest identifier already visible, and the server
- * assigns the real value on save.
- */
 export function recordModelNextIdentifier(
   prefix: string,
   records: Pick<RecordModelRecord, 'identifier'>[],
@@ -934,7 +869,6 @@ export function recordModelNextIdentifier(
   return `${prefix}-${String(highest + 1).padStart(4, '0')}`
 }
 
-/** Client-side errors for a generated form, keyed by field name. */
 export function modelFieldInputErrors(
   fields: ModelFieldDefinition[],
   values: Record<string, string | boolean>,
@@ -945,7 +879,6 @@ export function modelFieldInputErrors(
     const fallback = field.logicalType === 'boolean' ? false : ''
     const raw = values[field.fieldName] ?? fallback
 
-    // A blank value with a server default is valid: the RPC fills it in.
     if (
       raw === '' &&
       field.defaultValue !== null &&
@@ -961,7 +894,6 @@ export function modelFieldInputErrors(
   return errors
 }
 
-/** Time and duration say what a readable value looks like. */
 function typedValueError(field: ModelFieldDefinition, error: string): string {
   if (error !== 'invalid_value') return error
 
@@ -990,15 +922,12 @@ const MODEL_FIELD_ERROR_MESSAGES = new Map([
   ['invalid_cardinality', 'The number of values is wrong for this field.'],
 ])
 
-/** Human message for a kernel validation code; unknown codes stay visible. */
 export function modelFieldErrorMessage(code: string): string {
-  // A plugin field type's own sentence arrives whole; a database code does not.
   if (code.includes(' ')) return code
 
   return MODEL_FIELD_ERROR_MESSAGES.get(code) ?? `Couldn’t save (${code}).`
 }
 
-/** Build the `custom_fields` object the RPC receives, omitting blank values. */
 export function buildRecordModelCustomFields(
   fields: ModelFieldDefinition[],
   values: Record<string, string | boolean>,
@@ -1006,10 +935,6 @@ export function buildRecordModelCustomFields(
   return modelFieldValuesFromInput(fields, values, true)
 }
 
-/**
- * Active fields the model gained after this record was created and that the
- * record does not yet carry — the "added in a later version" banner.
- */
 export function laterAddedModelFields(
   fields: ModelFieldDefinition[],
   record: Pick<

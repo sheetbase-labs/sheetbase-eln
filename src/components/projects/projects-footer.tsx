@@ -4,13 +4,6 @@ import { t } from '#/copy'
 
 import type { ProjectRow } from './types'
 
-/**
- * The list's footer: how many rows the search, filter or archived setting is
- * hiding, and — once rows are ticked — what can be done with them. With
- * nothing to say it is not shown; the tab already counts the rows. A partial
- * archive says how many landed, in the same line, rather than in a toast that
- * has gone by the time the person checks.
- */
 export function ProjectsFooter({
   hidden,
   onShowAll,

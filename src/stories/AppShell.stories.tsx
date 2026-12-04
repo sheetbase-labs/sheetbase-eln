@@ -9,30 +9,8 @@ import type { Notification } from '#/components/types'
 import type { ShellCounts } from '#/lib/shell-counts.server'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 
-/**
- * The application shell (`app-shell.tsx`): the top bar, the workspace switcher,
- * the notification bell, the New menu, the nav and the ⌘K palette.
- *
- * Every fact the shell renders arrives as the `data` prop — the root route
- * resolves it server-side — so the stories hand it a fixture and the shell
- * needs no read of its own to draw. Two reads do happen outside React Query and
- * are answered by `withApiReads`: the stored sidebar preference, and the ⌘K
- * palette's search, which only runs once the palette is opened.
- *
- * The main area is where the routed page renders; a story has no route behind
- * it, so these fill it with a page header and say so rather than claiming a
- * screen.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-0000000000w1'
 
-/**
- * Every destination the shell links to: the nav, the New menu, the account
- * menu, the notification rows' own targets and the pinned projects. A missing
- * route here renders "Route not found" the moment a link is followed, and a
- * record route is listed flat: nesting a section and its child makes no
- * difference to the tree the framework resolves. `/` is the mount, so it comes
- * first: `screenRoutes` takes the story's own path and then its links.
- */
 const SHELL_ROUTES = screenRoutes('/', [
   '/projects/$projectId',
   '/datasets/$datasetId',
@@ -133,16 +111,6 @@ const shellData = {
   ],
 }
 
-/**
- * The shell mounts the ⌘K palette and the shortcuts dialog beside it, and both
- * read React Query's client from context, so the stories supply one.
- *
- * The palette also resolves the workspace's project names on mount — before it
- * is opened — so that read is seeded here. It carries a 60s `staleTime` of its
- * own, so the seed is stamped ahead: the static map is then the only answer it
- * can give while the story is open. The shell's own preference read resolves
- * `fetch` when it runs and is answered by `withApiReads`.
- */
 const client = screenQueryClient()
 
 client.setQueryData(
@@ -176,7 +144,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** What a story puts where the routed page renders. */
 function RoutedPage() {
   return (
     <>
@@ -200,11 +167,6 @@ function RoutedPage() {
   )
 }
 
-/**
- * The whole shell: the active workspace and the memberships the switcher
- * offers, the notification bell with unread rows, the pinned projects, live
- * counts on Inbox, Datasets and Pipelines, and the account menu.
- */
 export const Shell: Story = {
   render: () => (
     <AppShell data={shellData}>
@@ -213,11 +175,6 @@ export const Shell: Story = {
   ),
 }
 
-/**
- * The bell open, reached through its own trigger. Each unread row carries its
- * dot and opens the record its target names; "Mark all read" is the write, and
- * a story does not press it.
- */
 export const NotificationsOpen: Story = {
   render: () => (
     <AppShell data={shellData}>
@@ -233,10 +190,6 @@ export const NotificationsOpen: Story = {
   },
 }
 
-/**
- * Nothing to report: the bell has no dot, its label claims no number, and the
- * panel says so rather than rendering an empty list.
- */
 export const NotificationsEmpty: Story = {
   render: () => (
     <AppShell data={{ ...shellData, notifications: [] }}>
@@ -253,11 +206,6 @@ export const NotificationsEmpty: Story = {
   },
 }
 
-/**
- * One count the server could not read. An unknown count is not a zero: the
- * Inbox entry states no number while the counts that did read still show, so
- * the sidebar never claims a number it cannot back.
- */
 export const UnknownInboxCount: Story = {
   render: () => (
     <AppShell data={{ ...shellData, counts: { ...counts, inbox: null } }}>
@@ -266,10 +214,6 @@ export const UnknownInboxCount: Story = {
   ),
 }
 
-/**
- * A lab that hid the pages it does not use (Settings > Lab setup > Sidebar).
- * Projects and Experiments always stay.
- */
 export const LabHidPages: Story = {
   render: () => (
     <AppShell

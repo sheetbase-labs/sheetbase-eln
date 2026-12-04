@@ -13,7 +13,6 @@ export const INSTRUMENT_GATE_MODES: readonly InstrumentGateMode[] = [
   'block',
 ]
 
-/** The workspace's rule for instruments that are not fit to take data. */
 export function useInstrumentGateMode(
   workspaceId: string | undefined,
 ): InstrumentGateMode {
@@ -36,16 +35,10 @@ export async function setInstrumentGateMode(
   })
 }
 
-/** What the database found wrong with an instrument when data arrived. */
 export type InstrumentFinding =
   'retired' | 'unqualified' | 'calibration_overdue'
 
-/**
- * A stored import or run outcome: the receipt's JSON object, the bare status
- * string older receipts kept, or nothing at all.
- */
 export interface StoredRunOutcome {
-  /** The findings the database recorded about the instrument, before decoding. */
   instrumentWarnings?: unknown
 }
 
@@ -53,7 +46,6 @@ const storedRunOutcomeSchema = z.object({
   instrumentWarnings: z.array(z.unknown()).optional(),
 })
 
-/** The findings an import or run was flagged with, from its stored outcome. */
 export function instrumentWarningsOf(
   outcome: StoredRunOutcome | string | null,
 ): InstrumentFinding[] {

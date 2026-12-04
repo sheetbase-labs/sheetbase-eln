@@ -1,7 +1,3 @@
-/**
- * The experiment Links tab lists the instrument bookings made for the
- * experiment, and offers a booking that comes back here.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import * as React from 'react'
@@ -13,10 +9,8 @@ import type * as router from '@tanstack/react-router'
 import { dropSharedReads } from '#/lib/data-client'
 import { ExperimentBookings, LinksPanel } from '../-links-tab'
 
-/** The bookings the fake database answers with, per test. */
 const bookings = vi.hoisted<{ rows: unknown[] }>(() => ({ rows: [] }))
 
-/** Every `/api/db` URL this suite asked for. */
 const reads = vi.hoisted<{ urls: string[] }>(() => ({ urls: [] }))
 
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
@@ -44,8 +38,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ),
 }))
 
-// The one boundary this suite fakes: the same-origin `/api/db` transport. It is
-// installed before the modules that capture `fetch` are imported.
 vi.hoisted(() => {
   const transport: typeof fetch = async (input) => {
     const url = new URL(
@@ -88,7 +80,6 @@ function renderBookings() {
 }
 
 beforeEach(() => {
-  // Identical reads are shared for a moment; each test starts from its own.
   dropSharedReads()
   bookings.rows = []
   reads.urls = []

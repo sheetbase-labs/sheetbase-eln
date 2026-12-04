@@ -3,19 +3,6 @@ import { z } from 'zod'
 import { PEOPLE_OPERATIONS } from '#/features/people/operations'
 import { assistantToolsFrom } from './operations/descriptor'
 
-/**
- * People and the workspace from the assistant: invite someone, change a role,
- * suspend or remove a member, give someone access to a project, decide a
- * request for access, make a group, add a client and share a record with its
- * portal, rename the workspace or change its general settings.
- *
- * Like the other cards, the model names people, projects and clients the way
- * the lab does, the server finds them and sends back a card, and nothing
- * happens until the person presses the button. The button calls the ordinary
- * RPC as the signed-in person, so what they may do is the page's own rule.
- * An invitation's link is shown to the person on the card once it is made.
- */
-
 export const MEMBER_INVITE_TOOL = 'sheetbase.member.invite'
 export const INVITATION_REVOKE_TOOL = 'sheetbase.invitation.revoke'
 export const MEMBER_ROLE_TOOL = 'sheetbase.member.set_role'
@@ -34,7 +21,6 @@ export const CLIENT_CREATE_TOOL = 'sheetbase.client.create'
 export const CLIENT_SHARE_TOOL = 'sheetbase.client.share_record'
 export const CLIENT_UNSHARE_TOOL = 'sheetbase.client.unshare_record'
 
-/** The tool names come from the operation declarations, so they cannot drift. */
 export const PEOPLE_PROPOSE_TOOL_NAMES = assistantToolsFrom(
   PEOPLE_OPERATIONS,
   'propose',
@@ -209,7 +195,6 @@ export const proposeClientShareSchema = z.strictObject({
     .describe('The approved record, by identifier (EXP-12) or title.'),
 })
 
-/** What a people card does when its button is pressed. */
 export type PeopleAction =
   | {
       kind: 'member.invite'
@@ -291,9 +276,8 @@ export function isPeopleAction(action: {
   return KINDS.includes(action.kind)
 }
 
-/** What running a card gave back, for the card to link to. */
 export interface PeopleActionResult {
   openHref?: string
-  /** The link of a new invitation, for the person to send. */
+
   note?: string
 }

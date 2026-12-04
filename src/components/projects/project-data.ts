@@ -8,9 +8,6 @@ import type { ChangeEventRecordWire } from '#/lib/notebook-data'
 import type { AuditEventWire } from '#/lib/audit-history'
 import { listByIds } from '#/lib/chunk-ids'
 
-/** UI port: shared access to `project_list_summary` for the Projects area.
- * The list and the detail layout/children all read the same cached query. */
-
 export interface ProjectSummary {
   id: string
   key: string
@@ -27,7 +24,7 @@ export interface ProjectSummary {
   defaultReviewerUserId: string | null
   agreementReference: string | null
   startedOn: string | null
-  /** What the project is for: plain text with light Markdown. */
+
   description: string | null
   revision: string
   archivedAt: string | null
@@ -61,12 +58,6 @@ interface SummaryWire {
 export const projectDataClient = createDataClient()
 export const PROJECTS_KEY = ['projects'] as const
 
-/**
- * A read the data layer never answers must not read as "still loading"
- * forever: the caller needs a real failure it can state and retry. The proxy
- * has no cancel, so the fetch itself runs on; what this bounds is how long the
- * UI waits before it says so.
- */
 export const PROJECT_READ_DEADLINE_MS = 15_000
 
 export function withReadDeadline<T>(
@@ -74,7 +65,6 @@ export function withReadDeadline<T>(
   what: string,
   deadlineMs = PROJECT_READ_DEADLINE_MS,
 ): Promise<T> {
-  // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(
@@ -173,7 +163,7 @@ export interface WorkspaceMemberIdentity {
   user_id: string
   name: string
   role: string
-  /** Set for a client's guest, who sees shared work but is not lab staff. */
+
   client_id?: string | null
 }
 
@@ -187,7 +177,7 @@ export async function fetchProjectMembers(
 
 export interface ProjectActivityEvent extends AuditEventWire {
   currentActorName: string | null
-  /** Who a project access grant went to, when it went to one person. */
+
   currentAccessName: string | null
   currentRecord: { id: string; identifier: string; title: string } | null
 }
@@ -196,7 +186,6 @@ const accessGrantSchema = z.object({
   after: z.object({ user_id: z.string() }),
 })
 
-/** The person an access grant event gave access to, if it names one. */
 function accessUserId(
   payload: ChangeEventRecordWire['payload'],
 ): string | null {
@@ -310,10 +299,6 @@ export function createProject(input: ProjectDetailsInput) {
   )
 }
 
-/**
- * Writes only the project's description. It does not move the project's
- * `revision`, so saving it never makes an open Settings form stale.
- */
 export function setProjectDescription(projectId: string, description: string) {
   return projectDataClient.rpc('set_project_description', {
     p_project_id: projectId,
@@ -321,7 +306,6 @@ export function setProjectDescription(projectId: string, description: string) {
   })
 }
 
-/** The canonical RPC replaces all properties, so always send a full snapshot. */
 export function updateProjectDetails(
   project: Pick<ProjectSummary, 'id' | 'revision'>,
   input: ProjectDetailsInput,
@@ -333,12 +317,8 @@ export function updateProjectDetails(
   })
 }
 
-/** Workspace member display names, keyed by user id. Shared by screens that
- * name the person behind a record (schedule bookers, model/template owners). */
 export function useWorkspaceMemberNames() {
   return useQuery({
-    // The cache entry holds the raw identities every reader of this key
-    // expects; each hook shapes its own view with `select`.
     queryKey: workspaceMemberQueryKeys.identities,
     queryFn: fetchWorkspaceMemberIdentities,
     select: (members) => new Map(members.map((m) => [m.user_id, m.name])),
@@ -425,14 +405,9 @@ export async function moveRecordsToFolder(
   })
 }
 
-// ---------------------------------------------------------------------------
-// PROJ-02 — project milestones, reconciled with the study model
-// (study_deliverables reached through the project's study tasks).
-// ---------------------------------------------------------------------------
-
 export interface ProjectMilestone {
   id: string
-  /** A milestone task, or one of its "done when" conditions. */
+
   kind: 'milestone' | 'condition'
   name: string
   status: string
@@ -452,7 +427,6 @@ interface MilestoneWire {
   linked_record_identifier: string | null
 }
 
-/** The record a milestone's own condition cites: the evidence that it was reached. */
 interface MilestoneEvidence {
   linkedRecordId: string | null
   linkedRecordIdentifier: string | null
@@ -522,7 +496,7 @@ export function useProjectMilestones(projectId: string) {
                   : task.status,
             dueAt: task.due_at,
             timezone: task.timezone,
-            // A milestone is evidenced by the record one of its conditions cites.
+
             ...evidenceOf(rows, task.id),
           })),
         ...tasks.flatMap((task) =>

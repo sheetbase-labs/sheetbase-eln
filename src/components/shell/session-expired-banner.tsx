@@ -4,12 +4,6 @@ import { useLiveStatus } from '#/components/live/live-event-provider'
 import { signInHrefFor, useSessionExpired } from '#/lib/session-expiry'
 import { t } from '#/copy'
 
-/**
- * J-SET-05: the session ended while the tab was open. Reads the central
- * session-expiry signal (any 401 from the data boundary) and the live stream's
- * `session_expired` reset, and names the cause with a sign-in link that returns
- * to this page. Edits held on this device are not discarded.
- */
 export function SessionExpiredBanner({
   expired: expiredOverride,
   path,
@@ -24,8 +18,7 @@ export function SessionExpiredBanner({
     expiredOverride ?? (stored || live.lastResetReason === 'session_expired')
 
   const ref = useRef<HTMLDivElement>(null)
-  // The shell reads this height to start below the banner, so the banner never
-  // covers the search box or the New button.
+
   useEffect(() => {
     const element = ref.current
 

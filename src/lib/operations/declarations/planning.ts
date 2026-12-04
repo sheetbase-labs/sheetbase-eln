@@ -1,16 +1,6 @@
-/**
- * Planning and reporting: studies and their planner, reports, analysis views
- * and charts, and plate designs. Declared once, so the public API, the Python
- * and TypeScript SDKs, MCP (`sheetbase.lab.act`), the assistant, pipeline
- * actions and the webhook events all come from these entries.
- *
- * Everything here acts as the person (or the personal token) that calls it, so
- * every permission, version check and audit entry is the page's own.
- */
 import { defineOperations, input } from '../descriptor'
 import type { OperationInput } from '../descriptor'
 
-/** The workspace of the call: a pipeline step fills it in itself. */
 const workspace = (): OperationInput => ({
   ...input('p_workspace_id', 'uuid'),
   server: 'workspace',
@@ -28,7 +18,6 @@ const optionalVersion = (what: string): OperationInput => ({
 })
 
 export const PLANNING_OPERATIONS = defineOperations([
-  // -- Studies and the planner ----------------------------------------------
   {
     name: 'create_study',
     assistant: { tool: 'sheetbase.study.create' },
@@ -424,7 +413,6 @@ export const PLANNING_OPERATIONS = defineOperations([
     ],
   },
 
-  // -- Reports --------------------------------------------------------------
   {
     name: 'create_report_definition',
     assistant: { tool: 'sheetbase.report.create' },
@@ -598,7 +586,6 @@ export const PLANNING_OPERATIONS = defineOperations([
     ],
   },
 
-  // -- Plate designs --------------------------------------------------------
   {
     name: 'create_plate_design',
     label: 'Create a plate design',
@@ -651,7 +638,7 @@ export const PLANNING_OPERATIONS = defineOperations([
         producer: {
           entityType: 'plate_design',
           operation: 'update',
-          // Remembering an assay setup is its own event.
+
           when: { key: 'change', notEquals: 'assay_setup_saved' },
         },
         notes:
@@ -705,7 +692,6 @@ export const PLANNING_OPERATIONS = defineOperations([
     ],
   },
 
-  // -- Analysis views and charts -------------------------------------------
   {
     name: 'save_analysis_view',
     label: 'Save an analysis view',

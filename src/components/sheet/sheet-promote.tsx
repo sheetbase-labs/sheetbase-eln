@@ -46,15 +46,6 @@ const TYPE_LABELS = new Map(
   }),
 )
 
-/**
- * SHEET-02.3 — the Promote local columns dialog (canvas/SheetPromote).
- *
- * A local column becomes a dataset column only through a reviewed request. The
- * dialog names the target Dataset Schema Definition, shows the field type and
- * unit that will be added, and takes a reason. It submits through
- * `request_column_promotion` — never the direct `promote_local_field` path —
- * so nothing is written to the dataset until the MDL-03 approval is granted.
- */
 export function SheetPromote(props: SheetPromoteProps) {
   const {
     field,

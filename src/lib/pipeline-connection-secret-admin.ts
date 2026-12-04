@@ -1,9 +1,3 @@
-/**
- * Client-callable server functions for the sealed secrets of a pipeline
- * connection (owners, admins and stewards, in the app). Every server-only
- * dependency loads inside the handler. A value is set or rotated and never
- * returned to anyone.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import { WEB_SECRET_NAME_RE } from './pipelines/web-call'

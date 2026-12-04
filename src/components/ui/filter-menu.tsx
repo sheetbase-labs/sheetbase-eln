@@ -10,18 +10,8 @@ import {
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * Shared list filter menu (R5-SHELL-04). A "Field: value" dropdown that sits in
- * a list toolbar: picking a value calls `onChange`; the "any" item clears it.
- *
- * Lists that already carry removable chips keep them — this menu is the
- * control that sets a filter, the chips stay the visible, removable record of
- * what is active. It carries the same keyboard model as every v3 menu (focus
- * trap, Esc, focus return) because it is the existing DropdownMenu.
- */
 export type FilterMenuOption = string | { value: string; label: string }
 
-/** The object form of an option: a bare string is its own value and label. */
 const labelledOptionSchema = z.object({
   value: z.string(),
   label: z.string(),
@@ -47,7 +37,7 @@ export function FilterMenu({
   options: FilterMenuOption[]
   onChange: (value: string | undefined) => void
   anyLabel?: string
-  /** Trigger text when nothing is picked (default "${label}: ${anyLabel}"). */
+
   text?: string
   className?: string
 }) {

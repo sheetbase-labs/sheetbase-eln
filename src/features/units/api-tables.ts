@@ -1,6 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/** The unit table and what people typed, readable with `lab:read`. */
 export const UNITS_LAB_TABLES = {
   lab_units: {
     summary:

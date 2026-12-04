@@ -1,14 +1,3 @@
-/**
- * Guard the agent documentation tree.
- *
- * The tree is deliberately small: hand-written feature/domain pages, one page
- * per cross-cutting aspect, and a generated index. A page may describe several
- * feature folders; `features:` in its frontmatter is the mechanical coverage
- * map. Every `src/features/<name>` must appear exactly once, so a new feature
- * cannot land without a home and a page cannot claim a feature that is gone.
- *
- *   pnpm check:docs
- */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
@@ -51,7 +40,6 @@ function frontmatter(text) {
   )
 }
 
-/** The feature folders that declare themselves. */
 const features = readdirSync(join(ROOT, 'src/features'), {
   withFileTypes: true,
 })
@@ -128,7 +116,6 @@ for (const file of filesIn(ASPECTS)) {
     )
 }
 
-/** Local links in a Markdown file, excluding URLs, anchors and the submodule. */
 function linksIn(text) {
   return [...text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)].flatMap((match) => {
     const target = match[1].split('#')[0]
@@ -158,7 +145,6 @@ else {
   }
 }
 
-// No roadmap, hand-off queue or ADR corpus is part of the documentation.
 for (const path of [
   'docs/knowledge/NEXT.md',
   'docs/knowledge/ROADMAP.md',
@@ -174,7 +160,6 @@ for (const entry of readdirSync(join(ROOT, 'docs/knowledge')))
   if (entry.startsWith('roadmap-') || entry === 'decisions')
     fail(`docs/knowledge/${entry} exists. Delete it.`)
 
-/** Every Markdown file under docs/. */
 function markdownFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)

@@ -1,17 +1,3 @@
-/**
- * A4: the callout and metric editors.
- *
- * Both block kinds were stored, validated and rendered but had no editor, so
- * selecting one showed an unsupported-block placeholder and the content could
- * not be changed. These tests pin the behaviour that closed that gap: the
- * stored values load into the editor, and an edit saves a payload the boundary
- * validator accepts.
- *
- * Saves are driven through blur, which flushes the 800 ms autosave debounce
- * synchronously. Assertions read the saved payload field by field: the whole
- * object also carries keys the editor deliberately leaves `undefined`, and
- * asserting on those would test the key set rather than the content.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -62,7 +48,6 @@ function block(
   }
 }
 
-/** The payload from the only save, or a failure if nothing was saved. */
 function savedPayload(save: Mock<BlockEditorProps['save']>) {
   expect(save).toHaveBeenCalledTimes(1)
 
@@ -117,8 +102,7 @@ describe('BlockEditor — callout', () => {
       />,
     )
     await user.click(screen.getByLabelText('Callout tone'))
-    // The boundary validator accepts info, warning, note and danger, and
-    // nothing else.
+
     const items = await screen.findAllByRole('menuitem')
     expect(items.map((item) => item.textContent.trim())).toEqual([
       'Information',
@@ -139,7 +123,7 @@ describe('BlockEditor — callout', () => {
     )
     await user.click(screen.getByLabelText('Callout tone'))
     await user.click(await screen.findByRole('menuitem', { name: 'Danger' }))
-    // Blur flushes the debounce, as it does for a typed edit.
+
     await user.click(screen.getByLabelText('Callout text'))
     await user.tab()
     expect(savedPayload(save)).toEqual({
@@ -210,8 +194,7 @@ describe('BlockEditor — metric', () => {
     await user.tab()
     const saved = savedPayload(save)
     expect(saved.value).toBe(82.5)
-    // Present-but-blank and absent are different payloads; the validator
-    // accepts either, and the preview would otherwise render a bare unit gap.
+
     expect('unit' in saved ? saved.unit : undefined).toBeUndefined()
   })
 

@@ -1,26 +1,3 @@
-/**
- * INT-02 — instrument file pickup.
- *
- * `POST /api/connectors/pickup` is the machine entry for result files that
- * sit on a computer attached to an instrument (see scripts/instrument-agent.mjs
- * for the watched-folder agent). One request carries one file and runs the
- * same governed path as the manual ingest panel:
- *
- *   bearer token → connector (instrument, active) → raw bytes retained via the
- *   file platform → parser (connector's, or detected) → mapping → Dataset
- *   (new or existing) → connector run provenance → instrument run + raw file
- *
- * Auth is a personal API token (`files:write` + `datasets:write`). It carries
- * the creating member's identity, so RLS, viewer read-only and attribution are
- * the same as that person working in the app, and revoking the token or the
- * membership stops the agent immediately. The write RPCs are granted to
- * `authenticated` only, so service (api_client) tokens are refused up front
- * with a clear code rather than failing half way.
- *
- * The connector's `config.pickup` names where files go:
- *   { projectId, schemaVersionId, datasetId?, datasetNamePattern?,
- *     autoDetect?, instrumentId? }
- */
 import { z } from 'zod'
 import { DataClientError } from '../data-client'
 import { annotateRequest } from '#/lib/request-log'
@@ -56,10 +33,9 @@ export interface PickupConfig {
 export type PickupRetained = IntakeRetained
 
 export interface PickupDeps {
-  /** Verifies the bearer token and that its credential is still live. */
   verifyCredential: (token: string) => Promise<ExternalClaims>
   createClient: (token: string) => DataClient
-  /** Retains raw bytes through the file platform. */
+
   retain: (input: {
     token: string
     client: DataClient
@@ -70,7 +46,7 @@ export interface PickupDeps {
     bytes: Uint8Array
   }) => Promise<PickupRetained>
   maxBytes?: number
-  /** Replaced in tests; the server reads the sealed key. */
+
   loadWebhookSecret?: (workspaceId: string, parserId: string) => Promise<string>
   webhook?: WebhookParserDeps
 }
@@ -88,7 +64,6 @@ export class PickupError extends Error {
 
 export type PickupResult = IntakeResult
 
-/** `Authorization: Bearer ...` → token, or null. */
 export function readBearer(headers: Headers): string | null {
   const header = headers.get('authorization')
   const match = header ? /^Bearer\s+(.+)$/i.exec(header.trim()) : null
@@ -96,7 +71,6 @@ export function readBearer(headers: Headers): string | null {
   return match ? match[1] : null
 }
 
-/** A file name from the agent: base name only, bounded, no control chars. */
 export function sanitiseFileName(raw: string | null): string {
   const base = (raw ?? '').split(/[\\/]/).pop() ?? ''
   // eslint-disable-next-line no-control-regex
@@ -185,8 +159,6 @@ export function renderDatasetName(
 }
 
 function mediaTypeFor(fileName: string, header: string | null): string {
-  // The extension is what the instrument PC knows; generic client defaults
-  // such as text/plain or form-encoded are not a better answer.
   if (/\.json$/i.test(fileName)) return 'application/json'
 
   if (/\.csv$/i.test(fileName)) return 'text/csv'
@@ -375,8 +347,6 @@ export async function runPickup(
     target,
   }
 
-  // A file that can't even be kept (too large, empty) is still written down,
-  // so it doesn't vanish into the agent's `failed` folder unseen.
   let bytes: Uint8Array
 
   try {
@@ -400,8 +370,6 @@ export async function runPickup(
 
   const checksum = await sha256Hex(bytes)
 
-  // The same file sent again while its problem is open (the agent retries a
-  // service that was down) reuses the copy already kept.
   const open = await client
     .list<{ file_record_id: string | null }>(
       'intake_failures',
@@ -455,7 +423,6 @@ export async function runPickup(
   }
 }
 
-/** Request handler: maps `runPickup` outcomes onto the API error envelope. */
 export async function handlePickup(
   request: Request,
   deps: PickupDeps,
@@ -476,9 +443,6 @@ export async function handlePickup(
       return errorResponse(error.status, error.code, error.message)
     }
 
-    // A refusal from the database (no edit access to the pickup project, a
-    // revoked membership) will not change on retry, so report it as one the
-    // agent gives up on instead of a retryable 502.
     if (
       error instanceof DataClientError &&
       (error.status === 401 || error.status === 403)

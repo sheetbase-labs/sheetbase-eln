@@ -1,21 +1,15 @@
 import type { PipelineRecipe } from '../simple/recipe'
 import { EVENT_PERSON, emptyRecipe } from '../simple/recipe'
 
-/**
- * Starting points for a new Simple pipeline. A template is a recipe with the
- * choices that depend on the lab (the dataset, the column, the people) left
- * for the person to pick, so it never starts out looking finished.
- */
 export interface PipelineTemplate {
   id: string
   title: string
   summary: string
-  /** The name the new pipeline starts with. */
+
   pipelineName: string
   recipe: PipelineRecipe
 }
 
-/** The blank recipe the "Start empty" choice opens. */
 export const BLANK_TEMPLATE: PipelineTemplate = {
   id: 'blank',
   title: 'A blank recipe',

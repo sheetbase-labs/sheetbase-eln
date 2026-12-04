@@ -1,8 +1,3 @@
-/**
- * PROJ-03.1 — project_role records what a person does on the project while access_level
- * stays the permission. The role is descriptive and optional, so the permission flags
- * are unchanged and every existing caller keeps working.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

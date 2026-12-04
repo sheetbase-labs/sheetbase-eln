@@ -1,10 +1,3 @@
-/**
- * How a finished step timer gets your attention on this device: a browser
- * notification (through the service worker where the browser needs one, as
- * phones do), a vibration and a short beep. Everything here is best effort;
- * a browser that refuses one still gets the others, and the page always shows
- * the timer as finished.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -12,10 +5,8 @@ import { t } from '#/copy'
 const ALERTED_KEY = 'sheetbase.stepTimers.alerted'
 const MAX_REMEMBERED = 50
 
-/** The alert memory this device stores: timer ids, oldest first. */
 const ALERTED_IDS = z.array(z.string())
 
-/** Ids already alerted on this device, shared by every tab of the app. */
 function readAlerted(): string[] {
   try {
     const parsed = ALERTED_IDS.safeParse(
@@ -28,7 +19,6 @@ function readAlerted(): string[] {
   }
 }
 
-/** True the first time a timer is claimed on this device, false after. */
 export function claimAlert(timerId: string): boolean {
   const seen = readAlerted()
 
@@ -53,7 +43,6 @@ export function notificationPermission():
     : Notification.permission
 }
 
-/** Ask once, from the tap that starts a timer, and ready the service worker. */
 export async function prepareTimerAlerts(): Promise<void> {
   if (typeof window === 'undefined') return
 
@@ -109,7 +98,6 @@ async function showNotification(
   }
 }
 
-/** The audio constructors a browser may expose; Safari's prefixed alias is not in lib.dom. */
 type AudioWindow = Window & {
   AudioContext?: typeof AudioContext
   webkitAudioContext?: typeof AudioContext
@@ -144,7 +132,6 @@ function beep(): void {
   }
 }
 
-/** Alert for one finished timer. Call only after `claimAlert` returned true. */
 export async function alertTimerFinished(
   timerId: string,
   label: string,

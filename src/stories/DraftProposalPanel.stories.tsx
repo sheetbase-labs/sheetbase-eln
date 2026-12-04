@@ -8,14 +8,6 @@ import {
 } from '#/lib/assist-drafts'
 import type { AiCitation } from '#/lib/ai-retrieval'
 
-/**
- * Preview before commit (ASSIST-02), for every kind of draft the assistant can
- * propose: a banner marking it as generated, a deterministic preview, the cited
- * sources and Accept or Discard. The panel never changes anything itself:
- * Accept hands over to the host's ordinary operation and Discard leaves no
- * state behind.
- */
-/** A draft the story needs: built from fixtures that always produce one. */
 function draft<T>(proposal: T | null): T {
   if (proposal === null) {
     throw new Error('These fixture inputs must produce a draft proposal.')
@@ -105,13 +97,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A notebook text draft, inserted as an ordinary text block on Accept. */
 export const NotebookText: Story = {}
 
-/** Import column mapping suggestions with a confidence and a reason each. */
 export const ImportMapping: Story = { args: { proposal: MAPPING } }
 
-/** A chart configuration, loaded into the configurator on Accept. */
 export const ChartConfig: Story = { args: { proposal: CHART } }
 
 export const WithPhrasing: Story = {

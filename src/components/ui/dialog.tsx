@@ -3,12 +3,10 @@ import { SectionLayoutContext } from './section-layout'
 import { cn } from '#/lib/utils'
 import { KeyboardAware } from '#/lib/use-keyboard-inset'
 
-// Dialogs are the only surface with radius-lg and shadow-dialog.
 export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 
-/** Text-like inputs where Enter means "done", not a new line or a choice. */
 const ENTER_SUBMITS = new Set([
   'text',
   'email',
@@ -20,12 +18,6 @@ const ENTER_SUBMITS = new Set([
   'date',
 ])
 
-/**
- * Enter in a one-line field presses the dialog's one primary button, as it
- * does in a form. Most dialogs here are not `<form>`s, so without this Enter
- * did nothing. Fields inside a real form, pickers that use Enter to choose,
- * and dialogs with no single enabled primary button are left alone.
- */
 function submitOnEnter(event: React.KeyboardEvent<HTMLElement>) {
   if (event.key !== 'Enter' || event.defaultPrevented) return
 
@@ -43,8 +35,6 @@ function submitOnEnter(event: React.KeyboardEvent<HTMLElement>) {
 
   if (field.hasAttribute('aria-autocomplete')) return
 
-  // Only a field in the dialog itself: a menu or list opened from it is
-  // rendered elsewhere in the page but still bubbles here.
   if (!event.currentTarget.contains(field)) return
 
   const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>(

@@ -41,7 +41,6 @@ function HandleRow({
   )
 }
 
-/** Keys, routes and snippets for one page, for the roles that use them. */
 export function DataAccessPanel({ handle }: { handle: DataAccessHandle }) {
   const [origin, setOrigin] = useState('https://your-workspace.example')
   useEffect(() => setOrigin(window.location.origin), [])
@@ -115,7 +114,6 @@ export function DataAccessPanel({ handle }: { handle: DataAccessHandle }) {
   )
 }
 
-/** The `{ }` button in a page header. Renders only for data-access roles. */
 export function DataAccessButton({ handle }: { handle: DataAccessHandle }) {
   return (
     <Popover>
@@ -134,7 +132,6 @@ export function DataAccessButton({ handle }: { handle: DataAccessHandle }) {
   )
 }
 
-/** A pane's `{ }` button, once the address is known to have data handles. */
 export function PaneDataAccess({ href }: { href: string }) {
   const names = useReportingNames()
   const handle = resolveDataAccessHandle(href, names)

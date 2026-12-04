@@ -1,19 +1,3 @@
-/**
- * EXP-02.4 — derive the "open before submission" list from the server's
- * readiness result.
- *
- * `api.experiment_readiness(record_id)` (EXP-02.1) returns the same facts the
- * submit RPC gates on: the checks that did not pass on the latest revision,
- * open comment threads, and required Sheet parameters with no value. This
- * module turns that wire result into one row per thing standing between the
- * experiment and submission, and resolves each row to the exact place in the
- * notebook that clears it.
- *
- * Resolution is deliberately honest. A check that carries a Sheet/cell
- * location names its block and deep-links to `#block-<id>`; a row whose
- * location cannot be derived says so (`unresolvedReason`) instead of pointing
- * at a guessed place.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -22,26 +6,15 @@ import type { NotebookBlock } from '#/lib/notebook-data'
 import type { CheckItemResult } from '#/lib/review-checks'
 import type { CommentTarget } from '#/lib/comments-data'
 
-/** Block identity needed to resolve a sheet instance to its notebook anchor. */
 export interface ReadinessBlock {
   id: string
-  /** Present on domain blocks; the readiness adapter only needs id and payload. */
+
   type?: string
-  /** The part of the experiment the block is in, when it has parts. */
+
   partId?: string | null
   payload: NotebookBlock['payload']
 }
 
-/**
- * EXP-02.2 — protocol progress, derived from the notebook's own steps.
- *
- * LAB-07's protocol step model does not exist yet, so the step status is derived
- * from what the notebook actually records: a `procedure_step` block carries the
- * pinned protocol revision it came from (`sourceProtocolRevisionId`), the step it
- * came from (`sourceStepBlockId`), whether it is done, and who finished it and
- * when. A step with no recorded state is reported as not started rather than
- * guessed at, and a step whose state is missing entirely is not invented.
- */
 export interface ProtocolStepProgress {
   blockId: string
   partId: string | null
@@ -115,7 +88,6 @@ export type ReadinessCheckStatus = 'pass' | 'fail'
 
 export type ReadinessSeverity = 'blocking' | 'warning' | 'informational'
 
-/** One item inside a revision check result (mirrors `CheckItemResult`). */
 export interface ReadinessCheckResult {
   key: string
   category: string
@@ -125,7 +97,6 @@ export interface ReadinessCheckResult {
   evidence: CheckItemResult['evidence']
 }
 
-/** A check result that did not pass on the latest revision. */
 export interface ReadinessValidationError {
   revisionId: string
   checkDefinitionKey: string
@@ -137,7 +108,6 @@ export interface ReadinessValidationError {
   runAt: string
 }
 
-/** An open comment thread (root comment only). */
 export interface ReadinessCommentThread {
   commentId: string
   body: string
@@ -150,7 +120,6 @@ export interface ReadinessCommentThread {
   createdAt: string
 }
 
-/** A required Sheet parameter with no value and no binding. */
 export interface ReadinessRequiredField {
   instanceId: string
   instanceName: string
@@ -159,7 +128,6 @@ export interface ReadinessRequiredField {
   label: string
 }
 
-/** A protocol step nobody has finished. */
 export interface ReadinessOpenStep {
   blockId: string
   partId: string | null
@@ -167,15 +135,10 @@ export interface ReadinessOpenStep {
   text: string
 }
 
-/** The payload returned by `api.experiment_readiness`. */
 export interface ExperimentReadiness {
   recordId: string
   ready: boolean
-  /**
-   * What the workspace does with open steps and a missing decision: `block`
-   * refuses the submit, `warn` only lists them, `off` leaves them out. Absent on
-   * results from before the setting existed, which read as `warn`.
-   */
+
   mode?: 'off' | 'warn' | 'block'
   validationErrors: ReadinessValidationError[]
   openCommentThreads: ReadinessCommentThread[]
@@ -187,11 +150,6 @@ export interface ExperimentReadiness {
 export type ReadinessItemKind =
   'validation' | 'comment' | 'required-field' | 'step' | 'decision'
 
-/**
- * One row of "open before submission". `blockId` is the notebook anchor that
- * resolves it; when it is null the row carries `unresolvedReason` naming why no
- * location could be derived.
- */
 export interface ReadinessItem {
   id: string
   kind: ReadinessItemKind
@@ -214,7 +172,6 @@ const evidenceRecord = z
   )
   .catch(() => ({}))
 
-/** Map each canonical Sheet instance to the block that renders it. */
 export function blockIdByInstanceId(
   blocks: readonly ReadinessBlock[],
 ): Map<string, string> {
@@ -237,7 +194,6 @@ interface DerivedLocation {
   unresolvedReason: string | null
 }
 
-/** Resolve the deepest location a check's evidence names, without inventing one. */
 function locationForCheck(result: ReadinessCheckResult): DerivedLocation {
   const evidence = evidenceRecord.parse(result.evidence)
 
@@ -373,10 +329,6 @@ function locationForComment(
   }
 }
 
-/**
- * Derive the ordered readiness rows. Blocking validation failures come first,
- * then warnings, then comment threads and empty required fields.
- */
 export function readinessItems(
   readiness: ExperimentReadiness | null | undefined,
   blocks: readonly ReadinessBlock[],

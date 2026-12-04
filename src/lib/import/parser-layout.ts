@@ -1,14 +1,3 @@
-/**
- * How a parser an admin made reads a text file, without a code change.
- *
- * A layout describes the shapes instrument exports come in: a block of
- * `Key: value` lines before the table, lines to ignore, a header that does not
- * sit on the first row, units written in the header or on a row under it,
- * decimal commas, a trailing summary to stop at, and plate grids (rows A to H
- * by columns 1 to 12) that become one row per well. It is pure and runs the
- * same way in the browser preview, the Import page, the folder agent and the
- * test-file check, so a file reads the same wherever it arrives.
- */
 import { z } from 'zod'
 
 import {
@@ -24,32 +13,29 @@ import type { ParsedInstrumentPayload } from '../connectors/registry'
 const text = (max: number) => z.string().trim().min(1).max(max)
 
 export const parserLayoutSchema = z.strictObject({
-  /** How cells are separated; found from the header line when left out. */
   delimiter: z.enum(['auto', 'comma', 'semicolon', 'tab']).optional(),
-  /** The header is the first line that starts with this (ignoring case). */
+
   headerStartsWith: text(100).optional(),
-  /** Or the header is this line, counting from 1 after blank and ignored lines. */
+
   headerLine: z.number().int().min(1).max(1000).optional(),
-  /** Lines before the header that read `Key: value` become file details. */
+
   readDetails: z.boolean().optional(),
-  /** Lines that start with any of these are left out. */
+
   ignoreLines: z.array(text(100)).max(20).optional(),
-  /** Reading stops at the first line that starts with this. */
+
   stopAt: text(100).optional(),
-  /** Where the units are written, if anywhere. */
+
   units: z.enum(['none', 'header', 'row']).optional(),
-  /** Numbers written 1,5 read as 1.5. Needs a delimiter other than a comma. */
+
   decimalComma: z.boolean().optional(),
-  /** A plate grid becomes one row per well, the readings in this column. */
+
   plateGrid: z.strictObject({ valueName: text(60) }).optional(),
 })
 
 export type ParserLayout = z.infer<typeof parserLayoutSchema>
 
-/** A stored parser signature: the JSON object a parser version keeps. */
 type ParserSignature = Record<string, z.core.util.JSONType>
 
-/** The layout stored on a parser version, or null when it has none (or an invalid one). */
 export function layoutOf(signature: ParserSignature): ParserLayout | null {
   if (!Object.hasOwn(signature, 'layout')) return null
   const parsed = parserLayoutSchema.safeParse(signature['layout'])
@@ -82,7 +68,6 @@ const DETAIL_LINE = /^\s*#?\s*[A-Za-z][^:,;\t]{0,60}:/
 
 const UNIT = /^(.*?)\s*[([]\s*([^()[\]]{1,20})\s*[)\]]\s*$/
 
-/** A plate grid read into one row per well. */
 interface PlatePayload {
   headers: string[]
   rows: Array<Record<string, string>>
@@ -162,7 +147,6 @@ function plateRows(matrix: string[][], valueName: string): PlatePayload {
   return { headers, rows, warnings: [] }
 }
 
-/** Reads a text file the way a layout says to. Throws an ImportParseError in plain words. */
 export function readWithLayout(
   fileText: string,
   layout: ParserLayout,
@@ -218,8 +202,6 @@ export function readWithLayout(
         `The file has only ${lines.length} lines, so there is no line ${layout.headerLine}.`,
       )
   } else if (layout.readDetails) {
-    // Details first, then the table: the header is the first line that isn't
-    // a `Key: value` line.
     headerIndex = lines.findIndex((line) => !DETAIL_LINE.test(line))
 
     if (headerIndex < 0) headerIndex = lines.length

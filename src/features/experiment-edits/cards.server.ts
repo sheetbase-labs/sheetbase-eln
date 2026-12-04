@@ -93,12 +93,6 @@ import type {
   ExperimentEditsProposeToolName,
 } from './cards'
 
-/**
- * The experiment edit cards (see `cards.ts`). Each builder finds what the
- * model named, by ID or by name, under the signed-in person's own access, and
- * returns a card that says exactly what will change. Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -211,10 +205,6 @@ export function experimentEditsProposalDefs(): ProviderToolDef[] {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Lookups by the names people use.
-// ---------------------------------------------------------------------------
-
 type Failure = { ok: false; message: string }
 
 const failure = (message: string): Failure => ({ ok: false, message })
@@ -224,7 +214,6 @@ const recordLabel = (row: { identifier: string; title: string }): string =>
 
 const recordLink = (id: string): string => `/records/${id}`
 
-/** The experiment named by ID or name, with its parts. */
 async function experimentWithParts(
   client: DataClient,
   wanted: string,
@@ -251,7 +240,6 @@ interface BlockRow {
 }
 
 function blockLabel(row: BlockRow, position: number): string {
-  // The words in the payload: its string values, without ids and kinds.
   const text = [
     ...JSON.stringify(row.payload).matchAll(
       /"(?:text|title|label|name)":"([^"]+)"/g,
@@ -266,7 +254,6 @@ function blockLabel(row: BlockRow, position: number): string {
   return `${position}. ${row.type.replaceAll('_', ' ')}${text ? `: ${text}` : ''}`
 }
 
-/** The notebook page of a record, top to bottom. */
 function blocksOf(client: DataClient, recordId: string): Promise<BlockRow[]> {
   return client.list<BlockRow>(
     'blocks',
@@ -274,7 +261,6 @@ function blocksOf(client: DataClient, recordId: string): Promise<BlockRow[]> {
   )
 }
 
-/** The block a person means: its place on the page, or words from its text or type. */
 function pickBlock(
   rows: readonly BlockRow[],
   wanted: string,
@@ -413,10 +399,6 @@ async function versionsOf(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Builders: each returns what the card says and does, or why it cannot.
-// ---------------------------------------------------------------------------
-
 interface Built {
   ok: true
   target: string
@@ -488,7 +470,6 @@ function define<S extends z.ZodType<{ title: string; summary: string }>>(
   }
 }
 
-/** A part of an experiment, by words; its experiment comes with it. */
 async function partOf(
   client: DataClient,
   experimentWanted: string,

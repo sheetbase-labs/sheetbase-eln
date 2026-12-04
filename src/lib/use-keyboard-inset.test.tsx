@@ -98,7 +98,6 @@ describe('useKeyboardInset', () => {
     const { unmount } = renderHook(() => useKeyboardInset(true))
     expect(root.style.getPropertyValue('--kb-inset')).toBe('0px')
 
-    // The keyboard slides in after focus, with no resize event from the viewport.
     act(() => {
       document.body.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
       viewport.height = 464

@@ -2,11 +2,6 @@ import type { ModelFieldDefinition } from '#/lib/model-fields'
 import type { ModelType } from '#/lib/model-subtypes'
 import type { WorkspaceRecordModel } from '#/components/models/models-data'
 
-/**
- * Static model fixtures for the model-area stories: a built-in Experiment
- * model, a "Cell culture" subtype of it with its own fields, and a workspace
- * "Cell bank" model. Nothing here is read from a server.
- */
 export const WORKSPACE_ID = '90000000-0000-4000-8000-000000000001'
 export const CELL_BANK_ID = '10000000-0000-4000-8000-000000000001'
 

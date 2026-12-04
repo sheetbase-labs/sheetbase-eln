@@ -1,8 +1,3 @@
-/**
- * What a sheet definition version declares: the inputs it asks for, the
- * columns it stores, the calculations it runs, and the whole configuration for
- * inspection. Read-only; publishing is the header's action.
- */
 import type { UseQueryResult } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
@@ -181,11 +176,6 @@ export function SheetDefinitionVersionPanels({
   )
 }
 
-/**
- * What the page's body says in each state: loading, a read that failed, a
- * definition that is not there, the version being read, or a requested version
- * that no longer exists.
- */
 export function SheetDefinitionBody({
   definition,
   versions,

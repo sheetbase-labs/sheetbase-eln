@@ -1,13 +1,3 @@
-/**
- * Reading a plate out of a file a plate reader wrote.
- *
- * Readers export a CSV or an Excel workbook with a preamble (protocol, date,
- * temperature) and then one or more grids: a header of column numbers, rows
- * labelled A, B, C…, one reading per well. Some write a list instead, one line
- * per well. This finds every plate in the file and hands each one back as the
- * plain grid or list text `parsePlateTable` reads, so the plate run dialog can
- * show what each would become before anything is saved.
- */
 import type { ImportDelimiter } from '#/lib/import-parse'
 import {
   ImportParseError,
@@ -20,19 +10,18 @@ import { inferPlateFormat, parsePlateTable } from '#/lib/plate-assay'
 import { FORMAT_DIMENSIONS, PLATE_FORMATS } from '#/lib/plate-map'
 import type { PlateFormat } from '#/lib/plate-map'
 
-/** One plate found in a file. */
 export interface PlateCandidate {
   id: string
-  /** Where it was found: a sheet name, or a position in the sheet. */
+
   label: string
-  /** What the reader or the file called this plate, when it said. */
+
   title: string | null
-  /** The grid or list as text, ready for `parsePlateTable`. */
+
   text: string
-  /** How many wells hold a reading. */
+
   readings: number
   format: PlateFormat | null
-  /** A grid (one reading per cell) or a list (one line per well). */
+
   layout: 'grid' | 'list'
 }
 
@@ -44,7 +33,6 @@ export interface PlateFileRead {
 
 const ROW_LABEL = /^[A-Za-z]{1,2}$/
 
-/** The largest file read here: a plate is a few thousand numbers, not a dataset. */
 export const PLATE_FILE_MAX_BYTES = 8 * 1024 * 1024
 
 const isNumberCell = (cell: string | undefined) =>
@@ -55,12 +43,6 @@ const DECIMAL_COMMA = /^-?\d+,\d+$/
 const DECIMAL_COMMA_THOUSANDS = /^-?\d{1,3}(\.\d{3})+,\d+$/
 const DECIMAL_POINT = /^-?\d+\.\d+$/
 
-/**
- * Write every number the way `Number` reads it. A file separated by commas
- * keeps "1,234" for a thousand; one separated by semicolons or tabs that
- * writes "1234,5" is using a decimal comma. Without this a reading of 44,210
- * would be read as 44.21.
- */
 export function normaliseNumbers(
   matrix: string[][],
   delimiter: ImportDelimiter,
@@ -88,7 +70,6 @@ export function normaliseNumbers(
   )
 }
 
-/** The name a reader printed above a plate: its plate name, barcode or label line. */
 function titleAbove(matrix: string[][], index: number): string | null {
   const found = new Map<string, string>()
 
@@ -104,8 +85,6 @@ function titleAbove(matrix: string[][], index: number): string | null {
     const first = (row[0] ?? '').trim()
     const kind = named[1].toLowerCase()
 
-    // "Plate: Rep1" and a label with its value in the next cell name the plate
-    // by the value; a lone "Plate 2" is the name itself.
     const value =
       named[2].trim() && !first.includes(':') && !(row[1] ?? '').trim()
         ? first
@@ -127,7 +106,6 @@ function titleAbove(matrix: string[][], index: number): string | null {
   return null
 }
 
-/** Does a row hold 1, 2, 3 … n (n at least 3) starting at this column? */
 function columnNumbersAt(row: string[], from: number): number {
   let count = 0
 
@@ -140,7 +118,6 @@ function columnNumbersAt(row: string[], from: number): number {
   return count >= 3 ? count : 0
 }
 
-/** Rows of a plate with this many columns, when the readers print no row letters. */
 function rowsForColumns(width: number): number | null {
   const format = PLATE_FORMATS.find((f) => FORMAT_DIMENSIONS[f].cols === width)
 
@@ -152,12 +129,6 @@ interface PlateBody {
   next: number
 }
 
-/**
- * The lettered rows under a column-number header. Some readers (SoftMax Pro,
- * for one) print the readings with no row letters, only a temperature or blank
- * column in front: when the rows are numbers and there are exactly as many as a
- * plate that wide has, they are A, B, C … in order.
- */
 function bodyUnder(
   matrix: string[][],
   index: number,
@@ -203,7 +174,6 @@ function bodyUnder(
     : { body, next: index + 1 }
 }
 
-/** Every grid in a sheet: a column-number header with lettered rows under it. */
 export function plateGridsFromMatrix(
   matrix: string[][],
   sheetName: string,
@@ -264,8 +234,6 @@ export function plateGridsFromMatrix(
     index = Math.max(next, index + 1)
   }
 
-  // Name each of several plates by what the reader printed above it, when
-  // those names tell them apart.
   if (
     found.length > 1 &&
     titles.every(Boolean) &&
@@ -297,11 +265,6 @@ const PLATE_HEADERS = new Set([
 
 const headerKey = (cell: string) => cell.toLowerCase().replace(/[\s_-]+/g, '')
 
-/**
- * A list with a `well` column, wherever its header is in the sheet. When it
- * also has a plate or barcode column holding several values, each plate is its
- * own candidate: one list file from a screen holds many plates.
- */
 function plateListsFromMatrix(
   matrix: string[][],
   sheetName: string,
@@ -356,7 +319,6 @@ function plateListsFromMatrix(
   return found
 }
 
-/** Plates in one sheet: grids first, otherwise the sheet as a list. */
 export function platesInMatrix(
   matrix: string[][],
   sheetName: string,
@@ -367,17 +329,11 @@ export function platesInMatrix(
 
   if (grids.length <= 1) return grids
 
-  // Named by the reader's own titles when it printed them, else numbered.
   return grids.every((grid) => grid.label !== sheetName)
     ? grids
     : grids.map((grid, i) => ({ ...grid, label: `${sheetName} · ${i + 1}` }))
 }
 
-/**
- * Plates in text a reader exported as CSV, tab- or semicolon-separated. The
- * separator is the one that finds the most plates: a Tecan preamble full of
- * commas does not make the file comma separated.
- */
 export function platesInText(text: string, name = 'File'): PlateCandidate[] {
   const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
   const guess = detectDelimiter(clean)
@@ -404,7 +360,6 @@ export function platesInText(text: string, name = 'File'): PlateCandidate[] {
         name,
       )
     } catch (error) {
-      // A separator the file does not use can make its quotes unreadable.
       if (error instanceof ImportParseError) continue
       throw error
     }
@@ -420,10 +375,6 @@ export function platesInText(text: string, name = 'File'): PlateCandidate[] {
   return best
 }
 
-/**
- * Text from a reader file's bytes. Readers write UTF-16 (SoftMax Pro, BMG), UTF-8
- * with or without a byte order mark, or Windows-1252 (a Tecan degree sign).
- */
 export function decodePlateText(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe)
     return new TextDecoder('utf-16le').decode(bytes.subarray(2))
@@ -450,11 +401,6 @@ function isWorkbook(name: string, bytes: Uint8Array): boolean {
   )
 }
 
-/**
- * Read a plate reader file: a CSV, TSV or text export, or an Excel workbook.
- * Throws an `ImportParseError` with words for the person when the file is
- * unreadable or holds no plate.
- */
 export async function readPlateFile(file: File): Promise<PlateFileRead> {
   if (file.size > PLATE_FILE_MAX_BYTES)
     throw new ImportParseError('That file is too large to be a plate.')

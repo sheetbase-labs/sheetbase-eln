@@ -2,7 +2,6 @@ import type { DataClient } from '#/lib/data-client'
 import type { BackupAction } from './cards'
 import type { FeatureActionResult } from '../define'
 
-/** Runs a backup card's action. Loaded only in the browser, when a button is pressed. */
 export async function runBackupAction(
   client: DataClient,
   action: BackupAction,

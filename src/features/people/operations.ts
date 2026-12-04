@@ -1,13 +1,3 @@
-/**
- * People and the workspace: members, invitations, project access, groups,
- * workspace settings and the client portal. One declaration gives each its
- * public API entry (token allowlist, OpenAPI, docs, SDK), the MCP action, the
- * pipeline action and, where it has one, the assistant card name. The webhook
- * events they produce are in the event catalogue (`event-catalogue.ts`).
- *
- * Every call acts as the person the token belongs to, and the database still
- * decides what that person may do (members access, project lead, writer).
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -38,7 +28,6 @@ const people = (tool: string) => ({
 })
 
 export const PEOPLE_OPERATIONS = defineOperations([
-  // -- members ---------------------------------------------------------------
   {
     name: 'workspace_members_list',
     label: 'List the members',
@@ -156,7 +145,7 @@ export const PEOPLE_OPERATIONS = defineOperations([
     result: 'row:workspace_memberships',
     pipeline: {},
   },
-  // -- invitations -----------------------------------------------------------
+
   {
     name: 'create_invitation',
     label: 'Invite someone',
@@ -229,7 +218,7 @@ export const PEOPLE_OPERATIONS = defineOperations([
     assistant: people('sheetbase.invitation.revoke'),
     pipeline: {},
   },
-  // -- project access --------------------------------------------------------
+
   {
     name: 'project_members',
     label: 'List who is on a project',
@@ -485,7 +474,7 @@ export const PEOPLE_OPERATIONS = defineOperations([
     assistant: people('sheetbase.project_access.decide'),
     pipeline: {},
   },
-  // -- groups ----------------------------------------------------------------
+
   {
     name: 'workspace_groups_list',
     label: 'List the groups',
@@ -535,7 +524,7 @@ export const PEOPLE_OPERATIONS = defineOperations([
     assistant: people('sheetbase.group.set_member'),
     pipeline: {},
   },
-  // -- settings --------------------------------------------------------------
+
   {
     name: 'update_workspace_name',
     label: 'Rename the workspace',
@@ -736,7 +725,7 @@ export const PEOPLE_OPERATIONS = defineOperations([
     inputs: [workspace(), note('p_area', 'text', 'The settings area.')],
     result: 'text',
   },
-  // -- clients and the client portal ----------------------------------------
+
   {
     name: 'create_client',
     label: 'Add a client',

@@ -31,7 +31,6 @@ function deps(signedIn = true): PipelineRunRequestDeps {
   }
 }
 
-/** A request body: a raw string is sent as written, anything else as JSON. */
 type RequestBody =
   | string
   | number

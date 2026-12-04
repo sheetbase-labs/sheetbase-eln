@@ -94,7 +94,6 @@ function row(overrides: Partial<ProjectRow> = {}): ProjectRow {
   }
 }
 
-/** Stands in for the shell's top bar New button. */
 function TopBarNew() {
   const run = useRunPageCreate()
 
@@ -122,8 +121,6 @@ function renderPage(
   } = {},
   setSearch: (patch: Partial<ProjectsSearch>) => void = () => {},
 ) {
-  // ProjectsPage reads project access through react-query, as the route does
-  // inside the app's provider.
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -155,9 +152,6 @@ function renderPage(
 }
 
 describe('ProjectsPage', () => {
-  // A row shows the project in the side panel (the design's quick view); its
-  // name, there and in the row, opens the project page. Nothing shows until a
-  // row is picked.
   it('shows the clicked project in the side panel, and makes the name a link', () => {
     const second = row({
       id: 'PRJ-0214',
@@ -170,7 +164,6 @@ describe('ProjectsPage', () => {
     const name = screen.getByRole('link', { name: 'AAV9 process transfer' })
     expect(name.getAttribute('href')).toBe('/projects/$projectId')
 
-    // No row is shown before one is picked, and the footer has nothing to say.
     expect(screen.queryByLabelText('Project details')).toBeNull()
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
 
@@ -231,7 +224,7 @@ describe('ProjectsPage', () => {
     expect(screen.getAllByText('CL-017').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Tech transfer').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Gareth P.').length).toBeGreaterThan(0)
-    // Tabs carry counts.
+
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0)
   })
 
@@ -246,13 +239,13 @@ describe('ProjectsPage', () => {
       row({ id: 'PRJ-0170', name: 'Old project', archived: true }),
     ])
     expect(screen.queryByText('Old project')).toBeNull()
-    // Hiding archived is how the list starts: no chip, no filter count.
+
     expect(
       screen.queryByRole('button', {
         name: 'Remove filter: status isn’t Archived',
       }),
     ).toBeNull()
-    // The tab counts the rows; the footer speaks only when a search hides some.
+
     expect(screen.queryByText(/^2 projects$/)).toBeNull()
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
@@ -279,7 +272,7 @@ describe('ProjectsPage', () => {
       { tab: 'inprogress', archived: 'exclude' },
     )
     expect(screen.queryByText('Old project')).toBeNull()
-    // Hiding archived is how the list starts: no chip, no filter count.
+
     expect(
       screen.queryByRole('button', {
         name: 'Remove filter: status isn’t Archived',
@@ -294,9 +287,6 @@ describe('ProjectsPage', () => {
   })
 
   it('says access, not absence, when the person can view no project', async () => {
-    // `my_project_permissions` returns no rows: the workspace may hold
-    // projects, but this person can see none of them. Claiming "No projects
-    // yet" here would be false, and counting the others would leak them.
     assignments.mockResolvedValueOnce([])
     renderPage([])
     expect(
@@ -306,16 +296,13 @@ describe('ProjectsPage', () => {
     expect(
       screen.getByText(/only the projects you have access to/),
     ).toBeTruthy()
-    // Creating a project stays available (the page header and the empty state
-    // both offer it).
+
     expect(
       screen.getAllByRole('button', { name: 'New project' }).length,
     ).toBeGreaterThan(0)
   })
 
   it('keeps the neutral copy while access is unknown', () => {
-    // No permission rows recorded yet (or the read failed): the UI must not
-    // assert a denial it cannot prove.
     assignments.mockImplementationOnce(() => new Promise(() => {}))
     renderPage([])
     expect(screen.getByText('No projects yet')).toBeTruthy()
@@ -389,7 +376,6 @@ describe('ProjectsPage', () => {
     })
     const table = screen.getByRole('table', { name: 'Projects' })
 
-    // The band reads as the group's name followed by its count.
     const band = within(table).getByText(
       (_, element) =>
         element?.tagName === 'SPAN' && element.textContent === 'Tech transfer2',
@@ -408,17 +394,14 @@ describe('ProjectsPage', () => {
       }),
     ])
 
-    // Known: the count is stated (header badge and the "All" tab agree).
     expect(screen.getAllByText('2').length).toBeGreaterThan(0)
     resolved.unmount()
 
-    // Unresolved: a stalled read is not a project count of zero.
     const stalled = renderPage([], {}, undefined, true, { loading: true })
     expect(screen.getByText('Loading projects…')).toBeTruthy()
     expect(screen.queryByText('0')).toBeNull()
     stalled.unmount()
 
-    // Failed: the count is unknown, so it is not stated either.
     renderPage([], {}, undefined, true, {
       error: 'The project list didn’t answer within 15 s.',
     })
@@ -455,10 +438,6 @@ describe('ProjectsPage', () => {
   })
 
   it('opens the create dialog from the top bar New even when the search update never lands', () => {
-    // The click's client navigation can be superseded while the page is still
-    // loading: the URL ends up carrying ?new=true while the page's own search
-    // never does, which used to leave the button looking dead. The intent is
-    // recorded where the click happened, so the dialog opens either way.
     const setSearch = vi.fn()
     renderPage([row()], {}, undefined, true, {}, setSearch)
 
@@ -476,7 +455,7 @@ describe('ProjectsPage', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    // The dialog leaves once its closing animation has run.
+
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(setSearch).toHaveBeenCalledWith({ new: undefined })
   })
@@ -503,8 +482,6 @@ describe('ProjectsPage', () => {
       'me',
     )
 
-    // No tick boxes show until a row is ticked; Ctrl-click ticks the first,
-    // once the signed-in person's role has loaded.
     await waitFor(() => expect(dataClient.list).toHaveBeenCalled())
     await act(async () => {})
     await waitFor(() =>
@@ -516,7 +493,7 @@ describe('ProjectsPage', () => {
     fireEvent.click(firstRow, { ctrlKey: true })
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive 1' }))
-    // Destructive, so the RPC waits for the confirmation.
+
     expect(dataClient.rpc).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive 1 project' }))
@@ -529,11 +506,6 @@ describe('ProjectsPage', () => {
 })
 
 describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
-  // A 1440 px window at 400 % zoom leaves the project column 312 px wide. The
-  // title row (title, count, "New project") and the phone tab row (three tabs
-  // plus "More") are both wider than that on one line: "More" ended 18 px past
-  // the viewport and the document scrolled sideways (WCAG 1.4.10). Both rows
-  // wrap instead.
   it('wraps the title row and the phone tab row', () => {
     renderPage([row()])
 
@@ -549,8 +521,7 @@ describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
       .map((nav) => nav.parentElement)
 
     expect(tabRows).toHaveLength(2)
-    // The phone row (the one carrying the "More" menu) wraps; the desktop row
-    // scrolls inside its own strip.
+
     const phoneRow = tabRows.find((el) => el!.className.includes('lg:hidden'))
     expect(phoneRow).toBeDefined()
     expect(phoneRow!.className).toContain('flex-wrap')

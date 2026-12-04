@@ -9,7 +9,6 @@ import { z } from 'zod'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/** What the composed sheet page reads from the URL. */
 interface ComposedSheetSearch {
   projectId: string | undefined
   commentId?: string

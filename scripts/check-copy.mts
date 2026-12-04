@@ -1,18 +1,3 @@
-/**
- * Fail on text typed straight into components instead of read from the copy
- * catalogue (`src/copy`, see docs/development/copy.md).
- *
- * Checks `.tsx` files under src/components and src/routes for JSX text,
- * text in the attributes people read (`title`, `aria-label`, `placeholder`,
- * `label`, `alt`, ...), text in object properties such as `label:` and
- * `description:`, and text passed to `toast`. Files still waiting to
- * move into the catalogue are listed in scripts/copy-pending.txt and skipped;
- * that list only shrinks. A line that must stay literal (a unit symbol in a
- * sentence, a code sample) goes after a `copy-ignore-next-line` comment.
- *
- *   pnpm check:copy            check
- *   pnpm check:copy --update   drop files that are now clean from the list
- */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
@@ -21,7 +6,6 @@ const ROOT = process.cwd()
 const PENDING_FILE = join(ROOT, 'scripts/copy-pending.txt')
 const SCANNED = ['src/components', 'src/routes']
 
-/** Not product UI: third-party sources and developer-only pages. */
 const IGNORED = [
   /^src\/components\/reui\//,
   /^src\/components\/component-compare\//,
@@ -51,7 +35,6 @@ const ATTRIBUTES = new Set([
   'submitLabel',
 ])
 
-/** Object properties that hold text, as in a list of menu items or columns. */
 const PROPERTIES = new Set([
   'label',
   'title',
@@ -68,7 +51,6 @@ const PROPERTIES = new Set([
 
 const TOAST = new Set(['toast', 'success', 'error', 'warning', 'info'])
 
-/** Text a person reads: two letters in a row, and not a class list or id. */
 function isProse(text: string): boolean {
   const value = text.trim()
 

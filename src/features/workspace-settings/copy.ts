@@ -1,4 +1,3 @@
-/** Words on the workspace settings cards, read as `t('features.workspaceSettings.…')`. */
 export const copy = {
   cards: {
     save: { apply: 'Save', applying: 'Saving…', applied: 'Saved' },

@@ -32,12 +32,6 @@ import {
 
 export { workflowOrder } from './board-data'
 
-/**
- * The Agents Workflows board: each automation with what starts it, where it
- * works, how its last run went and whether it is on; and beside the list, what
- * the selected one reads, what it may propose and its recent runs.
- */
-
 function triggerIcon(label: string): IconName {
   const text = label.toLowerCase()
 

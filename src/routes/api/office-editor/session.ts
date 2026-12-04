@@ -1,7 +1,3 @@
-/**
- * Starts a browser-editor session for a file. Thin wrapper; see
- * src/lib/office-editor-routes.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleEditorSession } from '#/lib/office-editor-routes'

@@ -1,12 +1,3 @@
-/**
- * What a plugin screen can do in the app: the same lab actions the assistant,
- * the API and agents have (`LAB_RPCS`), run as the person using the screen.
- * There is no separate list for plugins, so an action added for the API is
- * there for plugins the moment it exists.
- *
- * Pure: shared by the screen host (to ask the person) and the server (to check
- * again before anything runs).
- */
 import { z } from 'zod'
 
 import { isWriteScope, LAB_RPCS } from '../lab-api-surface'
@@ -17,9 +8,9 @@ export interface AppActionCheck {
   action: string
   rpc: LabRpc
   args: z.output<ReturnType<typeof argumentSchema>>
-  /** True when the action changes something, so the person is asked first. */
+
   writes: boolean
-  /** One plain line for the person: what the action is and with what. */
+
   summary: string
 }
 

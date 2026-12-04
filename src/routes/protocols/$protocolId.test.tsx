@@ -127,7 +127,7 @@ beforeEach(() => {
 })
 
 // SAFETY: A file route's options carry the component this suite renders; the
-// factory mocked above stores exactly the options object its route declares.
+
 const ProtocolPage = Route.options.component as React.ComponentType
 
 function renderScreen() {
@@ -167,7 +167,7 @@ describe('protocol training tab', () => {
         VERSION_ID,
       ),
     )
-    // The superseded record-level model is gone: no manual "Record training".
+
     expect(
       screen.queryByRole('button', { name: /record training/i }),
     ).toBeNull()

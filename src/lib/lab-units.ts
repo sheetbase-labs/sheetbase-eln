@@ -1,17 +1,3 @@
-/**
- * The built-in lab unit table. A value typed with a unit ("2 g") is stored in
- * the column's own unit ("2000 mg") when both units measure the same thing.
- *
- * The database holds the same table (`api.lab_units`) and does the
- * conversion that is stored; this copy previews it and checks a value before
- * it is sent. `tests/db/lab-units.test.ts` keeps the two the same.
- *
- * A unit converts to a dimension's base as `(value + preOffset) * factor /
- * divisor`. Only temperatures have an offset. A "×10⁶" in front of a unit
- * scales it, so "×10⁶ cells/mL" needs no row of its own, and two units with
- * the same name after the scale ("×10¹⁰ vg/mL" and "vg/mL") convert even
- * when the table doesn't list them.
- */
 export interface LabUnit {
   symbol: string
   aliases: readonly string[]
@@ -115,10 +101,6 @@ const SUPERSCRIPTS = new Map([
   ['⁻', '-'],
 ])
 
-/**
- * Same spelling rules as `internal.lab_unit_text`: the Greek mu is the micro
- * sign, and superscripts are powers ("×10⁶" is "×10^6").
- */
 export function normaliseUnitText(text: string): string {
   return text
     .replace(/μ/g, 'µ')
@@ -139,7 +121,6 @@ for (const entry of LAB_UNITS) {
 
 const SCALE = /^(?:×|x|\*)?\s*10\^(-?\d{1,3})\s+(.+)$/
 
-/** A unit split into its "×10ⁿ" scale and the unit after it. */
 function splitScale(text: string) {
   const normal = normaliseUnitText(text)
   const match = SCALE.exec(normal)
@@ -173,11 +154,6 @@ function resolveUnit(text: string): ResolvedUnit {
   return { ...known, exponent }
 }
 
-/**
- * Rounded to 12 significant figures of the largest number in the sum, as
- * `internal.lab_unit_round` rounds, so "-40 °C" is "-40 °F" and not
- * "-40.0000000000001 °F".
- */
 function roundConverted(value: number, magnitude: number): number {
   const scale = Math.max(Math.abs(value), magnitude)
 
@@ -193,7 +169,6 @@ function roundConverted(value: number, magnitude: number): number {
   return Number(value.toFixed(Math.min(decimals, 100)))
 }
 
-/** True when the two spellings name the same unit ("ul" and "µL"). */
 export function sameUnit(a: string, b: string): boolean {
   const from = resolveUnit(a)
   const to = resolveUnit(b)
@@ -207,10 +182,6 @@ export function sameUnit(a: string, b: string): boolean {
   )
 }
 
-/**
- * The value in another unit of the same dimension, or null when the two
- * units measure different things or either is not known.
- */
 export function convertQuantity(
   value: number,
   from: string,
@@ -223,7 +194,6 @@ export function convertQuantity(
 
   if (a.dimension !== b.dimension) return null
 
-  // Scaled units have no offset, so the scale applies to the whole value.
   const base = ((value * 10 ** a.exponent + a.preOffset) * a.factor) / a.divisor
 
   return roundConverted(
@@ -235,7 +205,6 @@ export function convertQuantity(
 const NUMBER = String.raw`[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?(?:[eE][-+]?\d+)?`
 const QUANTITY = new RegExp(String.raw`^\s*(${NUMBER})\s*(.*?)\s*$`)
 
-/** "2 g" → { value: 2, unit: "g" }; a bare number has no unit. */
 export function parseQuantityText(
   text: string,
 ): { value: number; unit: string | null } | null {
@@ -245,7 +214,7 @@ export function parseQuantityText(
   const value = Number(match[1].replace(/,/g, ''))
 
   if (!Number.isFinite(value)) return null
-  // The unit as it was typed; conversion reads its spelling.
+
   const unitText = match[2].replace(/\s+/g, ' ').trim()
 
   return { value, unit: unitText === '' ? null : unitText }
@@ -261,11 +230,6 @@ export type QuantityEntry =
   | { kind: 'wrong-unit'; entered: { value: number; unit: string } }
   | { kind: 'not-a-number' }
 
-/**
- * What typed text means in a column stored in `storageUnit`. A bare number
- * or the column's own unit is a plain number; another unit of the same kind
- * is converted; any other unit is refused.
- */
 export function quantityEntry(
   text: string,
   storageUnit: string,
@@ -285,7 +249,6 @@ export function quantityEntry(
   return { kind: 'converted', value, entered }
 }
 
-/** Every listed unit that a value stored in `unit` can be typed in. */
 export function unitsLike(unitText: string): string[] {
   const target = resolveUnit(unitText)
 

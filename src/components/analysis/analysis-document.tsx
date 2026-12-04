@@ -28,12 +28,10 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/** The fields a chart binds. */
 function usedFieldIds(spec: ChartSpec): string[] {
   return chartUsedFieldIds(spec)
 }
 
-/** What a column does across the analysis's charts: "series", "x", "y1", "y2". */
 function roles(columnId: string, charts: readonly ChartSpec[]): string[] {
   const found: string[] = []
   const first = charts.at(0)
@@ -56,7 +54,6 @@ function glyph(column: ChartColumn): string {
     : 'Aa'
 }
 
-/** A dataset cell as text: a scalar reads as it is written, anything else as JSON. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A dataset row's values are stored JSON of no shape this screen knows; each form it can take is read below.
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -73,7 +70,6 @@ function cellText(value: unknown): string {
   return JSON.stringify(value)
 }
 
-/** The source's columns with the part each plays in the charts. */
 export function FieldsPane({
   dataset,
   charts,
@@ -144,7 +140,6 @@ export function FieldsPane({
   )
 }
 
-/** The charts of an analysis, one under another, numbered. */
 export function ChartStack({
   charts,
   selected,
@@ -160,11 +155,9 @@ export function ChartStack({
   dataset: ResolvedDataset | null
   loading: boolean
   title: string
-  /** Null when no further chart can be added. */
+
   onAdd: (() => void) | null
 }) {
-  // Charts are positional and carry no identity of their own, so the key says
-  // where the chart sits and the map below never reads its own index.
   const entries = charts.map((spec, index) => ({
     spec,
     index,
@@ -218,7 +211,6 @@ export function ChartStack({
   )
 }
 
-/** The settings of the chart that is selected. */
 export function ChartSettings({
   charts,
   selected,
@@ -303,7 +295,6 @@ const ANALYSIS_TABS = ['data', 'diagnostics', 'versions'] as const
 
 type Tab = (typeof ANALYSIS_TABS)[number]
 
-/** Data, Diagnostics and Versions, under the charts. */
 export function AnalysisTabs({
   charts,
   dataset,
@@ -319,11 +310,11 @@ export function AnalysisTabs({
   diagnostics: React.ReactNode
   version: number
   updatedAt: string
-  /** Earlier saves, newest first. */
+
   earlier?: readonly AnalysisVersionWire[]
-  /** The charts as last saved, which the current line compares with. */
+
   savedCharts?: readonly ChartSpec[]
-  /** Load an earlier save's charts so the next save keeps them as the new version. */
+
   onRestore?: (charts: ChartSpec[]) => void
 }) {
   const [tab, setTab] = useState<Tab>('data')
@@ -337,7 +328,6 @@ export function AnalysisTabs({
 
   const rows = dataset?.rows ?? []
 
-  // A row is named by its id; a row without one keeps its place in the page.
   const rowEntries = rows.map((row, index) => ({
     row,
     key: z.string().safeParse(row[CHART_ROW_ID_KEY]).data ?? `row ${index}`,

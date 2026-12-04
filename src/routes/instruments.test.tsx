@@ -24,35 +24,26 @@ import { calibrationState } from '#/components/instruments/calibration-standing'
 import type { InstrumentRow } from '#/components/instruments/instruments-data'
 import { dropSharedReads } from '#/lib/data-client'
 
-/** One call the app made through the `/api/db` transport. */
 interface TransportCall {
   path: string
   method: string
   body: string | null
 }
 
-/** A refusal the transport answers with, in PostgREST's own error shape. */
 interface TransportFailure {
   status: number
   body: { code: string; message: string }
 }
 
-/** What the fake transport answers with, and what the app asked it for. */
 interface TransportState {
   calls: TransportCall[]
-  /** Rows per `/api/db` resource, in the app's own wire shape. */
+
   rows: Record<string, unknown[]>
-  /** Reply per RPC name, as PostgREST would return it. */
+
   rpc: Record<string, z.core.util.JSONType>
   failure: TransportFailure | null
 }
 
-/**
- * The one boundary these cases fake: the same-origin `/api/db` transport, the
- * real data client's only dependency on the network. It is installed before the
- * modules that capture `fetch` are imported, so every screen here talks to the
- * real client, its error parsing and its query cache.
- */
 const transport = vi.hoisted(() => {
   const state: TransportState = {
     calls: [],
@@ -61,8 +52,6 @@ const transport = vi.hoisted(() => {
     failure: null,
   }
 
-  // Pin "now" so intake health does not go stale as real days pass: the
-  // fixture's last import is 2026-10-05 and health turns stale after 30 days.
   vi.stubEnv('SHEETBASE_ENV', 'test')
   vi.stubEnv('SHEETBASE_NOW', '2026-10-10T12:00:00.000Z')
 
@@ -124,15 +113,13 @@ const transport = vi.hoisted(() => {
   return state
 })
 
-/** Every request the app made, newest last. */
 function requestsTo(path: string): TransportCall[] {
   return transport.calls.filter((call) => call.path.startsWith(path))
 }
 
 afterEach(() => {
   cleanup()
-  // The client shares reads for a second: two cases wire different rows for
-  // the same table, so each must start from an empty cache.
+
   dropSharedReads()
   transport.calls.length = 0
   transport.rows = {}
@@ -158,11 +145,6 @@ const INSTRUMENT: InstrumentRow = {
 
 const CALIBRATION = { state: 'ok' as const, label: '12 Feb 2027', tone: 'ok' }
 
-/**
- * Render in a real router: the register dialog navigates and the inspector
- * links, so both need the route context the app supplies. The initial match is
- * loaded before the first paint, so each case can assert synchronously.
- */
 async function renderInRouter(ui: React.ReactNode) {
   const rootRoute = createRootRoute({ component: () => <>{ui}</> })
 
@@ -208,7 +190,6 @@ function wireRows(byResource: Record<string, unknown[]>) {
   transport.rows = { ...byResource }
 }
 
-/** The required fields the register dialog validates before it calls the RPC. */
 async function fillInstrument(dialog: HTMLElement, user: UserEvent) {
   await user.type(within(dialog).getByLabelText(/Name/), 'Osmometer OS-02')
   await user.type(within(dialog).getByLabelText(/Model/), 'OsmoPRO Max')
@@ -262,7 +243,6 @@ describe('R5-CONFIG-02 register instrument', () => {
     )
     const dialog = screen.getByRole('dialog')
 
-    // File drop is the default: its data is held until a parser is validated.
     expect(
       within(dialog).getByText(/held until a validated parser is attached/),
     ).toBeTruthy()
@@ -323,7 +303,7 @@ describe('R5-CONFIG-02 register instrument', () => {
       p_intake_method: 'webhook',
       p_name: 'Osmometer OS-02',
     })
-    // Registering lands on the new instrument, not back on the list.
+
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/instruments/ins-13'),
     )
@@ -354,7 +334,7 @@ describe('R5-CONFIG-02 register instrument', () => {
     expect(
       await within(dialog).findByText('Couldn’t register the instrument.'),
     ).toBeTruthy()
-    // The serial number is valid, so it is not blamed for a workspace refusal.
+
     expect(
       within(dialog)
         .getByLabelText(/Serial number/)
@@ -436,7 +416,7 @@ describe('R5-CONFIG-02 instrument inspector', () => {
       parsers: [{ id: 'parser-1', name: 'Turbidimeter v2' }],
       parser_versions: [],
       dataset_imports: [],
-      // ADR-0054 — a retired instrument keeps its history but takes no booking.
+
       instruments: [{ id: 'ins-1', retired_at: '2026-09-01T00:00:00.000Z' }],
     })
     await renderInspector()
@@ -445,7 +425,7 @@ describe('R5-CONFIG-02 instrument inspector', () => {
     expect(screen.getByText('No parser yet')).toBeTruthy()
     expect(screen.getByText('Nothing received')).toBeTruthy()
     expect(screen.getByText('Not bookable')).toBeTruthy()
-    // The warning carries the one step that fixes it, with the instrument already chosen.
+
     expect(
       screen.getByRole('button', { name: 'Add a parser' }).getAttribute('href'),
     ).toBe('/settings/lab/instruments?instrumentId=ins-1')
@@ -484,7 +464,7 @@ describe('R5-CONFIG-02 instrument inspector', () => {
     expect(await screen.findByText('Not used')).toBeTruthy()
     expect(screen.getAllByText('Manual entry').length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('How data gets in')).toBeNull()
-    // A method that cannot ingest keeps the data path out of the screen entirely.
+
     expect(screen.queryByText('Parser and imports')).toBeNull()
     expect(screen.queryByText('Parser not validated.')).toBeNull()
   })

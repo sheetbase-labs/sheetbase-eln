@@ -1,13 +1,3 @@
-/**
- * Sealed secrets of a pipeline connection (server-side).
- *
- * A web call step names a secret; its value lives here, sealed with the same
- * envelope as connector secrets, and is only ever opened by the run that calls.
- * Setting and removing one is for owners, admins and stewards in the app: no
- * token, agent or pipeline reaches this. Only the name and the time it was set
- * leave the server, and the connection row keeps the names so the API and the
- * pipeline editor can say which exist.
- */
 import { and, eq } from 'drizzle-orm'
 
 import { sealSecret, secretKey } from './connector-secrets.server'
@@ -38,7 +28,6 @@ async function loadSession(workspaceId: string) {
 
 type Db = Awaited<ReturnType<typeof loadSession>>['db']
 
-/** The names kept on the connection row, in step with the sealed values. */
 async function syncNames(
   tx: Parameters<Parameters<Db['transaction']>[0]>[0],
   workspaceId: string,

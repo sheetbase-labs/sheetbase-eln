@@ -17,16 +17,6 @@ import type {
 import type { RunStep } from '#/lib/pipelines/run-steps'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Pipeline runs and AI help (`src/components/pipelines/`).
- *
- * The run page's parts (steps rail, log, result), the "Run with…" dialog, the
- * citation button, and the two AI controls that need a live model: describing
- * a pipeline in words, and explaining a failed run. The AI controls render
- * nothing unless the workspace's AI settings say a real model is connected, so
- * those settings are seeded by key; no call to a model is made, because no
- * story presses a button that would.
- */
 const meta = {
   title: 'Pipelines/Runs',
   parameters: {
@@ -118,7 +108,6 @@ const version: PipelineDefinitionVersionWire = {
   retired_by_user_id: null,
 }
 
-/** "Run with…": pick a dataset version per input and give each parameter. */
 export const RunWith: Story = {
   decorators: [withClient],
   render: () => (
@@ -132,7 +121,6 @@ export const RunWith: Story = {
   ),
 }
 
-/** The same dialog for "Try draft": it promises nothing is kept. */
 export const TryDraftDialog: Story = {
   decorators: [withClient],
   render: () => (
@@ -208,7 +196,6 @@ function log(
   }
 }
 
-/** The log, with a Python step's output and environment under its line. */
 export const Log: Story = {
   render: () => (
     <RunLog
@@ -257,7 +244,6 @@ const output: PipelineRunOutputWire = {
   created_at: '2026-10-02T10:13:00.000Z',
 }
 
-/** A run that kept its result: the rows, then the dataset it was written to. */
 export const Result: Story = {
   render: () => (
     <RunResult
@@ -269,14 +255,12 @@ export const Result: Story = {
   ),
 }
 
-/** A run that keeps nothing says so, and where to change that. */
 export const ResultNotKept: Story = {
   render: () => (
     <RunResult run={run} pipelineId="pl-1" outputs={[]} datasetNames={{}} />
   ),
 }
 
-/** The citation button; the picker opens on click. */
 export const AddToNotebook: Story = {
   decorators: [withClient],
   render: () => (
@@ -289,7 +273,6 @@ export const AddToNotebook: Story = {
   ),
 }
 
-/** The failed-run helper, ready to ask for an explanation. */
 export const AiFix: Story = {
   decorators: [withClient],
   render: () => (
@@ -305,7 +288,6 @@ export const AiFix: Story = {
   ),
 }
 
-/** Describing a pipeline in plain words; the draft card appears after asking. */
 export const AiBox: Story = {
   decorators: [withClient],
   render: () => (

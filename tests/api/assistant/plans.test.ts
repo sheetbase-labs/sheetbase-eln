@@ -1,10 +1,3 @@
-/**
- * A request that needs several changes, where a later change uses what an
- * earlier one makes ("create a project, then add a reagent to it"), run the way
- * a person runs it: the model proposes one plan card, the person presses
- * Apply, and the project and the reagent exist in the database, the reagent
- * inside the project.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { startWorld } from './world'
@@ -122,7 +115,6 @@ describe('a plan of dependent changes', () => {
         }
       }
 
-      // The model sees why the card could not be made and plans instead.
       if (request.step === 1) {
         return {
           calls: [
@@ -280,8 +272,6 @@ describe('a plan of dependent changes', () => {
                       },
                     },
                     {
-                      // The keys a model used for the tool that starts a
-                      // draft: the plan must still start it from the template.
                       title: 'Start experiment 2',
                       tool: 'sheetbase.experiment.start',
                       arguments: {
@@ -293,7 +283,6 @@ describe('a plan of dependent changes', () => {
                       },
                     },
                     {
-                      // Other names for the same inputs.
                       title: 'Start experiment 3',
                       tool: 'sheetbase.experiment.start_from_template',
                       arguments: {
@@ -396,8 +385,6 @@ describe('a plan of dependent changes', () => {
             ]
           : []),
         {
-          // The tool a model reached for in the conversation that failed: it
-          // is the protocol-template tool, named with a notebook template.
           title: 'Start run 1 from the template',
           tool: 'sheetbase.experiment.start_from_template',
           arguments: {
@@ -454,8 +441,6 @@ describe('a plan of dependent changes', () => {
     })
 
     it('says the template needs publishing, not that nothing matches', async () => {
-      // The names are taken by the first test, so this plan only gets as far
-      // as the lookups when they are new.
       const unpublished = planOf(false)
 
       for (const step of unpublished.steps) {

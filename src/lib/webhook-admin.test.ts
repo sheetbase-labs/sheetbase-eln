@@ -1,4 +1,3 @@
-/** ADMIN-02 — webhook admin wire mappers, error mapping, query keys. */
 import { describe, expect, it } from 'vitest'
 
 import {

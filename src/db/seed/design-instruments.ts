@@ -1,10 +1,3 @@
-/**
- * The registry the Instruments boards show: eleven instruments with their
- * makes, places, owners, how each one delivers data and when each falls due for
- * calibration. The two fixture instruments (PR-01 and the Ambr 250) keep their
- * ids and move to their INS numbers; the rest are added. Calibration dates are
- * set from the design clock, not the wall clock the fixture used.
- */
 import { eq } from 'drizzle-orm'
 
 import * as schema from '../schema'
@@ -13,7 +6,6 @@ import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
 
-// design.ts imports this file, so its user ids are repeated here, not imported.
 const DESIGN_USER_IDS = {
   gareth: '00000000-0000-4000-8000-000000000310',
   priya: '00000000-0000-4000-8000-000000000311',
@@ -45,7 +37,7 @@ interface Spec {
   connection: 'connected' | 'disconnected' | 'error'
   lastConnected: string | null
   qualifiedFor: string | null
-  /** ISO date the calibration falls due; null when none is required. */
+
   due: string | null
 }
 
@@ -246,8 +238,6 @@ export async function seedDesignInstruments(db: Db) {
       position,
     }
 
-    // TB-02 was first registered as "Turbidimeter 2" in another room; the
-    // rename and the move below are the identity history the record page shows.
     const earlier =
       spec.id === INS(7)
         ? { name: 'Turbidimeter 2', location: 'Lab 1, bench 2' }
@@ -273,8 +263,6 @@ export async function seedDesignInstruments(db: Db) {
       })
     }
 
-    // One calibration per instrument, due on the design's date and performed
-    // six months before it; an instrument with no requirement has none.
     await db
       .delete(schema.instrumentCalibrations)
       .where(eq(schema.instrumentCalibrations.instrumentId, spec.id))
@@ -309,8 +297,6 @@ export async function seedDesignInstruments(db: Db) {
         .onConflictDoNothing()
   }
 
-  // The history on TB-02: the move, then the rename. Through the app's own
-  // claims so the instrument trigger records who did it.
   const tb = (
     await db
       .select({ name: schema.instruments.name })

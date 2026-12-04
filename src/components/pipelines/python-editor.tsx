@@ -48,16 +48,6 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/**
- * Authoring a Python step: the code with feedback while typing, the data contract
- * (the columns going in and the DataFrame coming out), the pipeline's pinned
- * packages, and a test run on sample rows.
- *
- * Python never runs in the browser. Feedback while typing is static (is there a
- * `transform`, is an import available in the pinned image); the test run sends the
- * code and a sample to the same isolated runner a pipeline run uses.
- */
-
 const COLUMN_TYPE_LABELS: Record<PythonColumnType, string> = {
   text: t('data.pythonEditor.text'),
   integer: t('data.pythonEditor.integer'),
@@ -101,13 +91,11 @@ const testResultSchema = z.discriminatedUnion('ok', [
   }),
 ]) satisfies z.ZodType<PythonTestRunSuccess | PythonTestRunFailure>
 
-/** One column list: a name, a type, whether a missing value is fine. */
 export function ColumnsEditor({
   label,
   columns,
   onChange,
 }: {
-  /** Names the controls, e.g. “Output” or “readings”. */
   label: string
   columns: PythonColumn[]
   onChange: (columns: PythonColumn[]) => void
@@ -194,7 +182,6 @@ export function ColumnsEditor({
   )
 }
 
-/** The pipeline's pinned packages, checked against what the runtime provides. */
 export function PythonPackagesEditor({
   requirements,
   onChange,
@@ -204,8 +191,6 @@ export function PythonPackagesEditor({
   onChange: (requirements: string[]) => void
   runtime?: PythonRuntimeInfo
 }) {
-  // The textarea owns its text while it is being typed: a half-written line is
-  // not a requirement yet, and parsing on every keystroke would eat it.
   const [text, setText] = useState(() => requirements.join('\n'))
   const [lastSent, setLastSent] = useState(requirements)
 
@@ -296,7 +281,6 @@ export function PythonPackagesEditor({
 }
 
 export interface PythonStepEditorProps {
-  /** Names this step's controls: “Transform”, “Step 2”. */
   label: string
   statement: string
   onStatementChange: (statement: string) => void
@@ -304,12 +288,12 @@ export interface PythonStepEditorProps {
   onContractChange: (contract: PythonContract | undefined) => void
   inputs: PipelineInput[]
   parameters: PipelineParameter[]
-  /** Whether an earlier step's result arrives as `previous`. */
+
   hasPrevious: boolean
   runtime?: PythonRuntimeInfo
-  /** The pipeline's pinned packages, sent along with a test run. */
+
   requirements?: string[]
-  /** Hide the test run, e.g. where it cannot be used. */
+
   testable?: boolean
 }
 
@@ -510,12 +494,6 @@ function sampleHint(alias: string): string {
   })
 }
 
-/**
- * Run the step on rows the author pastes, without saving anything. The result is
- * what a run would produce (rows, the step's output, the environment) or, when it
- * fails, the message and the line; a passing run can offer its columns as the
- * step's output contract.
- */
 export function PythonTestRun({
   label,
   statement,

@@ -45,13 +45,6 @@ interface MovableRecord {
   archivedAt?: string | null
 }
 
-/**
- * A record's status as the lab's workflow words it. People who may edit the
- * record get a menu of every status, grouped by category; the database keeps
- * the rules, so a status a review sets is shown but not offered, and a move
- * back asks why. Everyone else, and a locked or archived record, sees the
- * plain status.
- */
 export function WorkflowStatusControl({
   record,
   canWrite,
@@ -176,8 +169,6 @@ function WorkflowMenuBody({
         <div className="max-w-[260px] text-label text-fg-muted">{rule}</div>
       </div>
       {groupStatuses(flow).map((group) => {
-        // A lab that needs a review or a signature ends a record only through
-        // it, so a done status is shown but not offered by hand.
         const endsByReview =
           group.category === 'done' && (flow.needsReview || flow.needsSignature)
 

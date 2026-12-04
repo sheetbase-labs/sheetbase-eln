@@ -1,11 +1,3 @@
-/**
- * Runs a plugin operation that may call into the app (`host_call` in its
- * Python): the operation stops at a call it has no answer for, the call is made
- * here as the person, and the operation runs again with the answers so far.
- * A call that changes something is made only when the caller said the person
- * agreed to it (`approve`); otherwise the run stops and says which call waits.
- * Server-only.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
@@ -22,13 +14,13 @@ import type {
 export interface HostBridge {
   workspaceId: string
   userId: string
-  /** The person's own access, got only when the operation first calls into the app. */
+
   client: () => Promise<DataClient>
-  /** Which changes may be made: all of them, none, or the calls (by position) the person agreed to. */
+
   approve: 'all' | 'none' | ReadonlySet<number>
-  /** Answers already given, when carrying on from a stop. */
+
   hostResults?: HostAnswer[]
-  /** Overridable for tests. */
+
   perform?: (
     deps: { runtime: Pick<ExtensionRuntimeDeps, 'audit'> },
     call: HostCall,
@@ -54,7 +46,6 @@ export async function invokeWithHostCalls(
 ): Promise<HostInvokeOutcome> {
   const results: HostAnswer[] = [...(bridge.hostResults ?? [])]
 
-  // No fixed number of rounds; each round runs under the plugin's own time limit.
   for (;;) {
     const result = await invokeExtension(
       { ...args, hostResults: results },
@@ -121,11 +112,6 @@ export async function invokeWithHostCalls(
   }
 }
 
-/**
- * The person's own access for a run that has no browser request (a pipeline
- * step): a short-lived token for them, the same way plugin hooks get one.
- * Row-level security and each action's role checks still decide what it can do.
- */
 export async function personClient(
   workspaceId: string,
   userId: string,

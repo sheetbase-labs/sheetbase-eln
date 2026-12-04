@@ -13,12 +13,6 @@ import type {
 import { searchSheetRecords } from '#/lib/sheet-record-search'
 import type { SheetRecordSearchHit } from '#/lib/sheet-record-search'
 
-/**
- * Option builders for `PickerSelect`: each turns the rows a screen already
- * loads into picker options, so every dropdown for the same kind of thing
- * reads the same (identifier, name, project, status) and filters the same way.
- */
-
 interface ProjectRow {
   id: string
   title: string
@@ -29,7 +23,6 @@ interface ProjectRow {
   modality?: string | null
 }
 
-/** A project. `note` marks one that cannot be chosen, e.g. "Read-only". */
 export function projectOption(
   p: ProjectRow,
   note?: string | null,
@@ -71,7 +64,6 @@ interface RecordRow {
   project?: string | null
 }
 
-/** A numbered record: experiment, sample, protocol, instrument, material. */
 export function recordOption(r: RecordRow): PickerOption {
   return {
     id: r.id,
@@ -94,11 +86,6 @@ export function pickerItemOption(i: PickerItem): PickerOption {
   }
 }
 
-/**
- * Server search over samples, materials, datasets and experiments. An empty
- * query lists the person's recent records. Bound to a list of kinds so a
- * dialog that needs an experiment never offers a sample.
- */
 export function recordSearch(kinds: PickerKind[]) {
   return async (q: string): Promise<PickerSearchResult> => {
     const r = await searchPickerRecords({ q, kinds })
@@ -120,10 +107,6 @@ const sheetHitOption = (h: SheetRecordSearchHit): PickerOption => ({
   disabledReason: h.archived ? 'Archived' : undefined,
 })
 
-/**
- * Server search over the records of one model, built-in or workspace-defined,
- * including every subtype of it. This is what a reference field uses.
- */
 export function modelRecordSearch(modelKey: string) {
   return async (q: string): Promise<PickerSearchResult> => {
     const hits = await searchSheetRecords({ modelKey, query: q, limit: 50 })
@@ -132,7 +115,6 @@ export function modelRecordSearch(modelKey: string) {
   }
 }
 
-/** A dataset; `model` is the measurement table (or subtype) it follows. */
 export function datasetOption(d: {
   id: string
   name: string
@@ -148,7 +130,6 @@ export function datasetOption(d: {
   }
 }
 
-/** An instrument from the registry; retired ones can still be shown, not chosen. */
 export function instrumentOption(i: {
   id: string
   displayId?: string | null

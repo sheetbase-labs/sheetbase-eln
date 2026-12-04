@@ -1,9 +1,5 @@
 import type { AiObjectRefKind } from './ai-context'
 
-/**
- * The page context the assistant may use. Only stable ids are carried; the
- * question never includes scraped page text.
- */
 export interface AssistantPageContext {
   kind: AiObjectRefKind
   id: string
@@ -45,11 +41,6 @@ const KIND_LABELS: Record<AiObjectRefKind, string> = {
   project: 'Project',
 }
 
-/**
- * Derive a stable object reference from the current URL. Identifier-based
- * routes redirect to their canonical UUID form, so a non-UUID here means the
- * page has no stable object to attach.
- */
 export function contextFromPathname(
   pathname: string,
 ): AssistantPageContext | null {
@@ -67,11 +58,9 @@ export function contextKindLabel(kind: AiObjectRefKind): string {
 }
 
 export interface OpenAssistantDetail {
-  /** A question to ask as soon as the assistant is ready. */
   prompt?: string
 }
 
-/** Open the global assistant without coupling the caller to its state. */
 export function openAssistant(options: OpenAssistantDetail = {}): void {
   if (typeof window === 'undefined') return
   window.dispatchEvent(

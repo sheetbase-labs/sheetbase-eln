@@ -9,7 +9,6 @@ export function guessMolecule(residues: string): MoleculeType {
   return /u/i.test(residues) && !/t/i.test(residues) ? 'rna' : 'dna'
 }
 
-/** Parse a FASTA file. Every record becomes one sequence. */
 export function parseFasta(text: string): ParsedSequence[] {
   const out: ParsedSequence[] = []
   let header: string | null = null

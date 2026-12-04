@@ -6,7 +6,6 @@ import { TypedTextEditorCell } from './typed-text-editor'
 import type { SheetbaseGridProps } from './sheetbase-grid'
 import type { GridClientLayout } from './grid-client-layout'
 
-/** The picker's commit belongs to the live engine editor and its write gate. */
 function RecordPickerOpener({
   row,
   column,
@@ -90,8 +89,6 @@ export function useGridEditors(
         render: (context) => {
           const column = layout.columns.at(context.point.column)
 
-          // Opened on the cell (Enter, double-click): start from the readable
-          // text. Opened by typing: keep what was typed.
           const draft =
             context.initialDraft === context.storedValue &&
             context.storedValue !== ''

@@ -490,7 +490,6 @@ describe('project milestones plan', () => {
     )
   })
 
-  // QA-048: the project's own edit permission decides, not the workspace role.
   it('lets a project editor without a governed-schema workspace role edit the plan', async () => {
     mocks.role = 'scientist'
     mocks.canEdit = true
@@ -584,8 +583,6 @@ describe('project milestones plan', () => {
     )
   })
 
-  // QA-053: the risk read calls an overdue milestone late, so the status column
-  // must not answer a different question (a reviewer told us it was late).
   it('reads an overdue milestone as Late whatever its workflow status is', async () => {
     mocks.fetchStudyTasks.mockResolvedValue([
       studyTask({
@@ -598,8 +595,6 @@ describe('project milestones plan', () => {
     expect(screen.queryByText('In review')).toBeNull()
   })
 
-  // QA-047: hiding a milestone needs a reason the server accepts, so it asks
-  // for one in a dialog instead of a prompt that can be cancelled into ''.
   it('asks for a reason before hiding a milestone, and sends nothing on cancel', async () => {
     const user = userEvent.setup()
     mockSearchState = { m: 'ms-1' }

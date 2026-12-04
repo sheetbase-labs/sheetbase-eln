@@ -1,4 +1,3 @@
-/** The plate cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isPlateAssaysAction } from './cards'
 import type { PlateAssaysAction, PlateAssaysProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPlateAssaysAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runPlateAssaysAction } = await import('./cards-run')
 
     return runPlateAssaysAction(client, action)

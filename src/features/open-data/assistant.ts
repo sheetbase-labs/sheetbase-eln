@@ -1,4 +1,3 @@
-/** The ontology and publishing cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isOpenDataAction } from './cards'
 import type { OpenDataAction, OpenDataProposeToolName } from './cards'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isOpenDataAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runOpenDataAction } = await import('./cards-run')
 
     return runOpenDataAction(client, action)

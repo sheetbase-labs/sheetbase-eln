@@ -15,12 +15,6 @@ import {
 } from './cards'
 import type { ParameterSetAction, ParameterSetProposeToolName } from './cards'
 
-/**
- * Cards for parameter sets (see `cards.ts`). Each builder finds the set the
- * model named under the signed-in person's own access and returns a card that
- * says what changes. Nothing is written here; the button runs the RPC.
- */
-
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

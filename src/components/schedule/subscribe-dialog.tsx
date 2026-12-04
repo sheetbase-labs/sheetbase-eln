@@ -1,7 +1,3 @@
-/**
- * Subscribe to the Schedule in a calendar app. Makes a private link (the secret
- * is shown once), lists the person's links and lets them revoke any.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -40,7 +36,6 @@ import type { ScheduleInstrument } from './schedule-data'
 
 const client = notebookDataClient
 
-/** The scopes a subscription can cover, in the order they are offered. */
 const FEED_SCOPES = [
   'mine',
   'instrument',

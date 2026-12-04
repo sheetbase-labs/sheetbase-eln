@@ -1,11 +1,3 @@
-/**
- * LINK-03 — a booking is a link on its experiment.
- *
- * `calendar_bookings.linked_experiment_record_id` names the experiment on the
- * booking row alone; the trigger writes the experiment -> booking
- * `record_links` row everything that shows related work reads, and keeps it in
- * step as the booking is moved, cancelled or deleted.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

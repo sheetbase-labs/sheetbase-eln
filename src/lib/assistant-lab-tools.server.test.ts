@@ -42,7 +42,6 @@ const instruments = [
 
 const at = (local: string) => instantFromLocal(local, TZ).toISOString()
 
-/** A `calendar_bookings` row as the tool reads it. */
 interface BookingRow {
   id: string
   workspace_id: string
@@ -59,26 +58,22 @@ interface BookingRow {
   linked_experiment_title: string | null
 }
 
-/** A booking rule row: the two limits these tests set. */
 interface BookingRuleRow {
   max_booking_minutes: number
   max_advance_days: number
 }
 
-/** A training gap row, keyed by the procedure it names. */
 interface TrainingGapRow {
   identifier: string
   title: string
 }
 
-/** The few record fields the lab list tool reads. */
 interface LabRecordRow {
   identifier: string
   title: string
   status: string
 }
 
-/** A model set up as a request form. */
 interface RequestFormRow {
   model_key: string
 }

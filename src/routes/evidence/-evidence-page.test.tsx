@@ -1,19 +1,3 @@
-/**
- * MOB-02.4 — the evidence view on a phone.
- *
- * The desktop page is a three-column order/block/content table plus an
- * inspector that carries the integrity facts. Below the phone breakpoint the
- * same frozen revision is one column: the blocks stack as wrapping rows, the
- * hash is stated inline, and creating an amendment — a desktop job — is
- * replaced by a sentence that says so rather than a silently missing button.
- *
- * jsdom cannot evaluate the media queries, so the phone rendering path is
- * proved the way `app-shell.test.tsx` proves the phone shell: the phone-only
- * elements carry `md:hidden` and the desktop-only ones `max-md:hidden`.
- *
- * The page reads through the real data modules: the transport below answers
- * the four reads it makes and refuses the two export endpoints.
- */
 import {
   RouterProvider,
   createMemoryHistory,
@@ -34,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Toaster } from '#/components/ui/sonner'
 
-/** The frozen revision, as `api.revisions` returns it. */
 const revision = {
   id: 'rev-0001',
   record_id: 'rec-0001',
@@ -70,7 +53,6 @@ const revision = {
   created_by_user_id: 'user-1',
 }
 
-/** The record row, as `api.records` returns it. */
 const recordRow = {
   id: 'rec-0001',
   workspace_id: 'ws-0001',
@@ -94,7 +76,6 @@ const recordRow = {
   locked_by_revision_id: 'rev-0001',
 }
 
-/** What this run's reads answer for the record; a test may replace it. */
 let answeredRecord: Omit<
   typeof recordRow,
   'locked_at' | 'locked_by_revision_id'
@@ -103,7 +84,6 @@ let answeredRecord: Omit<
   locked_by_revision_id: string | null
 } = recordRow
 
-/** What `revision_drift` answers: nothing has moved since this revision froze. */
 const drift = {
   revisionId: 'rev-0001',
   recordId: 'rec-0001',
@@ -147,13 +127,11 @@ const fetchSeam = vi.fn((input: RequestInfo | URL) => {
   }
 })
 
-// The data clients build their transport at import, so the seam goes in first.
 vi.stubGlobal('fetch', fetchSeam)
 
 const { EvidencePage } = await import('./-evidence-page')
 const { dropSharedReads } = await import('#/lib/data-client')
 
-/** The page reads its revision id through the route it is registered under. */
 const rootRoute = createRootRoute()
 
 const blankRoute = (path: string) =>
@@ -176,7 +154,6 @@ const router = createRouter({
   history: createMemoryHistory({ initialEntries: ['/evidence/rev-0001'] }),
 })
 
-/** The element a query found, or a failed test when it found none. */
 function element(node: Element | null): HTMLElement {
   if (!(node instanceof HTMLElement))
     throw new Error('expected an HTML element')
@@ -212,16 +189,12 @@ describe('evidence page — phone rendering (MOB-02.4)', () => {
     renderPage()
     await screen.findByRole('table', { name: 'Frozen revision content' })
 
-    // The wide table stays a desktop affordance.
     const table = screen.getByRole('table', {
       name: 'Frozen revision content',
     })
 
-    // The grid owns the breakpoint, so the hidden-at-phone class sits on its
-    // wrapper rather than the table's immediate parent.
     expect(table.closest('[class*="max-md:hidden"]')).not.toBeNull()
 
-    // The phone column carries the same frozen blocks, as wrapping rows.
     const phoneColumn = screen.getByRole('list', {
       name: 'Frozen revision content',
     })
@@ -246,8 +219,6 @@ describe('evidence page — phone rendering (MOB-02.4)', () => {
       `sha256 · ${'c'.repeat(64)}`,
     )
 
-    // The inspector is a sheet on a phone, so its copy of the hash is folded
-    // away; the page shows it once, inline.
     const inspector = document.querySelector(
       'aside[aria-label="Evidence package"]',
     )
@@ -273,7 +244,7 @@ describe('evidence page — phone rendering (MOB-02.4)', () => {
     expect(
       screen.getByText(/Creating an amendment needs a desktop/),
     ).toBeTruthy()
-    // Opening the live record stays reachable at either width.
+
     expect(
       screen.getByRole('button', { name: 'Open live record' }),
     ).toBeTruthy()
@@ -297,7 +268,7 @@ describe('evidence page — submitted but not signed', () => {
     expect(screen.getAllByText('Sealed when submitted').length).toBeGreaterThan(
       0,
     )
-    // Nothing to amend until there is a signature to amend.
+
     expect(
       screen.queryByRole('button', { name: 'Create amendment' }),
     ).toBeNull()
@@ -317,8 +288,6 @@ describe('evidence page — package export (DATA-02)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Export data (zip)' }))
 
-    // A toast outlives the tree that raised it, so on a slow run the previous
-    // test's refusal can still be on screen beside this one's.
     expect(
       (await screen.findAllByText('Couldn’t export the evidence')).length,
     ).toBeGreaterThan(0)
@@ -328,7 +297,7 @@ describe('evidence page — package export (DATA-02)', () => {
     expect(fetchSeam).toHaveBeenCalledWith(
       '/api/export/revision/rev-0001/package',
     )
-    // The evidence is still on screen; the failure did not navigate away.
+
     expect(
       screen.getByRole('table', { name: 'Frozen revision content' }),
     ).toBeTruthy()
@@ -347,8 +316,7 @@ describe('evidence page — PDF export', () => {
         '/api/export/revision/rev-0001/pdf',
       ),
     )
-    // A toast outlives the tree that raised it, so on a slow run the previous
-    // test's refusal can still be on screen beside this one's.
+
     expect(
       (await screen.findAllByText('Couldn’t export the evidence')).length,
     ).toBeGreaterThan(0)

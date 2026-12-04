@@ -3,17 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Toggle } from '#/components/reui/toggle'
 import { Icon } from '#/components/icons'
 
-/**
- * The stock shadcn `toggle` item. It is here as `toggle-group`'s registry
- * dependency and as the pressed-state candidate for comparison pair
- * `pressed-chips`; it is not a ReUI item.
- *
- * Row 17 of the component adoption record declined the
- * pair: the shipped chip row already passes all eight applicable checklist
- * items, and the item's single tab stop on a `role="toolbar"` container is a
- * role change we would have to reason about. The story stays so the declined
- * candidate is reviewable in the repository.
- */
 const meta = {
   title: 'UI/Registry toggle',
   component: Toggle,
@@ -28,7 +17,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Unpressed and pressed, which is the whole of the item's state model. */
 export const Default: Story = {
   args: { children: 'Bold' },
 }
@@ -37,7 +25,6 @@ export const Pressed: Story = {
   args: { children: 'Bold', defaultPressed: true },
 }
 
-/** The two variants the item publishes, at the three sizes. */
 export const VariantsAndSizes: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-3">
@@ -56,7 +43,6 @@ export const VariantsAndSizes: Story = {
   ),
 }
 
-/** With an icon, which is the shape a toolbar would use. */
 export const WithIcon: Story = {
   render: () => (
     <div className="flex items-center gap-2">

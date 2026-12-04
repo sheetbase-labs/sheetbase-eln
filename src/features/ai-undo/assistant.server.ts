@@ -1,4 +1,3 @@
-/** Undo tools for the model: a read that finds what can be undone, and the card that undoes it. */
 import {
   buildChangesProposal,
   changesProposalDefs,

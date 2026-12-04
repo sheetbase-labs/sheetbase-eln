@@ -53,9 +53,6 @@ const DEFAULTS: WorkspaceGeneral = {
   idPrefixes: {},
 }
 
-/** One prefix map equality test, so Save can tell a real edit from a re-render.
- * An empty prefix means "no prefix", so a key cleared back to "" must compare
- * equal to an absent key — otherwise Save stays enabled on an unchanged form. */
 function sameIdPrefixes(
   a: Record<string, string>,
   b: Record<string, string>,
@@ -98,7 +95,6 @@ function validateGeneralDraft(form: WorkspaceGeneral) {
   }
 }
 
-/** Apply workspace settings in order and stop at the first refused write. */
 async function saveGeneral(
   workspaceId: string,
   form: WorkspaceGeneral,
@@ -127,10 +123,6 @@ async function saveGeneral(
     await setRetentionEnabled(workspaceId, form.retentionEnabled)
 }
 
-/**
- * SET-01.1 — workspace general settings (site, time zone, date and number
- * format). The RPC refuses a non-admin. UI port: app-3's v3 kit.
- */
 const ID_KIND_LABELS: Record<(typeof ID_PREFIX_KINDS)[number], string> = {
   experiment: t('settings.general.idKindExperiment'),
   sample: t('settings.general.idKindSample'),
@@ -163,10 +155,6 @@ export function SettingsGeneral({
     enabled: Boolean(workspaceId),
   })
 
-  // A workspace's settings row is written by its first save, so a workspace
-  // that skipped setup has none: the read succeeds with `null`. It still has
-  // a name and the database defaults (which DEFAULTS mirrors), so that is
-  // what the form starts from and what Save compares against.
   const saved = useMemo<WorkspaceGeneral | undefined>(
     () =>
       query.isSuccess
@@ -181,22 +169,12 @@ export function SettingsGeneral({
     if (saved) setForm(saved)
   }, [saved])
 
-  // `workspace_settings.timezone` is free text in the database and the update
-  // RPC does not validate it, so an unknown zone would be saved and every
-  // surface that formats a date in it would fall back silently. Validate here
-  // against the same IANA check the scheduler uses.
-  // `update_workspace_name` refuses anything outside 1–120 characters, so an
-  // empty name is not a saveable value: it is required here rather than
-  // skipped silently while the rest of the form is written.
   const { nameError, timezoneError } = validateGeneralDraft(form)
-  // The example number carries the year the app would mint today, so the
-  // sample cannot go stale as the calendar moves.
 
   const save = useMutation({
     mutationFn: (next: WorkspaceGeneral) =>
       saveGeneral(workspaceId, next, saved),
-    // Wait for the re-read so the draft and the saved copy match again before
-    // the form counts as settled.
+
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: workspaceGeneralQueryKey }),
   })
@@ -348,9 +326,6 @@ function RecordIdPrefixes({
   counters: Awaited<ReturnType<typeof fetchRecordIdCounters>> | undefined
   onChange: (kind: (typeof ID_PREFIX_KINDS)[number], prefix: string) => void
 }) {
-  // The columns stay the same across renders so the prefix boxes keep focus
-  // while typing; what changes (the prefix, the examples) rides on the rows,
-  // and the handler is read through a ref.
   const onChangeRef = useRef(onChange)
 
   useEffect(() => {

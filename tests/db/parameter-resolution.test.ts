@@ -690,9 +690,7 @@ describe('server-authoritative Parameter resolution', () => {
       `update api.datasets set primary_project_id=$1 where id=$2`,
       [PROJECT_A, privateSource],
     )
-    // Workspace membership alone must not reveal a private project's Dataset
-    // existence or its compatible Definitions. The same viewer can preview
-    // the workspace-visible control above, inside a read-only transaction.
+
     await expect(
       viewer.query(`select api.dataset_sheet_options($1)`, [privateSource]),
     ).rejects.toMatchObject({ code: '42501' })

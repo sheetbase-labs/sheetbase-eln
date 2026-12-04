@@ -1,9 +1,3 @@
-/**
- * The experiments list reads one explicit page and counts the tabs from the
- * database, so a workspace with more experiments than one page states how many
- * are loaded instead of losing the rest. The row mapper carries the record's own
- * dates: the model has no experiment start date.
- */
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,7 +16,6 @@ const { list, count } = vi.hoisted(() => ({
   count: vi.fn(),
 }))
 
-/** The reads this suite stubs; any other client method is a test mistake. */
 const client: DataClient = {
   list,
   count,
@@ -72,8 +65,6 @@ describe('toExperimentListRow', () => {
   })
 
   it('tints an on-hold experiment and files it under the On hold tab', () => {
-    // EXP-0139 carries `on_hold`, which the status table used to miss: it fell
-    // to the untinted fallback and no tab listed it.
     const row = toExperimentListRow(
       { ...wire, status: 'on_hold' },
       new Map(),
@@ -85,8 +76,6 @@ describe('toExperimentListRow', () => {
   })
 
   it('lists every experiment status under exactly one status tab', () => {
-    // No experiment may fall outside every status tab: the tab totals have to
-    // account for the `All` total.
     const statuses = [
       'draft',
       'planned',
@@ -213,9 +202,6 @@ describe('useExperimentTabCounts', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    // `all` is the live workspace total; archived experiments leave every
-    // working tab and are counted only under Archived.
-    // `open` is every working status: all but Approved (and Archived).
     expect(result.current.data).toEqual({
       open: 14,
       all: 21,

@@ -29,16 +29,15 @@ export type MolarityTarget = 'mass' | 'volume' | 'concentration'
 
 export interface MolarityInput {
   target: MolarityTarget
-  /** Molecular weight in g/mol. */
+
   molecularWeight: number
   mass?: Quantity
   volume?: Quantity
   concentration?: Quantity
-  /** Unit to give the answer in; chosen to read well when omitted. */
+
   resultUnit?: string
 }
 
-/** mass = concentration × volume × molecular weight, solved for any one. */
 export function solveMolarity(input: MolarityInput): CalcResult {
   const { target, molecularWeight: mw } = input
 
@@ -86,7 +85,6 @@ export interface DilutionInput {
   resultUnit?: string
 }
 
-/** C1 × V1 = C2 × V2, solved for any one. */
 export function solveDilution(input: DilutionInput): CalcResult {
   const { target } = input
   const known = (['c1', 'v1', 'c2', 'v2'] as const).filter((k) => k !== target)
@@ -123,11 +121,10 @@ export function solveDilution(input: DilutionInput): CalcResult {
 export interface DilutionRecipe {
   stock: Quantity
   diluent: Quantity
-  /** False when the stock is weaker than the target. */
+
   feasible: boolean
 }
 
-/** Volume of stock and diluent for a target, or why it cannot be done. */
 export function dilutionRecipe(input: {
   stock: Quantity
   target: Quantity
@@ -146,7 +143,6 @@ export function dilutionRecipe(input: {
   }
 }
 
-/** Convert within a kind. */
 export function convertQuantity(input: {
   value: number
   from: string
@@ -163,7 +159,6 @@ export function convertQuantity(input: {
   }
 }
 
-/** Convert between mass and amount units, or within a kind, using the molecular weight (g/mol). */
 export function convertWithWeight(input: {
   value: number
   from: string
@@ -196,7 +191,6 @@ export function convertWithWeight(input: {
   }
 }
 
-/** Mass ↔ amount, using the molecular weight (g/mol). */
 export function massToMoles(mass: Quantity, mw: number): Quantity | null {
   if (!valid(mass) || !(mw > 0)) return null
   const r = out(base(mass) / mw, 'amount')
@@ -211,7 +205,6 @@ export function molesToMass(amount: Quantity, mw: number): Quantity | null {
   return { value: r.value, unit: r.unit }
 }
 
-/** Temperature conversion between °C, °F and K. */
 export type TempUnit = 'C' | 'F' | 'K'
 
 export function convertTemperature(

@@ -436,7 +436,6 @@ describe('model field registry and controlled writes', () => {
       nullable: true,
     })
 
-    // An empty heading clears it back to the model's own.
     const { rows: cleared } = await owner.query(
       `select section from api.update_model_field($1,'{"section":""}')`,
       [passage.id],

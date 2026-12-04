@@ -1,9 +1,3 @@
-/**
- * QA4-Shell-Badge — the shell's counts, and what they state when a read fails.
- * An Inbox count that could not be read is *unknown* (`null`), which is not
- * zero: the badge renders no number for it, while the counts that did read
- * still render.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getShellCounts } from './shell-counts.server'
@@ -30,7 +24,6 @@ vi.mock('#/db/client.server', () => ({ db: { $client: { connect, query } } }))
 const WORKSPACE = '00000000-0000-4000-8000-000000004a0a'
 const USER = 'shell-count-user'
 
-/** The two read-model counts the shell reads beside the Inbox count. */
 function answerCounts(flags: number, failed: number) {
   query.mockImplementation(async (sql: string) =>
     sql.includes('dataset_value_flags')
@@ -39,7 +32,6 @@ function answerCounts(flags: number, failed: number) {
   )
 }
 
-/** What the Inbox read answers: a count, or the error that stands in for a failed read. */
 function answerInbox(total: number | Error) {
   connectionQuery.mockImplementation(async (sql: string) => {
     if (!sql.includes('inbox_needs_action_counts')) return { rows: [] }
@@ -74,7 +66,7 @@ describe('getShellCounts', () => {
       datasets: '2 errors',
       pipelines: '1 failed',
     })
-    // A zero is a number the badge would state; unknown is not.
+
     expect(counts.inbox).not.toBe('0')
     expect(release).toHaveBeenCalledOnce()
   })

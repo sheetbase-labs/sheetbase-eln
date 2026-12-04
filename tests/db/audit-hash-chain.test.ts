@@ -1,12 +1,3 @@
-/**
- * REV-05.1 — hash-chained, append-only audit entries.
- *
- * Every audit entry stores the previous entry's hash and its own content hash,
- * computed by a trigger so all writers are covered. Entries cannot be rewritten;
- * verification recomputes the chain and reports the first entry that does not
- * match, which is what the nightly job (REV-05.2) will call.
- */
-// @requirement VAL-AUD-01, VAL-AUD-02
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -57,10 +48,6 @@ async function actor(userId: string): Promise<Client> {
   return client
 }
 
-/**
- * Emit three audit entries through the canonical helper. It runs as the migrator
- * because the helper is owner-only, exactly as the other audit sources call it.
- */
 async function emitThree() {
   await setActorJwt(migrator, ADMIN, WS)
   for (const n of [1, 2, 3]) {

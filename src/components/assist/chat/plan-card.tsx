@@ -25,18 +25,8 @@ import { createDataClient } from '#/lib/data-client'
 
 import { UndoPanel } from './undo-panel'
 
-/**
- * A plan from the assistant: several changes approved once and run in order.
- * Nothing has happened until a button is pressed. Each step is built when its
- * turn comes, so it can use what the one before it made, and runs as the
- * signed-in person through the same path as a card of its own. A step that
- * removes or ends something waits for its own OK unless the workspace lets this
- * person run everything.
- */
-
 type Phase = 'idle' | 'running' | 'paused' | 'stopped' | 'done' | 'dismissed'
 
-/** Kept outside the component so a re-render or reopened panel remembers it. */
 const remembered = new Map<
   string,
   {
@@ -76,7 +66,7 @@ export function PlanCard({
   callId: string
   proposal: AssistantProposal
   action: PlanAction
-  /** How one built step is applied: the chat's own path, which also handles operations. */
+
   applyBuilt: ApplyBuilt
 }) {
   const initial = remembered.get(callId)
@@ -89,7 +79,7 @@ export function PlanCard({
   )
 
   const [pausedAt, setPausedAt] = useState<number | null>(initial?.at ?? null)
-  // The set of changes the steps have made so far, so they can be undone.
+
   const [setId, setSetId] = useState<string | null>(initial?.setId ?? null)
   const latest = useRef(steps)
   const undoSet = useRef<string | null>(initial?.setId ?? null)
@@ -157,8 +147,6 @@ export function PlanCard({
     const client = createDataClient()
     let openSet: string | null = null
 
-    // Record what the steps change so the whole plan can be undone. A plan runs
-    // the same whether or not this works, so a refusal here is not an error.
     try {
       openSet = await beginChangeSet(client, {
         title: proposal.title,

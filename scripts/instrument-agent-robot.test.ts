@@ -1,8 +1,3 @@
-/**
- * The robot side of the folder agent: what an Opentrons run is read back as,
- * how a file robot is handed a worklist, and how a job moves from queued to
- * complete without anything starting until a person says so.
- */
 import {
   mkdtemp,
   mkdir,
@@ -96,7 +91,6 @@ describe('reading an Opentrons run back', () => {
   })
 })
 
-/** A robot that answers like the Opentrons robot server. */
 function fakeRobot(initialStatus = 'idle') {
   const calls: Array<{ method: string; path: string; body?: unknown }> = []
   const state = { status: initialStatus }

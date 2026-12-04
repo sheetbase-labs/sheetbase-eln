@@ -55,7 +55,7 @@ interface Connection {
   base_url: string
   status: string
   secret_names: string[]
-  /** `web`: an https address a web call reaches. `hpc`: a cluster a remote job runs on. */
+
   kind: 'web' | 'hpc'
   settings: unknown
 }
@@ -88,11 +88,6 @@ const slug = (name: string) =>
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause)
 
-/**
- * Settings → Integrations → Pipeline connections: the https addresses pipeline
- * web call steps may reach, and the names of the secrets each signs with. A
- * secret's value is typed here once and sealed; nobody can read it back.
- */
 export function PipelineConnections({
   workspaceId,
   canManage,
@@ -172,7 +167,6 @@ export function PipelineConnections({
     },
   ]
 
-  // The open dialog reads the live row, so a secret set inside it shows at once.
   const live =
     editing && editing !== 'new'
       ? (rows.find((row) => row.id === editing.id) ?? editing)
@@ -237,7 +231,7 @@ function useConnectionActions({
     address: string
     description: string
     kind: 'web' | 'hpc'
-    /** Cluster connections only. */
+
     settings: HpcSettings | null
   }
   onClose: () => void
@@ -456,7 +450,7 @@ function ConnectionDialog({
 }) {
   const [name, setName] = useState(connection?.name ?? '')
   const [key, setKey] = useState(connection?.key ?? '')
-  // The key follows the name until a person types their own.
+
   const keyEdited = useRef(false)
   const [address, setAddress] = useState(connection?.base_url ?? '')
   const [description, setDescription] = useState(connection?.description ?? '')
@@ -675,7 +669,6 @@ function RemoveConfirm({
   )
 }
 
-/** The names of a connection's secrets, with a way to set, rotate or delete one. A value is never shown. */
 function SecretsEditor({
   workspaceId,
   connection,

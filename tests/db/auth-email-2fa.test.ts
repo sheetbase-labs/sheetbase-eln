@@ -1,9 +1,3 @@
-/**
- * Email sign-in by one-time link, TOTP two-factor and company OIDC against a
- * real database. No mail server and no identity provider: the link sender is
- * injected and discovery is stubbed, so the flows run through Better Auth's
- * real HTTP handler.
- */
 import { createHmac } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { eq } from 'drizzle-orm'
@@ -26,7 +20,6 @@ let migrator: Client
 let db: ReturnType<typeof drizzle<typeof schema>>
 const origin = () => new URL(process.env.BETTER_AUTH_URL!).origin
 
-/** RFC 6238 TOTP (SHA-1, 6 digits, 30 s) so the test needs no extra package. */
 function totp(secret: string): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
   let bits = ''
@@ -90,7 +83,6 @@ function post(path: string, body: unknown, cookie?: string) {
   )
 }
 
-/** The cookies a browser would hold after this response: last write wins, empty clears. */
 function cookiesOf(response: Response): string {
   const jar = new Map<string, string>()
   for (const line of response.headers.getSetCookie()) {
@@ -171,7 +163,6 @@ describe('email sign-in link', () => {
 
 describe('two-factor (TOTP)', () => {
   it('enrols from a signed-in session, then gates the email link behind a code', async () => {
-    // Sign in by link, as a person would.
     await post('sign-in/magic-link', { email: 'existing@elsewhere.test' })
     const first = await followLink(linkIn(sent[0].body))
     const sessionCookie = cookiesOf(first)
@@ -187,7 +178,6 @@ describe('two-factor (TOTP)', () => {
     const secret = new URL(totpURI).searchParams.get('secret')!
     const code = () => totp(secret)
 
-    // Not enabled until a first code proves the authenticator works.
     let [row] = await db
       .select()
       .from(schema.user)
@@ -205,7 +195,6 @@ describe('two-factor (TOTP)', () => {
       .where(eq(schema.user.id, 'email-existing'))
     expect(row.twoFactorEnabled).toBe(true)
 
-    // The next link sign-in is held at the code prompt: no session yet.
     await post('sign-in/magic-link', {
       email: 'existing@elsewhere.test',
       callbackURL: '/experiments',

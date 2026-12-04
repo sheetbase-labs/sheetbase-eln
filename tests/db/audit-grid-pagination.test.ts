@@ -1,11 +1,3 @@
-/**
- * The /settings/workspace/audit datagrid's read model: `api.audit_events` paginates the
- * per-workspace change sequence with an exclusive cursor and filters on the
- * server. This suite walks that cursor over a history long enough to span
- * several page boundaries — plain and search-scoped — and proves the
- * reassembled walk is exactly the stored history: no gaps, no repeats, and no
- * entry lost or duplicated at a boundary.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -15,7 +7,6 @@ const WS = '00000000-0000-4000-8000-00000000a11d'
 const PROJECT = '10000000-0000-4000-8000-00000000a11d'
 const OWNER = 'audit-grid-owner'
 
-/** Deliberately smaller than the search result set, so every walk crosses one. */
 const PAGE_SIZE = 7
 const HOP_COUNT = 45
 
@@ -54,9 +45,6 @@ beforeAll(async () => {
     canEdit: true,
   })
 
-  // Append a long run of related events above anything the project trigger
-  // already emitted, every third one carrying a search term. Inserted as the
-  // migrator because the request roles have no write path to the log.
   const base = Number(
     (
       await migrator.query<{ seq: string }>(
@@ -124,7 +112,6 @@ async function callAuditEvents(
   return rows[0].result
 }
 
-/** Page the cursor to exhaustion and report the sequence walk and page count. */
 async function walk(
   client: Client,
   args: { search?: string } = {},
@@ -142,15 +129,13 @@ async function walk(
     sequences.push(...page.events.map((event) => Number(event.sequence)))
     if (!page.hasMore) return { sequences, pages }
     expect(page.nextCursor).not.toBeNull()
-    // The cursor is the smallest sequence on the page and is exclusive, so a
-    // conforming read must strictly descend.
+
     expect(before === null || Number(page.nextCursor) < before).toBe(true)
     before = page.nextCursor
   }
   throw new Error('Audit cursor never reached the end of the history')
 }
 
-/** The stored history, as the migrator sees it — the walk's ground truth. */
 async function storedSequences(needle: boolean): Promise<number[]> {
   const { rows } = await migrator.query<{ sequence: string }>(
     `SELECT sequence FROM api.change_events
@@ -170,7 +155,6 @@ describe('audit grid cursor', () => {
     const client = await asAuthenticated(OWNER, WS)
     const { sequences, pages } = await walk(client)
 
-    // Several boundaries, so a dropped or repeated row at a cut cannot hide.
     expect(pages).toBeGreaterThan(4)
     expect(sequences).toEqual(expected)
     expect(new Set(sequences).size).toBe(sequences.length)
@@ -181,8 +165,7 @@ describe('audit grid cursor', () => {
 
   it('walks a search selection across page boundaries without gaps or repeats', async () => {
     const expected = await storedSequences(true)
-    // 15 matches over pages of 7: more than one boundary, and the last page is
-    // partial.
+
     expect(expected.length).toBe(Math.floor(HOP_COUNT / 3))
     expect(expected.length).toBeGreaterThan(PAGE_SIZE)
 

@@ -1,12 +1,5 @@
-/**
- * Does a worksheet look like a microplate read-out? Plate readers export two
- * shapes: a grid (row letters down the side, column numbers across the top) and
- * a list with one row per well (`A1`, `A2` ...). Either way the file can be a
- * plate run as well as a plain table, so the import offers both.
- */
 import type { ImportSheetPreview } from '#/lib/import/types'
 
-/** Plate formats by wells: rows by columns. */
 const FORMATS: ReadonlyArray<{ wells: number; rows: number; columns: number }> =
   [
     { wells: 6, rows: 2, columns: 3 },
@@ -18,7 +11,6 @@ const FORMATS: ReadonlyArray<{ wells: number; rows: number; columns: number }> =
   ]
 
 export interface PlateGridGuess {
-  /** `grid` has the plate laid out as it sits; `list` has one row per well. */
   layout: 'grid' | 'list'
   wells: number
   rows: number
@@ -28,7 +20,6 @@ export interface PlateGridGuess {
 const ROW_LETTERS = 'ABCDEFGHIJKLMNOP'
 const WELL = /^([A-P])(\d{1,2})$/i
 
-/** A cell by header, empty when the row has none. */
 function cell(row: Record<string, string>, header: string): string {
   return Object.hasOwn(row, header) ? row[header].trim() : ''
 }
@@ -63,7 +54,6 @@ function gridGuess(sheet: ImportSheetPreview): PlateGridGuess | null {
   const letters = sheet.sampleRows.map((row) => cell(row, corner))
   const lettered = letters.filter((value) => /^[A-P]$/i.test(value))
 
-  // The first column holds A, B, C ... in order, with nothing else among them.
   if (
     lettered.length === 0 ||
     lettered.length !== letters.length ||
@@ -71,7 +61,6 @@ function gridGuess(sheet: ImportSheetPreview): PlateGridGuess | null {
   )
     return null
 
-  // Sample rows are capped, so the full count comes from the sheet.
   const rows = Math.min(sheet.rowCount, ROW_LETTERS.length)
 
   return formatFor(rows, rest.length)
@@ -103,7 +92,6 @@ function listGuess(sheet: ImportSheetPreview): PlateGridGuess | null {
   }
 }
 
-/** The plate this worksheet looks like, or null when it is an ordinary table. */
 export function detectPlateGrid(
   sheet: ImportSheetPreview,
 ): PlateGridGuess | null {

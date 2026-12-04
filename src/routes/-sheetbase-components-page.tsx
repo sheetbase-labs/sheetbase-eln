@@ -7,20 +7,6 @@ import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 import { subscribeTheme } from '#/components/lib/theme'
 import { Badge } from '#/components/ui/badge'
 
-/**
- * COMP-05 Check-it: a development-only surface rendering the
- * `@sheetbase-labs/sheetbase-table` grid on the ELN's own tokens.
- *
- * The packages' variables are bound to the ELN tokens by the host mapping in
- * `src/styles.css`, so this page inherits the ELN theme (including `.dark`)
- * rather than the packages' default preset. Production builds redirect to `/`
- * and the route is not part of the product navigation — it carries no business
- * data. See docs/development/sheetbase-components.md.
- */
-/**
- * A small measurement sheet — a notebook run's columns, as the v3 grid shows
- * them. Values are literals so the demo needs no adapter.
- */
 const DEMO_ROWS = {
   A1: 'Run',
   B1: 'Measured · DS-0311',
@@ -48,13 +34,10 @@ const DEMO_ROWS = {
   D6: 'Draft',
 }
 
-/** The package grid takes an A1-address map; the literal above stays the source. */
 const DEMO_CELLS: ReadonlyMap<string, string> = new Map(
   Object.entries(DEMO_ROWS),
 )
 
-// States.dc.html's filter builder. Render the installed package without local
-// component styles so the parity project detects package-release drift.
 const FILTER_FIELDS: FilterBuilderFieldInput[] = [
   {
     id: 'status',
@@ -92,7 +75,6 @@ const FILTER_NODE: GroupNode = {
   ],
 }
 
-/** The grid's own dark preset follows `data-theme`; the ELN keeps it on `<html>`. */
 function resolvedGridTheme(): 'light' | 'dark' {
   if (typeof document === 'undefined') return 'light'
 

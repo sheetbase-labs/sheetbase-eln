@@ -18,10 +18,6 @@ export interface SheetWarningItem {
   blocking: boolean
 }
 
-/**
- * The value checks the signer would see, read from each live sheet and named
- * by the sheet, so the author can fix them before submitting.
- */
 export function useSheetWarningItems(
   blocks: NotebookBlock[],
   open: boolean,
@@ -70,7 +66,6 @@ export function useSheetWarningItems(
           blocking: false,
         }))
 
-      // One row per sheet for missing units, not one per column.
       return noUnit.length === 0
         ? others
         : [

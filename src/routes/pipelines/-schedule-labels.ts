@@ -7,7 +7,6 @@ import type {
   PipelineScheduleWire,
 } from '#/lib/pipelines/types'
 
-/** Stored schedules use the same interpretation as the schedule editor. */
 export function scheduleSpecLabel(
   kind: PipelineScheduleKind,
   spec: PipelineScheduleWire['spec'],

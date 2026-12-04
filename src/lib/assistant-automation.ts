@@ -1,16 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Robots and the lab scheduler from the assistant: send a worklist to a robot,
- * ask for a schedule for an experiment's parts, and accept a proposed
- * schedule. Writing or fixing analysis code is the ordinary "insert a notebook
- * block" and "update a notebook block" cards with a `code_cell` block. Like the
- * other cards, the model names things the way people do, the server finds them
- * and sends back a card, and nothing happens until the person presses the
- * button. A job sent to a robot waits for a person to press Start in Sheetbase:
- * the assistant never starts one.
- */
-
 export const ROBOT_SEND_TOOL = 'sheetbase.robot.send_worklist'
 export const SCHEDULE_PLAN_TOOL = 'sheetbase.schedule.plan'
 export const SCHEDULE_ACCEPT_TOOL = 'sheetbase.schedule.accept'
@@ -73,7 +62,6 @@ export const proposeScheduleAcceptSchema = z.strictObject({
     ),
 })
 
-/** What an automation card does when its button is pressed. */
 export type AutomationAction =
   | {
       kind: 'robot.send'

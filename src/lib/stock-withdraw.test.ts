@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { createDataClient } from './data-client'
 import { isWithdrawn, withdrawItemFromStock } from './stock-withdraw'
 
-/** A material's stored properties, as the record wire carries them. */
 const lotProperties = z.record(z.string(), z.json())
 
 const lotWire = (props: z.output<typeof lotProperties>) => ({

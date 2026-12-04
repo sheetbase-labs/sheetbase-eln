@@ -1,13 +1,3 @@
-/**
- * A scripted model for end-to-end assistant tests.
- *
- * It is a real HTTP server that speaks the OpenAI chat-completions streaming
- * protocol, so the assistant's own provider code, gateway, tool selection and
- * tool runner all run for real; only the words and tool calls the "model"
- * chooses are scripted. A script is a function of what the model was sent (the
- * conversation so far and the tools on offer), so a step can use an id that an
- * earlier tool result returned, exactly as a real model would.
- */
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 
@@ -23,20 +13,19 @@ export interface WireMessage {
 
 export interface ModelRequest {
   messages: WireMessage[]
-  /** Names of the tools offered, in wire spelling (`sheetbase__project__create`). */
+
   toolNames: string[]
-  /** The system prompt, as one string. */
+
   system: string
-  /** Text of the latest user message. */
+
   question: string
-  /** Tool results since the last user message, oldest first. */
+
   toolResults: Array<{ id: string; text: string }>
-  /** How many model steps this turn has taken so far (0 for the first). */
+
   step: number
 }
 
 export interface ToolCall {
-  /** The tool's name, dotted (`sheetbase.project.create`) or wire spelling. */
   name: string
   arguments: Record<string, unknown>
   id?: string
@@ -58,9 +47,9 @@ function textOf(content: WireMessage['content']): string {
 
 export interface MockModel {
   baseUrl: string
-  /** Every request the server received, newest last. */
+
   requests: ModelRequest[]
-  /** Replace the script that answers the next turns. */
+
   use: (script: ModelScript) => void
   stop: () => Promise<void>
 }
@@ -117,8 +106,6 @@ export async function startMockModel(port = 0): Promise<MockModel> {
       requests.push(request)
       const reply = script(request)
 
-      // A page helper (a plan, a summary) asks for one whole answer, not a
-      // stream; it gets the text of the reply.
       if (body.stream !== true) {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end(
@@ -217,7 +204,6 @@ export async function startMockModel(port = 0): Promise<MockModel> {
   }
 }
 
-/** The provider profiles a server needs to reach a scripted model at `baseUrl`. */
 export function scriptedProfiles(baseUrl: string): string {
   return JSON.stringify({
     profiles: [
@@ -236,5 +222,4 @@ export function scriptedProfiles(baseUrl: string): string {
   })
 }
 
-/** Where a browser test's scripted model listens, so the app server can be told in advance. */
 export const BROWSER_MODEL_PORT = 4510

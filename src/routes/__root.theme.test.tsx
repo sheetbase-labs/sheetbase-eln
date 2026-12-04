@@ -16,14 +16,6 @@ vi.mock('#/components/workspace/workspace-host', () => ({
   WorkspaceHost: ({ children }: { children: React.ReactNode }) => children,
 }))
 
-/**
- * R5-SHELL-02: the server renders the person's theme on the first paint. The
- * preference lives in the `sb-theme` cookie, which the request carries, so the
- * root document must emit the `dark` class exactly when the cookie says so and
- * leave the class off for `system` and for an absent cookie (the inline script
- * resolves the device setting in the browser).
- */
-
 const request = vi.hoisted(() => ({ cookie: '' }))
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The shell opens its live-events coordinator at module scope; a real one holds an EventSource, which a server render has no browser for.

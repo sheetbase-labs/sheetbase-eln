@@ -157,14 +157,14 @@ describe('Study domain', () => {
       ]),
       // The 0323 entry guard fails closed before the workspace/link validation.
     ).rejects.toMatchObject({ code: '42501' })
-    // A same-workspace non-experiment Record fails validation...
+
     await expect(
       member.query(`select api.link_study_experiment($1,$2)`, [
         study.id,
         reportA.id,
       ]),
     ).rejects.toMatchObject({ code: 'SB073' })
-    // ...while another workspace's Record is denied before validation.
+
     await expect(
       member.query(`select api.link_study_experiment($1,$2)`, [
         study.id,

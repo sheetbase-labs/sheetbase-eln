@@ -15,13 +15,6 @@ import {
 } from '#/components/ui/popover'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Keys, routes and snippets for one page, for the roles that use them: the
- * model key, the record reference, the REST route, the SQL relation and a
- * snippet in each language. `PaneDataAccess` works the handle out from a pane's
- * address, and `DataAccessButton` is the `{ }` button in a page header.
- */
-/** The handle a page address resolves to; the stories below are app routes. */
 function handleFor(href: string): DataAccessHandle {
   const handle = resolveDataAccessHandle(href)
 
@@ -62,7 +55,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The panel sits in a popover, as it does under the header button. */
 function InPopover({ handle }: { handle: DataAccessHandle }) {
   return (
     <Popover open>
@@ -74,23 +66,19 @@ function InPopover({ handle }: { handle: DataAccessHandle }) {
   )
 }
 
-/** A list page. */
 export const List: Story = {
   render: (args) => <InPopover handle={args.handle} />,
 }
 
-/** A single record, addressed by its display ID. */
 export const Record: Story = {
   args: { handle: RECORD },
   render: (args) => <InPopover handle={args.handle} />,
 }
 
-/** The header button; the panel opens in a popover. */
 export const Button: Story = {
   render: () => <DataAccessButton handle={RECORD} />,
 }
 
-/** The button for a pane's address; panes with no data handle render nothing. */
 export const ForPane: Story = {
   render: () => <PaneDataAccess href="/experiments/EXP-2026-0042" />,
 }

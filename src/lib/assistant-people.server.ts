@@ -42,13 +42,6 @@ import type { DataClient } from './data-client'
 import { WORKSPACE_ROLE_LABELS } from './workspace-admin'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for people and the workspace (see `assistant-people.ts`). Each builder
- * finds the person, project, group or client the model named under the
- * signed-in person's own access, and returns a card that says exactly what
- * will change. Nothing is written here; the button calls the ordinary RPC.
- */
-
 export type PeopleOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -153,14 +146,12 @@ export function peopleProposalDefs(): ProviderToolDef[] {
 
 const fail = (message: string): PeopleOutcome => ({ ok: false, message })
 
-/** The readable name of every workspace role, by the role key the database stores. */
 const ROLE_LABELS = new Map<string, string>(
   Object.entries(WORKSPACE_ROLE_LABELS),
 )
 
 const roleLabel = (role: string): string => ROLE_LABELS.get(role) ?? role
 
-/** What each project access level is called in a card, by its key. */
 const LEVEL_LABELS = new Map<string, string>([
   ['owner', 'Owner'],
   ['editor', 'Editor'],

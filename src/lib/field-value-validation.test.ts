@@ -10,7 +10,6 @@ import {
 const ACTIVE_OPTION_ID = '40000000-0000-4000-8000-000000000001'
 const RETIRED_OPTION_ID = '40000000-0000-4000-8000-000000000003'
 
-/** The generated Record form stores an embedded category option's key. */
 const embeddedCategory: NonNullable<FieldDefinition['category']> = {
   kind: 'embedded',
   options: [
@@ -56,8 +55,7 @@ function categoryField(
 describe('category scalar contract', () => {
   it('accepts an active embedded option key, not only its UUID', () => {
     const field = categoryField()
-    // The server matches the option key (`o.key = value`), so the form's select
-    // value must validate as a category value.
+
     expect(fieldScalarError(field, 'cho_k1')).toBeNull()
     expect(validateFieldValue(field, 'cho_k1')).toBeNull()
     expect(validateFieldValue(field, ACTIVE_OPTION_ID)).toBeNull()
@@ -113,7 +111,6 @@ describe('quantity storage-unit safety', () => {
       expect(validateFieldValue(definition, '1 g')).toBeNull()
     }
 
-    // 1 µg is 0.001 mg: fine as a decimal, not a whole number.
     expect(validateFieldValue(field, '1 µg')).toBeNull()
     expect(
       validateFieldValue({ ...field, logicalType: 'integer' }, '1 µg'),

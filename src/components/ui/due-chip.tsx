@@ -4,7 +4,6 @@ import { t } from '#/copy'
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Whole days from `today` to `due`, both `YYYY-MM-DD`; negative when past. */
 function daysUntil(due: string, today: string): number {
   return Math.round(
     (Date.parse(`${due.slice(0, 10)}T00:00:00Z`) -
@@ -13,21 +12,15 @@ function daysUntil(due: string, today: string): number {
   )
 }
 
-/**
- * A due date as a list reads it. Late work is a warm chip that says how late,
- * the next few days say how soon, and anything further off, or already
- * finished, is the plain date, so only what needs attention stands out.
- */
 export function DueChip({
   due,
   now,
   done = false,
   className,
 }: {
-  /** The planned day, `YYYY-MM-DD` or an ISO instant. */
   due: string
   now: Date
-  /** Finished work keeps its date but never reads as late. */
+
   done?: boolean
   className?: string
 }) {
@@ -53,8 +46,7 @@ export function DueChip({
       data-due={days < 0 ? 'late' : 'soon'}
       className={cn(
         'inline-flex h-5 max-w-full items-center truncate rounded-[4px]',
-        // A filled chip pulls its padding back, so its words line up with
-        // the plain dates above and below it.
+
         days < 0
           ? '-ml-1.5 bg-warning-wash px-1.5 text-label text-warning-text'
           : days <= 1

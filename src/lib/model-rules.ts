@@ -2,28 +2,15 @@ import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 
-/**
- * MDL-02 step 2 — workspace-owned model rules. The server is authoritative:
- * rules are evaluated in the canonical record write trigger and the
- * submission RPC, and read back here through the same `/api/db` boundary.
- */
-
 export type ModelRuleEffect = 'flag_block_submit' | 'warn' | 'block'
 
-/**
- * One side of a condition comparison: a JSON scalar, or a list of them for the
- * `in`/`not_in` operators. The stored rule DSL carries nothing else.
- */
 export type ModelRuleOperand =
   string | number | boolean | null | readonly ModelRuleOperand[]
 
-/** One custom-field value as a form holds it before the server validates it. */
 export type ModelFieldValue = string | number | boolean | null | undefined
 
-/** A model's candidate custom-field values, keyed by field name. */
 export type ModelFieldValues = Record<string, ModelFieldValue>
 
-/** Leaf predicate over a model custom field. */
 export interface ModelRuleLeafCondition {
   field: string
   op?:
@@ -41,7 +28,6 @@ export interface ModelRuleLeafCondition {
   value?: ModelRuleOperand
 }
 
-/** Boolean combinator or leaf. `{}` always matches. */
 export type ModelRuleCondition =
   | Record<string, never>
   | ModelRuleLeafCondition
@@ -54,7 +40,7 @@ export interface ModelRule {
   workspaceId: string
   modelKey: string
   name: string
-  /** "Applies to" fields. The condition is authoritative. */
+
   fieldKeys: string[]
   condition: ModelRuleCondition
   effect: ModelRuleEffect
@@ -176,7 +162,6 @@ export function removeModelRule(
   return client.rpc<void>('remove_model_rule', { p_rule_id: ruleId })
 }
 
-/** The same rule engine the write and submit paths use, for display. */
 export function fetchModelRecordValidation(
   client: DataClient,
   recordId: string,
@@ -186,20 +171,9 @@ export function fetchModelRecordValidation(
   })
 }
 
-// ---------------------------------------------------------------------------
-// MDL-04.2 — shows rules inline on a generated form before the server has seen
-// the values. The server stays authoritative: this never decides what is saved,
-// only what the form says in advance. For typed values it gives the same answer
-// as `internal.model_rule_condition_matches`, which
-// tests/db/app-database-parity.test.ts checks. It is looser in one way: text
-// typed into a number field counts as that number, as the form holds it before
-// it is saved.
-// ---------------------------------------------------------------------------
-
 const numericOperand = z.number()
 const textualOperand = z.string()
 
-/** Either side of a comparison as a stored leaf may carry it: its `value` is optional. */
 type ComparisonOperand = ModelRuleOperand | undefined
 
 function isNullish(value: ModelFieldValue): value is null | undefined | 'null' {
@@ -258,16 +232,11 @@ function isAnyCondition(
   return 'any' in condition
 }
 
-/**
- * The DSL's leaf predicate. `Record<string, never>` cannot be excluded by an
- * `in` check, so TypeScript cannot reach the leaf from the union on its own.
- */
 function leafCondition(condition: ModelRuleCondition): ModelRuleLeafCondition {
   // SAFETY: the empty condition returned true and `not`/`all`/`any` returned above, so the only remaining non-empty shape is the leaf, whose members are then read with their own null handling.
   return condition as ModelRuleLeafCondition
 }
 
-/** Whether the condition holds for these values. `{}` always matches. */
 export function modelRuleConditionMatches(
   condition: ModelRuleCondition | null | undefined,
   values: ModelFieldValues,
@@ -352,7 +321,6 @@ export function modelRuleConditionMatches(
   }
 }
 
-/** Evaluate a model's rules against candidate custom-field values. */
 export function evaluateModelRules(
   rules: ModelRule[],
   values: ModelFieldValues,

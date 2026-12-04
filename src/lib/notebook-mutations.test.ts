@@ -1,8 +1,3 @@
-/**
- * Unit tests for the notebook mutation helpers (ELN-005). The helpers are
- * thin typed wrappers around PostgREST RPCs; these tests pin the wire args
- * and the camelCase mapping of the results using a stub DataClient.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { dataClientTestDouble } from './data-client-test-support'
@@ -17,10 +12,6 @@ import {
 } from './notebook-mutations'
 import type { NotebookBlock } from './notebook-data'
 
-/**
- * A client whose RPC answers with the fixture the test names. The spy records
- * the call the helper made, which is what these tests pin.
- */
 function makeClient(
   rpcImpl: (...args: Parameters<DataClient['rpc']>) => object | null,
 ) {

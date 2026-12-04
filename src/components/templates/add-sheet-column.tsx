@@ -53,14 +53,6 @@ function numberOrUndefined(text: string): number | undefined {
   return Number.isFinite(value) ? value : undefined
 }
 
-/**
- * "Add column" on a draft template's sheet section. The pinned sheet's layout
- * gets the new column as a new version of the sheet definition, which is
- * published (a template can only use a published version) and then the
- * section in this draft is pointed at it. Those are the same schema writes the
- * API, MCP and assistant already offer. Notebooks already made keep the
- * version they were made from.
- */
 export function AddSheetColumnButton({
   templateVersion,
   placementId,

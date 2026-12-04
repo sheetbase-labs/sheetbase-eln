@@ -1,11 +1,3 @@
-/**
- * DATA-007 — Dataset Explorer data layer unit tests.
- *
- * Covers the pure helpers that define the safe limits: PostgREST query
- * construction, saved-view sanitisation against stale local storage, the
- * transformation validator, and the default chart spec builder. The store
- * is exercised with an in-memory Storage so it never touches the browser.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -166,7 +158,6 @@ describe('buildDatasetRowQuery', () => {
       ),
     )
 
-    // Only the first DATASET_MAX_FILTERS filters are emitted.
     const matches = q.match(/col_\d+=eq\./g) ?? []
     expect(matches.length).toBe(DATASET_MAX_FILTERS)
   })
@@ -491,9 +482,6 @@ describe('sanitizeDatasetView', () => {
       columns: [column({ id: 'col-2', field_name: 'col_beta', label: 'pH' })],
     })
 
-    // Default view sorts by col_beta (still present), filters by col_alpha
-    // (gone) and hides col_alpha (gone): only the filter and hidden field
-    // are stripped.
     const safe = sanitizeDatasetView(view(), t.columns)
     expect(safe.spec.query.sorting).toEqual([{ id: 'col_beta', desc: true }])
     expect(safe.spec.query.filters).toEqual([])
@@ -835,8 +823,6 @@ describe('resolveDatasetDeepLinkSelection', () => {
   })
 
   it('holds the requested Dataset while its lifecycle is still resolving', () => {
-    // The requested ID is absent from the active-only list, but the lookup
-    // has not answered yet: falling back now could select the wrong object.
     expect(
       resolveDatasetDeepLinkSelection({
         datasets: listed,

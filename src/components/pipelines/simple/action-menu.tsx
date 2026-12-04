@@ -9,18 +9,11 @@ import type { CatalogueContext } from '#/lib/pipelines/simple/catalogue'
 import { KEEP_KINDS } from '#/lib/pipelines/simple/recipe'
 import type { RecipeAction } from '#/lib/pipelines/simple/recipe'
 
-/** The board lists these in two columns: asking and flagging on the left, what it can change on the right. */
 const COLUMNS = [
   ['flag', 'ask', 'notify'],
   ['eln', 'keep'],
 ] as const
 
-/**
- * The "and…" menu: everything Simple can do, in groups. Run code is listed so
- * a person sees where Simple stops, with the way to Standard beside it. The
- * actions that are never offered (signing, approving, deleting) are said once
- * at the bottom.
- */
 export function ActionMenu({
   context,
   hasKeep,
@@ -29,9 +22,9 @@ export function ActionMenu({
   onConvert,
 }: {
   context: CatalogueContext
-  /** A recipe keeps its results once, so the keep lines go when one is there. */
+
   hasKeep: boolean
-  /** A recipe that starts on an event has no rows: it can tell people, not work on rows. */
+
   withoutSnapshot?: boolean
   onPick: (action: RecipeAction) => void
   onConvert: () => void
@@ -122,7 +115,6 @@ export function ActionMenu({
   )
 }
 
-/** Where Simple stops: running code needs Standard, with the way there beside it. */
 function CodeRows({ onConvert }: { onConvert: () => void }) {
   const groupLabel = words('catalogue.groups')
 

@@ -1,17 +1,3 @@
-/**
- * ScientificRecordLinker — the minimal SCI-001 integration that lets a
- * notebook workflow find and link a sample, material or protocol record.
- *
- * Combines the RecordPicker with the existing `create_record_link` RPC. The
- * caller provides the source notebook record id and the active links; the
- * linker drives the kind selector, debounced search, and link creation, then
- * invalidates the caller's links query so the inspector updates. Cross-
- * workspace records are invisible under RLS, so the picker cannot offer one.
- *
- * Decision 0026; follows DESIGN.md and the concept system. This is the
- * picker/summary foundation — not the full protocol/material notebook blocks
- * (SCI-002).
- */
 import { t } from '#/copy'
 import {
   useMutation,
@@ -55,26 +41,18 @@ import {
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
 
 export interface ScientificRecordLinkerProps {
-  /** The notebook record that owns the outgoing links. */
   sourceRecordId: string
-  /** Current outgoing links (from the inspector's links query). */
+
   links: NotebookLink[]
-  /** DataClient for search/link creation. Defaults to the notebook client. */
+
   client?: DataClient
-  /** Called after a link is created so the caller can refetch. */
+
   onLinked?: () => void
-  /** Suppress the per-record summary cards. Use when the caller renders
-   * its own compact link summary (e.g. the notebook inspector's "Link to"
-   * count pills) and doesn't want the detailed properties dumped into the
-   * same scroll. */
+
   hideSummaries?: boolean
-  /**
-   * MODEL-03: the source record's Model key. With `rules`, kind tabs the
-   * Model does not accept are not offered; omitted leaves every kind
-   * available as today.
-   */
+
   sourceModelKey?: string
-  /** MODEL-03: declared relationship rules for the source Model. */
+
   rules?: ModelRelationshipRule[]
 }
 
@@ -90,11 +68,6 @@ const KIND_OPTIONS: { kind: ScientificRecordKind; label: string }[] = [
   },
 ]
 
-/**
- * Whether the kind tab may be offered for the source Model. Record-backed
- * model keys align with record kinds by canonical seed, so the kind
- * addresses the rule's target model directly.
- */
 function isLinkerKindAllowed(
   kind: ScientificRecordKind,
   sourceModelKey: string | undefined,
@@ -109,7 +82,6 @@ function isLinkerKindAllowed(
   })
 }
 
-/** Why creating the link failed, in the words the person needs. */
 function LinkFailureNotice({ error }: { error: Error }) {
   return (
     <p role="alert" className="px-2 py-1 text-xs text-danger">
@@ -118,7 +90,6 @@ function LinkFailureNotice({ error }: { error: Error }) {
   )
 }
 
-/** The message for one failed link creation. */
 function linkFailureMessage(error: Error): string {
   if (isDuplicateLinkError(error)) return DUPLICATE_SCIENTIFIC_LINK_MESSAGE
 
@@ -139,7 +110,6 @@ function linkFailureMessage(error: Error): string {
   return t('notebook.scientificRecordLinker.couldNotCreateLink')
 }
 
-/** The kind a fresh picker opens on: Sample when the rule allows it. */
 function preferredKind(
   allowedKinds: readonly { kind: ScientificRecordKind }[],
 ): ScientificRecordKind {
@@ -148,13 +118,11 @@ function preferredKind(
   return allowedKinds[0]?.kind ?? 'sample'
 }
 
-/** What one tab's rule says about the links already made. */
 interface ActiveRuleStatus {
   activeRule: ModelRelationshipRule | undefined
   activeStatus: ReturnType<typeof relationshipRuleStatus> | undefined
 }
 
-/** Capacity context for one tab, from the declared rule and the current edges. */
 function activeRuleStatus(
   links: NotebookLink[],
   sourceModelKey: string | undefined,
@@ -187,7 +155,6 @@ function activeRuleStatus(
   }
 }
 
-/** Which kinds this link's rule accepts, and which it does not. */
 function LinkerRestrictionNote({
   accepted,
   notAccepted,
@@ -210,7 +177,6 @@ function LinkerRestrictionNote({
   )
 }
 
-/** That the rule's ceiling on this link type has been reached. */
 function LinkerMaximumNote({
   count,
   maxLinks,
@@ -251,7 +217,6 @@ export function ScientificRecordLinker({
     isLinkerKindAllowed(opt.kind, sourceModelKey, rules),
   )
 
-  // The kinds this link's rule does not accept, named so the person knows why.
   const acceptedKinds = new Set(allowedKinds.map((opt) => opt.kind))
   const notAccepted = KIND_OPTIONS.filter((opt) => !acceptedKinds.has(opt.kind))
 
@@ -262,8 +227,6 @@ export function ScientificRecordLinker({
   const [query, setQuery] = useState('')
   const restricted = allowedKinds.length < KIND_OPTIONS.length
 
-  // Rules can arrive after mount (async fetch); never strand the picker on
-  // a tab the Model does not accept.
   const activeKind = allowedKinds.some((option) => option.kind === kind)
     ? kind
     : preferredKind(allowedKinds)
@@ -306,7 +269,6 @@ export function ScientificRecordLinker({
     },
   })
 
-  // Resolve linked scientific records for the summary panel.
   const scientificLinks = links.filter((l) =>
     isScientificRecordKind(l.targetKind),
   )

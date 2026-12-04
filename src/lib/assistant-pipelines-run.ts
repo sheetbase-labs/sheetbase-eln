@@ -4,10 +4,6 @@ import type {
   PipelinesActionResult,
 } from './assistant-pipelines'
 
-/**
- * Runs a pipeline or plugin card's action. Loaded only in the browser, when a
- * button is pressed: each one is the ordinary call, made as the person.
- */
 export async function runPipelinesAction(
   client: DataClient,
   action: PipelinesAction,
@@ -41,8 +37,6 @@ export async function runPipelinesAction(
         openHref: `/pipelines/${action.definitionId}/runs/${action.runId}`,
       }
     case 'pipeline.publish':
-      // Publishing needs an admin's approval: this asks for it. Deciding
-      // stays with a person in the app.
       await client.rpc('request_pipeline_publish', {
         p_workspace_id: action.workspaceId,
         p_version_id: action.versionId,

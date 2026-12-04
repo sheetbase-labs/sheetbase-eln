@@ -31,7 +31,7 @@ describe('change reason', () => {
     expect(first).toBe('Corrected the volume')
     expect(second).toBe('Corrected the volume')
     expect(asker).toHaveBeenCalledTimes(1)
-    // Later edits are covered without another question.
+
     expect(await askForChangeReason()).toBe('Corrected the volume')
     expect(asker).toHaveBeenCalledTimes(1)
   })

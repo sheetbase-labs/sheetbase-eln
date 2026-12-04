@@ -1,12 +1,3 @@
-/**
- * Recording a push of the version file on a draft.
- *
- * Proves against a real PostgreSQL surface that:
- *  - a push records who, when and the commit on the draft, and changes nothing else
- *    (not the configuration, not the revision);
- *  - a push with no commit records none, and a later push replaces the record;
- *  - only a draft can be pushed to, and a member cannot record one.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

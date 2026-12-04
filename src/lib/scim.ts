@@ -1,14 +1,3 @@
-/**
- * SCIM 2.0 (RFC 7643 and 7644) for users and groups: the parts that do not
- * need a database. Parsing filters and patch requests, and shaping what the
- * endpoint sends back, live here so they can be tested on their own;
- * `scim.server.ts` carries the requests to the database.
- *
- * Identity providers differ in small ways (Okta sends `{"value": {...}}` with
- * no path; Entra ID sends `"Replace"` capitalised and booleans as the strings
- * `"True"` and `"False"`), so patch handling accepts both.
- */
-
 import { z } from 'zod'
 
 export const SCIM_SCHEMAS = {
@@ -24,7 +13,6 @@ export const SCIM_SCHEMAS = {
 
 export const SCIM_CONTENT_TYPE = 'application/scim+json'
 
-/** The most one page may hold. */
 export const SCIM_MAX_PAGE = 100
 
 export class ScimError extends Error {
@@ -64,18 +52,11 @@ export interface Page<T> {
   rows: T[]
 }
 
-// -- Filters -----------------------------------------------------------------
-
 export interface Eq {
   attribute: string
   value: string
 }
 
-/**
- * Identity providers look people up with one equality, e.g.
- * `userName eq "ada@lab.org"`. That is all the endpoint answers; it says so
- * rather than quietly returning everyone for a filter it cannot read.
- */
 export function parseFilter(
   raw: string | null,
   allowed: readonly string[],
@@ -106,7 +87,6 @@ export function parseFilter(
   return { attribute, value: match[2].replace(/\\(.)/g, '$1') }
 }
 
-/** The first row a page starts at, and how many rows it may hold. */
 export interface ScimPaging {
   start: number
   count: number
@@ -136,12 +116,8 @@ export function parsePaging(query: URLSearchParams): ScimPaging {
   }
 }
 
-// -- Reading what the provider sent ------------------------------------------
-
-/** A SCIM request body as the HTTP layer hands it over: JSON, not yet shaped. */
 type ScimJson = z.core.util.JSONType
 
-/** A JSON object's entries; every value keeps its JSON type until decoded. */
 const objectSchema = z.record(z.string(), z.json())
 
 type ScimObject = z.infer<typeof objectSchema>
@@ -160,7 +136,6 @@ function asText(value: ScimJson | undefined): string | undefined {
   return text.success ? text.data : undefined
 }
 
-/** Text that is not only space, exactly as the provider sent it. */
 function asNamedText(value: ScimJson | undefined): string | undefined {
   const text = asText(value)
 
@@ -175,7 +150,6 @@ export interface UserChanges {
   active?: boolean
 }
 
-/** Entra ID sends booleans as "True" and "False". */
 export function toBoolean(value: ScimJson | undefined): boolean | undefined {
   const flag = z.boolean().safeParse(value)
 
@@ -209,7 +183,6 @@ function pickEmail(value: ScimJson | undefined): string | undefined {
   return asText(primary?.value)
 }
 
-/** The `externalId` a provider sent, and null for a value it did not send as text. */
 function readExternalId(object: ScimObject): string | null | undefined {
   if (!Object.hasOwn(object, 'externalId')) return undefined
 
@@ -243,7 +216,6 @@ function nameOf(value: ScimObject): string | undefined {
   return undefined
 }
 
-/** A user as the provider sent it, whole (POST and PUT). */
 export function readUser(body: ScimJson): UserChanges {
   const user = asObject(body)
 
@@ -316,11 +288,6 @@ export function readPatch(body: ScimJson): PatchOperation[] {
   })
 }
 
-/**
- * Turn user patch operations into the changes to make. Attributes Sheetbase
- * does not keep (phone numbers, titles, enterprise extension) are accepted
- * and ignored, as the standard asks of a server that does not store them.
- */
 export function userChangesFromPatch(body: ScimJson): UserChanges {
   const changes: UserChanges = {}
 
@@ -432,7 +399,6 @@ function memberIds(value: ScimJson | undefined): string[] {
   })
 }
 
-/** A group as the provider sent it, whole (POST and PUT). */
 export function readGroup(body: ScimJson): GroupChanges {
   const group = asObject(body)
 
@@ -457,10 +423,6 @@ export function readGroup(body: ScimJson): GroupChanges {
   return changes
 }
 
-/**
- * Apply group patch operations to the members as they stand and return the
- * full list the group should have afterwards.
- */
 export function groupChangesFromPatch(
   body: ScimJson,
   currentMembers: string[],
@@ -539,8 +501,6 @@ export function groupChangesFromPatch(
 
   return changes
 }
-
-// -- What goes back ----------------------------------------------------------
 
 export function toScimUser(doc: UserDoc, base: string) {
   const [given, ...rest] = doc.display_name.split(' ')
@@ -669,7 +629,6 @@ export function resourceTypes(base: string) {
   ]
 }
 
-/** One attribute description in a SCIM schema document. */
 interface ScimAttribute {
   name: string
   type: string
@@ -682,7 +641,6 @@ interface ScimAttribute {
   subAttributes?: ScimAttribute[]
 }
 
-/** The defaults an attribute description may override. */
 type ScimAttributeFacts = Omit<ScimAttribute, 'name' | 'type'>
 
 const attribute = (

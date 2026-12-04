@@ -19,25 +19,18 @@ import type { RunnerItem } from '#/lib/extensions/runner-points'
 
 export type PublisherItem = RunnerItem<ExtensionPublisherDeclaration>
 
-/** What the publishing server answers once the other system has taken the rows. */
 const sentSchema = z.object({
   message: z.string(),
   link: z.string().optional(),
   rows: z.number(),
 })
 
-/** A refusal the publishing server states, before the other system has taken anything. */
 const refusalSchema = z.object({
   error: z.object({ message: z.string().optional() }).optional(),
 })
 
 type Sent = z.infer<typeof sentSchema>
 
-/**
- * Sends a dataset to another system with a plugin publisher. It says where the
- * data will go before anything leaves, asks for whatever the publisher needs,
- * and reports exactly what the other system answered.
- */
 export function PublishDialog({
   publisher,
   datasetName,

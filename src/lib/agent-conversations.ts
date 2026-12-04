@@ -5,12 +5,6 @@ import type { AssistantUIMessage } from '#/lib/assistant-chat'
 import { messageText } from '#/lib/assistant-chat'
 import { cardOutcomeFor } from '#/lib/assistant-card-outcomes'
 
-/**
- * The Agent page's saved conversations: the list on the left of the page and
- * the messages of one. They are the person's own (row-level security), kept
- * through `save_assistant_conversation` and friends.
- */
-
 export interface ConversationSummary {
   id: string
   title: string
@@ -52,7 +46,6 @@ export async function fetchConversation(
   return rows.at(0) ?? null
 }
 
-/** Messages worth keeping: the ones that were answered, not a failed attempt. */
 export function messagesToSave(
   messages: readonly AssistantUIMessage[],
 ): AssistantUIMessage[] {
@@ -68,7 +61,6 @@ export function messagesToSave(
 
 const savedOutputObject = z.looseObject({})
 
-/** A card's outcome is saved on its tool part, so a later chat can read it. */
 function withOutcomes(message: AssistantUIMessage): AssistantUIMessage {
   if (message.role !== 'assistant') return message
 
@@ -124,7 +116,6 @@ export async function deleteConversation(
 
 const TITLE_CHARS = 48
 
-/** Greetings and polite lead-ins that say nothing about the chat. */
 const LEAD_INS = [
   /^(?:hi|hello|hey)(?: there)?\b[\s,!.]*/i,
   /^(?:please|pls|ok(?:ay)?|so)\b[\s,]*/i,
@@ -134,15 +125,8 @@ const LEAD_INS = [
   /^(?:help me|i need to|i want to)\s+/i,
 ]
 
-/** "setup a" reads as the verb in a title. */
 const SET_UP = /^setup\b/i
 
-/**
- * A conversation's title: what the person asked, as a short name. Greetings
- * and lead-ins such as "I'd like you to" are dropped so chats that start alike
- * still read apart, only the first sentence is kept, and a long one is cut at
- * a word.
- */
 export function titleFromMessages(
   messages: readonly AssistantUIMessage[],
 ): string | undefined {
@@ -206,7 +190,6 @@ export function groupOf(updatedAt: string, now: Date): ConversationGroup {
   return 'earlier'
 }
 
-/** The list in groups, newest first, leaving out the groups with nothing in them. */
 export function groupConversations(
   rows: readonly ConversationSummary[],
   now: Date = new Date(),

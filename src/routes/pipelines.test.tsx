@@ -1,8 +1,3 @@
-/**
- * The Pipelines list tells a failed read from an empty workspace, offers the way
- * to register the first pipeline, and counts a run waiting for a person as
- * needing attention (the Inbox sends people here for exactly that).
- */
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -15,14 +10,12 @@ import type * as notebookDataModule from '#/lib/notebook-data'
 import type * as pipelinesDataModule from '#/components/pipelines/pipelines-data'
 import type { PipelineListRow } from '#/components/pipelines/pipelines-data'
 
-/** A React component: something that can be called. */
 const routeComponent = z.custom<React.ComponentType>(
   (value) => z.function().safeParse(value).success,
 )
 
 const List = routeComponent.parse(Route.options.component)
 
-/** The rows and read state these cases hand the list's query hook. */
 interface ListState {
   rows: PipelineListRow[]
   isError: boolean
@@ -163,7 +156,7 @@ describe('Pipelines list states', () => {
   it('offers New pipeline from the empty workspace', () => {
     renderList()
     expect(screen.getByText(/No pipelines yet/)).toBeTruthy()
-    // The top bar's New makes the first; the blank state offers its own.
+
     expect(screen.getAllByRole('button', { name: /New pipeline/ }).length).toBe(
       1,
     )
@@ -185,7 +178,7 @@ describe('Pipelines list states', () => {
     state.rows = [row('waiting')]
     state.tab = 'needsattention'
     renderList()
-    // The tab counts it; the footer says nothing while no filter hides rows.
+
     expect(
       screen.getByRole('link', { name: /Needs attention\s*1/ }),
     ).toBeTruthy()

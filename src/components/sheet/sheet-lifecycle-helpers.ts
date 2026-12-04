@@ -1,6 +1,5 @@
 import { t } from '#/copy'
 
-/** Local-only sheets use promotion rather than Definition-backed writes. */
 export function lifecycleErrorText(message: string): string {
   if (/active Definition-backed Sheet Instance required/i.test(message))
     return t('notebook.canonicalSheetLifecyclePanel.thisSheetIsNot')

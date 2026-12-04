@@ -1,8 +1,3 @@
-/**
- * The samples an experiment is working with, for laying them out on a plate.
- * They are the samples linked to the experiment, so a plate well can name the
- * sample it holds and the result reaches that sample.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { notebookDataClient } from '#/lib/notebook-data'

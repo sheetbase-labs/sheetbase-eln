@@ -1,13 +1,3 @@
-/**
- * Checks for the assistant (server side).
- *
- * Each check puts a task to the assistant's own tools against a fixture
- * workspace and compares what comes back with a known right answer. In tools
- * mode nothing is asked of a model: the lookups and cards run exactly as in the
- * app, so the checks work with AI switched off and catch a change that breaks
- * a lookup or a card. In model mode the connected model is asked the question
- * in plain words, with the same tools, and its answer and cards are checked.
- */
 import { createAssistantToolkit } from './assistant-tools.server'
 import { streamAssistant } from './assistant'
 import type { AssistantDeps } from './assistant'
@@ -35,7 +25,6 @@ const FIXTURE_USER = 'eval-fixture-user'
 
 type Row = Record<string, z.core.util.JSONType | undefined>
 
-/** The invented lab the checks run against. */
 export const EVAL_FIXTURE = {
   reagent_orders: [
     {
@@ -157,11 +146,6 @@ export const EVAL_FIXTURE = {
   ],
 }
 
-// ---------------------------------------------------------------------------
-// A tiny read-only PostgREST for the fixture.
-// ---------------------------------------------------------------------------
-
-/** A fixture value as the sort compares it: the number, the text, or its JSON. */
 function comparable(value: z.core.util.JSONType): string | number {
   const numeric = z.number().safeParse(value)
 
@@ -172,7 +156,6 @@ function comparable(value: z.core.util.JSONType): string | number {
   return textual.success ? textual.data : JSON.stringify(value)
 }
 
-/** Numbers sort numerically; anything else sorts as text. */
 function compareOrder(left: string | number, right: string | number): number {
   const numbers = z.tuple([z.number(), z.number()]).safeParse([left, right])
 
@@ -240,7 +223,6 @@ function matchesFilter(
   }
 }
 
-/** Reads the rows a query would return from fixture tables. Read-only. */
 export function createFixtureClient(
   tables: Record<string, Row[]> = EVAL_FIXTURE,
 ): DataClient {
@@ -305,10 +287,6 @@ export function createFixtureClient(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Tasks.
-// ---------------------------------------------------------------------------
-
 interface Outcome {
   text: string
   proposals: AssistantProposal[]
@@ -320,17 +298,17 @@ const cardAction = z.looseObject({ kind: z.string() })
 interface Expectation {
   includes?: string[]
   excludes?: string[]
-  /** The card the assistant should have made, by its action kind. */
+
   card?: { kind: string; match?: Record<string, z.core.util.JSONType> }
-  /** No card should have been made. */
+
   noCard?: boolean
 }
 
 interface TaskDefinition {
   meta: EvalTaskMeta
-  /** The tool the task runs in tools mode. */
+
   tool?: { name: string; args: Record<string, z.core.util.JSONType> }
-  /** For tasks that need no tools or model at all. */
+
   direct?: () => { text: string }
   expect: Expectation
 }
@@ -556,10 +534,6 @@ function expectedText(expectation: Expectation): string {
   return parts.join('; ')
 }
 
-// ---------------------------------------------------------------------------
-// Running.
-// ---------------------------------------------------------------------------
-
 export interface ModelHarness {
   deps: Omit<AssistantDeps, 'client' | 'toolkit'>
 }
@@ -641,21 +615,16 @@ async function runWithModel(
   return { text, proposals }
 }
 
-/** The tool a task would make the assistant use, for scripted models in tests. */
 export function evalTaskTool(key: string): TaskDefinition['tool'] {
   return TASKS.find((task) => task.meta.key === key)?.tool
 }
 
 export interface RunEvalsInput {
   mode: EvalMode
-  /** Needed in model mode. */
+
   harness?: ModelHarness
 }
 
-/**
- * Run every check. In model mode, tasks that need a model run through it; the
- * guardrail checks, which need none, run either way.
- */
 export async function runEvalTasks(
   input: RunEvalsInput,
 ): Promise<EvalResult[]> {
@@ -699,7 +668,6 @@ export async function runEvalTasks(
 
     let problem = check(outcome, task.expect)
 
-    // A tool error is only the right answer when the task expects a refusal.
     if (outcome.error && !task.expect.noCard) {
       problem = outcome.error
     }

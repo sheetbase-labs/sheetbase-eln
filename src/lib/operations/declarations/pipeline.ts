@@ -1,8 +1,3 @@
-/**
- * Operations a pipeline step can run. Their API entries are declared in the
- * core API contracts or `lab-api-surface.ts`; the pipeline action is generated
- * from the declaration here.
- */
 import { t } from '#/copy'
 
 import { defineOperations, input } from '../descriptor'

@@ -1,7 +1,3 @@
-/**
- * J-DAT-12 — the "No version yet" empty state points at the control that
- * exists (Edit model, then Start draft) and links to it.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -36,7 +32,6 @@ const fixtureFetch: typeof fetch = (input, init) => {
   throw new Error(`Unexpected request: ${request.method} ${request.url}`)
 }
 
-// The singleton DataClient captures fetch at import time; replace only HTTP.
 vi.stubGlobal('fetch', fixtureFetch)
 
 const { Route } = await import('./fields')

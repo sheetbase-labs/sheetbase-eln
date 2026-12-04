@@ -31,7 +31,6 @@ const drawn = (smiles: string) => {
   return molecule
 }
 
-/** Acetic acid and ethanol, with acid over the arrow, making ethyl acetate and water. */
 const esterification = () => {
   const reaction = ocl.Reaction.fromMolecules(
     [drawn('CC(=O)O'), drawn('OCC')],

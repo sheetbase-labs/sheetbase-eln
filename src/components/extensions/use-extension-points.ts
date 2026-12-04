@@ -1,12 +1,3 @@
-/**
- * EXT-02 host hook: enabled-install contributions for the current caller.
- *
- * Reads the workspace installs through the public EXT-01 client surface
- * and resolves them through the single registry for the caller's role.
- * Loading and failure resolve to empty points — contributed UI degrades
- * to "group absent", never an error surface (the Favourites/Projects
- * palette precedent).
- */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 

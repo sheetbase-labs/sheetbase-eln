@@ -29,10 +29,6 @@ const SORT_LABELS = {
 
 type PageAi = ReturnType<typeof usePageAi>
 
-/**
- * The search toolbar: the words, sort, the quick filters, the by-meaning
- * switch and the rule builder.
- */
 export function SearchToolbar({
   search,
   setSearch,
@@ -157,7 +153,6 @@ export function SearchToolbar({
   )
 }
 
-/** The words box: a typed query becomes filters on submit. */
 function SearchForm({
   draft,
   onDraftChange,
@@ -179,7 +174,6 @@ function SearchForm({
       onSubmit={async (event) => {
         event.preventDefault()
 
-        // `type:sample -project:"AAV8 TFF"` becomes filters; the rest stays text.
         try {
           const typed = await parseTypedSearch(draft, filterFields)
           const merged = andFilters(treeFilter, typed.filter)
@@ -213,7 +207,6 @@ function SearchForm({
   )
 }
 
-/** Sort, project, updated, owner and the archived switch — the narrowing facets. */
 function SearchFacetMenus({
   search,
   setSearch,
@@ -289,7 +282,6 @@ function SearchFacetMenus({
   )
 }
 
-/** The sort order, named by what it sorts on. */
 function SearchSortMenu({
   sort,
   setSearch,
@@ -325,7 +317,6 @@ function SearchSortMenu({
   )
 }
 
-/** What the assistant's last filter run said, or nothing while it is idle. */
 export function SearchAiNote({
   phase,
   count,

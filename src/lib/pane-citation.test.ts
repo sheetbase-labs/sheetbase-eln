@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { createDataClient } from './data-client'
 import { citationLabel, citationTarget, resolveCitation } from './pane-citation'
 
-/** A real data client over a recorded transport, answering each read with `rows`. */
 function readingClient(rows: unknown[]) {
   const urls: URL[] = []
 

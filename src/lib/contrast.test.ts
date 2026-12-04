@@ -27,8 +27,6 @@ describe('oklchToSrgb', () => {
 })
 
 describe('srgbToOklch', () => {
-  // DSYS-02: the token conversion in scripts/design-tokens.mts is only trusted
-  // if hex → OKLCH → sRGB returns the same colour to within one 8-bit step.
   it.each(['#006EDC', '#0F141C', '#FDFDFF'])(
     'round-trips %s within one 8-bit step',
     (hex) => {
@@ -65,12 +63,6 @@ describe('contrastRatio', () => {
   })
 })
 
-// --- Token-level checks against src/styles.css -----------------------------
-// The OKLCH values below are the UI system v3 tokens from
-// scripts/design-tokens.mts, copied into the :root and .dark blocks of
-// src/styles.css. If a token drifts, these tests fail and force the change to
-// be reviewed for WCAG 2.2 AA impact.
-
 const LIGHT = {
   bg: { L: 0.995, C: 0.003, h: 286.4 },
   surface: { L: 1, C: 0, h: 89.9 },
@@ -78,13 +70,11 @@ const LIGHT = {
   text: { L: 0.19, C: 0.018, h: 259.7 },
   textMuted: { L: 0.501, C: 0.02, h: 259.4 },
   textFaint: { L: 0.55, C: 0.019, h: 259.4 },
-  // Raised from the design snapshot's 0.966 so disabled text (textFaint)
-  // clears AA on the surface disabled controls render against.
+
   surfaceDisabled: { L: 0.976, C: 0.005, h: 258.3 },
   accent: { L: 0.551, C: 0.188, h: 256 },
   accentStrong: { L: 0.551, C: 0.188, h: 256 },
-  // Primary-tinted text (chips and labels) — --primary itself is a surface
-  // colour and fails AA as 10–12px text on a primary wash.
+
   primaryText: { L: 0.5, C: 0.188, h: 256 },
   onAccent: { L: 1, C: 0, h: 89.9 },
   dangerText: { L: 0.5, C: 0.182, h: 29.5 },
@@ -123,8 +113,6 @@ function ratioFor(fg: Oklch, bg: Oklch) {
   return contrastRatio(oklchToSrgb(fg), oklchToSrgb(bg))
 }
 
-// WCAG 2.2 AA: >= 4.5 for normal text, >= 3 for large text. The pairs below
-// carry body text, identifiers, links or status labels, so we require 4.5.
 const AA_NORMAL = 4.5
 
 const PAIRS: Array<[keyof typeof LIGHT, keyof typeof LIGHT]> = [
@@ -137,7 +125,7 @@ const PAIRS: Array<[keyof typeof LIGHT, keyof typeof LIGHT]> = [
   ['textFaint', 'bg'],
   ['textFaint', 'surface'],
   ['textFaint', 'surfaceMuted'],
-  // Disabled controls render --faint-foreground on --surface-disabled.
+
   ['textFaint', 'surfaceDisabled'],
   ['onAccent', 'accentStrong'],
   ['accent', 'surface'],
@@ -167,11 +155,6 @@ for (const [theme, tokens] of [
   })
 }
 
-/**
- * `bg-primary/10` and `/15` over a surface, composited channel by channel:
- * WCAG measures the painted pixels, not the translucent layer the harness
- * would otherwise skip.
- */
 function washOver(
   wash: Oklch,
   alpha: number,
@@ -187,9 +170,6 @@ function washOver(
   ]
 }
 
-// The primary-text chips read `text-primary-text`, so the declarations that
-// utility resolves through are pinned here: without them the class emits
-// nothing and the labels silently fall back to an inherited colour.
 const styles = readFileSync('src/styles.css', 'utf8')
 
 describe('primary text token wiring', () => {
@@ -200,10 +180,6 @@ describe('primary text token wiring', () => {
   })
 })
 
-// The primary-tinted chips: record and comment initials, the record-link
-// icon, the co-editing pill and the sample-type tag all read primaryText on
-// bg-primary/10 or /15. Reading --primary there measures 3.98:1 light and
-// 3.10:1 dark on the /15 wash, so the wash is composited before measuring.
 for (const [theme, tokens] of [
   ['light', LIGHT],
   ['dark', DARK],

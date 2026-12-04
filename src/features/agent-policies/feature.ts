@@ -1,24 +1,8 @@
-/**
- * Agent permissions: what agents may do on their own (Auto, Ask or Never), the
- * agents on the Agents page, their signed policies, operation policies, the
- * requests agents make and the AI switches.
- *
- * The rule across every surface: away from the app (a token, MCP, a plugin
- * without a person's confirmation, a pipeline) what agents may do can only be
- * tightened. Widening is asked for with `request_agent_action`, and those
- * requests always wait for a person; the database enforces this
- * (`internal.agent_action_always_ask`, `internal.is_person_in_app`).
- */
 import { defineFeature } from '../define'
 import { AGENT_POLICY_LAB_TABLES } from './api-tables'
 import { AGENT_POLICY_EVENT_LABELS, AGENT_POLICY_EVENTS } from './events'
 import { AGENT_POLICY_OPERATIONS } from './operations'
 
-/**
- * Actions that change what agents may do. An agent may ask for them but the
- * request always waits for someone who manages the AI settings: they cannot be
- * set to Auto. Same list as `internal.agent_action_always_ask`.
- */
 export const AGENT_PERMISSION_ACTIONS: readonly string[] = Object.freeze([
   'set_agent_action_policy',
   'set_agent_definition_enabled',
@@ -27,17 +11,12 @@ export const AGENT_PERMISSION_ACTIONS: readonly string[] = Object.freeze([
   'update_workspace_ai_settings',
 ])
 
-/** Lists agents, their settings and policies; answers in the reply. */
 export const AGENTS_READ_TOOL = 'sheetbase.agents.list'
 
 export function agentActionAlwaysAsk(key: string): boolean {
   return AGENT_PERMISSION_ACTIONS.includes(key)
 }
 
-/**
- * What stays off the token API, and why. Each is a person's own act in the
- * app: an approval or a signature.
- */
 const NOT_EXPOSED = {
   decide_agent_action:
     'Approving or rejecting what an agent asked to do is a person’s decision in the app; tokens and pipelines are refused, so an agent never approves its own request. The assistant offers it as a card the person presses.',
@@ -66,8 +45,7 @@ export const feature = defineFeature({
   eventLabels: AGENT_POLICY_EVENT_LABELS,
   labTables: AGENT_POLICY_LAB_TABLES,
   notExposed: NOT_EXPOSED,
-  // Before the built-in groups and People: `update_workspace_ai_settings`
-  // would otherwise land under the workspace, and requests under Shipments.
+
   agentArea: {
     area: 'Agents and AI',
     match: /(^|_)agents?(_|$)|watcher|^update_workspace_ai_/,

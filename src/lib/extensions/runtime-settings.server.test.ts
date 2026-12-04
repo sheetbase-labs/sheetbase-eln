@@ -1,6 +1,3 @@
-/**
- * Where a plugin’s packages stand, the settings route and what a call runs with.
- */
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -19,8 +16,6 @@ import type {
 import { handlePluginRuntime } from './runtime-settings-route.server'
 import type { PluginRuntimeRouteDeps } from './runtime-settings-route.server'
 
-// The session and database layers are exercised by the other plugin routes;
-// here the session resolves to a fixed administrator.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The handler resolves its session through the module-level request-auth functions; this suite fixes the administrator session and keeps the real error envelope.
 vi.mock('../request-auth', () => ({
   realSessionAuthDeps: {},
@@ -292,7 +287,6 @@ describe('POST/GET /api/plugins/runtime', () => {
               return null
             }
 
-            // list_extensions
             return []
           },
           list: async () => [
@@ -311,7 +305,6 @@ describe('POST/GET /api/plugins/runtime', () => {
     return { deps, store, audit, r }
   }
 
-  /** The shape this suite reads back from the route's list response. */
   const runtimeList = z.object({
     runtime: z.array(z.object({ requirements: z.array(z.string()) })),
   })

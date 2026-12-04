@@ -290,17 +290,6 @@ describe('effective project witness candidates', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// R5-SHELL-05 — the step-up error contract the signing surfaces rely on.
-//
-// `postSignatureAuthentication` turns the server's `{code, message}` body into
-// a typed error so a surface can tell an ended session (401 `session_expired`)
-// from a refused password (401, no code) or the signing lock (423) without
-// parsing prose. A wrong password must never be mistaken for an expired
-// session, or the person would be thrown out of the dialog for a typo.
-// ---------------------------------------------------------------------------
-
-/** A step-up response body: the server's `{code, message}` or the issued token. */
 type StepUpReply =
   | { code?: string; message: string }
   | { token: string; expiresAt: string; authMethod: string }

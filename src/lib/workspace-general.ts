@@ -1,6 +1,3 @@
-/**
- * SET-01.1 — workspace general settings.
- */
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
 
@@ -11,26 +8,24 @@ export interface WorkspaceGeneral {
   dateFormat: string
   numberFormat: 'decimal' | 'scientific'
   publicationApprovalRequired: boolean
-  /** SET-01.3 / EXP-05.5 — whether this workspace allows offline editing. */
+
   offlineEditingAllowed: boolean
-  /** Changing a saved value needs a reason, kept in History. */
+
   requireChangeReason: boolean
-  /** An approving signature locks the record; a change then needs an amendment. */
+
   lockOnSign: boolean
-  /** Regulated-lab rules: a different admin verifies a signer, experiments
-   * finish only through review, sessions idle out after 30 minutes. */
+
   regulatedLab: boolean
-  /** Whether number fields can carry result limits that judge each result. */
+
   specLimitsEnabled: boolean
-  /** Whether retention rules and legal holds are in use. */
+
   retentionEnabled: boolean
-  /** SET-01.2 — identifier prefix per record kind. */
+
   idPrefixes: Record<string, string>
-  /** When the first admin finished the short setup; null until then. */
+
   setupCompletedAt?: string | null
 }
 
-/** Record kinds whose identifier prefix the workspace can configure. */
 export const ID_PREFIX_KINDS = [
   'experiment',
   'sample',
@@ -42,8 +37,6 @@ export const ID_PREFIX_KINDS = [
   'notebook_template',
 ] as const
 
-/** The prefix a record kind uses until the workspace sets its own
- * (api.next_record_identifier's built-in defaults) and its number width. */
 export const DEFAULT_ID_PREFIXES: Record<
   (typeof ID_PREFIX_KINDS)[number],
   string
@@ -58,7 +51,6 @@ export const DEFAULT_ID_PREFIXES: Record<
   notebook_template: 'TPL',
 }
 
-/** The identifier a kind's next record would get, e.g. "EXP-0001". */
 export function exampleRecordId(
   kind: (typeof ID_PREFIX_KINDS)[number],
   prefix: string,
@@ -69,8 +61,6 @@ export function exampleRecordId(
   return `${prefix || DEFAULT_ID_PREFIXES[kind]}-${String(next).padStart(width, '0')}`
 }
 
-/** The number each record kind will use next, from the database's counters;
- * kinds never used yet start at 1. */
 export async function fetchRecordIdCounters(
   workspaceId: string,
   client: DataClient = notebookDataClient,
@@ -167,12 +157,6 @@ export async function updateWorkspacePublicationPolicy(
   })
 }
 
-/**
- * SET-01.3 / EXP-05.5 — allow or forbid offline editing on this workspace's
- * devices. When off, the notebook must not hold unsynced drafts: the offline
- * store still persists what it is given, so the caller gates its offline hold
- * on this value. Audited as an editing-rule change.
- */
 export async function updateWorkspaceOfflineEditing(
   workspaceId: string,
   allowed: boolean,
@@ -184,10 +168,6 @@ export async function updateWorkspaceOfflineEditing(
   })
 }
 
-/**
- * Whether a saved value needs a reason when it changes, and whether an
- * approving signature locks the record. Both are enforced by the database.
- */
 export async function updateWorkspaceEditingRules(
   workspaceId: string,
   rules: { requireChangeReason: boolean; lockOnSign: boolean },
@@ -200,7 +180,6 @@ export async function updateWorkspaceEditingRules(
   })
 }
 
-/** Turn the regulated-lab rules on or off for the whole workspace. */
 export async function setRegulatedLab(
   workspaceId: string,
   regulated: boolean,
@@ -212,7 +191,6 @@ export async function setRegulatedLab(
   })
 }
 
-/** Turn result limits on or off for the whole workspace. */
 export async function setSpecLimitsEnabled(
   workspaceId: string,
   enabled: boolean,
@@ -224,7 +202,6 @@ export async function setSpecLimitsEnabled(
   })
 }
 
-/** Turn retention rules and legal holds on or off for the whole workspace. */
 export async function setRetentionEnabled(
   workspaceId: string,
   enabled: boolean,
@@ -236,7 +213,6 @@ export async function setRetentionEnabled(
   })
 }
 
-/** SET-01.1 — rename the workspace (admin only). */
 export async function updateWorkspaceName(
   workspaceId: string,
   name: string,

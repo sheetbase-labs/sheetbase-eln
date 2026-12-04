@@ -9,11 +9,6 @@ import { CodeBlock } from '#/components/ui/code-block'
 import { Field, Input } from '#/components/ui/input'
 import { Muted } from '#/components/ui/layout'
 
-/**
- * A disclosure: one trigger, one panel. The trigger carries `aria-expanded` and
- * `aria-controls` and works from the keyboard; the panel is not mounted while
- * closed unless the caller keeps it.
- */
 const meta = {
   title: 'UI/Collapsible',
   tags: ['autodocs'],
@@ -39,7 +34,6 @@ export const Default: Story = {
   ),
 }
 
-/** The panel is unmounted while closed, so nothing inside it is fetched. */
 export const OpenOnFirstRender: Story = {
   render: () => (
     <Collapsible defaultOpen className="w-96">
@@ -51,7 +45,6 @@ export const OpenOnFirstRender: Story = {
   ),
 }
 
-/** A payload belongs in a disclosure: collapsed, it costs nothing to render. */
 export const Payload: Story = {
   render: () => (
     <Collapsible className="w-[36rem]">
@@ -74,10 +67,6 @@ export const Payload: Story = {
   ),
 }
 
-/**
- * Controlled: the surface owns which disclosure is open, which is how a list
- * keeps one detail row open at a time.
- */
 export const Controlled: Story = {
   render: () => {
     function TwoDisclosures() {

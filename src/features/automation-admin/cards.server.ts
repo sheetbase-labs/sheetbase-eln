@@ -25,12 +25,6 @@ import type {
   AutomationAdminProposeToolName,
 } from './cards'
 
-/**
- * The automation cards (see `cards.ts`). Each builder finds what the model
- * named under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here.
- */
-
 const S = automationAdminSchemas
 const C = AUTOMATION_ADMIN_CARDS
 
@@ -48,7 +42,6 @@ const add = (label: string, after: string | number | null | undefined) =>
     ? [{ label, before: null, after: String(after) }]
     : []
 
-/** Only the arguments the person actually gave, so the database keeps the rest. */
 function given(params: Readonly<Record<string, RpcArgument | undefined>>) {
   const out: Record<string, RpcArgument> = {}
 

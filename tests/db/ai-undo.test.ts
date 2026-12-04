@@ -1,9 +1,3 @@
-/**
- * Undo for what the assistant changed: a change set remembers the stretch of the
- * audit trail one card or plan wrote, the preview says what undoing would do and
- * what stops it, and the undo puts everything back as the person, all or
- * nothing.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -222,7 +216,6 @@ describe('a plan that made things', () => {
 
     expect(made.rows[0].status).toBe('cancelled')
 
-    // A second undo has nothing to do, and the workspace is told once.
     const again = await preview(owner, set)
 
     expect(again.status).toBe('undone')
@@ -242,7 +235,7 @@ describe('a plan that made things', () => {
     const first = await makeExperiment(owner, 'First half')
 
     await finish(owner, set)
-    // Something unrelated happens while the plan waits.
+
     await material('Unrelated')
     await owner.query(`select api.begin_ai_change_set('x', 'plan', $1)`, [set])
     const second = await makeExperiment(owner, 'Second half')
@@ -339,7 +332,6 @@ describe('what stops an undo', () => {
 
     expect(rows[0].r.done).toBe(false)
 
-    // All or nothing: the booking is still there.
     const kept = await migrator.query(
       `select status from api.calendar_bookings where id = $1`,
       [bookingId],

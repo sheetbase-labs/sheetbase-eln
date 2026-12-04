@@ -1,8 +1,3 @@
-/**
- * The dataset page's side panel: its project, experiment and snapshots (the
- * header already says its structure, rows, owner and when it changed), then
- * what links to it.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -78,10 +73,6 @@ export function DatasetSidePanel({
   )
 }
 
-/** The dataset's experiment link is written from the experiment's side, so
- * choosing the experiment here writes the same `dataset` link the import does
- * and every tab that reads it (the experiment's Datasets and Results, this
- * Overview) shows it. */
 function LinkToExperiment({ dataset }: { dataset: DatasetListRow }) {
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()

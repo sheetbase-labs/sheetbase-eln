@@ -4,12 +4,6 @@ import { t } from '#/copy'
 import { PeekCard } from './peek-card'
 import type { WorkspaceSession } from './workspace-session'
 
-/**
- * The two things that float over the whole workspace: the hint that names what
- * a record link's keys do while one is hovered, and the peek card for the
- * record under the cursor. Opening the record is a separate step, so a peek
- * never changes what is on screen.
- */
 export function WorkspaceOverlays({ session }: { session: WorkspaceSession }) {
   const { links, platform } = session
 
@@ -53,11 +47,6 @@ export function WorkspaceOverlays({ session }: { session: WorkspaceSession }) {
   )
 }
 
-/**
- * Where a dragged record link would land: one half of a pane, to open the
- * record beside it, or the primary pane's middle, which cites it in that
- * notebook instead.
- */
 export function WorkspaceDropOverlay({
   edge,
 }: {

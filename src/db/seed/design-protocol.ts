@@ -1,11 +1,3 @@
-/**
- * The PRT-021 story the ProtocolDetail board shows: a structured controlled
- * document (purpose, parameters, procedure, acceptance criteria) frozen as
- * three versions, each approved by a technical reviewer and QA, with v3
- * effective and the earlier two superseded. The working blocks hold the v3
- * text; v1 and v2 are frozen from earlier text, so the Versions tab and the
- * "changes from v2" panel read real history.
- */
 import { and, eq, sql } from 'drizzle-orm'
 
 import * as schema from '../schema'
@@ -164,11 +156,6 @@ interface ApprovedVersion {
   qa: string
 }
 
-/**
- * Walks a frozen version through two approvals, review and "effective", and
- * stamps its dates from `spec.at`, so an approved protocol always has the
- * approval record the Approvals panel reads.
- */
 async function approveAndMakeEffective(
   db: Db,
   versionId: string,
@@ -255,8 +242,6 @@ async function createProtocolVersions(db: Db) {
 
   if (existing.length) return
 
-  // The procedure steps keep their ids (the EXP-0142 story pins them) and move
-  // behind the purpose and parameters.
   const steps = await db
     .select({ id: schema.blocks.id })
     .from(schema.blocks)
@@ -305,11 +290,6 @@ interface ActiveProtocol {
   qa: string
 }
 
-/**
- * The other active protocols the lists show. Each gets one short controlled
- * document, frozen as v1 and approved by two people, so "Active" always means
- * a version is effective and approved; the protocols' own pages read the same.
- */
 const ACTIVE_PROTOCOLS: ActiveProtocol[] = [
   {
     identifier: 'PRT-006',
@@ -415,11 +395,6 @@ const ACTIVE_PROTOCOLS: ActiveProtocol[] = [
   },
 ]
 
-/**
- * Gives every active protocol an effective, approved version. PRT-006's v1 is
- * already frozen and in review for the training tab; the rest start with no
- * document at all, so they get a short one first.
- */
 async function seedActiveProtocolVersions(db: Db) {
   for (const spec of ACTIVE_PROTOCOLS) {
     const protocol = (
@@ -501,9 +476,6 @@ async function seedActiveProtocolVersions(db: Db) {
 export async function seedDesignProtocolStory(db: Db) {
   await createProtocolVersions(db)
 
-  // Who runs which version: EXP-0142 and EXP-0145 on the effective v3, two
-  // older experiments on v2. Direct writes: the version is chosen when an
-  // experiment starts, and these experiments were started on past dates.
   const versionIds = await db
     .select({
       id: schema.protocolVersions.id,

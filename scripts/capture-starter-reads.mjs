@@ -1,16 +1,3 @@
-/**
- * Writes src/lib/starter-reads.json: the reads each main page makes, taken from
- * a tour of a running app (see src/lib/starter-reads.ts for what they are for).
- *
- * Usage: node scripts/capture-starter-reads.mjs [baseUrl]   (default http://localhost:3000)
- *
- * Opens each page in a fresh browser as the app's own person, waits for the page
- * to settle, and takes the reads the warm start learned (browser storage). The
- * person's and lab's ids become marks, and a read that names any other id or a
- * date is dropped, so what stays is what every person's page asks for. Run it
- * against an app with the demo data after a page's reads change; a stale entry
- * only costs a wasted read, which the page drops.
- */
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -42,7 +29,6 @@ export const PAGES = [
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const DATE = /20\d\d-\d\d-\d\d|20\d\d%2D\d\d/
 
-/** The reads of one learned page, with the ids marked and the unshareable ones gone. */
 export function starterFrom(reads, ids) {
   const mark = (text) =>
     text
@@ -109,7 +95,7 @@ async function main() {
   const file = new URL('../src/lib/starter-reads.json', import.meta.url)
 
   writeFileSync(file, `${JSON.stringify({ pages }, null, 2)}\n`)
-  // The repository formats its JSON, and its checks refuse a file that is not.
+
   execFileSync('node_modules/.bin/prettier', ['--write', file.pathname])
   process.stdout.write(
     `${Object.entries(pages)

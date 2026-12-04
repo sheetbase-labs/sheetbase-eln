@@ -1,9 +1,3 @@
-/**
- * The two session-signed-in entries to intake that the app itself uses:
- * a file picked on the connector page, and "try again" on an intake problem.
- * Both start from a file the file platform already keeps, read back by its
- * record id, so the bytes that get parsed are the bytes that were kept.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from './enterprise/execution.server'
@@ -49,12 +43,11 @@ const bodySchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('retry'),
     failureId: uuid,
-    /** A different parser, chosen for this file. */
+
     parserKey: z.string().min(1).max(200).nullable().optional(),
   }),
 ])
 
-/** The bytes the file platform keeps for a file record. */
 async function readKeptFile(
   token: string,
   workspaceId: string,

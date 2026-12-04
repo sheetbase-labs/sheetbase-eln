@@ -1,9 +1,3 @@
-/**
- * FIND-03 — RelatedWorkPanel component tests.
- *
- * Rendering, destination links and the silent-empty contract, with the live
- * query hook mocked at the module boundary.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render as plainRender, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
@@ -14,14 +8,12 @@ import { RelatedWorkList, RelatedWorkPanel } from './related-work-panel'
 import { useRelatedWork } from '#/lib/related-work'
 import type { RelatedWorkItem } from '#/lib/related-work'
 
-/** The panel reads the lab's model names, so it needs a query client. */
 function render(ui: ReactElement) {
   return plainRender(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
   )
 }
 
-// Stub the router Link as a plain anchor so no route tree is required.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The router's Link is bound to the generated route tree at import time; this suite renders the panel's own markup, so the boundary supplies the anchor it draws.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -47,7 +39,6 @@ vi.mock('#/lib/related-work', async (importOriginal) => {
 
 const mockedHook = vi.mocked(useRelatedWork)
 
-/** The query result the panel reads: its items and whether they are loading. */
 type RelatedWorkQuery = ReturnType<typeof useRelatedWork>
 
 afterEach(() => {

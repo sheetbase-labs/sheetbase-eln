@@ -1,15 +1,3 @@
-/**
- * SHEET-03 / MDL-03 — a genuinely signed Record-bound Sheet survives an
- * explicit Record Model pin upgrade.
- *
- * The source is a workspace Record Model Record pinned to a published version.
- * A Sheet whose column is sourced from that Record is embedded in a notebook
- * and the notebook is submitted with a real author signature, which freezes
- * revision_sheet_evidence and an integrity digest. Publishing a second model
- * version and explicitly upgrading the Record's pin must not change the Record
- * identity or values, the Instance identity, the frozen composed grid, the
- * revision digest or the frozen comment anchors.
- */
 import { createHmac } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
@@ -252,7 +240,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
     const owner = await actor()
     const reviewer = await actor(REVIEWER)
 
-    // A workspace model with a published version 1.
     const model = (
       await owner.query<{ id: string }>(
         `SELECT id FROM api.create_workspace_model($1,$2,'Pin bank','PB',null)`,
@@ -304,14 +291,13 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
     expect(record.model_version_id).toBe(first.id)
     expect(record.custom_fields).toEqual({ passage: 12 })
 
-    // A Sheet sourced from that Record, embedded in a notebook.
     const notebook = crypto.randomUUID()
     await migrator.query(
       `INSERT INTO api.records(id,workspace_id,project_id,kind,identifier,title,status,created_by_user_id)
        VALUES($1,$2,$3,'experiment',$4,'Pin notebook','draft',$5)`,
       [notebook, WS, PROJECT, `EXP-${notebook.slice(0, 8)}`, OWNER],
     )
-    // A Dataset row source plus the Record as a constant projection.
+
     const schema = (
       await owner.query<{ schema_version_id: string }>(
         `SELECT api.create_dataset_schema_definition($1,'pin_rows','Pin rows',null,$2::jsonb) result`,
@@ -400,7 +386,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       [notebook, instance.id],
     )
 
-    // Genuine author submission: freezes revision_sheet_evidence and a digest.
     const digest = (
       await owner.query<{ digest: string }>(
         `SELECT api.preview_submission_digest($1)->>'sourceDigest' digest`,
@@ -466,7 +451,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       )
     ).rows[0].result
 
-    // Version 2 adds an optional field; publish it, then explicitly upgrade.
     const second = (
       await owner.query<{ id: string; revision: number }>(
         `SELECT id, revision FROM api.create_record_model_version($1,'Add optional viability')`,
@@ -510,7 +494,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
     )
     await publishVersion(owner, reviewer, second.id)
 
-    // The signed notebook is unchanged before the upgrade.
     expect(
       (
         await owner.query(
@@ -525,7 +508,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       [record.id, second.id, record.metadata_version],
     )
 
-    // Record identity and values are preserved; only the pin moves.
     const after = (
       await owner.query<{
         id: string
@@ -542,8 +524,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       model_version_id: second.id,
     })
 
-    // The frozen Sheet evidence, instance identity, digest and anchors are
-    // unchanged by the pin upgrade.
     const evidenceAfter = (
       await owner.query<{ instance_state: unknown; composed_grid: unknown }>(
         `SELECT instance_state, composed_grid FROM api.revision_sheet_evidence WHERE revision_id=$1`,
@@ -566,7 +546,7 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       )
     ).rows[0]
     expect(instanceRow.id).toBe(instance.id)
-    // revision is bigint; the node driver returns it as a string.
+
     expect(Number(instanceRow.revision)).toBe(Number(instance.revision))
     expect(
       (
@@ -575,7 +555,7 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
         ])
       ).rows,
     ).toEqual([{ id: anchor.id }])
-    // A new comment on the same frozen anchor still resolves.
+
     await reviewer.query(
       `SELECT api.create_comment($1,'sheet_cell',$2::jsonb,'Still frozen','{}')`,
       [
@@ -588,7 +568,6 @@ describe('SHEET-03 signed Record-bound Sheet across a Model pin upgrade', () => 
       ],
     )
 
-    // New Records take the new version and its defaults; old values never move.
     const fresh = (
       await owner.query<{ model_version_id: string; custom_fields: unknown }>(
         `SELECT * FROM api.create_model_record($1,$2,'Bank B','draft','{}'::text[],'{}'::jsonb,'{"passage":7}'::jsonb)`,

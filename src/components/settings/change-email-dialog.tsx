@@ -31,11 +31,6 @@ const REFUSALS: Record<Refusal, () => string> = {
   send_failed: () => t('account.email.couldNotSend'),
 }
 
-/**
- * Ask for a new email address. A link goes to the NEW address and the address
- * only changes when it is opened. People change their own; an administrator
- * passes `workspaceId` and `userId` to do it for a member.
- */
 export function ChangeEmailDialog({
   current,
   name,
@@ -44,7 +39,7 @@ export function ChangeEmailDialog({
   onClose,
 }: {
   current?: string
-  /** Set when an administrator is changing someone else's address. */
+
   name?: string
   workspaceId?: string
   userId?: string
@@ -107,7 +102,7 @@ export function ChangeEmailDialog({
                   onChange={(e) => setValue(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter') return
-                    // Handled here, so the dialog's own Enter does not repeat it.
+
                     e.preventDefault()
 
                     if (value.trim() && !request.isPending) request.mutate()

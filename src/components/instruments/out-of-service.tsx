@@ -53,7 +53,6 @@ function isoDay(offsetDays = 0): string {
     .slice(0, 10)
 }
 
-/** The page-wide strip while an instrument is down: why, since when, expected back. */
 export function OutOfServiceNotice({
   instrument,
   names,
@@ -61,7 +60,7 @@ export function OutOfServiceNotice({
 }: {
   instrument: InstrumentRow
   names: { userLabel: (id: string) => string }
-  /** Present only when the viewer may put it back in service. */
+
   action?: React.ReactNode
 }) {
   return (
@@ -129,7 +128,6 @@ function useServiceStateMutation(
   })
 }
 
-/** Mark an instrument down: what is wrong, and when it should be back. */
 export function MarkOutOfServiceDialog({
   instrument,
   open,
@@ -212,7 +210,6 @@ export function MarkOutOfServiceDialog({
   )
 }
 
-/** Put an instrument back in service, optionally logging the repair that fixed it. */
 export function BackInServiceDialog({
   instrument,
   open,
@@ -425,7 +422,6 @@ function LogVisitDialog({
   )
 }
 
-/** The instrument's repairs and service visits, as a table. */
 export function ServiceLogSection({
   instrument,
   canLog,

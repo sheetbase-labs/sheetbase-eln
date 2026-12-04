@@ -1,21 +1,13 @@
-/**
- * Publication figure controls: the axis titles, units and ranges, the legend
- * and the caption of a chart spec. Each helper returns a new spec; the display
- * block is the figure's single description, so what is set here is what the
- * live chart, a saved view and an exported figure all read.
- */
 import type { ChartSpec, LegendPosition } from '#/lib/chart-spec'
 
 export type FigureAxis = 'x' | 'y'
 
-/** Text from a field: blank means "unset", so the default title returns. */
 function textOrUndefined(value: string): string | undefined {
   const trimmed = value.trim()
 
   return trimmed ? trimmed : undefined
 }
 
-/** A number from a field, or undefined when blank or not a finite number. */
 export function parseRangeBound(value: string): number | undefined {
   const trimmed = value.trim()
 
@@ -50,7 +42,6 @@ export function setAxisBound(
   return withAxis(spec, axis, { [bound]: parseRangeBound(value) })
 }
 
-/** Why the axis range cannot be drawn, or null when it can. */
 export function axisRangeProblem(
   spec: ChartSpec,
   axis: FigureAxis,
@@ -96,7 +87,6 @@ export function setCaption(spec: ChartSpec, caption: string): ChartSpec {
   }
 }
 
-/** Whether the figure's legend is shown: on unless the spec says it is not. */
 export function legendShown(spec: ChartSpec | null | undefined): boolean {
   const legend = spec?.display.legend
 

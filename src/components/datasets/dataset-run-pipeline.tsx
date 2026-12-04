@@ -18,13 +18,6 @@ import { useRunLauncher } from '#/components/pipelines/use-run-launcher'
 import type { PipelineRunWire } from '#/lib/pipelines/types'
 import { pipelinesThatReadADataset } from './dataset-pipeline-candidates'
 
-/**
- * "Run pipeline…" on a dataset: pick a pipeline that reads a dataset and start
- * "Run with…" with its first input already pinned to this dataset's newest
- * snapshot. A run reads a saved Dataset Version, never live rows, so a dataset
- * with no snapshot is told to take one first. Renders nothing when no pipeline
- * reads a dataset, so the control never leads nowhere.
- */
 export function useDatasetPipelineRuns({
   workspaceId,
   latestVersionId,
@@ -57,11 +50,6 @@ export function useDatasetPipelineRuns({
   return { candidates, start, pending: run.pending, dialog: run.dialog }
 }
 
-/**
- * The same choice as menu items, for a header that keeps its main actions as
- * buttons and puts the rest in one menu. The launcher's dialog is rendered by
- * the caller (`dialog` from the hook), outside the menu that opens it.
- */
 export function DatasetPipelineMenuItems({
   runs,
   latestVersionId,
@@ -99,7 +87,7 @@ export function DatasetRunPipeline({
   onStarted,
 }: {
   workspaceId: string
-  /** The dataset's newest Dataset Version, or null when it has none. */
+
   latestVersionId: string | null
   onStarted?: (run: PipelineRunWire) => void
 }) {

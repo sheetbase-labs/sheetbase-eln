@@ -45,7 +45,6 @@ import { StepMenu, StepRow, runStateStatus } from './step-row'
 import { destinationName, useNotificationDestinations } from './step-bodies'
 import { usePipelineEditor } from './use-pipeline-editor'
 
-/** The Starts, the Inputs, every step in order, and the Output, as the board draws them. */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the list draws the Starts, the Inputs, every step and the Output against one selection and one draft.
 // react-doctor-disable-next-line react-doctor/no-giant-component -- the list owns drag and drop, selection and every row kind; its rows are already split out.
 export function StepList() {
@@ -82,7 +81,6 @@ export function StepList() {
       (s) => s.kind !== 'action' && s.kind !== 'notify' && s.kind !== 'ask',
     )
 
-    // Notifications and actions run last; other steps go before them.
     const firstEffect = config.steps.findIndex(
       (s) => s.kind === 'action' || s.kind === 'notify',
     )
@@ -103,7 +101,6 @@ export function StepList() {
     setSelected(`step:${step.name}`)
   }
 
-  // A .py or .sql file becomes a step; a notebook becomes a Python step from its code cells.
   const takeFile = async (file: File) => {
     setDropError(null)
     const text = await file.text()
@@ -257,7 +254,6 @@ export function StepList() {
           const open = selected === id
           const problems = editor.problemsOf(index)
 
-          // A form step already says why its SQL can't be written.
           const listProblems = isNoCodeKind(step.kind)
             ? problems.filter((p) => !p.field.endsWith('.form'))
             : problems
@@ -488,7 +484,6 @@ export function StepList() {
   )
 }
 
-/** After the last step that gives rows or pauses, before any action or notification. */
 function lastDataIndex(steps: PipelineStep[]): number {
   const firstEffect = steps.findIndex(
     (s) => s.kind === 'action' || s.kind === 'notify',
@@ -523,7 +518,6 @@ function fileStep(
   return null
 }
 
-/** The code cells of a notebook, in order, without notebook magics. */
 function notebookCode(json: string): string | null {
   const parsed = z
     .object({
@@ -582,7 +576,6 @@ function nextOutput(
   if (patch.mode !== undefined) {
     output.mode = patch.mode
 
-    // A new dataset starts with the pipeline's own name and a label to match.
     if (patch.mode !== 'none' && !output.datasetLabel.trim())
       output.datasetLabel = pipelineName
 

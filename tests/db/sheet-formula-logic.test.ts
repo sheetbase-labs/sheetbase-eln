@@ -41,7 +41,6 @@ const titreQuantity = {
   storageUnit: 'cp/mL',
 }
 
-/** The Clarification sheet of the depth-filter template, as v5 has it. */
 function clarificationConfiguration() {
   const base = validSheetDefinitionConfiguration()
   const [first] = base.columns
@@ -285,8 +284,6 @@ describe('sheet formulas that compare and decide', () => {
       ).rows[0]
     }
 
-    // Left alone, the template's own default (80) reaches the sheet, not the
-    // definition's (75).
     const instance = await instanceOf([], 'logic-default')
 
     expect(
@@ -295,7 +292,6 @@ describe('sheet formulas that compare and decide', () => {
       ),
     ).toEqual([[80, 'supplied']])
 
-    // A value typed when the notebook is made wins over the default.
     const changed = await instanceOf(
       [{ parameterId: TEMPLATE_PARAMETER, kind: 'scalar', value: 95 }],
       'logic-supplied',
@@ -339,7 +335,7 @@ describe('sheet formulas that compare and decide', () => {
 
     const dataClient: DataClient = {
       // SAFETY: the one call through this adapter is the composed-sheet read,
-      // whose answer is the JSON that call decodes.
+
       rpc: async <T>() => raw as T,
       list: async () => [],
       count: async () => 0,
@@ -371,18 +367,15 @@ describe('sheet formulas that compare and decide', () => {
           item.rowKey === rowKey && item.calculationId === calculationId,
       )
 
-    // 410 / 500 = 82 %, which reaches 80; 450 / 500 = 90 %.
     expect(valueAt(strictRow, YIELD_CALCULATION)?.value).toBe(82)
     expect(valueAt(strictRow, MEETS_CALCULATION)?.value).toBe('Pass')
     expect(valueAt(looseRow, MEETS_CALCULATION)?.value).toBe('Pass')
 
-    // A row still missing its titre in has nothing to decide on yet.
     expect(valueAt(emptyRow, MEETS_CALCULATION)).toMatchObject({
       resultKind: 'error',
       errorCode: 'MISSING',
     })
 
-    // The result names the setting it read, so the decision can be traced.
     expect(valueAt(strictRow, MEETS_CALCULATION)?.dependencies).toEqual([
       { kind: 'column', id: STEP_YIELD },
       { kind: 'parameter', id: DEFINITION_PARAMETER },
@@ -397,7 +390,6 @@ describe('sheet formulas that compare and decide', () => {
       ]),
     )
 
-    // The trusted writer keeps a text result and reads it back.
     const batch = results.filter((item) => item.rowKey === strictRow)
 
     await migrator.query('begin')
@@ -429,7 +421,6 @@ describe('sheet formulas that compare and decide', () => {
       ),
     ).toMatchObject({ calculatedValue: 'Pass', resultKind: 'value' })
 
-    // A result whose dependencies leave out the setting is refused.
     const forged = batch.map((item) =>
       item.calculationId === MEETS_CALCULATION
         ? { ...item, dependencies: [{ kind: 'column', id: STEP_YIELD }] }

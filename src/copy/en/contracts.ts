@@ -1,7 +1,3 @@
-/**
- * Data contracts: what good data looks like on a table model or a record
- * model, and the checks that hold data to it.
- */
 export const contracts = {
   tab: 'Contract',
   status: {

@@ -77,7 +77,6 @@ interface FileWire {
   byte_size: string
 }
 
-/** What one validation run records about the retained bytes and the parsed sheet. */
 interface ValidationRecord {
   ok: boolean
   fileId: string
@@ -88,7 +87,6 @@ interface ValidationRecord {
   errors: string[]
 }
 
-/** Only the server role can persist evidence. Browser RPCs cannot call it. */
 async function recordValidation(
   context: SessionAuthContext,
   version: VersionWire,
@@ -114,7 +112,6 @@ async function recordValidation(
   })
 }
 
-/** Execute a canonical parser definition against independently retained bytes. */
 export async function handleParserValidation(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,
@@ -212,8 +209,6 @@ export async function handleParserValidation(
         ? registeredEngine.parse
         : null
 
-  // SQL-table extraction has no equivalent retained-file executor. Never
-  // substitute a CSV reader and call it validation of the query engine.
   if (
     (engine && !executeEngine) ||
     (!signature.success &&
@@ -272,8 +267,6 @@ export async function handleParserValidation(
   const errors: string[] = []
 
   try {
-    // A webhook parser reads the file itself, so the file need not be one this
-    // product can open; every other parser is checked against the file here.
     const preview =
       webhook || (layout && file.format !== 'xlsx')
         ? null

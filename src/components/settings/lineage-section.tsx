@@ -43,7 +43,6 @@ function useRefreshLineage(workspaceId: string) {
     })
 }
 
-/** Where lineage events go, and how long the event stream keeps its history. */
 export function LineageSection({
   workspaceId,
   canManage,
@@ -51,7 +50,7 @@ export function LineageSection({
 }: {
   workspaceId: string
   canManage: boolean
-  /** Stewards see where the stream is read from. */
+
   dataAccess?: boolean
 }) {
   const settings = useQuery({

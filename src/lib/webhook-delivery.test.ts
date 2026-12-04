@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { channelBody } from './notification-channels'
 import { computeBackoff, attemptDelivery } from './webhook-delivery'
 
-// This suite exercises pure delivery helpers, but the module imports the
-// server env for its live engine defaults. Mock the boundary so the file
-// collects without process env (CI unit jobs carry no DATABASE_URL).
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The module under test imports the server environment at load time for its engine defaults; CI unit jobs carry no DATABASE_URL, so this boundary supplies the one variable that import reads.
 vi.mock('#/env.server', () => ({
   env: { DATABASE_URL: 'postgresql://localhost:5432/test' },
@@ -20,7 +17,7 @@ vi.mock('./webhook-http.server', () => ({
 describe('computeBackoff', () => {
   it('returns a positive number for attempt 0', () => {
     const delay = computeBackoff(0, 1000, 300_000, 0)
-    expect(delay).toBe(1000) // no jitter when jitter=0
+    expect(delay).toBe(1000)
   })
 
   it('increases exponentially', () => {
@@ -45,9 +42,6 @@ describe('computeBackoff', () => {
 })
 
 describe('attemptDelivery', () => {
-  // Hermetic: global fetch is stubbed per test (the SSRF URL validator
-  // still runs against the real URL string). example.com passes the
-  // syntactic checks without any network or DNS.
   const HOOK = 'https://example.com/hook'
 
   it('succeeds on a 2xx response', async () => {
@@ -72,9 +66,6 @@ describe('attemptDelivery', () => {
   })
 
   it('posts a Teams card, not the signed JSON, to a Teams destination', async () => {
-    // PIPE-05's check: a run summary reaches a Teams channel. The destination's type decides
-    // the body, so what arrives is a MessageCard the channel can render - posting the signed
-    // JSON would be a 400 the engine could not tell from a transient failure.
     const seen: Array<{ url: string; body: string }> = []
     vi.stubGlobal(
       'fetch',
@@ -160,7 +151,6 @@ describe('attemptDelivery', () => {
           _url: Parameters<typeof fetch>[0],
           init?: { signal?: AbortSignal },
         ) => {
-          // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
           const hanging = new Promise<Response>((_resolve, reject) => {
             init?.signal?.addEventListener('abort', () =>
               reject(

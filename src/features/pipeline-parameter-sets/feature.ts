@@ -1,8 +1,3 @@
-/**
- * Reusable pipeline parameter sets: named lists of parameters a workspace
- * keeps once and pipelines `include` by key, on the API, MCP, the assistant,
- * pipelines and webhooks.
- */
 import { defineFeature } from '../define'
 import { PARAMETER_SET_LAB_TABLES } from './api-tables'
 import { PARAMETER_SET_EVENT_LABELS, PARAMETER_SET_EVENTS } from './events'

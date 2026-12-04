@@ -43,13 +43,6 @@ import type {
 import type { DataClient } from '#/lib/data-client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
-/**
- * Cards for projects, folders, following, the audit check and SQL logins (see
- * `assistant.ts`). Each builder finds what the model named under the signed-in
- * person's own access and returns a card that says exactly what will change.
- * Nothing is written here; the button calls the ordinary RPC.
- */
-
 export type ProjectsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -340,7 +333,6 @@ type Details = {
   startedOn?: string
 }
 
-/** Turns the details the model named into RPC arguments and card lines. */
 async function resolveDetails(
   client: DataClient,
   input: Details,

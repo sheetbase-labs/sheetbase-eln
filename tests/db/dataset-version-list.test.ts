@@ -1,11 +1,3 @@
-/**
- * DSET-03.1 — the snapshot list read model. Proves that
- * `api.dataset_version_list` reports the real creator, producer (source),
- * content hash and cited-by (signed revisions are implemented in SQL; this
- * suite exercises pipeline-run and analysis citations) and that each row's
- * retention state matches the snapshot (kept vs prunable). Also proves the
- * workspace scoping is unchanged.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -136,7 +128,6 @@ beforeAll(async () => {
       ('${V_KEPT}', '${ROW_4}', '${FIELD_VALUE}', 0, 4.0, NULL)`,
   )
 
-  // Pipeline chain: RUN_OUT produced V_RUN; RUN_IN consumed V_CITED.
   await migrator.query(
     `INSERT INTO api.pipeline_definitions (id, workspace_id, key, name, created_by_user_id)
      VALUES ('${DEF}', '${WS}', 'list_pipeline', 'List pipeline', '${USER}')`,
@@ -157,8 +148,6 @@ beforeAll(async () => {
      VALUES ('${WS}', '${RUN_OUT}', '${DATASET}', '${V_RUN}', 'Output A')`,
   )
 
-  // The import receipt behind V_IMPORT: the wizard's commit snapshots the
-  // dataset and records the receipt, which is what names the snapshot's source.
   await migrator.query(
     `INSERT INTO api.dataset_import_files
        (id, workspace_id, dataset_id, filename, byte_size, checksum, storage_key, format, status, created_by_user_id)
@@ -172,7 +161,6 @@ beforeAll(async () => {
              'committed', 'list-import-key', '${USER}')`,
   )
 
-  // Analysis block citing V_CITED via its frozen provenance.
   await migrator.query(
     `INSERT INTO api.records (id, workspace_id, project_id, kind, identifier, title, created_by_user_id)
      VALUES ('${RECORD}', '${WS}', '${PROJECT}', 'experiment', 'EXP-L1', 'Cited record', '${USER}')`,
@@ -198,8 +186,6 @@ beforeAll(async () => {
      ), 1, 1, '${USER}')`,
   )
 
-  // A manual keep on V_KEPT, then archive the dataset with an expired
-  // uncited window so V_PLAIN is prunable while V_KEPT is not.
   await migrator.query('RESET ROLE')
   const keeper = await asAuthenticated()
   await keeper.query(
@@ -270,7 +256,6 @@ describe('api.dataset_version_list read model', () => {
     const client = await asAuthenticated()
     const imported = byId(await listVersions(client), V_IMPORT)
 
-    // The person is still reported as the maker; the source is the import.
     expect(imported.createdByName).toBe('List User')
     expect(imported.source).toEqual({
       kind: 'import',
@@ -290,7 +275,7 @@ describe('api.dataset_version_list read model', () => {
     const fromRun = byId(first, V_RUN)
     expect(plain.contentHash).toMatch(/^sha256:[0-9a-f]{64}$/)
     expect(fromRun.contentHash).toMatch(/^sha256:[0-9a-f]{64}$/)
-    // Different frozen rows/values must not collide.
+
     expect(plain.contentHash).not.toBe(fromRun.contentHash)
 
     const second = await listVersions(client)
@@ -304,8 +289,7 @@ describe('api.dataset_version_list read model', () => {
     const cited = byId(list, V_CITED)
     expect(cited.citedBy.pipelineRuns.map((run) => run.runId)).toContain(RUN_IN)
     expect(cited.citedBy.analyses.map((item) => item.blockId)).toContain(BLOCK)
-    // The run that produced V_RUN is not a citation of V_RUN unless it also
-    // consumed it; only RUN_IN cites V_CITED.
+
     expect(byId(list, V_PLAIN).citedBy.pipelineRuns).toEqual([])
     expect(byId(list, V_PLAIN).citedBy.analyses).toEqual([])
   })

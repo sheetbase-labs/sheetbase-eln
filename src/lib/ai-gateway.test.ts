@@ -87,7 +87,6 @@ function baseInput(overrides: Partial<CallModelInput> = {}): CallModelInput {
   }
 }
 
-/** The structured fields one logged gateway event carries. */
 const eventFields = z.record(z.string(), z.unknown())
 
 async function gatewayError(
@@ -217,7 +216,7 @@ describe('ai-gateway budgets', () => {
   it('rejects estimated tokens beyond the call cap', async () => {
     const registry = createMetricsRegistry()
     const envelope = baseEnvelope()
-    envelope.budgets.usage.chars = 40_000 // ~10k tokens
+    envelope.budgets.usage.chars = 40_000
 
     const error = await gatewayError(
       callModel(
@@ -297,11 +296,8 @@ describe('ai-gateway logging policy', () => {
     const info = vi.spyOn(logger, 'info')
 
     try {
-      // Secret material in a known prompt field (section body) plus
-      // secret-shaped keys where free-form content could carry them.
       const envelope = baseEnvelope()
 
-      // A known field plus a secret-shaped key free-form content could carry.
       const section = {
         heading: 'Summary',
         body: `Benign summary of the experiment. Operator note ${SECRET}.`,
@@ -323,11 +319,10 @@ describe('ai-gateway logging policy', () => {
       expect(logged).not.toContain(SECRET)
 
       const fullPrompt = buildGatewayPrompt(envelope, citations)
-      // The test is only meaningful if the prompt really carries the secret.
+
       expect(fullPrompt).toContain(SECRET)
       expect(logged).not.toContain(fullPrompt)
 
-      // No prompt material at all: not even benign body/title fragments.
       expect(logged).not.toContain('Benign summary of the experiment.')
       expect(logged).not.toContain('Visible experiment')
 
@@ -386,11 +381,9 @@ describe('ai-gateway logging policy', () => {
     const citations = baseCitations()
     const fullPrompt = buildGatewayPrompt(envelope, citations)
     expect(fullPrompt.length).toBeGreaterThan(GATEWAY_EXCERPT_CHARS)
-    // The secret sits early enough to fall inside the excerpt window, so the
-    // redaction assertion below is meaningful rather than vacuous.
+
     expect(fullPrompt.indexOf(SECRET)).toBeLessThan(GATEWAY_EXCERPT_CHARS)
 
-    // Default (and explicit false): no excerpt field at all, no secret in logs.
     for (const includeDebugExcerpt of [undefined, false] as const) {
       const registry = createMetricsRegistry()
       const info = vi.spyOn(logger, 'info')
@@ -424,7 +417,6 @@ describe('ai-gateway logging policy', () => {
       }
     }
 
-    // Explicit opt-in: redacted, capped, clearly marked debug-only.
     {
       const registry = createMetricsRegistry()
       const info = vi.spyOn(logger, 'info')

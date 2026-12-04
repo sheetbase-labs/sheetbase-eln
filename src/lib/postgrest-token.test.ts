@@ -25,7 +25,7 @@ describe('mintPostgrestToken', () => {
     expect(claims.workspace_id).toBe('ws-1')
     expect(claims.session_id).toBe('sess-1')
     expect(claims.role).toBe('authenticated')
-    // No client_id when none was provided.
+
     expect(claims.client_id).toBeUndefined()
     expect(claims.iat).toBeTypeOf('number')
     expect(claims.exp).toBeTypeOf('number')
@@ -78,7 +78,7 @@ describe('mintPostgrestToken signing key', () => {
       jwtVerify(token, new TextEncoder().encode(other)),
     ).resolves.toBeDefined()
     await expect(decode(token)).rejects.toThrow()
-    // And back again.
+
     await expect(
       decode(await mintPostgrestToken(SECRET, input)),
     ).resolves.toMatchObject({ sub: 'u' })

@@ -1,23 +1,3 @@
-/**
- * Which assistant tool does what the app's write actions do (Gareth,
- * 2026-11-26): anything a person can change in the app, the assistant can
- * propose as a confirm card.
- *
- * `assistant-coverage.test.ts` takes every write the API exposes (an RPC with
- * a write scope, or an operation that is a write) and requires it to have one
- * of four things:
- *
- * - an assistant tool declared on its operation (`assistant: { tool }`);
- * - a line in `ASSISTANT_COVERED` naming the hand-written card tool that runs it;
- * - a line in `ASSISTANT_EXEMPT` with the reason no person would ask for it;
- * - a line in `ASSISTANT_GAPS` naming the area it still needs a card in.
- *
- * Nothing new goes in `ASSISTANT_GAPS`: a new write ships with its card in
- * the same PR. The list only gets shorter. The test fails when a gap is
- * closed and its line is left behind.
- */
-
-/** A write the assistant already proposes, and the card tool that does it. */
 export const ASSISTANT_COVERED = {
   replace_record_model_version_definition: 'sheetbase.model_field.edit',
   add_records_to_legal_hold: 'sheetbase.legal_hold.add_records',
@@ -284,7 +264,6 @@ export const ASSISTANT_COVERED = {
   update_webhook_subscription: 'sheetbase.webhook.update',
 } as const satisfies Readonly<Record<string, string>>
 
-/** A write no person asks the assistant for, with why. */
 export const ASSISTANT_EXEMPT = {
   link_run_record:
     'Called by an instrument, connector or file watcher as a run’s files arrive, not by a person; the assistant can read the run and its linked records with its own tools.',
@@ -388,7 +367,6 @@ export const ASSISTANT_EXEMPT = {
   validate_sheet_record_batch: 'A dry-run check that writes nothing.',
 } as const satisfies Readonly<Record<string, string>>
 
-/** Writes still waiting for a card, by area. Only ever shrinks. */
 export const ASSISTANT_GAPS = {
   revoke_calendar_feed: 'other',
 } as const satisfies Readonly<Record<string, string>>

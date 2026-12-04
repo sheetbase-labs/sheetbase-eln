@@ -1,4 +1,3 @@
-/** Restore only into a disposable cluster, never into a caller-supplied database. */
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createReadStream } from 'node:fs'
@@ -64,7 +63,7 @@ async function main(): Promise<void> {
     }
 
     await run('gzip', ['-t', set.dump])
-    // Validate and hash object bytes before starting PostgreSQL.
+
     const entries = await extractObjects(set.objects!, join(work, 'objects'))
     let host = work
     let port = 5432
@@ -158,8 +157,6 @@ async function main(): Promise<void> {
       PIPELINE_SANDBOX_PASSWORD: password,
     }
 
-    // Bootstrap in postgres, not the restore DB: the init script creates api,
-    // and that schema must not already exist when the full dump is replayed.
     await run(
       local ? 'sh' : 'docker',
       local
@@ -190,7 +187,6 @@ async function main(): Promise<void> {
         [role],
       )
 
-      // Preserve ownership identities, never copy superuser/password attributes from the source cluster.
       if (!exists.rowCount)
         await admin.query(
           `CREATE ROLE "${role}" NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS`,

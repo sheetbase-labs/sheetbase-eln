@@ -1,21 +1,9 @@
-/**
- * SCI-006 / TPL-001: reusable template domain library. Template types,
- * status vocabularies, lifecycle rules, instantiation helpers, archive /
- * duplicate / export helpers, favourites persistence, and query keys.
- *
- * Templates are protocol records (`protocol_template`). Notebook Templates
- * use the CORE-06 `notebook_templates` catalogue, not record kinds.
- */
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
 import type { NotebookBlock, NotebookRecord, RecordWire } from './notebook-data'
 import { toRecord } from './notebook-data'
 import { now as appNow } from '#/lib/clock'
-
-// ---------------------------------------------------------------------------
-// Template kinds and identifiers
-// ---------------------------------------------------------------------------
 
 export type TemplateKind = 'protocol_template'
 
@@ -35,17 +23,12 @@ export const TEMPLATE_KIND_LABEL: Record<TemplateKind, string> = {
   protocol_template: 'Protocol',
 }
 
-// ---------------------------------------------------------------------------
-// Template status vocabularies
-// ---------------------------------------------------------------------------
-
 export type ProtocolTemplateStatus = 'draft' | 'under_review' | 'active'
 
 export type NotebookTemplateStatus = 'draft' | 'validated'
 
 export type TemplateStatus = ProtocolTemplateStatus | NotebookTemplateStatus
 
-/** Statuses from which instantiation is allowed. */
 export const INSTANTIABLE_STATUSES: Record<TemplateKind, readonly string[]> = {
   protocol_template: ['active'],
 }
@@ -59,10 +42,6 @@ export function isInstantiable(
 
   return INSTANTIABLE_STATUSES[kind].includes(status)
 }
-
-// ---------------------------------------------------------------------------
-// Lifecycle transitions
-// ---------------------------------------------------------------------------
 
 export const TEMPLATE_TRANSITIONS: Record<
   TemplateKind,
@@ -92,10 +71,6 @@ export function isAllowedTemplateTransition(
   return allowedTemplateTransitions(kind, from).includes(to)
 }
 
-// ---------------------------------------------------------------------------
-// Target kinds (what a template can be instantiated as)
-// ---------------------------------------------------------------------------
-
 export type TargetKind = 'experiment' | 'protocol_template'
 
 export const INSTANTIABLE_TARGET_KINDS: Record<
@@ -105,15 +80,10 @@ export const INSTANTIABLE_TARGET_KINDS: Record<
   protocol_template: ['experiment', 'protocol_template'],
 }
 
-// ---------------------------------------------------------------------------
-// DataClient helpers
-// ---------------------------------------------------------------------------
-
 export interface TemplateRecord extends NotebookRecord {
   kind: TemplateKind
 }
 
-/** Wire shape from PostgREST for record_links with link_metadata. */
 export interface TemplateLinkWire {
   id: string
   source_record_id: string
@@ -151,10 +121,6 @@ export function toTemplateLink(row: TemplateLinkWire): TemplateLink {
   }
 }
 
-/**
- * Fetch templates of all kinds, optionally filtered. Returns records sorted
- * by archived status then identifier.
- */
 export function fetchTemplates(
   client: DataClient,
   opts: {
@@ -195,9 +161,6 @@ export function fetchTemplates(
     .then((rows) => rows.map(toRecord))
 }
 
-/**
- * Fetch template links (outgoing source-template links from a record).
- */
 export function fetchTemplateLinks(
   client: DataClient,
   recordId: string,
@@ -210,9 +173,6 @@ export function fetchTemplateLinks(
     .then((rows) => rows.map(toTemplateLink))
 }
 
-/**
- * Instantiate a template via the instantiate_template RPC.
- */
 export function instantiateTemplate(
   client: DataClient,
   params: {
@@ -235,10 +195,6 @@ export function instantiateTemplate(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Query keys
-// ---------------------------------------------------------------------------
-
 export const templateQueryKeys = {
   list: (filters?: {
     kind?: string
@@ -249,21 +205,9 @@ export const templateQueryKeys = {
 
   links: (recordId: string) => ['sci-006', 'template-links', recordId] as const,
 
-  // TPL-001: incoming usage links (records instantiated from a template) and
-  // the source records they point from, scoped by template id.
   usage: (recordId: string) => ['tpl-001', 'template-usage', recordId] as const,
 }
 
-// ---------------------------------------------------------------------------
-// TPL-001: Archive, duplicate and export helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Archive a template through the `archive_record` RPC. Requires the
- * `metadata_version` the client last saw so a stale view cannot clobber a
- * newer edit (SB001). RLS enforces workspace membership; the caller still
- * receives `DataClientError` for permission/stale-version failures.
- */
 export function archiveTemplate(
   client: DataClient,
   recordId: string,
@@ -275,20 +219,11 @@ export function archiveTemplate(
   })
 }
 
-/** Wire shape returned by `create_record_with_blocks`. */
 export interface DuplicateTemplateResult {
   record: NotebookRecord
   blocks: NotebookBlock[]
 }
 
-/**
- * Duplicate a template into a new draft template in the same project (or a
- * chosen target project) via the transactional `create_record_with_blocks`
- * RPC. The copy starts at `draft` regardless of the source lifecycle state so
- * it must be validated/activated independently before it can be instantiated.
- * Block ids are minted by the database; the copy shares no mutable content
- * with the source.
- */
 export function duplicateTemplate(
   client: DataClient,
   params: {
@@ -325,13 +260,6 @@ export function duplicateTemplate(
   })
 }
 
-/**
- * Build a portable, deterministic JSON export of a template and its blocks
- * for download. Pure and testable: the route turns this into a Blob. The
- * shape records the kind, identifier, lifecycle version, status and ordered
- * block payloads so an export can be reviewed or re-imported later without
- * the live database.
- */
 export interface TemplateExport {
   schema: 'sheetbase-template-export'
   schemaVersion: 1
@@ -387,11 +315,6 @@ export function buildTemplateExport(
   }
 }
 
-// ---------------------------------------------------------------------------
-// TPL-001: Usage links — records instantiated from a template
-// ---------------------------------------------------------------------------
-
-/** Wire shape for an incoming template usage link. */
 export interface TemplateUsageLinkWire {
   id: string
   source_record_id: string
@@ -421,11 +344,6 @@ export function toTemplateUsageItem(
   }
 }
 
-/**
- * Fetch the bounded list of records instantiated from a template (incoming
- * `template` links), newest-first. The route pairs each link with its source
- * record in a second request so the inspector can show titles without an N+1.
- */
 export function fetchTemplateUsage(
   client: DataClient,
   templateId: string,
@@ -439,15 +357,6 @@ export function fetchTemplateUsage(
     .then((rows) => rows.map(toTemplateUsageItem))
 }
 
-// ---------------------------------------------------------------------------
-// TPL-001: Permission and dependency checks for template actions
-// ---------------------------------------------------------------------------
-
-/**
- * Workspace roles that may manage (archive/duplicate) any template in the
- * workspace. Authorship always grants management rights; RLS remains the
- * authoritative boundary so this is a UI affordance, not a security check.
- */
 const MANAGING_ROLES = new Set(['owner', 'admin'])
 
 export function canManageTemplate(
@@ -462,12 +371,6 @@ export function canManageTemplate(
   return Boolean(role && MANAGING_ROLES.has(role))
 }
 
-/**
- * Dependency check for archiving: archiving does not break already-
- * instantiated records (they hold their own block copy + an immutable
- * revision), but a non-zero usage count is surfaced as a confirmation
- * prompt so an owner does not archive a template that is actively in use.
- */
 export function archiveDependencyWarning(usageCount: number): string | null {
   if (usageCount <= 0) return null
 
@@ -475,10 +378,6 @@ export function archiveDependencyWarning(usageCount: number): string | null {
     usageCount === 1 ? 'time' : 'times'
   }. Existing records keep their own copy and are unaffected, but the template will no longer be available for new instantiations.`
 }
-
-// ---------------------------------------------------------------------------
-// TPL-001: Favourites — per-user, per-workspace localStorage persistence
-// ---------------------------------------------------------------------------
 
 export interface TemplateFavouritesStore {
   list: () => string[]

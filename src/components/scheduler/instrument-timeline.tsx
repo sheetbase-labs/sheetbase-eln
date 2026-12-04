@@ -1,7 +1,3 @@
-/**
- * An instrument's week: what is booked, with the slots the scheduler has
- * proposed outlined, one lane per day.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { Section } from '#/components/ui/layout'
@@ -24,7 +20,6 @@ interface Slot {
   proposed: boolean
 }
 
-/** The slot's share of each day it touches, as [dayIndex, leftPercent, widthPercent]. */
 function slotSegments(
   slot: Pick<Slot, 'start' | 'end'>,
   origin: number,

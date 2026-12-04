@@ -77,11 +77,6 @@ const tabs = [
 
 type ProtocolTab = (typeof tabs)[number]
 
-/** UI port (roadmap-4/ui-app3): the protocol detail frame. The controlled
- * document is the record's rich-text blocks; Template, Used by and Versions
- * read the real structure, links and revisions; Training records
- * acknowledgement against the exact frozen version via
- * `acknowledge_protocol_version`. */
 const protocolSearchSchema = z.object({
   section: z.enum(tabs).optional().catch(undefined),
 })
@@ -117,7 +112,6 @@ type ProtocolSnapshotBlock = NonNullable<
   Awaited<ReturnType<typeof fetchRevision>>
 >['block_snapshot'][number]
 
-/** The protocol's sections, with how many things each one holds. */
 function protocolTabs(
   tab: ProtocolTab,
   counts: { blocks: number; links: number; versions: number },
@@ -147,7 +141,6 @@ function protocolTabs(
   }
 }
 
-/** Since, review due, owner and last change: what a reader checks first. */
 function protocolFacts(
   protocol: ProtocolRecord,
   effectiveVersion: ProtocolVersion | undefined,
@@ -178,10 +171,6 @@ function protocolFacts(
   ]
 }
 
-/**
- * The protocol's one state line: a review that is overdue, a version waiting
- * in review, or no effective version to start an experiment from.
- */
 function ProtocolStateLine({
   protocolId,
   versions,
@@ -239,7 +228,6 @@ function ProtocolStateLine({
   return null
 }
 
-/** New experiment when a version is effective; otherwise the working draft. */
 function ProtocolActions({
   protocol,
   effectiveVersion,
@@ -325,7 +313,6 @@ function ProtocolMoreItems({
   )
 }
 
-/** The controlled document: the chosen frozen version, else the working text. */
 function ProtocolDocumentTab({
   hazards,
   blocks,
@@ -383,10 +370,6 @@ function ProtocolDocumentTab({
   )
 }
 
-/**
- * The frozen snapshot of the version being read, or the working document when
- * no version is frozen yet.
- */
 function ProtocolVersionedDocument({
   version,
   snapshotBlocks,
@@ -430,7 +413,6 @@ function ProtocolVersionedDocument({
   )
 }
 
-/** The working document's blocks, as the template they start from. */
 function ProtocolTemplateTab({
   blocks,
 }: {
@@ -485,7 +467,6 @@ function ProtocolTemplateTab({
   )
 }
 
-/** The records that point at this protocol. */
 function ProtocolUsedByTab({
   links,
 }: {
@@ -540,7 +521,6 @@ function ProtocolUsedByTab({
   )
 }
 
-/** The selected section, rendered from the queries the page already holds. */
 function ProtocolTabBody({
   tab,
   protocolId,
@@ -613,11 +593,6 @@ function ProtocolTabBody({
   )
 }
 
-/**
- * A protocol is Active only while a version is approved and effective. The
- * record's own status can run ahead of its versions, so say what the versions
- * say rather than "Active" beside "No effective version".
- */
 function protocolRecordStatus(
   protocol: ProtocolRecord,
   versions: ProtocolVersion[],
@@ -634,10 +609,6 @@ function protocolRecordStatus(
     : protocolStatus('draft')
 }
 
-/**
- * The version the document reads: the one picked, else the effective one,
- * else the newest frozen one.
- */
 function shownProtocolVersion(
   versions: ProtocolVersion[],
   pickedId: string | null,
@@ -649,7 +620,6 @@ function shownProtocolVersion(
   )
 }
 
-/** The header names the effective version rather than a bare "Active". */
 function protocolHeaderStatus(
   status: ProtocolStatus,
   effectiveVersion: ProtocolVersion | undefined,
@@ -664,7 +634,6 @@ function protocolHeaderStatus(
   }
 }
 
-/** The protocol is gone, or still loading: either way there is no frame yet. */
 function ProtocolUnavailable({
   loading,
 }: {
@@ -732,8 +701,6 @@ function ProtocolPage() {
   const [pickedVersionId, setPickedVersionId] = useState<string | null>(null)
   const versionRows = versions.data ?? []
 
-  // The document reads the version picked, else the effective one, else the
-  // newest frozen one; with no frozen version it falls back to the working text.
   const shownVersion = shownProtocolVersion(versionRows, pickedVersionId)
 
   const snapshot = useQuery({
@@ -843,8 +810,6 @@ function TrainingTab({ protocolId }: { protocolId: string }) {
 
   const rows = versions.data ?? []
 
-  // Default to the current effective version, falling back to the newest frozen
-  // one so a protocol without an effective version is still legible.
   const version =
     rows.find((v) => v.id === selectedId) ??
     rows.find((v) => v.status === 'effective') ??
@@ -857,10 +822,6 @@ function TrainingTab({ protocolId }: { protocolId: string }) {
     enabled: Boolean(version),
   })
 
-  // GOV-01 / LAB-07 — the RPC refuses a viewer's acknowledgement, so the
-  // control is only offered to a writer. The surface asks the same
-  // `api.is_workspace_writer` question the server gates on, never a
-  // client-invented role.
   const writer = useQuery({
     queryKey: [
       'ui-port',
@@ -922,9 +883,6 @@ function TrainingTab({ protocolId }: { protocolId: string }) {
     )
   }
 
-  // The writer capability decides whether an acknowledgement is offered at
-  // all. Rendering before it resolves would flash an actionable control to an
-  // identity the server would refuse, so the section waits for the answer.
   if (writer.isPending) {
     return (
       <p role="status">
@@ -950,7 +908,6 @@ function TrainingTab({ protocolId }: { protocolId: string }) {
   )
 }
 
-/** The version being trained on, its roster, and who has acknowledged it. */
 function ProtocolTrainingPanel({
   protocolId,
   versions,
@@ -976,7 +933,6 @@ function ProtocolTrainingPanel({
   failure: unknown
   onAcknowledge: () => void
 }): React.ReactElement {
-  // A version is picked from the frozen list; the newest is the default.
   const pickerView =
     versions.length > 1 ? (
       <label className="flex items-center gap-2 text-label text-fg-muted">

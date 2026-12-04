@@ -4,7 +4,6 @@ import {
   recordDestination,
 } from '#/lib/navigation'
 
-/** A citation opens its pin, never the current dataset or its display label. */
 export function linkedRecordDestination({
   targetKind,
   targetId,

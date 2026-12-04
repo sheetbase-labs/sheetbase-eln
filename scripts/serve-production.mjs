@@ -11,7 +11,6 @@ import { applyProductionSecurityHeaders } from './lib/security-headers.mjs'
 import { createCollabHost } from './lib/collab-host.mjs'
 import { gateStartedIntervals } from './lib/idle-gate-install.mjs'
 
-// Before the app module starts its background sweeps (see lib/idle-gate.mjs).
 const idleGate = gateStartedIntervals(process.env, (idle) => {
   writeLog(
     'info',
@@ -66,8 +65,6 @@ async function assertStartupReady() {
     )
   }
 
-  // The database and PostgREST may be waking from sleep or restarting beside
-  // this process: give them a while before giving up.
   const deadline = Date.now() + 90_000
 
   for (;;) {
@@ -86,11 +83,6 @@ async function assertStartupReady() {
   }
 }
 
-/**
- * The build writes `.br` and `.gz` copies beside each public asset (Nitro's
- * compressPublicAssets). Serve the smallest one the browser accepts, falling
- * back to the original file.
- */
 async function pickEncoding(candidate, acceptEncoding) {
   for (const [token, suffix] of [
     ['br', '.br'],
@@ -131,7 +123,7 @@ async function serveStatic(pathname, response, headOnly, acceptEncoding = '') {
       'content-type',
       contentTypes.get(extname(candidate)) ?? 'application/octet-stream',
     )
-    // Every asset may have encoded copies, so caches key on the encoding.
+
     response.setHeader('vary', 'accept-encoding')
 
     if (encoded) response.setHeader('content-encoding', encoded.token)
@@ -162,13 +154,10 @@ function isCrawler(request) {
 }
 
 const server = createServer(async (incoming, outgoing) => {
-  // The demo's own webhook deliveries call this app back, and search crawlers
-  // render its pages. Neither is someone using it, so neither may keep it awake.
   const selfTraffic =
     isCrawler(incoming) || incoming.url?.startsWith('/api/demo/webhook-sink')
 
   if (authFreeDemo) {
-    // A sign-in-free demo is not for search engines.
     outgoing.setHeader('x-robots-tag', 'noindex, nofollow')
 
     if (incoming.url === '/robots.txt') {
@@ -179,8 +168,6 @@ const server = createServer(async (incoming, outgoing) => {
       return
     }
 
-    // Rendering the app for a crawler reads the database every few minutes, so
-    // the database never sleeps. Turn it away before it gets that far.
     if (isCrawler(incoming)) {
       outgoing.statusCode = 403
       outgoing.setHeader('content-type', 'text/plain; charset=utf-8')
@@ -192,14 +179,10 @@ const server = createServer(async (incoming, outgoing) => {
 
   if (!selfTraffic) idleGate?.touch()
 
-  // An open response (an event stream) keeps the app awake until it closes.
   const release = selfTraffic ? undefined : idleGate?.hold()
   outgoing.once('close', () => release?.())
 
   try {
-    // Behind a hosting proxy the public scheme arrives in x-forwarded-proto;
-    // without it the app would believe it is served over plain http and
-    // reject its own same-origin requests.
     const forwardedProto = String(incoming.headers['x-forwarded-proto'] ?? '')
       .split(',')[0]
       .trim()
@@ -245,8 +228,6 @@ const server = createServer(async (incoming, outgoing) => {
       return
     }
 
-    // Pages and API JSON are generated per request, so they are compressed
-    // here (5-8x smaller); live event streams and files pass through as is.
     const encoding = dynamicEncoding({
       contentType: response.headers.get('content-type'),
       contentEncoding: response.headers.get('content-encoding'),
@@ -273,9 +254,7 @@ const server = createServer(async (incoming, outgoing) => {
 
     const compressor =
       encoding === 'br'
-        ? // A fast Brotli level: per-request bodies trade a little size for
-          // latency, unlike the build's maximum-level static copies.
-          createBrotliCompress({
+        ? createBrotliCompress({
             params: { [zlib.BROTLI_PARAM_QUALITY]: 4 },
           })
         : createGzip()
@@ -296,9 +275,6 @@ const server = createServer(async (incoming, outgoing) => {
   }
 })
 
-// Live co-editing: the bundled WebSocket server shares this process and this
-// port, so it needs nothing extra to deploy. Other upgrade requests are not
-// ours and are closed.
 const collab = createCollabHost({
   fetchApp: (request) => application.fetch(request),
   log: writeLog,
@@ -307,9 +283,6 @@ const collab = createCollabHost({
 globalThis.__sheetbaseCollab = collab
 
 server.on('upgrade', (request, socket, head) => {
-  // A crawler that renders a page opens its live-editing socket too. It has
-  // no use for one, and an open socket keeps pinging, so the host never sees
-  // the app go quiet: refuse it.
   if (isCrawler(request)) {
     socket.destroy()
 
@@ -330,8 +303,6 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   })
 }
 
-// A dropped database connection or a rejected background promise should be
-// logged, not take the whole server (and everyone's session) down with it.
 process.on('unhandledRejection', (reason) => {
   writeLog('error', 'unhandled rejection', {
     errorType: reason instanceof Error ? reason.name : 'NonErrorRejection',

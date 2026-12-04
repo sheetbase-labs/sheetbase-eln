@@ -1,9 +1,3 @@
-/**
- * PLAT-05 — Pipeline stage, concurrency, scheduler-scale and event-burst
- * benchmarks. Exercises the real server executor (`runPipelineExecution`) and
- * the real scheduler sweep (`sweepPipelines`) against the seeded fixture
- * workspace, with stage durations read back from each run's result.
- */
 import './lib/loadenv'
 import { Client } from 'pg'
 import type { QueryResultRow } from 'pg'
@@ -44,7 +38,7 @@ function execDeps(conn: Client) {
         begin: () => conn.query('BEGIN').then(() => undefined),
         commit: () => conn.query('COMMIT').then(() => undefined),
         rollback: () => conn.query('ROLLBACK').then(() => undefined),
-        // The caller owns the connection lifecycle.
+
         end: () => Promise.resolve(),
       }),
     } satisfies PipelineExecuteDeps,
@@ -71,7 +65,6 @@ function schedulerDeps(
   }
 }
 
-/** Start + execute one manual run; returns the finished report + stage ms. */
 async function runOne(
   actor: Client,
   databaseUrl: string,
@@ -99,7 +92,6 @@ async function runOne(
   if (!run) throw new Error('start_pipeline_run returned no run')
 
   if (run.status !== 'running') {
-    // Digest replay of a prior identical run: not a fresh execution.
     return { ok: true, totalMs: 0 }
   }
 
@@ -159,7 +151,6 @@ async function closeContext(ctx: PipelineContext): Promise<void> {
   await ctx.admin.end().catch(() => {})
 }
 
-/** Single-run stage profile at a given input size. */
 async function stageBenchmark(
   ctx: PipelineContext,
   scenarios: ScenarioReport[],
@@ -181,7 +172,6 @@ async function stageBenchmark(
     rows: number
   }> = []
 
-  // Warm run first (creates + populates the output schema path).
   await runOne(ctx.actor, ctx.env.databaseUrl, 1.001, inputVersionId)
 
   for (let index = 0; index < 3; index += 1) {
@@ -201,7 +191,6 @@ async function stageBenchmark(
     }
 
     if (!result.stages) {
-      // Digest replay (same input+params as an earlier run): skip.
       continue
     }
 
@@ -254,7 +243,6 @@ async function stageBenchmark(
   }
 }
 
-/** Parallel manual runs at a given concurrency; reports wall-clock + tail. */
 let concurrencySerial = 0
 
 async function concurrencyBenchmark(
@@ -292,7 +280,6 @@ async function concurrencyBenchmark(
       return { wallMs, failed: failed.length }
     }
 
-    // Warm pass.
     await runOneBatch()
     const samples: number[] = []
     let errors = 0
@@ -317,7 +304,6 @@ async function concurrencyBenchmark(
   }
 }
 
-/** Sweep decision cost at 10/100/1000 schedules (interval, not due). */
 async function schedulerScaleBenchmark(
   ctx: PipelineContext,
   scenarios: ScenarioReport[],
@@ -325,7 +311,7 @@ async function schedulerScaleBenchmark(
   for (const count of [10, 100, 1000]) {
     const population = await seedSchedules(ctx.admin, count, 0)
     const deps = schedulerDeps(ctx.admin)
-    // Warm once.
+
     await sweepPipelines(deps)
     const samples: number[] = []
     const errors = 0
@@ -352,7 +338,6 @@ async function schedulerScaleBenchmark(
   }
 }
 
-/** Event-trigger drain at 10/100/1000 seeded change_events. */
 async function eventBurstBenchmark(
   ctx: PipelineContext,
   scenarios: ScenarioReport[],
@@ -360,17 +345,12 @@ async function eventBurstBenchmark(
   for (const eventCount of [10, 100, 1000]) {
     const population = await seedSchedules(ctx.admin, 0, 1)
     const scheduleId = population.eventScheduleIds[0]
-    // Clear previously-consumed dataset_version events so the burst measures
-    // exactly the seeded events (the bench workspace's own snapshots also emit
-    // dataset_version events and would otherwise be drained too).
+
     await ctx.admin.query(
       `delete from api.change_events where workspace_id = $1 and entity_type = 'dataset_version'`,
       [FIXTURE.workspace],
     )
 
-    // Seed deterministic change_events with fresh per-workspace sequences,
-    // then re-sync the workspace_change_seq allocator so the product's next
-    // legitimate emit does not collide with the seeded rows.
     const nextSeq = await ctx.admin.query<{ n: string }>(
       `select coalesce(max(sequence), 0) + 1 as n from api.change_events where workspace_id = $1`,
       [FIXTURE.workspace],
@@ -402,7 +382,7 @@ async function eventBurstBenchmark(
        do update set last_seq = greatest(api.workspace_change_seq.last_seq, excluded.last_seq)`,
       [FIXTURE.workspace, seq - 1],
     )
-    // Drain: each sweep consumes up to MAX_EVENTS_PER_SWEEP (20) per schedule.
+
     const deps = schedulerDeps(ctx.admin)
     const startedAt = Date.now()
     let consumed = 0
@@ -429,7 +409,7 @@ async function eventBurstBenchmark(
         notes: { eventsConsumed: consumed, sweeps },
       }),
     )
-    // Cleanup: schedule, runs created by the stubbed drain, events.
+
     await ctx.admin.query(
       `delete from api.pipeline_runs where workspace_id=$1`,
       [FIXTURE.workspace],
@@ -444,9 +424,6 @@ async function eventBurstBenchmark(
   }
 }
 
-/** Clean up output datasets created by benchmark runs (immutable versions
- * require the mutation trigger to be temporarily disabled — privileged local
- * cleanup of disposable benchmark objects only). */
 async function cleanupBenchmarkOutputs(ctx: PipelineContext): Promise<void> {
   await ctx.admin.query(
     `delete from api.pipeline_run_logs where run_id in (
@@ -516,8 +493,6 @@ export async function runPipelineBenchmarks(
   const scenarios: ScenarioReport[] = []
 
   try {
-    // Start clean: replay of a prior benchmark's successful digest would
-    // short-circuit manual runs instead of executing fresh work.
     await cleanupBenchmarkOutputs(ctx)
     await stageBenchmark(ctx, scenarios, 10_000)
 

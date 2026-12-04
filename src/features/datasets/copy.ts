@@ -1,4 +1,3 @@
-/** Words for the dataset and measurement table cards, read as `t('features.datasets.…')`. */
 export const copy = {
   cards: {
     createMeasurementTable: {

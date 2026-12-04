@@ -17,11 +17,6 @@ import { usePublishApproval } from '#/components/pipelines/activity/use-publish-
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { useUserNames } from '#/lib/user-names'
 
-/**
- * The Activity tab: who changed what, and when. The open publish request sits
- * on top with the text diff an approver reads; below it the history of the
- * pipeline's versions, drafts, requests, approvals and publishing.
- */
 export const Route = createFileRoute('/pipelines/$pipelineId/activity')({
   component: PipelineActivity,
 })

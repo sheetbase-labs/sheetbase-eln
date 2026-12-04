@@ -1,14 +1,3 @@
-/**
- * Write measured per-file test times for the timed sequencer
- * (tests/timed-sequencer.ts).
- *
- * Usage: node scripts/update-test-timings.mjs <out.json> <report.json>...
- *
- * Each report is a Vitest JSON report, as the CI test jobs upload
- * (`*-timings-*` artifacts: `gh run download <run> -p 'db-timings-*'`). Times
- * are rounded up to whole seconds and the keys sorted, so a refresh changes
- * few lines.
- */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
 
@@ -27,8 +16,6 @@ for (const report of reports) {
   const { testResults } = JSON.parse(readFileSync(report, 'utf8'))
 
   for (const file of testResults) {
-    // Reports carry absolute paths from wherever they ran (a CI runner);
-    // keep the part from the first top-level src/ or tests/ folder.
     const match = /\/((?:src|tests)\/.*)$/.exec(file.name)
     const name = match ? match[1] : relative(process.cwd(), file.name)
 

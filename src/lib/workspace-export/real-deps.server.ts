@@ -3,7 +3,6 @@ import { realSessionAuthDeps } from '#/lib/request-auth'
 import { defaultBackupDeps } from './backup.server'
 import type { WorkspaceExportRouteDeps } from './routes.server'
 
-/** Production wiring for the export byte routes. */
 export const realWorkspaceExportDeps: WorkspaceExportRouteDeps = {
   auth: realSessionAuthDeps,
   canManage: async (userId, workspaceId) => {

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/** One column of a dataset, with the field id a flag needs. */
 export interface DatasetColumn {
   id: string
   key: string
@@ -10,7 +9,6 @@ export interface DatasetColumn {
   type: string
 }
 
-/** The columns of a dataset's schema version. */
 export function useDatasetColumns(schemaVersionId: string) {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'simple-columns', schemaVersionId],
@@ -43,7 +41,6 @@ export interface LatestSnapshot {
   createdAt: string
 }
 
-/** The instruments a snapshot can come from. */
 export function useInstruments() {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'simple-instruments'] as const,
@@ -60,10 +57,6 @@ export function useInstruments() {
   })
 }
 
-/**
- * The newest snapshot (dataset version) of a dataset, the one a dry run reads;
- * with an instrument, the newest one an import from that instrument made.
- */
 export function useLatestSnapshot(datasetId: string, instrumentId?: string) {
   return useQuery({
     queryKey: [
@@ -136,7 +129,6 @@ export interface NotificationChannel {
   channel: 'teams' | 'email' | 'webhook'
 }
 
-/** The places a run can post: Teams channels, email addresses and webhooks. */
 export function useNotificationChannels() {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'simple-channels'] as const,

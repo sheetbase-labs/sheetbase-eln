@@ -31,17 +31,6 @@ import { t } from '#/copy'
 
 export type { BatchLabelRecord, BatchPrintOutcome } from './label-sheet-data'
 
-/**
- * Batch label printing. One print document holds a label per sample, laid out
- * in a grid, and the browser's print dialog sends the whole sheet to whichever
- * printer the person chooses (DEC-10: there is no label printer to address).
- * Each label is the same `SampleLabelCard` a single print uses, so a batch
- * cannot drift from what the sample page shows.
- *
- * The document is portalled to the body so the print rule that shows only the
- * `sample-label-print` slot is not clipped by a dialog's own positioning.
- */
-
 export function SampleLabelSheet({
   records,
   host,
@@ -61,8 +50,7 @@ export function SampleLabelSheet({
             key={record.identifier}
             record={record}
             host={host}
-            // A record that is not a sample has no lot or storage hold: its
-            // label carries the identifier and its title.
+
             source={
               isSample(record)
                 ? undefined
@@ -83,7 +71,6 @@ export function SampleLabelSheet({
   )
 }
 
-/** The dialog that prints a batch of labels: the sheet, then the recording. */
 export function PrintLabelsDialog({
   open,
   onOpenChange,
@@ -95,7 +82,7 @@ export function PrintLabelsDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   records: readonly BatchLabelRecord[]
-  /** What the batch is, e.g. "the 12 samples shown". */
+
   scope: string
   client?: DataClient
   onPrinted?: () => void
@@ -111,7 +98,6 @@ export function PrintLabelsDialog({
     setBusy(true)
 
     try {
-      // The browser dialog blocks the thread, so record first and print after.
       const outcome = await recordBatchPrints(client, batch)
       onPrinted?.()
 

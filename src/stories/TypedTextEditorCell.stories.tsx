@@ -4,10 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { TypedTextEditorCell } from '#/components/sheet/typed-text-editor'
 import { formatDuration, parseDuration } from '#/lib/time-duration'
 
-/**
- * The in-cell editor a duration column opens: the stored seconds show as
- * `2 h 30 min`, and what is typed is read back into seconds on commit.
- */
 function Harness({ seconds }: { seconds: number }) {
   const [stored, setStored] = useState(seconds)
   const [outcome, setOutcome] = useState('Editing…')
@@ -56,12 +52,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A stored 9000 s opens as 2 h 30 min. */
 export const Duration: Story = {
   render: () => <Harness seconds={9000} />,
 }
 
-/** A short spin, in seconds. */
 export const Seconds: Story = {
   render: () => <Harness seconds={45} />,
 }

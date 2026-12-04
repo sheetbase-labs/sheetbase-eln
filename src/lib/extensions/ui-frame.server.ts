@@ -1,9 +1,3 @@
-/**
- * GET /api/plugins/<key>/ui/<id>?point=<point>: the document a plugin's
- * UI bundle runs as, for the sandboxed frame that embeds it. Signed-in people
- * only, and only while the plugin is enabled, the point is on and the plugin
- * still declares a UI for this block or panel.
- */
 import sdkSource from '../../../sdks/plugin-ui/sheetbase-ui.js?raw'
 
 import { defaultRouteDeps, refuse } from './run-route.server'

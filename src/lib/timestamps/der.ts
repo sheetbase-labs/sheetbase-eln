@@ -1,15 +1,10 @@
-/**
- * A small DER reader, enough for RFC 3161 timestamp responses (PKCS#7 /
- * CMS SignedData). It reads definite-length encodings only, which is all DER
- * allows, and never trusts a length that runs past the buffer.
- */
 export interface DerNode {
   tag: number
-  /** Offset of the first byte of the whole element (tag). */
+
   start: number
-  /** Offset of the first content byte. */
+
   contentStart: number
-  /** Offset one past the last content byte. */
+
   end: number
 }
 
@@ -99,7 +94,6 @@ export function derInteger(buf: Uint8Array, node: DerNode): bigint {
   return value
 }
 
-/** Encode helpers for building a TimeStampReq. */
 function lengthBytes(length: number): number[] {
   if (length < 0x80) return [length]
   const out: number[] = []
@@ -153,7 +147,6 @@ export function derEncodeOid(oid: string): Uint8Array {
   return derEncode(0x06, Uint8Array.from(bytes))
 }
 
-/** A positive INTEGER from big-endian bytes (a leading 0 is added if needed). */
 export function derEncodePositiveInteger(bytes: Uint8Array): Uint8Array {
   let start = 0
 

@@ -1,9 +1,3 @@
-/**
- * An experiment's status follows its review: submitting puts it In review, an
- * approval makes it Approved, a request for changes marks it Returned, and a
- * withdrawn review hands it back as In progress. A draft, another kind of
- * record, or a locked record is left alone.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

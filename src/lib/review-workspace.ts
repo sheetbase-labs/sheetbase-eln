@@ -1,15 +1,3 @@
-/**
- * REV-007 — Review & Approvals workspace data layer.
- *
- * Combines the REV-002 submission + revision, REV-003 version diffs, REV-004
- * anchored comments, REV-005 check results and the REV-007 review-decision
- * transition RPCs into the single data surface the `/review/$revisionId`
- * workspace route renders. Reads go through the same-origin `/api/db`
- * boundary and RLS; the four transition RPCs are SECURITY DEFINER and enforce
- * the active / not-superseded / digest / permission guards server-side, so
- * the UI only needs to decide which buttons to enable; the database refuses
- * anything else.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -21,11 +9,6 @@ import type { ReviewSubmissionWire } from './reviews'
 import { sheetEvidenceFromRevisionRows } from './sheet-evidence'
 import type { FrozenSheetEvidence } from './sheet-evidence'
 
-// ---------------------------------------------------------------------------
-// Wire shapes (snake_case, as returned by PostgREST).
-// ---------------------------------------------------------------------------
-
-/** A row from `api.review_decisions` (REV-007). */
 export interface ReviewDecisionWire {
   id: string
   workspace_id: string
@@ -41,7 +24,6 @@ export interface ReviewDecisionWire {
   created_at: string
 }
 
-/** A lightweight revision row for the comparison picker. */
 export interface RevisionOptionWire {
   id: string
   record_id: string
@@ -52,14 +34,9 @@ export interface RevisionOptionWire {
   created_by_user_id: string
 }
 
-// ---------------------------------------------------------------------------
-// Domain shapes (camelCase, consumed by the workspace UI).
-// ---------------------------------------------------------------------------
-
 export type ReviewDecisionKind =
   'request_changes' | 'reject' | 'approve' | 'withdraw'
 
-/** The terminal state a decision transitions a submission into. */
 export const DECISION_NEXT_STATE: Record<ReviewDecisionKind, string> = {
   request_changes: 'returned',
   reject: 'rejected',
@@ -67,7 +44,6 @@ export const DECISION_NEXT_STATE: Record<ReviewDecisionKind, string> = {
   withdraw: 'withdrawn',
 }
 
-/** Result returned by the four transition RPCs. */
 export interface ReviewDecisionResult {
   submissionId: string
   revisionId: string
@@ -76,10 +52,6 @@ export interface ReviewDecisionResult {
   decisionId: string
   createdAt: string
 }
-
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
 
 export const reviewWorkspaceQueryKeys = {
   submissionForRevision: (revisionId: string) =>
@@ -94,11 +66,6 @@ export const reviewWorkspaceQueryKeys = {
 
 export const reviewWorkspaceDataClient: DataClient = notebookDataClient
 
-// ---------------------------------------------------------------------------
-// Fetch helpers.
-// ---------------------------------------------------------------------------
-
-/** Fetch the submission that pins a revision for review, if any. */
 export function fetchReviewSubmissionByRevision(
   client: DataClient,
   revisionId: string,
@@ -111,7 +78,6 @@ export function fetchReviewSubmissionByRevision(
     .then((rows) => (rows.length > 0 ? rows[0] : null))
 }
 
-/** Fetch a single revision row by id. */
 export async function fetchRevisionRow(
   client: DataClient,
   revisionId: string,
@@ -132,7 +98,6 @@ export async function fetchRevisionRow(
   }
 }
 
-/** Fetch every revision of a record, newest-first, for the comparison picker. */
 export function fetchRevisionOptionsForRecord(
   client: DataClient,
   recordId: string,
@@ -143,7 +108,6 @@ export function fetchRevisionOptionsForRecord(
   )
 }
 
-/** Fetch every decision recorded against a submission, oldest-first. */
 export function fetchReviewDecisions(
   client: DataClient,
   submissionId: string,
@@ -154,25 +118,10 @@ export function fetchReviewDecisions(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Canonical envelope parsing — turns the stored `canonical_snapshot` jsonb
-// into the typed shape the REV-003 diff engine consumes.
-// ---------------------------------------------------------------------------
-
-/**
- * One frozen entity of a stored envelope: a JSON object the diff engine
- * identifies by its `id`, plus whichever fields that area carries.
- */
 const canonicalEntitySchema = z.looseObject({ id: z.string() })
 
-/** The record as it stood. It has no identity of its own beyond its fields. */
 const canonicalRecordSchema = z.record(z.string(), z.json())
 
-/**
- * The envelope `internal.prepare_revision_insert` writes: a format version, the
- * record as it stood, and one array per area of the notebook. Evidence frozen
- * with the revision rides along as the stored rows the app wrote.
- */
 const canonicalEnvelopeSchema = z.looseObject({
   formatVersion: z.number(),
   record: canonicalRecordSchema,
@@ -184,12 +133,6 @@ const canonicalEnvelopeSchema = z.looseObject({
   sheetEvidence: z.array(z.custom<FrozenSheetEvidence>()).optional(),
 })
 
-/**
- * Parse a revision's `canonical_snapshot` into a `CanonicalRevisionEnvelope`.
- * Falls back to a minimal envelope built from `metadata_snapshot` +
- * `block_snapshot` for legacy revisions that predate REV-002's
- * `canonical_snapshot` column, so the workspace can still render them.
- */
 export function toCanonicalEnvelope(
   revision: RevisionWire & { frozenSheetEvidence?: FrozenSheetEvidence[] },
 ): CanonicalRevisionEnvelope {
@@ -212,17 +155,12 @@ export function toCanonicalEnvelope(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Transition RPCs. Each wraps a SECURITY DEFINER RPC that enforces the
-// active / not-superseded / digest / permission guards server-side.
-// ---------------------------------------------------------------------------
-
 export interface ReviewDecisionInput {
   submissionId: string
   note?: string
-  /** The state the actor believed the submission was in ('submitted'). */
+
   expectedState?: string
-  /** The digest of the revision the actor viewed, to reject stale actions. */
+
   expectedRevisionDigest: string
 }
 
@@ -267,22 +205,13 @@ export function withdrawReview(
   return decide(client, 'withdraw_review', input)
 }
 
-// ---------------------------------------------------------------------------
-// Action-permission derivation.
-//
-// The RPC is the authority. These helpers only decide whether a button is
-// enabled and what consequence to surface; a decision also needs a signing
-// step-up, covered by the signature tests.
-// ---------------------------------------------------------------------------
-
 export interface ReviewActionPermission {
-  /** May request changes / reject / approve (assigned reviewer, active). */
   canReview: boolean
-  /** May withdraw (original submitter, active). */
+
   canWithdraw: boolean
-  /** Why the review actions are unavailable, for the consequence banner. */
+
   reviewBlockedReason: ReviewBlockedReason | null
-  /** Why withdraw is unavailable. */
+
   withdrawBlockedReason: ReviewBlockedReason | null
 }
 
@@ -340,7 +269,6 @@ export function deriveReviewActionPermission(
   }
 }
 
-/** Human-readable consequence for a blocked action, for the action dialog. */
 export function blockedReasonLabel(reason: ReviewBlockedReason): string {
   switch (reason) {
     case 'not_active':
@@ -354,7 +282,6 @@ export function blockedReasonLabel(reason: ReviewBlockedReason): string {
   }
 }
 
-/** Human-readable consequence of each decision, shown before confirmation. */
 export const DECISION_CONSEQUENCE: Record<ReviewDecisionKind, string> = {
   request_changes: t('projects.reviewWorkspace.returnsTheSubmissionToThe'),
   reject: t('projects.reviewWorkspace.closesTheReviewAsRejected'),

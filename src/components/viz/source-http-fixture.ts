@@ -26,7 +26,6 @@ export function versionSummary(
   }
 }
 
-/** Same-origin read fixtures, consumed by the production DataClient and resolvers. */
 export function sourceHttpFixture({
   sources = [],
   rows = [],

@@ -1,9 +1,7 @@
 import { Toaster as Sonner } from 'sonner'
 
-/** The toast entry point, re-exported so callers keep one import. */
 export { toast } from './toast'
 
-// Feedback for an action you just took: bottom centre, 6 s, inverse surface, Undo when reversible.
 export function Toaster() {
   return (
     <Sonner

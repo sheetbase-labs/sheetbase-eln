@@ -1,9 +1,3 @@
-/**
- * DATA-02 export menu. A small dropdown that triggers server-side streaming
- * downloads from the canonical export endpoints. Session cookies authenticate
- * the GET, so plain anchor navigation is sufficient — no fetch/credentials
- * plumbing in the client.
- */
 import { useState } from 'react'
 
 import { t } from '#/copy'
@@ -34,11 +28,10 @@ const COMMON_FORMATS: ExportOption[] = [
 ]
 
 interface ExportMenuProps {
-  /** Endpoint path without query string, e.g. /api/export/dataset/<id>. */
   path: string
-  /** Restrict the offered formats (defaults to all tabular formats). */
+
   formats?: ExportOption[]
-  /** Optional extra entries such as evidence packages. */
+
   extraItems?: ExportOption[]
   label?: string
 }

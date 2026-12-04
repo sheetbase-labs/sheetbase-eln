@@ -12,21 +12,6 @@ import {
 } from './screen-stories'
 import type { DataClientStub } from './screen-stories'
 
-/**
- * The ⌘K search palette and its highlight helper
- * (`src/components/search/`).
- *
- * The palette owns its search: it calls the canonical `api.search` boundary
- * imperatively rather than through React Query, so a cache seed cannot render
- * its result states. These stories replace that one call on the shared data
- * client (`StubDataClient`) with a static page of `api.search` rows — the same
- * wire shape PostgREST returns — and leave the palette's own grouping, ranking,
- * scope filtering and empty/error states to render from it. The project list it
- * reads for the scope picker is a normal seeded query.
- *
- * `open` is the state the shell passes when it mounts the palette; the stories
- * set it directly rather than driving the ⌘K binding.
- */
 const PROJECT_A = '0198d970-e266-4000-8000-0000000000a1'
 const PROJECT_B = '0198d970-e266-4000-8000-0000000000b2'
 const SHEET_ID = '67d5c8d3-129b-44e8-bcbc-a1018b0d8041'
@@ -34,7 +19,6 @@ const DATASET_ID = '0198d970-e266-4000-8000-000000000d01'
 const TEMPLATE_ID = '0198d970-e266-4000-8000-0000000c0001'
 const FILE_ID = '0198d970-e266-4000-8000-0000000f0001'
 
-/** A row in the wire shape `api.search` returns, before `toSearchResult` maps it. */
 function row(overrides: Partial<SearchResultWire>): SearchResultWire {
   return {
     result_type: 'record',
@@ -57,7 +41,6 @@ function row(overrides: Partial<SearchResultWire>): SearchResultWire {
   }
 }
 
-/** Two groups and an archived row: what the canonical page renders for one query. */
 const RESULTS: SearchResultWire[] = [
   row({
     record_id: '0198d970-e266-4000-8000-0000000005a1',
@@ -143,7 +126,6 @@ const SUGGESTION: DidYouMeanSuggestion = {
   similarity: 0.8,
 }
 
-/** What `api.search` and `api.search_did_you_mean` answer with in these stories. */
 type SearchAnswer = SearchResultWire[] | DidYouMeanSuggestion[]
 
 function rpcStub(
@@ -152,7 +134,7 @@ function rpcStub(
   return {
     rpc: async <T,>(name: string): Promise<T> =>
       // SAFETY: these stories answer the search RPCs with the fixtures above;
-      // the caller's result type is the story's own claim about that answer.
+
       (await answer(name)) as T,
   }
 }
@@ -180,7 +162,6 @@ const PROJECTS = new Map([
   [PROJECT_B, 'Analytics'],
 ])
 
-/** The palette reads this for the scope picker; the story seeds it like any read. */
 function provider(stub: DataClientStub) {
   const client = screenQueryClient({
     data: [{ key: ['ui-port', 'experiments', 'projects'], value: PROJECTS }],
@@ -200,7 +181,6 @@ const meta = {
   parameters: {
     tanstack: {
       router: {
-        // Every destination the palette can navigate to when a row is chosen.
         route: screenRoutes('/search', [
           '/records/$recordId',
           '/samples',
@@ -216,7 +196,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Open with no query: the palette's hint, before anything is searched. */
 export const Open: Story = {
   decorators: [provider(WITH_RESULTS)],
   render: () => <SearchPalette open onOpenChange={() => {}} />,
@@ -225,7 +204,6 @@ export const Open: Story = {
   },
 }
 
-/** Grouped, ranked results with the archived flag, as one real search page renders. */
 export const Results: Story = {
   decorators: [provider(WITH_RESULTS)],
   render: () => (
@@ -238,7 +216,6 @@ export const Results: Story = {
   },
 }
 
-/** A query that finds nothing offers the corrected identifier from the boundary. */
 export const NoMatches: Story = {
   decorators: [provider(WITH_CORRECTION)],
   render: () => (
@@ -250,7 +227,6 @@ export const NoMatches: Story = {
   },
 }
 
-/** The search is still running: the list says so rather than showing an empty one. */
 export const Loading: Story = {
   decorators: [provider(NEVER_ANSWERS)],
   render: () => (
@@ -261,7 +237,6 @@ export const Loading: Story = {
   },
 }
 
-/** A failed search states what happened and offers the retry. */
 export const SearchFailed: Story = {
   decorators: [provider(FAILS)],
   render: () => (
@@ -273,10 +248,6 @@ export const SearchFailed: Story = {
   },
 }
 
-/**
- * A project scope that excludes every hit: the palette says so and names the
- * scope, rather than pretending the query found nothing.
- */
 export const ScopeMiss: Story = {
   decorators: [provider(WITH_RESULTS)],
   render: () => (
@@ -292,7 +263,6 @@ export const ScopeMiss: Story = {
   },
 }
 
-/** The helper's two modes: explicit `[[…]]` marks and a plain query match. */
 export const HighlightModes: Story = {
   render: () => (
     <div className="flex max-w-[560px] flex-col gap-2 text-body">

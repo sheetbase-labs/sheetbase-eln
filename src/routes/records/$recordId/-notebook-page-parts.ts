@@ -1,10 +1,3 @@
-/**
- * The notebook page's parts: which part is shown, the gate that part carries,
- * its sign-off, and the blocks the canvas renders.
- *
- * With no parts the notebook is one page; split into parts, it shows one at a
- * time and the rest stay a click away.
- */
 import { useMemo } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 

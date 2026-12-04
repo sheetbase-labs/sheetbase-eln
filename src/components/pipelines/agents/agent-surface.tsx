@@ -45,13 +45,6 @@ import type {
 import type { AgentPolicyCredentialOption } from './agents-data'
 import { statusWord } from '#/lib/status-words'
 
-/**
- * UI port (roadmap-4/ui-app3): the agent surface folded into /pipelines/agents
- * (DEC-03, PIPE-01). Reads the real agent operation proposals, workflows and
- * policies through the existing RLS-filtered RPCs and keeps the human
- * approve / reject / execute and advance / resume / cancel controls.
- */
-
 function workflowTone(status: string): Tone {
   switch (status) {
     case 'waiting_approval':
@@ -89,10 +82,6 @@ function stepTone(status: string): Tone {
 function statusLabel(status: string): string {
   return statusWord(status)
 }
-
-// ---------------------------------------------------------------------------
-// Workflows
-// ---------------------------------------------------------------------------
 
 export function AgentWorkflowsPanel({
   workflows,
@@ -294,10 +283,6 @@ export function AgentWorkflowsPanel({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Policies
-// ---------------------------------------------------------------------------
-
 const TARGET_TYPES: {
   value: AgentOperationPolicyTargetType
   label: string
@@ -329,7 +314,7 @@ export function AgentPoliciesPanel({
   onDisable: (policy: AgentOperationPolicy) => void
 }) {
   const [name, setName] = useState('')
-  /** The empty state's one action puts the cursor in the field that starts it. */
+
   const nameRef = useRef<HTMLInputElement>(null)
   const [credentialId, setCredentialId] = useState(credentials[0]?.id ?? '')
 
@@ -344,7 +329,6 @@ export function AgentPoliciesPanel({
     t('data.agentSurface.iApproveDelegation'),
   )
 
-  /** PIPE-01: disabling removes a delegation, so it is confirmed first. */
   const [pendingDisable, setPendingDisable] =
     useState<AgentOperationPolicy | null>(null)
 

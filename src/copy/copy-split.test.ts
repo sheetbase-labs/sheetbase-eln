@@ -6,10 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { sectionsIn } from '../../scripts/lib/copy-split.mjs'
 import { en } from './en'
 
-/**
- * The browser build ships each catalogue section with the modules that name
- * it (scripts/lib/copy-split.mjs). These checks keep every key findable.
- */
 const SRC = join(import.meta.dirname, '..')
 
 const sections = new Set(
@@ -54,8 +50,7 @@ describe('copy split', () => {
 
         const named =
           head === ''
-            ? // `${PREFIX}.rest`: the prefix is a constant written out in the file.
-              sectionsIn(code, sections).size > 0
+            ? sectionsIn(code, sections).size > 0
             : sectionsIn(`'${head}`, sections).size > 0
 
         if (!named) unnamed.push(`${relative(SRC, file)}: \`${key}\``)

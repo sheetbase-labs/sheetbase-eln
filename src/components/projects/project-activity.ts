@@ -1,7 +1,3 @@
-/**
- * A project's audit events as lines of the shared activity list, so the
- * project page and its peek say each one the way a record page does.
- */
 import { describeAuditEvent } from '#/lib/audit-history'
 import { formatRelativeTime } from '#/lib/notebook-data'
 import type { ActivityEntry } from '#/lib/record-activity'

@@ -1,8 +1,3 @@
-// Models area suite: the workspace-defined record-model list (MDL-04.1).
-//
-// A workspace model is keyed (e.g. `cell_bank`), not a dataset-schema uuid.
-// The design seed creates one, so this checks the list renders its fields as
-// columns, that search narrows the rows, and that CSV export is offered.
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()
@@ -62,7 +57,6 @@ if (ids.recordModel) {
     'records list offers CSV export',
   )
 
-  // MDL-02.1 — the model Rules and Usage tabs.
   await go(page, `/models/${key}/rules`)
   check(
     (await page.getByRole('heading', { level: 1 }).count()) === 1,
@@ -91,7 +85,6 @@ if (ids.recordModel) {
     'usage tab has a Used by section',
   )
 
-  // MDL-04.2 — the generated new-record form.
   await go(page, `/models/${key}/records/new`)
   check(
     (await page.getByRole('heading', { level: 1 }).count()) === 1,
@@ -112,7 +105,6 @@ if (ids.recordModel) {
     await passage.fill('')
   }
 
-  // MDL-04.3 — the record page.
   if (ids.recordModelRecord) {
     await go(page, `/models/${key}/records/${ids.recordModelRecord}`)
     check(
@@ -126,7 +118,9 @@ if (ids.recordModel) {
       )
     }
   } else {
-    console.log('note: no record of the workspace model — skipped detail checks')
+    console.log(
+      'note: no record of the workspace model — skipped detail checks',
+    )
   }
 } else {
   console.log('note: no workspace record model — skipped record-model checks')

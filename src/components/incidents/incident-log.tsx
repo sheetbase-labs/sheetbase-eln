@@ -1,9 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * The Incidents page: every record of every model ticked as an incident log.
- * There is no fixed incident type. A tab appears for each ticked model, and a
- * lab with none yet can start from the ready-made Incident model.
- */
+
 import { useRowFilter } from '#/components/inventory/row-filter'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
@@ -59,12 +55,10 @@ import type { IncidentEntry, IncidentModel } from '#/lib/result-quality'
 
 const client = notebookDataClient
 
-/** The views of the list: what is still being dealt with, what is done, and both. */
 const INCIDENT_TABS = ['open', 'closed', 'all'] as const
 
 type IncidentTab = (typeof INCIDENT_TABS)[number]
 
-/** Whether an incident is done with: closed, approved or archived. */
 function isClosed(entry: IncidentEntry): boolean {
   if (entry.archived_at) return true
 
@@ -82,7 +76,6 @@ function entryText(entry: IncidentEntry): string {
     .toLowerCase()
 }
 
-/** Whether the entry's searchable text holds the words typed so far. */
 function entryMatches(entry: IncidentEntry, needle: string): boolean {
   return needle === '' || entryText(entry).indexOf(needle) !== -1
 }
@@ -185,7 +178,7 @@ export function IncidentLog({
           </Link>
         ),
       },
-      // A lab with one incident log has nothing to tell apart.
+
       ...(modelByKey.size > 1
         ? [
             {
@@ -330,7 +323,6 @@ export function IncidentLog({
   )
 }
 
-/** The list area: its failure, first-run, loading and no-match states, and the grid. */
 function IncidentLogBody({
   failed,
   failureMessage,
@@ -400,7 +392,6 @@ function IncidentLogBody({
   )
 }
 
-/** The first-run state: a lab with no incident log yet can start from the ready-made model. */
 function NoIncidentLog({
   canEditModels,
   settingUp,
@@ -431,7 +422,6 @@ function NoIncidentLog({
   )
 }
 
-/** Nothing matches: either the log is empty, or the search and filters exclude every entry. */
 function NoMatchingIncidents({
   totalEntries,
   reportButton,
@@ -454,7 +444,6 @@ function NoMatchingIncidents({
   )
 }
 
-/** The centred empty state every incident-list state shares. */
 function IncidentEmptyState({
   title,
   description,
@@ -477,7 +466,6 @@ function IncidentEmptyState({
   )
 }
 
-/** The option elements for a list of choices, in the order given. */
 function ChoiceOptions({
   choices,
 }: {

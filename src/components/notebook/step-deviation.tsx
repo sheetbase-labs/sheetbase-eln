@@ -26,13 +26,6 @@ const deviationsKey = (blockId: string) =>
 
 type Mode = 'closed' | 'new' | 'reason'
 
-/**
- * A step copied from a protocol is meant to be run as written. When it was done
- * differently, this records what was done instead and why, against the step:
- * the new text is saved (the database notes the deviation from the frozen
- * protocol text) and the reason is attached to that deviation, so History and
- * review read what changed and the person's explanation together.
- */
 export function StepDeviation({
   block,
   save,
@@ -159,7 +152,6 @@ export function StepDeviation({
   )
 }
 
-/** A reason draft belongs to the persisted deviation it will annotate. */
 function DeviationReasonForm({
   deviation,
   readOnly,
@@ -213,7 +205,6 @@ function DeviationReasonForm({
   )
 }
 
-/** Record a reason only against the deviation the successful step save created. */
 async function saveStepDeviation({
   block,
   save,
@@ -239,7 +230,6 @@ async function saveStepDeviation({
   await recordDeviationReason(notebookDataClient, created.id, input.reason)
 }
 
-/** An open deviation owns its proposed text/reason until saved or cancelled. */
 function DeviationDraftForm({
   currentText,
   busy,

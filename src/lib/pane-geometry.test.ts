@@ -19,7 +19,7 @@ describe('layoutGeometry', () => {
     expect(panes.get('a')).toEqual({ x: 0, y: 0, w: 0.6, h: 1 })
     expect(panes.get('b')).toEqual({ x: 0.6, y: 0, w: 0.4, h: 0.5 })
     expect(panes.get('c')?.y).toBeCloseTo(0.5)
-    // one vertical line between primary and context, one horizontal inside it
+
     expect(dividers.map((d) => d.direction)).toEqual(['row', 'column'])
   })
 })
@@ -31,7 +31,7 @@ describe('dragFraction', () => {
     expect(
       dragFraction(vertical, 100, { width: 1000, height: 800 }),
     ).toBeCloseTo(0.1)
-    // the horizontal divider sits inside the right 40%
+
     expect(
       dragFraction(horizontal, 80, { width: 1000, height: 800 }),
     ).toBeCloseTo(0.1)

@@ -7,7 +7,6 @@ import {
   recordWorkflowKeys,
 } from '#/lib/record-workflows'
 
-/** The workflow a kind of record follows, read once and shared by every screen that asks. */
 export function useRecordWorkflow(kind: string) {
   return useQuery({
     queryKey: recordWorkflowKeys.kind(kind),

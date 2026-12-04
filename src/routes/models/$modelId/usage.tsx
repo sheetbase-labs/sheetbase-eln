@@ -21,11 +21,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import { t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the Usage tab shows where a record model is
- * referenced — field usage counts and the canonical dependency discovery — so
- * a steward can see the impact of changing the model.
- */
 export const Route = createFileRoute('/models/$modelId/usage')({
   component: ModelUsage,
 })

@@ -21,9 +21,6 @@ import { t } from '#/copy'
 
 import { TemplatePageHeader } from './-template-header'
 
-/** The template detail frame. The Notebook view draws the newest version as
- * the notebook it makes; Update takes a new version into a notebook that was
- * made from an older one. */
 export const Route = createFileRoute('/templates/$templateId')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

@@ -42,7 +42,6 @@ function pgMessage(code: string, payload: Buffer) {
   return Buffer.concat([header, payload])
 }
 
-/** Real pg and Drizzle transaction control over a socket-free protocol transport. */
 function transactionDatabase(commands: string[]) {
   let startup = true
 

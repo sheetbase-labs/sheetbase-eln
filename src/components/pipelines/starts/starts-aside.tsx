@@ -31,7 +31,6 @@ const ALWAYS_NEVER = [
   'delete',
 ] as const
 
-/** The agent actions a pipeline step can take, with the label a step shows. */
 const POLICY_ACTIONS = PIPELINE_ACTIONS.flatMap((action) => {
   const entry = AGENT_ACTIONS.find(
     (candidate) =>
@@ -41,8 +40,6 @@ const POLICY_ACTIONS = PIPELINE_ACTIONS.flatMap((action) => {
   return entry ? [{ key: entry.key, label: action.label }] : []
 })
 
-/** The right-hand column of the tab: who the pipeline runs as, how far an
- * agent may go with its ELN actions, and what nothing may ever do. */
 export function StartsAside({
   workspaceId,
   pipelineId,
@@ -55,9 +52,9 @@ export function StartsAside({
   pipelineId: string
   displayId: string
   owner: string | null
-  /** What the identity reads and writes, from the starts and the saved steps. */
+
   scope: ScopeLine[]
-  /** A publish request is waiting for an admin. */
+
   publishWaiting: boolean
 }) {
   const queryClient = useQueryClient()

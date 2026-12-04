@@ -71,7 +71,6 @@ describe('the plate in experiment cards', () => {
     for (const name of PLATE_EXPERIMENT_PROPOSE_TOOL_NAMES)
       expect(isPlateExperimentProposalTool(name)).toBe(true)
 
-    // Remembering a setup is a declared operation, so the catalogue lists it.
     expect(ASSISTANT_PROPOSE_TOOL_NAMES).toContain(PLATE_REMEMBER_TOOL)
 
     expect(plateExperimentProposalDefs()).toHaveLength(

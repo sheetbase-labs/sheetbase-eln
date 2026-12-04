@@ -22,11 +22,6 @@ const text = z
   .catch('')
   .transform((value) => value.trim())
 
-/**
- * The numbers and the conclusion the scientist wrote into the notebook, in
- * notebook order, so the Summary leads with what was found rather than with
- * the IDs of the datasets it came from.
- */
 export function keyResultsFrom(
   blocks: readonly (ReadinessBlock & { order?: number })[],
 ) {

@@ -9,11 +9,6 @@ import {
   stubDataClient,
 } from './screen-stories'
 
-/**
- * Column promotions waiting on a steward or on being applied. The panel reads
- * through the data client it is given, so each story hands it a stub that
- * answers the three reads by name and refuses every write.
- */
 const promotion = {
   id: 'promotion-1',
   sheet_instance_id: 'sheet-1',
@@ -93,15 +88,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A steward who did not ask for it: they can approve or return it. */
 export const ToDecide: Story = {}
 
-/** The person who asked is waiting on a steward. */
 export const Waiting: Story = {
   args: { role: 'scientist', user: { id: 'user-1', name: 'Ava Chen' } },
 }
 
-/** Approved: the requester can apply it. */
 export const ToApply: Story = {
   args: {
     role: 'scientist',
@@ -113,7 +105,6 @@ export const ToApply: Story = {
   },
 }
 
-/** Nothing is waiting anywhere in the workspace. */
 export const Empty: Story = {
   args: {
     client: stubDataClient({
@@ -124,7 +115,6 @@ export const Empty: Story = {
   },
 }
 
-/** The read failed. */
 export const Failed: Story = {
   args: { client: stubDataClient({ column_promotions: 'error' }) },
 }

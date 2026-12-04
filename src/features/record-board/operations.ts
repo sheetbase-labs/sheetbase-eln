@@ -1,9 +1,3 @@
-/**
- * Reading a kind of record as a board: one column per status of its workflow,
- * with the records standing in each. The same read serves the board view on
- * every record list, the API, MCP (`sheetbase.lab.act`), the assistant and
- * pipeline steps.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 export const RECORD_BOARD_READ_TOOL = 'sheetbase.record_board.read'

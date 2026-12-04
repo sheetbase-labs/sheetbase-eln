@@ -6,12 +6,6 @@ import type { AuditEventWire } from '#/lib/audit-history'
 import { workspaceGeneralQueryKey } from '#/lib/workspace-general'
 import type { WorkspaceGeneral } from '#/lib/workspace-general'
 
-/**
- * The experiment audit trail: the fetch wrapper (`ExperimentHistory`) and the
- * table/row detail it renders (`ExperimentHistoryView`). The wrapper's two
- * reads are seeded by the query client, so both halves are covered without a
- * request.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 const IDENTIFIER = 'EXP-2026-0042'
 
@@ -141,7 +135,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The full trail with category counts, actor filter and CSV export. */
 export const Default: Story = {}
 
 export const Loading: Story = {
@@ -156,7 +149,6 @@ export const Loading: Story = {
   ],
 }
 
-/** Either read failing is reported once, with a retry. */
 export const ReadError: Story = {
   decorators: [
     (Story) => (

@@ -1,24 +1,3 @@
-/**
- * The design's dates are written against one day (25 Sep 2026), but a demo is
- * looked at weeks later, when every calibration is "40 days overdue" and the
- * milestones are all late. This step runs last and moves the whole seeded
- * timeline forward by a whole number of days, so the design's "today" is the
- * real today and everything keeps its place around it.
- *
- * - Event stamps (created, updated, signed ...) from the seed's own design dates
- *   move forward; stamps the wall clock already put after the design day are
- *   real and stay.
- * - Planned dates (due, expires, starts ...) and date columns all move.
- * - A row cannot be created after it was last updated, so any gap is closed.
- * - Audit entries are hash-chained over their timestamp, so the log is
- *   re-chained afterwards and `verify_audit_chain` still passes.
- *
- * It runs once per database (a marker table records it): the earlier steps
- * re-pin some rows to the design dates on a rerun, and shifting twice would
- * push the rest into the future. Use `db:fresh` to reseed from the design day.
- * Triggers are disabled table by table inside one statement, so a failure
- * rolls everything back and leaves none of them off.
- */
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -26,15 +5,9 @@ import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
 
-/** Columns that name a planned or future instant rather than an event stamp. */
 const SCHEDULE_COLUMN =
   '(due|expir|until|scheduled|next|end|valid|retention|effective|start|review|remind|deadline|window|trial|snooze|purge|delete_after)'
 
-/**
- * Whole days between the design clock and `now`, rounded down so the design's
- * moment never lands in the future: the design day becomes today, at the same
- * time of day or earlier.
- */
 export function designShiftDays(clock: Date, now: Date = new Date()): number {
   const days = Math.floor((now.getTime() - clock.getTime()) / 86_400_000)
 
@@ -65,22 +38,14 @@ export async function seedDesignClockSweep(
   )
 }
 
-/**
- * Postgres codes for a statement that lost a lock race: a deadlock, a lock
- * that wasn't free, a serialisation failure. The sweep locks every api table
- * in turn, so on a live app it can meet the background webhook and work
- * sweeps; the statement rolls back whole, so trying again is safe.
- */
 const LOCK_CLASH = new Set(['40P01', '55P03', '40001'])
 
-/** An error and what caused it, as far as the codes go. */
 const errorLink = z
   .object({ code: z.string().optional(), cause: z.unknown().optional() })
   .catch({})
 
 type ErrorLink = z.infer<typeof errorLink>
 
-/** Every database code along an error's cause chain, outermost first. */
 function errorCodes(link: ErrorLink, depth = 0): string[] {
   const own = link.code === undefined ? [] : [link.code]
 
@@ -89,7 +54,6 @@ function errorCodes(link: ErrorLink, depth = 0): string[] {
   return [...own, ...errorCodes(errorLink.parse(link.cause), depth + 1)]
 }
 
-/** Runs `step`, again after a short wait when it lost a lock race. */
 export async function retryOnLockClash(
   step: () => Promise<void>,
   attempts = 4,
@@ -205,12 +169,10 @@ async function sweepTables(db: Db, at: string, shift: number): Promise<void> {
     $sweep$`)
 }
 
-/** Rebuilds the audit log's hash chain after a step has re-dated entries. */
 export async function rechainAuditLog(db: Db, at: string): Promise<void> {
   await shiftAuditLog(db, at, 0)
 }
 
-/** Shifts the audit log's timestamps and rebuilds its hash chain in order. */
 async function shiftAuditLog(db: Db, at: string, shift: number): Promise<void> {
   await db.execute(sql`
     DO $audit$

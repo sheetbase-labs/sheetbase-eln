@@ -1,8 +1,3 @@
-/**
- * SCI-006 / TPL-001 unit tests: template kind/status helpers, lifecycle
- * transition rules, instantiable-status checks, target-kind compatibility,
- * archive/duplicate/export/usage helpers, permission checks and favourites.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -29,7 +24,6 @@ import {
 import type { NotebookBlock, NotebookRecord } from './notebook-data'
 import type { DataClient } from './data-client'
 
-/** A DataClient whose calls go to the given spies, and whose other members refuse. */
 function clientWith(spies: {
   rpc?: (name: string, args: Parameters<DataClient['rpc']>[1]) => Promise<never>
   list?: (resource: string, query?: string) => Promise<never>
@@ -151,10 +145,6 @@ describe('SCI-006 template domain helpers', () => {
     })
   })
 })
-
-// ---------------------------------------------------------------------------
-// TPL-001: archive / duplicate / export / usage / favourites / permissions
-// ---------------------------------------------------------------------------
 
 function record(overrides: Partial<NotebookRecord> = {}): NotebookRecord {
   return {
@@ -362,7 +352,6 @@ describe('TPL-001 archiveDependencyWarning', () => {
   })
 })
 
-/** A Storage backed by a Map, the way a browser hands one to the favourites store. */
 function storageOf(data: Map<string, string>): Storage {
   return {
     get length() {

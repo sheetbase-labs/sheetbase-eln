@@ -21,13 +21,6 @@ export interface TrainingRow {
   status: string
 }
 
-/**
- * Everything the protocol inspector shows, read and derived in one place: the
- * approval trail for this version, the version before it, the training roster
- * split into who has read this version and who has not, and the experiments
- * running on this version versus an older one. The sections only render what
- * this returns.
- */
 export function useProtocolInspectorData({
   protocolId,
   version,
@@ -89,7 +82,6 @@ export function useProtocolInspectorData({
     (item) => item.status === 'trained',
   )
 
-  // Out of date counts as waiting: they trained on a version that is no longer current.
   const waiting = (training.data ?? []).filter(
     (item) => item.status !== 'trained',
   )

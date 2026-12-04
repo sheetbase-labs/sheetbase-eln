@@ -5,13 +5,6 @@ import { StorageLocationsPanel } from '#/components/settings/storage-locations-p
 import { canManageSettings } from '#/lib/settings-access'
 import { t } from '#/copy'
 
-/**
- * Settings → Lab setup → Storage locations: where samples are kept (sites down
- * to boxes). Which roles may open and change it is the workspace's choice under
- * Members and roles; the settings layout shows the section read-only for a role
- * that can only view, and the database refuses a write from one that cannot
- * manage.
- */
 export const Route = createFileRoute('/settings/lab/storage')({
   component: StorageSettings,
 })

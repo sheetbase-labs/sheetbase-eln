@@ -1,19 +1,3 @@
-/**
- * SRCH-01.3 — fill in the searchable text of files uploaded before text
- * extraction covered their format.
- *
- * Every file the app can read text from has `extracted_at` set once it has been
- * looked at, whether or not any text came out of it (a scanned PDF has none).
- * The sweep takes files that were never looked at, reads each from storage and
- * stores what it finds. It is safe to run any number of times: a file is only
- * picked up while `extracted_at` is empty, and a file that fails to parse is
- * marked so it is not retried on every start. `force` reads every searchable
- * file again, for when extraction itself has improved.
- *
- * Runs once in the background shortly after the server starts, in small
- * batches, and as `scripts/backfill-file-text.ts` for a manual pass. It uses
- * the privileged app connection like the other sweeps.
- */
 import { PooledClient } from '#/db/pool.server'
 import type { QueryResultRow } from 'pg'
 
@@ -46,7 +30,6 @@ export interface BackfillResult {
   failed: number
 }
 
-/** Media types the extractor reads, as a SQL list. */
 const SEARCHABLE_TYPES = [
   'text/csv',
   'text/plain',
@@ -62,10 +45,6 @@ const SEARCHABLE_TYPES = [
   'application/vnd.oasis.opendocument.presentation',
 ]
 
-/**
- * Process one batch. `after` is the last file id handled, so a forced pass
- * walks every file once instead of re-reading the same batch.
- */
 export async function backfillFileTextBatch(
   conn: BackfillConnection,
   storage: ObjectStorage,
@@ -129,7 +108,6 @@ export async function backfillFileTextBatch(
   return { ...result, last: rows.at(-1)?.id ?? null }
 }
 
-/** Walk every batch until none is left. */
 export async function backfillFileText(
   conn: BackfillConnection,
   storage: ObjectStorage = getObjectStorage(),
@@ -170,7 +148,6 @@ export async function connectForBackfill(): Promise<BackfillConnection> {
   }
 }
 
-/** The per-process marker this module sets so the backfill never starts twice. */
 type FileTextBackfillGlobal = typeof globalThis & {
   __sheetbaseFileTextBackfillStarted?: boolean
 }
@@ -184,10 +161,6 @@ function disabled(): boolean {
   return inTest && process.env.SHEETBASE_SCHEDULER_ENABLED !== 'true'
 }
 
-/**
- * Run the backfill once in the background a little after start. Errors are
- * logged and never reach the server.
- */
 export function startFileTextBackfill(): void {
   if (typeof window !== 'undefined') return
 

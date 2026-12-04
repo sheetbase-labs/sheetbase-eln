@@ -9,7 +9,6 @@ import type { RichTextPayload } from '#/lib/blocks/rich-text-data'
 import { RichTextEditor } from './rich-text-editor'
 
 beforeAll(() => {
-  // jsdom has no caret geometry; ProseMirror's DOM interactions still need these APIs.
   document.elementFromPoint = () => null
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null })
   Range.prototype.getBoundingClientRect = () => new DOMRect()

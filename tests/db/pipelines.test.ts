@@ -1,19 +1,3 @@
-/**
- * AUTO-01/02/03 database proof.
- *
- * Proves the deterministic, versioned Pipeline model against a real
- * PostgreSQL surface:
- *
- *  - Definitions/Versions are steward-gated, workspace-scoped and immutable
- *    once published; runs pin the exact published version;
- *  - start/execute/complete/fail/cancel through the governed RPCs, with
- *    digest idempotency, attempt lineage and bounded error codes;
- *  - the server executor materializes input Dataset Versions, runs the
- *    transform in the zero-grant pipeline_worker role and lands outputs only
- *    through commit_dataset_row_batch / snapshot_dataset;
- *  - schedule/event triggers fire runs from the platform sweep;
- *  - permissions fail closed for viewer/member authoring.
- */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -75,8 +59,6 @@ import {
 } from './helpers'
 import { publishPipelineVersion } from './support/publish-pipeline'
 
-// Manifests are signed with a key the deployment supplies; the executor reads it
-// from the environment, so it must exist before the modules above load.
 const signingKey = vi.hoisted(() => {
   const crypto = process.getBuiltinModule('node:crypto')
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519')
@@ -118,9 +100,6 @@ async function actor(userId: string, workspaceId: string): Promise<Client> {
   return client
 }
 
-// Positional argument types for the RPCs used by this suite. Explicit casts
-// let PostgreSQL resolve signatures with defaulted parameters correctly when
-// the caller omits trailing defaults.
 const RPC_ARG_TYPES = {
   create_pipeline_definition: ['uuid', 'text', 'text', 'text'],
   save_pipeline_parameter_set: ['uuid', 'text', 'text', 'jsonb', 'text'],
@@ -226,8 +205,6 @@ async function rpc(
     value !== null && types[index] === 'jsonb' ? JSON.stringify(value) : value,
   )
 
-  // Trailing defaults are omitted from the call; keep placeholder numbering
-  // consecutive so the pg driver can bind every $n.
   while (values.length < types.length) {
     values.push(null)
   }
@@ -244,9 +221,6 @@ async function rpc(
   const row = rows[0]
   const schema = rpcResultSchemas[name]
 
-  // Functions returning a scalar jsonb (e.g. the schema RPCs) come back as a
-  // single column whose value is the payload; unwrap it. Functions returning
-  // a composite row (the pipeline RPCs) come back column-per-field.
   const valuesInRow = Object.values(row ?? {})
 
   const wrapped =
@@ -290,7 +264,6 @@ async function makeExecDeps(actorId: string): Promise<{
   }
 }
 
-/** A queue worker wired to the test database, acting as each job's actor. */
 function workerDeps(workerId: string): PipelineWorkerDeps {
   const execDeps = async (actorId: string) => {
     const conn = new PgClient({ connectionString: superuserTestUrl() })
@@ -335,7 +308,6 @@ function workerDeps(workerId: string): PipelineWorkerDeps {
   }
 }
 
-/** Drain the queue the way a worker would. */
 async function processQueue(workerId = 'test-worker'): Promise<number> {
   return runPipelineJobs(workerDeps(workerId), { concurrency: 2 })
 }
@@ -354,10 +326,6 @@ async function startQueuedRun(factor: number): Promise<string> {
   return run.id
 }
 
-/**
- * Model a worker that died mid-run: the run is old and its job's lease lapsed
- * (a job that is still queued or leased is live, so never stale).
- */
 async function crashWorker(runId: string): Promise<void> {
   await migrator.query(
     `update api.pipeline_runs set started_at = now() - interval '1000 seconds' where id = $1`,
@@ -512,7 +480,6 @@ beforeAll(async () => {
   closeMigrator = () => prepared.migrator.end()
   asRole = prepared.asRole
 
-  // Workspace + memberships.
   await migrator.query(
     `insert into api.workspaces(id, slug, name) values($1, 'pipeline-ws', 'Pipeline WS')`,
     [WS],
@@ -537,7 +504,6 @@ beforeAll(async () => {
   const input = await createInputDatasetVersion(owner, schemaVersionId)
   inputDatasetVersionId = input.versionId
 
-  // Pipeline definition + version + publish.
   const definition = await rpc(owner, 'create_pipeline_definition', {
     p_workspace_id: WS,
     p_key: 'scale_values',
@@ -631,7 +597,7 @@ describe('Pipeline Definition lifecycle', () => {
         p_input_versions: {},
       }),
     ).rejects.toThrow(/pipeline not found/)
-    // Leave nothing running for the tests that follow.
+
     await migrator.query(
       `update api.pipeline_runs set status = 'failed', error_code = 'test', error_message = 'test', finished_at = now() where id = $1`,
       [run.id],
@@ -781,7 +747,6 @@ describe('Pipeline execution (AUTO-02)', () => {
       outputDatasetVersionId: expect.any(String),
     })
 
-    // The output is a canonical Dataset Version with scaled rows.
     const { rows } = await migrator.query(
       `select dvv.numeric_value, dvv.row_id
          from api.dataset_version_values dvv
@@ -908,8 +873,6 @@ describe('Pipeline execution (AUTO-02)', () => {
   it('reuses its created Dataset on later runs, adding a Dataset Version each time', async () => {
     const owner = await actor(OWNER, WS)
 
-    // Its own pipeline, so the Dataset it creates is not the one other tests
-    // (and the scheduler tests' event triggers) read and write.
     const definition = await rpc(owner, 'create_pipeline_definition', {
       p_workspace_id: WS,
       p_key: 'reuse_scale_values',
@@ -953,8 +916,6 @@ describe('Pipeline execution (AUTO-02)', () => {
     expect(second.outputDatasetId).toBe(first.outputDatasetId)
     expect(second.outputDatasetVersionId).not.toBe(first.outputDatasetVersionId)
 
-    // One Dataset with a Dataset Version per run; the later version also holds
-    // the earlier run's rows (a create output adds rows, like append).
     const versions = await migrator.query(
       `select count(*)::int as versions,
               (select count(*)::int from api.dataset_rows where dataset_id = $1) as rows
@@ -1061,7 +1022,6 @@ describe('Pipeline execution (AUTO-02)', () => {
 
     expect(manifest.rows[0].further).toHaveLength(1)
 
-    // Reproduce compares every output, not only the first.
     const again = await makeExecDeps(OWNER)
 
     const reproduced = await reproducePipelineRun(
@@ -1092,7 +1052,6 @@ describe('Pipeline execution (AUTO-02)', () => {
       }),
     )
 
-    // The same key replaces the set.
     await rpc(owner, 'save_pipeline_parameter_set', {
       p_workspace_id: WS,
       p_key: 'aav9-limits',
@@ -1128,7 +1087,6 @@ describe('Pipeline execution (AUTO-02)', () => {
 
     const base = pipelineConfig('SELECT 1 AS x')
 
-    // An include must name parameters the version carries.
     await expect(
       rpc(owner, 'create_pipeline_definition_version', {
         p_workspace_id: WS,
@@ -1199,9 +1157,8 @@ describe('Pipeline execution (AUTO-02)', () => {
       p_input_versions: { measurements: inputDatasetVersionId },
     })
 
-    // The canonical digest is computed server-side — never caller-supplied.
     expect(first.input_digest).toMatch(/^[0-9a-f]{64}$/)
-    // Complete the first run so the replay resolves to the prior success.
+
     const { deps, close } = await makeExecDeps(OWNER)
     const executed = await runPipelineExecution(OWNER, first.id, deps)
     await close()
@@ -1278,9 +1235,7 @@ describe('Pipeline execution (AUTO-02)', () => {
 
   it('rejects a caller-supplied digest (identity is never caller-chosen)', async () => {
     const owner = await actor(OWNER, WS)
-    // The start RPC no longer accepts p_input_digest at all — a forged
-    // digest cannot change the run identity because there is no parameter
-    // to pass it through. The extra argument fails the call.
+
     await expect(
       rpc(owner, 'start_pipeline_run', {
         p_workspace_id: WS,
@@ -1387,7 +1342,7 @@ describe('Pipeline execution (AUTO-02)', () => {
     await close()
     expect(report.ok).toBe(false)
     expect(report.errorCode).toBe('transform_failed')
-    // The failure names the columns the input does have.
+
     expect(report.errorMessage).toMatch(
       /Available: measurements\(batch, value, scaled\)/,
     )
@@ -1402,8 +1357,6 @@ describe('Pipeline execution (AUTO-02)', () => {
       p_name: 'Sandbox escape',
     })
 
-    // A quoted schema name slips past the static filter's schema check; only the
-    // sandbox login stands between this statement and the data.
     const version = await rpc(owner, 'create_pipeline_definition_version', {
       p_workspace_id: WS,
       p_definition_id: def.id,
@@ -1479,7 +1432,6 @@ describe('Pipeline execution (AUTO-02)', () => {
     await runPipelineExecution(OWNER, first.id, deps)
     await close()
 
-    // Without retry_of_run_id the same digest is refused after failure.
     await expect(
       rpc(owner, 'start_pipeline_run', {
         p_workspace_id: WS,
@@ -1521,8 +1473,7 @@ describe('Pipeline execution (AUTO-02)', () => {
 
     expect(cancelled.status).toBe('cancelled')
     expect(cancelled.error_code).toBe('cancelled')
-    // Executing a cancelled run is an idempotent no-op: nothing runs, the
-    // run stays cancelled.
+
     const { deps, close } = await makeExecDeps(OWNER)
     const report = await runPipelineExecution(OWNER, run.id, deps)
     await close()
@@ -1557,8 +1508,6 @@ describe('Pipeline execution (AUTO-02)', () => {
   })
 
   it('forbids a non-actor writer from finalizing another run or forging logs', async () => {
-    // OWNER starts a run; MEMBER (a writer, not the actor) must not be able
-    // to complete it or append logs to it.
     const owner = await actor(OWNER, WS)
 
     const run = await rpc(owner, 'start_pipeline_run', {
@@ -1586,13 +1535,12 @@ describe('Pipeline execution (AUTO-02)', () => {
         p_message: 'fake evidence',
       }),
     ).rejects.toMatchObject({ code: '42501' })
-    // The run is still running; the owner completes it legitimately.
+
     const { deps, close } = await makeExecDeps(OWNER)
     const report = await runPipelineExecution(OWNER, run.id, deps)
     await close()
     expect(report.ok).toBe(true)
 
-    // No forged logs landed on the finished run.
     const { rows } = await migrator.query(
       `select count(*)::int as n from api.pipeline_run_logs
         where run_id = $1 and stage = 'forged'`,
@@ -1616,7 +1564,6 @@ describe('Pipeline execution (AUTO-02)', () => {
   })
 
   it('commits a >1000-row output in chunks and records stage durations (PLAT-05)', async () => {
-    // Input Dataset Version with 1,500 rows (one and a half commit batches).
     const owner = await actor(OWNER, WS)
 
     const created = await owner.query<{ id: string }>(
@@ -1683,8 +1630,6 @@ describe('Pipeline execution (AUTO-02)', () => {
       ['aaac0000-0000-4000-8000-000000000001', bulkDatasetId],
     )
 
-    // Its own pipeline: a create output reuses its Dataset, and this output
-    // must not pile its 1,500 rows onto the one the other tests read.
     const bulkDefinition = await rpc(owner, 'create_pipeline_definition', {
       p_workspace_id: WS,
       p_key: 'bulk_scale_values',
@@ -1741,7 +1686,7 @@ describe('Pipeline execution (AUTO-02)', () => {
     )
 
     expect(outputRows.rows[0].n).toBe(1500)
-    // Clean up the bulk output dataset + its immutable version.
+
     await migrator.query(
       `alter table api.dataset_versions disable trigger prevent_dataset_version_mutation`,
     )
@@ -1823,7 +1768,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
 
     expect(schedule.next_run_at).not.toBeNull()
 
-    // Force due and run the sweep with real connections.
     await migrator.query(
       `update api.pipeline_schedules set next_run_at = now() - interval '1 minute' where id = $1`,
       [schedule.id],
@@ -1869,7 +1813,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       p_enabled: true,
     })
 
-    // Create a new Dataset Version (also emits the change event).
     const { datasetId, versionId } = await createInputDatasetVersion(
       owner,
       schemaVersionId,
@@ -1933,8 +1876,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
         p_enabled: true,
       })
 
-    // Update rejects what create rejects: non-triggerable events and bad
-    // dataset filters (previously the update path normalized the name only).
     await expect(
       update({
         eventType: 'pipeline.run.reproduced',
@@ -1956,7 +1897,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       }),
     ).rejects.toMatchObject({ code: 'SB034' })
 
-    // ... and still accepts what create accepts (alias in, canonical out).
     const updated = await update({
       eventType: 'dataset_version_created',
       inputName: 'measurements',
@@ -2031,7 +1971,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       p_enabled: true,
     })
 
-    // Pin the due time so both sweeps evaluate the SAME occurrence.
     const dueAt = new Date(Date.now() - 60_000)
     await migrator.query(
       `update api.pipeline_schedules set next_run_at = $2 where id = $1`,
@@ -2050,8 +1989,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     )
 
     expect(first[0].n).toBe(1)
-    // A duplicate sweep of the SAME occurrence must not double-start: reset
-    // the due time back to the same instant and sweep again.
+
     await migrator.query(
       `update api.pipeline_schedules set next_run_at = $2 where id = $1`,
       [schedule.id, dueAt.toISOString()],
@@ -2092,8 +2030,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
 
     const conn = new PgClient({ connectionString: superuserTestUrl() })
     await conn.connect()
-    // First sweep: the run is STARTED and next_run_at advances, but the
-    // executor "crashes" (no-op run callback — the run is never executed).
+
     const crashDeps = await makeSweepDeps(conn)
     crashDeps.run = async () => undefined
     const started = await sweepPipelines(crashDeps)
@@ -2111,8 +2048,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(crashedRows[0].schedule_id).toBe(schedule.id)
     const crashedRunId = crashedRows[0].id
 
-    // The schedule tick advanced to the NEXT occurrence (production does not
-    // rewind next_run_at to the crashed occurrence).
     const { rows: nextRows } = await migrator.query(
       `select next_run_at from api.pipeline_schedules where id = $1`,
       [schedule.id],
@@ -2122,9 +2057,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       dueAt.getTime(),
     )
 
-    // Age the crashed occurrence stale, then sweep normally WITHOUT touching
-    // next_run_at: the stale occurrence must be recovered and retried with
-    // its own trigger_occurrence_id.
     await crashWorker(crashedRunId)
     const deps = await makeSweepDeps(conn)
     expect(await sweepPipelines(deps)).toBeGreaterThanOrEqual(1)
@@ -2172,7 +2104,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       p_enabled: true,
     })
 
-    // Only this schedule sees the events.
     await migrator.query(
       `update api.pipeline_schedules set enabled = false
         where kind = 'event' and id <> $1`,
@@ -2201,7 +2132,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       ],
     )
 
-    // A third version made by hand, with no instrument import behind it.
     await createInputDatasetVersion(
       owner,
       schemaVersionId,
@@ -2235,8 +2165,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     await conn.connect()
     const deps = await makeSweepDeps(conn)
     expect(await sweepPipelines(deps)).toBe(1)
-    // Sweeping again finds nothing new: the filtered-out versions are not
-    // fired later, and the matching one is not fired twice.
+
     expect(await sweepPipelines(deps)).toBe(0)
     await conn.end()
 
@@ -2267,7 +2196,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       p_enabled: true,
     })
 
-    // Disable other event schedules so only THIS schedule sees the event.
     await migrator.query(
       `update api.pipeline_schedules set enabled = false
         where kind = 'event' and id <> $1`,
@@ -2285,7 +2213,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       ],
     )
 
-    // Scope the schedule to THIS Dataset so only the new event matches.
     await rpc(owner, 'update_pipeline_schedule', {
       p_workspace_id: WS,
       p_schedule_id: schedule.id,
@@ -2310,7 +2237,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
 
     const conn = new PgClient({ connectionString: superuserTestUrl() })
     await conn.connect()
-    // First sweep: run starts + cursor advances, executor "crashes" (no-op).
+
     const crashDeps = await makeSweepDeps(conn)
     crashDeps.run = async () => undefined
     await sweepPipelines(crashDeps)
@@ -2324,7 +2251,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(crashedRows[0].status).toBe('running')
     const crashedRunId = crashedRows[0].id
 
-    // The event cursor advanced (the event was consumed; its run just crashed).
     const { rows: cursorRows } = await migrator.query(
       `select last_evaluated_sequence from api.pipeline_schedules where id = $1`,
       [schedule.id],
@@ -2334,8 +2260,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       Number(cursorRows[0].last_evaluated_sequence),
     ).toBeGreaterThanOrEqual(Number(evt[0].sequence))
 
-    // Age the crashed run stale, then sweep normally: the evt occurrence is
-    // recovered as a linked retry; no duplicate occurrence is created.
     await crashWorker(crashedRunId)
     const deps = await makeSweepDeps(conn)
     await sweepPipelines(deps)
@@ -2369,8 +2293,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       p_spec: {
         eventType: 'dataset.versioned',
         inputName: 'measurements',
-        // Deliberately invalid: the run request will be rejected by the
-        // domain validation, so the start fails.
+
         inputVersions: { bogus: '00000000-0000-4000-8000-000000000000' },
         parameters: { factor: 9 },
       },
@@ -2389,9 +2312,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     )
 
     expect(versionId).not.toBeNull()
-    // Scope the event schedule to THIS Dataset so no historic events
-    // interfere with the retry-budget assertions, and disable the other
-    // event schedules so only THIS schedule sees the new event.
+
     await rpc(owner, 'update_pipeline_schedule', {
       p_workspace_id: WS,
       p_schedule_id: failingSchedule.id,
@@ -2411,8 +2332,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
       [failingSchedule.id],
     )
 
-    // A new event trigger starts from the workspace's current change
-    // sequence, so the event below is the first thing it sees.
     const { rows: startCursor } = await migrator.query(
       `select last_evaluated_sequence from api.pipeline_schedules where id = $1`,
       [failingSchedule.id],
@@ -2423,8 +2342,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     const conn = new PgClient({ connectionString: superuserTestUrl() })
     await conn.connect()
     const deps = await makeSweepDeps(conn)
-    // First sweep: the start fails (invalid request) — THIS schedule must
-    // not consume the event, and the failure must be durable.
+
     await sweepPipelines(deps)
 
     const { rows: cursor } = await migrator.query(
@@ -2445,8 +2363,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(failures.length).toBeGreaterThan(0)
     expect(failures[0].status).toBe('pending')
 
-    // Retries accumulate the budget, then the occurrence is abandoned
-    // durably (visible) and the cursor advances.
     await sweepPipelines(deps)
     await sweepPipelines(deps)
     await conn.end()
@@ -2471,8 +2387,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
   it('pins the crashed Pipeline Version on stale recovery — a retry never silently upgrades to a newer version', async () => {
     const owner = await actor(OWNER, WS)
 
-    // A dedicated Pipeline with V1 published, then V2 published after the
-    // crash, so the recovery must still execute V1.
     const def = await rpc(owner, 'create_pipeline_definition', {
       p_workspace_id: WS,
       p_key: 'repro_v1_v2',
@@ -2511,7 +2425,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
 
     const conn = new PgClient({ connectionString: superuserTestUrl() })
     await conn.connect()
-    // Sweep 1: V1 occurrence starts; executor crashes (no-op).
+
     const crashDeps = await makeSweepDeps(conn)
     crashDeps.run = async () => undefined
     expect(await sweepPipelines(crashDeps)).toBeGreaterThanOrEqual(1)
@@ -2526,7 +2440,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(crashed[0].definition_version_id).toBe(v1.id)
     await crashWorker(crashed[0].id)
 
-    // Publish V2 (a NEW version) AFTER the crash.
     const v2 = await rpc(owner, 'create_pipeline_definition_version', {
       p_workspace_id: WS,
       p_definition_id: def.id,
@@ -2537,8 +2450,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
 
     await publishPipelineVersion(owner, WS, v2.id)
 
-    // A genuinely NEW occurrence becomes due after V2 is published; it must
-    // resolve the latest published version (V2), not the pinned V1.
     const newDueAt = new Date(Date.now() - 30_000)
     await migrator.query(
       `update api.pipeline_schedules set next_run_at = $2 where id = $1`,
@@ -2546,8 +2457,6 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     )
     const newOccurrenceId = `sched:${schedule.id}:${newDueAt.toISOString().replace(/[:.]/g, '-')}`
 
-    // Sweep 2 (normal): the stale V1 occurrence is recovered pinned to V1,
-    // while the NEW occurrence resolves V2.
     const deps = await makeSweepDeps(conn)
     expect(await sweepPipelines(deps)).toBeGreaterThanOrEqual(1)
     await conn.end()
@@ -2566,11 +2475,10 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(retries[0].error_code).toBe('stale_run_reconciled')
     expect(retries[1].attempt).toBe(2)
     expect(retries[1].retry_of_run_id).toBe(crashed[0].id)
-    // The retry executes the EXACT crashed version (V1), never the newer V2.
+
     expect(retries[1].definition_version_id).toBe(v1.id)
     expect(retries[1].definition_version_id).not.toBe(v2.id)
 
-    // A genuinely NEW occurrence resolves the latest published version (V2).
     const { rows: fresh } = await migrator.query(
       `select definition_version_id from api.pipeline_runs
         where trigger_occurrence_id = $1`,
@@ -2668,8 +2576,6 @@ describe('Pipeline workflow extensions', () => {
   })
 
   it('executes the real Python worker and SQL sandbox for trial and published run with a signed manifest', async () => {
-    // This pin identifies the local worker source, NOT an OCI image. This
-    // acceptance exercises computation, not Docker isolation or broker auth.
     const runtime = `local-worker-contract@sha256:${createHash('sha256').update(readFileSync('docker/pipeline-python/worker.py')).digest('hex')}`
 
     const config = {
@@ -2997,12 +2903,11 @@ describe('Pipeline workflow extensions', () => {
       .parse(report.run?.result.actions)
 
     expect(proposed.operation_kind).toBe('notebook_block.insert')
-    // Inserting content is consequential, so it waits for a person.
+
     expect(proposed.status).toBe('pending')
     expect(proposed.provenance.kind).toBe('pipeline')
     expect(proposed.provenance.runId).toBe(run.id)
 
-    // Nothing was inserted: the proposal is the whole effect of the step.
     const blocks = await migrator.query(
       `SELECT id FROM api.blocks WHERE record_id=$1`,
       [record.id],
@@ -3025,9 +2930,6 @@ describe('Pipeline workflow extensions', () => {
     const report = await runPipelineExecution(OWNER, run.id, deps)
     expect(report.ok).toBe(true)
 
-    // The runner is configured here but not reachable, so the release
-    // fails; the run must be left unmarked so the next tick retries rather than looking
-    // released when its files were never dealt with.
     const urlBefore = process.env.PIPELINE_PYTHON_RUNNER_URL
     const tokenBefore = process.env.PIPELINE_PYTHON_RUNNER_TOKEN
     process.env.PIPELINE_PYTHON_RUNNER_URL = 'http://127.0.0.1:9'
@@ -3069,22 +2971,16 @@ describe('Pipeline workflow extensions', () => {
     const { deps, close } = await makeExecDeps(OWNER)
     await runPipelineExecution(OWNER, run.id, deps)
 
-    // With no runner configured the release is a no-op that succeeds, which is how a
-    // deployment without Python behaves.
     delete process.env.PIPELINE_PYTHON_RUNNER_URL
     const first = await releaseSettledRunArtefacts(deps)
     expect(first.released).toBeGreaterThanOrEqual(1)
 
-    // The sweep is bounded, and this file leaves many settled runs behind, so assert on
-    // what the sweep did rather than on this particular run being in the batch.
     const marked = await migrator.query<{ kept: boolean }>(
       `SELECT kept FROM api.pipeline_artefact_releases WHERE kept = false`,
     )
 
     expect(marked.rows.length).toBeGreaterThanOrEqual(1)
 
-    // Drain the batch - the sweep is bounded and this file leaves settled runs behind -
-    // then a further sweep has nothing to do: the release row is what stops it repeating.
     for (let tick = 0; tick < 20; tick += 1) {
       const pass = await releaseSettledRunArtefacts(deps)
 
@@ -3209,7 +3105,7 @@ describe('Pipeline workflow extensions', () => {
 
         return execConnection(conn)()
       },
-      // The run is already queued by the database; the worker executes it.
+
       enqueue: async () => {},
     }
 
@@ -3235,7 +3131,6 @@ describe('Pipeline workflow extensions', () => {
       webhookDeps,
     )
 
-    // The webhook answers as soon as the run is queued, without executing it.
     expect(first.status).toBe(202)
     const accepted = await first.json()
     expect(accepted.status).toBe('running')
@@ -3278,7 +3173,6 @@ describe('Pipeline workflow extensions', () => {
 
 describe('Pipeline run queue (PIPE-EXEC)', () => {
   beforeEach(async () => {
-    // Earlier suites leave their (already finished) runs' jobs queued.
     await migrator.query(
       `update internal.pipeline_run_jobs
           set state = 'done', finished_at = now(), claimed_by = null, lease_expires_at = null
@@ -3321,7 +3215,6 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
       processQueue('worker-b'),
     ])
 
-    // Passes over a busy workspace are deferred and counted too.
     expect(a + b).toBeGreaterThanOrEqual(runIds.length)
 
     for (const id of runIds) {
@@ -3335,7 +3228,7 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
     const conn = await workerDeps('a').connect()
     const first = await claimPipelineJob(conn, 'worker-a', 60)
     expect(first?.runId).toBe(runId)
-    // Nothing else is ready while the lease is held.
+
     expect(await claimPipelineJob(conn, 'worker-b', 60)).toBeNull()
     await migrator.query(
       `update internal.pipeline_run_jobs set lease_expires_at = now() - interval '1 second' where id = $1`,
@@ -3388,7 +3281,7 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
       attempts: 1,
       last_error: 'connection reset',
     })
-    // Backoff: not claimable until its delay has passed.
+
     expect(await runPipelineJobs(deps)).toBe(0)
 
     for (const attempt of [2, 3]) {
@@ -3430,8 +3323,7 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
 
     await expect(again()).rejects.toMatchObject({ code: 'SB044' })
     expect(await runStatus(runId)).toBe('running')
-    // With nothing serving the job for over an hour it stops counting as live,
-    // and the original staleness reconciliation frees the run.
+
     await migrator.query(
       `update internal.pipeline_run_jobs set enqueued_at = now() - interval '2 hours' where run_id = $1`,
       [runId],
@@ -3476,14 +3368,13 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
     expect(queued.status).toBe(202)
     expect((await queued.json()).status).toBe('running')
 
-    // Nothing ran inside the request.
     const logs = await migrator.query(
       'select count(*)::int as n from api.pipeline_run_logs where run_id = $1',
       [runId],
     )
 
     expect(logs.rows[0].n).toBe(0)
-    // Posting again is idempotent: still one open job.
+
     expect((await post()).status).toBe(202)
 
     const open = await migrator.query(
@@ -3493,7 +3384,7 @@ describe('Pipeline run queue (PIPE-EXEC)', () => {
     )
 
     expect(open.rows[0].n).toBe(1)
-    // A viewer may not queue, and a stranger cannot see the run at all.
+
     expect((await post(VIEWER)).status).toBe(422)
 
     const state = async () =>
@@ -3561,7 +3452,7 @@ describe('Pipeline run manifests (PIPE-EXEC)', () => {
       parameters: { factor: 201 },
       executor: { sandboxRole: 'pipeline_sandbox' },
     })
-    // The pinned input, with a digest of exactly the rows the transform saw.
+
     expect(manifest.inputs).toHaveLength(1)
     expect(manifest.inputs[0]).toMatchObject({
       name: 'measurements',
@@ -3570,7 +3461,6 @@ describe('Pipeline run manifests (PIPE-EXEC)', () => {
     })
     expect(manifest.inputs[0].contentDigest).toMatch(/^[0-9a-f]{64}$/)
 
-    // The output is the Dataset Version the run produced, with its row digest.
     const run = await migrator.query(
       'select result from api.pipeline_runs where id = $1',
       [runId],
@@ -3660,7 +3550,7 @@ describe('Pipeline run manifests (PIPE-EXEC)', () => {
     await expect(
       migrator.query('truncate api.pipeline_run_manifests'),
     ).rejects.toMatchObject({ message: /immutable/ })
-    // A run that has a manifest cannot be deleted out from under it.
+
     await expect(
       migrator.query('delete from api.pipeline_runs where id = $1', [
         row.run_id,
@@ -3722,7 +3612,7 @@ describe('Pipeline run manifests (PIPE-EXEC)', () => {
       },
     })
     expect(body.publicKey).toBe(signingKey)
-    // A run that never succeeded has no manifest.
+
     const failed = await startQueuedRun(204)
     await migrator.query(
       `update internal.pipeline_run_jobs set state = 'done', finished_at = now(), claimed_by = null, lease_expires_at = null where run_id = $1`,

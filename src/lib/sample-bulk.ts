@@ -1,20 +1,9 @@
 import { parseDelimited } from '#/lib/import-parse'
 import type { ImportDelimiter } from '#/lib/import-parse'
 
-/**
- * Turn a pasted list (or a CSV/TSV file's text) into samples ready to register.
- *
- * A first row that names columns (Name, Type, Quantity, Unit, Location,
- * Barcode) maps them by name in any order; without one the columns are read in
- * that order. Quantity may carry its unit ("500 µL"). The parser never invents
- * values: a row it cannot read is reported with its line number and left out,
- * so the person fixes the list before anything is registered.
- */
-
 export const SAMPLE_BULK_LIMIT = 500
 
 export interface BulkSampleRow {
-  /** 1-based line in the pasted text, for error messages. */
   line: number
   title: string
   sampleType?: string
@@ -51,7 +40,6 @@ const POSITIONAL: Column[] = [
   'barcode',
 ]
 
-/** Header names a pasted first row may use, and the column each one means. */
 interface HeaderNames {
   [name: string]: Column | undefined
 }
@@ -89,7 +77,6 @@ function detectDelimiter(text: string): ImportDelimiter {
   return ','
 }
 
-/** "500 µL", "2.5mg" or "12" into a number and an optional unit. */
 export function splitQuantity(
   raw: string,
 ): { quantity: number; unit?: string } | null {
@@ -110,7 +97,6 @@ function headerColumns(cells: string[]): Column[] | null {
   for (const cell of cells) {
     const column = HEADER_NAMES[cell.trim().toLowerCase()]
 
-    // Every cell must be a known column name, or the first row is data.
     if (!column) return null
     mapped.push(column)
   }
@@ -196,7 +182,6 @@ export function parseBulkSamples(text: string): BulkSampleParse {
   return { rows, issues }
 }
 
-/** The titles that appear more than once, so the person can confirm they are intended. */
 export function duplicateTitles(rows: BulkSampleRow[]): string[] {
   const seen = new Set<string>()
   const dupes = new Set<string>()

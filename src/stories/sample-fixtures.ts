@@ -6,11 +6,6 @@ import type {
 } from '#/lib/storage-positions'
 import { rowLetter } from '#/lib/storage-positions'
 
-/**
- * Static samples and storage boxes the sample-area stories share. Nothing here
- * is read from a server: the stories seed these into a query cache or pass them
- * as props.
- */
 export const SAMPLE_ID = '0198d970-e266-4000-8000-0000000005a1'
 export const PROJECT_ID = '0198d970-e266-4000-8000-000000000b01'
 export const WORKSPACE_ID = '0198d970-e266-4000-8000-000000000001'
@@ -108,7 +103,6 @@ const OCCUPIED = new Map<number, string>([
   [14, 'SMP-2222'],
 ])
 
-/** A 4 × 6 grid with nine positions held and one flagged missing. */
 export function positionCells(boxId: string): PositionCell[] {
   return Array.from({ length: 24 }, (_, index) => {
     const rowIndex = Math.floor(index / 6)

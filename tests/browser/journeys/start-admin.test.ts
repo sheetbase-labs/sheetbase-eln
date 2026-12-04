@@ -1,15 +1,3 @@
-/**
- * Journeys START-01 to ADMIN-22: getting started, projects and workspace
- * administration, walked in a real browser. Each test is one journey and
- * states the outcome a person should reach without hunting for it: the next
- * step offered where they are, a new thing opened once created, the people who
- * need to act told, and nothing that the database allows hidden by the screen.
- *
- * Run with the Playwright browser project against the dev server (see
- * playwright.config.ts). Journeys that need a person other than the seeded
- * owner create their own accounts and workspaces, so they do not depend on, or
- * change, what the other journeys read.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -31,7 +19,6 @@ import {
 test.setTimeout(60_000)
 test.use({ viewport: { width: 1280, height: 900 } })
 
-/** The seeded design project the owner leads (AAV9 process transfer). */
 const DESIGN_PROJECT = '00000000-0000-4000-8000-000000000320'
 
 test.describe('as the seeded workspace admin', () => {
@@ -48,8 +35,7 @@ test.describe('as the seeded workspace admin', () => {
     await dialog
       .getByLabel(/email/i)
       .fill(`${uniqueName('invitee').replace(/ /g, '-')}@sheetbase.test`)
-    // The invitation names the projects the person joins, so the lead is not
-    // asked to add them separately afterwards.
+
     const projects = dialog.getByRole('group', { name: 'Add to projects' })
     await expect(projects).toBeVisible()
     await projects.getByRole('checkbox').first().check()
@@ -58,7 +44,7 @@ test.describe('as the seeded workspace admin', () => {
       page.getByRole('dialog').getByLabel('Invitation link'),
     ).toHaveValue(/accept-invitation\?token=/)
     await page.getByRole('button', { name: /^(done|close)$/i }).click()
-    // A pending invitation can be given a new link without revoking it.
+
     await page
       .getByRole('button', { name: /copy new link/i })
       .first()
@@ -77,7 +63,7 @@ test.describe('as the seeded workspace admin', () => {
       .getByLabel(/^title|^name/i)
       .first()
       .fill(uniqueName('Client project'))
-    // The client list offers creating one; a CDMO's first client has to exist.
+
     await pickRecord(page, dialog.getByLabel(/^Client/), 'New client…')
     await dialog.getByLabel('New client name').fill(uniqueName('Client'))
     await dialog.getByRole('button', { name: /^create/i }).click()
@@ -100,7 +86,7 @@ test.describe('as the seeded workspace admin', () => {
     const path = await createProject(page, uniqueName('Folder project'))
     await createExperiment(page, path, uniqueName('Filed run'))
     await open(page, `${path}/files?view=folders`)
-    // Rows are links to the thing they list.
+
     await page
       .getByRole('link', { name: /Filed run/ })
       .first()
@@ -118,7 +104,7 @@ test.describe('as the seeded workspace admin', () => {
     await expect(
       page.getByRole('heading', { name: folder, exact: true }),
     ).toBeVisible()
-    // A folder made by mistake can be renamed and removed.
+
     await page.getByRole('button', { name: 'Rename', exact: true }).click()
     const renamed = uniqueName('Blots')
     await page.getByRole('dialog').getByLabel(/^Name/).fill(renamed)
@@ -205,7 +191,7 @@ test.describe('as the seeded workspace admin', () => {
     ).toBeVisible()
     await open(page, `/experiments?project=${DESIGN_PROJECT}&older=true`)
     await expect(page.getByText(/AAV9 process transfer/).first()).toBeVisible()
-    // Only this project's experiments are listed, and the filter can be cleared.
+
     await expect(
       page.getByRole('button', { name: 'Clear the project filter' }),
     ).toBeVisible()
@@ -293,16 +279,15 @@ test.describe('as the seeded workspace admin', () => {
   test('ADMIN-17 the audit log names its records and projects and filters to one record', async ({
     page,
   }) => {
-    // The record and project columns drop out of a narrow window.
     await page.setViewportSize({ width: 1800, height: 900 })
     await open(page, '/settings/workspace/audit')
-    // Entries about records link to them; ones about settings need not.
+
     const row = page
       .getByRole('row')
       .filter({ has: page.getByRole('link') })
       .first()
     await expect(row.getByRole('link').first()).toBeVisible()
-    // Identifiers and names, not the first characters of a UUID.
+
     await expect(page.getByRole('link', { name: /^[0-9a-f]{8}$/ })).toHaveCount(
       0,
     )
@@ -317,8 +302,6 @@ test.describe('as the seeded workspace admin', () => {
   })
 
   test('ADMIN-19 the profile holds a personal time zone', async ({ page }) => {
-    // Other journeys sign in as this user and read times in UTC, so the zone
-    // is cleared before and after.
     const clearZone = () =>
       withAdminDb((db) =>
         db.query(
@@ -371,7 +354,7 @@ test('START-01 a founder with an empty workspace is offered a project and a coll
   await expect(page).toHaveURL(/\/projects\?new=true/)
   await expect(page.getByRole('dialog', { name: /new project/i })).toBeVisible()
   await page.goBack()
-  // A founder is not told to wait for someone else to add them.
+
   await expect(page.getByText(/once someone adds you/i)).toHaveCount(0)
 })
 
@@ -399,7 +382,7 @@ test('START-02 an invited colleague joins, lands in the workspace named, and fin
     .getByRole('dialog')
     .getByLabel('Invitation link')
     .inputValue()
-  // Signing up gives every account a workspace of its own first.
+
   const joiner = await createUser('Joiner Jo')
   await createWorkspace(joiner, 'Jo Personal')
   await withAdminDb((db) =>
@@ -419,7 +402,7 @@ test('START-02 an invited colleague joins, lands in the workspace named, and fin
   await waitForHydration(joinerPage)
   await joinerPage.getByRole('button', { name: /accept/i }).click()
   await expect(joinerPage).toHaveURL(/\/$/)
-  // Home names the workspace they joined, and the project is already theirs.
+
   await expect(joinerPage.getByText(/Ada Biologics/).first()).toBeVisible()
   await open(joinerPage, '/projects')
   await expect(

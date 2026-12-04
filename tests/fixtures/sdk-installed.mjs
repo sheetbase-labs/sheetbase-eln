@@ -57,7 +57,7 @@ await assert.rejects(
   StaleVersionError,
 )
 await client.datasets.commitRows(c.dataset, initial.datasetRevision, next)
-// A row-level conflict must not be retried as a dataset-level conflict.
+
 await assert.rejects(
   client.datasets.commitRows(c.dataset, first.datasetRevision + 1, [
     {
@@ -110,7 +110,7 @@ await assert.rejects(
   PermissionDeniedError,
 )
 await pause('revocation')
-// This client still has the JWT minted before revocation.
+
 await assert.rejects(
   client.datasets.queryRows({ datasetId: c.dataset }),
   PermissionDeniedError,

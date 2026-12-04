@@ -1,9 +1,3 @@
-/**
- * The shared record page: the header says the ID, status and at most four
- * facts once; a tab with nothing in it shows no count; History sits at the
- * far end; empty fields fold away; Follow goes to the pane header when the
- * page sits in a pane; recent activity groups by day.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

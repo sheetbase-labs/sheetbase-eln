@@ -16,7 +16,6 @@ import { ChangeSetTable } from './-change-set-table'
 import type { ChangeGroup } from './-versions-data'
 import { changesTitleOf } from './-versions-data'
 
-/** The selected version's change set, version by version. */
 export function ChangesSection({
   selected,
   compareVersion,
@@ -68,7 +67,6 @@ export function ChangesSection({
   )
 }
 
-/** Who published or retired the selected version, and what they meant. */
 export function SignaturesSection({
   selected,
   userLabel,
@@ -114,7 +112,6 @@ export function SignaturesSection({
   )
 }
 
-/** How many notebooks sit on the selected version, and the way to them. */
 export function RecordsSection({
   templateId,
   selected,
@@ -170,7 +167,6 @@ export function RecordsSection({
   )
 }
 
-/** The reason recorded for the version, and who signed it. */
 export function GovernanceSection({
   selected,
   userLabel,
@@ -196,7 +192,6 @@ export function GovernanceSection({
   )
 }
 
-/** The picker that compares the selected version with another. */
 export function CompareSection({
   rows,
   selected,

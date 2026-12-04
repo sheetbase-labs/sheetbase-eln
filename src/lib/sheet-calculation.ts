@@ -14,10 +14,6 @@ import {
   sheetFieldDefinitionSchema,
 } from './sheet-definition'
 
-/**
- * What an Instance's own calculation can read: a Definition column, a local
- * field or another calculation.
- */
 export const sheetInstanceCalculationDependencySchema = z.discriminatedUnion(
   'kind',
   [
@@ -27,11 +23,6 @@ export const sheetInstanceCalculationDependencySchema = z.discriminatedUnion(
   ],
 )
 
-/**
- * What a calculation of a Definition can read. A `parameter` is a scalar
- * parameter of the Definition (a setting such as a pass threshold): the value
- * the Instance resolved for it, or the Definition's default.
- */
 export const sheetCalculationDependencySchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('column'), id: uuid }),
   z.strictObject({ kind: z.literal('local-field'), id: uuid }),
@@ -39,7 +30,6 @@ export const sheetCalculationDependencySchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('parameter'), id: uuid }),
 ])
 
-/** The logical types a calculation can produce: numbers and pass/fail style text or booleans. */
 export const CALCULATION_OUTPUT_TYPES = [
   'integer',
   'decimal',
@@ -129,11 +119,6 @@ function dependencyKind(
   return 'local-field'
 }
 
-/**
- * Derive Sheet calculation dependencies from the formula using the existing
- * formula-IR bindings. Declared dependencies must match referenced columns
- * exactly; unused columns must not be claimed.
- */
 export function sheetCalculationDependenciesFromExpression(input: {
   source: string
   columns: ReadonlyArray<{
@@ -179,7 +164,6 @@ export function sheetCalculationDependenciesFromExpression(input: {
   return dependencies
 }
 
-/** Store row-wise formulas against dependency slots, not visible grid offsets. */
 export function buildSheetCalculationExpression(input: {
   source: string
   columns: ReadonlyArray<{
@@ -220,14 +204,12 @@ export type SheetCalculationInput = {
   provenance: unknown
 }
 
-/** Provenance that names a Dataset row and field; anything else is not a matched Dataset row. */
 const DATASET_PROVENANCE = z.object({
   sourceKind: z.literal('dataset'),
   sourceRowId: z.string(),
   sourceFieldId: z.string(),
 })
 
-/** The logical types a calculation can read: numbers, text and booleans. */
 export const INPUT_LOGICAL_TYPES = [
   'integer',
   'decimal',
@@ -235,13 +217,10 @@ export const INPUT_LOGICAL_TYPES = [
   'boolean',
 ] as const
 
-/** A number, including the NaN a formula can produce; `typeof` would call it a number too. */
 const NUMBER_OR_NAN = z.union([z.number(), z.nan()])
 
-/** What a calculation can produce: a number, a text such as Pass or Fail, or a boolean. */
 export type SheetCalculationValue = number | string | boolean
 
-/** The value an input must carry for its declared logical type. */
 export function inputValueSchema(
   logicalType: (typeof INPUT_LOGICAL_TYPES)[number],
 ) {
@@ -256,7 +235,6 @@ export function inputValueSchema(
   }
 }
 
-/** The value a result must have for the output's declared logical type. */
 export function outputValueSchema(
   logicalType: (typeof CALCULATION_OUTPUT_TYPES)[number],
 ) {
@@ -275,13 +253,6 @@ export function inputLogicalType(field: FieldDefinition) {
   return INPUT_LOGICAL_TYPES.find((type) => type === field.logicalType)
 }
 
-/**
- * DSET-01.2 — resolve the active Dataset Value Flag behind a bound input's
- * provenance, if any. A flagged value is excluded from ƒx evaluation by
- * default; clearing the flag leaves the value present. Provenance that is not
- * a matched Dataset row is never excluded, so unbound/local inputs are not
- * affected. Shares the canonical index with charts, analyses and pipelines.
- */
 export function flaggedValueForProvenance(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An input's provenance is JSONB on the block payload; `DATASET_PROVENANCE` decides whether it names a Dataset row and field.
   provenance: unknown,
@@ -321,10 +292,8 @@ export type SheetCalculationResult =
 export const quantityKey = (field: FieldDefinition) =>
   field.quantity === null ? null : JSON.stringify(field.quantity)
 
-/** The comparison operators of the formula language. */
 const COMPARISON_OPERATORS = new Set(['=', '<>', '<', '<=', '>', '>='])
 
-/** Logical functions: their arguments are plain values and they produce none with a unit. */
 const LOGIC_FUNCTIONS = new Set(['AND', 'OR', 'NOT', 'XOR'])
 
 const QUANTITY_RULES = {
@@ -386,7 +355,6 @@ export function expressionQuantity(
       }
 
       if (COMPARISON_OPERATORS.has(node.operator)) {
-        // Like units compare, and so does anything against a plain number.
         if (left !== null && right !== null && left !== right)
           throw new Error(QUANTITY_RULES.comparison)
 
@@ -416,7 +384,6 @@ export function expressionQuantity(
 
         if (condition !== null) throw new Error(QUANTITY_RULES.logic)
 
-        // Without an else, the answer is FALSE when the test fails.
         const otherwise = node.arguments.length === 3 ? whenFalse : null
 
         if (whenTrue !== otherwise) throw new Error(QUANTITY_RULES.branches)

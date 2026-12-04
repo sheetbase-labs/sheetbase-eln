@@ -1,19 +1,7 @@
-/**
- * Out of office: the sweep that keeps cover in step with the calendar.
- *
- * Cover is applied the moment an absence is set and when a review is
- * submitted, but an absence that starts tomorrow or ends tonight changes
- * nothing by itself, so this runs `internal.sync_absence_cover` regularly.
- * It is safe to run at any time and as often as wanted.
- *
- * Same start pattern as the other schedulers: an unref'd interval, never
- * started under test runners unless explicitly enabled.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from './logger'
 
-/** A day boundary should reach people within minutes, not hours. */
 export const ABSENCE_COVER_INTERVAL_MS = 10 * 60 * 1000
 
 export interface AbsenceCoverConnection {
@@ -25,7 +13,6 @@ export interface AbsenceCoverDeps {
   connect: () => Promise<AbsenceCoverConnection>
 }
 
-/** Run one sweep and return how many reviews gained or lost cover. */
 export async function sweepAbsenceCover(
   deps: AbsenceCoverDeps,
 ): Promise<number> {
@@ -46,10 +33,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 
 declare global {
-  /**
-   * The scheduler's process-wide guard: a hot reload can load this module
-   * twice, so the "already started" flag lives on the global object.
-   */
   var __sheetbaseAbsenceCoverSchedulerStarted: boolean | undefined
 }
 
@@ -102,7 +85,6 @@ export function startAbsenceCoverScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopAbsenceCoverScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

@@ -53,7 +53,6 @@ const cellLine = {
   is_registry: true,
 }
 
-/** A client that keeps what it was asked to do, and answers with `reply`. */
 function recorder(reply: core.util.JSONType = {}) {
   const calls: { name: string; body: string }[] = []
 

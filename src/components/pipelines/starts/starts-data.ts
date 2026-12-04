@@ -1,5 +1,3 @@
-/** What the Starts and runs tab reads and writes: the rules, what the starts
- * heard, the runs' manifests, and the reminder to the people a run waits on. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -23,7 +21,6 @@ export const startsKeys = {
     ['ui-port', 'pipelines', 'run-manifest', runId] as const,
 }
 
-/** The rules stored on the pipeline; none stored means no extra rules. */
 export function useStartRules(definitionId: string) {
   return useQuery({
     queryKey: startsKeys.rules(definitionId),
@@ -59,7 +56,6 @@ export function useSetStartRules(workspaceId: string, definitionId: string) {
   })
 }
 
-/** What every start of the pipeline did over the last 7 days. */
 export function useDefinitionActivity(definitionId: string) {
   return useQuery({
     queryKey: startsKeys.activity(definitionId),
@@ -77,7 +73,6 @@ const startEventRow = z.object({
   new_rows: z.number().nullable(),
 })
 
-/** The snapshots the pipeline's starts heard, for testing the rules. */
 export function useStartEvents(
   workspaceId: string,
   definitionId: string,
@@ -114,7 +109,6 @@ export interface RunManifestInfo {
   signed: boolean
 }
 
-/** The manifest a succeeded run kept, if it has one. */
 export function useRunManifest(runId: string | null) {
   return useQuery({
     queryKey: startsKeys.manifest(runId ?? ''),
@@ -142,7 +136,6 @@ export function useRunManifest(runId: string | null) {
   })
 }
 
-/** Nudge the people a waiting run asked; answers how many were reminded. */
 export function useRemindRun(workspaceId: string) {
   const queryClient = useQueryClient()
 
@@ -161,7 +154,6 @@ export function useRemindRun(workspaceId: string) {
   })
 }
 
-/** Dataset id → name, for the Datasets a start names. */
 export function useDatasetNameMap() {
   const query = useQuery({
     queryKey: ['ui-port', 'pipelines', 'trigger-datasets'],
@@ -179,7 +171,6 @@ export function useDatasetNameMap() {
   return query.data ?? new Map<string, string>()
 }
 
-/** Is the pipeline's webhook on? Unknown until the endpoint answers. */
 export function useWebhookOn(definitionId: string): boolean {
   const state = useQuery({
     queryKey: webhookKey(definitionId),

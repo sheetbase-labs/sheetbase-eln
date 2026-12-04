@@ -1,11 +1,5 @@
 import { z } from 'zod'
 import { t } from '#/copy'
-/**
- * Sample rows for a test run, typed or pasted by a person: a JSON array of row
- * objects, one JSON object per line, or CSV with a header row. CSV has no types,
- * so numbers and true/false are read as such and an empty cell is a missing
- * value; anything else stays text. Dates stay strings, as they do in a run.
- */
 
 export type SampleResult =
   { rows: Array<Record<string, z.core.util.JSONType>> } | { error: string }
@@ -23,7 +17,6 @@ function csvCell(text: string): string | number | boolean | null {
   if (NUMBER_RE.test(text)) {
     const n = Number(text)
 
-    // Keep what would lose digits as a string, the way a run keeps decimals.
     return Number.isFinite(n) &&
       String(n).length >= text.replace(/^\+/, '').length
       ? n
@@ -72,8 +65,6 @@ function csvRecords(text: string): string[][] {
   return records.filter((r) => r.some((c) => c !== ''))
 }
 
-// JSON.parse already validates cell syntax. Check only row shape without
-// copying rows through Zod, which would drop a column named __proto__.
 const sampleRow = z.record(z.string(), z.unknown())
 
 function isRow(

@@ -1,8 +1,3 @@
-/**
- * Set up (or change) how an instrument's files come in: how they're read,
- * where the data goes, and the agent that sends them. Writes the instrument's
- * one intake connector so no key or ID is ever typed.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -59,7 +54,6 @@ const SAMPLE_MAX_BYTES = 5 * 1024 * 1024
 
 type StepNumber = 1 | 2 | 3
 
-/** The newest version that isn't retired, which is what files are read with. */
 function currentVersion(parser: ParserSettingsRow) {
   return parser.parser_versions.find((v) => v.status !== 'retired') ?? null
 }
@@ -329,7 +323,7 @@ export function IntakeSetupDialog({
   workspaceId: string
   instrument: { id: string; name: string; displayId: string }
   intakeMethod: string
-  /** The instrument's intake connector, when it has been set up before. */
+
   connector: ConnectorWire | null
   canManage: boolean
   initialStep?: StepNumber
@@ -353,14 +347,12 @@ export function IntakeSetupDialog({
   const parsers = useQuery({
     queryKey: parserSettingsQueryKeys.list(workspaceId),
     queryFn: async () => {
-      // A workspace starts without the built-in parsers until something asks.
       await ensureBuiltinParsers(dataClient, workspaceId).catch(() => {})
 
       return fetchParserSettings(dataClient, workspaceId)
     },
   })
 
-  // Only projects this person can add to: the agent writes as them.
   const projects = useWritableProjects(true)
 
   const schemas = useQuery({

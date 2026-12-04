@@ -23,7 +23,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** The create-context search keys the page accepts. */
 interface CreateContextSearch {
   project?: string
   experiment?: string
@@ -31,7 +30,7 @@ interface CreateContextSearch {
 }
 
 // SAFETY: this route declares `validateSearch` as a function, not as a schema
-// object, so the option holds the callable the router invokes.
+
 const validate = Route.options.validateSearch as (
   search: CreateContextSearch,
 ) => CreateContextSearch
@@ -53,7 +52,7 @@ describe('/sheets/new search', () => {
 
   it('starts a local sheet by focusing and scrolling only its own form', () => {
     // SAFETY: the page reads only the workspace id from its route context;
-    // this is the context the shell provides.
+
     vi.spyOn(Route, 'useRouteContext').mockReturnValue({
       context: { workspace: { id: 'w1' } },
     } as ReturnType<typeof Route.useRouteContext>)

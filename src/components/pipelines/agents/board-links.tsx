@@ -7,7 +7,6 @@ const ROUTES = new Map([
   ['SMP', '/samples/'],
 ])
 
-/** Turn record identifiers in a sentence into links to those records. */
 export function linkifyIdentifiers(text: string): React.ReactNode {
   const parts = text.split(/\b((?:EXP|DS|PRT|SMP)-\d{4})\b/)
   let offset = 0

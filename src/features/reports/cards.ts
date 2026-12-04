@@ -1,17 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Reports from the assistant. Like every write, each is a card: the model
- * names a report by its document number or title and a section by its title,
- * the server finds them and sends back a card that says what will change, and
- * nothing happens until the person presses its button, which calls the
- * ordinary RPC as them.
- *
- * Tool names are on the gateway allowlist through the operation declarations
- * (`assistant: { tool }`) and, for the scheduled-report calls that have no
- * operation yet, `agent-tool-catalogue.ts`.
- */
-
 export const REPORT_CREATE_TOOL = 'sheetbase.report.create'
 export const REPORT_UPDATE_TOOL = 'sheetbase.report.update'
 export const REPORT_SECTION_ADD_TOOL = 'sheetbase.report.section_add'
@@ -66,7 +54,6 @@ const sectionRef = z
   .max(200)
   .describe('The section, by words from its title.')
 
-/** Approving and publishing a report are signed off by a person in the app. */
 export const REPORT_CARD_STATUSES = ['draft', 'in_review', 'archived'] as const
 
 export const SECTION_TYPES = ['text', 'chart', 'table', 'file'] as const
@@ -281,7 +268,6 @@ export const proposeReportScheduleDeleteSchema = z.strictObject({
     .describe('The scheduled report, by name.'),
 })
 
-/** What a card does when its button is pressed. */
 export type ReportsAction =
   | {
       kind: 'report.create'

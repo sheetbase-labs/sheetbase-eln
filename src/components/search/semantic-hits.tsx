@@ -13,11 +13,6 @@ import { closenessLabel, closenessTone } from './closeness'
 
 const keyOf = (hit: SemanticHit) => `${hit.type}-${hit.id}`
 
-/**
- * Hits found by meaning, in the app's one table: the object, what kind it is,
- * the passage that made it come up and how close it is. Names link to the
- * object like every other list.
- */
 export function SemanticHitsTable({
   hits,
   label,

@@ -1,10 +1,3 @@
-/**
- * R5-CONFIG-03 — the stale-draft banner.
- *
- * The conflict states the design asks for: a disjoint change offers Merge, an
- * overlapping one offers only an explicit Keep mine, and Use their version is
- * always available. No state resolves itself.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

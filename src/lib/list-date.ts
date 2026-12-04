@@ -6,11 +6,6 @@ function dayOf(date: Date): string {
   return formatInstant(date.toISOString(), DAY)
 }
 
-/**
- * A date as the lists read it: the time for today ("09:40"), "Yesterday", the
- * day and month for this year ("22 Sep"), and the year as well for any other
- * ("1 Oct 2025"). `now` is the app clock, so the design clock pins it.
- */
 export function formatListDate(
   iso: string | null | undefined,
   now: Date,

@@ -1,4 +1,3 @@
-/** SHEET-03 exercises canonical PostgreSQL comments through the real app. */
 import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { Client } from 'pg'
@@ -51,12 +50,6 @@ function state() {
   })
 }
 
-/**
- * The PostgREST authenticator's own connection string, pointed at the database
- * DATABASE_URL already names. `.env.local` gives PGRST_DB_URI the Compose-only
- * host `postgres` (docs/development/testing.md), which the machine running the
- * tests cannot resolve; the seeds combine the two the same way.
- */
 function actorConnectionString(): string {
   const pgrst = new URL(process.env.PGRST_DB_URI ?? '')
   if (!pgrst.username) {
@@ -103,8 +96,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!admin) return
   for (const fixture of fixtures) {
-    // Retain immutable historical evidence. Retire only these disposable fixtures
-    // using the same actor and authority as the app, never a trigger bypass.
     const submissions = (
       await actor.query(
         'select s.id,s.state,r.integrity_digest from api.review_submissions s join api.revisions r on r.id=s.revision_id where s.record_id=$1',
@@ -145,7 +136,7 @@ test.afterAll(async () => {
 async function fixture(page: Page) {
   await signInAsDesignUser(page, user)
   const record = randomUUID()
-  // Disposable ordinary unlocked Record; all Sheet/comment/revision writes use RPCs.
+
   await admin.query(
     `insert into api.records(id,workspace_id,project_id,kind,identifier,title,status,created_by_user_id) values($1,$2,$3,'experiment',$4,'SHEET-03 comment proof','draft',$5)`,
     [record, workspace, project, `EXP-SHEET03-${record}`, user],
@@ -257,7 +248,7 @@ for (const theme of ['light', 'dark']) {
         fieldIds: [field],
       },
     })
-    // Genuine grid sorting persists presentation, not durable comment coordinates.
+
     await page.getByRole('button', { name: 'Close comments' }).click()
     await page
       .getByRole('button', { name: `Sort ${field}`, exact: true })
@@ -311,9 +302,7 @@ for (const theme of ['light', 'dark']) {
         presentation: { ...filtered.state.presentation, filters: [] },
       }),
     ])
-    // Comments and grid data load independently. Force persisted threads to
-    // arrive after the engine mounts, rather than relying on a lucky response
-    // order that puts every annotation into initialAnnotations.
+
     const commentsPattern = '**/api/db/comments?**'
     await page.route(commentsPattern, async (route) => {
       await page.getByRole('gridcell', { name: '4', exact: true }).waitFor()
@@ -323,8 +312,7 @@ for (const theme of ['light', 'dark']) {
     await expect(
       page.getByRole('gridcell', { name: '4', exact: true }),
     ).toHaveClass(/annotated/)
-    // A later comments read can still be inside the handler; let it finish
-    // rather than pull the route out from under it.
+
     await page.unrouteAll({ behavior: 'wait' })
     await expect(page.locator('[role="gridcell"].annotated')).toHaveCount(4)
     await page.screenshot({
@@ -360,8 +348,7 @@ for (const theme of ['light', 'dark']) {
         ])
       ).rows[0].target,
     ).toEqual(root.target)
-    // The record's inspector, with its Comments tab, sits beside the notebook
-    // at this width and wider.
+
     await page.setViewportSize({ width: 1800, height: 1000 })
     await page.goto(`/records/${record}/notebook`)
     await openTab(page, 'Comments')
@@ -374,8 +361,7 @@ for (const theme of ['light', 'dark']) {
     await page.screenshot({
       path: `.amp/in/artifacts/sheet03-record-comments-${theme}.png`,
     })
-    // Field retirement has a genuine local mutation authority. Do not simulate
-    // deleted rows through update_sheet_instance, which rejects local writes.
+
     const beforeRetirement = (
       await actor.query(
         'select revision,state from api.sheet_instances where id=$1',
@@ -419,7 +405,7 @@ for (const theme of ['light', 'dark']) {
       .screenshot({
         path: `.amp/in/artifacts/sheet03-unavailable-target-${theme}.png`,
       })
-    // Direct owner-link proof only. Canonical search still needs its queued SQL.
+
     const reply = (
       await admin.query(
         'select id from api.comments where root_id=$1 and parent_id=$1',
@@ -499,24 +485,19 @@ test('review comments use submitted cells after live edits and never rewrite fro
     .getByRole('button', { name: /^Select Recovery row / })
     .filter({ hasText: /^4$/ })
   await expect(frozenFour).toHaveText('4')
-  // The review lays out again as it loads, so a click can land on a cell or
-  // button that is still moving, and a late render can drop the selection:
-  // pick the cell again whenever it is lost, until the comment box opens.
+
   const commentButton = page.getByRole('button', {
     name: 'Comment on this cell',
   })
 
   await expect(async () => {
-    // A second click on the chosen cell would clear it, so pick it only while
-    // nothing is chosen.
     if (!(await commentButton.isVisible()))
       await frozenFour.click({ timeout: 5_000 })
     await commentButton.click({ timeout: 5_000 })
     await expect(
       page.getByRole('textbox', { name: 'New comment body' }),
     ).toBeVisible({ timeout: 3_000 })
-    // The comment box is there for a whole-revision comment too: the cell is
-    // only the target once the page says so. A late render can drop it.
+
     await expect(page.getByText(/^Commenting on /)).toBeVisible({
       timeout: 3_000,
     })

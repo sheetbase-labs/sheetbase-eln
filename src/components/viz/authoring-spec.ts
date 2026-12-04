@@ -2,7 +2,6 @@ import { t } from '#/copy'
 import { CARTESIAN_CHART_TYPES } from '#/lib/chart-spec'
 import type { ChartColumn, ChartSpec, FieldBinding } from '#/lib/chart-spec'
 
-/** A type change clears only bindings and options the new type cannot use. */
 export function changeAuthoringType(
   spec: ChartSpec,
   numericColumns: ChartColumn[],
@@ -43,7 +42,6 @@ export function changeAuthoringType(
   return { ...spec, type: next, fields, overlays, typeParams, display }
 }
 
-/** Dropdowns and role assignment share this binding transition. */
 export function changeAuthoringField(
   spec: ChartSpec,
   columns: ChartColumn[],

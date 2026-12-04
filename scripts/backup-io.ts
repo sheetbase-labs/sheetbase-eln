@@ -16,7 +16,6 @@ import { pipeline } from 'node:stream/promises'
 import type { Readable, Writable } from 'node:stream'
 import { backupManifestSchema } from '../src/lib/backup'
 
-/** Wait for both the process and its streams, including gzip's final flush. */
 export async function run(
   command: string,
   args: string[],
@@ -109,9 +108,7 @@ export async function verifyBackupSet(
   return { manifest, dump, objects }
 }
 
-/** Only archives from our producer, with directories and regular files, are accepted. */
 export async function extractObjects(archive: string, directory: string) {
-  // Inspect before extraction, so tar cannot follow an archive symlink or write outside the store.
   const { execFileSync } = await import('node:child_process')
 
   const listing = execFileSync('tar', ['-tzf', archive], {

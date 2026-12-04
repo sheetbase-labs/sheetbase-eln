@@ -1,17 +1,3 @@
-/**
- * The whole-workspace archive: one ZIP holding every row the workspace owns
- * (one JSON document per line, one file per table), every uploaded file's
- * bytes, and a manifest with a SHA-256 for each part.
- *
- * It is the same archive whether an administrator downloads it or the server
- * makes it on a schedule, and it needs nothing from the host: plain JSON, plain
- * files, a plain ZIP. All table rows are read in one repeatable-read
- * transaction, so they agree with each other; files are immutable once stored,
- * so reading them afterwards is consistent with that snapshot.
- *
- * Nothing is held in memory beyond one chunk: rows are read through a cursor,
- * files are piped through, and the output waits for its reader.
- */
 import { createHash } from 'node:crypto'
 import { Zip, ZipDeflate } from 'fflate'
 import type { QueryResultRow } from 'pg'
@@ -54,7 +40,7 @@ export interface ArchiveSummary {
 interface ManifestTable {
   name: string
   rows: number
-  /** Path inside the archive; null when the table had no rows. */
+
   path: string | null
   sha256: string | null
   droppedColumns: string[]
@@ -67,7 +53,7 @@ interface ManifestFile {
   mediaType: string
   bytes: number
   sha256: string | null
-  /** Where the bytes are in the archive; null when they were not found. */
+
   path: string | null
   status: 'ok' | 'missing' | 'checksum_mismatch'
 }
@@ -127,11 +113,6 @@ Secrets (password hashes, API keys, webhook secrets, sign-in sessions and
 two-factor secrets) are never written; manifest.json lists what was left out.
 `
 
-/**
- * Writes the archive into `channel` and resolves with what it holds. The
- * caller reads `channel.stream` at the same time; failures are passed to the
- * stream and rethrown here.
- */
 export async function writeWorkspaceArchive(
   workspaceId: string,
   deps: ArchiveDeps,
@@ -366,15 +347,10 @@ export async function writeWorkspaceArchive(
   }
 }
 
-/**
- * Starts the archive and returns its byte stream together with the promise of
- * its summary. Await the summary after the stream has been fully read.
- */
 export function createWorkspaceArchive(workspaceId: string, deps: ArchiveDeps) {
   const channel = new ByteChannel()
   const summary = writeWorkspaceArchive(workspaceId, deps, channel)
-  // The stream reports the failure to its reader; an unread summary must not
-  // become an unhandled rejection.
+
   summary.catch(() => undefined)
 
   return { stream: channel.stream, summary }

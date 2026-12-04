@@ -1,21 +1,3 @@
-/**
- * FIND-02 RLS proof: api.user_favourites SELECT requires BOTH row ownership
- * AND continued workspace membership, and api.set_record_favourite removes
- * the caller-owned pin BEFORE object-resolution/membership checks so stale
- * favourites stay removable.
- *
- * Covered here:
- * - membership revocation hides a user's favourites for that workspace
- *   (the row is retained but invisible — hiding is a read-time concern);
- * - cross-user isolation (user B never sees user A's favourites);
- * - unfavouriting succeeds for a deleted object and for an object in a
- *   workspace the caller left, because the RPC deletes the caller-owned pin
- *   before any object-resolution or membership check (and cannot touch
- *   another user's pin).
- *
- * NOTE: requires a real PostgreSQL database (pnpm services:up). Run via
- * `pnpm test:db`; it is skipped by the plain `pnpm test` src sweep.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -68,9 +50,6 @@ beforeAll(async () => {
     canEdit: true,
   })
 
-  // Seed every pin through the only write path: the SECURITY DEFINER RPC.
-  // Favouriting resolves the object's project, so each pin is written under the
-  // claim of the workspace that owns the project.
   const userAInA = await asAuthenticated(USER_A, WS_A)
   for (const projectId of [PROJ_A, PROJ_STALE, PROJ_LEFT]) {
     await userAInA.query('SELECT api.set_record_favourite($1, $2, true)', [
@@ -141,10 +120,9 @@ describe('user_favourites RLS', () => {
         WHERE workspace_id = '${WS_A}' AND user_id = '${USER_A}'`,
     )
     const clientA = await asAuthenticated(USER_A)
-    // The WS_A pins are hidden from the read surface…
+
     expect(await visibleFavourites(clientA)).toEqual([{ object_id: PROJ_B }])
-    // …but retained in the table: hiding is a read-time resolution, not a
-    // delete, so reinstating membership restores the favourite.
+
     const { rows } = await migrator.query(
       `SELECT object_id FROM api.user_favourites
         WHERE user_id = '${USER_A}' AND workspace_id = '${WS_A}'`,
@@ -155,7 +133,6 @@ describe('user_favourites RLS', () => {
   })
 
   it('unfavourites a deleted object: the RPC deletes before resolving', async () => {
-    // PROJ_STALE's pin exists; delete the canonical object out from under it.
     await migrator.query(`DELETE FROM api.projects WHERE id = '${PROJ_STALE}'`)
     const clientA = await asAuthenticated(USER_A)
     const result = await clientA.query(
@@ -171,7 +148,6 @@ describe('user_favourites RLS', () => {
   })
 
   it('unfavourites an object in a workspace the caller left, and cannot re-favourite it', async () => {
-    // WS_A membership was revoked earlier in this suite.
     const clientA = await asAuthenticated(USER_A)
     const result = await clientA.query(
       'SELECT api.set_record_favourite($1, $2, false) AS removed_at',
@@ -184,8 +160,6 @@ describe('user_favourites RLS', () => {
     )
     expect(rows).toEqual([])
 
-    // Re-favouriting an invisible object is ignored rather than erroring:
-    // the star toggle is presentation-support state and must never fail.
     const refavourite = await clientA.query(
       'SELECT api.set_record_favourite($1, $2, true) AS created_at',
       ['project', PROJ_LEFT],
@@ -199,8 +173,6 @@ describe('user_favourites RLS', () => {
   })
 
   it('never removes another user’s favourite via the unfavourite path', async () => {
-    // Both users pinned PROJ_B; user B's pin must survive user A's removal
-    // attempt on the same object.
     const clientA = await asAuthenticated(USER_A)
     await clientA.query('SELECT api.set_record_favourite($1, $2, false)', [
       'project',

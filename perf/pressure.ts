@@ -1,20 +1,3 @@
-/**
- * PLAT-05 — failure-under-pressure evidence.
- *
- * Lightweight, bounded checks that the deployment fails safely under load
- * (no corruption, no runaway memory, recoverable state):
- *
- *  1. DB connection exhaustion: opens connections until the cluster refuses
- *     (53300), then verifies the cluster recovers once they close.
- *  2. Pipeline saturation: runs more concurrent Pipelines than the supported
- *     limit and verifies every run completes or fails cleanly with intact
- *     Dataset revisions (no corruption).
- *  3. Slow / unreachable connector source: a PostgreSQL connector pointed at
- *     a hanging endpoint fails with a bounded `connection_failed` code and a
- *     recoverable failed run.
- *  4. Scheduler backlog: many due schedules in one sweep start every
- *     occurrence exactly once (no duplicates, no loss).
- */
 import './lib/loadenv'
 import { Client } from 'pg'
 import { z } from 'zod'
@@ -36,9 +19,6 @@ import {
 import type { ScenarioReport } from './lib/common'
 import { FIXTURE, datasetFixtures } from './fixtures'
 
-// ---------------------------------------------------------------------------
-// 1. DB connection exhaustion + recovery.
-// ---------------------------------------------------------------------------
 async function connectionExhaustion(
   env: ReturnType<typeof assertPerfEnvironment>,
   scenarios: ScenarioReport[],
@@ -64,7 +44,6 @@ async function connectionExhaustion(
       }
     }
   } finally {
-    // Release everything before probing recovery.
     await Promise.all(clients.map((client) => client.end().catch(() => {})))
   }
 
@@ -96,9 +75,6 @@ async function connectionExhaustion(
   )
 }
 
-// ---------------------------------------------------------------------------
-// 2. Pipeline saturation (beyond the supported limit).
-// ---------------------------------------------------------------------------
 async function pipelineSaturation(
   env: ReturnType<typeof assertPerfEnvironment>,
   scenarios: ScenarioReport[],
@@ -153,8 +129,7 @@ async function pipelineSaturation(
   const wallMs = Date.now() - startedAt
   const succeeded = results.filter((r) => r.ok).length
   const failed = results.filter((r) => !r.ok)
-  // Verify no corruption: every succeeded run produced an output version with
-  // the expected row count (10k).
+
   const admin = await adminClient(env.migrationDatabaseUrl)
   let outputRowsIntact = true
   const checks: Array<{ rowCount: number; versionRows: number }> = []
@@ -208,15 +183,10 @@ async function pipelineSaturation(
   )
 }
 
-// ---------------------------------------------------------------------------
-// 3. Slow / unreachable connector source (bounded failure).
-// ---------------------------------------------------------------------------
 async function slowConnectorSource(
   env: ReturnType<typeof assertPerfEnvironment>,
   scenarios: ScenarioReport[],
 ): Promise<void> {
-  // A TCP listener that accepts but never responds: the source read stalls
-  // until the connector's connection timeout fires a bounded failure.
   const net = await import('node:net')
 
   const server = net.createServer(() => {
@@ -276,7 +246,6 @@ async function slowConnectorSource(
     await putSecret('username', 'u')
     await putSecret('password', 'p')
 
-    // Drive the adapter's testConnection path directly (source read attempt).
     const { postgresAdapter } =
       await import('#/lib/connectors/enterprise/postgres.server')
 
@@ -340,9 +309,6 @@ async function slowConnectorSource(
   }
 }
 
-// ---------------------------------------------------------------------------
-// 4. Scheduler backlog (many due schedules, no duplicate occurrences).
-// ---------------------------------------------------------------------------
 async function schedulerBacklog(
   env: ReturnType<typeof assertPerfEnvironment>,
   scenarios: ScenarioReport[],

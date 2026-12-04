@@ -1,8 +1,3 @@
-/**
- * Colours for the code editors: where each keyword, string, comment and
- * parameter sits in the text, as offsets the editor can mark. Cosmetic only;
- * the server checks the statement.
- */
 import { tokenizeSql } from './sql-highlight'
 import type { SqlTokenKind } from './sql-highlight'
 import { pythonSpans } from './version-file-highlight'
@@ -60,7 +55,6 @@ export function pythonTokens(text: string): CodeTokenRange[] {
   return tokens
 }
 
-/** A packages list: `#` notes dimmed, the name plain, the pinned version marked. */
 export function requirementTokens(text: string): CodeTokenRange[] {
   const tokens: CodeTokenRange[] = []
   let at = 0

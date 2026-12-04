@@ -4,28 +4,16 @@ import { t } from '#/copy'
 import { parsePluginName } from '#/lib/extensions/points'
 import { PIPELINE_ACTIONS_CORE } from './actions-core.gen'
 
-/** Browser-safe catalogue of governed ELN operations available to pipeline actions. */
 export interface PipelineAction {
   name: string
   operation: string
   arguments: Record<string, z.core.util.JSONType>
-  /**
-   * PIPE-03.1 — what the step does with the action. `execute` (the default) calls the
-   * canonical RPC; `propose` writes a proposal instead, so a person decides. Only an
-   * operation with a `proposalKind` can be proposed, because a proposal's operation has
-   * to be something the proposal contract can validate and execute.
-   */
+
   mode?: 'execute' | 'propose'
-  /**
-   * Bulk import: run the action once for each row of a list, such as the rows the step
-   * before it returned (`{ "$ref": "previous" }`). Arguments name a value from the current
-   * row with `{ "$ref": "row.column" }`. All the rows succeed or none do, and a person
-   * decides each one when the action proposes.
-   */
+
   forEach?: { $ref: string }
 }
 
-/** Where a row loop may take its rows from. */
 export const PIPELINE_ACTION_ROW_SOURCES = [
   'previous',
   'parameters',
@@ -60,22 +48,12 @@ export interface PipelineActionDefinition {
   label: string
   description: string
   arguments: PipelineActionArgument[]
-  /** The proposal kind this operation becomes when a step proposes it. */
+
   proposalKind?: string
-  /** Keys left out of the step's result before it is kept (a one-time secret). */
+
   omitFromResult?: readonly string[]
 }
 
-/**
- * The built-in pipeline actions. Each is generated from an operation
- * declaration in `#/lib/operations`; to add one, declare the operation with a
- * `pipeline` half. The list itself is `actions-core.gen.ts`, written from those
- * declarations (`scripts/generate-browser-lists.ts`; `actions-core.test.ts`
- * fails when it is out of date), so the browser does not download every
- * operation declaration for it. Use `pipelineActions(workspaceId)` from
- * `#/lib/operations/registry` on the server, where extension actions should be
- * included.
- */
 export const PIPELINE_ACTIONS: PipelineActionDefinition[] =
   PIPELINE_ACTIONS_CORE
 
@@ -100,8 +78,6 @@ const actionItemSchema = z.union([
 
 const actionArgumentsEnvelopeSchema = z.looseObject({})
 
-// Retain original own keys: looseObject clones omit __proto__, which still
-// needs an editable-argument error or counts as an extra row-reference key.
 const actionArgumentsSchema = z.custom<
   z.infer<typeof actionArgumentsEnvelopeSchema>
 >((value) => actionArgumentsEnvelopeSchema.safeParse(value).success)
@@ -186,9 +162,6 @@ export function validatePipelineActions(
         t('data.pipelineActions.actionHasUnknownMode', { value: index + 1 }),
       )
 
-    // An action an extension adds is checked here only for its shape; which
-    // extensions are installed, enabled and declare it is a workspace fact, so
-    // the run checks that (and the declared inputs) before anything is called.
     if (operationName.success && parsePluginName(operationName.data)) {
       if (!argumentsObject.success) {
         errors.push(

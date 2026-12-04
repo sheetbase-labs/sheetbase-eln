@@ -58,12 +58,6 @@ import { now } from '#/lib/clock'
 import { createDataClient } from '#/lib/data-client'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/**
- * The Agents page: the proposals people decide, the workflows that make them,
- * and the policy that says what each may do. The page reads the registry
- * (workflows, runs, policy revisions) and the real proposal, execution-policy
- * and plan-run RPCs, and keeps the human approve, reject and execute controls.
- */
 export const Route = createFileRoute('/pipelines/agents')({
   validateSearch: z.object({
     view: z
@@ -87,7 +81,6 @@ export const Route = createFileRoute('/pipelines/agents')({
 
 const dataClient = createDataClient()
 
-/** Whether this person's role may decide a proposal of this kind. */
 function mayDecide(
   proposal: AgentOperationProposal,
   role: string | undefined,
@@ -233,8 +226,6 @@ function useAgentsPage() {
     proposalId,
   )
 
-  // The API-driven plan runs the registry replaced as the main view stay
-  // reachable under Workflows.
   const plansQuery = useQuery({
     queryKey: agentWorkflowQueryKeys.workflows,
     queryFn: () => listAgentWorkflows(dataClient),
@@ -306,7 +297,6 @@ function useAgentsPage() {
     ])
   }
 
-  /** Sign if the policy asks, approve, then run what was approved. */
   const approve = useMutation({
     mutationFn: async ({
       p,

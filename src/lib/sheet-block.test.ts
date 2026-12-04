@@ -13,9 +13,6 @@ describe('sheet block identity helpers', () => {
   })
 
   it('does not treat a tableId payload as a Sheet Instance', () => {
-    // A legacy block written before Sheet Instances kept its table id only;
-    // the payload type names the field these helpers read, so the fixture is
-    // held in a binding rather than checked as a fresh object literal.
     const legacy: SheetPayload & { tableId?: unknown } = {
       tableId: instanceId,
     }

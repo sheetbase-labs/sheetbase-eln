@@ -23,25 +23,12 @@ import type {
 } from '#/lib/agent-workflows'
 import { screenRoutes } from './screen-stories'
 
-/**
- * The agent surface (`src/components/pipelines/agents/agent-surface.tsx`) —
- * the three panels `/pipelines/agents` shows: operation proposals, agent
- * workflows, and the execution policies that delegate a write.
- *
- * A proposal is a typed operation a reader approves or rejects before it can
- * touch durable state; a workflow is a plan that advances step by step; a
- * policy is a signed delegation. Each panel is prop-driven — the route owns the
- * reads and the mutations — so the stories are the real props, including the
- * states that matter: a proposal the viewer cannot approve, a paused workflow,
- * and the policy empty state with and without the capability to create one.
- */
 const meta = {
   title: 'Pipelines/Agent surface',
   parameters: {
     layout: 'fullscreen',
     tanstack: {
       router: {
-        // The policies panel links to the credentials surface.
         route: screenRoutes('/settings/account/api'),
         path: '/settings/account/api',
       },
@@ -55,19 +42,13 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** One fixture operation: the kind the panels read, plus the fields a story shows. */
 type OperationFixture = {
   kind: AgentOperation['kind']
 } & Record<string, z.core.util.JSONType>
 
-/**
- * A fixture's operation payload. The union's members carry typed
- * configurations with many fields; the panels read only its `kind`, so the
- * fixtures keep the kind and whatever a reviewer needs to see.
- */
 function operationOf(fixture: OperationFixture): AgentOperation {
   // SAFETY: Each fixture supplies the operation's kind, the only field these
-  // panels and the provenance record read; no member's other field is reached.
+
   return fixture as AgentOperation
 }
 
@@ -251,7 +232,6 @@ const events: AgentOperationEvent[] = (
   created_at: `${created_at}:00.000Z`,
 }))
 
-/** Pending work needing this reader, an approved proposal to execute, and decided history. */
 export const Proposals: Story = {
   render: () => (
     <div className="h-[560px]">
@@ -275,7 +255,6 @@ export const Proposals: Story = {
   ),
 }
 
-/** A reader who can inspect but not approve: the group is named as undecided. */
 export const ProposalsWithoutApproval: Story = {
   render: () => (
     <div className="h-[560px]">
@@ -299,7 +278,6 @@ export const ProposalsWithoutApproval: Story = {
   ),
 }
 
-/** Nothing proposed yet: proposals are submitted by agents through the API. */
 export const ProposalsEmpty: Story = {
   render: () => (
     <AgentProposalsBoard
@@ -449,7 +427,6 @@ const workflowEvents: AgentWorkflowEvent[] = (
   detail: {},
 }))
 
-/** A plan waiting on a human: the step outcome, budget and related proposals. */
 export const Workflows: Story = {
   render: () => (
     <div className="h-[560px]">
@@ -470,7 +447,6 @@ export const Workflows: Story = {
   ),
 }
 
-/** Paused after a refused step: resuming proposes the same step under a new key. */
 export const WorkflowPaused: Story = {
   render: () => (
     <div className="h-[560px]">
@@ -504,7 +480,6 @@ export const WorkflowPaused: Story = {
   ),
 }
 
-/** A finished run of the plan: every step succeeded and the budgets are spent. */
 export const WorkflowSucceeded: Story = {
   render: () => (
     <div className="h-[560px]">
@@ -539,7 +514,6 @@ export const WorkflowSucceeded: Story = {
   ),
 }
 
-/** Nothing running: a workflow appears when an agent client starts one. */
 export const WorkflowsEmpty: Story = {
   render: () => (
     <AgentWorkflowsPanel
@@ -587,7 +561,6 @@ function policy(
   }
 }
 
-/** A signed delegation, its credential, target and row limit, with the create form. */
 export const Policies: Story = {
   render: () => (
     <AgentPoliciesPanel
@@ -614,7 +587,6 @@ export const Policies: Story = {
   ),
 }
 
-/** No policy yet and the capability to create one: the empty state's action starts the form. */
 export const PoliciesEmpty: Story = {
   render: () => (
     <AgentPoliciesPanel
@@ -627,7 +599,6 @@ export const PoliciesEmpty: Story = {
   ),
 }
 
-/** A reader who cannot manage policies: no action, and who to ask instead. */
 export const PoliciesReadOnly: Story = {
   render: () => (
     <AgentPoliciesPanel
@@ -640,7 +611,6 @@ export const PoliciesReadOnly: Story = {
   ),
 }
 
-/** No service credential to delegate to: the form says why it cannot run. */
 export const PoliciesWithoutCredential: Story = {
   render: () => (
     <AgentPoliciesPanel

@@ -1,9 +1,3 @@
-/**
- * DSYS-05.4 — the design-seed coverage gate's classification logic. The
- * script's database scan is covered by `pnpm design:coverage`; here we prove
- * the pure summary used to decide pass/fail, including the deliberate-miss
- * cases the gate must reject.
- */
 import { describe, expect, it } from 'vitest'
 
 import {

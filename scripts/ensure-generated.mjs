@@ -1,16 +1,3 @@
-/**
- * Make sure the derived files exist: the feature indexes, the route tree,
- * the public OpenAPI contract, the SDKs' event vocabulary and the Python
- * SDK's generated layer.
- *
- * They are not committed (see .gitignore), because two PRs that each added a
- * route or an endpoint conflicted on them and every merge made the rest
- * rebase. CI generates them once after install (`pnpm generate`); this script
- * does the same on a developer machine, but only for what is missing, so it
- * is cheap to run before typecheck and before the test layers.
- *
- * Usage: node scripts/ensure-generated.mjs [--force]
- */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,9 +10,6 @@ const ROUTE_TREE = `${ROOT}src/routeTree.gen.ts`
 const OPENAPI = `${ROOT}docs/api/openapi/external-api-v0.json`
 const SDK = `${ROOT}sdks/python/src/sheetbase/_generated/rpc.py`
 
-// Sources whose change makes the derived files wrong. A generated file is
-// git-ignored, so a pull updates the sources but leaves yesterday's route tree
-// in place; typecheck then reports errors in files the pull did not touch.
 const API_SOURCES = readdirSync(`${ROOT}src/lib`)
   .filter(
     (name) =>
@@ -36,7 +20,6 @@ const API_SOURCES = readdirSync(`${ROOT}src/lib`)
   .map((name) => `src/lib/${name}`)
   .concat('scripts/generate-public-openapi.ts')
 
-// The webhook event vocabulary for the SDKs, written with the contract.
 const EVENTS = [
   `${ROOT}docs/api/openapi/events.json`,
   `${ROOT}sdks/typescript/src/resources/event-names.gen.ts`,
@@ -46,7 +29,6 @@ const EVENTS = [
 const run = (cmd, args) =>
   execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit' })
 
-/** The newest modification under a file or directory. */
 function newest(path) {
   if (!existsSync(path)) return 0
 
@@ -60,7 +42,6 @@ function newest(path) {
   )
 }
 
-/** A derived file older than any source that feeds it. */
 function stale(target, sources) {
   if (!existsSync(target)) return true
 
@@ -70,8 +51,6 @@ function stale(target, sources) {
 }
 
 export function ensureGenerated({ force = false } = {}) {
-  // Cheap, and a new feature folder must show up at once: always rewritten
-  // (only when it changes).
   generateFeatures()
 
   if (
@@ -88,7 +67,7 @@ export function ensureGenerated({ force = false } = {}) {
     EVENTS.some((path) => !existsSync(path))
   ) {
     run('node_modules/.bin/tsx', ['scripts/generate-public-openapi.ts'])
-    // The file is git-ignored, which prettier would otherwise honour and skip.
+
     run('node_modules/.bin/prettier', [
       '--ignore-path',
       '.prettierignore',

@@ -5,50 +5,33 @@ import {
 } from '#/lib/function-descriptions'
 import type { FunctionSuggestion } from '#/lib/function-descriptions'
 
-/**
- * Result of inserting a function into the formula text. The caller applies
- * `text` to the input and sets the cursor to `cursor`.
- */
 export interface FunctionInsertResult {
   text: string
   cursor: number
 }
 
-/**
- * Configuration for the autocomplete behaviour.
- */
 interface UseFunctionAutocompleteArgs {
-  /** Current input value. */
   value: string
-  /** Ref to the input/textarea element for cursor tracking and positioning. */
+
   inputRef: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>
-  /** Called when the user accepts a suggestion. Receives the full new text and cursor. */
+
   onInsert: (result: FunctionInsertResult) => void
 }
 
 export interface FunctionAutocompleteState {
-  /** Whether the dropdown is visible. */
   isOpen: boolean
-  /** Current suggestions. */
+
   suggestions: FunctionSuggestion[]
-  /** Index of the highlighted suggestion, or -1 if none. */
+
   activeIndex: number
-  /** Keydown handler to spread onto the input element. */
+
   handleKeyDown: (event: React.KeyboardEvent) => void
-  /** Accept a suggestion by index (used by mouse click). */
+
   selectSuggestion: (index: number) => void
-  /** Ref to attach to the dropdown scroll container (for scrolling into view). */
+
   listRef: React.RefObject<HTMLDivElement | null>
 }
 
-/**
- * React hook that manages function-name autocomplete for a formula input.
- *
- * Detects a partial function name at the cursor position, shows matching
- * suggestions, and handles keyboard navigation (Up/Down/Tab/Enter/Escape).
- * The caller is responsible for rendering the dropdown using the returned
- * state and applying `onInsert` results to the input.
- */
 export function useFunctionAutocomplete({
   value,
   inputRef,
@@ -80,8 +63,6 @@ export function useFunctionAutocomplete({
   const activeIndex =
     suggestions.length === 0 ? -1 : currentNavigation ? navigation.index : 0
 
-  // Observe native input/selection events, including programmatic caret moves.
-  // Suggestions are derived from the draft rather than copied into effect state.
   useEffect(() => {
     const el = inputRef.current
 
@@ -107,7 +88,6 @@ export function useFunctionAutocomplete({
     }
   }, [inputRef])
 
-  // Scroll the active item into view when navigating.
   useEffect(() => {
     if (activeIndex < 0 || !listRef.current) return
 
@@ -127,7 +107,7 @@ export function useFunctionAutocomplete({
       const insertionPrefix = extractFunctionPrefix(value, insertionCursor)
 
       if (!insertionPrefix) return
-      // Walk backwards to find the token span (same logic as extractFunctionPrefix).
+
       let start = insertionCursor
 
       while (start > 0 && /[A-Za-z0-9_.]/.test(value[start - 1])) start--
@@ -136,7 +116,7 @@ export function useFunctionAutocomplete({
       const newText =
         value.slice(0, start) + insertText + value.slice(insertionCursor)
 
-      const newCursor = start + suggestion.id.length + 1 // between the parens
+      const newCursor = start + suggestion.id.length + 1
       setNavigation({
         value,
         cursor: insertionCursor,
@@ -198,10 +178,6 @@ export function useFunctionAutocomplete({
   }
 }
 
-/**
- * Floating dropdown that renders function autocomplete suggestions below the
- * anchor input. Styled with the same shadcn/ui tokens as the Command palette.
- */
 export function FunctionAutocompleteDropdown({
   suggestions,
   activeIndex,
@@ -228,7 +204,6 @@ export function FunctionAutocompleteDropdown({
           role="option"
           aria-selected={i === activeIndex}
           onMouseDown={(e) => {
-            // Prevent the input from losing focus before the click fires.
             e.preventDefault()
             onSelect(i)
           }}

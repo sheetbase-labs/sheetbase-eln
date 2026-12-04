@@ -7,12 +7,6 @@ import { conversationKeys } from '#/lib/agent-conversations'
 import { AI_WORKSPACE_ID } from './assist-fixtures'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The Agent page: the assistant as a page of its own. The person's chats are
- * listed on the left (Today, Yesterday, Previous 7 days, Earlier), the open
- * chat and its message box beside them. Below desktop width the list moves
- * into a sheet behind the history button.
- */
 const WORKSPACE_ID = AI_WORKSPACE_ID.slice(0, -2) + 'e1'
 
 const day = 86_400_000
@@ -88,10 +82,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A fresh chat: what the agent is for, and four things to start with. */
 export const NewChat: Story = {}
 
-/** The list of chats on its own, as the phone sheet shows it. */
 export const ChatList: Story = {
   render: () => (
     <div className="h-[520px] w-[300px] border border-border">

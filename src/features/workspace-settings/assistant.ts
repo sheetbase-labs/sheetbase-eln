@@ -1,4 +1,3 @@
-/** The workspace settings cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isWorkspaceSettingsAction } from './cards'
 import type {
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isWorkspaceSettingsAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runWorkspaceSettingsAction } = await import('./cards-run')
 
     return runWorkspaceSettingsAction(client, action)

@@ -1,16 +1,3 @@
-/**
- * Runs the work a plugin declared: one Python function of its package in the
- * isolated runner (no network, no database, no files but the plugin's own).
- * Server-only.
- *
- * Every call goes through one gate: the install must exist in the caller's
- * workspace, be enabled, have the point switched on, and declare the item.
- * Inputs are checked against what the plugin declared before anything leaves
- * the server, and the answer is checked on the way back. The call acts for the
- * person who asked (their id is in the audit event); the plugin receives no
- * credential and no way to write canonical data. Each call is written to the
- * workspace's change log as `extension.invoked`.
- */
 import { z } from 'zod'
 
 import {
@@ -67,7 +54,6 @@ export interface ExtensionInstallRow {
   disabledPoints: string[]
 }
 
-/** One finished run of a plugin function, as the Logs view shows it. */
 export interface PluginRunRecord {
   workspaceId: string
   extensionId: string
@@ -85,40 +71,31 @@ export interface ExtensionRuntimeDeps {
     workspaceId: string,
     key: string,
   ) => Promise<ExtensionInstallRow | null>
-  /** The plugin's Python files by path, as uploaded. */
+
   loadPackage: (
     workspaceId: string,
     extensionId: string,
   ) => Promise<Record<string, string> | null>
-  /**
-   * The plugin's Python settings: packages, approved hosts, limits. Absent (in a
-   * test, say) means a plugin with no packages and the default limits.
-   */
+
   loadRuntime?: (
     workspaceId: string,
     extensionId: string,
   ) => Promise<PluginRuntimeRow | null>
-  /**
-   * What an administrator set for one connection (`publishers:send-to-lims`),
-   * secrets opened. Absent (in a test, say) means nothing is set.
-   */
+
   loadSettings?: (
     workspaceId: string,
     extensionId: string,
     scope: string,
   ) => Promise<Record<string, string>>
-  /** Every plugin's Python settings in the workspace (for the largest request any of them takes). */
+
   listRuntime?: (workspaceId: string) => Promise<PluginRuntimeRow[]>
-  /** Makes sure the plugin's packages are installed in the runner; the state it is in. */
+
   settleEnvironment?: (
     workspaceId: string,
     row: PluginRuntimeRow,
   ) => Promise<PluginRuntimeRow>
   executePython: typeof executePythonTransform
-  /**
-   * Keeps one run for the plugin's Logs view: how it ended and what it printed,
-   * never the inputs or the answer. Absent (in a test, say) keeps nothing.
-   */
+
   recordRun?: (run: PluginRunRecord) => Promise<void>
   audit: (event: {
     workspaceId: string
@@ -129,19 +106,10 @@ export interface ExtensionRuntimeDeps {
   now: () => number
 }
 
-// ---------------------------------------------------------------------------
-// Declared values.
-// ---------------------------------------------------------------------------
-
-/**
- * A plugin's named values: the field names its manifest declares and whatever
- * it sent for them. The declaration, not this module, owns each field's type.
- */
 const namedValuesSchema = z.record(z.string(), z.unknown())
 
 type NamedValues = z.infer<typeof namedValuesSchema>
 
-/** One table row a plugin receives or returns: column names to values. */
 const tableRowSchema = z.record(z.string(), z.json())
 
 type TableRow = z.infer<typeof tableRowSchema>
@@ -169,10 +137,6 @@ function matches(
   }
 }
 
-/**
- * Checks a value against declared fields. Returns only the declared fields;
- * a missing required one or a wrong type is a plain, named error.
- */
 export function checkDeclaredValues(
   fields: readonly ExtensionField[],
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Declared values arrive from a plugin or its runner unparsed; this function is the boundary that checks every declared name and rejects the rest.
@@ -233,17 +197,11 @@ export function checkDeclaredValues(
   return out
 }
 
-// ---------------------------------------------------------------------------
-// Python runner.
-// ---------------------------------------------------------------------------
-
-/** A failed run's text: an Error's own message, or the rejection's own words. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed run rejects with the runner's own value; the audit log records its message when it has one and its primitive text otherwise.
 function failureText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** What a failure in the plugin's code says to the person: its own refusal word for word, a crash as a crash. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed Python run rejects with the runner's own value; an Error carries the refusal text and the refusal code is read from the runner's envelope.
 function pythonMessage(error: unknown): ExtensionRunError {
   const raw = error instanceof Error ? error.message : String(error)
@@ -267,10 +225,6 @@ function pythonMessage(error: unknown): ExtensionRunError {
   )
 }
 
-/**
- * The room one plugin gets: its administrator's settings over the defaults.
- * Also what the routes check a request's size and rate against.
- */
 export async function pluginLimits(
   deps: Pick<ExtensionRuntimeDeps, 'loadRuntime'>,
   workspaceId: string,
@@ -281,7 +235,6 @@ export async function pluginLimits(
   return resolveLimits(row?.limitOverrides)
 }
 
-/** What an administrator set for the operation (`_settings`): never written to the Logs view. */
 function settingValues(parameters: PythonInputRow): string[] {
   const settings = z
     .looseObject({
@@ -298,7 +251,6 @@ function settingValues(parameters: PythonInputRow): string[] {
   })
 }
 
-/** Records one run for the Logs view. A failure to record never changes the run. */
 async function keepRun(
   deps: ExtensionRuntimeDeps,
   workspaceId: string,
@@ -339,7 +291,7 @@ export async function runPackage(
   deps: ExtensionRuntimeDeps,
   workspaceId: string,
   resolved: ResolvedInstall,
-  // Extension rows and parameters cross into Python here; the runner owner's decoders check them before execution while preserving scientific values for its serializer. plugin-runtime.test.ts covers unsupported values and own keys.
+
   job: { inputs: unknown; parameters: unknown } & Partial<
     Pick<PythonTransformInput, 'contract'>
   >,
@@ -359,7 +311,6 @@ export async function runPackage(
   let environment: string | undefined
 
   if (runtime && runtime.requirements.length > 0) {
-    // Packages are installed when the plugin is added, never while a call runs.
     if (runtime.environmentState !== 'ready' || !runtime.environmentId)
       runtime =
         (await deps.settleEnvironment?.(workspaceId, runtime)) ?? runtime
@@ -428,7 +379,6 @@ export async function runPackage(
   } catch (error) {
     const refused = z.looseObject({ code: z.string() }).safeParse(error)
 
-    // The runner lost the packages (a new runner, a pruned image): install again.
     if (
       environment &&
       runtime &&
@@ -446,16 +396,11 @@ export async function runPackage(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The gate.
-// ---------------------------------------------------------------------------
-
 export interface ResolvedInstall {
   install: ExtensionInstallRow
   manifest: ExtensionManifest
 }
 
-/** Loads an install and refuses unless it is enabled with `point` switched on. */
 export async function openExtensionPoint(
   deps: Pick<ExtensionRuntimeDeps, 'loadInstall'>,
   workspaceId: string,
@@ -515,10 +460,6 @@ async function openInstall(
   return { install, manifest }
 }
 
-/**
- * Finds what a name points at (an operation, a calculator or a pipeline step)
- * and refuses unless the plugin is enabled and that part is switched on.
- */
 export async function openCallable(
   deps: Pick<ExtensionRuntimeDeps, 'loadInstall'>,
   workspaceId: string,
@@ -544,14 +485,10 @@ export interface InvokeArgs {
   workspaceId: string
   actorUserId: string
   extensionKey: string
-  /** An operation, calculator or pipeline step id. */
+
   itemId: string
   input: unknown
-  /**
-   * Set by a caller that can make calls into the app on the plugin's behalf
-   * (see `sheetbase_plugin.host_call`): the answers so far, in order. Without
-   * it a plugin that needs to call into the app is refused with a plain message.
-   */
+
   hostResults?: HostAnswer[]
 }
 
@@ -571,11 +508,10 @@ export interface InvokeResult {
   output: NamedValues
   runner: 'python'
   durationMs: number
-  /** The plugin stopped to ask for these calls; make them and run it again with the answers. */
+
   hostCalls?: HostCallRequest[]
 }
 
-/** The change-log payload written for one invocation of a plugin point. */
 function auditPayload(args: {
   resolved: ResolvedInstall
   point: ExtensionRunnerPoint
@@ -629,7 +565,6 @@ export function audit(
     .catch(() => undefined)
 }
 
-/** Runs one pipeline action, assistant tool, calculator or step of an extension. */
 export async function invokeExtension(
   args: InvokeArgs,
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -695,9 +630,6 @@ export async function invokeExtension(
     if (args.hostResults !== undefined && !step)
       settings.__host__ = args.hostResults
 
-    // What an administrator set for this operation (a token, an address) goes
-    // to the function as `_settings` and nowhere else: not the audit, not the
-    // run history. A secret a plugin repeats in an error is hidden.
     const given = await operationSettings(args, deps, resolved, callable)
 
     if (given) settings._settings = given.values
@@ -805,7 +737,6 @@ export async function invokeExtension(
   }
 }
 
-/** The text with every given secret value replaced, so a plugin cannot echo one. */
 function hideSecrets(text: string, secrets: readonly string[]): string {
   let out = text
 
@@ -816,10 +747,6 @@ function hideSecrets(text: string, secrets: readonly string[]): string {
   return out
 }
 
-/**
- * The settings an operation declared, as the administrator set them. A
- * required one that is missing stops the call with a sentence about what to do.
- */
 async function operationSettings(
   args: InvokeArgs,
   deps: ExtensionRuntimeDeps,
@@ -871,7 +798,6 @@ async function operationSettings(
   return { values, secrets }
 }
 
-/** The contract the runner enforces on a table a plugin returns. */
 export function columnContract(
   columns: ReadonlyArray<{ name: string; type: 'number' | 'text' }>,
 ) {
@@ -893,7 +819,7 @@ export interface AnalysisArgs {
   actorUserId: string
   extensionKey: string
   kindId: string
-  /** Declared input name to the rows' values, one object per dataset row. */
+
   rows: TableRow[]
 }
 
@@ -904,7 +830,6 @@ export interface AnalysisOutcome {
   durationMs: number
 }
 
-/** Runs an analysis kind on rows the caller already read, in the isolated runner. */
 export async function runExtensionAnalysis(
   args: AnalysisArgs,
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -969,10 +894,6 @@ export async function runExtensionAnalysis(
     throw error
   }
 }
-
-// ---------------------------------------------------------------------------
-// Screens, columns and actions.
-// ---------------------------------------------------------------------------
 
 export type HookArgs = {
   workspaceId: string
@@ -1055,7 +976,6 @@ function checkRows(rows: TableRow[], maxRows: number, inputs?: string[]) {
   )
 }
 
-/** Runs a screen, a computed column, or a row or column action of a plugin. */
 export async function runExtensionHook(
   args: HookArgs,
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -1074,7 +994,6 @@ export async function runExtensionHook(
     point,
   )
 
-  // Rows and context size are this plugin's own settings, like any other call.
   const limits = await pluginLimits(deps, args.workspaceId, resolved.install.id)
 
   const gone = () =>
@@ -1231,10 +1150,6 @@ export async function runExtensionHook(
     throw error
   }
 }
-
-// ---------------------------------------------------------------------------
-// Database-backed defaults and the signing key.
-// ---------------------------------------------------------------------------
 
 export function defaultDeps(): ExtensionRuntimeDeps {
   const store = databaseStore()

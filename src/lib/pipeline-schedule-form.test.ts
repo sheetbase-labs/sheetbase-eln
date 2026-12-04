@@ -23,7 +23,6 @@ function draft(patch: Partial<ScheduleDraft>): ScheduleDraft {
   return { ...emptyDraft('Europe/London'), ...patch }
 }
 
-/** A stored trigger spec, in the shapes the form writes. */
 type StoredSpec =
   { cron: string } | { intervalMinutes: number } | { dailyAt: string }
 
@@ -190,7 +189,7 @@ describe('scheduleToDraft', () => {
       repeat: 'monthly',
       monthDay: '15',
     })
-    // Not one of the shapes the form offers: kept as written.
+
     expect(round('cron', { cron: '*/15 * * * *' })).toMatchObject({
       repeat: 'cron',
       cron: '*/15 * * * *',
@@ -235,7 +234,7 @@ describe('scheduleToDraft', () => {
       mode: 'incremental',
       datasetId: dataset,
     })
-    // Unbound inputs are offered the latest data, not nothing.
+
     expect(read.inputs.other?.mode).toBe('latest')
     expect(read.missedRunPolicy).toBe('skip')
   })

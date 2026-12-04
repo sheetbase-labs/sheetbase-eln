@@ -1,7 +1,3 @@
-/**
- * The help centre's release list: "· running here" marks the release the
- * deployment actually reports, and nothing when that release is not listed.
- */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,17 +6,14 @@ import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 
 import { Route } from './index'
 
-/** The route options the file-route factory stores; this suite reads `component`. */
 interface FileRouteOptions {
   component?: React.ComponentType
 }
 
-/** The search the help centre accepts; this suite opens it with none. */
 interface HelpSearch {
   topic?: string
 }
 
-/** The help payload the screen reads: the release it reports and the support details. */
 interface HelpPayload {
   release: {
     version: string
@@ -88,7 +81,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-/** Renders the help centre as the shell mounts it, inside the shortcut provider. */
 function renderHelp() {
   const HelpCentre = Route.options.component
 

@@ -1,9 +1,3 @@
-/**
- * Journeys AUTO-07 and AUTO-08: a pipeline that needs a parameter runs on a
- * schedule, and a run that waits for a person is answered from the Inbox.
- * Each journey authors its own pipeline through the screens, so it shares no
- * state with the seeded ones.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -26,7 +20,6 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-/** Register a pipeline and land on its steps editor. */
 async function startPipeline(page: Page, name: string): Promise<string> {
   await open(page, '/pipelines')
   await page.getByRole('button', { name: 'New pipeline' }).click()
@@ -82,7 +75,7 @@ test('AUTO-07 a pipeline with a parameter runs on a schedule that supplies it', 
     .getByRole('button', { name: 'Add an event, webhook or schedule' })
     .click()
   const dialog = page.getByRole('dialog')
-  // A trigger that leaves a required parameter out is refused before it is saved.
+
   await dialog.getByRole('button', { name: 'Add trigger' }).click()
   await expect(dialog.getByText('Required.')).toBeVisible()
   await dialog.getByLabel('Parameter plate_size').fill('384')
@@ -122,7 +115,6 @@ test('AUTO-08 a run waiting for a person is answered from the Inbox', async ({
     timeout: 60_000,
   })
 
-  // The Inbox owes the answer, and its row opens the run.
   await open(page, '/inbox')
   await page.getByText(name).first().click()
   await expect(page).toHaveURL(/\/pipelines\/.*runs\/[0-9a-f-]{36}/)
@@ -131,7 +123,7 @@ test('AUTO-08 a run waiting for a person is answered from the Inbox', async ({
     .fill('Plate counts match.')
   await page.getByRole('button', { name: 'Confirm and continue' }).click()
   await expect(page.getByLabel('Answered prompt')).toBeVisible()
-  // Answered, it no longer waits in the Inbox.
+
   await open(page, '/inbox')
   await expect(
     page.getByRole('list', { name: 'Inbox items' }).getByText(name),
@@ -156,13 +148,12 @@ test('AUTO-09 a draft is tried on a chosen dataset version without publishing or
       return result.rows[0]
     })
 
-  // A statement with a mistake says what is wrong and what is available.
   await page.getByRole('button', { name: /^Inputs/ }).click()
   await page.getByRole('button', { name: 'Add input' }).click()
   await page.getByLabel('Input 1 name').fill('readings')
   await page.getByRole('button', { name: /1 Transform SQL/ }).click()
   await page.getByLabel('Transform code').fill('select nope from readings')
-  // The SQL is coloured as it is written.
+
   await expect(
     page.locator('[data-slot="sql-highlight"] .text-primary-text').first(),
   ).toHaveText('select')
@@ -181,7 +172,6 @@ test('AUTO-09 a draft is tried on a chosen dataset version without publishing or
   })
   await expect(result.getByText(/Available: readings\(/)).toBeVisible()
 
-  // Fixing it and trying again shows the rows, still without saving.
   await page
     .getByLabel('Transform code')
     .fill('select count(*) as n from readings')
@@ -193,13 +183,11 @@ test('AUTO-09 a draft is tried on a chosen dataset version without publishing or
   await expect(result.getByRole('columnheader', { name: 'n' })).toBeVisible()
   await expect(result.getByText('1 row.')).toBeVisible()
 
-  // Nothing exists in the database for this pipeline: no version, no run.
   expect(await recorded()).toEqual({ versions: '0', runs: '0' })
   await expect(
     page.getByRole('button', { name: 'Create draft v1' }),
   ).toBeVisible()
 
-  // A narrow pane uses the section selector without losing code or results.
   await page.setViewportSize({ width: 600, height: 900 })
   await expect(
     page.getByRole('navigation', { name: 'Pipeline configuration' }),
@@ -251,7 +239,6 @@ test('AUTO-10 a run shows its time in the personal zone and is cited in a notebo
       timeout: 60_000,
     })
 
-    // The run's time is on the person's clock, named, not raw UTC.
     await expect(
       page.getByText(/\b(NZDT|NZST|GMT\+1[23])\b/).first(),
     ).toBeVisible()
@@ -263,7 +250,6 @@ test('AUTO-10 a run shows its time in the personal zone and is cited in a notebo
     await dialog.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByText('Added to notebook').first()).toBeVisible()
 
-    // The block names the pipeline and links to it and to the run: no bare ids.
     const block = async () =>
       withAdminDb(async (db) => {
         const result = await db.query<{ payload: unknown }>(

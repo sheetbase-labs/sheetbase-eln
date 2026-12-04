@@ -1,12 +1,10 @@
 import { t } from '#/copy'
 import { WORKSPACE_ROLE_LABELS, invitationLink } from '#/lib/workspace-admin'
 
-/** The readable name of every workspace role, by the role key the database stores. */
 const ROLE_LABELS = new Map<string, string>(
   Object.entries(WORKSPACE_ROLE_LABELS),
 )
 
-/** The message that carries an invitation link; the same link the inviter can copy. */
 export interface InvitationEmail {
   to: string
   subject: string

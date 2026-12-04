@@ -1,8 +1,5 @@
 // @vitest-environment node
-/**
- * What a plugin screen may do in the app: the plugin's own scopes, a person's
- * yes for a change, and the answer coming back.
- */
+
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -33,7 +30,6 @@ const manifest = (scopes: string[]) => ({
   contributions: {},
 })
 
-/** One row of `api.extensions`, as the plugin host reads it. */
 function installRow(
   scopes: string[],
   status: ExtensionWire['status'] = 'enabled',
@@ -63,7 +59,6 @@ const fixtures: Fixture = { installed: null, calls: [] }
 
 const rpcBody = z.record(z.string(), z.json())
 
-/** The compiled transport a server-side plugin tool runs against. */
 function fixtureClient(): DataClient {
   return createDataClient(async (input, init) => {
     const request = new Request(

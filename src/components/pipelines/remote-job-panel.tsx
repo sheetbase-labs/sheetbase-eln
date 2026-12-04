@@ -36,7 +36,6 @@ const STATE_WORDS: Record<
   },
 }
 
-/** The jobs a run sent to a cluster. Polls while one is going. */
 export function useRunRemoteJobs(runId: string) {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'run-remote-jobs', runId],
@@ -46,7 +45,6 @@ export function useRunRemoteJobs(runId: string) {
   })
 }
 
-/** What a run that waits for a cluster job shows where a prompt would be. */
 export function RemoteJobPanel({ jobs }: { jobs: RunRemoteJob[] }) {
   const job = openRemoteJob(jobs) ?? jobs.at(-1)
 

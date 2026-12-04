@@ -1,7 +1,3 @@
-/**
- * A worksheet of an attached Excel file becomes a sheet the database accepts
- * and can sit in a notebook as a sheet block.
- */
 import { readFileSync } from 'node:fs'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

@@ -1,10 +1,3 @@
-/**
- * What a pipeline Python step gets is written in three places: the TypeScript
- * limits the app checks (`src/lib/pipeline-limits.ts`), the runner broker
- * (`scripts/pipeline-python-runner.mjs`) and the worker inside the container
- * (`docker/pipeline-python/worker.py`). They must agree, or the app lets a
- * request through that the broker refuses, or the other way round.
- */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -23,7 +16,6 @@ const worker = readFileSync(
   'utf8',
 )
 
-/** A Python constant such as `32 * 1024 * 1024` or `1_000_000`, evaluated. */
 function pythonConstant(name: string): number {
   const match = new RegExp(`^${name}\\s*=\\s*([0-9_ *]+)$`, 'm').exec(worker)
 

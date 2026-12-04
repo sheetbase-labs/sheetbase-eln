@@ -256,11 +256,6 @@ import { useNotebookParts } from './-notebook-page-parts'
 import { Chip } from '#/components/ui/chip'
 import { isReturnedStatus, statusIsIn } from '#/lib/workflow-words'
 
-/**
- * UI port (roadmap-4/ui-app3): the notebook renders inside app-3's shell, so
- * the old shell wrapper is replaced by a content column with the notebook
- * inspector beside it. Extra shell props callers pass are accepted and ignored.
- */
 function RouteShell({
   children,
   inspector,
@@ -294,15 +289,6 @@ function RouteShell({
     </div>
   )
 }
-
-/**
- * ELN-004: the deep-linkable canonical record route. Loads the record,
- * its ordered blocks and its outgoing links through route-aware queries,
- * renders the compact record header and a continuous central document
- * canvas, and pins the project context, status and ownership while the
- * document scrolls. Missing, archived and permission-restricted notebooks
- * each get an honest state. ELN-005 adds editing/insertion on this canvas.
- */
 
 const Route = getRouteApi('/records/$recordId/notebook')
 
@@ -352,15 +338,6 @@ function historicalRevisionFromSearch(search: unknown): string | undefined {
   return undefined
 }
 
-/**
- * EXP-04.4 — the notebook's selected Sheet cell, held at the route.
- *
- * The cell lives inside the Sheet workspace, so it is lifted here through the
- * `onCellSelectionChange` callback and adapted into inspector facts; the
- * inspector never reaches into the grid. Returns the stable callback the
- * canvas needs and the Properties facts (`null` when nothing is selected, or
- * when a historical view is pinned to frozen evidence).
- */
 export function useNotebookCellFacts(options: { enabled?: boolean } = {}) {
   const { enabled = true } = options
   const [selection, setSelection] = useState<SheetCellSelection | null>(null)
@@ -394,10 +371,6 @@ export function useNotebookCellFacts(options: { enabled?: boolean } = {}) {
   return { cell, onCellSelectionChange }
 }
 
-/**
- * The notebook surface. `embedded` is the experiment page, where the frame
- * above already carries the title and identifier.
- */
 function useNotebookPageQueries({
   context,
   recordId,
@@ -407,17 +380,13 @@ function useNotebookPageQueries({
   context: RecordRouteContext
   recordId: string
   embedded?: boolean
-  /** The part number in the URL (`/notebook/3`); absent opens the current part. */
+
   partParam?: string
 }) {
-  // FIND-01: this page counts as a "view" for the Recent surface.
   useRecentViewTracking('record', recordId)
-  // A notebook is a page you type into. Hold the scope from the first render,
-  // not once the document has loaded, so letters typed while a new experiment
-  // is still opening cannot trigger a bare-letter shortcut (Create, go-to).
+
   useShortcutScope('notebook')
-  // COLLAB-02: one record room per experiment page; null when the
-  // deployment has collaboration disabled or there is no workspace.
+
   const collaborationEnabled = useCollaborationEnabled()
 
   const collaborationRoomId = collaborationEnabled
@@ -428,8 +397,6 @@ function useNotebookPageQueries({
     select: (state) => historicalRevisionFromSearch(state.location.search),
   })
 
-  // EXP-04.4: historical views are pinned to frozen evidence, so they never
-  // surface live selected-cell facts.
   const { cell: selectedCell, onCellSelectionChange } = useNotebookCellFacts({
     enabled: !historicalRevisionId,
   })
@@ -488,9 +455,6 @@ function useNotebookPageQueries({
     enabled: !historicalRevisionId,
   })
 
-  // R5-NOTE-02: the sections the record type requires, named by the notebook
-  // template the record was instantiated from. Read here so the inspector
-  // stays a pure projection of its props.
   const templateVersionId = recordQuery.data?.sourceNotebookTemplateVersionId
 
   const templateConfigurationQuery = useQuery({
@@ -627,7 +591,6 @@ export function RecordNotebookPage(
   const model = useNotebookPageModel(props)
   const { recordQuery, project, shellContext, record } = model
 
-  // Loading — record is the authoritative gate; project loads in parallel.
   if (recordQuery.isLoading) {
     return (
       <RouteShell
@@ -647,7 +610,6 @@ export function RecordNotebookPage(
     )
   }
 
-  // Error from the proxy (e.g. permission_denied) — distinct from a hidden row.
   if (recordQuery.error) {
     return (
       <RouteShell
@@ -666,7 +628,6 @@ export function RecordNotebookPage(
     )
   }
 
-  // RLS hid the row (missing or permission-restricted). One honest state.
   if (!record) {
     return (
       <RouteShell
@@ -792,8 +753,6 @@ function notebookReadyPage(
     )
   }
 
-  // The reviewer reads the version that was submitted; the notebook is the
-  // author's to change while it is in review.
   const readingForReview =
     statusIsIn(record.kind, record.status, 'in_review', ['in_review']) &&
     record.createdByUserId !== context.user.id &&
@@ -818,10 +777,6 @@ function notebookReadyPage(
     ? inspectorEvidenceFromRevision(historicalRevisionQuery.data)
     : undefined
 
-  // EXT-02 sample panel loader is registered above the early returns;
-  // extensionPanelTabs only references it here.
-  // Historical revisions show pinned evidence only: live extension panels
-  // stay hidden there so frozen state is never mixed with live reads.
   const extensionPanelTabs: InspectorTab[] = historicalRevisionId
     ? []
     : toExtensionPanelTabs(extensionPoints.panels, (panel) =>
@@ -830,8 +785,6 @@ function notebookReadyPage(
         ) : null,
       )
 
-  // Panels from code plugins: a screen or a UI bundle, for this kind of
-  // record, drawn live (never beside a historical revision).
   if (!historicalRevisionId)
     for (const panel of pluginPoints.panels) {
       if (
@@ -918,10 +871,6 @@ function notebookReadyPage(
     partsList.length > 0
 
   return (
-    // EXP-05.2: one device-store scope for this user and record drives the
-    // offline banner, the cell/block markers and the inspector list. It sits
-    // inside the live-event provider (root), so the connection signal is the
-    // one already in use.
     <OfflineEditsProvider
       store={deviceOfflineEditStore()}
       scope={{ userId: context.user.id, recordId: record.id }}
@@ -955,8 +904,7 @@ function notebookReadyPage(
             ) : undefined
           }
           inspectorCollapsible
-          // EXT-02: palette commands resolve per caller; historical revisions
-          // contribute nothing so frozen evidence stays free of live affordances.
+
           extensionCommands={
             historicalRevisionId ? [] : extensionPoints.commands
           }
@@ -1002,8 +950,7 @@ function notebookReadyPage(
                     }
                   : undefined
               }
-              /* R5-NOTE-02: the requested-signature table reads the same
-                 signature evidence the Signatures tab shows. */
+
               actionContext={{
                 revisionId: historicalRevisionId ?? null,
                 supersededByRevisionId:
@@ -1021,10 +968,9 @@ function notebookReadyPage(
               reviewActivity={reviewActivity}
               isHistorical={Boolean(historicalRevisionId)}
               extensionPanels={extensionPanelTabs}
-              /* EXP-04.4: the selected Sheet cell, lifted from the grid by
-               `useNotebookCellFacts` — null until a cell is selected. */
+
               cell={selectedCell}
-              /* EXP-05.2: the edits waiting to sync, from the device store. */
+
               unsynced={<UnsyncedChangesSection />}
               headerSays={embedded}
             />
@@ -1040,7 +986,6 @@ function notebookReadyPage(
               capabilitiesClassName="my-3"
               replayClassName="my-3"
               onReport={() =>
-                // Replayed text moved the blocks on the server.
                 void queryClient.invalidateQueries({
                   queryKey: notebookQueryKeys.blocks(record.id),
                 })
@@ -1241,9 +1186,7 @@ function notebookReadyPage(
                     collaborationWorkspaceId={context.workspace?.id}
                     outline={outlineControls}
                     collaborationRole={context.workspace?.role}
-                    // EXP-04.5: a workspace viewer reads the notebook view-only
-                    // instead of being handed the editable path for the server to
-                    // refuse. GOV-01: viewer has no record.create.
+
                     viewOnly={
                       !canWrite ||
                       statusIsIn(record.kind, record.status, 'done', [
@@ -1291,16 +1234,6 @@ function loadingBreadcrumbs(project: { id: string; title: string } | null) {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// Sticky record header. Stays visible while the document scrolls so the
-// active project, status and ownership are always present.
-// ---------------------------------------------------------------------------
-
-/**
- * The record's title as an inline input: saves on blur, and puts the old title
- * back with a toast when the save is refused. Shared by the notebook header and
- * the experiment page header.
- */
 export function RecordTitleInput({
   recordId,
   title,
@@ -1337,8 +1270,6 @@ export function RecordTitleInput({
       })
     },
     onError: (error) => {
-      // A refused rename leaves the title unchanged, so the draft has to be
-      // put back by hand or the typed title looks applied.
       setTitleDraft(title)
       toast.error(t('notebook.notebookPage.couldNotRenameThe'), {
         description:
@@ -1349,8 +1280,6 @@ export function RecordTitleInput({
     },
   })
 
-  // A long title wraps onto more lines instead of running off the edge of a
-  // narrow screen, so the field grows to fit what is typed.
   const field = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = field.current
@@ -1399,7 +1328,6 @@ const EMPTY_BLOCKS: NotebookBlockDomain[] = []
 const EMPTY_EXTENSION_ACTIONS: ResolvedExtensionContribution[] = []
 const EMPTY_ACTIVITY: RecordActivityItem[] = []
 
-/** Everything the sticky header states or can open, as its caller passes it. */
 export interface RecordHeaderModelProps {
   record: NotebookRecord
   projectName: string | null
@@ -1407,27 +1335,27 @@ export interface RecordHeaderModelProps {
   currentUserId?: string
   currentUserName?: string
   workspaceId?: string
-  /** The experiment page carries the title and identifier above this header. */
+
   embedded?: boolean
   blocks?: NotebookBlockDomain[]
-  /** The experiment is split into parts: the Now card follows the current one. */
+
   hasParts?: boolean
-  /** The strip of parts, shown above the Now card. */
+
   partsStrip?: ReactNode
-  /** Notices that belong above the parts strip, so they never split the Now card from its part. */
+
   notices?: ReactNode
   historicalRevisionId?: string
   review?: NotebookReviewContext | null
-  /** NOTE-04: NotebookDocument's unsaved-work signal. */
+
   hasUnsavedWork?: boolean
   extensionActions?: ResolvedExtensionContribution[]
   onExtensionAction?: (action: ResolvedExtensionContribution) => void
-  /** Honest invoke-time failure from the last extension action, if any. */
+
   extensionError?: string | null
-  /** Live lock fields when `record` is a historical snapshot overlay. */
+
   liveLockedAt?: string | null
   liveLockedByRevisionId?: string | null
-  /** A viewer reads the record: no Submit, no Edit, no Link records. */
+
   canWrite?: boolean
 }
 
@@ -1445,13 +1373,9 @@ function useRecordHeaderModel({
   notices = null,
   historicalRevisionId,
   review = null,
-  /** NOTE-04: document-level unsaved-work signal for the submit dialog. */
+
   hasUnsavedWork = false,
-  /**
-   * EXT-02: resolved object-actions for this record. Mounted as ghost
-   * buttons in the header action row; invocation (with the server-side
-   * assert) stays with the host via `onExtensionAction`.
-   */
+
   extensionActions = EMPTY_EXTENSION_ACTIONS,
   onExtensionAction,
   extensionError = null,
@@ -1480,7 +1404,6 @@ function useRecordHeaderModel({
     liveLockedByRevisionId,
   })
 
-  // On the experiment page the page itself reports why the record is frozen.
   useFrozenReport({
     lockedAt: flags.lockedAt,
     reviewActivity: flags.reviewActivity,
@@ -1541,8 +1464,6 @@ function recordHeaderActions({
   setShareOpen,
   setWithdrawOpen,
 }: ReturnType<typeof useRecordHeaderModel>): RecordAction[] {
-  // Everything that is not the one main button lives in one ⋯ menu. On the
-  // experiment page that is the page header's menu; elsewhere it is this one.
   const recordActions: RecordAction[] = [
     ...(canOpenReview && reviewRevisionId
       ? [
@@ -1606,8 +1527,7 @@ function recordHeaderActions({
           },
         ]
       : []),
-    // New run (page menu) already makes the next run of an experiment, and the
-    // page menu carries Share with client, so only other records get these here.
+
     ...(!embedded &&
     projectId &&
     !historicalRevisionId &&
@@ -1646,7 +1566,6 @@ function recordHeaderActions({
   return recordActions
 }
 
-/** Submit, disabled with the reason while the device is offline. */
 function RecordSubmitButton({
   variant,
   online,
@@ -1688,7 +1607,6 @@ function RecordSubmitButton({
   )
 }
 
-/** Sign, disabled with the reason while the device is offline. */
 function RecordSignButton({
   online,
   onClick,
@@ -1716,7 +1634,6 @@ function RecordSignButton({
   )
 }
 
-/** The title, the identifier and the notebook's evidence lifecycle. */
 function RecordHeaderIdentity({
   record,
   embedded,
@@ -1767,9 +1684,7 @@ function RecordHeaderIdentity({
         <span
           className={
             lifecycle === 'Submitted' || lifecycle === 'In review'
-              ? // On a phone the frozen-evidence notice below already says
-                // this, so the pill would only repeat it.
-                'inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning-text max-md:hidden'
+              ? 'inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning-text max-md:hidden'
               : 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground'
           }
         >
@@ -1783,7 +1698,6 @@ function RecordHeaderIdentity({
   )
 }
 
-/** Presence, the record's own pin and follow, its actions and its extensions. */
 function RecordHeaderControls({
   record,
   embedded,
@@ -2274,10 +2188,6 @@ export function RecordNotebookPanel({
   return <RevisionsTable revisions={revisions} names={names} />
 }
 
-/**
- * What the Links, Revisions and Signatures tabs read, for a page that shows
- * them beside the notebook. The same reads the notebook makes, so one request.
- */
 export function useRecordPanelData(recordId: string) {
   const links = useQuery({
     queryKey: notebookQueryKeys.links(recordId),
@@ -2299,8 +2209,6 @@ export function useRecordPanelData(recordId: string) {
   return { links, revisions, signatures, sequences }
 }
 
-/** The record's evidence revisions: shared by the record notebook's tab and the
- * experiment page's Revisions tab. */
 export function RevisionsTable({
   revisions,
   names,
@@ -2382,7 +2290,6 @@ export function HistoricalEvidenceBanner({ recordId }: { recordId: string }) {
   )
 }
 
-/** Why a restore attempt failed, in words that name who can fix it. */
 function restoreErrorMessage(message: string): string {
   if (
     /row-level security|permission_denied|permission denied|42501/i.test(
@@ -2403,9 +2310,9 @@ export function ArchivedBanner({
   onRestore,
 }: {
   projectId?: string | null
-  /** True when the whole project is archived: restoring the project comes first. */
+
   projectArchived?: boolean
-  /** Restores the notebook; rejects with the server's reason. */
+
   // eslint-disable-next-line anti-slop/no-unknown-returns -- Successful callback values are deliberately ignored by await; arbitrary existing returns remain accepted.
   onRestore?: () => Promise<unknown>
 }) {
@@ -2473,11 +2380,6 @@ export function ArchivedBanner({
   )
 }
 
-/**
- * LockedBanner — SIGN-002. Shown when an approve-for-record signature has
- * locked the record. The scientific evidence is frozen; editing resumes only
- * after an amendment (api.create_amendment) unlocks the record.
- */
 export function LockedBanner({
   record,
   onAmended,
@@ -2531,10 +2433,6 @@ export function LockedBanner({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Central document canvas.
-// ---------------------------------------------------------------------------
-
 export function NotebookCanvas({
   record,
   blocks,
@@ -2554,40 +2452,27 @@ export function NotebookCanvas({
 }: {
   record: NotebookRecord
   blocks: NotebookBlockDomain[]
-  /** The part these blocks are the page of; new blocks are added to it. */
+
   partId?: string | null
   isLoading: boolean
   error: unknown
   onRetry: () => void
-  /**
-   * Required for the editable path. Omit (or pass undefined) to render the
-   * notebook read-only — used by presentational tests that do not mount a
-   * QueryClient provider and by any caller that only needs the frame.
-   */
+
   client?: DataClient
   queryClient?: QueryClient
-  /** COLLAB-02: active workspace id for block comment anchors. */
+
   collaborationWorkspaceId?: string
-  /** COLLAB-02: workspace role hint for the block comment composer. */
+
   collaborationRole?: string
-  /** NOTE-02: shared section-collapse controls (route-owned presentation state). */
+
   outline?: NotebookOutlineControls
-  /**
-   * EXP-04.5: the reader has no record.create capability, so the notebook is a
-   * view-only surface — read-only with the viewer's actions — rather than the
-   * editable path that only the server would refuse.
-   */
+
   viewOnly?: boolean
-  /** The shown part is signed: read-only for everyone, so no access prompt. */
+
   partLocked?: boolean
-  /**
-   * EXP-04.4: the selected Sheet cell, lifted to the route so the inspector
-   * can describe it. The view-only path publishes too — a viewer may select a
-   * cell to read its properties — while locked and historical notebooks mount
-   * frozen evidence instead of a grid, so they publish nothing.
-   */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
-  /** NOTE-04: notified with NotebookDocument's unsaved-work signal. */
+
   onUnsavedWorkChange?: (hasUnsavedWork: boolean) => void
 }) {
   if (isLoading) {
@@ -2623,10 +2508,6 @@ export function NotebookCanvas({
     !queryClient ||
     viewOnly
   ) {
-    // Archived and locked notebooks, plus provider-less callers, render
-    // read-only through the same document component so the visual frame and
-    // anchors match the editable state. SIGN-002: a locked record's
-    // scientific evidence is frozen until an amendment unlocks it.
     if (blocks.length === 0) return <EmptyNotebook record={record} />
 
     if ((record.archivedAt || record.lockedAt) && client && queryClient) {
@@ -2675,15 +2556,6 @@ export function NotebookCanvas({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Editable notebook — wires the NotebookDocument callbacks to TanStack Query
-// mutations. Each mutation performs its RPC, reconciles the canonical
-// (id, order, version) shape returned by the RPC into the blocks query cache,
-// and surfaces stale_version as an inline error so the user can retry. The
-// record's structure_version is updated in the record query cache so the next
-// mutation sends the right expected version.
-// ---------------------------------------------------------------------------
-
 function useEditableNotebook({
   record,
   blocks,
@@ -2698,19 +2570,19 @@ function useEditableNotebook({
 }: {
   record: NotebookRecord
   blocks: NotebookBlockDomain[]
-  /** The part being edited: a block added here belongs to it. */
+
   partId?: string | null
   client: DataClient
   queryClient: QueryClient
-  /** COLLAB-02: active workspace id for block comment anchors. */
+
   collaborationWorkspaceId?: string
-  /** COLLAB-02: workspace role hint for the block comment composer. */
+
   collaborationRole?: string
-  /** NOTE-02: shared section-collapse controls. */
+
   outline?: NotebookOutlineControls
-  /** NOTE-04: notified with NotebookDocument's unsaved-work signal. */
+
   onUnsavedWorkChange?: (hasUnsavedWork: boolean) => void
-  /** EXP-04.4: the selected Sheet cell, lifted to the route's inspector. */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const blocksKey = notebookQueryKeys.blocks(record.id)
@@ -2780,13 +2652,6 @@ function useEditableNotebook({
     )
   }
 
-  /**
-   * Reconcile the canonical (id, order) list returned by move_block /
-   * delete_block into the blocks cache: keep the known block objects but
-   * drop any ids no longer present, apply the new order values, and sort.
-   * Unknown ids (rare; only on a concurrent external insert we have not yet
-   * fetched) are filtered out — the subsequent invalidation refetches them.
-   */
   function reorderBlocks(order: Array<{ id: string; order: number }>) {
     queryClient.setQueryData<NotebookBlockDomain[]>(blocksKey, (prev) => {
       if (!prev) return prev
@@ -2813,10 +2678,6 @@ function useEditableNotebook({
     ])
   }
 
-  // --- Save (update payload) ---------------------------------------------
-  // A block added while a part is open belongs to that part, whatever it was
-  // added after: the database puts it with the block before it, which is the
-  // right part unless this one is empty or the block goes at the end.
   async function placeInPart<
     T extends { block: NotebookBlockDomain; structureVersion: number },
   >(inserted: T): Promise<T> {
@@ -2835,7 +2696,6 @@ function useEditableNotebook({
     }
   }
 
-  // --- Insert ------------------------------------------------------------
   const insertMutation = useMutation({
     scope: NOTEBOOK_STRUCTURE_SCOPE,
     mutationFn: async ({
@@ -2889,7 +2749,6 @@ function useEditableNotebook({
     },
   })
 
-  // --- Duplicate ---------------------------------------------------------
   const duplicateMutation = useMutation({
     scope: NOTEBOOK_STRUCTURE_SCOPE,
     mutationFn: async (block: NotebookBlockDomain) => {
@@ -2912,7 +2771,6 @@ function useEditableNotebook({
     },
   })
 
-  // --- Delete ------------------------------------------------------------
   const deleteMutation = useMutation({
     scope: NOTEBOOK_STRUCTURE_SCOPE,
     mutationFn: async (block: NotebookBlockDomain) => {
@@ -2935,12 +2793,6 @@ function useEditableNotebook({
     },
   })
 
-  // Undo restores the deleted payload at its original neighbours in one
-  // server-authoritative operation: insert_block accepts both anchors, so
-  // even the first-block case (after=null, before=neighbour) resolves
-  // atomically on the server. There is no second corrective move to fail —
-  // either the block is restored at its original position (and the RPC's
-  // (id, order) list reconciles the cache) or nothing was written.
   const undoDeleteMutation = useMutation({
     scope: NOTEBOOK_STRUCTURE_SCOPE,
     mutationFn: async ({
@@ -2957,11 +2809,6 @@ function useEditableNotebook({
     }) => {
       const current = queryClient.getQueryData<NotebookRecord | null>(recordKey)
 
-      // NOTE-01 atomic undo: insert_block positions against both anchors and
-      // returns the full (id, order) list (migration 0154), so the cache
-      // reconciles from the insert alone — no second move. The historical
-      // move-after-insert is deleted, not kept as a fallback: a missing
-      // order list already degrades to upsert-only like every other insert.
       const inserted = await insertBlock(client, {
         recordId: record.id,
         type,
@@ -2987,15 +2834,6 @@ function useEditableNotebook({
     },
   })
 
-  // --- Move (ELN-006) ----------------------------------------------------
-  // Atomically reorder a block via fractional indexing. The current
-  // structure_version is read from the record cache (not the stale `record`
-  // prop) so back-to-back moves send the latest version. On success the
-  // canonical (id, order) list returned by the RPC replaces the blocks
-  // cache and the structure_version bumps. On a stale-version rejection we
-  // refetch both caches so the next move targets the right baseline; the
-  // thrown error propagates to NotebookDocument, which rolls back the
-  // optimistic ordering it applied.
   const moveMutation = useMutation({
     scope: NOTEBOOK_STRUCTURE_SCOPE,
     mutationFn: async ({
@@ -3030,18 +2868,11 @@ function useEditableNotebook({
     block: NotebookBlockDomain,
     payload: NotebookBlockDomain['payload'],
   ): Promise<SaveResult<NotebookBlockDomain['payload']>> {
-    // ELN-007 — read the latest block version from the cache at call time
-    // so an autosave firing after a live-event version bump targets the
-    // right version. The client identity is attached automatically by
-    // `createDataClient` (LIVE-003); no explicit argument is needed here.
     const cached =
       queryClient.getQueryData<NotebookBlockDomain[]>(blocksKey) ?? blocks
 
     const current = cached.find((b) => b.id === block.id) ?? block
 
-    // Offline (or behind an edit still waiting to send): keep the block's
-    // payload on the device and send it on reconnect, in order. Blocks that
-    // need the server (files, imports, signatures) fall through and say so.
     const keepOnDevice = async (): Promise<SaveResult<
       NotebookBlockDomain['payload']
     > | null> => {
@@ -3109,8 +2940,6 @@ function useEditableNotebook({
       return { ok: true }
     } catch (err) {
       if (err instanceof DataClientError && err.code === 'stale_version') {
-        // Refetch the canonical block so we can offer the server value as
-        // the conflict alternative; never silently overwrite the draft.
         await queryClient.refetchQueries({ queryKey: blocksKey })
 
         const refreshed =
@@ -3130,8 +2959,6 @@ function useEditableNotebook({
         return { ok: false, kind: 'validation', message: err.message }
       }
 
-      // A request that never reached the server (no signal) is not a failed
-      // save: keep the text on the device instead.
       if (!(err instanceof DataClientError)) {
         const kept = await keepOnDevice()
 
@@ -3149,7 +2976,6 @@ function useEditableNotebook({
     }
   }
 
-  // ASSIST-02: insert an accepted text draft; the document owns the
   async function handleInsert(
     type: string,
     afterBlockId?: string,
@@ -3176,9 +3002,6 @@ function useEditableNotebook({
     return res.block.id
   }
 
-  // Make a sheet from a worksheet of an attached Excel file: the sheet is
-  // created in this notebook's project and a sheet block showing it goes in
-  // right after the file block.
   async function handleMakeSheet(
     block: NotebookBlockDomain,
     request: MakeSheetRequest,
@@ -3196,8 +3019,6 @@ function useEditableNotebook({
       made: request.made,
     })
 
-    // Creation already persisted even if inserting its block later refuses.
-    // Every record's embed picker reads all instances, not just its own.
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: ['sheet-instances', 'embed-picker'],
@@ -3254,8 +3075,6 @@ function useEditableNotebook({
         file,
       })
     } catch (cause) {
-      // Re-throw AttachFileError verbatim so the editor shows its message;
-      // wrap anything else for a comprehensible failure.
       if (cause instanceof AttachFileError) throw cause
       throw new AttachFileError(
         cause instanceof Error
@@ -3273,12 +3092,6 @@ function useEditableNotebook({
     ])
   }
 
-  // SCI-004 — freeze a chart into an immutable snapshot through the
-  // transactional SECURITY DEFINER RPC. Reads the latest block version from
-  // the cache so an action after a live-event version bump targets the
-  // right version; invalidates the blocks cache so the frozen payload and
-  // new version reconcile. Unfreeze is the inverse (rejected by the DB once
-  // the chart is bound to a submitted revision).
   async function handleFreezeChart(block: NotebookBlockDomain) {
     const currentBlocks =
       queryClient.getQueryData<NotebookBlockDomain[]>(blocksKey) ?? blocks
@@ -3345,13 +3158,6 @@ function useEditableNotebook({
     await deleteMutation.mutateAsync(block)
   }
 
-  /**
-   * Replace a block with a new type (slash command). Inserts the new block
-   * after the current one, then deletes the current one — both reading the
-   * latest structure_version from the query cache so back-to-back
-   * operations succeed. Returns the new block's id so the caller can select
-   * and focus it.
-   */
   async function handleReplaceBlock(
     block: NotebookBlockDomain,
     type: string,
@@ -3390,7 +3196,6 @@ function useEditableNotebook({
     await moveMutation.mutateAsync({ block, destination })
   }
 
-  /** Add drafted steps after the last block, one procedure step each. */
   async function handleAddSteps(steps: string[]) {
     const existing =
       queryClient.getQueryData<NotebookBlockDomain[]>(blocksKey) ?? blocks
@@ -3493,8 +3298,6 @@ function EditableNotebook(props: Parameters<typeof useEditableNotebook>[0]) {
     latestUnsavedWorkChange.current = onUnsavedWorkChange
   }, [onUnsavedWorkChange])
 
-  // One stable function, so the document announces unsaved work only when it
-  // changes, not after every render of this page.
   const handleUnsavedWorkChange = useCallback(
     (value: boolean) => {
       setHasUnsavedWork(value)
@@ -3646,7 +3449,7 @@ function HistoricalNotebookCanvas({
       blocks={blocksFromRevision(revision.data)}
       readOnly
       frozenSheetEvidence={frozenSheetEvidence}
-      /* R5-NOTE-02: the frozen revision the sign-and-attach blocks read against. */
+
       actionBlockContext={{
         revisionId: revision.data.id,
         supersededByRevisionId: revision.data.superseded_by_revision_id ?? null,
@@ -3670,11 +3473,11 @@ function LockedNotebook({
   record: NotebookRecord
   blocks: NotebookBlockDomain[]
   client: DataClient
-  /** COLLAB-02: active workspace id for block comment anchors. */
+
   collaborationWorkspaceId?: string
-  /** COLLAB-02: workspace role hint for the block comment composer. */
+
   collaborationRole?: string
-  /** EXP-04.4: the selected Sheet cell, lifted to the route's inspector. */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const revision = useQuery({
@@ -3806,13 +3609,6 @@ export function PermissionRestrictedState() {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Inspector. Route-owned so it composes against the live record/links data
-// or, under `?revision=`, snapshot evidence only.
-// Inspector tabs: Properties, History, and (live only) Activity.
-// ---------------------------------------------------------------------------
-
-/** Build file-list items from file block payloads (no extra fetch needed). */
 function fileItemsFromBlocks(
   blocks: NotebookBlockDomain[],
   options: { includeDownloadHref?: boolean } = {},
@@ -3866,10 +3662,6 @@ function initialsOf(name: string): string {
     .slice(0, 2)
 }
 
-/**
- * Derive unique contributors from activity events + the record's author.
- * `nameOf` resolves a user id to a display name, or null when unknown.
- */
 function contributorsFromActivity(
   activity: RecordActivityItem[],
   authorUserId: string | null | undefined,
@@ -3879,7 +3671,6 @@ function contributorsFromActivity(
   const seen = new Set<string>()
   const contributors: { id: string; name: string; initials?: string }[] = []
 
-  // The author is the first contributor.
   const authorName = authorUserId ? nameOf(authorUserId) : null
 
   if (authorUserId && authorName) {
@@ -3891,7 +3682,6 @@ function contributorsFromActivity(
     seen.add(authorUserId)
   }
 
-  // Add unique actors from activity.
   for (const event of activity) {
     const actorId = event.actorUserId ?? 'unknown'
 
@@ -3911,7 +3701,6 @@ function contributorsFromActivity(
   return contributors
 }
 
-/** Group links by target kind for the "Link to" count pills. */
 // eslint-disable-next-line anti-slop/no-known-value-widening -- Preserve the legacy dynamic lookup, including inherited keys; this annotation does not validate inherited values.
 const LINK_KIND_LABELS: Record<string, string> = {
   sample: t('notebook.notebookPage.samples'),
@@ -3923,12 +3712,6 @@ const LINK_KIND_LABELS: Record<string, string> = {
   report: t('notebook.notebookPage.reports'),
 }
 
-/**
- * R5-NOTE-02: the sections a template names, in placement order. A
- * `section_placeholder` names a section outright; a sheet placement names one
- * only when it carries a title. Deduplicated so a label repeated across
- * placements is checked once.
- */
 function namedSectionsOfTemplate(
   configuration: NotebookTemplateConfiguration | undefined,
 ): string[] {
@@ -3972,7 +3755,7 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
   const template = useQuery({
     queryKey: ['notebook-template', version.data?.templateId],
     enabled: Boolean(version.data?.templateId),
-    // A lookup that keeps failing must not leave the label on "Loading".
+
     retry: 1,
     queryFn: () =>
       fetchNotebookTemplate(
@@ -4012,10 +3795,6 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
   )
 }
 
-/**
- * The record's tags as chips, each with an x, and a box to add one: Enter or
- * a comma adds what is typed.
- */
 function NotebookTagsEditor({ record }: { record: NotebookRecord }) {
   const queryClient = useQueryClient()
   const [tags, setTags] = useState(() => record.tags)
@@ -4106,70 +3885,51 @@ function useNotebookInspectorModel({
   partsAction,
   cell = null,
   unsynced = null,
-  /**
-   * EXT-02: host-composed extension panel tabs, appended after the
-   * canonical tabs. Empty (and always empty in historical mode) unless
-   * the route resolved an installed extension it can render.
-   */
+
   extensionPanels = [],
   headerSays = false,
 }: {
-  /**
-   * The page header above says the record's kind, status, ID and owner, so
-   * Properties leaves them out rather than saying them twice.
-   */
   headerSays?: boolean
   record: NotebookRecord
   projectName?: string | null
   currentUserId?: string | null
   currentUserName?: string
-  /** Names the people on comments and offers them for @mentions. */
+
   workspaceId?: string
   links: NotebookLink[]
   linksLoading: boolean
   blocks?: NotebookBlockDomain[]
-  /**
-   * R5-NOTE-02: the revision the sign-and-attach blocks read against, plus the
-   * recorded signatures the requested-signature table reports on. Absent on a
-   * live notebook, where the blocks read as "applies to the next submission".
-   */
+
   actionContext?: ActionBlockContext
-  /** R5-NOTE-02: the record type's named sections, from its notebook template. */
+
   requiredSectionLabels?: string[]
   activity?: RecordActivityItem[]
-  /** Initial active tab id. Defaults to the first tab (Properties). */
+
   defaultTab?: string
   canEditMetadata?: boolean
   reviewActivity?: NotebookReviewActivity
   isHistorical?: boolean
-  /** Snapshot blocks and links for `?revision=`. Live props are ignored. */
+
   revisionEvidence?: {
     blocks: NotebookBlockDomain[]
     links: NotebookLink[]
   }
-  /** Exact loaded revision for historical comments. Never fetch live threads. */
+
   commentsRevisionId?: string
-  /** NOTE-02: section-collapse controls; absent on read-only/historical views. */
+
   outlineControls?: NotebookOutlineControls
-  /** For an experiment with no parts: the way to split it, in the Outline tab. */
+
   partsAction?: ReactNode
-  /** The parts of the experiment, listed above the sections in the Outline tab. */
+
   partsOutline?: {
     expId: string
     parts: PartProgress[]
     shownPartId: string
     startedAt: string
   }
-  /**
-   * EXP-04.4: the selected Sheet cell's facts. Rendered at the head of the
-   * Properties tab, above the record's own metadata. Null (the default) when
-   * nothing is selected, so the tab is unchanged.
-   */
+
   cell?: NotebookInspectorCellFacts | null
-  /**
-   * EXP-05.2: the edits waiting to sync, rendered at the head of the
-   * Properties tab. Null (the default) leaves the tab unchanged.
-   */
+
   unsynced?: ReactNode
   extensionPanels?: InspectorTab[]
 }) {
@@ -4189,7 +3949,6 @@ function useNotebookInspectorModel({
     includeDownloadHref: !isHistorical,
   })
 
-  // The author comes from the record itself, never from whoever is looking.
   const peopleIds = useMemo(
     () => [
       record.createdByUserId,
@@ -4225,10 +3984,6 @@ function useNotebookInspectorModel({
     isHistorical,
   })
 
-  // NOTE-02: the outline is a projection of the (evidence or live) blocks —
-  // the same heading nodes the editor writes, never a second structure.
-  // With parts, the sections listed are those of the part on the page; the
-  // parts themselves are listed above them.
   const outlineEntries = notebookOutline(
     partsOutline
       ? evidenceBlocks.filter(
@@ -4237,13 +3992,6 @@ function useNotebookInspectorModel({
       : evidenceBlocks,
   )
 
-  // R5-NOTE-02: the sections the record type requires, named by the notebook
-  // template the record was instantiated from (read by the route and passed
-  // down). The ELN marks no section required explicitly — a template's
-  // section_placeholder and sheet placements are named, not flagged — so every
-  // named placement is read as required (the conservative choice; the owner
-  // may overrule by adding a required flag). A record with no template has no
-  // required sections and the checklist is absent rather than empty.
   const requiredSections = requiredSectionChecklist(
     evidenceBlocks,
     requiredSectionLabels,
@@ -4465,7 +4213,6 @@ function notebookProperties({
   )
 }
 
-/** Who else worked on this record, or a word about signing in to see it. */
 function InspectorHistory({
   recordId,
   currentUserId,
@@ -4486,7 +4233,6 @@ function InspectorHistory({
   )
 }
 
-/** Comments on the live record, or on the frozen revision being reviewed. */
 function InspectorComments({
   record,
   workspaceId,
@@ -4540,7 +4286,6 @@ function InspectorComments({
   )
 }
 
-/** What has happened on this record: the same list the record page's side panel shows, longer. */
 function InspectorActivity({ recordId }: { recordId: string }) {
   const { groups, loading } = useRecordActivity(
     recordId,
@@ -4650,8 +4395,7 @@ export function NotebookInspector(
             content: <InspectorActivity recordId={record.id} />,
           },
         ]),
-    // EXT-02: contributed panels render as ordinary inspector tabs after
-    // the canonical ones — same tab affordances, labels and focus order.
+
     ...extensionPanels,
   ]
 
@@ -4665,7 +4409,6 @@ export function NotebookInspector(
   )
 }
 
-/** A part with no rule yet, so the gate dialog can open on it. */
 function partGateStub(part: PartProgress): RecordGate {
   return {
     gateId: `part:${part.id}`,
@@ -4687,7 +4430,6 @@ function partGateStub(part: PartProgress): RecordGate {
   }
 }
 
-/** The part that holds the work a closed part waits on, with a way to go there. */
 function firstMissingPart(
   gate: RecordGate,
   parts: readonly PartProgress[],

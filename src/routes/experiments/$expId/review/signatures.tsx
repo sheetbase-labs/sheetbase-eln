@@ -34,8 +34,6 @@ function Signatures() {
     queryFn: () => fetchRevisionsForRecord(notebookDataClient, expId),
   })
 
-  // Approval ends the review but is not the signature: say what is missing and
-  // put the way to give it here, where the person is looking for it.
   const awaitingSignature =
     statusIsIn('experiment', record?.status ?? '', 'done', ['approved']) &&
     signatures.isSuccess &&

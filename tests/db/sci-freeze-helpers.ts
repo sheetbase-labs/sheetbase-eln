@@ -1,7 +1,3 @@
-/**
- * SCI-04 freeze evidence is a Dataset Version pin plus ChartSpec.
- * Tests rematerialise with the TypeScript pipeline rather than stored series.
- */
 import type { Client } from 'pg'
 
 import { materialiseChart, materialiseFacetedCharts } from '#/lib/chart-spec'

@@ -11,11 +11,6 @@ import {
 import type { ComparativeViewConfig } from '#/lib/comparative-view'
 import type { ChartColumn } from '#/lib/chart-spec'
 
-/**
- * VIEW-03 compare surface. `CompareView` is controlled — the config lives
- * with its caller — so each story wraps it in the smallest stateful caller
- * that lets the faceting controls change something.
- */
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
 const PH = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa02'
@@ -97,12 +92,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Time series grouped by buffer, previewed through the chart renderer. */
 export const TimeSeries: Story = {
   render: (args) => <Caller {...args} initialConfig={baseConfig} />,
 }
 
-/** Replicate distribution: the same grouping, a different question. */
 export const Distribution: Story = {
   render: (args) => (
     <Caller
@@ -127,13 +120,11 @@ export const Error: Story = {
   render: (args) => <Caller {...args} initialConfig={baseConfig} />,
 }
 
-/** No rows materialised: the preview states the empty dataset. */
 export const EmptyDataset: Story = {
   args: { rows: [] },
   render: (args) => <Caller {...args} initialConfig={baseConfig} />,
 }
 
-/** Small multiples: one panel per facet value. */
 export const Faceted: Story = {
   render: (args) => (
     <Caller

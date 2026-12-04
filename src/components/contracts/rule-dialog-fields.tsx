@@ -9,17 +9,9 @@ import { CONTRACT_RULE_KINDS } from '#/lib/data-contracts/types'
 import type { ContractPreviewEntry } from '#/lib/data-contracts/types'
 import type { ContractFieldOption } from './contract-data'
 
-/**
- * The internals of the contract rule dialog: the condition fields each rule
- * kind needs, and the preview that shows what the rule would flag. They are
- * kept apart from the dialog so each renders one thing and the dialog itself
- * stays a short sequence of decisions.
- */
-
 const MAX_AGE_UNITS = ['minutes', 'hours', 'days'] as const
 const RULE_MODES = ['warn', 'block'] as const
 
-/** One option of a native select, decoded back to the rule's own union. */
 function oneOf<T extends string>(
   options: readonly T[],
   value: string,
@@ -28,7 +20,6 @@ function oneOf<T extends string>(
   return options.find((option) => option === value) ?? fallback
 }
 
-/** The fields that describe a rule's condition, for the kind it is. */
 export function RuleConditionFields({
   draft,
   fields,
@@ -178,14 +169,12 @@ export function RuleConditionFields({
   )
 }
 
-/** One finding the preview reports, named by the dataset it was seen in. */
 export interface RuleFinding {
   key: string
   text: string
   dataset?: string
 }
 
-/** The preview block: run the rule, and show what it would flag. */
 export function RulePreviewPanel({
   preview,
   findings,

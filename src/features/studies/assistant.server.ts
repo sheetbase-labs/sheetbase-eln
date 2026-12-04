@@ -1,4 +1,3 @@
-/** The tools the model gets for studies and the planner: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildStudiesProposal,

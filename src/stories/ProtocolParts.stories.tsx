@@ -24,13 +24,6 @@ import { materialSafetyKeys } from '#/lib/material-safety'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The protocol page's parts (`src/components/protocols/`): the versions
- * panel and its approval trail, the right-hand inspector, the training roster,
- * the hazards of the materials a protocol uses, and the dialog that starts a
- * protocol. The working document and the per-version training notice have
- * their own stories in `protocols.stories.tsx`.
- */
 const PROTOCOL_ID = '00000000-0000-4000-8000-00000000b701'
 const WORKSPACE_ID = '00000000-0000-4000-8000-00000000b700'
 const ADA = 'usr_01h3c9k2m4n5p6q7'
@@ -104,8 +97,6 @@ const emptyApprovals = (ids: string[]): ReadSeed => ({
   },
 })
 
-// --- Versions ---------------------------------------------------------------
-
 const versionIds = [v3.id, v2.id, v1.id]
 
 export const VersionsWithDraft: Story = {
@@ -172,8 +163,6 @@ export const VersionsNone: Story = {
     ),
   ],
 }
-
-// --- Inspector --------------------------------------------------------------
 
 export const Inspector: Story = {
   render: () => (
@@ -244,8 +233,6 @@ export const InspectorNothingYet: Story = {
   ],
 }
 
-// --- Training roster --------------------------------------------------------
-
 const standing = (
   userId: string,
   status: ProtocolTrainingStatus['status'],
@@ -308,8 +295,6 @@ export const TrainingRosterEmpty: Story = {
     inside(seeded([{ key: protocolTrainingKey(PROTOCOL_ID), value: [] }])),
   ],
 }
-
-// --- Hazards ----------------------------------------------------------------
 
 const materialLinks = [
   { targetKind: 'material', targetRecordId: 'm-1' },
@@ -376,8 +361,6 @@ export const HazardsNoMaterials: Story = {
   ),
   decorators: [inside(seeded([]), 480)],
 }
-
-// --- New protocol -----------------------------------------------------------
 
 export const NewProtocolOpen: Story = {
   render: () => <NewProtocolDialog />,

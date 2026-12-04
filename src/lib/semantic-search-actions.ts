@@ -11,11 +11,6 @@ import { SEARCH_RESULT_TYPES } from './search'
 import { logger, redact } from './logger'
 import { canManageSettings } from './settings-access'
 
-/**
- * Server functions for search by meaning. The route imports only these; the
- * provider key, the database and the embeddings call stay on the server.
- */
-
 interface Session {
   userId: string
   workspaceId: string
@@ -61,7 +56,7 @@ async function dataClient(token: string) {
 
 export interface SemanticSettingsView {
   settings: SemanticSettings
-  /** Models set up on this deployment that can read text into vectors. */
+
   profiles: PublicProviderProfile[]
   canManage: boolean
 }
@@ -182,7 +177,6 @@ export interface HybridSearchView {
     | { used: false; reason: SemanticUnavailableReason; message: string }
 }
 
-/** Words and meaning together, in one ranked list, under the caller's access. */
 export const hybridSearchFn = createServerFn({ method: 'POST' })
   .validator((input: z.input<typeof searchSchema>) => searchSchema.parse(input))
   .handler(async ({ data }): Promise<HybridSearchView> => {
@@ -218,7 +212,6 @@ const pluginSearchSchema = z.object({
   query: z.string().min(1).max(500),
 })
 
-/** What the plugins' search providers find for the words typed. */
 export const pluginSearchFn = createServerFn({ method: 'POST' })
   .validator((input: z.input<typeof pluginSearchSchema>) =>
     pluginSearchSchema.parse(input),

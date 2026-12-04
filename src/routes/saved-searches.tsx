@@ -38,7 +38,6 @@ const WHO_OPTIONS = ['all', 'shared', 'mine'] as const
 
 type Who = (typeof WHO_OPTIONS)[number]
 
-/** The select's value is a plain string; only its own options are valid. */
 function parseWho(value: string): Who {
   return WHO_OPTIONS.find((option) => option === value) ?? 'all'
 }

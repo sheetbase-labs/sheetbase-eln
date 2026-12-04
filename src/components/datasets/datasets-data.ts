@@ -4,8 +4,6 @@ import type { Tone } from '#/components/ui/status'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/** UI port (roadmap-4/ui-app3): the dataset registry from dataset_list_summary. */
-
 export type DatasetReviewState = 'locked' | 'in_review' | null
 
 export interface DatasetListRow {
@@ -17,15 +15,15 @@ export interface DatasetListRow {
   createdByUserId: string | null
   rows: number
   issues: number
-  /** Active out-of-range flags (design: "1 out of range"). */
+
   outOfRange: number
-  /** Active missing-unit flags, one per column (design: "2 columns missing units"). */
+
   missingUnit: number
-  /** Labels of the columns with a missing unit, for the issues inspector. */
+
   missingUnitFields: string[]
-  /** Experiment that produced the dataset (design's Experiment column). */
+
   experimentId: string | null
-  /** Producing experiment's lifecycle, as the design's Validation suffix shows. */
+
   reviewState: DatasetReviewState
   updated: string
   updatedAt: string
@@ -81,7 +79,6 @@ interface DatasetValidation {
   label: string
 }
 
-/** The design's Validation column: issue wording by kind, then the review state. */
 export function datasetValidation(
   row: Pick<
     DatasetListRow,
@@ -114,7 +111,6 @@ export function datasetValidation(
   }
 }
 
-/** The issues inspector's sentence: what is wrong and what it blocks. */
 export function datasetIssueSummary(row: DatasetListRow): string {
   if (row.missingUnitFields.length > 0) {
     const names = row.missingUnitFields.map((name) => `“${name}”`)

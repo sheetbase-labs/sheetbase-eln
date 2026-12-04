@@ -1,4 +1,3 @@
-/** The sheet cards in the browser: which actions are ours, how they run, their words. */
 import { cardWordKeys } from '#/lib/assistant-rpc-cards'
 
 import { defineAssistant } from '../define'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isSheetCardsAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runSheetCardsAction } = await import('./cards-run')
 
     return runSheetCardsAction(client, action)

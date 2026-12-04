@@ -10,24 +10,11 @@ import { RunDeliveriesPanel } from '#/components/pipelines/run-deliveries'
 import type { PipelineRunDeliveryWire } from '#/components/pipelines/pipelines-data'
 import { screenRoutes } from './screen-stories'
 
-/**
- * Pipeline code and run notifications (`src/components/pipelines/`).
- *
- * `pipeline-code.tsx` renders a stored step's statement as text — never
- * interpreted — and states what happens to an intermediate result: its table
- * exists only while the run is going. `run-deliveries.tsx` reads the run's real
- * delivery rows and, when there are none, says which of the three reasons
- * applies to *this* run rather than showing an empty table.
- *
- * Both are prop-driven, so these stories are their real inputs rather than a
- * seeded read.
- */
 const meta = {
   title: 'Pipelines/Code and deliveries',
   parameters: {
     tanstack: {
       router: {
-        // `PipelineSteps` links to the step editor.
         route: screenRoutes('/pipelines/$pipelineId/steps'),
         path: '/pipelines/$pipelineId/steps',
         params: { pipelineId: 'pl-1' },
@@ -62,17 +49,14 @@ const steps: PipelineStepConfig[] = [
   },
 ]
 
-/** The stored statements in run order, with what happens to each result. */
 export const Steps: Story = {
   render: () => <PipelineSteps pipelineId="pl-1" steps={steps} />,
 }
 
-/** A pipeline with no steps stored yet: the block renders nothing to read. */
 export const StepsEmpty: Story = {
   render: () => <PipelineSteps pipelineId="pl-1" steps={[]} />,
 }
 
-/** The temporary-store badge on its own, as the artefact row renders it. */
 export const TemporaryStore: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
@@ -101,7 +85,6 @@ function delivery(
   }
 }
 
-/** One delivery per destination, including one that failed after retries. */
 export const Deliveries: Story = {
   render: () => (
     <RunDeliveriesPanel
@@ -133,11 +116,6 @@ export const Deliveries: Story = {
   ),
 }
 
-/**
- * The three empty reasons, each true of its own run status: a run that has not
- * finished has not queued anything yet, a succeeded run configured none, and a
- * failed run does not notify.
- */
 export const NoDeliveries: Story = {
   render: () => (
     <div className="flex flex-col gap-6">
@@ -152,7 +130,6 @@ export const NoDeliveries: Story = {
   ),
 }
 
-/** Queued deliveries the workspace cannot read are counted, not hidden. */
 export const DeliveriesUnreadable: Story = {
   render: () => (
     <RunDeliveriesPanel

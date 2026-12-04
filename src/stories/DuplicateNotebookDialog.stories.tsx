@@ -5,12 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { DuplicateNotebookDialog } from '#/components/notebook/duplicate-notebook-dialog'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * Duplicating a notebook. The dialog suggests a title derived from the source
- * and copies the blocks the caller supplies, so the stories pass a small
- * document and record what the caller receives. The copy is a mutation, so the
- * stories supply the client the router would.
- */
 const source: NotebookRecord = {
   id: '0198d970-e266-4000-8000-0000000000a1',
   projectId: '0198d970-e266-4000-8000-0000000000b1',
@@ -93,7 +87,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Open: the suggested title and the project the copy lands in. */
 export const Open: Story = {
   render: () => {
     const [open, setOpen] = useState(true)
@@ -110,7 +103,6 @@ export const Open: Story = {
   },
 }
 
-/** An empty notebook still duplicates: the copy has no blocks to carry. */
 export const NoBlocks: Story = {
   args: { blocks: [] },
   render: () => {
@@ -128,7 +120,6 @@ export const NoBlocks: Story = {
   },
 }
 
-/** Closed: no copy is offered until the writer asks for one. */
 export const Closed: Story = {
   args: { open: false },
   render: () => {

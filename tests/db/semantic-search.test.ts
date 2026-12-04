@@ -1,8 +1,3 @@
-/**
- * Search by meaning: vectors are only ever visible where the object they were
- * read from is, ranking returns the closest object once, and choosing where
- * text is sent needs a person's browser session.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -22,7 +17,6 @@ let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
 const clients: Array<Client> = []
 
-/** A unit vector along axis `a`, tilted toward axis `b`, 1024 wide. */
 function vec(a: number, b = a, tilt = 0): string {
   const out = new Array<number>(1024).fill(0)
   out[a] = Math.sqrt(1 - tilt * tilt)
@@ -229,8 +223,7 @@ describe('semantic search settings', () => {
       profile: 'local-embed',
       literatureEnabled: true,
     })
-    // First choice of profile starts from nothing: vectors written for no
-    // profile are cleared.
+
     expect(first.rows[0]!.s).toMatchObject({ indexedDocuments: 0 })
     await store(BLOT, 0, 'x', vec(0))
     const same = await owner.query<{ s: Record<string, unknown> }>(

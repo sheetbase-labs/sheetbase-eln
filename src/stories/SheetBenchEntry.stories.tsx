@@ -10,12 +10,6 @@ import type { SheetbaseGridCellValue } from '#/components/sheet/sheetbase-grid'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 import type { FieldDefinition } from '#/lib/field-definition'
 
-/**
- * The sheet's everyday toolbar pieces and Bench entry: the one save line,
- * the More menu, and one run typed as large fields. Turbidity states a
- * 0–50 NTU range, so a value above it is explained under the field; the
- * calculated column is locked and says why.
- */
 function field(key: string, label: string, unit?: string): FieldDefinition {
   return {
     fieldId: `field-${key}`,
@@ -100,13 +94,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** One run as large fields, with its range beside Turbidity. */
 export const BenchEntry: Story = {}
 
-/** A viewer sees the run but every field says why it is locked. */
 export const ViewOnly: Story = { args: { canWrite: false } }
 
-/** The save line in each of its states. */
 export const SaveLine: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-2">
@@ -118,7 +109,6 @@ export const SaveLine: Story = {
   ),
 }
 
-/** The More menu that holds the less frequent tools. */
 export const MoreMenu: Story = {
   render: () => (
     <SheetMoreMenu

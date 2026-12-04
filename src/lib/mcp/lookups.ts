@@ -1,14 +1,3 @@
-/**
- * Lab lookups for agents and the assistant: the SOPs and protocols a request
- * would follow, the reagents and materials it would use with what is on hand,
- * and the templates and record models it could start from.
- *
- * Each one is a read of tables that are already on the API (records, blocks,
- * record links, protocol versions, reagent movements, notebook templates and
- * record models), put together so an agent finds, for example, "the PicoGreen
- * SOP" and its steps in one call instead of five. They run as the caller, so
- * row-level security decides what is found, and they write nothing.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
@@ -98,7 +87,6 @@ export function lookupMcpTools(grants: { templates: boolean }) {
   ]
 }
 
-/** A value to match inside a PostgREST filter: no list or wildcard characters. */
 function like(value: string): string {
   return encodeURIComponent(`*${value.replaceAll(/[*%,()\\]/g, ' ').trim()}*`)
 }
@@ -157,7 +145,6 @@ export interface ProtocolContent {
   text: string[]
 }
 
-/** The readable content of a protocol's blocks: its steps in order and its prose. */
 export function protocolContent(
   blocks: readonly z.infer<typeof blockRow>[],
 ): ProtocolContent {
@@ -292,7 +279,6 @@ const movementRow = z.object({
   created_at: z.string(),
 })
 
-/** The latest movement of each lot says how much of it is left. */
 export function lotsOnHand(movements: readonly z.infer<typeof movementRow>[]) {
   const latest = new Map<string, z.infer<typeof movementRow>>()
 
@@ -357,7 +343,6 @@ export async function readStock(
     .filter((item) => item.lots.length > 0)
     .slice(0, limit)
 
-  // What the material's page lists under "Used in", read the same way.
   const withUsage = await Promise.all(
     items.map(async (item) => ({
       ...item,
@@ -448,14 +433,13 @@ export async function listTemplates(
   return {
     templates: templates.map((template) => ({
       ...template,
-      // The version people start from is the newest published one.
+
       latestVersion: latestPublished(versions, template.id),
     })),
     models,
   }
 }
 
-/** Runs one lookup tool; the text is JSON for the model or agent. */
 export async function runLookup(
   name: string,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by the tool's schema before any read.

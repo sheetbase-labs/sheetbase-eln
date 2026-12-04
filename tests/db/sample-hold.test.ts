@@ -1,10 +1,3 @@
-/**
- * LAB-02 step 1 integration proof: sample hold-limit fields round-trip, the
- * scheduled sweep moves samples past their hold limit to `hold_exceeded` with a
- * System `sample_events` audit row, samples within their limit are untouched,
- * the allowed-use list is enforced at withdrawal, and every read/write stays
- * workspace-scoped. Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -58,7 +51,6 @@ async function createSample(
   return rows[0]
 }
 
-/** ISO timestamp `days` in the past, so the hold deadline is already passed. */
 function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86_400_000).toISOString()
 }
@@ -174,7 +166,6 @@ describe('LAB-02 scheduled hold sweep', () => {
     )
     expect(withinRow[0].status).toBe('available')
 
-    // The transition is a canonical sample_event attributed to System (null).
     const { rows: events } = await owner.query(
       `SELECT operation, actor_user_id FROM api.sample_events
         WHERE record_id = $1 AND operation = 'hold_exceeded'`,
@@ -182,7 +173,7 @@ describe('LAB-02 scheduled hold sweep', () => {
     )
     expect(events).toHaveLength(1)
     expect(events[0].actor_user_id).toBeNull()
-    // A change event carries the status transition too.
+
     const { rows: changes } = await owner.query(
       `SELECT payload FROM api.change_events
         WHERE entity_type = 'record' AND entity_uuid = $1
@@ -251,7 +242,6 @@ describe('LAB-02 allowed-use enforcement at withdrawal', () => {
     )
     expect(held[0].status).toBe('hold_exceeded')
 
-    // No experiment context: refused.
     await expect(
       owner.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
@@ -259,7 +249,6 @@ describe('LAB-02 allowed-use enforcement at withdrawal', () => {
       ),
     ).rejects.toMatchObject({ code: 'SB004' })
 
-    // A different experiment: refused.
     await expect(
       owner.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2, p_experiment_id => $3)`,
@@ -267,7 +256,6 @@ describe('LAB-02 allowed-use enforcement at withdrawal', () => {
       ),
     ).rejects.toMatchObject({ code: 'SB004' })
 
-    // An allowed experiment: permitted, quantity decremented.
     const { rows: consumed } = await owner.query(
       `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 2, p_expected_metadata_version => $2, p_experiment_id => $3)`,
       [sample.id, held[0].metadata_version, ALLOWED_EXP],
@@ -304,7 +292,6 @@ describe('LAB-02 workspace isolation', () => {
     expect(a[0]).toMatchObject({ workspace_id: WS_A, status: 'hold_exceeded' })
     expect(b[0]).toMatchObject({ workspace_id: WS_B, status: 'hold_exceeded' })
 
-    // Workspace A cannot see B's sample or its audit event.
     const { rows: crossRecord } = await ownerA.query(
       `SELECT id FROM api.records WHERE id = $1`,
       [sampleB.id],

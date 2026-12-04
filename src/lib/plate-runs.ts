@@ -1,13 +1,3 @@
-/**
- * Plate runs and worklists (migration 0104): one plate read on an instrument,
- * with its layout, readout, analysis settings and the last analysis; and the
- * transfer lists a liquid handler runs.
- *
- * Reads go straight to the tables under row-level security. Every change goes
- * through an RPC so the rules (who may write, what a well may hold, clearing a
- * stale analysis) stay in the database. The analysis itself is computed here by
- * `plate-assay.ts` from the stored layout and readout, then saved beside them.
- */
 import type { DataClient } from '#/lib/data-client'
 import { analysePlate, normaliseAssayConfig } from '#/lib/plate-assay'
 import type {
@@ -107,7 +97,6 @@ export async function fetchPlateRun(
   return rows.length ? toRun(rows[0]) : null
 }
 
-/** The plate runs that belong to one experiment, newest first. */
 export async function fetchPlateRunsForRecord(
   client: DataClient,
   recordId: string,
@@ -120,7 +109,6 @@ export async function fetchPlateRunsForRecord(
   return rows.map(toRun)
 }
 
-/** Attach a run to an experiment, move it to another, or detach it (null). */
 export async function linkPlateRun(
   client: DataClient,
   id: string,
@@ -186,7 +174,6 @@ export async function updatePlateRun(
   return toRun(wire)
 }
 
-/** Analyse a run from what it stores and keep the result beside it. */
 export async function analyseAndSavePlateRun(
   client: DataClient,
   run: Pick<
@@ -206,10 +193,6 @@ export async function analyseAndSavePlateRun(
   return { run: toRun(wire), analysis }
 }
 
-/**
- * Write what a quantified run read for each sample to that sample, so its page
- * shows the result. Earlier numbers this run wrote are replaced.
- */
 export async function publishPlateRunMeasurements(
   client: DataClient,
   id: string,
@@ -228,11 +211,6 @@ export async function archivePlateRun(
   await client.rpc<unknown>('archive_plate_run', { p_plate_run_id: id })
 }
 
-/**
- * Link layout labels to sample records. A label that is a sample's identifier
- * (SMP-0012) or exact title gets that sample's id, so a worklist can withdraw
- * from it. Anything else stays a plain label.
- */
 export async function resolveSampleIds(
   client: DataClient,
   labels: readonly string[],
@@ -273,11 +251,6 @@ export async function resolveSampleIds(
   return found
 }
 
-// ---------------------------------------------------------------------------
-// Worklists
-// ---------------------------------------------------------------------------
-
-/** One JSON value a worklist's JSONB columns hold. */
 export type WorklistJsonValue =
   | string
   | number
@@ -286,7 +259,6 @@ export type WorklistJsonValue =
   | WorklistJsonValue[]
   | { [key: string]: WorklistJsonValue }
 
-/** A worklist JSONB object: its layout options, or one reconciliation row. */
 export type WorklistJsonObject = Record<string, WorklistJsonValue>
 
 export interface PlateWorklistRow {
@@ -332,7 +304,6 @@ export async function fetchPlateWorklists(
   )
 }
 
-/** The worklists made for one experiment, newest first. */
 export async function fetchExperimentWorklists(
   client: DataClient,
   recordId: string,

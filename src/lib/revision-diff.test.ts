@@ -516,11 +516,6 @@ describe('diffRevisionEnvelopes', () => {
   })
 
   it('diffs scientific-table cells when columns are serialized with field_name (real DB shape)', () => {
-    // The canonical snapshot built by internal.build_revision_envelope
-    // serializes scientific_columns with to_jsonb(column_row), so each column
-    // carries `field_name` (the physical API column), not `api_name`. A cell
-    // edit must still surface as a modifiedCells change with the field_name
-    // key resolving the row value.
     const before = revisionFixture()
     const after = changedRevisionFixture()
     const tableBefore = before.scientificTables[0]
@@ -538,7 +533,7 @@ describe('diffRevisionEnvelopes', () => {
 
     tableBefore.columns = toFieldName(tableBefore.columns)
     tableAfter.columns = toFieldName(tableAfter.columns)
-    // Re-key the dynamic rows to match the renamed columns.
+
     tableBefore.rows = [
       { id: 'row-1', timepoint: '0', titer: '1.2300E+06' },
       { id: 'row-2', timepoint: '7', titer: '9.5000E+05' },

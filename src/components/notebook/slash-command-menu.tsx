@@ -15,35 +15,18 @@ import {
 } from './slash-command-options'
 import type { SlashCommandOption } from './slash-command-options'
 
-/**
- * Slash command menu — a Notion-style floating dropdown that appears when
- * the user types `/` at the start of an empty paragraph in a rich-text
- * block. Filters block types as the user types, supports arrow-key
- * navigation, Enter to select, and Escape to close.
- *
- * The menu is purely presentational: it renders the filtered options and
- * reports the selected type via `onSelect`. All keyboard handling
- * (Arrow/Enter/Escape) is driven by the parent editor, which owns the
- * `selectedIndex` and calls `onSelect` / `onClose`.
- *
- * EXP-04.3 — the chrome follows `canvas/NbEditing.dc.html`: the menu is
- * titled "Insert block", grouped in the shared catalogue's design order, and
- * marks the highlighted entry with the design's ↵ hint.
- */
 const NO_PLUGIN_OPTIONS: readonly SlashCommandOption[] = []
 
 export interface SlashCommandMenuProps {
-  /** Show the AI entry. */
   withAi?: boolean
-  /** Blocks that installed plugins add, listed after the built-in ones. */
+
   pluginOptions?: readonly SlashCommandOption[]
   query: string
   selectedIndex: number
   onSelect: (type: string) => void
-  /** Style override for the floating container (position). */
+
   style?: React.CSSProperties
-  /** Called when the pointer enters an item, so the parent can update
-   *  `selectedIndex` for hover-to-highlight (Notion-style). */
+
   onHoverIndex?: (index: number) => void
   ref?: React.Ref<HTMLDivElement>
 }

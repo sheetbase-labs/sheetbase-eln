@@ -1,9 +1,3 @@
-/**
- * Prose-run rules, as behaviour rather than shape: which rows render
- * continuously, and what a Backspace at the start of a row does to the row
- * above it.
- */
-
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -104,8 +98,6 @@ describe('proseBackspaceAction', () => {
   })
 
   it('does nothing to a row with content that has nothing to join into', () => {
-    // The regression this pins: treating "no join" as "delete" would discard
-    // the paragraph the caret is sitting in.
     expect(proseBackspaceAction({ currentIsEmpty: false, joined: null })).toBe(
       'none',
     )
@@ -126,8 +118,6 @@ describe('joinProsePayloads', () => {
   })
 
   it('returns null when the row below brings nothing with it', () => {
-    // An empty row joining upward would either clear the row above or leave a
-    // blank line; the caller deletes the row instead.
     expect(joinProsePayloads(prose('Above.'), prose(''))).toBeNull()
   })
 

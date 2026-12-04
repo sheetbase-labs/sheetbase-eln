@@ -1,9 +1,3 @@
-/**
- * The `.sbplugin` package rules. The shared cases in
- * `sdks/plugin-python/tests/package_cases.json` run here and in the Python
- * tests, so the app and the `sheetbase-plugin` command accept and refuse the
- * same packages.
- */
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
@@ -199,10 +193,10 @@ describe('readPluginPackage', () => {
     expect(pkg.files).toEqual(files)
     expect(pkg.sha256).toBe(await hashPluginFiles(files))
     expect(pkg.sha256).toMatch(/^[0-9a-f]{64}$/)
-    // Same files in another order are the same package.
+
     const reordered = Object.fromEntries(Object.entries(files).reverse())
     expect(await hashPluginFiles(reordered)).toBe(pkg.sha256)
-    // A changed byte is a different one.
+
     expect(
       await hashPluginFiles({
         ...files,

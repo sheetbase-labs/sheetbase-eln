@@ -1,4 +1,3 @@
-/** The tools the model gets for people and clients: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildPeopleAdminProposal,

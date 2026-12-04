@@ -15,15 +15,10 @@ import { cn } from '#/lib/utils'
 export interface OverflowTabItem {
   value: string
   label: React.ReactNode
-  /** Trailing count, shown after the label. */
+
   count?: React.ReactNode
 }
 
-/**
- * A tab row for a narrow panel. The tabs that fit stay in the row and the rest
- * move into a More menu, so no label is ever clipped or scrolled out of view.
- * It measures its own width, so it follows the panel when it is resized.
- */
 export function OverflowTabs({
   items,
   value,
@@ -70,9 +65,6 @@ export function OverflowTabs({
     observer.observe(measure)
 
     return () => observer.disconnect()
-    // The observers re-read whenever the row or its measuring copy changes
-    // size, which covers every way the tabs can change. Reading after every
-    // render instead set state from each render.
   }, [])
 
   const activeIndex = items.findIndex((item) => item.value === value)

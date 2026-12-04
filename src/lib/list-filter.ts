@@ -12,43 +12,24 @@ import {
   normaliseFilterParam,
 } from '#/lib/search-filter'
 
-/**
- * Filters on a record list. One tree (the same one Search uses) is held in the
- * `filter` URL parameter, so a pane, a shared link and the back button all
- * keep it. A list either applies it to the rows it holds (`filterRows`) or
- * hands it to the database (`filterToPostgrest`), and the API, MCP and
- * assistant take the same tree.
- */
-
-/** What a list route adds to its `validateSearch`, so the parameter survives. */
-// Router input is untrusted until the filter decoder has inspected it.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function filterSearch(raw: unknown) {
   return { filter: normaliseFilterParam(raw) }
 }
 
-/** The same parameter for a route whose search is a zod object. */
 export const filterParamSchema = z
   .unknown()
   .transform((raw) => normaliseFilterParam(raw))
   .optional()
 
-/** A value a filter can read from a row: text, a number, a yes/no or nothing. */
 export type FilterCell = string | number | boolean | null | undefined
 
-/** A row's values by filter field id. */
 export type FilterRecord = Readonly<Record<string, FilterCell>>
 
-/** What kind of value a cell holds, so a field can be typed by its rows. */
 export type FilterCellKind = 'number' | 'boolean' | 'date' | 'text' | 'none'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T|$)/
 
-/**
- * Reads a stored value (any JSON a record or column holds) as a cell: text,
- * numbers and yes/no pass, a list joins into text, anything else is nothing.
- */
-// Stored values are untyped JSON; this is the one place they are narrowed.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function filterCell(value: unknown): FilterCell {
   if (Array.isArray(value)) {
@@ -63,7 +44,6 @@ export function filterCell(value: unknown): FilterCell {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Narrowing stored JSON to the scalar kinds a filter compares.
   if (typeof value === 'boolean') return value
 
-  // A `{ label }` value (a status with its tone, say) filters by its label.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Narrowing stored JSON to an object that carries a label.
   if (typeof value === 'object' && value !== null && 'label' in value)
     return filterCell(value.label)
@@ -71,7 +51,6 @@ export function filterCell(value: unknown): FilterCell {
   return undefined
 }
 
-/** The kind of a cell: how a field built from it filters. */
 export function cellKind(value: FilterCell): FilterCellKind {
   if (value === null || value === undefined || value === '') return 'none'
 
@@ -84,14 +63,12 @@ export function cellKind(value: FilterCell): FilterCellKind {
   return ISO_DATE.test(String(value)) ? 'date' : 'text'
 }
 
-/** The finished conditions of a tree, or undefined when nothing is set. */
 export function activeFilter(
   tree: GroupNode | null | undefined,
 ): GroupNode | undefined {
   return tree ? completeFilter(tree) : undefined
 }
 
-/** The rows a tree lets through; all of them when no filter is set. */
 export function filterRows<T>(
   rows: readonly T[],
   tree: GroupNode | null | undefined,
@@ -105,14 +82,9 @@ export function filterRows<T>(
   return rows.filter((row) => matches(toRecord(row)))
 }
 
-/** How a filter field reaches the database: a column, or a JSON key as text. */
 export interface PostgrestColumn {
-  /** The PostgREST expression, e.g. `status` or `properties->>sampleType`. */
   column: string
-  /**
-   * Text columns match without regard to case; `exact` ones (ids, statuses)
-   * and number, date and boolean ones compare as stored.
-   */
+
   kind?: 'text' | 'exact' | 'number' | 'date' | 'boolean'
 }
 
@@ -122,7 +94,6 @@ export type PostgrestColumns = Readonly<
 
 const DAY_MS = 86_400_000
 
-// PostgREST reads commas, parentheses and quotes inside a list: wrap the value.
 function quote(value: FilterCell): string {
   const text = String(value ?? '')
 
@@ -231,10 +202,6 @@ function group(
   return `and(${body})`
 }
 
-/**
- * The PostgREST clause for a tree (`and=(...)`), or undefined when nothing is
- * set. Fields the list did not map are left out.
- */
 export function filterToPostgrest(
   tree: GroupNode | null | undefined,
   columns: PostgrestColumns,
@@ -247,7 +214,5 @@ export function filterToPostgrest(
 
   if (!clause) return undefined
 
-  // One top-level `and=(...)` holds the whole tree, so it never clashes with
-  // a list's own `or=` search clause.
   return `and=(${clause})`
 }

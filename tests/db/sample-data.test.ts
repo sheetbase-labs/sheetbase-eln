@@ -1,8 +1,3 @@
-/**
- * Sample data added to a workspace that has just been set up: it is built for
- * that workspace and owner (not the fixture ones), the owner can see all of
- * it, a rerun converges, and nothing outside the workspace is touched.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

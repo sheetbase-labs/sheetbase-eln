@@ -14,7 +14,6 @@ import { t } from '#/copy'
 
 import { formatVolume } from './-sample-details-data'
 
-/** The withdrawal ledger: when, who, how much, why and what is left. */
 export function WithdrawalsSection({
   withdrawals,
   purposes,
@@ -99,11 +98,6 @@ export function WithdrawalsSection({
   )
 }
 
-/**
- * The design's withdrawal Purpose cell: the free-text reason the operator
- * recorded, followed by the linked experiment or sample. Either half can be
- * absent, and the cell says so with an em dash when both are.
- */
 function WithdrawalPurpose({
   notes,
   recordId,

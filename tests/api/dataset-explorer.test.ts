@@ -1,8 +1,3 @@
-/**
- * DATA-007 API contract proof through the same-origin PostgREST proxy:
- * canonical Dataset metadata, bounded row pages, validated filters and
- * cross-workspace isolation. No retired scientific-table APIs are used.
- */
 import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { Client } from 'pg'

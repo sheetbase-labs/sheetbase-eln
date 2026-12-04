@@ -86,7 +86,6 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog).not.toBeVisible()
     await expect(trigger).toBeFocused()
 
-    // Scope changes must come from real navigation, not fake registrations.
     await page
       .locator('nav[aria-label="Main"]:visible')
       .getByRole('link', { name: /^Inbox\b/ })

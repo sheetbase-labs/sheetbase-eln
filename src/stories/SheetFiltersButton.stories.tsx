@@ -7,11 +7,6 @@ import type {
   SheetbaseGridFilter,
 } from '#/components/sheet/sheetbase-grid'
 
-/**
- * The sheet toolbar's Filters button. It lists every filter on the sheet and
- * edits the same filters the column menus set; the count shows on the button
- * while any are on.
- */
 const columns: SheetbaseGridColumn[] = [
   { id: 'train', label: 'Filter train', type: 'text', source: 'local' },
   { id: 'load', label: 'Load', type: 'number', source: 'local' },

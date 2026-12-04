@@ -16,7 +16,6 @@ export type LabFilesOutcome =
 
 const fail = (message: string): LabFilesOutcome => ({ ok: false, message })
 
-/** Well codes of a rectangle ("A1:B3") or a single well ("C5"), upper case. */
 export function expandWells(spec: string): string[] | null {
   const [from, to, ...extra] = spec.trim().split(':')
 
@@ -61,12 +60,6 @@ const isListHeader = (row: string[]): boolean =>
     ),
   )
 
-/**
- * The rows of one plate from a sheet. A reader's export has a header block
- * before the plate and sometimes several plates, so with no row given the
- * first grid (a row of column numbers, then rows labelled A, B ...) or the
- * first list with a well column is taken.
- */
 export function plateRows(
   rows: string[][],
   startRow?: number,
@@ -96,7 +89,6 @@ export function plateRows(
     return [header, ...body]
   }
 
-  // A grid: the rows under the header that start with a row letter.
   const body: string[][] = []
   const stop = endRow ?? rows.length
 

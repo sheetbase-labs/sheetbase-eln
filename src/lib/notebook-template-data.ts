@@ -95,21 +95,14 @@ export type NotebookTemplateParameterInput =
       datasetVersionId: string
     }
 
-/**
- * REUSE-02: per-placement composition pins stored on the instantiation
- * result. Governed pins (`templateVersionId`, `definitionVersionId`) name
- * the exact published versions composed; working-state IDs (`instanceId`,
- * `blockId`) name the independent local state each part received. Upgrade
- * detection reads these pins without starting an upgrade flow.
- */
 export interface NotebookTemplateInstantiationComposition {
   placementId: string
   kind: string
-  /** Governed pin: exact published Sheet Definition Version composed. */
+
   definitionVersionId?: string
-  /** Independent working state created for this part. */
+
   instanceId?: string
-  /** Notebook block hosting this part's working state. */
+
   blockId?: string
   blockType?: string
 }

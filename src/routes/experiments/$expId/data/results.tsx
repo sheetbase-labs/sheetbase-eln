@@ -34,8 +34,6 @@ import {
 } from '#/components/experiments/notebook-analyses-section'
 import { t } from '#/copy'
 
-/** UI port (RM-118): an experiment's results — the datasets it produced, the
- * analyses it cites, and the recorded decision. */
 export const Route = createFileRoute('/experiments/$expId/data/results')({
   component: ResultsTab,
 })
@@ -72,8 +70,6 @@ function ResultsTab() {
     .filter((l) => l.target_kind === 'dataset')
     .map((l) => l.target_identifier)
 
-  // A cited analysis is a `record_links` row with `link_type` and `target_kind`
-  // 'analysis' — the exact predicate `internal.analysis_view_citations` reads.
   const analysisIds = all
     .filter((l) => l.link_type === 'analysis' && l.target_kind === 'analysis')
     .map((l) => l.target_identifier)
@@ -296,7 +292,6 @@ function DecisionForm({
   )
 }
 
-/** The columns of the result datasets table; Analyse opens the studio on that dataset. */
 function datasetColumnsFor(
   expId: string,
 ): RegistryColumn<DatasetSummaryWire>[] {
@@ -340,7 +335,6 @@ function datasetColumnsFor(
       id: 'validation',
       header: t('projects.expResults.validation'),
       cell: ({ row }) => {
-        // The same wording as the Datasets tab, so one dataset reads one way.
         const validation = datasetValidation({
           issues: Number(row.original.issue_count),
           outOfRange: Number(row.original.out_of_range_count),
@@ -373,7 +367,6 @@ function datasetColumnsFor(
   ]
 }
 
-/** The analyses cited by this experiment, or the empty state that invites one. */
 function AnalysesSection({
   expId,
   analyses,
@@ -383,8 +376,6 @@ function AnalysesSection({
 }) {
   const notebook = useNotebookAnalysisBlocks(expId)
 
-  // The notebook's own analyses already fill this place; an empty list under
-  // them would read as if there were none.
   if (analyses.length === 0 && (notebook.data?.length ?? 0) > 0) return null
 
   return (
@@ -431,7 +422,6 @@ function AnalysesSection({
   )
 }
 
-/** The datasets this experiment produced, or the empty state that invites an import. */
 function DatasetsSection({
   expId,
   datasets,
@@ -476,7 +466,6 @@ function DatasetsSection({
   )
 }
 
-/** The decision recorded for this experiment, with the control that records a new one. */
 function DecisionSection({
   label,
   buttonLabel,

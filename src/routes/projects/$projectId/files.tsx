@@ -1,11 +1,3 @@
-/**
- * PROJ-04.4 — the project's files tab.
- *
- * A file is a record of kind 'file' with a 1:1 api.file_objects row, so the tab lists
- * the project's file records and joins their object metadata. The columns are Name,
- * Kind, Size, Uploaded by and Uploaded; the reader is paged so a project with more
- * files than one page says so rather than dropping the rest.
- */
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { useQuery } from '@tanstack/react-query'
@@ -59,8 +51,6 @@ export const Route = createFileRoute('/projects/$projectId/files')({
   component: ProjectFilesPage,
 })
 
-/** What the Files tab shows: the uploaded files, the folders they are
- * organised in, or the project's working sheets. */
 type FilesView = 'folders' | 'sheets'
 
 interface FilesSearch {
@@ -68,7 +58,6 @@ interface FilesSearch {
   view?: FilesView
 }
 
-/** One Files tab for everything the project keeps: files, folders and sheets. */
 function ProjectFilesPage() {
   const { projectId } = Route.useParams()
   const { view } = Route.useSearch()

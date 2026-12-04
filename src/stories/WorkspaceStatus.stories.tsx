@@ -5,11 +5,6 @@ import {
   statusHints,
 } from '#/components/workspace/workspace-status'
 
-/**
- * The workspace status bar: the layout's name and whether it is saved, the link
- * group the focused pane belongs to, and up to five key hints chosen for the
- * focused pane (`statusHints`).
- */
 const meta = {
   title: 'Workspace/Status bar',
   component: WorkspaceStatus,
@@ -35,7 +30,6 @@ export const Saved: Story = {}
 
 export const Unsaved: Story = { args: { saved: false } }
 
-/** Two panes, one of them read-only with a trail and a link group. */
 export const LinkedPanes: Story = {
   args: {
     link: { letter: 'a', driverLabel: 'EXP-2026-0042', followers: 1 },

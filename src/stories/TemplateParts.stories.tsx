@@ -4,10 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { TemplatePartsSection } from '#/components/templates/template-parts'
 import type { TemplatePart } from '#/components/templates/template-parts'
 
-/**
- * The days a notebook template splits an experiment into. Reading lists them;
- * editing adds, reorders and removes them. Nothing is saved from here.
- */
 const initial: TemplatePart[] = [
   {
     id: '0198d970-e266-4000-8000-0000000000b1',

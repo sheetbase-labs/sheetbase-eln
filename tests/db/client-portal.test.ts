@@ -1,9 +1,3 @@
-/**
- * ADR-0049 — client users. A client viewer is a member for identity but never
- * for reads: the internal read surface (records, blocks, projects) denies them,
- * and the portal RPCs return only approved records explicitly shared to the
- * caller's client.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -104,7 +98,6 @@ describe('client portal', () => {
       REC_B,
     ])
 
-    // A draft cannot be shared.
     await expect(
       admin.query(`SELECT api.share_record_with_client($1, $2)`, [
         CLIENT_A,
@@ -112,7 +105,6 @@ describe('client portal', () => {
       ]),
     ).rejects.toMatchObject({ code: '22023' })
 
-    // A client cannot share; an outsider cannot share.
     const viewerA = await asAuthenticated(VIEWER_A, WS)
     await expectDenied(
       viewerA.query(`SELECT api.share_record_with_client($1, $2)`, [
@@ -133,7 +125,7 @@ describe('client portal', () => {
 
   it('shares a record only with the client its project belongs to', async () => {
     const admin = await asAuthenticated(ADMIN, WS)
-    // Acme's record cannot be put in Beta's portal: Beta could never see it.
+
     await expect(
       admin.query(`SELECT api.share_record_with_client($1, $2)`, [
         CLIENT_B,
@@ -187,18 +179,17 @@ describe('client portal', () => {
 
   it('shows a client only their own shared approved records', async () => {
     const viewerA = await asAuthenticated(VIEWER_A, WS)
-    // The portal is off by default, so no project is listed …
+
     const projectsOff = await viewerA.query<{ title: string }>(
       `SELECT * FROM api.client_portal_projects()`,
     )
     expect(projectsOff.rows).toEqual([])
-    // … but an explicitly shared approved record is still visible.
+
     const records = await viewerA.query<{ identifier: string }>(
       `SELECT * FROM api.client_portal_records()`,
     )
     expect(records.rows.map((r) => r.identifier)).toEqual(['EXP-A1'])
 
-    // The other client sees only their own.
     const viewerB = await asAuthenticated(VIEWER_B, WS)
     const recordsB = await viewerB.query<{ identifier: string }>(
       `SELECT * FROM api.client_portal_records()`,
@@ -207,8 +198,6 @@ describe('client portal', () => {
   })
 
   it('denies a client the internal read surface', async () => {
-    // A revision, a file and a dataset row exist for the workspace; the client
-    // must see none of them, while the internal owner does.
     await migrator.query(
       `INSERT INTO api.revisions
          (id, record_id, structure_version, metadata_version, metadata_snapshot,
@@ -263,7 +252,6 @@ describe('client portal', () => {
     const datasetRows = await viewerA.query(`SELECT id FROM api.dataset_rows`)
     expect(datasetRows.rows).toEqual([])
 
-    // An internal member is unaffected.
     const admin = await asAuthenticated(ADMIN, WS)
     const adminRecords = await admin.query<{ identifier: string }>(
       `SELECT identifier FROM api.records ORDER BY identifier`,
@@ -294,13 +282,12 @@ describe('client portal', () => {
       `SELECT * FROM api.client_portal_projects()`,
     )
     expect(projects.rows.map((r) => r.title)).toEqual(['Acme AAV9 transfer'])
-    // The approved record is shared automatically; the draft is never shown.
+
     const records = await viewerA.query<{ identifier: string }>(
       `SELECT * FROM api.client_portal_records()`,
     )
     expect(records.rows.map((r) => r.identifier)).toEqual(['EXP-A1'])
 
-    // Turning it off hides the project again.
     await admin.query(
       `SELECT api.update_project_settings($1, NULL, NULL, false)`,
       [PROJECT_A],
@@ -313,7 +300,7 @@ describe('client portal', () => {
 
   it('invites a client viewer with a client and stamps it on accept', async () => {
     const admin = await asAuthenticated(ADMIN, WS)
-    // A client viewer invitation needs a client.
+
     await expect(
       admin.query(
         `SELECT api.create_invitation($1, $2, 'client_viewer', 7, NULL)`,
@@ -328,7 +315,6 @@ describe('client portal', () => {
     const token = created.rows[0]?.token as string
     expect(token).toBeTruthy()
 
-    // Turn on the project portal so the new client has a project to see.
     await admin.query(
       `SELECT api.update_project_settings($1, NULL, NULL, true)`,
       [PROJECT_A],
@@ -349,7 +335,6 @@ describe('client portal', () => {
     expect(membership.rows[0]?.role).toBe('client_viewer')
     expect(membership.rows[0]?.client_id).toBe(CLIENT_A)
 
-    // And the new client reads Acme's shared project.
     const projects = await invitee.query<{ title: string }>(
       `SELECT * FROM api.client_portal_projects()`,
     )
@@ -363,13 +348,11 @@ describe('client portal', () => {
       'When is the next batch released?',
     ])
 
-    // The client reads their own thread.
     const asClient = await viewerA.query<{ author_kind: string; body: string }>(
       `SELECT * FROM api.client_portal_messages()`,
     )
     expect(asClient.rows.map((r) => r.author_kind)).toEqual(['client'])
 
-    // The team posts and reads the same thread.
     const admin = await asAuthenticated(ADMIN, WS)
     await admin.query(`SELECT api.post_client_portal_message($1, NULL, $2)`, [
       CLIENT_A,
@@ -381,7 +364,6 @@ describe('client portal', () => {
     )
     expect(asTeam.rows.map((r) => r.author_kind)).toEqual(['client', 'team'])
 
-    // Empty messages and the wrong client are refused.
     await expect(
       viewerA.query(`SELECT api.post_client_portal_message($1, NULL, $2)`, [
         CLIENT_A,
@@ -421,7 +403,7 @@ describe('client portal', () => {
       [PROJECT_A],
     )
     expect(mine.rows.map((r) => r.title)).toEqual(['Upstream process locked'])
-    // Another client's project is not enumerable by id.
+
     const other = await viewerA.query(
       `SELECT * FROM api.client_portal_milestones($1)`,
       [PROJECT_B],

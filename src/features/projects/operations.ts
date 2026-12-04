@@ -1,15 +1,3 @@
-/**
- * Projects, folders, following, the Inbox and notifications, the audit log
- * and the steward reporting reads. One declaration gives each its public API
- * entry (token allowlist, OpenAPI, docs, SDK), the MCP action, the pipeline
- * action and, where it has one, the assistant card name.
- *
- * Every call acts as the person the token belongs to, and the database still
- * decides what that person may do (project lead, writer, audit settings).
- * Calls about a person's own Inbox, follows and notification settings need a
- * personal token: a service credential has no person behind it, so the
- * database refuses them.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -34,7 +22,6 @@ const card = (tool: string) => ({
 
 const DOCS = 'projects-api.md'
 
-/** Optional project details, shared by editing a project and copying one. */
 const projectDetails = (): OperationInput[] => [
   note('p_client_id', 'uuid', 'The client the work is for.', false, true),
   note('p_modality', 'text', 'Modality, such as `antibody`.', false, true),
@@ -64,7 +51,6 @@ const projectDetails = (): OperationInput[] => [
 ]
 
 export const PROJECTS_OPERATIONS = defineOperations([
-  // -- projects --------------------------------------------------------------
   {
     name: 'project_list_summary',
     label: 'List projects with their counts',
@@ -217,7 +203,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
     pipeline: {},
     docsPage: DOCS,
   },
-  // -- folders ---------------------------------------------------------------
+
   {
     name: 'create_project_folder',
     label: 'Make a folder',
@@ -306,7 +292,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
       'rows:object_kind=text,object_id=uuid,name=text,project_id=uuid,placed_at=ts',
     docsPage: DOCS,
   },
-  // -- following -------------------------------------------------------------
+
   {
     name: 'follow_record',
     label: 'Follow a record',
@@ -332,7 +318,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
     pipeline: {},
     docsPage: DOCS,
   },
-  // -- Inbox and notifications -----------------------------------------------
+
   {
     name: 'inbox_work_items_page',
     label: 'Read the Inbox',
@@ -453,7 +439,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
     result: 'ts',
     docsPage: DOCS,
   },
-  // -- audit and verification ------------------------------------------------
+
   {
     name: 'audit_events',
     label: 'Search the audit log',
@@ -585,7 +571,7 @@ export const PROJECTS_OPERATIONS = defineOperations([
     pipeline: {},
     docsPage: DOCS,
   },
-  // -- steward reporting -----------------------------------------------------
+
   {
     name: 'reporting_models',
     label: 'List the SQL views',

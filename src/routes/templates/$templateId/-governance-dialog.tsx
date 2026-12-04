@@ -21,10 +21,6 @@ import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { errorMessage, isStaleRevisionError } from './-versions-data'
 import { t } from '#/copy'
 
-/**
- * Publish or retire one template version: the reason, and for a retire the
- * e-signature meaning. A stale draft becomes a reload prompt, not a failure.
- */
 export function GovernanceDialog({
   kind,
   version,

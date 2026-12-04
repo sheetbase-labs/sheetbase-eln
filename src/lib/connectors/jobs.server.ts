@@ -1,21 +1,3 @@
-/**
- * Robot jobs for the folder agent.
- *
- * `POST /api/connectors/jobs` is how the agent on the lab computer next to a
- * robot works through the jobs queued for it:
- *
- *   { "action": "list",   "instrumentId": "<uuid>" }
- *       → { jobs: [{ id, number, status, driver, remoteRef, cancelRequested, file? }] }
- *         `file` (name and content) is sent for a job that is still queued.
- *   { "action": "report", "instrumentId": "<uuid>", "jobId": "<uuid>", "status": "staged" | "running" | "complete" | "failed" | "cancelled",
- *     "remoteRef"?, "message"?, "entries"?, "runLog"?, "volumeUnit"? }
- *       → { job }
- *         `entries` (what the robot moved, well to well) or `runLog` (the robot's log
- *         as text) come with "complete" and are matched to the worklist here.
- *
- * It uses the same personal API token as the rest of the agent, so who may run a
- * robot is decided by the database exactly as it is for a person in the app.
- */
 import { z } from 'zod'
 import { DataClientError } from '../data-client'
 import type { DataClient } from '../data-client'
@@ -84,11 +66,10 @@ export interface AgentJob {
   recordId: string | null
   worklistName: string
   transfers: number
-  /** Only for a queued job: the file to put on the robot. */
+
   file?: RobotFile
 }
 
-/** What the agent is told about a job. */
 export function toAgentJob(row: JobRpcRow): AgentJob {
   const base: AgentJob = {
     id: row.id,
@@ -143,7 +124,6 @@ export interface JobsRequest {
   volumeUnit?: 'ul' | 'nl' | 'ml'
 }
 
-/** The body, checked down to what the database will accept. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON enters untrusted and is decoded here with ordered, actionable request errors.
 export function parseJobsBody(raw: unknown): JobsRequest {
   const envelope = z.record(z.string(), z.unknown()).safeParse(raw)
@@ -283,7 +263,6 @@ export function parseJobsBody(raw: unknown): JobsRequest {
   return out
 }
 
-/** Match what the robot did to the planned transfers. */
 export function reconcileJobLog(
   planned: Transfer[],
   report: Pick<JobsRequest, 'entries' | 'runLog' | 'volumeUnit'>,
@@ -483,8 +462,6 @@ export async function handleJobs(
       }
     }
 
-    // The data client reports a refusal from the database as a plain Error; a
-    // network failure is a TypeError. Only the second is worth retrying.
     if (error instanceof Error && !(error instanceof TypeError)) {
       return errorResponse(422, 'refused', boundedErrorMessage(error))
     }

@@ -1,8 +1,3 @@
-/**
- * DSET-01.1 — flag and clear a dataset value. Writes require a workspace
- * writer; the row and field must belong to the dataset; a duplicate active
- * flag updates in place.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

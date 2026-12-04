@@ -1,12 +1,3 @@
-/**
- * Making a solution from lots (migration 0064).
- *
- * Proves: preparing a solution draws each ingredient lot down through its ledger and
- * registers a new lot linked to them; the new lot's expiry defaults to the earliest
- * ingredient expiry and can be set shorter; a lot that is expired, quarantined, short
- * of stock or listed twice stops the whole preparation with nothing drawn down; a
- * viewer cannot prepare; the ingredients stay readable after the preparation.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -129,14 +120,13 @@ describe('making a solution from lots', () => {
       { recordId: water, quantity: 20 },
     ])
     const made = rows[0].result
-    // Earliest ingredient expiry becomes the default.
+
     expect(made.expiry).toBe('2099-03-01')
     expect(made.lot).toBe('PBS-001')
 
     expect(await stock(nacl)).toEqual({ quantity: 420, status: 'available' })
     expect(await stock(water)).toEqual({ quantity: 980, status: 'available' })
 
-    // The ingredient ledgers say why.
     const ledger = await migrator.query(
       `SELECT operation, quantity_delta, reason FROM api.reagent_movements WHERE reagent_record_id=$1`,
       [nacl],
@@ -149,7 +139,6 @@ describe('making a solution from lots', () => {
     ])
     expect(Number(ledger.rows[0].quantity_delta)).toBe(-80)
 
-    // The new lot is a material in its own right, with its own opening balance.
     const product = await migrator.query(
       `SELECT kind, status, tags, properties, custom_fields FROM api.records WHERE id=$1`,
       [made.id],
@@ -168,7 +157,6 @@ describe('making a solution from lots', () => {
     })
     expect(product.rows[0].custom_fields).toEqual({})
 
-    // It reads back from both ends, as the member would see it.
     const madeFrom = await member.query(
       `SELECT ingredient_identifier, ingredient_lot, quantity, unit
          FROM api.material_ingredients WHERE product_record_id=$1 ORDER BY position`,
@@ -271,7 +259,7 @@ describe('making a solution from lots', () => {
       `SELECT count(*)::int AS n FROM api.records WHERE title='10x PBS' AND properties->>'lot' = 'PBS-001' AND workspace_id=$1`,
       [WS],
     )
-    // Only the first test's solution exists.
+
     expect(noProduct.rows[0].n).toBe(1)
   })
 

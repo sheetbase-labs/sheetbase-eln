@@ -38,7 +38,6 @@ export function uploadTargetState({
   return { effectiveMode, targetReady }
 }
 
-/** A filename hint only. The server still decides what reads the file. */
 export function suggestParserFromFilename(
   filename: string,
   options: ImportParserSummary[],
@@ -94,8 +93,6 @@ export function suggestDatasetFromFilename<
   return best.dataset
 }
 
-/** URL pins are authoritative, including explicit omissions. Saved defaults
- * and suggestions each retain their first matching entry. */
 export function initialMappingValues(
   headers: string[],
   fields: ImportTargetField[],
@@ -139,7 +136,6 @@ export function initialMappingValues(
   return values
 }
 
-/** The mapping and review steps ask different questions of the same reads. */
 export function importViewState({
   step,
   parsed,
@@ -184,7 +180,6 @@ export function importViewState({
   }
 }
 
-/** A reload submits the same file, target and mapping with the same key. */
 export function commitIdempotencyKey(
   fileId: string,
   datasetId: string,
@@ -238,7 +233,6 @@ export function outcomeLabel(row: {
   return t('data.importFlow.newRow')
 }
 
-/** Match the server's first three non-empty values in its first six rows. */
 export function columnExamples(
   source: string,
   sampleRows: Array<Record<string, string>>,

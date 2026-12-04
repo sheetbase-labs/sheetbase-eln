@@ -28,13 +28,6 @@ import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
 import { specSourceDatasetId } from '#/lib/analysis-spec-source'
 import { fetchCanonicalDataset } from '#/lib/chart-data'
 
-/**
- * Run a saved analysis on other data. The copy keeps the chart, filters and
- * transformations, points them at the chosen dataset, and is saved as its own
- * analysis; the original is untouched. Columns are matched by identity, then by
- * name and type, and the preview lists the match. If a bound column has no
- * counterpart the copy is refused and the missing column is named.
- */
 export function DuplicateAnalysisDialog({
   view,
   workspaceId,

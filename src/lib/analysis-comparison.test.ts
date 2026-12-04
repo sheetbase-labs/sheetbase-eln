@@ -1,8 +1,3 @@
-/**
- * Analysis Studio: comparison (t-tests, Mann–Whitney, ANOVA with pairwise
- * comparisons) and survival, run through the same entry point as every other
- * statistic.
- */
 import { describe, expect, it } from 'vitest'
 
 import type { DatasetRowInput } from './dataset-product'
@@ -113,7 +108,7 @@ describe('comparison', () => {
 
     if (!out.ok || out.result.kind !== 'comparison') throw new Error('failed')
     expect(out.result.pairedSubjects).toBe(4)
-    // post − pre per subject: 2, 3, 1, 3 → mean 2.25 (groups sort post, pre).
+
     expect(out.result.pairs[0].difference).toBeCloseTo(2.25, 10)
     expect(out.result.pairs[0].effectLabel).toBe('cohens_d')
   })
@@ -254,7 +249,6 @@ describe('survival', () => {
     ...patch,
   })
 
-  // Freireich 6-MP trial (Kaplan–Meier/log-rank reference data).
   const drug = [6, 6, 6, 7, 10, 13, 16, 22, 23]
   const drugEvent = [1, 1, 1, 1, 1, 1, 1, 1, 1]
   const drugCensored = [6, 9, 10, 11, 17, 19, 20, 25, 32, 32, 34, 35]

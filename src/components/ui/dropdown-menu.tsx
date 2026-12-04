@@ -4,7 +4,6 @@ import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { useFloatingBoundary } from '#/lib/visible-area'
 
-// Menus take focus, trap it, close on Esc or an outside click and return focus to their trigger (Base UI does this).
 export const DropdownMenu = MenuPrimitive.Root
 export const DropdownMenuTrigger = MenuPrimitive.Trigger
 
@@ -35,7 +34,6 @@ export function DropdownMenuContent({
   )
 }
 
-/** Rendered inside the portal, so it only measures the screen while open. */
 function MenuPositioner(props: MenuPrimitive.Positioner.Props) {
   return (
     <MenuPrimitive.Positioner
@@ -90,9 +88,6 @@ export function DropdownMenuItem({
   )
 }
 
-/** A menu item that navigates. Pass a router Link through `render`. Base UI
- * keeps a link item's menu open by default, which leaves it floating over the
- * page (or dialog) the link opened, so it closes on click unless told not to. */
 export function DropdownMenuLinkItem({
   className,
   icon,

@@ -1,18 +1,3 @@
-/**
- * Directory sync (SCIM 2.0, migration 0106).
- *
- * Proves, against a freshly migrated database:
- *  - tokens: a members manager makes one (the secret is shown once and only a
- *    hash is kept), nobody else can, and a revoked token stops working;
- *  - provisioning creates an account and a viewer membership, links an existing
- *    member without changing their role, and refuses duplicates;
- *  - switching a person off suspends them, counts their open work into the
- *    change event, and switching them back on restores access;
- *  - owners and client accounts are never changed by the provider;
- *  - groups follow the sign-in group mappings (highest role wins, none means
- *    viewer), and removing a person from a group takes the role away;
- *  - every change reaches the change feed.
- */
 import { createHash } from 'node:crypto'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -343,7 +328,7 @@ describe('groups decide roles', () => {
       `SELECT api.set_idp_group_mapping($1::uuid, 'Scientists', 'scientist')`,
       [WS],
     )
-    // Roles are recomputed when a group changes.
+
     await setGroup(adminsId, { members: [personId] })
     expect(await roleOf('grouped@lab.test')).toBe('admin')
     const changed = (await events('idp_group_mapping')).filter(

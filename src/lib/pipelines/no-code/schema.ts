@@ -66,7 +66,6 @@ const schemas = {
   }),
 } satisfies Record<NoCodeKind, z.ZodType>
 
-/** The form a stored step holds, or null when it is not a form of that kind. */
 export function parseNoCodeForm(
   kind: NoCodeKind,
   value: JsonValue,
@@ -76,10 +75,6 @@ export function parseNoCodeForm(
   return parsed.success ? parsed.data : null
 }
 
-/**
- * Why a stored no-code step is not usable: its form is not one, or the SQL it
- * carries is not the SQL its form writes. Null when it is fine.
- */
 export function noCodeStepProblem(
   kind: NoCodeKind,
   form: JsonValue,

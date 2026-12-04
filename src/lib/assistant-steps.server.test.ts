@@ -89,7 +89,6 @@ const PROPOSE_TOOLS = [
   ...new Set([...ASSISTANT_PROPOSE_TOOL_NAMES, ...names(proposalDefs)]),
 ]
 
-/** The one item a test expects. */
 function only<T>(items: readonly T[]): T {
   const [item] = items
 

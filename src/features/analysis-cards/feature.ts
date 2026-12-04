@@ -1,10 +1,3 @@
-/**
- * Saved analyses and notebook charts from the assistant: save an analysis
- * view or definition, compose one from a chart, decide what to do about newer
- * data, and freeze, unfreeze or pin a chart or analysis block in a notebook.
- * The calls are declared with the planning and reporting operations; this
- * folder holds the cards.
- */
 import { defineFeature } from '../define'
 import { ANALYSIS_CARDS } from './cards'
 

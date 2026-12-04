@@ -1,13 +1,3 @@
-/**
- * R5-HOME-01 — the calm Home at phone width.
- *
- * Render-contract coverage, not a seeded acceptance run: the `/api/db`
- * responses are intercepted so the page is in its all-clear state (the DB
- * layer's own `tests/db/home-quiet.test.ts` proves that state is reachable by a
- * real workspace). What this checks is the phone presentation — the banner,
- * the Coming up list and the inspector neither overflow 390px nor fall out of
- * the tab order.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -53,17 +43,14 @@ const projectSummary = {
 
 test.beforeEach(async ({ page }) => {
   await signInAsDesignUser(page, userId)
-  // The dev server pins the application clock to the design clock; pin the
-  // page's clock to the same instant so the two-week window agrees.
+
   await page.clock.install({ time: new Date('2026-09-25T09:30:00+01:00') })
   await page.route('**/api/db/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname.replace('/api/db/', '')
     const isCount = request.headers().prefer === 'count=exact'
-    // A `count=exact` response carries `0-0/<total>` only when a row came
-    // back; an empty result is `*/0` with no body. `0-0/0` claims one row
-    // from an empty set, which the data client rejects as inexact.
+
     const json = (body: unknown, total?: number) =>
       route.fulfill({
         status: 200,
@@ -168,7 +155,6 @@ test.beforeEach(async ({ page }) => {
       return json([])
     }
     if (path.startsWith('calendar_bookings')) {
-      // Home's day count asks for the total; one booking is on today's list.
       if (isCount) return json([{}], 1)
       return json([
         {
@@ -240,8 +226,7 @@ test.beforeEach(async ({ page }) => {
         },
       ])
     }
-    // The Inbox total is one server-side count now; an empty answer is a failed
-    // read that Home states, so the mock has to answer it.
+
     if (path.startsWith('rpc/inbox_needs_action_counts')) {
       return json([{ total: 0, reviews: 0 }])
     }
@@ -264,7 +249,6 @@ test('the calm Home at phone width does not overflow and stays in the tab order'
     timeout: 20000,
   })
 
-  // Coming up carries the booking, the milestone and the planned end.
   const comingUp = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'Coming up' }) })
@@ -277,7 +261,6 @@ test('the calm Home at phone width does not overflow and stays in the tab order'
     comingUp.getByRole('link', { name: 'Clarification train selected' }),
   ).toBeVisible()
 
-  // Nothing on the page scrolls sideways at 390px.
   expect(
     await page.evaluate(
       () =>
@@ -285,7 +268,9 @@ test('the calm Home at phone width does not overflow and stays in the tab order'
         document.documentElement.clientWidth + 1,
     ),
   ).toBe(false)
-  expect(await overflows(page, 'section:has(h2:text("Coming up")) >> nth=0')).toBe(false)
+  expect(
+    await overflows(page, 'section:has(h2:text("Coming up")) >> nth=0'),
+  ).toBe(false)
   expect(
     await page
       .locator('div')
@@ -294,7 +279,6 @@ test('the calm Home at phone width does not overflow and stays in the tab order'
       .evaluate((element) => element.scrollWidth > element.clientWidth + 1),
   ).toBe(false)
 
-  // The Coming up links are reachable by keyboard alone.
   const focused: string[] = []
   for (let press = 0; press < 40; press += 1) {
     await page.keyboard.press('Tab')
@@ -306,8 +290,6 @@ test('the calm Home at phone width does not overflow and stays in the tab order'
   }
   expect(focused.some((name) => name.includes('Ambr 250 bay 2'))).toBe(true)
 
-  // The inspector is behind the "Today" trigger on a phone; it opens by
-  // keyboard and its sheet does not overflow either.
   const trigger = page.getByRole('button', { name: 'Today' })
   await trigger.focus()
   await page.keyboard.press('Enter')

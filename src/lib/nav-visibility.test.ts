@@ -28,7 +28,7 @@ describe('canSeeNavItem', () => {
 
   it('gates a capability item on the capability vocabulary', () => {
     const item: NavVisibility = { capability: 'integrations.manage' }
-    // GOVERNED_SCHEMA_ROLES: owner, admin, steward.
+
     expect(canSeeNavItem(item, { role: 'owner' })).toBe(true)
     expect(canSeeNavItem(item, { role: 'admin' })).toBe(true)
     expect(canSeeNavItem(item, { role: 'steward' })).toBe(true)
@@ -44,7 +44,7 @@ describe('canSeeNavItem', () => {
     }
 
     expect(canSeeNavItem(item, { role: 'owner' })).toBe(true)
-    // Steward has the capability but not the role.
+
     expect(canSeeNavItem(item, { role: 'steward' })).toBe(false)
   })
 })

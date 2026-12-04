@@ -4,12 +4,6 @@ import type {
   RichTextPayload,
 } from './rich-text-data'
 
-/**
- * Plain text to a rich-text block payload. Blank lines separate paragraphs;
- * lines starting `- ` or `* ` become a bullet list, `1. ` an ordered list, and
- * `## ` / `### ` a heading. Anything else is kept as written, so model output
- * and typed text land in the notebook the way they read.
- */
 export function plainTextToRichText(text: string): RichTextPayload {
   const content: RichTextDocument['content'] = []
   const lines = text.replaceAll('\r\n', '\n').split('\n')

@@ -1,10 +1,3 @@
-/**
- * SET-02.3 audit log as a datagrid: the read is a keyset cursor over
- * `api.audit_events` that the grid extends as the user scrolls, the search and
- * operation filter are server reads (the grid never filters rows it holds), and
- * the export states that it covers every matching entry rather than the loaded
- * window. Loading, empty, exhausted and failed states are all stated.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createRootRoute,
@@ -154,7 +147,6 @@ function scrollPane() {
   return screen.getByTestId('audit-scroll')
 }
 
-/** The filter the Nth audit read was issued with. */
 function filterOf(call: number) {
   return requests.filter((request) => request.p_limit === 50)[call]
 }
@@ -194,11 +186,10 @@ describe('audit log filters by record and day', () => {
     reads.mockResolvedValue(page({ events: [event()] }))
     const router = renderAudit('?record=r')
     await screen.findByText('1 Oct 2026, 09:00')
-    // The month grid loads on first use; have it ready so the popover opens
-    // with it already drawn.
+
     await import('#/components/ui/calendar')
     fireEvent.click(screen.getByRole('button', { name: 'From' }))
-    // The calendar opens on the current month; any day-of-month 1 will do.
+
     const [first] = await screen.findAllByRole('button', { name: /\b1st,/ })
 
     fireEvent.click(first)
@@ -214,9 +205,6 @@ describe('audit log filters by record and day', () => {
 
 describe('audit log grid', () => {
   it('sends the typed search to the server instead of filtering the loaded rows', async () => {
-    // The returned event does not match the term the user typed: a grid that
-    // filtered locally would hide it, a server-filtered grid renders what the
-    // read returned.
     reads.mockResolvedValue(page({ events: [event({ operation: 'update' })] }))
     renderAudit()
     await screen.findByText('1 Oct 2026, 09:00')
@@ -235,7 +223,6 @@ describe('audit log grid', () => {
 
     const user = userEvent.setup()
 
-    // The column header is also a button named Operation: take the filter's.
     await user.click(
       within(screen.getByRole('toolbar')).getByRole('button', {
         name: 'Operation',
@@ -274,7 +261,7 @@ describe('audit log grid', () => {
     await screen.findByText('1 Oct 2026, 09:00')
 
     expect(screen.queryByText('1 Sep 2026, 09:00')).toBeNull()
-    // Older entries are not asked for with a button: nothing to press.
+
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
     expect(screen.getByText('1+ entries')).toBeTruthy()
 
@@ -284,19 +271,15 @@ describe('audit log grid', () => {
     expect(filterOf(1)).toMatchObject({
       p_before_sequence: 12,
     })
-    // Older entries are appended, never replacing the first page.
+
     expect(screen.getByText('1 Oct 2026, 09:00')).toBeTruthy()
     expect(screen.getByText('2 entries')).toBeTruthy()
   })
 
   it('shows a body state row while the log is loading', async () => {
-    // The project's lib target predates Promise.withResolvers, so the pending
-    // read is held open with the constructor instead.
     reads.mockReturnValue(new Promise<AuditEventsPageWire>(() => {}))
     renderAudit()
 
-    // While the log is being read the grid shows a status row, so it is never
-    // a header-only shell and never claims there is nothing to show.
     await screen.findByRole('table', { name: 'Audit log' })
     expect(screen.getByText('Loading…')).toBeTruthy()
     expect(screen.queryByText(/No audit entries match/)).toBeNull()
@@ -355,7 +338,7 @@ describe('audit log grid', () => {
     expect(
       await screen.findByText('Older entries couldn’t be loaded.'),
     ).toBeTruthy()
-    // A failed page is never left as a spinner that cannot end.
+
     expect(screen.queryByText('Loading older entries…')).toBeNull()
 
     screen.getByRole('button', { name: 'Try again' }).click()
@@ -419,8 +402,6 @@ describe('audit log grid', () => {
         })
         .click()
 
-      // The export reads the whole selection — both entries, not just the row
-      // the grid has loaded.
       await waitFor(() => expect(exports).toHaveBeenCalledTimes(1))
       expect(requests.find((request) => request.p_limit === 200)).toMatchObject(
         {
@@ -435,10 +416,6 @@ describe('audit log grid', () => {
       expect(csv.split('\n')).toHaveLength(3)
       expect(csv).toContain('"41"')
 
-      // A detached anchor is ignored by Firefox, and revoking the URL in the
-      // click's own tick can land before the browser has read the blob, which
-      // drops the file with nothing said. The release is deferred to the shared
-      // helper's timer instead.
       expect(attachedWhenClicked).toBe(true)
       expect(createObjectURL).toHaveBeenCalledTimes(1)
       expect(revokeObjectURL).not.toHaveBeenCalled()
@@ -476,8 +453,6 @@ describe('audit log grid', () => {
       'download',
     )
 
-    // Without the download attribute the click navigates to the blob instead
-    // of saving it, so the export has to say so rather than go quiet.
     Reflect.deleteProperty(HTMLAnchorElement.prototype, 'download')
 
     try {

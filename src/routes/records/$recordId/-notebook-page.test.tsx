@@ -1,14 +1,3 @@
-/**
- * EXP-04.4 — the notebook route's inspector wiring.
- *
- * The selected Sheet cell lives inside the Sheet workspace, so the route lifts
- * it through `onCellSelectionChange` and describes it with
- * `useNotebookCellFacts`. These tests drive the real chain — the notebook
- * canvas, the Sheet block, the Sheet editor's selection handler — with only
- * the grid's presentation layer (and the Sheet's authoritative reads) stubbed,
- * and prove the Properties tab describes the selected cell while Comments and
- * History keep rendering the existing panels.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
@@ -40,14 +29,8 @@ import {
   useNotebookCellFacts,
 } from './-notebook-page'
 
-/**
- * The grid is replaced with a props recorder: the test selects a cell by
- * invoking the captured `SheetbaseGridSelection` callback exactly as the grid
- * would, keeping the selection contract (not the renderer) under test.
- */
 const gridRender = vi.hoisted(() => vi.fn())
 
-/** The search keys these tests drive the notebook page through. */
 interface TestSearch {
   reopen?: string
   returnTo?: string
@@ -74,8 +57,6 @@ vi.mock('#/components/sheet/sheetbase-grid', () => ({
   },
 }))
 
-// The Sheet's calculation results are an authoritative read; stub the fetch so
-// the test stays offline (the editor itself is real).
 // oxlint-disable-next-line anti-slop/no-module-mocking -- the page reads calculation results through this module's shared client at import time; only that one read is replaced so the editor stays real and the suite stays offline.
 vi.mock('#/lib/sheet-local-data', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -103,8 +84,7 @@ vi.mock('@tanstack/react-router', () => ({
 
     return options?.select ? options.select(state) : state
   },
-  // The Sheet workspace reads the root auth context; this Notebook renders
-  // without Sheet comments, so no actor is needed.
+
   useRouteContext: () => ({ auth: null }),
   Link: ({
     to,
@@ -151,7 +131,6 @@ vi.mock('#/components/notebook/sign-notebook-dialog', () => ({
   ),
 }))
 
-/** jsdom has no layout, so every range measures as empty. */
 const emptyRectList: DOMRectList = Object.assign([], { item: () => null })
 
 beforeAll(() => {
@@ -202,7 +181,6 @@ function decimalField(
   }
 }
 
-/** An ad-hoc Sheet: two validated local columns over two rows. */
 function sheetInstance(): SheetInstance {
   return {
     id: INSTANCE,
@@ -293,10 +271,6 @@ const fakeClient: DataClient = {
   remove: async () => [],
 }
 
-/**
- * The route's own composition: the canvas publishes the selected cell through
- * the route's hook, and the inspector renders the facts that hook produces.
- */
 function NotebookSurfaces({ queryClient }: { queryClient: QueryClient }) {
   const { cell, onCellSelectionChange } = useNotebookCellFacts()
 
@@ -362,13 +336,12 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
 
     renderSurfaces()
     await waitFor(() => expect(gridRender).toHaveBeenCalled())
-    // The Sheet mounted with both local columns, but no cell is selected yet.
+
     expect(screen.getByTestId('sheet-grid').getAttribute('data-columns')).toBe(
       `${FIELD_TURBIDITY},${FIELD_LOAD}`,
     )
     expect(screen.queryByText(/Clarification runs · row/)).toBeNull()
 
-    // Select row 2, Load (45) — above its 1–30 range.
     // SAFETY: the grid double records the props it was rendered with, so the last recorded call's first argument is the grid's props.
     const props = gridRender.mock.lastCall?.[0] as SheetbaseGridProps
     act(() =>
@@ -382,8 +355,6 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
       }),
     )
 
-    // Properties (the default tab) describes the selected cell: its context,
-    // value, unit and validation state.
     expect(
       await screen.findByText('Clarification runs · row 2 · Load'),
     ).toBeTruthy()
@@ -392,10 +363,9 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
     expect(
       screen.getAllByText('Above the allowed range 1–30 mg/L · flagged').length,
     ).toBeGreaterThan(0)
-    // The record's own Properties are untouched — this is an addition.
+
     expect(screen.getByText('EXP-2025-0001')).toBeTruthy()
 
-    // Comments and History still render their existing panels.
     await user.click(screen.getByRole('tab', { name: 'Comments' }))
     expect(
       await screen.findByText('No comments yet on this record'),

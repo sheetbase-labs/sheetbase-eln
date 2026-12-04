@@ -1,6 +1,5 @@
 import type { PaneTree, SplitDirection } from './pane-tree'
 
-/** A rectangle as fractions of the workspace stage (0–1). */
 export interface Rect {
   x: number
   y: number
@@ -9,13 +8,12 @@ export interface Rect {
 }
 
 export interface Divider {
-  /** The split this divider belongs to, and which gap it is (after child n). */
   splitId: string
   index: number
   direction: SplitDirection
-  /** Where the line sits: a row's divider is vertical, a column's horizontal. */
+
   rect: Rect
-  /** The split's own rectangle, to turn pixel drags into fractions. */
+
   parent: Rect
 }
 
@@ -24,7 +22,6 @@ export interface Geometry {
   dividers: Divider[]
 }
 
-/** Tiles a tree into the stage: every pane's rectangle and every divider. */
 export function layoutGeometry(
   tree: PaneTree,
   rect: Rect = { x: 0, y: 0, w: 1, h: 1 },
@@ -71,7 +68,6 @@ export function layoutGeometry(
   return { panes, dividers }
 }
 
-/** The fraction of a split a pointer move of `deltaPx` represents. */
 export function dragFraction(
   divider: Divider,
   deltaPx: number,
@@ -87,7 +83,6 @@ export function dragFraction(
 
 export type DropEdge = 'left' | 'right' | 'top' | 'bottom'
 
-/** Which edge of a pane a pointer is nearest: the half a dropped link opens in. */
 export function dropEdge(
   point: { x: number; y: number },
   box: { width: number; height: number },

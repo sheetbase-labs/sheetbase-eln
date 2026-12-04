@@ -1,11 +1,3 @@
-/**
- * QA3-analysis-1 / QA3-analysis-2 — the Analysis list's "Cited in records" tab.
- *
- * The citations live in their own query, so it resolves after the first render.
- * A direct load of /analysis?tab=cited must still render the rows the tab count
- * advertises, and an empty filtered list must say which filter matched nothing
- * rather than claim the workspace has no analyses.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,10 +7,6 @@ import type * as router from '@tanstack/react-router'
 import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
 import type { ChartSpec } from '#/lib/chart-spec'
 
-/**
- * A saved chart as the database holds it. These fixtures leave out the fields
- * the list never reads, so only `type` and `datasets` are supplied.
- */
 function storedChart(chart: {
   type?: string
   datasets?: { datasetId: string }[]
@@ -112,8 +100,6 @@ vi.mock('#/lib/dataset-explorer-data', () => ({
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Citations are the data under test, and the double also delays the answer to the ordering a real reload has.
 vi.mock('#/lib/notebook-data', () => ({
-  // The citations query resolves after the view list on a real reload; the
-  // delay keeps that ordering so the test exercises the late-resolving path.
   notebookDataClient: {
     list: async () => {
       await new Promise<void>((resolve) => {
@@ -130,7 +116,6 @@ vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => id }),
 }))
 
-// The dropdown is irrelevant to list rendering and pulls in the floating layer.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The row menu mounts a floating layer this suite never opens; its items are replaced by plain wrappers so the list renders in jsdom.
 vi.mock('#/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children?: React.ReactNode }) => (
@@ -185,7 +170,6 @@ describe('Analysis list — cited in records tab', () => {
 
     renderHome([{ target_identifier: 'AN-0001' }])
 
-    // The desktop table and the phone list both render each analysis.
     expect((await screen.findAllByText('AN-0001')).length).toBeGreaterThan(0)
     expect(screen.queryByText('No analyses yet')).toBeNull()
     expect(screen.queryByText('No analyses are cited in records')).toBeNull()
@@ -237,7 +221,7 @@ describe('Analysis list — chart views and statistics together', () => {
     ).toBeGreaterThan(0)
     expect(screen.getByText('Statistics · descriptive')).toBeTruthy()
     expect(screen.getAllByText('Chart · chart').length).toBe(2)
-    // The tab counts the list; neither the header nor the footer repeats it.
+
     expect(screen.queryByText('3 analyses')).toBeNull()
   })
 })
@@ -264,11 +248,6 @@ describe('Analysis list — malformed saved spec (J-DAT-10)', () => {
 })
 
 describe('analysis list tab strip reflows at 400 % zoom (QA4-zoom-analysis)', () => {
-  // At 400 % zoom the column is 312 px wide and "All / Mine / Cited in
-  // records / Drafts" is wider than that. The strip had no scroll of its own,
-  // so the last tab sat 17 px past the viewport and the document scrolled
-  // sideways (WCAG 1.4.10). It scrolls inside its own strip instead, as the
-  // Experiments and Projects strips already do.
   it('scrolls the tab strip instead of the page', () => {
     renderHome([])
 

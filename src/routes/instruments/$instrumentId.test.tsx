@@ -1,9 +1,3 @@
-/**
- * LAB-06.2/LAB-06.3 — the instrument record page is where a qualification is
- * seen, granted and revoked, because the booking path refuses an unqualified
- * booker. Granting and revoking are workspace-owner actions, and recording a
- * calibration needs the workspace writer the RPC requires.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -18,7 +12,6 @@ import { z } from 'zod'
 
 import './$instrumentId'
 
-/** One `instrument_feeds` row, as the live readings list reads it. */
 interface FeedFixture {
   id: string
   instrument_id: string
@@ -32,10 +25,8 @@ interface FeedFixture {
   reading_count: number
 }
 
-/** One value a link puts in the address bar. */
 type LinkSearchValue = string | number | boolean | null | undefined
 
-/** What the route registers with the router double. */
 interface RouteConfig {
   component?: React.ComponentType
 }
@@ -48,7 +39,6 @@ const registered: RegisteredRoute = vi.hoisted(() => ({
   component: undefined,
 }))
 
-/** The component the route registered with the router double. */
 function routeComponent(): React.ComponentType {
   const component = registered.component
 
@@ -97,8 +87,6 @@ const intake: IntakeState = vi.hoisted(() => ({
 const search = vi.hoisted(() => ({ current: {} }))
 const feeds: { current: object[] } = vi.hoisted(() => ({ current: [] }))
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -141,9 +129,6 @@ vi.mock('@tanstack/react-router', () => ({
     search?: Record<string, LinkSearchValue>
     children?: React.ReactNode
   }) => {
-    // The href is what the page hands the browser, search included: a Book
-    // action that dropped the instrument would render the same href as a link
-    // that never carried it.
     const target = z.string().safeParse(to)
     const path = target.success ? target.data : '#'
 
@@ -368,7 +353,6 @@ describe('instrument qualification', () => {
     const user = userEvent.setup()
     renderPage()
 
-    // Revoke sits in the row's menu, not as a red button on every row.
     expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Revoke' }))
@@ -396,7 +380,7 @@ describe('instrument qualification', () => {
       await screen.findByRole('button', { name: 'Grant qualification' }),
     )
     await user.click(screen.getByRole('button', { name: /^Person/ }))
-    // The only member is the last row, after "Choose a workspace member".
+
     const rows = await screen.findAllByRole('option')
 
     await user.click(rows[rows.length - 1])
@@ -521,8 +505,6 @@ describe('instrument record actions and dates', () => {
     ]
     renderPage()
 
-    // The due date is a header fact; the Calibration tab says both again in
-    // its summary and its history table.
     await userEvent
       .setup()
       .click(await screen.findByRole('tab', { name: /^Calibration/ }))
@@ -549,7 +531,7 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
     renderPage()
 
     const line = await screen.findByText(/^Calibration overdue\./)
-    // The page's one state line, with the step that clears it.
+
     expect(line.closest('[data-record-state="bad"]')).toBeTruthy()
     expect(
       screen.getAllByRole('button', { name: 'Record calibration' }).length,
@@ -669,7 +651,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'More instrument actions' }))
-    // The ⋯ menu's Upload item is a link to the import page.
+
     expect(
       (await screen.findByText('Upload')).closest('a')?.getAttribute('href'),
     ).toBe('/import?instrument=inst-1')
@@ -681,7 +663,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
     renderPage()
 
     await screen.findByText('Method')
-    // A viewer has nothing under ⋯, so there is no menu to open.
+
     expect(
       screen.queryByRole('button', { name: 'More instrument actions' }),
     ).toBeNull()

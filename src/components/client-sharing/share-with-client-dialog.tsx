@@ -145,12 +145,6 @@ function SharingDetails({ info }: { info: RecordSharing }) {
   )
 }
 
-/**
- * Share one record with the client its project belongs to, from the record
- * itself. The database decides what may be shared (an approved record in a
- * project with a client); this dialog says where the record stands and what
- * is missing, in the words of the person looking at it.
- */
 export function ShareWithClientDialog({
   open,
   onOpenChange,

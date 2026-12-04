@@ -1,13 +1,3 @@
-/**
- * Live readings from an instrument (migration 0068).
- *
- * Proves: anyone who can write in the workspace can send readings (a viewer and
- * a stranger cannot); feeds are made on first sight and keep their latest value,
- * count and unit; bad readings are refused whole; readings are cut into slices
- * for a chart; limits are for the people who run instruments, and the owner is
- * told once when a measurement goes out of range and once when it is back; a
- * retired instrument takes nothing; removing a feed removes its readings.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -284,7 +274,6 @@ describe('limits', () => {
     expect(now.at(-1)!.title).toMatch(/back in range/)
     expect((await feed('Temperature'))!.limit_state).toBe('ok')
 
-    // An old reading arriving late does not move the latest value or the state.
     await send(scientist, [
       { feed: 'Temperature', value: -10, at: minutesAgo(30) },
     ])

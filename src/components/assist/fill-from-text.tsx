@@ -24,17 +24,12 @@ function toBase64(buffer: ArrayBuffer): string {
   return btoa(binary)
 }
 
-/**
- * Sits at the top of a create form. The person pastes text or picks a PDF and
- * the fields it names are filled in, ready to check and save. It renders
- * nothing when AI is off for the workspace.
- */
 export function FillFromText({
   fields,
   onFill,
 }: {
   fields: readonly FillField[]
-  /** Called with the values found, keyed by field key. */
+
   onFill: (values: Record<string, string>) => void
 }) {
   const ai = usePageAi()
@@ -194,7 +189,6 @@ export function FillFromText({
 
 const FILLABLE_TYPES = new Set(['text', 'integer', 'decimal', 'date'])
 
-/** The added fields of a create form that a pasted text can fill. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- The materials and samples routes and the FillFromText story import this pure field mapping from here; moving it would change those three call sites, and it holds no component state.
 export function addedFillFields(
   fields: readonly {

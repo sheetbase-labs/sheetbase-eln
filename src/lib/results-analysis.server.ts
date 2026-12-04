@@ -37,14 +37,6 @@ import type {
   AnalysisSettings,
 } from './results-analysis'
 
-/**
- * The Python runner and the session code load when an analysis runs, not when
- * the assistant starts (a feature's server half is loaded with every chat).
- *
- * The server half of results analysis (see `results-analysis.ts`): the run
- * tool that answers with numbers and the card that puts them in a notebook.
- */
-
 type ReadResult = { text: string; isError: boolean }
 
 type Outcome =
@@ -54,7 +46,6 @@ const ANALYSIS_FILE = 'results-analysis/python/results_analysis.py'
 
 let template: Promise<string> | null = null
 
-/** The analysis code, read once from the plugin that ships it. */
 async function readTemplate(): Promise<string> {
   const { pluginsDirectory } = await import('./extensions/built-in.server')
 
@@ -123,7 +114,6 @@ type Found =
 const label = (row: DatasetRow) =>
   row.display_id ? `${row.display_id} ${row.name}` : row.name
 
-/** The dataset the person named, at the snapshot they named or the latest, with its rows. */
 async function loadDataset(
   context: LabToolContext,
   text: string,
@@ -173,8 +163,6 @@ async function loadDataset(
     }
 
   if (versions.length === 0) {
-    // A run is recorded against exact rows, so a dataset with no snapshot gets
-    // one now, made as the person; it is a kept copy and changes nothing.
     try {
       const made = await snapshotDataset(context.client, {
         datasetId: dataset.id,
@@ -204,7 +192,6 @@ async function loadDataset(
   return { ok: true, input, dataset }
 }
 
-/** The columns that say where a row of a table read across datasets came from. */
 export const SOURCE_DATASET_KEY = 'source_dataset'
 export const SOURCE_SNAPSHOT_KEY = 'source_snapshot'
 
@@ -212,11 +199,6 @@ type TableFound =
   | { ok: true; input: LoadedInput; description: string }
   | { ok: false; message: string }
 
-/**
- * One measurement table across every dataset that holds it, as an analysis
- * input: the rows of all of them together, each with the dataset and snapshot
- * it came from. Read as the person, so a dataset they cannot open is not in it.
- */
 export async function loadTable(
   context: LabToolContext,
   args: z.infer<typeof analysisRunSchema>,
@@ -286,7 +268,6 @@ export async function loadTable(
   }
 }
 
-/** A column named by its label or key, as the table spells it. */
 function columnKey(input: LoadedInput, name: string): string | null {
   const lower = name.trim().toLowerCase()
 
@@ -299,14 +280,12 @@ function columnKey(input: LoadedInput, name: string): string | null {
   return found?.key ?? null
 }
 
-/** The columns each kind of analysis cannot run without. */
 const NEEDS = {
   dose_response: ['x', 'y'],
   standard_curve: ['x', 'y'],
   compare_groups: ['group', 'y'],
 } as const satisfies Record<AnalysisKind, readonly ('x' | 'y' | 'group')[]>
 
-/** The settings with every column named by its key; a message when one is not there. */
 function settingsFor(
   input: LoadedInput,
   args: AnalysisSettings,
@@ -503,7 +482,6 @@ interface SavedAnalysisRow {
   version: number
 }
 
-/** The saved analysis the person named, by name or id; ask which when it is not clear. */
 async function findSavedAnalysis(
   context: LabToolContext,
   text: string,

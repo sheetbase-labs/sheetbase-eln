@@ -162,7 +162,6 @@ await once(server, 'listening')
 const { port } = z.object({ port: z.number() }).parse(server.address())
 const nativeFetch = globalThis.fetch
 
-// Keep the real transport and production module-level DataClient; adapt relative URLs only.
 vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
   nativeFetch(
     new URL(

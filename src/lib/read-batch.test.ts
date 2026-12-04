@@ -15,7 +15,6 @@ const sentBatch = z.object({
   ),
 })
 
-/** A fake server: single reads answer with their path, a batch answers each read. */
 function fakeServer(options: { batch?: Response | 'missing' } = {}) {
   return vi.fn<typeof fetch>(async (input, init) => {
     const url = urlOf(input)

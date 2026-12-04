@@ -6,7 +6,6 @@ import type { SheetbaseGridProps } from './sheetbase-grid'
 
 type Mutation = Parameters<ReturnType<typeof gridWrites>['onMutation']>[0]
 
-/** A one-cell edit, as the grid reports it, optionally the undo of that edit. */
 function mutation(direction?: 'backward'): Mutation {
   return {
     label: 'Edit A1',

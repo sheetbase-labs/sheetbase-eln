@@ -1,9 +1,5 @@
 import { cn } from '#/lib/utils'
 
-// Status: a Linear-style ring, shape plus colour (design system, Status card).
-// Empty = draft, half = in progress, three-quarters = in review, full = done,
-// dashed = needs attention. The text stays in text colour.
-// Written out in full so Tailwind can see every class.
 const ring = 'border-[1.6px] border-current bg-transparent'
 
 const half =

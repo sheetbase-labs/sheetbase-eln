@@ -1,11 +1,3 @@
-/**
- * LAB-06.1 — instrument rename and move history.
- *
- * The RecordInstrument board shows an instrument's name and location history,
- * and the signed-text rule keeps the name captured at signing beside the current
- * one. The history is the instrument's own change events, now field-level: an
- * update that touches nothing the board tracks writes no history.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -85,7 +77,7 @@ describe('LAB-06.1 instrument rename and move history', () => {
       [INSTRUMENT],
     )
     const rows = await history(admin)
-    // Newest first: the move, the rename, then the create.
+
     expect(rows.map((row) => row.operation)).toEqual([
       'update',
       'update',

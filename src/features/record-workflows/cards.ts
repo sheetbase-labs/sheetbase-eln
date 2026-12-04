@@ -2,12 +2,6 @@ import { z } from 'zod'
 
 import type { RECORD_MOVE_TOOL } from './operations'
 
-/**
- * Moving a record from the assistant: a card, like every write. Nothing
- * happens until the person presses its button, which calls `move_record` in
- * their own session, so the workflow's rules and their own access apply.
- */
-
 export type RecordWorkflowProposeToolName = typeof RECORD_MOVE_TOOL
 
 export const proposeMoveRecordSchema = z.strictObject({

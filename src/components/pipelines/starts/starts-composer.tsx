@@ -15,8 +15,6 @@ import { StartsGroup } from './starts-group'
 import { useDatasetNameMap, useSetStartRules } from './starts-data'
 import { ThenGroup } from './then-group'
 
-/** The starts, the conditions that gate them and what a start does, as one
- * sentence-shaped card with its plain-words readback beside it. */
 export function StartsComposer({
   pipelineId,
   workspaceId,

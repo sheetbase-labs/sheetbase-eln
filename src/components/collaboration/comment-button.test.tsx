@@ -1,7 +1,3 @@
-/**
- * COLLAB-02 CommentButton tests: unresolved-count badge rendering, the 9+
- * cap and the no-count state.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

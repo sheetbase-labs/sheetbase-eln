@@ -1,10 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Pipeline connections on the external API. The secret values are sealed in
- * `internal.pipeline_connection_secrets` and are on no surface; `secret_names`
- * lists the names only. Read with `pipelines:read`, so a token that authors pipelines can list and reference them.
- */
 export const PIPELINE_CONNECTION_LAB_TABLES = {
   pipeline_connections: {
     summary:

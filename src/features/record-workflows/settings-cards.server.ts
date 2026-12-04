@@ -48,12 +48,6 @@ import {
   RECORD_WORKFLOW_RESET_TOOL,
 } from './operations'
 
-/**
- * Cards for changing record workflows (see `cards.ts`). Each builder reads
- * the workflow as it is, works out the change and returns a card that says
- * exactly what will happen, including where records move. Nothing is written
- * here.
- */
 export type WorkflowSettingsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

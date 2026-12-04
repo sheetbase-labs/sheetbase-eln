@@ -21,7 +21,7 @@ describe('useSettledValue', () => {
     act(() => {
       vi.advanceTimersByTime(199)
     })
-    // The second keystroke restarted the delay, so nothing has been reported.
+
     expect(onSettle).not.toHaveBeenCalled()
     expect(result.current.value).toBe('qu')
 
@@ -54,16 +54,14 @@ describe('useSettledValue', () => {
     )
 
     act(() => result.current.setValue('typed'))
-    // "Clear search" elsewhere sets the route's parameter while the box still
-    // has an unsettled keystroke in flight.
+
     rerender({ value: '' })
     expect(result.current.value).toBe('')
 
     act(() => {
       vi.advanceTimersByTime(1000)
     })
-    // The queued keystroke was dropped, so it never navigates the screen back
-    // to the term the user cleared.
+
     expect(onSettle).not.toHaveBeenCalled()
     expect(result.current.settled).toBe('')
   })
@@ -81,7 +79,7 @@ describe('useSettledValue', () => {
     act(() => {
       vi.advanceTimersByTime(200)
     })
-    // The route now carries the reported term back in as the value.
+
     rerender({ value: 'abc' })
     expect(result.current.value).toBe('abc')
 

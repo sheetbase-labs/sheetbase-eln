@@ -1,8 +1,3 @@
-/**
- * The shared record page on a pipeline of the design seed: the header says
- * its ID, version status and facts once, the page opens on its steps, and
- * History sits at the far end of the tabs.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'

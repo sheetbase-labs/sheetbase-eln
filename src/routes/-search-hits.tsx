@@ -4,10 +4,6 @@ import type { SemanticHit } from '#/lib/ai-embeddings'
 import type { PluginSearchHit } from '#/lib/extensions/plugin-search.server'
 import { t } from '#/copy'
 
-/**
- * What the words missed but the meaning caught, under the word results. The
- * section is only mounted where search by meaning is switched on.
- */
 export function MeaningSection({
   pending,
   extras,
@@ -54,7 +50,6 @@ export function MeaningSection({
   )
 }
 
-/** What the workspace's search plugins found, with anything they could not do. */
 export function PluginsSection({
   pending,
   hits,

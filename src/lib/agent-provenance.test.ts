@@ -1,12 +1,3 @@
-/**
- * AUTO-PLUS-03 evaluation suite (unit): run provenance, evidence
- * boundaries, and run cost/latency rollups.
- *
- * These are pure projections over stored AUTO-04/AUTO-05 rows — the DB
- * companion (`tests/db/agent-evaluations.test.ts`) proves the same joins
- * against live canonical effects, permission enforcement, and failure
- * paths.
- */
 import { describe, expect, it } from 'vitest'
 
 import type {
@@ -202,16 +193,16 @@ describe('AUTO-PLUS-03 run provenance record', () => {
     expect(record.agentProduced).toBe(true)
     expect(record.workflow.planDigest).toBe('d'.repeat(64))
     expect(record.workflow.provenance.invocationId).toBe('eval-invocation')
-    // Position order, not input order.
+
     expect(record.steps.map((s) => s.stepKey)).toEqual([
       'draft_pipe',
       'correct_titre',
     ])
-    // Input version pins survive the join.
+
     expect(record.steps[1].inputReferences).toEqual([
       { kind: 'dataset_version', id: VERSION_ID },
     ])
-    // Actor/policy decisions travel with each step.
+
     expect(record.steps[1]).toMatchObject({
       approvalPolicy: 'delegated',
       policyReason: 'Delegated create/append policy matched.',
@@ -221,7 +212,7 @@ describe('AUTO-PLUS-03 run provenance record', () => {
       credentialId: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',
     })
     expect(record.steps[1].executedBy).toMatchObject({ userId: 'owner-1' })
-    // Operation-derived output refs: the canonical target of each step.
+
     expect(record.steps[0].outputReferences).toContainEqual({
       kind: 'pipeline_definition',
       id: DEFINITION_ID,
@@ -248,7 +239,7 @@ describe('AUTO-PLUS-03 run provenance record', () => {
       provenance: null,
       proposedBy: null,
     })
-    // Operation target is still known from the pinned plan.
+
     expect(record.steps[0].outputReferences).toContainEqual({
       kind: 'dataset',
       id: DATASET_ID,

@@ -1,24 +1,3 @@
-/**
- * EXT-01 — Per-extension scoped credentials (server-only).
- *
- * Extensions act through the existing credential system, never through
- * private tables or hidden browser state:
- *
- * - `issueExtensionCredential` mints one service credential per extension
- *   install with minimal scopes: every requested scope must already be
- *   declared in the install's manifest, and the manifest's scopes are
- *   themselves restricted to `VALID_SCOPES`. The credential id is linked
- *   back onto the extension row in the same transaction.
- * - `resolveExtensionCall` attributes an inbound credentialed call to its
- *   extension: the credential must be live, the extension must be enabled,
- *   and the credential must carry the scope the call needs. Callers stamp
- *   the returned identity into `change_events` payloads so extension work
- *   stays auditable.
- *
- * Data access itself still flows through the external-token allowlist
- * (`src/lib/external-token.ts`), which EXT-01 deliberately leaves
- * untouched — fail-closed by default.
- */
 import { and, eq } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
@@ -56,21 +35,15 @@ type ExtensionDb = NodePgDatabase<typeof schema>
 export interface IssueExtensionCredentialInput {
   workspaceId: string
   extensionId: string
-  /** Role of the human performing the issuance (must hold extensions.manage). */
+
   actorRole: string
   actorUserId: string
-  /** Minimal scopes for this credential; must be ⊆ the manifest's scopes. */
+
   scopes: Scope[]
   name?: string
   expiresAt?: Date | null
 }
 
-/**
- * Mint a service credential bound to one extension install. The issuer
- * needs `extensions.manage`; the scopes must be a non-empty subset of the
- * manifest's declared scopes. Links the credential onto the extension row
- * and emits the credential-create audit event atomically.
- */
 export async function issueExtensionCredential(
   db: ExtensionDb,
   input: IssueExtensionCredentialInput,
@@ -150,11 +123,6 @@ export interface ResolvedExtensionCall {
   audit: ExtensionAuditIdentity
 }
 
-/**
- * Attribute a credentialed call to its extension. Fails closed when the
- * credential is revoked/expired, the extension is not enabled, or the
- * credential lacks the scope the call needs.
- */
 export async function resolveExtensionCall(
   db: ExtensionDb,
   input: { credentialId: string; requiredScope: Scope },

@@ -70,12 +70,6 @@ import type {
   NewField,
 } from './cards'
 
-/**
- * The record type cards (see `cards.ts`). Each builder finds what the model
- * named under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here.
- */
-
 export function isModelsProposalTool(
   name: string,
 ): name is ModelsProposeToolName {
@@ -240,7 +234,6 @@ async function findFieldOf(
 
 const modelLink = (key: string): string => `/models/${key}`
 
-/** Whether `part` is somewhere in `text`. */
 const contains = (text: string, part: string): boolean => text.includes(part)
 
 const squash = (text: string): string =>
@@ -252,7 +245,6 @@ interface Starter {
   changes: ProposalChange[]
 }
 
-/** The new type's key and fields, or why they cannot be made. */
 async function starterOf(
   client: DataClient,
   input: {
@@ -333,7 +325,6 @@ async function starterOf(
   return { ok: true, value: { key, fields, changes } }
 }
 
-/** A field label from the new fields, as the name the database stores. */
 function nameOfLabel(
   fields: readonly ModelStarterField[],
   wanted: string,
@@ -347,7 +338,6 @@ function nameOfLabel(
   return found?.field_name ?? null
 }
 
-/** The names of fields the person named by label, among those that exist. */
 function fieldNamesIn(
   fields: readonly { field_name: string; label: string }[],
   labels: readonly string[],
@@ -785,7 +775,7 @@ export async function buildModelsProposal(
 
       if (!parsed.success) return fail(invalid(parsed.error))
       const input = parsed.data
-      // Only the add tool takes choices; its schema is the proof.
+
       const added = proposeModelFieldAddSchema.safeParse(args)
       const choices = added.success ? added.data.choices : undefined
       const model = await findModelNamed(client, input.model)
@@ -1236,7 +1226,6 @@ export async function buildModelsProposal(
 
       if (!model.ok) return fail(model.message)
 
-      // The database says whether this is allowed, and what it would do.
       await client.rpc('preview_local_field_promotion', {
         p_instance_id: sheet.value.id,
         p_field_id: chosen.fieldId,

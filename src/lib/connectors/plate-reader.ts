@@ -1,14 +1,3 @@
-/**
- * INT-02 — plate reader CSV parser.
- *
- * Representative instrument flow: metadata header lines (`# Key: value`),
- * then a data table. Handles common exports with or without the leading
- * comment block; never guesses a value — unknown/blank stays blank so the
- * canonical Dataset validation below stays fail-closed.
- *
- * Identity `sheetbase.plate-reader-csv@1` is stamped into connector run
- * results and change events for provenance.
- */
 import { registerParser } from './registry'
 import type { ParsedInstrumentPayload } from './registry'
 import { t } from '#/copy'
@@ -58,8 +47,6 @@ export function parsePlateReaderCsv(text: string): ParsedInstrumentPayload {
   const metadata: Record<string, string> = {}
   const lines = text.split(/\r?\n/)
 
-  // Header lines: '# Key: value'. Without any '#' block the file is treated as
-  // plain CSV and the first line becomes the data header.
   let dataIndex = 0
 
   while (dataIndex < lines.length) {
@@ -83,7 +70,6 @@ export function parsePlateReaderCsv(text: string): ParsedInstrumentPayload {
     dataIndex += 1
   }
 
-  // Find the data table: first non-empty line from here is the header row.
   while (dataIndex < lines.length && lines[dataIndex].trim() === '') {
     dataIndex += 1
   }
@@ -121,7 +107,6 @@ export function parsePlateReaderCsv(text: string): ParsedInstrumentPayload {
       row[header] = cells[index] ?? ''
     })
 
-    // Skip rows where every cell is empty.
     if (Object.keys(row).some((header) => row[header] !== '')) {
       rows.push(row)
     }

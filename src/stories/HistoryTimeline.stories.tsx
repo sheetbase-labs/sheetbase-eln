@@ -2,10 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { HistoryTimeline } from '#/components/audit/history-timeline'
 import type { HistoryEntry } from '#/components/audit/history-timeline'
 
-/**
- * The one history surface behind every audit and history panel. The rows below
- * are fixed data, not business data, so the story renders anywhere.
- */
 const entries: HistoryEntry[] = [
   {
     id: '1',

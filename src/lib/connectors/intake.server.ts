@@ -1,17 +1,3 @@
-/**
- * One way in for instrument files.
- *
- * The folder agent (`pickup.server.ts`), the connector page and "Try again"
- * on an intake problem all end up here with a file that is already retained:
- *
- *   file → parser version (approved, from the workspace parser list)
- *        → mapping → dataset → connector run → instrument run
- *
- * A file that can't be read is not lost and not silent: its reason is kept as
- * an intake problem next to the retained file, so someone can try it again
- * (possibly with another parser) or set it aside. Reading the same file later
- * closes the problem by itself.
- */
 import type { DataClient } from '../data-client'
 import { DataClientError } from '../data-client'
 import { listCanonicalDatasetSchemaVersionFields } from '../dataset-schema-definition-rpc'
@@ -59,23 +45,23 @@ export interface IntakeInput {
   connector: ConnectorWire
   fileName: string
   bytes: Uint8Array
-  /** Null when the file was too large or empty to keep. */
+
   retained: IntakeRetained | null
   source: IntakeSource
   triggerKind: 'manual' | 'event'
   target: IntakeTarget
-  /** Pick the reader from the file's content instead of the connector's parser. */
+
   autoDetect: boolean
-  /** A parser chosen for this file, overriding the connector's. */
+
   parserKey?: string | null
   instrumentId: string | null
-  /** Runs a webhook parser; supplied by the server (it holds the signing key). */
+
   readWithWebhook?: (parser: ResolvedParser) => Promise<ParsedInstrumentPayload>
-  /** Converts the file to Allotrope; supplied by the server (it reaches the Python runtime). */
+
   readWithConverter?: (
     parser: ResolvedParser,
   ) => Promise<ParsedInstrumentPayload>
-  /** A failed run this one follows, when someone chose to try again. */
+
   retryOfRunId?: string | null
 }
 
@@ -90,24 +76,18 @@ export interface IntakeResult {
   warnings: string[]
   instrumentRunId: string | null
   instrumentLink: 'linked' | 'skipped' | 'failed'
-  /**
-   * The samples the file named: how many are now linked to the run, and the
-   * names that matched no sample. Null when the file names none.
-   */
+
   samples: { linked: number; unknown: string[] } | null
-  /** The open experiment the dataset and run were linked to, when one fits. */
+
   experiment: { id: string; identifier: string } | null
-  /**
-   * The Allotrope document a converter made from the file: whether it is kept
-   * with the instrument run (it needs one) and how many measurements it holds.
-   */
+
   asm: { kept: boolean; measurements: number; converter: string } | null
 }
 
 export class IntakeError extends Error {
   readonly status: number
   readonly code: string
-  /** The recorded intake problem, when one could be written. */
+
   readonly failureId: string | null
   constructor(
     status: number,
@@ -143,14 +123,12 @@ export interface IntakeFailureRow {
   last_attempt_at: string
 }
 
-/** Codes the agent should give up on, against the ones worth trying later. */
 const TRANSIENT = new Set([
   'webhook_unreachable',
   'webhook_timeout',
   'converter_unavailable',
 ])
 
-/** The file's words for what went wrong, for a scientist rather than a developer. */
 export function describeIntakeFailure(
   code: string,
   context: { parser?: string | null; detail?: string | null } = {},
@@ -209,11 +187,6 @@ export function describeIntakeFailure(
   }
 }
 
-/**
- * The text of the file a reader works on. An Excel workbook is read as its
- * first sheet with data, written out as plain cells, so a parser sees the same
- * rows however the instrument saved them.
- */
 async function readIntakeText(bytes: Uint8Array): Promise<string> {
   if (isXlsxBytes(bytes)) {
     const sheet = await readXlsxMatrices(Uint8Array.from(bytes).buffer)
@@ -236,7 +209,6 @@ async function readIntakeText(bytes: Uint8Array): Promise<string> {
     return matrixToCsv(sheet.matrix)
   }
 
-  // A NUL byte in the first block means a binary format no text parser can read.
   if (bytes.subarray(0, 4096).includes(0)) {
     throw new IntakeError(
       415,
@@ -248,7 +220,6 @@ async function readIntakeText(bytes: Uint8Array): Promise<string> {
   return new TextDecoder('utf-8').decode(bytes)
 }
 
-/** Best-effort instrument-side record of a read file. Never throws. */
 async function linkToInstrument(
   client: DataClient,
   input: {
@@ -297,10 +268,6 @@ async function linkToInstrument(
   return run.id
 }
 
-/**
- * Writes the problem down. If even that fails (for example the person can't
- * write here) the original error still goes back to the caller.
- */
 export async function recordIntakeFailure(
   input: Pick<
     IntakeInput,
@@ -376,8 +343,6 @@ export async function runIntake(input: IntakeInput): Promise<IntakeResult> {
   }
 
   try {
-    // A converter reads the file's bytes itself (a workbook or a binary
-    // format is fine), so only a parser that reads text needs the text.
     const chosenKey =
       parserKey || (!input.autoDetect ? connector.parser_id : null)
 
@@ -460,7 +425,6 @@ export async function runIntake(input: IntakeInput): Promise<IntakeResult> {
 
     parserName = result.parser.label
 
-    // Read: close whatever was open for this same file.
     void client
       .rpc('resolve_intake_failures_for_file', {
         p_connector_id: connector.id,
@@ -487,8 +451,6 @@ export async function runIntake(input: IntakeInput): Promise<IntakeResult> {
       }
     }
 
-    // The samples the file names get a link to the run and a result per
-    // reading, so their release checks can pass from this data.
     let samples: IntakeResult['samples'] = null
 
     if (instrumentRunId && result.parsed) {
@@ -509,7 +471,6 @@ export async function runIntake(input: IntakeInput): Promise<IntakeResult> {
       }
     }
 
-    // A converted file keeps its Allotrope document with the instrument run.
     let asm: IntakeResult['asm'] = null
     const converted = result.parsed?.asm
 
@@ -544,9 +505,6 @@ export async function runIntake(input: IntakeInput): Promise<IntakeResult> {
       }
     }
 
-    // The dataset gets its project and owner, and, when the samples already
-    // belong to one open experiment, that experiment. Reading the file has
-    // succeeded, so none of this may fail the intake.
     let experiment: IntakeResult['experiment'] = null
 
     try {

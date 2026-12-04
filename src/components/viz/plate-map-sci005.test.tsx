@@ -1,7 +1,3 @@
-/**
- * SCI-005 component tests for the extended PlateMap: arrow navigation,
- * well-code selection, role legend, and missing/empty distinction.
- */
 import type { ComponentProps } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -72,9 +68,9 @@ describe('PlateMap SCI-005 extensions', () => {
     render(
       <PlateMap wells={roleWells} rows={8} cols={12} ariaLabel="Test plate" />,
     )
-    // B2 is in the wells array but has no value → empty
+
     expect(screen.getByRole('button', { name: 'B2 (empty)' })).toBeTruthy()
-    // A3 is not in the wells array → also empty (no value)
+
     expect(screen.getByRole('button', { name: 'A3 (empty)' })).toBeTruthy()
   })
 
@@ -102,7 +98,7 @@ describe('PlateMap SCI-005 extensions', () => {
         ariaLabel="Test plate"
       />,
     )
-    // Click an unassigned cell (A3)
+
     await user.click(screen.getByRole('button', { name: 'A3 (empty)' }))
     expect(onSelectWellCode).toHaveBeenCalledWith('A3')
   })
@@ -156,7 +152,7 @@ describe('PlateMap SCI-005 extensions', () => {
     await user.keyboard('{ArrowLeft}')
     const a1 = screen.getByRole('button', { name: 'A1 Sample' })
     expect(document.activeElement).toBe(a1)
-    // ArrowLeft at edge stays
+
     await user.keyboard('{ArrowLeft}')
     expect(document.activeElement).toBe(a1)
   })
@@ -169,7 +165,7 @@ describe('PlateMap SCI-005 extensions', () => {
     await user.keyboard('{ArrowUp}')
     const a1 = screen.getByRole('button', { name: 'A1 Sample' })
     expect(document.activeElement).toBe(a1)
-    // ArrowUp at edge stays
+
     await user.keyboard('{ArrowUp}')
     expect(document.activeElement).toBe(a1)
   })
@@ -246,10 +242,10 @@ describe('PlateMap SCI-005 extensions', () => {
 
   it('renders with custom rows and cols', () => {
     render(<PlateMap wells={[]} rows={4} cols={6} ariaLabel="Custom plate" />)
-    // 4 rows: A, B, C, D
+
     expect(screen.getByRole('rowheader', { name: 'A' })).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: 'D' })).toBeTruthy()
-    // 6 columns: 1–6
+
     expect(screen.getByRole('columnheader', { name: '6' })).toBeTruthy()
   })
 })
@@ -268,14 +264,13 @@ describe('PlateMap VIEW-02 selectable read-only', () => {
       />,
     )
 
-    // Selection is enabled: buttons stay interactive but nothing edits.
     for (const btn of screen.getAllByRole('button')) {
       expect(btn.hasAttribute('disabled')).toBe(false)
     }
 
     await user.click(screen.getByRole('button', { name: 'A1 Sample' }))
     expect(onSelectWellCode).toHaveBeenCalledWith('A1')
-    // Empty cells report their code too, so hosts can show context.
+
     await user.click(screen.getByRole('button', { name: 'C1 (empty)' }))
     expect(onSelectWellCode).toHaveBeenCalledWith('C1')
   })
@@ -298,12 +293,12 @@ describe('PlateMap VIEW-02 row-band windowing', () => {
 
   it('windows 1536-cell grids by 8-row bands', () => {
     const { container } = renderLargePlate()
-    // First band only: rows A–H mount, later rows do not.
+
     expect(screen.getByText(/Rows A–H of AF/)).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: 'A' })).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: 'H' })).toBeTruthy()
     expect(screen.queryByRole('rowheader', { name: 'I' })).toBeNull()
-    // One band mounts: 8 × 48 wells instead of 1536.
+
     expect(container.querySelectorAll('button[data-cell]')).toHaveLength(8 * 48)
   })
 

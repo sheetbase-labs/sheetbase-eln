@@ -3,18 +3,6 @@ import { z } from 'zod'
 import { WORKLIST_FORMATS, WORKLIST_MODES } from './plate-worklist'
 import type { WorklistFormat, WorklistMode } from './plate-worklist'
 
-/**
- * Plates from the assistant: re-analyse a plate run against its controls and
- * make a liquid handler worklist from one. Like the other cards, the model
- * names the run the way people do, the server finds it and sends back a card,
- * and nothing happens until the person presses the button. The button runs the
- * ordinary plate RPCs as the signed-in person.
- *
- * Reading plate runs and worklists is the lab list tool's `plate_runs` and
- * `worklists` areas. Completing a worklist needs the robot's log, so that stays
- * on the Plates page.
- */
-
 export const PLATE_ANALYSE_TOOL = 'sheetbase.plate.analyse'
 export const WORKLIST_CREATE_TOOL = 'sheetbase.worklist.create'
 
@@ -80,7 +68,6 @@ export const proposeWorklistCreateSchema = z.strictObject({
     ),
 })
 
-/** What a plates card does when its button is pressed. */
 export type PlatesAction =
   | { kind: 'plate.analyse'; runId: string }
   | {
@@ -88,11 +75,11 @@ export type PlatesAction =
       runId: string
       format: WorklistFormat
       mode: WorklistMode
-      /** Pick only the called hits into a new plate. */
+
       fromHits: boolean
       sourcePlate: string
       volumeUl: number | null
-      /** The robot's smallest and largest transfer, when a robot was named. */
+
       minVolumeUl: number | null
       maxVolumeUl: number | null
     }

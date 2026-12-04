@@ -1,4 +1,3 @@
-/** Open tables, ontology lookup and publishing to repositories. */
 export const openData = {
   page: {
     title: 'Open data',

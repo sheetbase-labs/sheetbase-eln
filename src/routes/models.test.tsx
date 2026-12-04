@@ -18,47 +18,37 @@ import type { ModelRow } from '#/components/models/models-data'
 import type * as SchemaDefinitionRpc from '#/lib/dataset-schema-definition-rpc'
 import { DataClientError } from '#/lib/data-client'
 
-/** The router state the route selects from: the path it is showing. */
 interface MockRouterState {
   location: { pathname: string }
 }
 
-/** The search the models board reads: a create detour, and where to go back to. */
 interface ModelsSearch {
   create?: true
   returnTo?: string
 }
 
-/** The props the route hands the create dialog, as the dialog declares them. */
 type ModelDialogProps = Parameters<typeof ModelCreate.ModelCreateDialog>[0]
 
-/** The search a board navigation carries: the words typed, the tab, the row selected. */
 interface BoardSearch {
   q?: string
   tab?: string
   selected?: string
 }
 
-/** What the doubles record between renders: the dialog's props and the page's search. */
 interface SeenState {
   dialog: ModelDialogProps | null
   search: ModelsSearch
 }
 
-/** The rows the model list double answers with. */
 interface RowsState {
   value: ModelRow[]
 }
 
-/** What the route navigates with: the board, with the row it made selected. */
 interface ModelsNavigation {
   to: string
   search?: (search: { q?: string }) => BoardSearch
 }
 
-/** The route owns the create flow: whether the control is offered at all (the
- * RPC's `schema.edit` requirement), and what a create does afterwards. The
- * dialog's own validation lives in its component test. */
 const { navigate, toast, createDatasetSchemaDefinition, ctx, seen, rows } =
   vi.hoisted(() => {
     const searchDefault: ModelsSearch = {}
@@ -201,7 +191,7 @@ describe('models route create flow', () => {
     const open = vi.fn()
     renderRoute({ open })
     const link = screen.getByRole('link', { name: 'Cell bank' })
-    // A plain click is the link's own: the pane navigates to the model.
+
     expect(fireEvent.click(link)).toBe(true)
     expect(open).not.toHaveBeenCalled()
     expect(fireEvent.click(link, { altKey: true })).toBe(false)
@@ -230,7 +220,6 @@ describe('models route create flow', () => {
   })
 
   it('opens the dialog, then creates through the RPC and selects the new row', async () => {
-    // The top bar's New arrives as `?create=true`.
     seen.search = { create: true }
     renderRoute()
     expect(seen.dialog?.open).toBe(true)
@@ -261,8 +250,6 @@ describe('models route create flow', () => {
       expect.objectContaining({ description: expect.any(String) }),
     )
 
-    // The new definition is a draft: the board lands on All with its row
-    // selected, so the row it just created is the one on screen.
     const [target] = navigate.mock.calls[0]
 
     expect(target.to).toBe('/models')

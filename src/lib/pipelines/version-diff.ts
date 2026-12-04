@@ -4,12 +4,6 @@ import type { PipelineDefinitionVersionWire } from './types'
 
 type Configuration = PipelineDefinitionVersionWire['configuration']
 
-/**
- * The text a publish request shows an approver: the draft's configuration
- * written out as text, line by line, against the published version's. The
- * version file (Advanced mode) will own the canonical text form; until then
- * this is the stored configuration as YAML with keys in a stable order.
- */
 export type DiffLineKind = 'same' | 'added' | 'removed'
 
 export interface DiffLine {
@@ -23,7 +17,6 @@ export interface VersionDiff {
   removed: number
 }
 
-/** A configuration as text, keys sorted so a reorder alone is no change. */
 export function configurationText(configuration: Configuration): string {
   return stringify(configuration, {
     lineWidth: 0,
@@ -31,7 +24,6 @@ export function configurationText(configuration: Configuration): string {
   }).trimEnd()
 }
 
-/** Line diff by longest common subsequence; versions are a few hundred lines. */
 export function diffText(before: string, after: string): VersionDiff {
   const a = before === '' ? [] : before.split('\n')
   const b = after === '' ? [] : after.split('\n')
@@ -74,7 +66,6 @@ export function diffText(before: string, after: string): VersionDiff {
   }
 }
 
-/** The diff of a draft against the version it replaces (or against nothing). */
 export function diffVersions(
   published: Configuration | null,
   draft: Configuration,
@@ -85,10 +76,6 @@ export function diffVersions(
   )
 }
 
-/**
- * Only the changed lines and `context` lines around them, so a long version
- * file shows what changed. Unchanged runs in between collapse to one gap.
- */
 export type ShownLine =
   (DiffLine & { n: number }) | { kind: 'gap'; hidden: number; n: number }
 

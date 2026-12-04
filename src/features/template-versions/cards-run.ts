@@ -8,7 +8,6 @@ import {
 import type { FeatureActionResult } from '../define'
 import type { TemplateVersionsAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runTemplateVersionsAction(
   client: DataClient,
   action: TemplateVersionsAction,

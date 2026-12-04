@@ -1,12 +1,3 @@
-/**
- * Notification channels: the worker that sends what the outbox holds.
- *
- * Every tick it claims the messages that are due
- * (internal.plugin_channel_deliveries, filled by a trigger on notifications),
- * hands each to the plugin's channel and records the outcome. A failure tries
- * again up to three times. Same start pattern as phone alerts: an unref'd
- * interval, never started under test runners unless explicitly enabled.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
@@ -27,9 +18,9 @@ export interface ChannelConnection {
 
 export interface ChannelDeps {
   connect: () => Promise<ChannelConnection>
-  /** The address messages link into; the app's own. */
+
   baseUrl?: string
-  /** Sends one message through the plugin; absent means the real runtime. */
+
   deliver?: typeof runChannelDelivery
 }
 
@@ -54,14 +45,12 @@ export interface ChannelRunResult {
   failed: number
 }
 
-/** Makes a link from the app's address; an absolute address is left as it is. */
 export function absoluteLink(baseUrl: string, link: string): string {
   if (/^https?:\/\//i.test(link)) return link
 
   return `${baseUrl.replace(/\/+$/, '')}${link.startsWith('/') ? '' : '/'}${link}`
 }
 
-/** One pass: send what is due, then prune. */
 export async function runChannelWorker(
   deps: ChannelDeps,
 ): Promise<ChannelRunResult> {
@@ -186,7 +175,6 @@ export function startChannelScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopChannelScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

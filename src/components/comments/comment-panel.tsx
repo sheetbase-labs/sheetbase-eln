@@ -20,13 +20,6 @@ import { useCommentThreads } from './comment-threads'
 import { CommentComposer } from './comment-composer'
 import { CommentThread } from './comment-thread'
 
-/**
- * REV-004: the anchored-comments panel for a submitted revision. Lists
- * threads, lets a workspace member create a top-level comment anchored to the
- * supplied target, reply, resolve and reopen. Live updates arrive through the
- * existing change-event channel: the coordinator invalidates
- * `commentsQueryKeys.forRevision` on a `comment` event (see live-events.ts).
- */
 export type CommentPanelProps = (
   | {
       revisionId: string
@@ -52,35 +45,22 @@ export type CommentPanelProps = (
 ) & {
   currentUserId: string | null
   currentUserName: string
-  /** Whether the viewer may write (workspace member). */
+
   canComment: boolean
-  /** A requested hit is focused only after the scoped read returns it. */
+
   focusCommentId?: string
-  /** Historical targets may still allow replies, but not a fresh root. */
+
   canCreate?: boolean
   className?: string
-  /**
-   * Beside a document: no thread count above the threads and no empty-state
-   * card, so a panel with nothing to show shows nothing.
-   */
+
   quiet?: boolean
-  /**
-   * The workspace whose members can be @mentioned and whose people are named on
-   * the comments. Without it authors read as "Reviewer" and there is no picker.
-   */
+
   workspaceId?: string
-  /**
-   * Record mode only: scope the panel to one block of the notebook. Threads on
-   * other blocks are hidden and a new comment is anchored to this block.
-   */
+
   blockId?: string
-  /** Only a viewer's visible current/frozen context may assess availability. */
+
   isTargetAvailable?: (comment: CommentWire) => boolean
-  /**
-   * REV-01.3: when provided, a new top-level comment becomes a private
-   * reviewer draft instead of being published immediately. The author cannot
-   * see it until the reviewer returns the submission with their comments.
-   */
+
   onDraftComment?: (input: {
     targetKind: CommentTargetKind
     target: CommentTarget
@@ -88,7 +68,6 @@ export type CommentPanelProps = (
   }) => void
 }
 
-/** What the panel's landmark is called on the surface it comments on. */
 function panelLabel(props: CommentPanelProps): string {
   if (props.sheet) return t('notebook.commentPanel.ariaLabel')
 
@@ -98,7 +77,6 @@ function panelLabel(props: CommentPanelProps): string {
   return t('notebook.commentPanel.ariaLabelReviewComments')
 }
 
-/** The empty panel's heading on the surface it comments on. */
 function emptyTitle(props: CommentPanelProps): string {
   if (props.sheet) return t('notebook.commentPanel.emptySheet')
 
@@ -241,7 +219,6 @@ export function CommentPanel(props: CommentPanelProps) {
   )
 }
 
-/** The panel's threads, with the three writes each thread can make. */
 function CommentThreadList({
   threads,
   currentUserId,

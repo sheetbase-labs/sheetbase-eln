@@ -1,8 +1,3 @@
-/**
- * What the runner tells a step's author: its own logs and failing line when it
- * fails, the packages its image provides, and the environment a run used. It also
- * refuses a requirement it could be talked into fetching.
- */
 import { z } from 'zod'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -24,7 +19,6 @@ const job = {
   parameters: {},
 }
 
-/** A fake docker CLI: `start` answers with the worker's stdout. */
 function docker(stdout: string, code = 0): DockerCommand {
   return vi.fn(async (args: string[]) => ({
     code: args[0] === 'start' ? code : 0,

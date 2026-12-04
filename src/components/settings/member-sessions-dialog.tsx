@@ -24,8 +24,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/** A member's open sessions, with sign out per session, for an admin who
- * needs to end one (a lost laptop, a leaver). */
 export function MemberSessionsDialog({
   workspaceId,
   userId,

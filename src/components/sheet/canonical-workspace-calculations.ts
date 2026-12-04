@@ -9,7 +9,6 @@ import {
 } from '#/lib/sheet-local-data'
 import type { SheetInstanceCalculationResult } from '#/lib/sheet-local-data'
 
-/** Calculation windows commit in order before their results are read. */
 export function useCanonicalWorkspaceCalculations({
   instance,
   composedSnapshot,
@@ -36,8 +35,7 @@ export function useCanonicalWorkspaceCalculations({
       instance.revision,
       rowKeys,
       canWrite,
-      // Typed-in rows have the same keys before and after the pinned
-      // Definition loads, so the load itself has to start a fresh run.
+
       composedSnapshot?.identity.kind === 'local',
     ],
     enabled: rowKeys.length > 0,
@@ -50,8 +48,6 @@ export function useCanonicalWorkspaceCalculations({
         ) ||
           composedSnapshot.definitionConfiguration?.calculations.length)
       ) {
-        // Typed-in rows have no composition windows: calculate them in groups
-        // of 200 by their own count.
         const offsets = new Set(
           composedSnapshot.identity.kind === 'local'
             ? Array.from(
@@ -63,9 +59,6 @@ export function useCanonicalWorkspaceCalculations({
             : composedSnapshot.rows.map((row) => row.compositionOffset ?? 0),
         )
 
-        // Each POST commits results, retry history and audit events under the
-        // same instance lock. Stop at the first refusal; do not commit later
-        // windows after an earlier window failed. Reads below remain parallel.
         for (const offset of offsets) {
           // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await recalculateSheetInstance({

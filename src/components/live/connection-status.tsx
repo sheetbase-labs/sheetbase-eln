@@ -7,26 +7,6 @@ import { Spinner } from '#/components/ui/spinner'
 import { Tooltip } from '#/components/ui/tooltip'
 import type { LiveStatus } from '#/lib/live-events'
 
-/**
- * ConnectionStatus — a quiet indicator of the live-event stream's
- * health, placed in the app-shell top bar (LIVE-003). It communicates
- * by icon shape AND colour (DESIGN.md: never colour alone), stays
- * unobtrusive when healthy, and explains what will or will not sync
- * when the connection is degraded (DESIGN.md application states).
- *
- * Statuses:
- *   live         — green dot + "Live"; tooltip: "Changes from other
- *                  tabs arrive automatically."
- *   connecting   — muted dot + "Connecting…"
- *   reconnecting — amber dot + "Reconnecting…"; tooltip: "You may be
- *                  seeing stale data. Saved work is not lost; the stream
- *                  will catch up automatically."
- *   offline      — red dot + "Offline"; tooltip: "Live updates are
- *                  paused. Saved work syncs when you reconnect."
- *
- * The indicator is purely presentational; the coordinator owns state.
- */
-
 const STATUS_META: Record<
   LiveStatus['status'],
   { label: string; dot: string; icon: React.ReactNode; tip: string }
@@ -71,7 +51,7 @@ const STATUS_META: Record<
 
 export interface ConnectionStatusProps {
   status: LiveStatus['status']
-  /** Sequence cursor, shown in the tooltip when live/reconnecting. */
+
   lastAppliedSeq?: number
   className?: string
 }

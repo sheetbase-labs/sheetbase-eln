@@ -21,15 +21,6 @@ import { t } from '#/copy'
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Webhooks, release checks and sample workflows in Settings
- * (`src/components/settings/`).
- *
- * Outgoing and incoming webhook lists, the two "add" dialogs, the release-rule
- * panel and the workflow panel. Reads are seeded by query key with
- * `staleTime: Infinity`; the dialogs that create something are shown at rest
- * and are never submitted, so no signing secret or key is ever minted.
- */
 const meta = {
   title: 'Settings/Webhooks, release checks and workflows',
   parameters: {
@@ -125,7 +116,6 @@ const subscriptions = [
   sub({ id: 'w-3', key: 'lims', description: 'LIMS', status: 'disabled' }),
 ]
 
-/** Where each outgoing webhook sends, and how its last delivery went. */
 export const Outgoing: Story = {
   decorators: [
     provider([
@@ -219,7 +209,6 @@ function creationFooter(state: {
   )
 }
 
-/** Shared creation actions, without performing a server write or minting a secret. */
 export const CreationActions: Story = {
   render: () =>
     creationFooter({ complete: false, pending: false, ready: true }),
@@ -272,7 +261,6 @@ const ruleSets = [
   },
 ]
 
-/** Release checks per sample type, with one type's checks beside the list. */
 export const ReleaseRules: Story = {
   decorators: [
     provider([
@@ -391,7 +379,6 @@ export const SampleWorkflowsViewOnly: Story = {
   ),
 }
 
-/** One workflow open: its steps, what each requires and does. */
 export const SampleWorkflowEditor: Story = {
   decorators: [provider(workflowSeeds)],
   render: () => (

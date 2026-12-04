@@ -18,12 +18,8 @@ import { describeActionError } from './assistant-bench'
 import type { BenchAction } from './assistant-bench'
 import type { DataClient } from './data-client'
 
-/** Runs a bench card's action. Loaded only in the browser, when a button is pressed. */
-
-/** Arguments for `record_storage_readings`; the unit is only sent when known. */
 type StorageReading = { feed: string; value: number; unit?: string }
 
-/** Run a bench card's action through the ordinary RPCs, as the person. */
 export async function runBenchAction(
   client: DataClient,
   action: BenchAction,
@@ -73,7 +69,6 @@ export async function runBenchAction(
         samples: action.samples,
       })
 
-      // Link each new sample to the experiment they are for.
       if (action.experimentId) {
         for (const sample of made) {
           try {
@@ -90,8 +85,6 @@ export async function runBenchAction(
         }
       }
 
-      // The samples are in; file each in its position. A failure here leaves
-      // them registered and says so, rather than hiding what did happen.
       for (const [index, positionId] of action.positionIds.entries()) {
         const sample = made.at(index)
 

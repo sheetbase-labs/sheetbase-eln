@@ -49,7 +49,7 @@ describe('tableXlsx', () => {
     expect(sheet).toContain('<c r="B2"><v>12.5</v></c>')
     expect(sheet).toContain('<c r="B3" t="b"><v>1</v></c>')
     expect(sheet).toContain('a &amp; &lt;b&gt;')
-    // An empty cell is left out rather than written as an empty string.
+
     expect(sheet).not.toContain('r="A4"')
   })
 

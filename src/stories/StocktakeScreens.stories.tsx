@@ -14,12 +14,6 @@ import { stocktakeKeys, summariseItems } from '#/lib/stocktake'
 import type { Stocktake, StocktakeItem } from '#/lib/stocktake'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The stocktake screens (`src/components/stocktake/`): the list of counts
- * and the dialog that starts one, the count in progress (scan a code, see
- * what is left to find) and the summary that resolves differences. Counts,
- * items and the storage tree are seeded into the query cache.
- */
 const node = (
   level: StorageNode['level'],
   id: string,
@@ -194,7 +188,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** The counts so far: open, completed with its result, and called off. */
 export const List: Story = {
   render: () => (
     <div className="flex h-[420px] w-[1000px] max-w-full flex-col">
@@ -203,7 +196,6 @@ export const List: Story = {
   ),
 }
 
-/** No counts yet. */
 export const ListEmpty: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -214,14 +206,12 @@ export const ListEmpty: Story = {
   ),
 }
 
-/** Starting a count: pick the place to count and add a note. */
 export const StartDialog: Story = {
   render: () => (
     <StartCountDialog open onOpenChange={noop} canStart onStarted={noop} />
   ),
 }
 
-/** The count in progress: scan a code, what is found and what is left. */
 export const Count: Story = {
   render: () => (
     <div className="flex h-[640px] w-[1000px] max-w-full flex-col">
@@ -230,7 +220,6 @@ export const Count: Story = {
   ),
 }
 
-/** A count that is not visible to this person. */
 export const CountNotFound: Story = {
   render: () => {
     const missing = screenQueryClient({
@@ -251,7 +240,6 @@ export const CountNotFound: Story = {
   },
 }
 
-/** The summary of a finished count: differences waiting for a decision. */
 export const Summary: Story = {
   render: () => (
     <div className="flex h-[640px] w-[1000px] max-w-full flex-col">
@@ -270,7 +258,6 @@ export const Summary: Story = {
   ),
 }
 
-/** A count called off keeps its summary read-only. */
 export const SummaryCalledOff: Story = {
   render: () => (
     <div className="flex h-[480px] w-[1000px] max-w-full flex-col">

@@ -4,18 +4,12 @@ import { modelsPlace, primaryNav, recordNav } from '#/components/shell/nav'
 import { createContextFromPath } from '#/components/shell/create-context'
 import { filterNavForRole } from '#/lib/nav-visibility'
 
-/**
- * The palette's commands: places to go and things to create. They sit beside
- * the search results so one keystroke reaches any page or create screen
- * without the pointer, and they hand over what the page behind the palette is
- * about the way the New menu does.
- */
 export interface PaletteCommand {
   id: string
   group: 'Go to' | 'New'
   label: string
   icon: IconName
-  /** Route path without a query string. */
+
   to: string
   search?: Record<string, string | boolean>
 }
@@ -29,13 +23,10 @@ const EXTRA_PLACES: { label: string; icon: IconName; to: string }[] = [
   { label: t('projects.paletteCommands.help'), icon: 'info', to: '/help' },
 ]
 
-/** Every page the person's role can open, in the navigation's own order. */
 export function goToCommands(
   role: string | null | undefined,
 ): PaletteCommand[] {
   const places = [
-    // Every page, hidden from the lab's sidebar or not, and Models, which
-    // lives under Settings > Lab setup.
     ...filterNavForRole([...primaryNav, ...recordNav, modelsPlace], role).map(
       (item) => ({
         label: item.label,
@@ -53,7 +44,6 @@ export function goToCommands(
   }))
 }
 
-/** The create screens, carrying the project, sample or dataset in view. */
 export function newCommands(pathname: string | undefined): PaletteCommand[] {
   const context = createContextFromPath(pathname ?? '')
   const experimentSearch: NonNullable<PaletteCommand['search']> = {}
@@ -120,10 +110,6 @@ export function newCommands(pathname: string | undefined): PaletteCommand[] {
 
 const COMMAND_PREFIX = /^(go to|goto|go|open|new|create)\s+/i
 
-/**
- * The query as a command search: a leading verb ("go to", "new") names the
- * group it asks for and is not part of the label being matched.
- */
 export function parseCommandQuery(query: string) {
   const trimmed = query.trim()
   const verb = COMMAND_PREFIX.exec(trimmed)
@@ -140,11 +126,6 @@ export function parseCommandQuery(query: string) {
   }
 }
 
-/**
- * The commands a query asks for. An empty query lists them all; a bare verb
- * ("new") lists its group; otherwise a command matches when its label contains
- * the text (the "New " in "New sample" is not held against "sample").
- */
 export function matchCommands(commands: PaletteCommand[], query: string) {
   const { group, text } = parseCommandQuery(query)
   const verbOnly = /^(go to|goto|go|open|new|create)$/i.test(query.trim())

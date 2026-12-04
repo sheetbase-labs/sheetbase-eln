@@ -1,20 +1,7 @@
-/**
- * Searchable text from the pre-2007 Office binary formats: .xls (BIFF8) and
- * .doc (via `word-extractor`). Both live in an OLE2 compound file, which this
- * module reads directly so no spreadsheet engine has to be pulled in just to
- * index a workbook.
- *
- * Nothing here executes content: macros, embedded objects and formulas are
- * never evaluated. A cell contributes its stored text or its last calculated
- * value. Anything malformed or unsupported yields '' (or throws a plain Error
- * the upload path logs), never a partial guess.
- */
-
 const CFB_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
 const END_OF_CHAIN = 0xfffffffe
 const FREE_SECTOR = 0xffffffff
 
-/** A directory with this many entries is not a spreadsheet. */
 const MAX_DIRECTORY_ENTRIES = 10_000
 const MAX_SECTORS = 1 << 20
 
@@ -31,7 +18,6 @@ interface DirectoryEntry {
   size: number
 }
 
-/** The named streams of an OLE2 compound file, read in full. */
 export function readCompoundFile(bytes: Uint8Array): Map<string, Uint8Array> {
   if (!isCompoundFile(bytes)) throw new Error('not an OLE2 compound file')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -59,7 +45,6 @@ export function readCompoundFile(bytes: Uint8Array): Map<string, Uint8Array> {
     return bytes.subarray(start, Math.min(start + sectorSize, bytes.length))
   }
 
-  // The FAT: the header lists the first 109 FAT sectors, DIFAT sectors list the rest.
   const fatSectors: number[] = []
 
   for (let i = 0; i < 109; i++) {
@@ -124,7 +109,6 @@ export function readCompoundFile(bytes: Uint8Array): Map<string, Uint8Array> {
     return size === undefined ? out : out.subarray(0, Math.min(size, total))
   }
 
-  // Directory.
   const directoryStart = view.getUint32(48, true)
   const directoryBytes = joinSectors(chain(directoryStart, fat))
 
@@ -158,7 +142,6 @@ export function readCompoundFile(bytes: Uint8Array): Map<string, Uint8Array> {
     })
   }
 
-  // The mini stream holds streams under 4096 bytes.
   const root = entries[0]
   const miniCutoff = view.getUint32(56, true)
   let miniStream: Uint8Array | null = null
@@ -224,10 +207,6 @@ export function readCompoundFile(bytes: Uint8Array): Map<string, Uint8Array> {
   return streams
 }
 
-// ---------------------------------------------------------------------------
-// BIFF8 workbook
-// ---------------------------------------------------------------------------
-
 const REC_BOF = 0x0809
 const REC_EOF = 0x000a
 const REC_BOUNDSHEET = 0x0085
@@ -262,7 +241,6 @@ function* records(stream: Uint8Array): Generator<Record> {
   }
 }
 
-/** Reads strings that may continue into CONTINUE records. */
 class ChunkReader {
   private chunk = 0
   private offset = 0
@@ -311,7 +289,6 @@ class ChunkReader {
     }
   }
 
-  /** Characters of a string; a continued string restarts with a width flag. */
   chars(count: number, wide: boolean): string {
     let out = ''
     let remaining = count
@@ -324,7 +301,7 @@ class ChunkReader {
         this.advance()
 
         if (this.done) throw new Error('unexpected end of shared strings')
-        // A new record carrying the rest of a string starts with its width flag.
+
         isWide = (this.chunks[this.chunk][this.offset++] & 1) === 1
         continue
       }
@@ -335,7 +312,6 @@ class ChunkReader {
       const take = Math.min(available, remaining)
 
       if (take === 0) {
-        // Half a wide character at a boundary: treat as end of this chunk.
         this.offset = chunk.length
         continue
       }
@@ -360,7 +336,7 @@ class ChunkReader {
 
 function parseSharedStrings(chunks: Uint8Array[]): string[] {
   const reader = new ChunkReader(chunks)
-  reader.u32() // total references
+  reader.u32()
   const unique = reader.u32()
   const strings: string[] = []
 
@@ -422,11 +398,6 @@ function ansiString(
   return out
 }
 
-/**
- * Text of a legacy .xls workbook: sheet names, then each sheet's cells, one row
- * per line. Numbers are the stored values; formulas contribute their last
- * calculated result. Only BIFF8 (Excel 97-2003) is read.
- */
 export function extractXlsText(bytes: Uint8Array): string {
   if (!isCompoundFile(bytes)) return ''
   const streams = readCompoundFile(bytes)
@@ -434,7 +405,6 @@ export function extractXlsText(bytes: Uint8Array): string {
 
   if (!book) return ''
 
-  // Gather records, joining SST with its CONTINUE records.
   const sheetNames: string[] = []
   const sheets: Array<Map<number, string[]>> = []
   let shared: string[] = []
@@ -473,7 +443,6 @@ export function extractXlsText(bytes: Uint8Array): string {
           if (version !== 0x0600) biff8 = false
 
           if (kind === 0x0010) {
-            // Worksheet substream: the n-th BOF of this kind follows BOUNDSHEET order.
             sheetIndex++
             current = new Map()
             sheets[sheetIndex] = current
@@ -549,8 +518,6 @@ export function extractXlsText(bytes: Uint8Array): string {
         if (data.length < 14) break
         const row = view.getUint16(0, true)
 
-        // A string result is flagged 0xFFFF in the last two bytes of the 8 and
-        // arrives in the STRING record that follows.
         if (view.getUint16(12, true) === 0xffff && data[6] === 0) {
           pendingFormulaCell = { row }
         } else if (view.getUint16(12, true) !== 0xffff) {
@@ -578,8 +545,6 @@ export function extractXlsText(bytes: Uint8Array): string {
 
   if (!biff8) return ''
 
-  // LABELSST cells above were resolved against `shared` at the time they were
-  // read; the SST precedes every worksheet in a BIFF8 file, so that holds.
   const lines: string[] = []
   const names = sheetNames.filter((name) => name.trim() !== '')
 
@@ -594,11 +559,6 @@ export function extractXlsText(bytes: Uint8Array): string {
   return lines.join('\n')
 }
 
-// ---------------------------------------------------------------------------
-// Word 97-2003
-// ---------------------------------------------------------------------------
-
-/** Body text of a legacy .doc (Word 97-2003), with headers, footnotes and endnotes. */
 export async function extractDocText(bytes: Uint8Array): Promise<string> {
   if (!isCompoundFile(bytes)) return ''
   const { default: WordExtractor } = await import('word-extractor')

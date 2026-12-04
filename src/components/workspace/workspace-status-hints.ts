@@ -1,7 +1,6 @@
 import { currentPlatform, formatShortcut } from '#/lib/shortcuts'
 import { t } from '#/copy'
 
-/** One key hint in the workspace status bar. */
 export interface Hint {
   keys: string[]
   label: string
@@ -10,7 +9,6 @@ export interface Hint {
 const platform = () => currentPlatform()
 const k = (binding: string) => formatShortcut(binding, platform())
 
-/** Up to five hints, chosen for the focused pane (the design's status bar). */
 export function statusHints({
   hasTrail,
   linked,

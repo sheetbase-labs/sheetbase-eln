@@ -1,12 +1,3 @@
-/**
- * Server-side DataClient over PostgREST with an already-minted JWT.
- *
- * The browser uses `createDataClient()` against the same-origin `/api/db`
- * proxy. A server function already has the actor's verified identity, so it
- * mints the short-lived JWT itself and talks to PostgREST directly. Reusing
- * `createDataClient` keeps one method/error contract; only the URL and auth
- * header differ. Every read and write still goes through PostgreSQL RLS.
- */
 import { z } from 'zod'
 
 import { env } from '#/env.server'
@@ -26,9 +17,6 @@ export function createServerDataClient(
     const headers = new Headers(init?.headers)
     headers.set('authorization', `Bearer ${token}`)
 
-    // Writes from the server (the assistant, imports, pipelines) are shown to
-    // the plugin hooks that run before a save, like writes from the browser.
-    // Only a path string can be matched against the PostgREST prefix.
     const guarded =
       url instanceof URL || url instanceof Request
         ? {}
@@ -44,7 +32,6 @@ export function createServerDataClient(
 
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT'])
 
-/** Asks the plugin hooks about a write. Passes everything else straight through. */
 async function guardServerWrite(
   url: string,
   init: RequestInit | undefined,
@@ -54,8 +41,6 @@ async function guardServerWrite(
 
   if (!WRITE_METHODS.has(method)) return {}
 
-  // The hooks read the JSON text the data client sends; a stream, blob or form
-  // body is not something they can inspect, so it passes through unguarded.
   const body = z.string().safeParse(init?.body)
 
   if (!body.success) return {}

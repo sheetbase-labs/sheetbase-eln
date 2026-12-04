@@ -1,14 +1,8 @@
-/**
- * A Levey-Jennings chart: each run's value in order, against the mean and the
- * ±1, ±2 and ±3 SD lines. Drawn as SVG so it needs no chart library, and read
- * in both themes from the app's colour tokens.
- */
 import { t } from '#/copy'
 import { chartRange, zoneOf } from '#/lib/run-qc'
 import type { QcPointRow, QcSeriesRow } from '#/lib/run-qc'
 import { formatDate } from '#/lib/format-date'
 
-/** Rule labels, for the chips and checkboxes that name a QC rule. */
 export { ruleLabel } from './run-qc-labels'
 
 const W = 760

@@ -9,7 +9,6 @@ import type { SessionAuthDeps } from '#/lib/request-auth'
 
 const requestSchema = z.strictObject({ fileId: z.uuid() })
 
-/** Request intent only. The RPC requires an existing authoritative failure. */
 export async function handleParserUpdateRequest(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,

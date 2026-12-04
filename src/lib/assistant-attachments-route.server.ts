@@ -10,18 +10,8 @@ import {
 import { logger, redact } from './logger'
 import { RATE_LIMIT_SCOPE_FILES, createRateLimiter } from './rate-limit'
 
-/**
- * POST /api/assistant/attachments — read one file for the chat.
- *
- * A multipart form with `workspaceId` and `file`. The person must be signed in
- * to that workspace, as for the chat itself. The answer is the reading
- * (`ChatAttachment`) and nothing is stored: the browser keeps it with the chat
- * and sends it along with each question.
- */
-
 const limiter = createRateLimiter({ maxRequests: 30, windowSeconds: 60 })
 
-/** What this route answers: a reading, or a line saying why not. */
 interface UploadAnswer {
   attachment?: ChatAttachment
   message?: string

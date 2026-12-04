@@ -3,7 +3,6 @@ import { dateTimeFormat } from './intl-cache'
 
 export type DataGridScalar = string | number | boolean
 
-/** What one grid cell holds, as read from a row: a JSON scalar or its parsed date. */
 export type DataGridValue = DataGridScalar | Date | null | undefined
 
 export type DataGridFilterOperator =
@@ -32,7 +31,6 @@ export type DataGridValueFormat =
   | { kind: 'scientific'; unit?: string }
   | { kind: 'date'; dateStyle?: 'short' | 'medium' | 'long' }
 
-/** Sheetbase-owned formatting available to every shared data grid. */
 export function formatDataGridValue(
   value: DataGridValue,
   format: DataGridValueFormat = { kind: 'text' },

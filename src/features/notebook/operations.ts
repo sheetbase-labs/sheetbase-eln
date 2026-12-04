@@ -1,19 +1,8 @@
-/**
- * Notebook work: comments, files, protocols and approval requests. One
- * declaration each gives the token API entry, the MCP action, the assistant
- * tool name, the pipeline action and the webhook events (see
- * `docs/development/adding-an-operation.md`).
- *
- * Signing and attesting stay with a person in the app, so there is nothing
- * here for them: a reader acknowledging a protocol and deleting a file are not
- * operations. Deciding an approval request or a review is in `approvals`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 const MENTIONS = 'People to notify, as user ids.'
 
 export const NOTEBOOK_OPERATIONS = defineOperations([
-  // -- Comments -------------------------------------------------------------
   {
     name: 'create_record_comment',
     label: 'Comment on a notebook',
@@ -149,7 +138,6 @@ export const NOTEBOOK_OPERATIONS = defineOperations([
       'rows:comment_id=uuid,record_id=uuid,identifier=text,target_kind=text,anchor=json,body=text,author_user_id=text,created_at=ts,rank=num',
   },
 
-  // -- Files ----------------------------------------------------------------
   {
     name: 'search_file_contents',
     label: 'Search inside files',
@@ -257,7 +245,6 @@ export const NOTEBOOK_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Protocols ------------------------------------------------------------
   {
     name: 'create_protocol_version',
     label: 'Start a new protocol version',
@@ -459,7 +446,6 @@ export const NOTEBOOK_OPERATIONS = defineOperations([
       'rows:protocol_version_id=uuid,used_by_count=int,used_by=json,acknowledged_count=int,acknowledged_by=json',
   },
 
-  // -- Approval requests ----------------------------------------------------
   {
     name: 'submit_approval_request',
     label: 'Ask for an approval',

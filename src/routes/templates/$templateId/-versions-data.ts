@@ -13,7 +13,6 @@ import type { SheetVersionLookup } from '#/components/templates/template-structu
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
 
-/** The Versions tab's search: which version and comparison it opens. */
 export const versionsSearch = z.object({
   v: z.string().optional().catch(undefined),
   compare: z.string().optional().catch(undefined),
@@ -32,8 +31,6 @@ export const TAG_TONE: Record<TemplateChangeSetEntry['tag'], Tone> = {
   changed: 'review',
 }
 
-/** The server refuses a publish when the draft revision moved (SB001); the
- * screen must show that refusal as a reload, not as a generic failure. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught publish/retire failure is untyped by definition; the DataClient error code and the message are both checked here.
 export function isStaleRevisionError(error: unknown): boolean {
   if (error instanceof DataClientError && error.code === 'SB001') return true
@@ -41,7 +38,6 @@ export function isStaleRevisionError(error: unknown): boolean {
   return error instanceof Error && /stale .*revision/i.test(error.message)
 }
 
-/** "09:50" in the workspace's display zone. */
 export function formatClock(iso: string): string {
   return formatTime(iso)
 }
@@ -70,7 +66,6 @@ export interface StalePublish {
   attemptedRevision: number
 }
 
-/** One version's recorded differences from the one before it. */
 export interface ChangeGroup {
   version: NotebookTemplateVersion
   previous: NotebookTemplateVersion | undefined
@@ -78,10 +73,6 @@ export interface ChangeGroup {
   changes: ReturnType<typeof diffTemplatePlacements>
 }
 
-/**
- * The change sets between the compared versions: from the comparison's low
- * version (or the one before the selected version) up to its high version.
- */
 export function buildChangeGroups({
   rows,
   selected,
@@ -125,7 +116,6 @@ export function buildChangeGroups({
     }))
 }
 
-/** Each version's one-line change summary, keyed by version id. */
 export function buildChangeText({
   rows,
   versionsById,
@@ -156,7 +146,6 @@ export function buildChangeText({
   return map
 }
 
-/** How many notebooks sit on each template version. */
 export function buildRecordsByVersion(
   users: Array<{ source_notebook_template_version_id?: string | null }>,
 ) {
@@ -170,7 +159,6 @@ export function buildRecordsByVersion(
   return map
 }
 
-/** The change list's heading: a comparison, a change since, or the first version. */
 export function changesTitleOf({
   compareVersion,
   firstChange,

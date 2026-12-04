@@ -1,7 +1,3 @@
-/**
- * Sidebar pages (migration 0084): the pages a lab takes out of everyone's
- * sidebar, and the groups each person folds.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,20 +1,3 @@
-/**
- * REV-007 — Review & Approvals workspace route.
- *
- * `/review/$revisionId` combines the REV-003 version diff, REV-004 anchored
- * comments, REV-005 reviewer check results and the REV-007 review-decision
- * transition RPCs into one cohesive workspace for a submitted revision. The
- * left/main region is a tabbed view (Diff · Comments · Checks · History); the
- * right inspector shows revision identity, integrity digest, the approval
- * stepper, assigned reviewers and the request-changes / reject / approve /
- * withdraw actions with their explicit consequences.
- *
- * Guards are mirrored from the SECURITY DEFINER transition RPCs: the UI never
- * offers an action against a superseded, withdrawn or already-completed
- * review, or to a viewer who lacks the permission the RPC enforces. The RPC
- * remains the authority — every action also passes the digest the actor
- * viewed so a stale-action race surfaces as a recoverable error.
- */
 import {
   keepPreviousData,
   useQuery,
@@ -222,7 +205,6 @@ import {
 } from './-workspace-search'
 import type { WorkspaceSearch } from './-workspace-search'
 
-/** What a saved revision's recorded reason means to a scientist. */
 function revisionReasonLabel(reason: string): string {
   switch (reason) {
     case 'submit':
@@ -240,10 +222,6 @@ function revisionReasonLabel(reason: string): string {
   }
 }
 
-/**
- * The route renders inside the app shell: one full-width column, with the
- * review bar on top and the document under it.
- */
 function RouteShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -252,42 +230,22 @@ function RouteShell({ children }: { children: ReactNode }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Deep-linkable search state. `tab` keeps the active panel shareable; the
-// comparison revision id lets a reviewer link to a specific before/after
-// diff view.
-// ---------------------------------------------------------------------------
-
-/**
- * R5-NOTE-01: the review workspace's pending comment target. It started as a
- * frozen-Sheet selection (REV-004); the annotated document also anchors a
- * comment to a block, a change or the whole revision, so the workspace carries
- * the target kind and target the `create_comment` RPC validates.
- */
 export type ReviewCommentTarget = {
   targetKind: CommentTargetKind
   target: CommentTarget
-  /** Set when the reviewer is suggesting an edit to these words, not commenting. */
+
   suggest?: SuggestedEdit
 }
 
-/** Human name for the pending comment target, shared with the comments tab. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- commentTargetLabel names a review target and is imported by the comment surfaces beside this page.
 export function commentTargetLabel(target: ReviewCommentTarget): string {
   return t(`projects.revisionPage.commentTargets.${target.targetKind}`)
 }
 
-/**
- * The workspace mounts in two places: the stand-alone `/review/$revisionId`
- * page (non-experiment records) and the experiment's Review tab. It reads the
- * revision and the deep-link search from whichever route it sits under.
- */
 function useWorkspaceLocation() {
   const { revisionId, expId } = useParams({ strict: false })
   const rawSearch = useSearch({ strict: false })
 
-  // The experiment page's own list search owns `tab`, so the panel travels as
-  // `view` there; the workspace reads either as `tab`.
   const search = useMemo(() => {
     if (!expId) return workspaceSearchSchema.parse(rawSearch)
 
@@ -299,9 +257,6 @@ function useWorkspaceLocation() {
   return { revisionId: revisionId ?? '', search, expId }
 }
 
-// ---------------------------------------------------------------------------
-// Workspace status vocabulary (mirrors the inbox).
-// ---------------------------------------------------------------------------
 const workspaceStatusVocabulary: StatusVocabulary = {
   submitted: {
     label: t('projects.revisionPage.status.underReview'),
@@ -341,7 +296,6 @@ const toneByLifecycle = {
   rejected: 'bad',
 } as const satisfies Record<string, Tone>
 
-/** GOV-04 derived lifecycle vocabulary (never a second backend state). */
 const lifecycleVocabulary: StatusVocabulary = {
   draft: {
     label: t('projects.revisionPage.status.draft'),
@@ -385,15 +339,12 @@ const lifecycleVocabulary: StatusVocabulary = {
   },
 }
 
-/** Each review step's state, by the step key its workflow names. */
 interface StepperState {
   [step: string]: ApprovalStepStatus
 }
 
-/** A thrown value that carries a message of its own. */
 const ERROR_MESSAGE = z.object({ message: z.string() })
 
-/** Runtime-safe status label lookup (state values come from the DB/RPC). */
 // react-doctor-disable-next-line react-doctor/only-export-components -- statusLabel reads the page’s status vocabulary and is used by the header, checks and stepper.
 export function statusLabel(state: string): string {
   return Object.hasOwn(workspaceStatusVocabulary, state)
@@ -401,13 +352,6 @@ export function statusLabel(state: string): string {
     : state
 }
 
-/**
- * REV-01.3: who may comment on the revision from the review workspace. An
- * active reviewer or the submitter of the current round can comment; once the
- * submission is returned the author (and any workspace member) resolves or
- * replies to the returned threads, matching the comment RPCs' workspace
- * membership boundary.
- */
 // react-doctor-disable-next-line react-doctor/only-export-components -- canCommentOnRevision states the page’s comment permission and is used by every comment surface.
 export function canCommentOnRevision({
   canReview,
@@ -421,10 +365,6 @@ export function canCommentOnRevision({
   return canReview || canWithdraw || state === 'returned'
 }
 
-// ---------------------------------------------------------------------------
-// Route component.
-// ---------------------------------------------------------------------------
-
 export function ReviewWorkspaceRoute() {
   return <ReviewWorkspace />
 }
@@ -432,7 +372,6 @@ export function ReviewWorkspaceRoute() {
 // react-doctor-disable-next-line react-doctor/no-giant-component -- the review workspace is one screen: document, diff, checks, comments and inspector share one revision selection.
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the route resolves the revision, its submission and the reader’s permission before it can draw anything; the branches are those states.
 function ReviewWorkspace() {
-  // Both routes require a session; the root context carries it.
   const auth = useRouteContext({ from: '__root__', select: (c) => c.auth })
 
   const navigate = useNavigate()
@@ -451,20 +390,12 @@ function ReviewWorkspace() {
   const commentAnchor =
     commentSelection?.revisionId === revisionId ? commentSelection.anchor : null
 
-  // The reader's own view of the page: marks on or off, and the two panels the
-  // menu opens. None of them is a tab.
   const [marks, setMarks] = useState(true)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
 
-  // A failed check can send the review back with its reason filled in; the
-  // bar's Request changes dialog opens when this count goes up.
   const [requestChangesAsk, setRequestChangesAsk] = useState(0)
 
-  // SHELL-03.3 — the Review scope. The diff registers N/P itself (it owns the
-  // change selection); this route adds R to start a reply on the first open
-  // thread in the comments panel. The inspector registers Approve and sign
-  // only when its current approval or signing action is eligible.
   useShortcutScope('review')
   useRegisterShortcuts(
     useMemo(
@@ -490,8 +421,6 @@ function ReviewWorkspace() {
     ),
   )
 
-  // --- Data queries -------------------------------------------------------
-
   const revisionQuery = useQuery({
     queryKey: reviewWorkspaceQueryKeys.revision(revisionId),
     queryFn: () => fetchRevisionRow(reviewsDataClient, revisionId),
@@ -505,9 +434,6 @@ function ReviewWorkspace() {
 
   const recordId = revisionQuery.data?.record_id ?? null
 
-  // COLLAB-04: reviewers share the record's canonical collaboration room.
-  // Null when collaboration is disabled or the workspace/record identity is
-  // incomplete — CollaborationRoom then renders children unchanged.
   const collaborationEnabled = useCollaborationEnabled()
 
   const collaborationRoomId = collaborationEnabled
@@ -540,8 +466,6 @@ function ReviewWorkspace() {
     queryFn: () => fetchReviewCheckResults(reviewsDataClient, revisionId),
   })
 
-  // REV-01.3: the same query key the CommentPanel uses, so react-query dedupes
-  // the fetch; the returned banner derives how many threads remain to resolve.
   const commentsQuery = useQuery({
     queryKey: commentsQueryKeys.forRevision(revisionId),
     queryFn: () => fetchCommentsForRevision(reviewsDataClient, revisionId),
@@ -560,15 +484,11 @@ function ReviewWorkspace() {
     queryFn: () => fetchProjectsForReviews(reviewsDataClient),
   })
 
-  // SIGN-002: complete chronological history for the record, fetched via the
-  // record_timeline RPC. Invalidated after review/sign/amendment actions.
   const timelineQuery = useQuery({
     queryKey: sign002QueryKeys.timeline(recordId ?? ''),
     queryFn: () => fetchRecordTimeline(sign002DataClient, recordId!),
     enabled: recordId !== null,
   })
-
-  // --- Derived state ------------------------------------------------------
 
   const revision = revisionQuery.data ?? null
   const submission = submissionQuery.data ?? null
@@ -580,8 +500,6 @@ function ReviewWorkspace() {
 
   const isLocked = Boolean(record?.locked_at)
 
-  // The pane tab never says "In review" over an approved review, whether the
-  // record is locked yet or still waits for a signature.
   useReportFrozen(
     isLocked || submission?.state === 'approved' ? 'approved' : false,
   )
@@ -595,8 +513,6 @@ function ReviewWorkspace() {
   const revisionOptions = revisionOptionsQuery.data ?? []
   const comparisonRevisionId = search.comparisonRevisionId ?? null
 
-  // Default the comparison to the most recent prior revision of the same
-  // record (the revision immediately older than the submitted one).
   const defaultComparisonId = useMemo(() => {
     if (!revision) return null
 
@@ -635,8 +551,6 @@ function ReviewWorkspace() {
     })
   }, [submission, revision, currentUserId])
 
-  // REV-01.3: the reviewer drafts comments privately while the review is
-  // active; they are only published when the reviewer returns the submission.
   const commentDrafts = useReviewCommentDrafts({
     revisionId,
     userId: currentUserId,
@@ -661,9 +575,6 @@ function ReviewWorkspace() {
     [decisions],
   )
 
-  // QA-180: the banner names who returned the submission. A decision row only
-  // carries the actor's id, so resolve it the way the rest of the app does
-  // rather than printing a UUID at the author.
   const returnedByUserId = latestReturn?.actor_user_id ?? null
 
   const returnedByNames = useUserNames(
@@ -678,8 +589,6 @@ function ReviewWorkspace() {
 
   const integrityDigest = revision?.integrity_digest ?? null
 
-  // Signing is offered from the banner as well as the inspector, so the
-  // dialog's state lives here.
   const [signingOpen, setSigningOpen] = useState(false)
 
   const signing = useSigningMeanings({
@@ -690,10 +599,6 @@ function ReviewWorkspace() {
     currentUserId,
   })
 
-  // The checks run on their own: the author's submit starts them, and a
-  // review that has none yet (an older submission, or a run that failed) gets
-  // them here, once, so nobody has to find a Run button before they can
-  // approve or sign.
   const autoRanChecks = useRef<string | null>(null)
 
   const needsChecks =
@@ -723,7 +628,6 @@ function ReviewWorkspace() {
     integrityDigest,
   )
 
-  // What happens next, in words, for the reader.
   const nextStepNames = useUserNames(
     [
       ...(submission?.assigned_reviewer_user_ids ?? []).filter(
@@ -753,17 +657,12 @@ function ReviewWorkspace() {
       : null,
   })
 
-  // --- Error / permission state ------------------------------------------
-
   const permissionDenied =
     (revisionQuery.error instanceof DataClientError &&
       (revisionQuery.error.code === 'permission_denied' ||
         revisionQuery.error.code === 'unauthenticated')) ||
     (submissionQuery.error instanceof DataClientError &&
       submissionQuery.error.code === 'permission_denied')
-
-  // --- Derived envelopes (computed before any early return so hook order
-  // is stable across renders) --------------------------------------------
 
   const beforeEnvelope = useMemo(() => {
     if (!comparisonRevisionQuery.data) return null
@@ -787,8 +686,6 @@ function ReviewWorkspace() {
     return { review: buildPreSignReview(afterEnvelope, diff), diff }
   }, [afterEnvelope, beforeEnvelope])
 
-  // --- Search state (the URL keeps deep links to a comment) ---------------
-
   function stayOnPage(patch: Partial<WorkspaceSearch>) {
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- stayOnPage runs from comparison and comment events, never during render.
     void navigate({
@@ -802,8 +699,6 @@ function ReviewWorkspace() {
   function navigateComparison(id: string | null) {
     stayOnPage({ comparisonRevisionId: id ?? undefined })
   }
-
-  // --- What the checks found, as sentences about a block ------------------
 
   const calculationLabel = useMemo(
     () => calculationLabelResolver(afterEnvelope?.sheetEvidence),
@@ -819,8 +714,6 @@ function ReviewWorkspace() {
     () => checkFindings(latestResult, calculationLabel),
     [latestResult, calculationLabel],
   )
-
-  // --- Decision -----------------------------------------------------------
 
   const openNextReview = useOpenNextReview()
 
@@ -839,8 +732,6 @@ function ReviewWorkspace() {
       await runDecision('approve', input)
     },
   })
-
-  // --- Render -------------------------------------------------------------
 
   const loading =
     revisionQuery.isLoading ||
@@ -909,7 +800,6 @@ function ReviewWorkspace() {
     commentAnchor !== null
 
   function startComment(requested: ReviewCommentTarget) {
-    // A suggestion is a private draft; only a reviewer deciding can make one.
     const canSuggest =
       permission?.canReview === true && submission?.state === 'submitted'
 
@@ -932,9 +822,6 @@ function ReviewWorkspace() {
   ) {
     if (!submission || !revision) return
 
-    // REV-01.3: returning carries the reviewer's private drafts — the decision
-    // is taken first (the drafts cannot leak if the return is refused), then
-    // the drafts are published together.
     if (kind === 'request_changes' && commentDrafts.count > 0) {
       await returnWithDraftComments(reviewsDataClient, {
         revisionId: revision.id,
@@ -956,7 +843,6 @@ function ReviewWorkspace() {
       queryKey: reviewWorkspaceQueryKeys.submissionForRevision(revision.id),
     })
 
-    // The decision is taken: say so and open the next review waiting.
     if (kind === 'request_changes' || kind === 'reject') {
       void openNextReview({
         revisionId,
@@ -969,8 +855,6 @@ function ReviewWorkspace() {
   const approvedAwaitingSignature =
     submission?.state === 'approved' && !isLocked && signing.meanings.length > 0
 
-  // A witness or co-signer arrives from their inbox with the meaning asked of
-  // them in the address, on a review that is not waiting on its approver.
   const signRequested =
     Boolean(search.signatureMeaning) &&
     submission?.state === 'submitted' &&
@@ -1093,8 +977,6 @@ function ReviewWorkspace() {
       </>
     ) : null
 
-  // A failed check reads where it happened, in words, and one press sends the
-  // review back with that sentence as a comment on the block.
   const renderBlockNote = (blockId: string) => {
     const here = shownFindings.filter((finding) => finding.blockId === blockId)
 
@@ -1133,9 +1015,6 @@ function ReviewWorkspace() {
       ),
   )
 
-  // COLLAB-04: the whole workspace shares the record's collaboration room;
-  // CollaborationRoom renders children unchanged until the provider is
-  // mounted, so SSR markup is unaffected.
   return (
     <CollaborationRoom roomId={collaborationRoomId}>
       <RouteShell>
@@ -1359,15 +1238,6 @@ function ReviewWorkspace() {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Helpers shared by the route component.
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Workspace header — record identity, status, stale/superseded banners.
-// ---------------------------------------------------------------------------
-
-/** NOTE-04: exported for tests — asserts the working-Notebook/evidence links. */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the header states identity, permission, lock and submission state for the same revision.
 export function WorkspaceHeader({
   submission,
@@ -1383,7 +1253,7 @@ export function WorkspaceHeader({
   embedded = false,
 }: {
   tabs?: React.ReactNode
-  /** Inside the experiment page, which already owns the title and tabs. */
+
   embedded?: boolean
   submission: ReviewSubmissionWire | null
   record: { identifier?: string; title?: string; kind?: string } | null
@@ -1393,7 +1263,7 @@ export function WorkspaceHeader({
   isLocked: boolean
   lockedAt: string | null
   lockedByRevisionId: string | null
-  /** NOTE-04: the reviewed record, for working-Notebook/evidence links. */
+
   recordId?: string | null
 }) {
   const isSuperseded =
@@ -1401,10 +1271,6 @@ export function WorkspaceHeader({
 
   const state = submission?.state ?? null
 
-  // GOV-04: one derived lifecycle from authoritative fields — never a
-  // second state machine. Viewed-revision supersession outranks the
-  // record-level lock, so an amended predecessor can never present its
-  // successor's lock as its own.
   const lifecycle = deriveReviewLifecycle({
     submissionState: state,
     lockedAt: lockedAt,
@@ -1540,15 +1406,6 @@ export function WorkspaceHeader({
   )
 }
 
-// ---------------------------------------------------------------------------
-// REV-01.3 — returned banner (author) and private draft tray (reviewer).
-// ---------------------------------------------------------------------------
-
-/**
- * The author-facing banner on a returned submission: who returned it, how many
- * threads remain to resolve, a jump to the first open comment, and a resubmit
- * action that stays disabled until every returned comment is resolved.
- */
 export function ReturnedCommentsBanner({
   openCommentCount,
   returnedByName,
@@ -1557,7 +1414,7 @@ export function ReturnedCommentsBanner({
   onGoToComment,
 }: {
   openCommentCount: number
-  /** Display name of the reviewer who returned it, when the workspace can name them. */
+
   returnedByName: string | null
   returnedAt: string | null
   recordId: string | null
@@ -1617,7 +1474,6 @@ export function ReturnedCommentsBanner({
   )
 }
 
-/** One reviewer draft: edit its body in place or delete it before returning. */
 function DraftCommentRow({
   draft,
   onEdit,
@@ -1711,11 +1567,6 @@ function DraftCommentRow({
   )
 }
 
-/**
- * The reviewer's private drafts. They are held in the reviewer's browser and
- * are not written to the database — and so not visible to the author — until
- * the reviewer returns the submission with them.
- */
 export function DraftCommentsTray({
   drafts,
   onEdit,
@@ -1757,10 +1608,6 @@ export function DraftCommentsTray({
   )
 }
 
-// ---------------------------------------------------------------------------
-// The document — the frozen revision read in full, with changes marked.
-// ---------------------------------------------------------------------------
-
 function ReviewDocument({
   beforeEnvelope,
   afterEnvelope,
@@ -1782,21 +1629,14 @@ function ReviewDocument({
   effectiveComparisonId: string | null
   marks: boolean
   onCommentTarget?: (target: ReviewCommentTarget) => void
-  /** A comment's count was pressed: reveal that thread in the margin. */
+
   onOpenComment?: (commentId: string) => void
   recordId: string | null
-  /** The frozen revision's own comments (the workspace's existing query). */
+
   revisionComments: CommentWire[]
   focusCommentId?: string
   renderBlockNote?: (blockId: string) => ReactNode
 }) {
-  /**
-   * R5-NOTE-01: an amendment creates a new revision, so a comment written
-   * against an earlier round is anchored to that earlier revision. The record
-   * read is the canonical `record_comments` RPC the comments panel already
-   * uses; only threads anchored to an older revision of this record are taken,
-   * and they are reported as no longer applying rather than re-anchored.
-   */
   const reviewedAt = revisionOptions.find(
     (option) => option.id === currentRevisionId,
   )?.created_at
@@ -1876,10 +1716,6 @@ function ReviewDocument({
     </section>
   )
 }
-
-// ---------------------------------------------------------------------------
-// The margin — comments beside the document, only where there are some.
-// ---------------------------------------------------------------------------
 
 function ReviewMargin({
   ref,
@@ -1963,8 +1799,6 @@ function ReviewMargin({
             ? (input) => {
                 const added = drafts.addDraft(input)
 
-                // The next comment starts fresh, on the revision, not stuck on
-                // the block the last one was about.
                 onCancelAnchor()
 
                 return added
@@ -1976,7 +1810,6 @@ function ReviewMargin({
   )
 }
 
-/** A failed check, in words, on the block it concerns. */
 function FindingNote({
   text,
   onRequest,
@@ -2000,11 +1833,6 @@ function FindingNote({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Inspector — revision identity, integrity, approval stepper, actions.
-// ---------------------------------------------------------------------------
-
-/** The Properties rows: status, record, when it was submitted and why. */
 function reviewPropertyItems({
   statusNode,
   identifier,
@@ -2069,7 +1897,6 @@ function ReviewInspector({
   revisionOptions,
   lifecycleStatus,
 }: {
-  /** The derived review lifecycle, shown as the Status property. */
   lifecycleStatus: keyof typeof toneByLifecycle
   revision: RevisionWire | null
   submission: ReviewSubmissionWire | null
@@ -2088,11 +1915,9 @@ function ReviewInspector({
   isLocked: boolean
   recordId: string | null
   onAfterAmendment: () => Promise<void>
-  /** All revisions of this record, for the amendment chain view. */
+
   revisionOptions: RevisionOptionWire[]
 }) {
-  // QA-180: an assigned reviewer is a person, not a UUID. Resolve them to names
-  // the way the rest of the app does; initials come from the name.
   const reviewerNames = useUserNames(
     submission?.assigned_reviewer_user_ids ?? [],
     { id: currentUserId, name: currentUserName },
@@ -2239,20 +2064,8 @@ async function runDecision(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Action buttons — request changes, reject, approve, withdraw, each behind a
-// confirmation dialog that states the explicit consequence.
-// ---------------------------------------------------------------------------
-
-/** Where the revision's checks stand for a decision. */
 export type ReviewChecksGate = 'passed' | 'running' | 'failed' | 'unknown'
 
-/**
- * The latest check result for the revision's own fingerprint decides: a
- * blocking failure stops Approve, and so does having no result yet (the
- * checks start by themselves). When the results cannot be read at all the
- * gate stays open and the server remains the authority.
- */
 // react-doctor-disable-next-line react-doctor/only-export-components -- reviewChecksGate is the page’s gate rule, used by the checks list and its tests.
 export function reviewChecksGate(
   results: ReviewCheckResultWire[] | null,
@@ -2297,30 +2110,28 @@ export function ActionButtons({
   draftList,
   openRequest = 0,
 }: {
-  /** A count that opens the Request changes dialog each time it goes up. */
   openRequest?: number
-  /** `bar` lays the decision out for the reading room's bar: two buttons and a menu. */
+
   layout?: 'panel' | 'bar'
-  /** Extra items for the bar's menu, above Reject. */
+
   menuItems?: ReactNode
-  /** The drafts a request for changes carries, listed in its dialog. */
+
   draftList?: ReactNode
   submission: ReviewSubmissionWire
   permission: ReturnType<typeof deriveReviewActionPermission>
   integrityDigest: string | null
-  /** REV-01.3: how many private drafts a return would carry. */
+
   draftCommentCount?: number
-  /** Why Approve cannot be used yet (the checks), in words; null when it can. */
+
   approveBlockedReason?: string | null
   onAfterDecision: (
     kind: ReviewDecisionKind,
     input: ReviewDecisionInput,
   ) => Promise<void>
   onApprovedForSigning?: () => void
-  /** Approve and sign in one dialog; when given, Approve opens it instead of its own confirmation. */
+
   onApproveAndSign?: () => void
-  /** A decision to open the dialog for on arrival: the header's Approve and
-   * Request changes link here, so the dialog is already open. */
+
   openDecision?: ReviewDecisionKind
 }) {
   const [note, setNote] = useState('')
@@ -2341,9 +2152,6 @@ export function ActionButtons({
       return
     openedFor.current = openDecision
 
-    // Where approving goes straight on to signing there is no approve dialog
-    // to open: Approve from the experiment's header lands here and carries on
-    // into the signing step, as the Approve and sign button does.
     if (openDecision === 'approve' && onApproveAndSign) {
       onApproveAndSign()
 
@@ -2369,8 +2177,6 @@ export function ActionButtons({
     setPendingKind('request_changes')
   }, [openRequest])
 
-  // QA-182: the decision RPC is awaited, so the dialog must not close under a
-  // failed action and the button must not accept a second submission.
   const [submittingKind, setSubmittingKind] =
     useState<ReviewDecisionKind | null>(null)
 
@@ -2430,7 +2236,6 @@ export function ActionButtons({
       setPendingKind(null)
       setNote('')
 
-      // Approving leads straight into signing; the dialog offers Sign later.
       if (kind === 'approve') onApprovedForSigning?.()
     } catch (err) {
       setError(renderError(err))
@@ -2453,7 +2258,7 @@ export function ActionButtons({
     },
     {
       kind: 'request_changes',
-      // REV-01.3: the return action states how many draft comments it carries.
+
       label:
         draftCommentCount > 0
           ? returnWithCommentsLabel(draftCommentCount)
@@ -2717,9 +2522,8 @@ function DecisionDialog({
   onOpenChange,
   open,
 }: {
-  /** False when something else (a menu item) opens the dialog. */
   trigger?: boolean
-  /** The drafts this return will publish, shown in the dialog. */
+
   draftList?: ReactNode
   kind: ReviewDecisionKind
   label: string
@@ -2727,15 +2531,15 @@ function DecisionDialog({
   icon: IconName
   disabled: boolean
   blockedReason?: ReviewBlockedReason
-  /** A plain-words reason for the disabled button, shown as its tooltip. */
+
   blockedText?: string
-  /** REV-01.3: draft comments this return will publish together. */
+
   draftCommentCount?: number
-  /** Spans both columns of the decision grid (the main decision). */
+
   wide?: boolean
   note: string
   setNote: (value: string) => void
-  /** QA-182: why the decision failed, shown where the action was taken. */
+
   error?: string | null
   submitting?: boolean
   onOpen: () => void
@@ -2821,10 +2625,6 @@ function DecisionDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Approval stepper derivation.
-// ---------------------------------------------------------------------------
-
 // react-doctor-disable-next-line react-doctor/only-export-components -- buildApprovalSteps derives the stepper from the submission and its decisions; the tests read it directly.
 export function buildApprovalSteps(
   submission: ReviewSubmissionWire | null,
@@ -2847,8 +2647,7 @@ export function buildApprovalSteps(
         : undefined,
     })),
     { id: 'approved', title: t('projects.revisionPage.steps.approved') },
-    // Approval is a decision; the record is only signed and locked once
-    // someone has signed it, so that is a step of its own.
+
     ...(includeSigning
       ? [
           {
@@ -2871,7 +2670,6 @@ export function buildStepperState(
 ): StepperState {
   if (!submission) return {}
 
-  // Each step names the person who did it, not whoever is looking at the page.
   const state: StepperState = {
     submission: {
       state: 'completed',
@@ -2911,7 +2709,7 @@ export function buildStepperState(
       state: 'completed',
       actor: approval ? { name: userLabel(approval.actor_user_id) } : undefined,
     }
-    // Approved is not signed: the last step waits until a signature exists.
+
     state.signed =
       signers.length > 0
         ? { state: 'completed', actor: { name: userLabel(signers[0]) } }
@@ -2927,14 +2725,6 @@ export function buildStepperState(
 
   return state
 }
-
-// ---------------------------------------------------------------------------
-// Inspector property row.
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Error / empty states.
-// ---------------------------------------------------------------------------
 
 function PermissionDenied() {
   return (
@@ -2963,10 +2753,6 @@ function MissingRevision() {
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Shared error rendering for action mutations.
-// ---------------------------------------------------------------------------
 
 // react-doctor-disable-next-line react-doctor/only-export-components -- renderError turns an action failure into the page’s sentence and is used by every action control.
 export function renderError<Thrown>(err: Thrown): string {
@@ -3002,22 +2788,6 @@ export function renderError<Thrown>(err: Thrown): string {
   return t('projects.revisionPage.errors.failed')
 }
 
-// ---------------------------------------------------------------------------
-// SIGN-001 — Signature panel and dialog.
-//
-// Signing is offered only after a review is approved, and only to an assigned
-// reviewer who has not already signed. The dialog states the signature
-// meaning, the target revision identity and integrity digest, and the
-// assurance level honestly — without compliance labelling. The signer must
-// type their recorded name to verify current signing intent at the 'standard'
-// assurance level.
-// ---------------------------------------------------------------------------
-
-/**
- * What the reader can sign right now, and why not when they cannot. The review
- * page asks this in two places (the signature panel and the next-step banner)
- * and the queries behind it are shared, so both always agree.
- */
 export function useSigningMeanings({
   submission,
   revision,
@@ -3041,9 +2811,6 @@ export function useSigningMeanings({
     enabled: submission !== null,
   })
 
-  // DEC-04 / ADR-0045: a signature requires a current certification. Read the
-  // signer's own attestation so the panel states the requirement instead of
-  // letting the step-up refuse the password attempt opaquely.
   const certifications = useQuery({
     queryKey: signatureCertificationQueryKeys.workspace(
       submission?.workspace_id ?? '',
@@ -3060,9 +2827,6 @@ export function useSigningMeanings({
     (certifications.data ?? []).find((row) => row.userId === currentUserId),
   )
 
-  // The sign target requires the revision's checks to have passed for the
-  // signed digest (SB008). Read them so the panel states the requirement
-  // instead of letting the password attempt be refused opaquely.
   const checksQuery = useQuery({
     queryKey: reviewCheckQueryKeys.resultsForRevision(
       submission?.revision_id ?? '',
@@ -3123,9 +2887,8 @@ export function SignaturePanel({
   dialogOnly = false,
   withDialog = true,
 }: {
-  /** Renders only the signing dialog, opened from elsewhere (the review bar). */
   dialogOnly?: boolean
-  /** False where another instance already holds the signing dialog. */
+
   withDialog?: boolean
   preSign?: PreSignInput | null
   submission: ReviewSubmissionWire
@@ -3137,9 +2900,9 @@ export function SignaturePanel({
   currentUserName: string
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Approve first, then sign, in the one dialog. `done` runs once the approval is recorded. */
+
   approveFirst?: { run: () => Promise<void>; done: () => void } | null
-  /** Runs once an approve-and-sign has been signed, so the reader can move on. */
+
   onApprovedAndSigned?: () => void
 }) {
   const queryClient = useQueryClient()
@@ -3174,7 +2937,7 @@ export function SignaturePanel({
         ? fetchSignatureWitnessCandidates(reviewsDataClient, submission.id)
         : Promise.resolve([]),
     enabled: projectId !== null,
-    // A background refresh keeps the list on screen instead of blanking it.
+
     placeholderData: keepPreviousData,
   })
 
@@ -3235,8 +2998,6 @@ export function SignaturePanel({
 
     try {
       if (approveFirst) {
-        // The decision is recorded first. If the password is then refused the
-        // review stays approved and the same dialog signs on the next try.
         await approveFirst.run()
         approveFirst.done()
       }
@@ -3279,9 +3040,6 @@ export function SignaturePanel({
 
       if (approveFirst) onApprovedAndSigned?.()
     } catch (err) {
-      // R5-SHELL-05: when the session behind the step-up has already ended, a
-      // retry can never succeed. Send the person to sign in and back to this
-      // review instead of leaving an error they cannot act on.
       if (isExpiredSigningSession(err)) {
         onOpenChange(false)
         void navigate({
@@ -3303,8 +3061,6 @@ export function SignaturePanel({
       !canRequestWitness ||
       !integrityDigest ||
       !selectedWitness ||
-      // REV-03: a witness who cannot read this record would never see the work
-      // item, so the request is refused before it is made.
       !selectedWitness.can_read_record ||
       members.isLoading ||
       members.isError
@@ -3401,8 +3157,6 @@ export function SignaturePanel({
                 {signatureMeaningLabel(sig.signature_meaning)}
               </p>
               {(() => {
-                // GOV-04: does this immutable signature still attest the
-                // revision being viewed? Amendments never move signatures.
                 const validity = deriveSignatureApplicability({
                   signatureDigest: sig.revision_integrity_digest,
                   viewedRevisionDigest: integrityDigest,
@@ -3451,8 +3205,7 @@ export function SignaturePanel({
                 currentUserName={currentUserName}
                 signing={signing}
                 error={error}
-                // An approved review waits for the signature; leaving the dialog
-                // is a choice to sign later, and the Inbox keeps the reminder.
+
                 preSign={preSign}
                 cancelLabel={
                   submission.state === 'approved'
@@ -3512,9 +3265,6 @@ export function SignaturePanel({
               {t('projects.revisionPage.signing.checksNotPassed')}
             </p>
           ) : eligibility.isSuccess && certifications.isSuccess ? (
-            // QA-184: signing has an off switch for every reason the panel can
-            // withhold it, so a person never faces an unexplained gap. Both
-            // lookups must be settled first, or the statement would be a guess.
             <p className="text-xs text-muted-foreground">
               {t('projects.revisionPage.signing.unavailable')}
             </p>
@@ -3539,8 +3289,7 @@ export function SignaturePanel({
                 member.name,
                 member.workspace_role,
               ),
-              // REV-03: the server's answer for this person, stated here so a
-              // member who cannot read the record reads as not askable.
+
               status: member.can_read_record
                 ? undefined
                 : {
@@ -3601,23 +3350,6 @@ export function SignaturePanel({
 function signatureMeaningLabel(meaning: SignatureMeaning): string {
   return SIGNATURE_MEANING_LABEL[meaning]
 }
-
-// ---------------------------------------------------------------------------
-// SIGN-002 — Evidence export and amendment sections.
-//
-// EvidenceExportSection fetches the machine-readable evidence bundle from the
-// export_revision_evidence RPC and offers it as a JSON download with a stable
-// filename. The bundle is deterministic (formatVersion 1) so it can be archived
-// or diffed. AmendmentSection is the explicit, traceable way to begin a new
-// draft from a locked record — it calls create_amendment, which records an
-// 'amend' revision, supersedes the locked revision and unlocks the record.
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// GOV-04 — Amendment chain. Ordered oldest-first from the authoritative
-// superseded_by edges; makes "signed, then amended" legible without moving
-// any signature or inventing relationships.
-// ---------------------------------------------------------------------------
 
 export function RevisionChainSection({
   revisionOptions,
@@ -3695,7 +3427,6 @@ function EvidenceExportSection({ revisionId }: { revisionId: string }) {
   )
 }
 
-/** SIGN-002: begin an amendment from a locked record. Exported for tests. */
 export function AmendmentSection({
   recordId,
   onAfterAmendment,

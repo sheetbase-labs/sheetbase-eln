@@ -15,11 +15,6 @@ import type { DataClient } from '#/lib/data-client'
 
 const searchExperiments = recordSearch(['Experiment'])
 
-/**
- * With nothing typed, the newest active experiments (a person who has never
- * opened one has no recent history to show); with a query, the workspace
- * search.
- */
 function experimentSearch(client: DataClient) {
   return async (q: string): Promise<PickerSearchResult> => {
     if (q.trim()) return searchExperiments(q)
@@ -42,12 +37,6 @@ export interface ExperimentChoice {
   title: string
 }
 
-/**
- * Choose an experiment. A caller that already holds the list passes it and the
- * picker filters it locally; otherwise the picker searches the workspace on
- * the server, starting from the person's recent experiments, so it keeps
- * working past the first hundred.
- */
 export function ExperimentPicker({
   value,
   onChange,
@@ -72,8 +61,6 @@ export function ExperimentPicker({
     [experiments],
   )
 
-  // A stored value may not be among the recent results: read it by id so the
-  // field can still name it.
   const known = experiments?.some((e) => e.id === value) ?? false
 
   const stored = useQuery({

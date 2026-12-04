@@ -1,9 +1,3 @@
-/**
- * The ready-made compound registry and its lot model. The structure field is a
- * field type the Chemistry plugin provides, and repeats are caught with the
- * plugin's same-thing rule, so the plugin has to be installed and switched on
- * first.
- */
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
 import { setSamenessRule } from '#/lib/registry-sameness'

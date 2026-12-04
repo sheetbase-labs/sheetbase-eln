@@ -22,10 +22,6 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { SnapshotVersion } from './snapshot-data'
 
-/**
- * Put a snapshot into an experiment's notebook: pick the experiment, and the
- * notebook gets a reference to this exact snapshot. The toast opens it.
- */
 export function CiteSnapshotDialog({
   datasetId,
   snapshot,

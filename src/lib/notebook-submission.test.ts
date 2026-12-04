@@ -114,7 +114,7 @@ describe('submissionReadinessChecks', () => {
     const sheetCheck = check(checks, 'sheet-edits')
     expect(sheetCheck.state).toBe('manual')
     expect(sheetCheck.detail).toMatch(/can’t see edits inside a sheet/i)
-    // A manual check alone never blocks — it points at the Sheet surface.
+
     expect(submissionHasBlockingChecks(checks)).toBe(false)
   })
 })
@@ -166,8 +166,7 @@ describe('submissionSheetInstanceIds', () => {
 
     expect(submissionCompositionSummary(blocks)).toEqual({
       blockCount: 3,
-      // Distinct instances only — the same Sheet embedded twice is one
-      // Sheet to check before submitting.
+
       sheetCount: 1,
     })
   })

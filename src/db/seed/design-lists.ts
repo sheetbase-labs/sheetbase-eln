@@ -1,17 +1,3 @@
-/**
- * The list boards (Experiments, Samples, Protocols, project overviews) tell one
- * story: who owns each record, which protocol version it follows, and when it
- * was started and last touched, all against the frozen design clock. The steps
- * that create these records stamp the real clock and a placeholder owner, so
- * this one runs last and sets the board's values.
- *
- * Everything is an idempotent update keyed by identifier. Dates need three
- * triggers out of the way (the same ones the design clock step handles):
- * `set_updated_at` forces now() on any change, `prevent_locked_record_mutation`
- * refuses signed records, `assert_record_project_active` refuses the archived
- * projects' records, and `change_event_records` would log a seed correction as
- * if a person had made it.
- */
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
@@ -39,7 +25,6 @@ const PROJECTS = {
   tff: 'aav8-tff-concentration',
 } as const
 
-/** Before the design clock's 30-day window, so these stay out of "recent". */
 const LONG_AGO = '2026-08-14T10:00:00+01:00'
 
 interface ExperimentRow {
@@ -48,7 +33,7 @@ interface ExperimentRow {
   owner: keyof typeof USERS
   project: keyof typeof PROJECTS
   protocol: [identifier: string, version: number] | null
-  /** Null keeps the date the earlier steps set. */
+
   started: string | null
   updated: string
 }
@@ -150,7 +135,7 @@ const EXPERIMENTS: ExperimentRow[] = [
     started: '2026-09-10T09:00:00+01:00',
     updated: '2026-09-11T16:00:00+01:00',
   },
-  // The project overviews' own recent experiments.
+
   {
     identifier: 'EXP-0127',
     title: 'Day 3 stability pull, 2–8 °C',
@@ -198,18 +183,11 @@ const EXPERIMENTS: ExperimentRow[] = [
   },
 ]
 
-/**
- * The project each named experiment ends up in. Their notebooks are written
- * before this step moves them, so the notebook step reads this to write each
- * one for the work it belongs to (an Ambr run gets an Ambr method, not the
- * CAR-T media screen it was created under).
- */
 export const FINAL_PROJECT_KEY: Readonly<Record<string, string>> =
   Object.fromEntries(
     EXPERIMENTS.map((e) => [e.identifier, PROJECTS[e.project]]),
   )
 
-/** The controlled documents' names as the Protocols board writes them. */
 const PROTOCOL_TITLES: Array<[string, string]> = [
   ['PRT-021', 'Depth-filter clarification screen'],
   ['PRT-018', 'Transfection ratio sweep'],
@@ -239,7 +217,6 @@ interface SampleRow {
   }
 }
 
-/** Samples whose placeholder names differ from the registry and lineage boards. */
 const SAMPLES: SampleRow[] = [
   {
     identifier: 'SMP-1002',
@@ -316,8 +293,6 @@ export async function seedDesignListData(db: Db): Promise<void> {
 }
 
 async function correctExperiments(db: Db): Promise<void> {
-  // Every other experiment predates the 30-day window the Experiments board
-  // filters to.
   await db.execute(sql`
     update api.records r
        set updated_at = ${LONG_AGO}
@@ -386,12 +361,6 @@ async function correctSamples(db: Db): Promise<void> {
          and identifier = ${s.identifier}`)
 }
 
-/**
- * The Datasets board names two models at their second version ("ELISA and
- * turbidity v2", "ViCell v2"). Each gets its next schema version, with the
- * same fields, and its datasets move to it. Datasets keep their rows because
- * the new version carries the same field ids.
- */
 export async function seedDesignDatasetModels(db: Db): Promise<void> {
   for (const key of ['elisa_turbidity', 'vicell_viability']) {
     const definition = await db.execute<{ id: string }>(sql`

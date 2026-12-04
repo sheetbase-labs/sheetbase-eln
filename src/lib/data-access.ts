@@ -1,11 +1,3 @@
-/**
- * Data access in the app: whether the signed-in person sees technical details
- * (keys, API routes, Postgres names), the roles setting behind it, and the
- * personal read-only SQL logins.
- *
- * Everyone without data access keeps exactly the scientist-facing UI: gate
- * every technical affordance on `useDataAccess()`.
- */
 import { useRouteContext } from '@tanstack/react-router'
 import { hasCapability } from './capability'
 
@@ -22,10 +14,6 @@ export {
 
 export type { DataAccessRole } from './data-access-roles'
 
-/**
- * Whether a workspace role is one the data-access setting enables. client_viewer
- * never is. `roles` is the workspace's setting; without it the default applies.
- */
 export function canUseDataAccess(
   role: string | null | undefined,
   roles: readonly string[] = DEFAULT_DATA_ACCESS_ROLES,
@@ -35,18 +23,12 @@ export function canUseDataAccess(
   return hasDataAccess(role, roles)
 }
 
-/**
- * Whether the signed-in person's role has data access. Read from the root
- * route context, so it is right on first paint. The database stays the
- * authority: every technical read and write is checked there as well.
- */
 export function useDataAccess(): boolean {
   const { auth } = useRouteContext({ from: '__root__' })
 
   return Boolean(auth?.dataAccess)
 }
 
-/** Whether the signed-in person is a workspace admin (root route context). */
 export function useIsWorkspaceAdmin(): boolean {
   const { auth } = useRouteContext({ from: '__root__' })
 
@@ -84,7 +66,6 @@ export async function updateDataAccessRoles(
   })
 }
 
-/** A personal SQL login as listed: never carries the password. */
 export interface SqlLogin {
   id: string
   name: string
@@ -96,7 +77,6 @@ export interface SqlLogin {
   status: 'active' | 'expired' | 'revoked' | 'suspended'
 }
 
-/** What minting or rotating returns once: the password is not stored. */
 export interface SqlLoginSecret {
   id: string
   username: string
@@ -189,7 +169,6 @@ export async function revokeSqlLogin(
   })
 }
 
-/** Whether the database can serve SQL logins (its roles are bootstrapped). */
 export async function fetchSqlAccessReady(
   client: DataClient = notebookDataClient,
 ): Promise<boolean> {

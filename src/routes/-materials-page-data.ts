@@ -1,9 +1,3 @@
-/**
- * The materials registry's reads and writes.
- *
- * The list, the inspector and the dialogs each read from this module, so the
- * route composes them instead of owning every query and mutation itself.
- */
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
@@ -52,8 +46,6 @@ import type { MaterialTab } from './-materials-page-model'
 
 const MATERIAL_MODEL = requireBuiltInModel('material')
 
-/** What the lot is registered as; the form collects it and the mutation sends
- * it. */
 export interface RegisterLotInput {
   projectId: string
   title: string
@@ -69,7 +61,6 @@ export interface RegisterLotInput {
   typeFields?: ModelFieldRecordValues['customFields']
 }
 
-/** What a replacement lot states about itself. */
 export interface ReplacementLotInput {
   lot: string
   expiry: string
@@ -78,7 +69,6 @@ export interface ReplacementLotInput {
   reason?: string
 }
 
-/** The registry's pages, its capability gates and the shared list chrome. */
 export function useMaterialsReads(tab: MaterialTab | undefined) {
   const canWrite = useHasCapability('record.create')
   const canPlaceOrders = useHasCapability('schema.edit')
@@ -114,7 +104,6 @@ export function useMaterialsReads(tab: MaterialTab | undefined) {
 
 export type MaterialsReads = ReturnType<typeof useMaterialsReads>
 
-/** The lots on every page the screen holds, soonest expiry first. */
 export function materialRows(
   page: MaterialsReads['page'],
   archivedPage: MaterialsReads['archivedPage'],
@@ -125,8 +114,6 @@ export function materialRows(
   ]).map(toMaterialListRow)
 }
 
-/** The open lot's own reads: what used it, its replacement and its
- * certificate. */
 export function useMaterialLotReads(sel: MaterialListRow | undefined) {
   const usage = useQuery({
     queryKey: ['ui-port', 'materials', 'usage', sel?.id ?? ''],
@@ -152,10 +139,6 @@ export function useMaterialLotReads(sel: MaterialListRow | undefined) {
   return { usage, replacementLink, certificate }
 }
 
-/**
- * Every write the screen makes on a lot: quarantine, restore, a replacement
- * lot, receiving stock, and registering a new lot.
- */
 export function useMaterialLotActions({
   sel,
   queryClient,
@@ -167,16 +150,14 @@ export function useMaterialLotActions({
 }: {
   sel: MaterialListRow | undefined
   queryClient: QueryClient
-  /** Quarantine and its reason field close together, as they always have. */
+
   closeQuarantine: () => void
   closeReplacement: () => void
   closeRegister: () => void
   closeReceive: () => void
-  /** The route opens the new lot once it exists. */
+
   onRegistered: (created: { id: string; identifier: string }) => void
 }) {
-  // A quarantined lot is isolated, not gone: the same RPC restores it. The
-  // reason is the operator's, never a fabricated ledger entry.
   const quarantine = useMutation({
     mutationFn: (reason: string) =>
       recordReagentMovement(notebookDataClient, {
@@ -267,7 +248,6 @@ export function useMaterialLotActions({
 
       if (!input.typeKey) return created
 
-      // A subtype gives the lot its own ID.
       const typed = await saveNewObjectFields(
         notebookDataClient,
         MATERIAL_MODEL,
@@ -325,7 +305,6 @@ export function useMaterialLotActions({
   return { quarantine, restore, replacement, register, receive }
 }
 
-/** Every dialog the list opens, and the quarantine reason the confirm holds. */
 export function useMaterialsDialogs() {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [registerOpen, setRegisterOpen] = useState(false)
@@ -350,7 +329,7 @@ export function useMaterialsDialogs() {
     setQuarantineReason,
     reorderOpen,
     setReorderOpen,
-    /** Quarantine and its reason field close together, as they always have. */
+
     closeQuarantine: () => {
       setQuarantineOpen(false)
       setQuarantineReason('')
@@ -360,10 +339,6 @@ export function useMaterialsDialogs() {
 
 export type MaterialsDialogs = ReturnType<typeof useMaterialsDialogs>
 
-/**
- * The lots on screen: the selected row, the tab's counts and the tab a linked
- * lot lives on.
- */
 export function useMaterialsListModel({
   reads,
   tab,
@@ -392,9 +367,6 @@ export function useMaterialsListModel({
 
   const openOrder = sel ? openOrderFor(reads.orders.data, sel.uuid) : undefined
 
-  // A link such as `?selected=<lot>` names a lot, not a tab. When that lot
-  // lives on another tab (an expired or quarantined lot, say) move to the tab
-  // that holds it instead of selecting the first row of the wrong list.
   const linkedTab = linkedMaterialTab({
     rows,
     selected: search.selected,

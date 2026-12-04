@@ -1,7 +1,3 @@
-/**
- * Settings → Storage and labels, storage locations: the tree, what a person who
- * can only view sees, and the rule that a location holding samples stays put.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,

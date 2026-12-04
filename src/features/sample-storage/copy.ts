@@ -1,4 +1,3 @@
-/** Words on the sample and storage cards, read as `t('features.sampleStorage.…')`. */
 export const copy = {
   cards: {
     withdraw: { apply: 'Take it', applying: 'Taking…', applied: 'Taken' },

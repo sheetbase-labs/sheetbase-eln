@@ -1,8 +1,3 @@
-/**
- * The report's readiness inspector: whether it can be generated, what needs
- * attention, who owns it, and the status moves it offers. Split from the route
- * so the screen's own component stays about the page around it.
- */
 import { Button } from '#/components/ui/button'
 import {
   DescriptionList,
@@ -14,7 +9,6 @@ import { formatDate } from '#/lib/format-date'
 import type { ReportDetail } from '#/lib/reports'
 import { t } from '#/copy'
 
-/** How the report's sections stand: ready, stale, or with no source left. */
 export interface ReadinessCounts {
   valid: number
   stale: number

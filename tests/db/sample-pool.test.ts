@@ -1,8 +1,3 @@
-/**
- * Pooling: `api.pool_samples` takes a volume from each source by withdrawal,
- * makes one new sample holding the total, and links every source to it.
- * All or nothing; viewers and mixed units are refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

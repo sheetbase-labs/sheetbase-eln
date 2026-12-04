@@ -15,11 +15,6 @@ import {
 import type { SheetInstance } from '#/lib/sheet-instance-data'
 import { t } from '#/copy'
 
-/**
- * The sheet page's data model: the instance, the project and owning record it
- * names, the breadcrumb trail that follows from them, and whether the record
- * that owns the sheet leaves it read-only.
- */
 export function useSheetPageModel({
   sheetId,
   projectIdParam,
@@ -27,10 +22,6 @@ export function useSheetPageModel({
   sheetId: string
   projectIdParam: string | undefined
 }) {
-  // NAV-02: context-preserving navigation. The Sheet reconstructs its
-  // project/owning-notebook context from stable IDs on the instance itself —
-  // never from browser history or the referring page. The same query key the
-  // workspace uses is shared so the context read costs no extra fetch.
   const instanceQuery = useQuery({
     queryKey: ['sheet-instance', sheetId],
     queryFn: () => fetchSheetInstance(sheetId, sheetInstanceDataClient),
@@ -67,10 +58,6 @@ export function useSheetPageModel({
   }
 }
 
-/**
- * The sheet's location: its project and the record that owns it, when it has
- * them, then the sheet itself.
- */
 function sheetTrail({
   instance,
   instanceProjectId,
@@ -97,7 +84,6 @@ function sheetTrail({
   }
 
   if (owningRecordId && owningRecord) {
-    // An experiment has one page; any other owner keeps its notebook.
     trail.push({
       label: owningRecord.title,
       link:
@@ -118,7 +104,6 @@ function sheetTrail({
   return trail
 }
 
-/** A sheet owned by a locked or archived record is read-only. */
 function owningRecordReadOnly(
   owningRecordId: string | null,
   owningRecord: NotebookRecord | null | undefined,

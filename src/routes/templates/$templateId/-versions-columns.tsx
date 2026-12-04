@@ -22,7 +22,6 @@ function ChangeValue({ value }: { value: string | undefined }) {
   )
 }
 
-/** The definition changes one version recorded, as a table's columns. */
 export const changeSetColumns: RegistryColumn<TemplateChangeSetEntry>[] = [
   {
     id: 'change',
@@ -54,8 +53,6 @@ export const changeSetColumns: RegistryColumn<TemplateChangeSetEntry>[] = [
   },
 ]
 
-/** The versions table's columns; `records` counts the notebooks on each
- * version, read from the usage matrix. */
 export function versionColumns(
   ownerLabel: (userId: string) => string,
   records: Map<string, number>,

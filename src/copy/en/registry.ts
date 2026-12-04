@@ -1,4 +1,3 @@
-/** Registries: record models whose entries get one number and a duplicate check. */
 export const registry = {
   title: 'Registry',
   navLabel: 'Registry',

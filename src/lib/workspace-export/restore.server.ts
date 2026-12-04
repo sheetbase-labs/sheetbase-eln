@@ -1,18 +1,3 @@
-/**
- * Puts a workspace archive (an export or a backup) back into a database.
- *
- * It is meant for an empty, migrated database on the same version of
- * Sheetbase: a new deployment, or a rehearsal. The archive's rows are inserted
- * as they were, in one transaction, with triggers off so the audit trail and
- * signed revisions arrive exactly as they were written rather than being
- * recorded again. Files are written to the configured storage first, each
- * checked against the hash in the manifest.
- *
- * What an archive never holds (password hashes, API keys, sign-in secrets) is
- * not restored: people sign in again, and API keys and webhook secrets are
- * created again. Tables that depend on such a secret are skipped and named in
- * the report.
- */
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -29,7 +14,6 @@ import { ARCHIVE_FORMAT_VERSION } from './format'
 
 const INSERT_BATCH = 500
 
-/** Ceiling on one restored file, matching the largest the product accepts. */
 const FILE_MAX_BYTES = 1024 * 1024 * 1024
 
 export interface RestoreReport {
@@ -41,7 +25,6 @@ export interface RestoreReport {
   dryRun: boolean
 }
 
-// Restore skips entries with absent or falsy paths or hashes.
 const optionalArchiveString = z
   .union([z.string(), z.literal(false), z.literal(0), z.null()])
   .optional()
@@ -74,7 +57,6 @@ export class RestoreError extends Error {
   }
 }
 
-/** Unpacks an archive to a directory without holding it in memory. */
 export async function extractArchive(
   zipPath: string,
   directory: string,
@@ -88,7 +70,6 @@ export async function extractArchive(
     if (file.name.endsWith('/')) return
     const target = resolve(root, file.name)
 
-    // An archive is untrusted input: refuse a path that leaves the folder.
     if (!target.startsWith(root + sep)) {
       failure = new RestoreError(`unsafe path in archive: ${file.name}`)
 
@@ -123,7 +104,6 @@ export async function extractArchive(
     // SAFETY: A file read stream without an encoding yields Buffer chunks.
     unzip.push(chunk as Uint8Array)
 
-    // unzip.push invokes onfile synchronously, which can assign failure.
     // oxlint-disable-next-line typescript/no-unnecessary-condition
     if (failure) throw failure
   }
@@ -131,7 +111,6 @@ export async function extractArchive(
   unzip.push(new Uint8Array(0), true)
   await Promise.all(writers)
 
-  // The final unzip.push can invoke onfile and assign failure as well.
   // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (failure) throw failure
 }
@@ -173,11 +152,10 @@ async function insertTable(
 
   const flush = async () => {
     if (batch.length === 0) return
-    // Only the columns the archive has: the rest take their defaults.
+
     const present = new Set<string>()
 
     for (const line of batch) {
-      // Preserve native key enumeration; PostgreSQL validates inserted row shape.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       for (const key of Object.keys(JSON.parse(line) as object)) {
         if (columns.has(key)) present.add(key)
@@ -249,7 +227,6 @@ export async function restoreWorkspaceArchive(input: {
     for (const table of manifest.tables) {
       if (!table.path || !table.sha256) continue
 
-      // Check in manifest order so the first reported mismatch stays stable.
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
       if ((await sha256Of(join(directory, table.path))) !== table.sha256) {
         throw new RestoreError(
@@ -264,7 +241,6 @@ export async function restoreWorkspaceArchive(input: {
 
     for (const file of restorableFiles) {
       if (
-        // Check in manifest order so the first reported mismatch stays stable.
         // react-doctor-disable-next-line react-doctor/async-await-in-loop
         (await sha256Of(join(directory, file.path))) !== file.sha256
       ) {
@@ -279,7 +255,6 @@ export async function restoreWorkspaceArchive(input: {
     const plan = manifest.tables.flatMap((table) => {
       if (!table.path || table.rows === 0) return []
 
-      // A table that lost a secret column cannot be rebuilt without it.
       if (table.droppedColumns.length > 0 && table.name !== 'internal.user') {
         skippedTables.push({
           name: table.name,
@@ -328,11 +303,9 @@ export async function restoreWorkspaceArchive(input: {
         )
       }
 
-      // Files first: if they fail nothing has touched the database yet.
       for (const file of restorableFiles) {
         const storageKey = file.path.replace(/^files\//, '')
 
-        // Keep writes ordered and bound storage to one stream at a time.
         // react-doctor-disable-next-line react-doctor/async-await-in-loop
         if (await input.storage.head(storageKey)) continue
         const bytes = createReadStream(join(directory, file.path))

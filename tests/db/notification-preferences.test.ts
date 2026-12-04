@@ -1,7 +1,3 @@
-/**
- * WORK-03.1 — notification preferences are per-user: own-row reads, upsert by
- * event type, quiet hours and digest time, and HH:MM validation.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

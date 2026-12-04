@@ -1,12 +1,3 @@
-/**
- * Server function behind Settings → Members: email an invitation link when the
- * install can send mail. The invitation itself is made by the database (and the
- * token is returned to the inviter's browser, which keeps the copy-link
- * fallback); this only delivers the same link by email.
- *
- * Server-only modules are imported inside the handler: the settings route
- * imports this file in the client bundle.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 export type EmailInvitationResult =
@@ -42,9 +33,6 @@ export const emailInvitationFn = createServerFn({ method: 'POST' })
 
     if (!config) return { sent: false, reason: 'no_mail_server' }
 
-    // Only the token's holder may have it mailed: it must match a pending
-    // invitation of this workspace, so the endpoint cannot be used to send
-    // arbitrary text to arbitrary addresses.
     const pool = getPool(env.DATABASE_URL)
 
     const { rows } = await pool.query<{

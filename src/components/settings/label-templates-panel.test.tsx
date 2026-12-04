@@ -1,7 +1,3 @@
-/**
- * Settings → Storage and labels, label templates: the list, the live preview
- * and what a view-only person can and cannot change.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

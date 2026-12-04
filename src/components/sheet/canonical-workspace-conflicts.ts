@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import type { DataClient } from '#/lib/data-client'
 import { fetchCellConflicts } from './cell-conflict-data'
 
-/** Keep a resolved selection visible while removing it from the open count. */
 export function useCanonicalWorkspaceConflicts({
   instanceId,
   hasSelection,

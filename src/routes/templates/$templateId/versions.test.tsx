@@ -1,10 +1,3 @@
-/**
- * R5-CONFIG-04 — the Versions tab: the per-version change set read from the
- * stored definitions, the signature list, the records-on-this-version split,
- * and the stale-publish refusal. `?state=denied` stays view-only. The four
- * acceptance states (populated, empty, denied, stale) are driven over the real
- * fetch/parse path with a mocked /api/db client.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,7 +9,6 @@ import { DataClientError } from '#/lib/data-client'
 import type { notebookTemplateVersionWireSchema } from '#/lib/notebook-template-data'
 import type * as NotebookTemplateData from '#/lib/notebook-template-data'
 
-/** The URL search this suite drives: the state and the version to show. */
 interface VersionsSearch {
   state?: 'denied'
   v?: string
@@ -173,7 +165,6 @@ function withData(versions: VersionWire[], records: RecordWire[] = []) {
   })
 }
 
-/** A React component: something that can be called. */
 const routeComponent = z.custom<React.ComponentType>(
   (value) => z.function().safeParse(value).success,
 )
@@ -205,7 +196,6 @@ describe('Template versions', () => {
     withData([VERSION_2, VERSION_1], [recordWire()])
     renderRoute()
 
-    // Change set of the selected (current) version against the one before it.
     expect(await screen.findByText('Changes since v1')).toBeTruthy()
     const changes = screen.getByRole('list', { name: 'Changes in version 2' })
 
@@ -215,14 +205,12 @@ describe('Template versions', () => {
 
     expect(added?.textContent).toContain('Added')
 
-    // Signatures list names the publisher of the selected version.
     const signatures = screen.getByText('Signatures').closest('section')
 
     if (!signatures) throw new Error('Signature section required')
     expect(within(signatures).getByText(/user-9/)).toBeTruthy()
     expect(within(signatures).getByText(/No signature recorded/)).toBeTruthy()
 
-    // Records-on-this-version split.
     const total = screen.getByText('Total').parentElement
 
     if (!total) throw new Error('Record total required')

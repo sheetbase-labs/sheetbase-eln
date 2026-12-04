@@ -1,20 +1,3 @@
-/**
- * DATA-01 import parsers. Files and clipboard become a tabular preview.
- * This module does not write Datasets or Records.
- */
-/**
- * DSET-05.6 — import limits.
- *
- * Sized from the real exports this flow exists for, measured 2026-10-04:
- *  - a 96-well plate reader export is ~96 data rows per plate; a plate-map
- *    workbook with several plates and metadata sheets runs to a few MiB;
- *  - a 14-day bioreactor trend export sampled once a minute is
- *    14 × 24 × 60 = 20,160 rows per signal, and a wide export with several
- *    signals is ~100k rows of text.
- * The previous 10 MiB / 1,000-row cap rejected both. Parsing runs on the
- * server (never in the browser) so the larger bound does not load the file
- * into the client.
- */
 import { z } from 'zod'
 
 export const IMPORT_LIMITS = {
@@ -24,11 +7,9 @@ export const IMPORT_LIMITS = {
 
 export type ImportFormat = 'csv' | 'tsv' | 'json' | 'xlsx' | 'clipboard'
 
-/** A value a JSON export holds: the JSON its author wrote. */
 type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/** One row of a JSON export: a value by column name. */
 const jsonRowSchema = z.record(z.string(), z.json())
 
 export type ImportDelimiter = ',' | ';' | '\t'
@@ -267,8 +248,6 @@ function matrixToSheet(
 
   if (!usable.length) throw new ImportParseError('Import contains no data.')
 
-  // Instrument exports prefix the table with a `# Key: value` metadata block.
-  // Skip those leading comment lines so the header row is the first real row.
   if (header) {
     let firstRow = 0
 
@@ -318,7 +297,6 @@ export function uniquifyHeaders(headers: string[]): string[] {
   })
 }
 
-/** A file's text as JSON; a syntax error is the import's own message. */
 function parseJsonText(text: string): JsonValue {
   try {
     // SAFETY: JSON.parse returns exactly the ECMAScript values a JSON text can express, which is JsonValue.
@@ -465,7 +443,6 @@ async function parseXlsx(
   return { format: 'xlsx', sheets, detectedTypes: [] }
 }
 
-/** Does this look like an .xlsx workbook (a ZIP archive)? */
 export function isXlsxBytes(bytes: Uint8Array): boolean {
   return (
     bytes.length > 4 &&
@@ -476,7 +453,6 @@ export function isXlsxBytes(bytes: Uint8Array): boolean {
   )
 }
 
-/** Every worksheet with data, as the rows and cells it holds (no header handling). */
 export async function readXlsxMatrices(
   bytes: ArrayBuffer,
 ): Promise<Array<{ name: string; matrix: string[][] }>> {
@@ -521,7 +497,6 @@ export async function readXlsxMatrices(
   return sheets
 }
 
-/** Rows and cells as comma-separated text, quoting what needs it. */
 export function matrixToCsv(matrix: string[][]): string {
   const cell = (value: string) =>
     /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
@@ -550,10 +525,6 @@ function xmlAttr(attrs: string, name: string): string | null {
   return match ? xmlDecode(capture(match, 1)) : null
 }
 
-/**
- * Where a sheet's relationship id points. The attributes come in any order:
- * Excel writes Id first, openpyxl and other libraries write Target first.
- */
 function relTarget(rels: string, rId: string): string {
   for (const tag of rels.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
     const attrs = tag[1] || ''
@@ -771,7 +742,6 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 
-/** Test helper: build an uncompressed ZIP (store method) from path → bytes. */
 export function zipStore(
   files: Record<string, string | Uint8Array>,
 ): ArrayBuffer {

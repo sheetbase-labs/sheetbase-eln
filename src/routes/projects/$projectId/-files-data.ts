@@ -32,7 +32,6 @@ interface ProjectFile {
   uploadedAt: string
 }
 
-/** The row the tab renders; `uploadedBy` is the resolved name, never a raw id. */
 export interface ProjectFileDisplayRow {
   key: string
   id: string
@@ -126,8 +125,6 @@ function formatSize(bytes: number | null): string {
 function formatKind(mediaType: string | null): string {
   if (!mediaType) return '—'
 
-  // The short name a scientist knows (XLSX, PDF); a long subtype that maps to
-  // nothing reads as its family (Image, Text) rather than the whole string.
   const key = getFileType(mediaType)
 
   if (key !== 'empty' && key.length <= 6) return key.toUpperCase()

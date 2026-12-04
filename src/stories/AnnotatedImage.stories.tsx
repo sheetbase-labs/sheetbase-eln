@@ -8,12 +8,6 @@ import type { ImageAnnotation } from '#/lib/image-annotations'
 
 import { GEL } from './gel-fixture'
 
-/**
- * A notebook image with its marks drawn above it. The picture is an inline SVG
- * of a gel, so the story needs no file; the marks are positions as fractions of
- * the image, so they hold at any size.
- */
-
 const annotations: ImageAnnotation[] = [
   { id: 'l1', kind: 'lane', x: 0.15, text: 'Ladder', color: 'yellow' },
   { id: 'l2', kind: 'lane', x: 0.3, text: 'Input', color: 'white' },
@@ -48,18 +42,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Arrows, a label and three lane names over the image. */
 export const Annotated: Story = {}
 
-/** No marks: the image alone, with no lane strip. */
 export const Plain: Story = { args: { annotations: [] } }
 
-/** Only lane names: the strip sits above the image. */
 export const LanesOnly: Story = {
   args: { annotations: annotations.filter((a) => a.kind === 'lane') },
 }
 
-/** The mark layer on its own, at the image's size. */
 export const MarksLayer: Story = {
   render: () => (
     <svg

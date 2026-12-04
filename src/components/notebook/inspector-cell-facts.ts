@@ -32,7 +32,6 @@ const FIELD_TYPE_LABEL: Record<FieldDefinition['logicalType'], string> = {
 
 const inspectorValue = z.json().optional()
 
-/** Format a stored field value for the inspector; `null` when empty. */
 function formatCellValue(
   value: z.output<typeof inspectorValue>,
   field: FieldDefinition | null,
@@ -72,12 +71,10 @@ function formatCellValue(
   return String(scalar.data)
 }
 
-/** The unit a column's values are stored in. */
 function fieldUnit(field: FieldDefinition | null): string | null {
   return field?.quantity?.storageUnit || null
 }
 
-/** A number in the column's display unit when it has one, as people read it. */
 function cellDisplay(
   value: z.output<typeof inspectorValue>,
   field: FieldDefinition | null,
@@ -145,8 +142,6 @@ function evaluateValidation(
     return { state: 'unknown', rule }
   }
 
-  // Out of range: the same plain sentence the sheet's foot band shows. The
-  // value is stored and flagged, so the rule is not repeated underneath.
   const breach = benchRangeBreach({ field }, String(numeric))
 
   if (breach) return { state: 'error', headline: breach, detail: null }
@@ -190,15 +185,13 @@ function provenanceFacts(
   }
 }
 
-/** Build the inspector's value, validation and provenance facts from canonical
- * sheet data. Unrecorded instrument, capture and actor facts remain absent. */
 export function canonicalCellFacts(input: {
   column: CanonicalSheetGridColumn | null
   value: unknown
   valueState?: BoundValueState | null
   rowLabel?: string | null
   blockLabel?: string | null
-  /** Members' names by user id, for person columns. */
+
   people?: ReadonlyMap<string, string>
 }): NotebookInspectorCellFacts {
   const { column } = input
@@ -230,7 +223,6 @@ export function canonicalCellFacts(input: {
   }
 }
 
-/** Where a column's values live, in a scientist's words. */
 const SOURCE_LABEL = {
   bound: 'notebook.notebookInspector.linked',
   local: 'notebook.notebookInspector.thisSheet',

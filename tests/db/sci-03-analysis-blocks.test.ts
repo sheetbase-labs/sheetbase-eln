@@ -1,10 +1,3 @@
-/**
- * SCI-03 database contract proof for notebook analysis blocks: definition
- * reference integrity, frozen-authority rules (only the SECURITY DEFINER
- * RPCs may write a frozen payload), version-pinned frozen evidence (no
- * embedded rows), and submit-time revision binding through the revisions
- * trigger. Fixtures build a canonical Dataset per decision 0037.
- */
 import pg from 'pg'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -21,7 +14,6 @@ let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
 const clients: Client[] = []
 
-// Fixture state shared by tests.
 let experimentId = ''
 let datasetId = ''
 let fieldTime = ''
@@ -208,8 +200,6 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  // The suite owns a disposable database, not permission to delete retained
-  // revisions, check results or immutable Dataset Versions within it.
   await Promise.all(clients.map((client) => client.end()))
   await migrator?.end()
 })
@@ -226,7 +216,6 @@ describe('SCI-03 analysis blocks', () => {
       }),
     ).rejects.toMatchObject({ code: '23514' })
 
-    // Title is required on non-draft payloads.
     await expect(
       insertAnalysisBlock({ title: '', definitionId }),
     ).rejects.toMatchObject({ code: '23514' })
@@ -244,7 +233,6 @@ describe('SCI-03 analysis blocks', () => {
     expect(frozen.definition.kind).toBe('regression')
     expect(frozen.definitionVersion).toBe(1)
 
-    // Evidence references only: no embedded source rows.
     expect(frozen.data).toBeUndefined()
 
     expect(frozen.columns).toHaveLength(2)
@@ -259,9 +247,6 @@ describe('SCI-03 analysis blocks', () => {
     expect(prov.rowCount).toBe(3)
     expect(prov.checksum).toMatch(/^[0-9a-f]{32}$/)
 
-    // R5-STUDIO-01: the freeze records the analysis-method definition version
-    // it was computed under, so a citation names the method it ran. The value
-    // is mirrored by ANALYSIS_METHOD_VERSION in the kernel.
     expect(frozen.methodVersion).toBe(ANALYSIS_METHOD_VERSION)
 
     const counts = await migrator.query(
@@ -355,14 +340,12 @@ describe('SCI-03 analysis blocks', () => {
   })
 
   it('binds frozen evidence inside submission; snapshot, live state and digest agree', async () => {
-    // Frozen analysis block.
     const analysisBlock = await insertAnalysisBlock({})
     await migrator.query(`SELECT * FROM api.freeze_analysis_block($1,$2)`, [
       analysisBlock.id,
       analysisBlock.version,
     ])
 
-    // Frozen chart block over the same canonical dataset, same record.
     const chartSpec = {
       specVersion: 1,
       type: 'line',
@@ -401,7 +384,6 @@ describe('SCI-03 analysis blocks', () => {
       chartBlock.version,
     ])
 
-    // Preview → submit through the canonical RPC.
     const preview = await migrator.query(
       `SELECT * FROM api.preview_submission_digest($1) AS preview`,
       [experimentId],
@@ -419,7 +401,6 @@ describe('SCI-03 analysis blocks', () => {
     ).rows[0].submit_record_revision
     const revisionId = submitted.revision.id
 
-    // 1. Live frozen blocks carry the submitted revision id.
     for (const blockId of [analysisBlock.id, chartBlock.id]) {
       const live = await migrator.query(
         `SELECT payload->'frozen'->>'revisionId' AS rid, version FROM api.blocks WHERE id=$1`,
@@ -428,7 +409,6 @@ describe('SCI-03 analysis blocks', () => {
       expect(live.rows[0].rid).toBe(revisionId)
     }
 
-    // 2. The stored revision snapshot carries the same bound ids.
     const revRow = await migrator.query(
       `SELECT block_snapshot, integrity_digest FROM api.revisions WHERE id=$1`,
       [revisionId],
@@ -443,8 +423,6 @@ describe('SCI-03 analysis blocks', () => {
     expect(snapAnalysis.payload.frozen.revisionId).toBe(revisionId)
     expect(snapChart.payload.frozen.revisionId).toBe(revisionId)
 
-    // The preview authorises the source, while integrity binds the exact frozen
-    // snapshot, including the revision identity assigned during submission.
     const digests = (
       await migrator.query(
         `SELECT internal.revision_integrity_digest(canonical_snapshot) AS snapshot_digest,
@@ -464,7 +442,6 @@ describe('SCI-03 analysis blocks', () => {
       ),
     ).resolves.toBeDefined()
 
-    // 4. Unfreeze remains impossible once bound.
     const boundVersion = (
       await migrator.query(`SELECT version FROM api.blocks WHERE id=$1`, [
         analysisBlock.id,
@@ -477,7 +454,6 @@ describe('SCI-03 analysis blocks', () => {
       ]),
     ).rejects.toMatchObject({ code: '23514' })
 
-    // 5. A second revision does not rebind already-bound evidence.
     const resubmitted = (
       await migrator.query(
         `select api.submit_record_revision($1,$2,'default-scientific-review',1,ARRAY[$3]::text[],true,$4) AS submit_record_revision`,
@@ -530,17 +506,6 @@ describe('SCI-03 submission idempotency recovery', () => {
     baseRevisionId = s0.revision.id
   })
 
-  /**
-   * Deterministically reproduce the unique_violation race: a concurrent
-   * winner holds the idempotency key in an uncommitted transaction while the
-   * losing request passes its pre-check, then commits so the loser's INSERT
-   * raises and the recovery branch re-reads the committed winner.
-   */
-  /**
-   * Insert a controlled revision row so each race case can pin its own
-   * `revision_id` (review_submissions enforces uniqueness on it) with an
-   * exactly-known integrity digest.
-   */
   async function insertRaceRevision(digest?: string): Promise<string> {
     const id = crypto.randomUUID()
     await migrator.query(
@@ -568,7 +533,6 @@ describe('SCI-03 submission idempotency recovery', () => {
     result?: { idempotent: boolean; revision: { id: string } }
     error?: Error
   }> {
-    // The RPC requires a live matching session for the losing request.
     await migrator.query(
       `INSERT INTO internal.session(id,token,"userId","expiresAt") VALUES ($1,$1,$2,now()+interval '1 hour') ON CONFLICT (id) DO NOTHING`,
       [`race-${key}`, USER_A],

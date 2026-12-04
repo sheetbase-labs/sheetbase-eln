@@ -2,15 +2,6 @@ import { expect, it } from 'vitest'
 
 import { prepareTestDatabase } from './helpers'
 
-/**
- * A new install holds only what the product ships with: the built-in record
- * types, their fields, and the lists the app reads (events, pipeline actions).
- * No project, sample, experiment, report, registry entry or any other record
- * exists until someone makes it, and a brand-new workspace starts the same
- * way. Example data comes only from the demo seeds.
- */
-
-/** Tables a new workspace may hold a row in straight after it is created. */
 const WORKSPACE_OWN_ROWS = new Set([
   'workspaces',
   'workspace_memberships',
@@ -62,7 +53,6 @@ it('holds no records in a freshly migrated database or a brand-new workspace', a
     expect(tables.length).toBeGreaterThan(50)
     expect(await populated(migrator, tables)).toEqual([])
 
-    // The first sign-up: a person, their workspace and an owner membership.
     await migrator.query(
       `insert into internal."user" (id, name, email, "emailVerified")
        values ('00000000-0000-4000-8000-00000000fff1', 'New Owner', 'new.owner@example.com', true)`,

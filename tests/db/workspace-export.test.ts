@@ -1,9 +1,3 @@
-/**
- * Real PostgreSQL: the whole-workspace archive holds this workspace's rows and
- * files and nobody else's, never writes a secret, and backups are recorded,
- * pruned and refused while one is already running.
- */
-// @requirement VAL-EXP-02
 import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -199,7 +193,7 @@ beforeAll(async () => {
       [ws, key, user],
     )
   }
-  // a record holds one file, so each file gets its own record
+
   for (const [i, [id, key, name]] of (
     [
       [FILE_OK, KEY_OK, 'plate.csv'],
@@ -232,11 +226,11 @@ describe('the workspace archive', () => {
     const records = a.text('data/api.records.ndjson')
     expect(records).toContain('EXP-EXA')
     expect(records).not.toContain('EXP-EXB')
-    // blocks have no workspace_id: they arrive through their record
+
     const blocks = a.text('data/api.blocks.ndjson')
     expect(blocks).toContain('notes for EXA')
     expect(blocks).not.toContain('notes for EXB')
-    // only people who belong to the workspace
+
     const users = a.text('data/internal.user.ndjson')
     expect(users).toContain(USER_A)
     expect(users).not.toContain(USER_B)
@@ -263,7 +257,7 @@ describe('the workspace archive', () => {
       ]),
     )
     expect(Object.keys(a.entries)).not.toContain('data/internal.session.ndjson')
-    // the user rows carry no sign-in columns
+
     expect(a.text('data/internal.user.ndjson')).not.toContain(
       'twoFactorEnabled',
     )
@@ -370,7 +364,7 @@ describe('backups', () => {
       userId: USER_B,
     })
     expect(outcome).toEqual({ ok: false, reason: 'already_running' })
-    // a run left over from a crash does not block forever
+
     await admin.query(
       `update internal.workspace_backups set started_at = now() - interval '7 hours' where workspace_id = $1`,
       [WS_B],
@@ -451,11 +445,11 @@ describe('backups', () => {
       USER_B,
     )
     const first = await sweepBackups(deps())
-    expect(first.ran).toBe(1) // WS_A has no settings: defaults to daily, on
+    expect(first.ran).toBe(1)
     expect((await listBackups(pool, WS_A)).length).toBe(1)
     expect((await listBackups(pool, WS_B)).length).toBe(0)
     const second = await sweepBackups(deps())
-    expect(second.ran).toBe(0) // WS_A was just backed up
+    expect(second.ran).toBe(0)
   })
 })
 
@@ -471,7 +465,6 @@ describe('restoring an archive', () => {
     return url.toString()
   }
   const connectRestored = async (): Promise<ArchiveConnection> => {
-    // Restoring needs a superuser: the application login, not the migrator.
     const url = new URL(process.env.DATABASE_URL as string)
     url.pathname = `/${RESTORE_DB}`
     const client = new Client({ connectionString: url.toString() })
@@ -577,14 +570,14 @@ describe('restoring an archive', () => {
       expect(copy).toBe(original)
       expect(copy).toBeGreaterThan(0)
     }
-    // the other workspace's block did not come with it
+
     expect(await count(restored, 'api.blocks')).toBe(1)
     const block = await restored.query(
       `select payload from api.blocks where record_id = $1`,
       [RECORD_A],
     )
     expect(block.rows[0].payload).toEqual({ text: 'notes for EXA' })
-    // people exist, but not how they sign in
+
     const user = await restored.query(
       `select id, email from internal."user" where id = $1`,
       [USER_A],

@@ -1,4 +1,3 @@
-/** The workflow cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isRecordWorkflowAction } from './cards'
 import type {
@@ -20,7 +19,6 @@ export const assistant = defineAssistant<
   isAction: (action): action is RecordWorkflowAction | WorkflowSettingsAction =>
     isRecordWorkflowAction(action) || isWorkflowSettingsAction(action),
   async run(client, action) {
-    // Loaded only when a card's button is pressed, in the person's session.
     if (isWorkflowSettingsAction(action)) {
       const { runWorkflowSettingsAction } = await import('./settings-cards-run')
 

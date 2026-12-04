@@ -1,19 +1,4 @@
 import { dateTimeFormat } from '#/lib/intl-cache'
-/**
- * Cron expressions for pipeline triggers (pure, deterministic).
- *
- * Five fields — minute, hour, day of month, month, day of week — each a list
- * of `*`, a number, an `a-b` range, optionally with a `/step`. Day of week is
- * 0–7 (0 and 7 are Sunday). When both day-of-month and day-of-week are
- * restricted a day matches if EITHER does, as in every cron since Vixie's.
- *
- * Evaluation happens on the wall clock of an explicit IANA zone, so "09:00
- * every weekday" stays at 09:00 across daylight-saving changes. The database
- * has a copy in api.pipeline_cron_next (tests/db/pipeline-scheduling.test.ts
- * compares them) so the RPCs can stamp next_run_at;
- * this module drives the sweep, the form's preview and the plain-language
- * label.
- */
 
 export interface CronFields {
   minutes: number[]
@@ -21,9 +6,9 @@ export interface CronFields {
   daysOfMonth: number[]
   months: number[]
   daysOfWeek: number[]
-  /** The day-of-month field started with `*`. */
+
   anyDayOfMonth: boolean
-  /** The day-of-week field started with `*`. */
+
   anyDayOfWeek: boolean
 }
 
@@ -61,13 +46,8 @@ function parseField(field: string, min: number, max: number): number[] | null {
   return [...values].sort((a, b) => a - b)
 }
 
-/**
- * A cron expression as a pipeline schedule form or stored configuration supplies
- * it. `null` and `undefined` mean "no expression" and are not valid crons.
- */
 export type CronExpressionInput = string | null | undefined
 
-/** The parsed expression, or null when it is not a valid 5-field cron. */
 export function parseCron(expression: CronExpressionInput): CronFields | null {
   if (expression === null || expression === undefined) return null
   const parts = expression.trim().split(/\s+/)
@@ -96,7 +76,6 @@ export function parseCron(expression: CronExpressionInput): CronFields | null {
   }
 }
 
-/** How many calendar days ahead a search looks: four years, so 29 February fires. */
 const MAX_DAYS = 1500
 
 function dayMatches(
@@ -119,7 +98,6 @@ function dayMatches(
   return domOk || dowOk
 }
 
-/** Offset of `zone` at an instant: wall clock read as UTC minus the instant. */
 function offsetAt(at: number, zone: string): number {
   const parts = dateTimeFormat('en-US', {
     timeZone: zone,
@@ -147,7 +125,6 @@ function offsetAt(at: number, zone: string): number {
   )
 }
 
-/** The calendar date on `zone`'s wall clock at an instant. */
 function zonedDate(at: number, zone: string) {
   const offset = offsetAt(at, zone)
   const local = new Date(at + offset)
@@ -159,7 +136,6 @@ function zonedDate(at: number, zone: string) {
   }
 }
 
-/** The instant a wall-clock time falls on in `zone` (gap times move forward). */
 function instantOf(
   y: number,
   mo: number,
@@ -174,10 +150,6 @@ function instantOf(
   return wall - offsetAt(first, zone)
 }
 
-/**
- * The first instant strictly after `from` that matches, or null when the
- * expression is invalid or never fires within four years.
- */
 export function nextCronAfter(
   expression: string,
   zone: string,
@@ -222,10 +194,6 @@ function clock(hour: number, minute: number): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
 
-/**
- * A cron expression in plain language when it is one of the shapes the form
- * offers, otherwise the expression itself. Never invents a reading.
- */
 export function describeCron(expression: string): string {
   const fields = parseCron(expression)
 

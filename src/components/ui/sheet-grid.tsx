@@ -3,9 +3,6 @@ import { Source } from './source'
 import type { SourceKind } from './source'
 import { cn } from '#/lib/utils'
 
-// Sheet grid (.g): 28px rows, visible grid lines, row numbers, derived cells tinted, a Source label in each header.
-// This is the read-and-navigate version: arrow keys move a single roving focus, Home/End jump within a row.
-// Editing, selection ranges and virtualisation (TanStack Table + Virtual) come next.
 export type GridColumn<TRow> = {
   key: string
   label: string

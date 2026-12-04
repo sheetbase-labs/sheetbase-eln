@@ -7,20 +7,14 @@ import { TabsRoot, TabsPanel } from '#/components/ui/tabs'
 
 import { Icon } from '#/components/icons'
 
-/** One tab of the inspector: its identity, its label and what it shows. */
 export interface InspectorTab {
   id: string
   label: string
-  /** Optional count/label rendered as a badge suffix, e.g. "Members 6". */
+
   badge?: string | number
   content: React.ReactNode
 }
 
-/**
- * The inspector's tab strip and panels. The strip is pinned to the top of the
- * scroll region so switching tabs never moves it, and the close control rides
- * with it when the identity header is not rendered.
- */
 export function InspectorTabs({
   tabs,
   activeTab,

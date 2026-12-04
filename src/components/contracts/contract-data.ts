@@ -14,7 +14,6 @@ import type { ContractTarget } from '#/lib/data-contracts/types'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { DataClient } from '#/lib/data-client'
 
-/** The contract of a model, or null when it has none. */
 export function useContractForTarget(
   target: ContractTarget | null,
   client: DataClient = notebookDataClient,
@@ -37,7 +36,6 @@ export function useContractRuns(
   })
 }
 
-/** A dataset's standing under its schema's contract; null when it has none. */
 export function useDatasetContractStatus(
   datasetId: string | undefined,
   client: DataClient = notebookDataClient,
@@ -56,7 +54,6 @@ export interface ContractFieldOption {
   label: string
 }
 
-/** The fields a rule can be about, from the model's current definition. */
 export function useContractFields(
   target: ContractTarget | null,
   client: DataClient = notebookDataClient,

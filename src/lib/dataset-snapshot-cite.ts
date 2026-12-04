@@ -1,21 +1,12 @@
-/**
- * Cite a dataset snapshot in a notebook.
- *
- * The notebook gets a record-reference block that names the dataset and pins
- * the exact snapshot (id and content hash), and the dataset is linked to the
- * experiment so it shows on its Links and Results tabs. The snapshot itself is
- * not changed: citing only adds references to it.
- */
 import type { DataClient } from './data-client'
 import { fetchRecord } from './notebook-data'
 import { insertBlock } from './notebook-mutations'
 import { isDuplicateLinkError } from './scientific-records'
 
 export interface CiteSnapshotInput {
-  /** The notebook (experiment) record that receives the reference. */
   recordId: string
   datasetId: string
-  /** The dataset's display id (DS-0298); falls back to its name. */
+
   datasetIdentifier: string
   datasetName: string
   versionId: string

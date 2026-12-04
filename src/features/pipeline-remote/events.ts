@@ -1,8 +1,3 @@
-/**
- * Webhook, live feed and pipeline events for remote jobs and the lakehouse SQL
- * switch. A remote job is a row of `pipeline_remote_jobs`: it is created when
- * the run sends it, and its `state` says how it ended.
- */
 import { WEBHOOK_SSE_PIPELINE } from '../define'
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
@@ -69,7 +64,6 @@ export const PIPELINE_REMOTE_EVENTS: readonly EventCatalogueEntry[] =
     },
   ])
 
-/** What the event pickers call each event. */
 export const PIPELINE_REMOTE_EVENT_LABELS: Readonly<Record<string, string>> =
   Object.freeze({
     'pipeline.remote_job.submitted': 'A job is sent to the cluster',

@@ -1,52 +1,3 @@
-/**
- * The data and search extension points: what a plugin can add to the way a lab
- * moves, checks, finds and shows data.
- *
- * - `pipeline-steps`: takes named tables in and gives a table back. It is the
- *   data combiner (join two datasets, stack plates) and any other step a
- *   pipeline can use.
- * - `calculators`: named numbers in, named numbers out, next to the bench
- *   calculator.
- * - `checks`: reads a table and says pass, warn or fail with a reason. A gate
- *   can require one to pass.
- * - `search-providers`: finds records the built-in search can't, such as
- *   structures that contain a substructure.
- * - `connectors`: pulls data in from elsewhere. A plugin has no network, so a
- *   connector is two functions: `run` says which request to make (to a host an
- *   administrator approved), and `parse` turns the answer into rows.
- * - `publishers`: sends data out to another system. Like a connector it has no
- *   network of its own: `runner` says which requests to make (POST, PUT or
- *   PATCH to a host an administrator approved, with a body made from the rows)
- *   and `parse` turns the answers into a message for the person.
- * - `notification-channels`: another way for a notification to reach a person,
- *   such as a Slack message. The person says where it goes (their `destination`);
- *   `runner` turns the notification into the requests to make.
- * - `importers`: reads a file format Sheetbase does not know into rows.
- * - `exporters`: writes a table as a file format Sheetbase does not offer.
- * - `previews`: shows what is inside a file format Sheetbase can't open.
- * - `sameness-keys`: says when two registry entries are the same thing (the
- *   canonical structure, the normalised sequence).
- * - `event-hooks`: reacts to something that happened in the lab. It can leave a
- *   note in the Inbox, raise or clear a flag a gate waits on, ask for a
- *   sign-off, and change the record the event was about.
- * - `record-hooks`: runs when a record or file is created, edited, uploaded or
- *   changes status. Before the save it can refuse with a message or fill in
- *   fields; after it, it can write a summary, add to a search index, raise
- *   flags, ask for sign-off and change records.
- * - `instrument-parsers`: reads the file an instrument writes into rows, and is
- *   recognised by the file's extension and the text it must carry.
- * - `label-formats`: lays out a label: the lines it prints for a record.
- * - `barcode-formats`: draws a code (bars or a square grid) for a value, and
- *   can read a scanned code back into the value it stands for.
- * - `storage-rules`: says whether a sample may go where it is being put (a
- *   freezer too warm, a box that is for something else) before it is filed.
- *
- * Every declaration names its inputs and outputs, the code is one named Python
- * function of the plugin's package, and anything unknown is refused. The same
- * rules are written in SQL (`internal.validate_extension_runner_points`) and in
- * Python (`sheetbase_plugin.package`); shared cases in
- * `sdks/plugin-python/tests/package_cases.json` keep the three in step.
- */
 import { z } from 'zod'
 
 import { eventNameEntry } from '../event-names'
@@ -81,9 +32,9 @@ export interface ExtensionPipelineStepDeclaration {
   id: string
   title: string
   description?: string
-  /** The tables the step reads, by name. */
+
   tables: ExtensionTableInput[]
-  /** Settings the pipeline author fills in. */
+
   parameters: ExtensionField[]
   result: { columns: ExtensionResultColumn[] }
   runner: ExtensionRunner
@@ -109,7 +60,7 @@ export interface ExtensionCheckDeclaration {
   id: string
   title: string
   description: string
-  /** Table columns the person binds, by name. */
+
   inputs: ExtensionCheckInput[]
   runner: ExtensionRunner
 }
@@ -118,14 +69,9 @@ export interface ExtensionSearchProviderDeclaration {
   id: string
   title: string
   description: string
-  /** The kinds of record the provider is handed to look through, such as `sample`. */
+
   types: string[]
-  /**
-   * The provider keeps an index (see `index` in a record hook's answer) and
-   * does not want every document: it is first asked with none, answers with a
-   * `nearest` that has `verify`, and then gets only the records the index
-   * found, to check and score.
-   */
+
   indexed?: boolean
   runner: ExtensionRunner
 }
@@ -133,7 +79,7 @@ export interface ExtensionSearchProviderDeclaration {
 export interface ExtensionConnectorSetting {
   name: string
   label: string
-  /** Kept sealed, never shown again after it is saved. */
+
   secret: boolean
   required: boolean
 }
@@ -142,22 +88,20 @@ export interface ExtensionConnectorDeclaration {
   id: string
   title: string
   description: string
-  /** The only hosts the app will call for this connector (HTTPS, port 443). */
+
   hosts: string[]
   settings: ExtensionConnectorSetting[]
   parameters: ExtensionField[]
-  /** `runner` says which requests to make; `parse` turns the answers into rows. */
+
   runner: ExtensionRunner
   parse: ExtensionRunner
 }
 
-/** A publisher is a connector that sends rows out instead of reading rows in. */
 export type ExtensionPublisherDeclaration = ExtensionConnectorDeclaration
 
 export interface ExtensionChannelDestination {
-  /** What the person is asked for, such as “Slack member ID”. */
   label: string
-  /** An example shown inside the box. */
+
   hint?: string
 }
 
@@ -165,18 +109,15 @@ export interface ExtensionNotificationChannelDeclaration {
   id: string
   title: string
   description: string
-  /** The only hosts the app will call for this channel (HTTPS, port 443). */
+
   hosts: string[]
-  /** Set once by an administrator; secrets stay sealed. */
+
   settings: ExtensionConnectorSetting[]
-  /** Where each person's notifications go, in the channel's own words. */
+
   destination: ExtensionChannelDestination
-  /** Turns a notification into the requests to make. */
+
   runner: ExtensionRunner
-  /**
-   * Reads the answers and raises a plain error when the service refused (Slack
-   * answers 200 with `ok: false`). Without it, any answer outside 2xx is a refusal.
-   */
+
   parse?: ExtensionRunner
 }
 
@@ -188,7 +129,7 @@ export interface ExtensionImporterDeclaration {
   id: string
   title: string
   description: string
-  /** File extensions it reads, lower case with the dot. */
+
   extensions: string[]
   encoding: ExtensionEncoding
   runner: ExtensionRunner
@@ -198,7 +139,7 @@ export interface ExtensionExporterDeclaration {
   id: string
   title: string
   description: string
-  /** The extension of the file it writes, such as `.fasta`. */
+
   extension: string
   mime: string
   encoding: ExtensionEncoding
@@ -219,7 +160,7 @@ export interface ExtensionSamenessKeyDeclaration {
   id: string
   title: string
   description: string
-  /** What it reads from an entry. */
+
   fields: ExtensionField[]
   runner: ExtensionRunner
 }
@@ -228,7 +169,7 @@ export interface ExtensionEventHookDeclaration {
   id: string
   title: string
   description: string
-  /** Event names as they go out to webhooks, such as `qc.violation`. */
+
   events: string[]
   runner: ExtensionRunner
 }
@@ -250,15 +191,15 @@ export interface ExtensionRecordHookDeclaration {
   id: string
   title: string
   description: string
-  /** What sets it off. A save of a file is `uploaded`; a status change is also an edit to listeners of `edited` only if they ask for both. */
+
   when: RecordHookWhen[]
-  /** `before` runs inside the save and can refuse it; `after` runs once it is saved. */
+
   timing: RecordHookTiming
-  /** Only these kinds of record (`experiment`, `sample`, `file`, a model's key). Absent means every kind. */
+
   kinds?: string[]
-  /** For `status-changed`: only a change to one of these statuses. */
+
   statuses?: string[]
-  /** For `uploaded`: hand the plugin the file's contents. */
+
   file?: ExtensionEncoding
   runner: ExtensionRunner
 }
@@ -267,12 +208,12 @@ export interface ExtensionInstrumentParserDeclaration {
   id: string
   title: string
   description: string
-  /** File extensions the instrument writes, lower case with the dot. */
+
   extensions: string[]
   encoding: ExtensionEncoding
-  /** The instrument or vendor it reads, as people would say it, such as `Acme plate reader`. */
+
   instrument?: string
-  /** Text the file must carry to be recognised (any one of these), so two parsers can share an extension. */
+
   contains?: string[]
   runner: ExtensionRunner
 }
@@ -285,7 +226,7 @@ export interface ExtensionLabelFormatDeclaration {
   id: string
   title: string
   description: string
-  /** The kinds of record it lays out: `sample`, `material` or `record`. */
+
   kinds: string[]
   runner: ExtensionRunner
 }
@@ -294,12 +235,12 @@ export interface ExtensionBarcodeFormatDeclaration {
   id: string
   title: string
   description: string
-  /** `1d`: a row of bars. `2d`: a square grid of dots. */
+
   // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is the existing plugin.json wire field for barcode dimensionality, not an unnamed object type (hooks.test.ts barcode declarations).
   shape: BarcodeDimension
-  /** Draws the code for a value. */
+
   runner: ExtensionRunner
-  /** Turns the text a scanner read back into the value it stands for. */
+
   parse?: ExtensionRunner
 }
 
@@ -1015,7 +956,6 @@ export function parseEventHooks(
           ? eventNameEntry(parsedName.data)
           : undefined
 
-        // Hooks match the name that goes out on the wire to webhooks.
         if (!known?.wireName) {
           errors.push(`${where} names an unknown event: ${String(name)}`)
 
@@ -1331,7 +1271,6 @@ export function parseStorageRules(
   )
 }
 
-/** The parser for each data point, by name. */
 export const DATA_POINT_PARSERS = {
   'pipeline-steps': parsePipelineSteps,
   calculators: parseCalculators,

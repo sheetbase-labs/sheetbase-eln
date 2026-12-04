@@ -6,12 +6,6 @@ import { PluginPullPanel } from '#/components/import/plugin-pull-panel'
 import type { CanonicalDatasetWire } from '#/lib/dataset-explorer-data'
 import type { PublishedSchemaOption } from '#/lib/dataset-product'
 
-/**
- * DSET-05 step 1 of the import flow. The component reads its Dataset list,
- * published Models, experiments and instruments through queries; stories
- * seed the two lists this step renders and leave the rest pending, so the
- * reachable states are the component's own — no request is issued.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-00000000ffff'
 const DATASETS_QUERY_KEY = ['ui-port', 'import', 'datasets'] as const
 const SCHEMAS_QUERY_KEY = ['ui-port', 'import', 'schemas'] as const
@@ -63,13 +57,12 @@ function client(
     defaultOptions: {
       queries: {
         retry: false,
-        // Every other read stays pending: this step renders without them.
+
         queryFn: () => new Promise(() => {}),
       },
     },
   })
 
-  // 'loading' seeds nothing, so the Dataset read stays in flight.
   if (datasets !== 'loading') {
     instance.setQueryData(DATASETS_QUERY_KEY, datasets)
   }
@@ -99,10 +92,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Datasets exist, so the append-or-create choice is offered. */
 export const AppendOrCreate: Story = {}
 
-/** One Dataset only — the select still opens. */
 export const SingleDataset: Story = {
   decorators: [
     (Story) => (
@@ -120,7 +111,6 @@ export const SingleDataset: Story = {
   ],
 }
 
-/** A workspace with no Dataset yet: the new-Dataset branch is the only path. */
 export const EmptyWorkspace: Story = {
   decorators: [
     (Story) => (
@@ -133,7 +123,6 @@ export const EmptyWorkspace: Story = {
   ],
 }
 
-/** While the Dataset list is in flight the step says so. */
 export const ReadingDatasets: Story = {
   decorators: [
     (Story) => (
@@ -146,7 +135,6 @@ export const ReadingDatasets: Story = {
   ],
 }
 
-/** A refused Dataset read is reported with a retry, not an empty list. */
 export const DatasetReadRefused: Story = {
   decorators: [
     (Story) => {
@@ -172,7 +160,6 @@ export const DatasetReadRefused: Story = {
   ],
 }
 
-/** The real connector form before a file is handed back to the upload flow. */
 export const ConnectorParameters: Story = {
   render: () => (
     <PluginPullPanel

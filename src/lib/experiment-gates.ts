@@ -1,21 +1,3 @@
-/**
- * Gates between the parts of an experiment (see the experiment_gates migration).
- *
- * A gate holds back the rest of a page, or a whole part, until earlier work is
- * done. It is a `gate` block (everything after it in the same part sits behind
- * it) or an "opens when" rule on a part. Its conditions are all checked by the
- * database (`api.record_gates`), which also says what is still missing in
- * words. `evaluateGateConditions` runs the same check on what the page has
- * loaded, so a tick or a filled cell answers at once, like `step-status.ts`. It
- * knows the tables and steps and parts the page has loaded; a sheet, the linked
- * samples and the record's own fields it leaves to the database's last answer.
- * tests/db/experiment-gates.test.ts gives both the same gates and fails when
- * what is met, soft or missing differs from `internal.eval_gate_conditions`.
- *
- * A gate set to warn lets people go on with a reason (`overrideGate`); a gate
- * set to block refuses the writes below it in the database. A date condition
- * only ever warns.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -28,11 +10,11 @@ export type GateCondition =
   | {
       kind: 'table_filled'
       blockId: string
-      /** Every row has a value in this column. */
+
       column?: string
-      /** At least this many rows (with a value in the column, when one is named). */
+
       minRows?: number
-      /** What the table is called, kept so the words stay right if the heading changes. */
+
       label?: string
     }
   | { kind: 'step_done'; blockId: string }
@@ -40,29 +22,20 @@ export type GateCondition =
   | { kind: 'samples_linked'; min?: number }
   | { kind: 'field_set'; field: string; label?: string }
   | { kind: 'date_reached'; date: string }
-  /** No tracked quality control series (or the one named) has a breach nobody has looked at. */
   | { kind: 'qc_in_control'; seriesId?: string; label?: string }
-  /**
-   * A plugin has nothing open on the experiment: no hold, and no sign-off step it
-   * asked for that is still waiting. Set through the lab API; the database decides.
-   */
   | {
       kind: 'plugin_flag'
       extensionKey: string
       flagKey?: string
-      /** What the plugin's step is called, kept so the words stay right. */
+
       label?: string
     }
-  /**
-   * A plugin check on a table passes. The check runs in the app over the table
-   * as it is, and the answer counts only while the table stays as it was.
-   */
   | {
       kind: 'plugin_check'
       blockId: string
       extensionKey: string
       checkId: string
-      /** The check's input names mapped to the table columns they read. */
+
       columns: Record<string, string>
       label?: string
     }
@@ -86,31 +59,28 @@ export const GATE_CONDITION_KINDS: readonly GateConditionKind[] =
 
 export const MAX_GATE_CONDITIONS = 12
 
-/** The payload of a `gate` block. */
 export interface GatePayload {
   label?: string
   mode: GateMode
   conditions: GateCondition[]
-  /** The gate came from a template or a protocol and stays on the experiment. */
+
   fromTemplate?: boolean
-  /** In a template: the gate is not armed until an experiment is made from it. */
+
   pending?: boolean
 }
 
-/** One condition as the database checked it. */
 export interface GateConditionStatus {
   kind: GateConditionKind
   met: boolean
-  /** A date: it warns but never blocks. */
+
   soft: boolean
-  /** What is missing, in words; empty once met. */
+
   text: string
   blockId?: string
   partId?: string
 }
 
 export interface RecordGate {
-  /** `block:<id>` or `part:<id>`. */
   gateId: string
   kind: 'block' | 'part'
   blockId: string | null
@@ -119,7 +89,7 @@ export interface RecordGate {
   label: string
   mode: GateMode
   met: boolean
-  /** Holds work back now: unmet, set to block, and not a date alone. */
+
   blocking: boolean
   overridden: boolean
   overriddenAt: string | null
@@ -189,7 +159,6 @@ export function toRecordGate(row: RecordGateWire): RecordGate {
   }
 }
 
-/** Every gate of an experiment in page order, as the database sees them now. */
 export function fetchRecordGates(
   client: DataClient,
   recordId: string,
@@ -200,13 +169,11 @@ export function fetchRecordGates(
 }
 
 export interface PartGateInput {
-  /** Null (or empty) takes the rule off the part. */
   conditions?: GateCondition[] | null
   mode?: GateMode
   stepsInOrder?: boolean
 }
 
-/** Set, change or clear the rule that opens a part, and the order of its steps. */
 export async function setPartGate(
   client: DataClient,
   partId: string,
@@ -222,14 +189,12 @@ export async function setPartGate(
 
 export const GATE_REASON_MAX = 2000
 
-/** The trimmed reason, or null when it is empty or too long. */
 export function normaliseGateReason(value: string): string | null {
   const reason = value.trim()
 
   return reason.length >= 1 && reason.length <= GATE_REASON_MAX ? reason : null
 }
 
-/** Go on past a gate that warns. Name the gate block or the part. */
 export async function overrideGate(
   client: DataClient,
   target: { blockId: string } | { partId: string },
@@ -246,7 +211,6 @@ export async function overrideGate(
   })
 }
 
-/** A person's override of a gate, as stored. */
 export interface GateOverride {
   id: string
   recordId: string
@@ -295,16 +259,12 @@ export function fetchGateOverrides(
     )
 }
 
-// ---------------------------------------------------------------------------
-// The page's own check
-// ---------------------------------------------------------------------------
-
 export interface GateBlockLike {
   id: string
   type: string
   partId?: string | null
   order: number
-  /** The block's own JSONB payload, decoded where a condition reads it. */
+
   payload: NotebookBlock['payload']
 }
 
@@ -321,7 +281,6 @@ export interface GateContext {
   parts: readonly GatePartLike[]
 }
 
-/** A condition checked on the page: `known` is false when only the database can say. */
 export interface MirroredCondition {
   known: boolean
   met: boolean
@@ -329,7 +288,6 @@ export interface MirroredCondition {
   text: string
 }
 
-/** "P3", "P3 and P4", "P3, P4 and P5", "P3, P4, P5 and 2 more". */
 export function nameList(names: readonly string[]): string {
   if (names.length === 0) return ''
 
@@ -348,7 +306,6 @@ const unknown: MirroredCondition = {
   text: '',
 }
 
-/** A table block's payload as a gate reads it: heading text and the cell grid. */
 function tableCondition(
   condition: Extract<GateCondition, { kind: 'table_filled' }>,
   ctx: GateContext,
@@ -364,8 +321,6 @@ function tableCondition(
     }
   }
 
-  // The cells of a sheet live in its own instance, which the page reads
-  // elsewhere: leave it to the database.
   return unknown
 }
 
@@ -441,7 +396,6 @@ function formatDate(iso: string): string {
   return formatCalendarDate(iso, { timeZone: 'UTC' })
 }
 
-/** Check one condition against what the page has loaded. */
 export function evaluateGateCondition(
   condition: GateCondition,
   ctx: GateContext,
@@ -471,7 +425,6 @@ export function evaluateGateCondition(
   }
 }
 
-/** The conditions of a gate as the page can check them (unknown ones marked). */
 export function evaluateGateConditions(
   conditions: readonly GateCondition[],
   ctx: GateContext,
@@ -482,11 +435,6 @@ export function evaluateGateConditions(
   )
 }
 
-/**
- * A gate as the page shows it: the database's answer, with the conditions the
- * page can check itself replaced by its own (so a tick or a cell answers before
- * the database has been asked again).
- */
 export function liveGate(
   gate: RecordGate,
   conditions: readonly GateCondition[] | null,
@@ -516,17 +464,10 @@ export function liveGate(
   }
 }
 
-/** A gate that is closed and has not been gone past: what sits behind it is held back. */
 export function isGateClosed(gate: RecordGate): boolean {
   return !gate.met && !gate.overridden
 }
 
-/**
- * The blocks held back, each with the gate that holds it. A block gate holds
- * back what comes after it in its own part (or on the page, with no parts); a
- * part gate holds back the whole part. When two gates hold a block, the first
- * on the page is named.
- */
 export function blocksBehindGates(
   blocks: readonly GateBlockLike[],
   gates: readonly RecordGate[],
@@ -566,7 +507,6 @@ export function blocksBehindGates(
   return held
 }
 
-/** The step a step waits on when its part is done in order: "after step 2". */
 export function stepWaitsOnStep(
   blocks: readonly GateBlockLike[],
   stepsInOrderPartIds: ReadonlySet<string>,
@@ -595,10 +535,8 @@ export function stepWaitsOnStep(
   return waits
 }
 
-/** A stored condition names a kind the page mirrors. */
 const storedCondition = z.looseObject({ kind: gateConditionKindSchema })
 
-/** The conditions of a gate block's payload, or [] when it has none the page understands. */
 export function gateConditionsOf(
   payload: GateBlockLike['payload'],
 ): GateCondition[] {
@@ -617,10 +555,6 @@ function isCondition(value: z.input<z.ZodUnknown>): value is GateCondition {
   return storedCondition.safeParse(value).success
 }
 
-/**
- * The words the database refuses with. The API flattens the error code to a
- * category, so the message is how a refusal from a gate is told from any other.
- */
 const REFUSAL_WORDS: ReadonlyArray<
   readonly [RegExp, 'SB150' | 'SB151' | 'SB152']
 > = [
@@ -630,19 +564,16 @@ const REFUSAL_WORDS: ReadonlyArray<
   [/^This gate comes from the template/, 'SB152'],
 ]
 
-/** The error body the API answers a refused gate write with. */
 const gateRefusalBody = z.looseObject({
   code: z.string().optional().catch(undefined),
   message: z.string().optional().catch(undefined),
 })
 
-/** A refusal a gate wrote, named by the code the API keeps. */
 export interface GateRefusal {
   code: 'SB150' | 'SB151' | 'SB152'
   message: string
 }
 
-/** Why a write was refused by a gate, when it was. */
 export function gateRefusal(error: z.input<z.ZodUnknown>): GateRefusal | null {
   const refusal = gateRefusalBody.safeParse(error)
 

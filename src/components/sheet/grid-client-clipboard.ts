@@ -38,7 +38,6 @@ function clipboardOverride(
         row.every((value, column) => value === payload.values[index][column]),
     )
 
-  // Preserve the original TSV (including its quoting) unless a hook rewrites it.
   if (!transformed && unchanged) return undefined
 
   return {

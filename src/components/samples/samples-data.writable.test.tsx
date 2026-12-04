@@ -24,7 +24,6 @@ function permissions(projectId: string, canEdit: boolean) {
   }
 }
 
-/** A data client over a fetch double that serves three projects and the person's access to them. */
 function fakeClient(): DataClient {
   return createDataClient(async (input) => {
     const path = new URL(

@@ -2,17 +2,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/**
- * Hover, focus, selected, active and pressed states are neutral grey, never the
- * old blue. A state variant may not paint a ring, border, outline or tint with
- * `primary`, `link` or `info`:
- *   - surface      -> bg-selection / bg-selection-subtle / hover:bg-row-hover
- *   - focus ring   -> ring-ring (neutral)
- *   - edge         -> border-ring or border-border-strong
- *   - label        -> text-fg
- * Solid primary fills (a primary button, a checked box) and plain link
- * colour on hover are not states of this kind and stay allowed.
- */
 const STATE_VARIANT =
   /(?:hover|focus|focus-visible|focus-within|active|aria-selected|aria-current|aria-pressed|aria-expanded|aria-checked|data-active|data-selected|data-open|data-pressed|data-highlighted|data-\[[a-z-]*(?:selected|active|focused|highlighted|open|pressed|fill-target)[^\]]*\])$/
 
@@ -37,7 +26,6 @@ function files(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/** Splits a class token into its variant chain and its utility, honouring [...] */
 interface ClassToken {
   variants: string[]
   utility: string
@@ -64,7 +52,6 @@ function split(token: string): ClassToken {
   return { variants: parts, utility: cur }
 }
 
-/** Plain links turn link-coloured on hover; that is a link, not a selection. */
 function isPlainLinkHover(variants: string[], utility: string): boolean {
   return (
     utility === 'text-link' &&

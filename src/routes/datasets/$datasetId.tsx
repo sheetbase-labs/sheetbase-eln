@@ -54,11 +54,6 @@ import { useUserNames } from '#/lib/user-names'
 import { datasetFacts } from './-dataset-facts'
 import { DatasetSidePanel } from './-dataset-side'
 
-/** UI port (roadmap-4/ui-app3): the dataset detail frame. Rows, Snapshots and
- * Compare are child routes; R5-SURF-01 adds Imports, Used by and History,
- * selected by the `view` search parameter so each is a linkable, reloadable URL
- * without a second route tree. The index child is the Overview screen. */
-/** The detail view the URL asks for: rows, snapshots, compare, imports… */
 interface DatasetDetailSearch {
   view?: DatasetDetailTab
 }
@@ -120,7 +115,6 @@ function DatasetLayout() {
   return <DatasetRecord dataset={dataset} />
 }
 
-/** The dataset once it has loaded: its header, tabs and side panel. */
 function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   const { context } = Route.useRouteContext()
   const search = Route.useSearch()
@@ -132,8 +126,6 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   const navigate = useNavigate()
   const versions = useDatasetVersions(dataset.uuid)
 
-  // File formats that plugins add to downloads, and other systems that
-  // plugins can send the rows to.
   const { exporters: pluginExporters, publishers: pluginPublishers } =
     useExtensionPoints().data
 
@@ -163,14 +155,13 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   const role = context.workspace?.role
   const canArchive = hasCapability(role, 'record.create')
   const exportable = !dataset.archived && current !== 'compare'
-  // The grid and the comparison want the whole width and their own scroll.
+
   const wide = current === 'rows' || current === 'compare'
 
   return (
     <RecordPage
       recordId={null}
-      // Where the dataset sits: its project and the experiment that made it,
-      // then itself; a dataset with neither keeps the Datasets list as root.
+
       trail={datasetTrail(dataset, projectTitle)}
       title={dataset.name}
       identifier={dataset.id}
@@ -248,7 +239,6 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
-/** The title of the project the dataset belongs to, once it has loaded. */
 function useDatasetProjectTitle(projectId: string | null): string | null {
   const project = useQuery({
     queryKey: ['ui-port', 'dataset-project', projectId ?? ''],
@@ -260,7 +250,6 @@ function useDatasetProjectTitle(projectId: string | null): string | null {
   return project.data?.title ?? null
 }
 
-/** The newest snapshot, which pipelines run on. */
 function latestVersion(versions: DatasetVersion[] | undefined): string | null {
   return (
     [...(versions ?? [])].sort((a, b) =>
@@ -269,11 +258,6 @@ function latestVersion(versions: DatasetVersion[] | undefined): string | null {
   )
 }
 
-/**
- * The active section: the child routes from the path, the three data tabs
- * from the search parameter, and the index (whose screen is the Overview) as
- * Overview.
- */
 function datasetSection(pathname: string, view: string | undefined): string {
   if (view) return view
 
@@ -284,7 +268,6 @@ function datasetSection(pathname: string, view: string | undefined): string {
     : 'overview'
 }
 
-/** An archived dataset says so above its tabs, with the way back. */
 function DatasetArchivedLine({
   canRestore,
   onRestore,
@@ -308,7 +291,6 @@ function DatasetArchivedLine({
   )
 }
 
-/** Where the dataset sits, from the Datasets list down to itself. */
 function datasetTrail(
   dataset: DatasetListRow,
   projectTitle: string | null,
@@ -354,7 +336,6 @@ function datasetTrail(
   ]
 }
 
-/** The dataset's sections, Overview first and History at the far end. */
 function datasetTabs({
   rows,
   versionCount,
@@ -425,10 +406,6 @@ function datasetTabs({
   }
 }
 
-/**
- * Everything else under ⋯: Chart, downloads, plugin actions and pipelines,
- * then Archive or Restore last.
- */
 function DatasetMoreItems({
   dataset,
   exportable,
@@ -535,10 +512,6 @@ function DatasetMoreItems({
   )
 }
 
-/**
- * Favourite, then Open in a sheet and Analyse, the main one; Explain and Ask
- * sit beside them.
- */
 function DatasetActions({
   dataset,
   role,
@@ -593,7 +566,6 @@ function DatasetActions({
   )
 }
 
-/** The dataset cannot be read: say why, and offer the way back. */
 function DatasetUnavailable({
   summaries,
 }: {
@@ -623,7 +595,6 @@ function DatasetUnavailable({
   )
 }
 
-/** The open section: the three data views, or whichever child route. */
 function DatasetSection({
   datasetId,
   view,

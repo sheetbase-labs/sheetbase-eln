@@ -65,10 +65,6 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/** UI port (roadmap-4/ui-app3): the Schedule day/week instrument grid, wired
- * to the instruments registry and calendar_bookings; a booking's resource_id is
- * the instrument id (ADR-0054) and booking writes go through create_booking. */
-
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const parse = (s: string) => new Date(`${s}T12:00:00Z`)
 
@@ -93,14 +89,9 @@ const toMin = (time: string) => {
   return h * 60 + m
 }
 
-/** The core hours the day grid draws; it widens to cover the day's bookings. */
 const DAY_START = 8 * 60
 const DAY_END = 18 * 60
 
-/**
- * ADR-0054 — a Schedule row is an instrument, so it links to the registry
- * record and shows the instrument's INS display id beside its name.
- */
 function InstrumentLabel({ instrument }: { instrument: ScheduleInstrument }) {
   return (
     <Link
@@ -127,10 +118,6 @@ function InstrumentLabel({ instrument }: { instrument: ScheduleInstrument }) {
 
 const Route = getRouteApi('/schedule')
 
-/**
- * The schedule's reads, its own screen state and its handlers, so the component
- * below renders one surface from one object.
- */
 function useScheduleScreen({
   book,
   experiment,
@@ -173,9 +160,6 @@ function useScheduleScreen({
 
   const workspaceId = context.workspace?.id
 
-  // QA-022: a Schedule day is the workspace's day. Home groups the same
-  // bookings by the workspace timezone, so "today" comes from that clock rather
-  // than the UTC calendar day, which can be a day ahead or behind.
   const workspaceQuery = useQuery({
     queryKey: workspaceGeneralQueryKey,
     queryFn: () => fetchWorkspaceGeneral(),
@@ -185,7 +169,6 @@ function useScheduleScreen({
   const timeZone = useDisplayTimeZone(workspaceQuery.data?.timezone)
   const today = useMemo(() => homeIsoDay(appNow(), timeZone), [timeZone])
 
-  // Minutes past midnight in the workspace's zone, for the day view's now line.
   const nowMinute = useMemo(() => {
     const parts = dateTimeFormat('en-GB', {
       timeZone,
@@ -203,25 +186,18 @@ function useScheduleScreen({
   const [view, setView] = useState<'week' | 'day'>('week')
   const [anchor, setAnchor] = useState<string>(today)
   const [added, setAdded] = useState<ScheduleBooking[]>([])
-  // QA3: a booking is cancellable. The id opens the detail/cancel dialog, the
-  // error is the server's reason when it refuses, and cancelled ids drop the
-  // row immediately so the grid matches what the server now holds.
+
   const queryClient = useQueryClient()
   const [openBookingId, setOpenBookingId] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set())
-  // A booking saved from the edit dialog replaces the row the grid holds until
-  // the range query reloads, so the grid never shows the old time.
+
   const [edited, setEdited] = useState<Map<string, ScheduleBooking>>(new Map())
 
   const weekStart = view === 'day' ? anchor : monday(anchor)
   const weekEnd = addDays(weekStart, 7)
 
-  // QA-023: on a phone the day list is the only schedule surface, so it follows
-  // the navigated anchor instead of being pinned to today: the anchor day in Day
-  // view, today while the viewed week contains it, otherwise the week's first
-  // day — so stepping the week changes what a phone shows.
   const phoneDay = phoneDayFor({ view, anchor, today, weekStart, weekEnd })
 
   const rangeFrom = weekStart
@@ -239,8 +215,7 @@ function useScheduleScreen({
   const membersQuery = useWorkspaceMemberNames()
   const meId = context.user.id
   const memberNames = membersQuery.data
-  // A booking made here is shown at once and then arrives from the refetch
-  // too: keep one of them.
+
   const fetched = bookingsQuery.data ?? []
   const fetchedIds = new Set(fetched.map((b) => b.id))
 
@@ -447,7 +422,6 @@ export function Schedule() {
   )
 }
 
-/** Cancel a booking and say whether it went, with the server's reason if not. */
 async function cancelBookingAndReport(
   bookingId: string,
 ): Promise<{ cancelled: true } | { cancelled: false; error: string }> {
@@ -456,13 +430,10 @@ async function cancelBookingAndReport(
 
     return { cancelled: true }
   } catch (error) {
-    // The server owns whether this booking may be cancelled; show its reason
-    // (already cancelled, not found, someone else's) rather than guessing.
     return { cancelled: false, error: describeCalendarError(error) }
   }
 }
 
-/** The bookings the grid shows: saved here, cancelled here, edited here, named. */
 function visibleBookings({
   fetched,
   added,
@@ -493,7 +464,6 @@ function visibleBookings({
     }))
 }
 
-/** What the heading says under "Schedule": the period, then what it holds. */
 function scheduleSubtitle({
   view,
   anchor,
@@ -524,12 +494,6 @@ function scheduleSubtitle({
   )
 }
 
-/**
- * QA-023: on a phone the day list is the only schedule surface, so it follows
- * the navigated anchor instead of being pinned to today: the anchor day in Day
- * view, today while the viewed week contains it, otherwise the week's first day
- * — so stepping the week changes what a phone shows.
- */
 function phoneDayFor({
   view,
   anchor,
@@ -548,7 +512,6 @@ function phoneDayFor({
   return today >= weekStart && today < weekEnd ? today : weekStart
 }
 
-/** The schedule's own surface: the empty state, the grids, and what is due. */
 function ScheduleBody({
   instruments,
   instrumentsLoaded,
@@ -639,7 +602,6 @@ function ScheduleBody({
   )
 }
 
-/** The schedule's heading, day and week navigation, and the booking dialogs. */
 function ScheduleToolbar({
   subtitle,
   view,
@@ -761,7 +723,6 @@ function ScheduleToolbar({
   )
 }
 
-/** What one booking says about itself: who, when, where and with what. */
 function BookingFacts({
   booking,
   instrument,
@@ -833,7 +794,6 @@ function BookingFacts({
   )
 }
 
-/** One booking's details, with its edit form and the way to cancel it. */
 function BookingDetailsDialog({
   booking,
   instrument,
@@ -921,7 +881,6 @@ function BookingDetailsDialog({
   )
 }
 
-/** The experiment's samples plus any the booking already names, once each. */
 function mergeSamples(
   fromExperiment: BookableSample[],
   onBooking: BookingSample[],
@@ -940,13 +899,6 @@ function mergeSamples(
   return [...byId.values()]
 }
 
-/**
- * QA-024: the grid's hour window. 08:00–18:00 by default, widened to whole
- * hours that cover every booking on the day, so a booking the dialog allowed
- * outside core hours is still drawn where it belongs instead of being clipped
- * to a negative offset or a >100% width.
- */
-/** The part of the day one instrument's lane covers, in minutes past midnight. */
 interface DayWindow {
   start: number
   end: number
@@ -979,7 +931,7 @@ function DayGrid({
   instruments: ScheduleInstrument[]
   bookings: ScheduleBooking[]
   onSelect: (id: string) => void
-  /** Minutes past midnight now, when the day shown is today. */
+
   nowMinute?: number | null
 }) {
   const dayBookings = bookings.filter((b) => b.date === day)
@@ -993,7 +945,6 @@ function DayGrid({
     return `${String(hour / 60).padStart(2, '0')}:00`
   })
 
-  // Any empty day gets the note; weekends are bookable like every other day.
   const closed = dayBookings.length === 0
 
   return (
@@ -1087,7 +1038,6 @@ function DayGrid({
         {nowMinute !== null &&
         nowMinute >= bounds.start &&
         nowMinute <= bounds.end ? (
-          // Where today has got to, across every instrument.
           <div
             aria-hidden="true"
             data-testid="schedule-now"
@@ -1126,7 +1076,6 @@ function DayGrid({
   )
 }
 
-/** Saturday or Sunday, for an ISO day. */
 function isWeekend(day: string) {
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()
 
@@ -1219,7 +1168,7 @@ function WeekGrid({
                       className={cn(
                         'h-[52px] min-w-[132px] whitespace-normal border-l p-1 align-top',
                         r === instruments.length - 1 && 'border-b-0',
-                        // Today stands out; days gone by and weekends recede.
+
                         x === today
                           ? 'bg-selection/40'
                           : x < today || weekend
@@ -1367,7 +1316,6 @@ function PhoneDay({
   )
 }
 
-/** The parts of running experiments that fall in the days shown, with a link to each. */
 function PartsDue({
   parts,
   today,
@@ -1423,7 +1371,6 @@ function PartsDue({
 }
 
 function Materials({ materials }: { materials: BookingSample[] }) {
-  // Nothing to show is no section: the day's bookings above say the rest.
   if (materials.length === 0) return null
 
   return (

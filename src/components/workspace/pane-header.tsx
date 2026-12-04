@@ -20,7 +20,6 @@ import type {
   WorkspacePane,
 } from '#/lib/workspace-state'
 
-/** One step of the page's own breadcrumb, as the pane header shows it. */
 export interface PaneCrumb {
   label: string
   href?: string
@@ -34,19 +33,19 @@ export interface PaneHeaderLink {
 export interface PaneHeaderProps {
   pane: WorkspacePane
   number: number
-  /** The only pane in its tab: it has no number to tell it apart. */
+
   alone?: boolean
   focused: boolean
   primary: boolean
   mode: PaneMode
   kind: PaneKind
   link?: PaneHeaderLink
-  /** A newer revision than the one this pane is pinned to, e.g. `S-16`. */
+
   newer?: string
-  /** The page's own breadcrumb, root first; the header shows it as the path. */
+
   crumbs?: PaneCrumb[]
   onCrumb: (href: string) => void
-  /** The member is in a role the data-access setting enables. */
+
   dataAccess?: boolean
   onShelf: boolean
   maximized: boolean
@@ -64,9 +63,9 @@ export interface PaneHeaderProps {
   onMakeDriver: () => void
   onCompareNewer: () => void
   onCopyLink: () => void
-  /** Hand the link to the phone's share sheet; absent where there is none. */
+
   onShare?: () => void
-  /** The record a saved trail would be attached to (the primary pane's). */
+
   trailTarget?: string
   onSaveTrail: () => void
 }
@@ -85,8 +84,7 @@ export function PaneHeader(props: PaneHeaderProps) {
 
   const { pane, mode, kind, link, newer } = props
   const title = pane.title
-  // The page's path; the page's own name closes it, so drop a last crumb that
-  // only repeats it.
+
   const path = props.crumbs ?? []
   const parents = path.at(-1)?.label === title ? path.slice(0, -1) : path
 
@@ -210,7 +208,6 @@ export function PaneHeader(props: PaneHeaderProps) {
   )
 }
 
-/** The pane's action buttons: data access, pin, primary, maximise, overflow and close. */
 function PaneActions({
   props,
   title,
@@ -314,8 +311,6 @@ function PaneActions({
   )
 }
 
-/** The pane's overflow menu: splitting, pinning, history, sharing and closing.
- * Maximise is not repeated here: the header's own button does it. */
 function PaneMoreMenu({
   props,
   title,
@@ -339,9 +334,7 @@ function PaneMoreMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        // The menu hands focus back to its trigger when it closes. After a
-        // split that trigger sits in the original pane, and focusing it
-        // would make that pane active again instead of the new one.
+
         finalFocus={() => {
           if (!splitting.current) return true
           splitting.current = false
@@ -430,15 +423,11 @@ function PaneMoreMenu({
 export function ModeBadge({ mode }: { mode: PaneMode }) {
   if (mode.kind === 'plain') return null
 
-  // A record in review or locked by its approval says so in its own header and
-  // state line; the pane says nothing more. A pinned signed revision still does.
   if (mode.kind === 'signed' && mode.why) return null
 
   const label = modeLabel(mode)
   const [lead, revision] = label.split(' · ')
 
-  // Editing is the normal state of anything a person can change, so the pane
-  // does not label it: only states that stop or limit editing are named.
   if (mode.kind === 'editing') return null
 
   if (mode.kind === 'reviewing') {

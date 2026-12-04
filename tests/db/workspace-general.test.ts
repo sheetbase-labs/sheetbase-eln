@@ -1,6 +1,3 @@
-/**
- * SET-01.1 — workspace general settings are admin-only.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

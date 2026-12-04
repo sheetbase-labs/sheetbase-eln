@@ -1,11 +1,3 @@
-/**
- * Draws a plugin's screen with the app's own components.
- *
- * The screen is data (`#/lib/extensions/screens`), already checked on the
- * server, and checked again here before anything is drawn. Every part maps to
- * one component the rest of the app uses, so a plugin's screen looks native,
- * follows dark mode and the phone layout, and cannot run code in the page.
- */
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 
@@ -23,11 +15,6 @@ import { cn } from '#/lib/utils'
 import { CellDisplayView } from './cell-display'
 import { TONE_CLASSES } from './tone'
 
-/**
- * What a plugin's screen holds: one entry per input the screen names, holding
- * what the person typed. Input names belong to the plugin, so the keys are not
- * known here.
- */
 export interface PluginValues {
   [name: string]: string | number | boolean | undefined
 }
@@ -48,13 +35,11 @@ const PROGRESS_TONE = {
   info: 'accent',
 } as const
 
-/** Starting values of every input in a view, so a button sends what is on screen. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- initialValues is the screen’s starting state, used by the form harness beside this renderer; it belongs with the drawing it feeds.
 type TableNode = Extract<ScreenNode, { type: 'table' }>
 
 type TableNodeRow = TableNode['rows'][number] & { __row: string }
 
-/** A plugin's table, drawn on the app's own grid so it sorts and exports. */
 function ScreenTable({ node }: { node: TableNode }) {
   const columns = React.useMemo<RegistryColumn<TableNodeRow>[]>(
     () =>
@@ -77,7 +62,6 @@ function ScreenTable({ node }: { node: TableNode }) {
     [node.columns],
   )
 
-  // A plugin's table rows carry no identity, so the declared order is the key.
   const rows = React.useMemo(
     () => node.rows.map((row, index) => ({ ...row, __row: String(index) })),
     [node.rows],
@@ -130,7 +114,6 @@ export function PluginView({
     initialValues(view),
   )
 
-  // A new view keeps what the person typed for inputs that are still there.
   React.useEffect(() => {
     setValues((previous) => {
       const next = initialValues(view)
@@ -351,7 +334,6 @@ function InputNode({
   values,
   setValue,
 }: { node: Extract<ScreenNode, { type: 'input' }> } & NodeContext) {
-  /** The value on screen; absent for an input the plugin has just added. */
   const value = values[node.name]
 
   if (node.kind === 'checkbox')

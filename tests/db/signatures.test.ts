@@ -1,14 +1,3 @@
-/**
- * SIGN-001 database contract: electronic signatures.
- *
- * A signature is the immutable, post-approval attestation an assigned
- * reviewer records against a frozen, approved revision. The single
- * `api.sign_revision` SECURITY DEFINER RPC enforces workspace membership,
- * approved state, not-superseded, digest match, assigned-reviewer
- * permission, passing required checks, name confirmation, and no prior
- * signature by the same signer.
- */
-// @requirement VAL-SIG-01, VAL-SIG-03
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { createHmac } from 'node:crypto'
 import type { Client } from 'pg'
@@ -101,7 +90,6 @@ async function authenticated(
   return client
 }
 
-/** Insert a revision directly as migrator with a controlled canonical snapshot. */
 async function insertRevision(
   recordId: string,
   workspaceId: string,
@@ -128,7 +116,6 @@ async function insertRevision(
   return { id: rows[0].id, integrityDigest: rows[0].integrity_digest }
 }
 
-/** Insert a review submission directly as migrator. */
 async function insertSubmission(
   revisionId: string,
   workspaceId: string,
@@ -159,7 +146,6 @@ async function insertSubmission(
   return rows[0].id as string
 }
 
-/** Insert a session row for a user so sign_revision can validate it. */
 async function insertSession(
   userId: string,
   sessionId = `session-${userId}`,
@@ -173,7 +159,6 @@ async function insertSession(
   )
 }
 
-/** Canonical snapshot where all default checks pass. */
 function passingSnapshot(): Record<string, unknown> {
   return {
     formatVersion: 1,
@@ -235,7 +220,6 @@ function passingSnapshot(): Record<string, unknown> {
   }
 }
 
-/** Snapshot where the title is empty (blocking failure). */
 function failingSnapshot(): Record<string, unknown> {
   return {
     formatVersion: 1,
@@ -326,8 +310,7 @@ beforeAll(async () => {
     [PROJECT_A, WS_A, OWNER_A],
   )
   await ensureSessions(migrator, [OWNER_A, REVIEWER_A, REVIEWER_B, OWNER_B])
-  // Since SET-02 / ADR-0050 a project is private to its lead until an explicit
-  // rule exists, so the fixture grants the authority its actors act through.
+
   await grantProjectAccess(migrator!, {
     workspaceId: WS_A,
     projectId: PROJECT_A,
@@ -352,14 +335,13 @@ beforeAll(async () => {
        ($1,$2,$3,'experiment','EXP-SGN-A','Sign experiment','draft','{}','{}',$4)`,
     [RECORD_A, WS_A, PROJECT_A, OWNER_A],
   )
-  // Sessions for signers (required by sign_revision's session-expiry guard).
+
   await insertSession(REVIEWER_A)
   await insertSession(REVIEWER_B)
   await insertSession(OUTSIDER)
   await insertSession(OWNER_A)
   const owner = await authenticated(OWNER_A, WS_A)
   for (const userId of [REVIEWER_A, REVIEWER_B]) {
-    // Test-only credential setup uses Better Auth, not a parallel hash engine.
     await authentication.api.setPassword({
       headers: headers(userId),
       body: { newPassword: PASSWORD },
@@ -383,7 +365,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** Helper: build a fully approved, checks-passed submission ready to sign. */
 async function buildApprovedSubmission(
   reviewerId = REVIEWER_A,
   snapshot: Record<string, unknown> = passingSnapshot(),
@@ -396,10 +377,10 @@ async function buildApprovedSubmission(
   const submissionId = await insertSubmission(rev.id, WS_A, RECORD_A, [
     reviewerId,
   ])
-  // Run checks as the reviewer so a passing result exists for the revision.
+
   const reviewer = await authenticated(reviewerId, WS_A)
   await runChecks(reviewer, rev.id, `checks-${rev.id}`)
-  // Approve as the assigned reviewer.
+
   await approve(reviewer, submissionId, rev.integrityDigest)
   return {
     submissionId,
@@ -452,7 +433,6 @@ describe('SIGN-001 electronic signatures', () => {
     expect(result.submissionId).toBe(submissionId)
     expect(result.revisionId).toBe(revisionId)
 
-    // The evidence row is independently readable and immutable.
     const { rows } = await reviewer.query(
       `SELECT signer_user_id, signer_session_id, signer_role, auth_method,
               signature_meaning, assurance_level, revision_integrity_digest,
@@ -473,10 +453,6 @@ describe('SIGN-001 electronic signatures', () => {
     })
   })
 
-  // R5-NOTE-02: the shared e-sign dialog sends only the meaning, the typed
-  // confirmation and the password; it never supplies a time. The signature
-  // must therefore still record the actor, the meaning and a server-generated
-  // time, bounded by the database clock at the moment of the call.
   it('records the actor, meaning and server time through the canonical sign path', async () => {
     const { submissionId, digest } = await buildApprovedSubmission()
     const reviewer = await authenticated(REVIEWER_A, WS_A)
@@ -516,13 +492,13 @@ describe('SIGN-001 electronic signatures', () => {
     expect(Number.isFinite(signedAt)).toBe(true)
     expect(signedAt).toBeGreaterThanOrEqual(lower)
     expect(signedAt).toBeLessThanOrEqual(upper)
-    // The RPC returns the same stored time, so the UI never reads a client clock.
+
     expect(new Date(result.signedAt).getTime()).toBe(signedAt)
   })
 
   it('rejects signing when the session has expired', async () => {
     const { submissionId, digest } = await buildApprovedSubmission(REVIEWER_B)
-    // Insert an expired session for REVIEWER_B and sign with that session id.
+
     const expiredSessionId = 'session-expired-reviewer-b'
     await insertSession(REVIEWER_B, expiredSessionId, '2000-01-01T00:00:00Z')
     const reviewer = await authenticated(REVIEWER_B, WS_A, expiredSessionId)
@@ -572,7 +548,6 @@ describe('SIGN-001 electronic signatures', () => {
       }),
     )
 
-    // A second signature by the same signer on the same submission is rejected.
     await expect(
       sign(
         reviewer,
@@ -586,7 +561,7 @@ describe('SIGN-001 electronic signatures', () => {
 
   it('rejects an unauthorised signer who is not an assigned reviewer', async () => {
     const { submissionId, digest } = await buildApprovedSubmission(REVIEWER_A)
-    // REVIEWER_B is a workspace member but NOT assigned to this submission.
+
     const unassigned = await authenticated(REVIEWER_B, WS_A)
 
     await expect(
@@ -607,7 +582,6 @@ describe('SIGN-001 electronic signatures', () => {
     ])
     const reviewer = await authenticated(REVIEWER_A, WS_A)
     await runChecks(reviewer, rev.id, `checks-not-approved-${rev.id}`)
-    // Still 'submitted' — not approved yet.
 
     await expect(
       sign(
@@ -626,7 +600,7 @@ describe('SIGN-001 electronic signatures', () => {
       REVIEWER_A,
     ])
     const reviewer = await authenticated(REVIEWER_A, WS_A)
-    // Approve without running checks first.
+
     await approve(reviewer, submissionId, rev.integrityDigest)
 
     await expect(
@@ -647,7 +621,7 @@ describe('SIGN-001 electronic signatures', () => {
     ])
     const reviewer = await authenticated(REVIEWER_A, WS_A)
     await runChecks(reviewer, rev.id, `checks-fail-${rev.id}`)
-    // Approve despite failing checks (approve_review only checks state/digest/permission).
+
     await approve(reviewer, submissionId, rev.integrityDigest)
 
     await expect(
@@ -730,7 +704,6 @@ describe('SIGN-001 electronic signatures', () => {
       }),
     )
 
-    // Workspace B cannot see workspace A's signatures.
     const ownerB = await authenticated(OWNER_B, WS_B)
     const { rows } = await ownerB.query(`SELECT id FROM api.signatures`)
     expect(rows).toHaveLength(0)

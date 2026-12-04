@@ -7,19 +7,6 @@ import type { TemplateSheetColumnTarget } from '#/lib/template-sheet-column'
 import { templateDraftSchema } from '#/lib/assistant-template-draft'
 import type { NotebookTemplateConfiguration } from '#/lib/notebook-template'
 
-/**
- * Record types (models), sheet definitions and templates from the assistant.
- * Reads answer in the reply; writes are cards. As with the other cards, the
- * model names things the way people do, the server finds them and sends back a
- * card, and nothing happens until the person presses the button, which calls
- * the ordinary RPC as them. Retiring a template version is signed, so it stays
- * with a person in the app and has no tool here.
- *
- * Adding, changing and switching on fields are the older draft tools
- * (`sheetbase.model_field.create` and friends), and drafting a sheet definition
- * is `sheetbase.sheet_definition.draft`; this module adds the rest.
- */
-
 export const MODELS_READ_TOOL = 'sheetbase.models.read'
 export const SHEET_DEFINITIONS_READ_TOOL = 'sheetbase.sheet_definitions.read'
 export const TEMPLATES_READ_TOOL = 'sheetbase.templates.read'
@@ -104,7 +91,6 @@ const prefix = z
   .string()
   .regex(/^[A-Z][A-Z0-9]{0,9}$/, 'Capital letters and digits, such as CL.')
 
-/** A rule operand as the DSL stores it: a JSON scalar, or a list of operands. */
 const operand: z.ZodType<ModelRuleOperand> = z.lazy(() =>
   z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(operand)]),
 )
@@ -129,7 +115,6 @@ const leaf = z.object({
   value: operand.optional(),
 })
 
-/** When the rule fires, as one test on one field, or all/any of several. */
 const condition = z
   .union([
     leaf,
@@ -372,7 +357,7 @@ export type SchemaAction =
       modelKey: string
       name: string
       fieldKeys: string[]
-      /** Decoded by `condition` above, so the card carries the tool's own contract. */
+
       condition: z.infer<typeof condition>
       effect: 'warn' | 'block' | 'flag_block_submit'
       message: string
@@ -380,7 +365,7 @@ export type SchemaAction =
   | {
       kind: 'schema.rule_update'
       ruleId: string
-      /** Only the parts of the rule the person was shown a change for. */
+
       patch: UpdateModelRulePatch
     }
   | { kind: 'schema.rule_remove'; ruleId: string }
@@ -426,7 +411,7 @@ export type SchemaAction =
       kind: 'schema.template_update'
       templateId: string
       templateRevision: number
-      /** The draft to replace, or null to start a new draft version. */
+
       draft: { versionId: string; revision: number } | null
       configuration: NotebookTemplateConfiguration
     }
@@ -455,7 +440,6 @@ export interface SchemaActionResult {
   openHref?: string
 }
 
-/** A key from a name: "Cell line" becomes `cell_line`. */
 export function keyFromName(name: string): string {
   const made = name
     .toLowerCase()

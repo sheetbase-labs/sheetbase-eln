@@ -17,13 +17,6 @@ import {
 } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The three data tabs of a dataset's detail page — Imports, Used by and History
- * (`src/components/datasets/`). They are one file because they are one
- * screen's surfaces: each is a read of one canonical model, and each has the
- * same four states (loading, denied, failure, an honestly empty list), which
- * the stories below show per tab rather than once on the happy path.
- */
 const DATASET_ID = '0198d970-e266-4000-8000-000000000d01'
 
 const meta = {
@@ -31,7 +24,6 @@ const meta = {
   parameters: {
     tanstack: {
       router: {
-        // The Imports tab links each receipt to its retained file.
         route: screenRoutes('/datasets/$datasetId', ['/import/$importId']),
         path: '/datasets/$datasetId',
         params: { datasetId: DATASET_ID },
@@ -51,15 +43,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/**
- * A story's read client for one tab: either the tab's own read seeded with rows,
- * or that read held in the state the story claims.
- *
- * The `read` option on `screenQueryClient` cannot do this: the tabs supply their
- * own `queryFn`, which outranks a client-level default, so an unseeded read runs
- * and fetches `/api/…` instead of rendering the state the story is named for.
- * `holdRead` puts the read in the cache before the tab mounts.
- */
 type TabRead = 'loading' | 'denied' | 'error'
 
 function provider(key: readonly unknown[], read: TabRead | ReadSeed[]) {
@@ -77,8 +60,6 @@ function provider(key: readonly unknown[], read: TabRead | ReadSeed[]) {
     </QueryClientProvider>
   )
 }
-
-// --- Imports ---------------------------------------------------------------
 
 const committed: DatasetImportRecord = {
   id: 'imp-1',
@@ -128,13 +109,11 @@ const importSeeds: ReadSeed[] = [
   { key: importsKey, value: [committed, failed, connector] },
 ]
 
-/** Committed, failed and connector-authored receipts, from the frozen provenance. */
 export const Imports: Story = {
   decorators: [provider(importsKey, importSeeds)],
   render: () => <DatasetImportsTab datasetId={DATASET_ID} />,
 }
 
-/** A dataset that has never been imported into: the create action is Import a file. */
 export const ImportsEmpty: Story = {
   decorators: [provider(importsKey, [{ key: importsKey, value: [] }])],
   render: () => <DatasetImportsTab datasetId={DATASET_ID} />,
@@ -145,19 +124,15 @@ export const ImportsLoading: Story = {
   render: () => <DatasetImportsTab datasetId={DATASET_ID} />,
 }
 
-/** A non-member read: the tab says who to ask rather than showing an empty list. */
 export const ImportsDenied: Story = {
   decorators: [provider(importsKey, 'denied')],
   render: () => <DatasetImportsTab datasetId={DATASET_ID} />,
 }
 
-/** A failed read keeps its own state, with the retry the empty state offers. */
 export const ImportsFailed: Story = {
   decorators: [provider(importsKey, 'error')],
   render: () => <DatasetImportsTab datasetId={DATASET_ID} />,
 }
-
-// --- Used by ---------------------------------------------------------------
 
 const dependencies: ObjectDependency[] = [
   {
@@ -177,8 +152,6 @@ const dependencies: ObjectDependency[] = [
     label: 'Virus stability at 4 °C',
   },
   {
-    // The dataset's own snapshot versions are not *users* of it, so the tab
-    // must not list this row.
     kind: 'dataset_version',
     id: '0198d970-e266-4000-8000-0000000v0003',
     relation: 'snapshot_of_dataset',
@@ -218,8 +191,6 @@ export const UsedByDenied: Story = {
   decorators: [provider(usedByKey, 'denied')],
   render: () => <DatasetUsedByTab datasetId={DATASET_ID} />,
 }
-
-// --- History ---------------------------------------------------------------
 
 function auditEvent(overrides: Partial<AuditEventWire> = {}): AuditEventWire {
   return {
@@ -300,7 +271,6 @@ export const HistoryFailed: Story = {
   render: () => <DatasetHistoryTab datasetId={DATASET_ID} />,
 }
 
-/** A non-member read: the timeline's error slot carries the denial message. */
 export const HistoryDenied: Story = {
   decorators: [provider(historyKey, 'denied')],
   render: () => <DatasetHistoryTab datasetId={DATASET_ID} />,

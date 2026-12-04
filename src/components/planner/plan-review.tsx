@@ -1,7 +1,3 @@
-/**
- * A drawn-up experiment, laid out to read before it is created: what will be
- * done, the parts, the plate, the worklist and the samples set aside.
- */
 import { Notice } from '#/components/ui/alert'
 import { DescriptionList, Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -20,7 +16,6 @@ function useMinutes() {
   return (count: number) => t('planner.view.minutes', { count })
 }
 
-/** The parts the plan lays out; a plan may repeat a part title, so rows go by position. */
 function partColumns(minutes: (count: number) => string) {
   const columns: RegistryColumn<PlanPart & { position: string }>[] = [
     {

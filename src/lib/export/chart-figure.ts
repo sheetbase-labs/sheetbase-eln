@@ -1,4 +1,3 @@
-/** A chart reduced to what the signed record PDF draws. */
 import type {
   ChartSpec,
   FacetedChart,
@@ -19,7 +18,7 @@ export interface FigureSeries {
   color: string
   points: Array<{ x: number | null; y: number; label?: string }>
   box?: FigureBox
-  /** Density samples along y, for a violin. */
+
   violin?: Array<{ y: number; d: number }>
 }
 
@@ -31,25 +30,23 @@ export interface FigureHeatmap {
   max: number | null
 }
 
-/** A chart reduced to what the PDF draws. */
 export interface PdfFigure {
   title: string
-  /** Lines or markers on number axes, or bars per category. */
+
   kind: 'xy' | 'bar' | 'box' | 'violin' | 'hist' | 'heat'
   connect: boolean
   xLabel: string
   yLabel: string
   series: FigureSeries[]
   hlines: Array<{ value: number; label: string }>
-  /** Histogram bin edges. */
+
   edges?: number[]
   heatmap?: FigureHeatmap
-  /** One drawn chart per facet value, when the chart is faceted. */
+
   panels?: Array<{ value: string; figure: PdfFigure }>
   note: string | null
 }
 
-/** The notebook's axis title: the label, then the unit in brackets. */
 function axisTitle(label: string, unit: string | undefined): string {
   return unit ? `${label} (${unit})` : label
 }

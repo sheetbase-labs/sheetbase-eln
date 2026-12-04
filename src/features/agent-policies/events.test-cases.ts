@@ -1,6 +1,3 @@
-/**
- * How each agent event looks on the change feed, for the catalogue tests.
- */
 export const AGENT_POLICY_EVENT_CASES = [
   {
     name: 'agent.enabled',

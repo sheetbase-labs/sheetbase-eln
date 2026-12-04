@@ -36,10 +36,6 @@ import {
 } from './-dataset-rows-data'
 import type { FieldWire, RowGridRow, RowsSearch } from './-dataset-rows-data'
 
-/** UI port (roadmap-4/ui-app3): the dataset Rows grid, wired to
- * query_dataset_version_rows + schema fields, with selected-value actions for
- * marking a value out of range, clearing a flag and requesting a repeat. Row
- * numbers are page positions: the model stores no row number. */
 export const Route = createFileRoute('/datasets/$datasetId/rows')({
   validateSearch: (search): RowsSearch => rowsSearchSchema.parse(search),
   component: Rows,
@@ -64,9 +60,6 @@ function Rows() {
     [navigate, datasetId],
   )
 
-  // The box holds what was typed and reports the settled value to the route —
-  // the two-nature rule (adopt a change made elsewhere, drop pending typing)
-  // lives in the hook, twice over in this screen's history.
   const settleSearch = useCallback(
     (next: string) => updateSearch({ q: next || undefined }),
     [updateSearch],
@@ -79,7 +72,7 @@ function Rows() {
   )
 
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
-  // A value link is a live inspection, not a claim about a frozen snapshot.
+
   const liveValue = Boolean(search.live && search.row && !search.snapshot)
 
   const {
@@ -108,7 +101,6 @@ function Rows() {
     refresh,
   } = useDatasetRowsData({ datasetId, search, liveValue, queryClient })
 
-  // A pane pinned to a snapshot says when a newer one exists.
   const { reportNewer } = usePaneContext()
   const newestLabel = versions.data?.at(0)?.label
 
@@ -152,8 +144,6 @@ function Rows() {
   const rowFocus = useRowFocus(selected?.rowId ?? null, focusRow)
   const versionId = version?.id
 
-  // A link column holds record ids; the grid and the details show each record's
-  // identifier, looked up once for the rows on screen.
   const linkFieldIds = useMemo(
     () =>
       fields
@@ -174,9 +164,6 @@ function Rows() {
 
   const recordLabels: RecordLinkLabels = useRecordLinkLabels(linkIds).data ?? {}
 
-  // One grid column per schema field, right-aligned unless the field is text —
-  // the bespoke table's own rule — plus the row-number column the snapshot
-  // shows. A value cell carries the flag colour of its own row and field.
   const columns = useDatasetRowColumns({
     fields,
     visible,
@@ -188,9 +175,6 @@ function Rows() {
     onToggleColumn,
   })
 
-  // A repeat is requested from a source sample. The row links to it either by a
-  // reference field (record id) or by a text field whose value matches a sample
-  // identifier. When neither resolves, the action stays disabled.
   const sourceSample = useRowSourceSample(selected, fields)
 
   const fallback = fallbackScreen(
@@ -261,7 +245,6 @@ function Rows() {
   )
 }
 
-/** The rows screen's layout: status line, toolbar, grid, counts and details. */
 function RowsView(props: {
   datasetId: string
   query: string
@@ -361,7 +344,6 @@ function RowsView(props: {
   )
 }
 
-/** The grid's columns: the row number, then one per schema field. */
 function useDatasetRowColumns(input: {
   fields: FieldWire[]
   visible: RowGridRow[]
@@ -479,7 +461,6 @@ function useDatasetRowColumns(input: {
   ])
 }
 
-/** The rows grid's toolbar: search, the flagged filter, and how the read is owned. */
 function RowsToolbar(props: {
   datasetId: string
   query: string
@@ -533,7 +514,6 @@ function RowsToolbar(props: {
   )
 }
 
-/** What the grid is showing, and the control that loads the next window. */
 function RowsFooter(props: {
   totalCount: number
   shownCount: number
@@ -578,7 +558,6 @@ function RowsFooter(props: {
   )
 }
 
-/** The right-hand details: the chosen column, or the selected row's values. */
 function RowsInspector(props: {
   datasetId: string
   columnField: FieldWire | undefined
@@ -733,7 +712,6 @@ function RowsInspector(props: {
   )
 }
 
-/** The newer snapshot a pane pinned to an older one should point at. */
 function newerSnapshotLabel(
   pinned: string | undefined,
   current: string | undefined,
@@ -744,7 +722,6 @@ function newerSnapshotLabel(
   return current === newest ? undefined : newest
 }
 
-/** Which whole-screen state stands in for the grid, if any. */
 function fallbackScreen(
   versions: { isPending: boolean; isError: boolean },
   hasVersion: boolean,
@@ -759,7 +736,6 @@ function fallbackScreen(
   return hasVersion ? null : 'no-snapshot'
 }
 
-/** The line a live value read reports: how the read itself went. */
 function liveValueStatus(context: {
   isError: boolean
   isLoading: boolean
@@ -774,7 +750,6 @@ function liveValueStatus(context: {
     : t('data.datasetRows.rowLongerAvailableDo')
 }
 
-/** The screen before the grid can be drawn: loading, refused, or no snapshot. */
 function RowsFallback(props: {
   kind: 'loading' | 'error' | 'no-snapshot'
   datasetId: string
@@ -838,7 +813,6 @@ function RowsFallback(props: {
   )
 }
 
-/** A link value as plain text, for places already inside a button. */
 function linkedText(ids: readonly string[], labels: RecordLinkLabels): string {
   const names = ids.flatMap((id) => {
     const label = labels[id]

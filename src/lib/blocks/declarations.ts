@@ -1,20 +1,3 @@
-/**
- * Block declarations: one entry per stored block type, holding everything the
- * app knows about it in one place: its payload validator, whether the editor
- * has a case for it, its starting payload, its one-line summary and, when the
- * insert menus offer it, its label, description, icon, group and search words.
- *
- * The type union, the allow-list, the insert catalogue, the descriptors and
- * the payload validation in `./index` are all derived from this list by
- * `./registry`. Adding a type means one entry here, its validator in
- * `./validators`, and one migration widening `chk_blocks_type` (the registry
- * parity test checks the list against the latest widening). Editor and preview
- * bodies stay in their components: an entry records only whether an editor
- * exists (`editable`), and the editor switch consults that flag.
- *
- * Entries are in the order `chk_blocks_type` names them. `picker.order` is the
- * order the insert menus show them in, which follows the notebook design.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -60,12 +43,9 @@ import type { BlockPayloadFields } from './validators'
 
 export type BlockGroupId = 'structure' | 'writing' | 'evidence' | 'sign'
 
-/** The picker entry that opens the bench calculator rather than adding a block. */
 export const CALCULATOR_PICKER_TYPE = 'calculator'
 
-/** How a block is offered in the insert menus (`+` and `/`). */
 export interface BlockPickerEntry {
-  /** Position in the menus, lowest first. */
   order: number
   label: string
   description: string
@@ -75,30 +55,19 @@ export interface BlockPickerEntry {
 }
 
 export interface BlockDeclaration {
-  /** Stored in `blocks.type`. */
   type: string
-  /** Omitted for a type the menus do not offer. */
+
   picker?: BlockPickerEntry
-  /**
-   * Whether the editor switch, `BlockEditorBody`, has a case for this type.
-   * `callout`, `table` and `metric` are stored, validated and rendered but
-   * cannot be edited. `sheet` is rendered by the document through
-   * `NotebookSheetBlock`, which owns the instance embed and the
-   * frozen-evidence panel, so it never reaches the editor switch.
-   */
+
   editable: boolean
-  /** A minimal, valid payload so a new block enters editing focus cleanly. */
+
   defaultPayload: () => BlockPayloadFields
-  /**
-   * One-line readable preview, used by the conflict banner. Absent where the
-   * reader should see the payload as JSON.
-   */
+
   summary?: (payload: BlockPayloadFields) => string
-  /** The payload contract: field-level errors, none when the payload is valid. */
+
   validate: typeof validateSheet
 }
 
-/** Declares a block and keeps its literal type for the `BlockType` union. */
 export function defineBlocks<const T extends readonly BlockDeclaration[]>(
   declarations: T,
 ): T {
@@ -232,8 +201,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
   {
     type: 'chart',
     editable: true,
-    // SCI-004: a chart starts as an empty draft `{}` (valid) so the editor
-    // opens immediately; the user picks a dataset, fields and chart type.
+
     defaultPayload: () => ({}),
     validate: validateChart,
   },
@@ -265,8 +233,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       aliases: ['plate', 'wells'],
     },
     editable: true,
-    // SCI-005: a plate map starts as an empty draft `{}` (valid) so the editor
-    // opens immediately; the user sets dimensions and assigns wells.
+
     defaultPayload: () => ({}),
     summary: (payload) => {
       const title = isSummaryString(payload.title) ? payload.title : ''
@@ -380,8 +347,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       aliases: ['sign', 'signature', 'attest', 'approve', 'witness'],
     },
     editable: true,
-    // R5-NOTE-02: a signature request starts with no signer, so the block
-    // renders the honest missing-reference state until one is chosen.
+
     defaultPayload: () => ({ ...EMPTY_SIGNATURE_REQUEST_PAYLOAD }),
     validate: validateSignatureRequest,
   },
@@ -396,8 +362,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       aliases: ['capa', 'actions', 'corrective', 'finding', 'deviation'],
     },
     editable: true,
-    // R5-NOTE-02: a CAPA list starts empty; the block says so rather than
-    // showing a header with nothing under it.
+
     defaultPayload: () => ({ ...EMPTY_CORRECTIVE_ACTIONS_PAYLOAD }),
     validate: validateCorrectiveActions,
   },
@@ -530,9 +495,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       group: 'structure',
       aliases: ['gate', 'hold', 'wait', 'lock', 'condition', 'opens when'],
     },
-    // Rendered by the gate bar and changed through the gate dialog, not by the
-    // editor switch. It has no useful empty draft: the database refuses a gate
-    // without conditions, so one is only inserted once the dialog has some.
+
     editable: false,
     defaultPayload: () => ({ mode: 'warn', conditions: [] }),
     summary: (payload) =>
@@ -542,9 +505,6 @@ export const BLOCK_DECLARATIONS = defineBlocks([
     validate: validateGate,
   },
   {
-    // A block a plugin declares. Not in the fixed insert menus: the menus list
-    // each enabled plugin's blocks from the plugin points (see
-    // `usePluginBlockOptions`).
     type: 'plugin',
     editable: true,
     defaultPayload: () => ({}),
@@ -563,7 +523,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       aliases: ['plate', 'plate run', 'assay', 'reader', 'z prime', 'hits'],
     },
     editable: true,
-    // Starts empty so the editor opens straight onto "pick or add a plate run".
+
     defaultPayload: () => ({}),
     summary: (payload) => {
       const pinned = payload.pinned
@@ -583,11 +543,6 @@ export const BLOCK_DECLARATIONS = defineBlocks([
   },
 ])
 
-/**
- * Menu entries that are not stored block types. `sheet_shared` resolves to a
- * `sheet` block bound to an existing instance; the calculator opens the bench
- * calculator and inserts the answer as a metric block.
- */
 export const EXTRA_PICKER_OPTIONS: readonly (BlockPickerEntry & {
   type: string
 })[] = [

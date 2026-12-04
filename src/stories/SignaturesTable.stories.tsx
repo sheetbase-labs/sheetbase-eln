@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SignaturesTable } from '#/components/review/signatures-table'
 import type { SignatureWire } from '#/lib/signatures'
 
-/**
- * The signature list for a record's revisions. Fixtures are wire rows, and
- * the settled versions are supplied through `revisionVersions` — a revision
- * absent from that map is never given a guessed version in the binding note.
- */
 function signature(overrides: Partial<SignatureWire> = {}): SignatureWire {
   return {
     id: 'sig-1',
@@ -76,20 +71,16 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A load in flight must not read as “no signatures”. */
 export const Loading: Story = { args: { isLoading: true } }
 
-/** A failed load is reported as a failure, never as an empty table. */
 export const ReadError: Story = { args: { isError: true } }
 
 export const None: Story = { args: { signatures: [] } }
 
-/** Without settled versions the binding note names no version. */
 export const UnknownRevisionVersions: Story = {
   args: { revisionVersions: undefined },
 }
 
-/** Historical evidence with no recorded signer name states that. */
 export const HistoricalSigner: Story = {
   args: {
     signatures: [

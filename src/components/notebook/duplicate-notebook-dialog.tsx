@@ -23,7 +23,6 @@ import { duplicateExperiment } from '#/lib/notebook-experience'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/** UI port (roadmap-4/ui-app3): duplicate a notebook, app-3's v3 kit. */
 export function DuplicateNotebookDialog({
   open,
   onOpenChange,

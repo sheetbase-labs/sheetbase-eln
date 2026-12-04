@@ -17,12 +17,7 @@ import {
 
 afterEach(() => cleanup())
 
-// EXP-04.3 — the Insert block menu follows `canvas/NbEditing.dc.html`: the
-// labels and descriptions below are the canvas's, verbatim.
-
 describe('block catalogue — Insert block design', () => {
-  // The key may genuinely be absent, so the lookup is optional: a missing option should
-  // fail the assertion rather than throw while the test is being read.
   const byType: Record<string, BlockPickerOption | undefined> =
     Object.fromEntries(BLOCK_PICKER_OPTIONS.map((opt) => [opt.type, opt]))
 
@@ -31,8 +26,7 @@ describe('block catalogue — Insert block design', () => {
     expect(byType.sheet?.description).toBe(
       'Spreadsheet with dataset sources and local fields',
     )
-    // One block holds a chart, a statistic or both, so there is no separate
-    // Chart entry; the analysis block answers to "chart".
+
     expect(byType.chart).toBeUndefined()
     expect(byType.analysis?.label).toBe('Chart or analysis')
     expect(byType.analysis?.aliases).toContain('chart')
@@ -49,12 +43,11 @@ describe('block catalogue — Insert block design', () => {
         (opt) => opt.label,
       )
 
-    // Structured data entry leads the notebook insert menu.
     expect(BLOCK_PICKER_GROUPS.map((group) => group.id)).toEqual([
       'structure',
       'writing',
       'evidence',
-      // R5-NOTE-02: the design's "Sign and attach" group closes the menu.
+
       'sign',
     ])
     expect(groupLabels('structure').slice(0, 3)).toEqual([
@@ -67,7 +60,7 @@ describe('block catalogue — Insert block design', () => {
       'File or image',
       'Chart or analysis',
     ])
-    // R5-NOTE-02: the two sign-and-attach blocks, in the design's order.
+
     expect(groupLabels('sign')).toEqual([
       'Signature request',
       'Corrective actions',
@@ -90,7 +83,7 @@ describe('slashCommandFilteredOptions', () => {
 
   it('matches descriptions and keeps grouped option order', () => {
     expect(slashCommandFilterCount('')).toBeGreaterThan(0)
-    // The Heading entry answers to its own name before Text's alias for it.
+
     expect(slashCommandFilteredOptions('heading')[0]?.type).toBe('heading')
     expect(slashCommandFilteredOptions('head')[0]?.type).toBe('heading')
   })
@@ -141,7 +134,7 @@ describe('SlashCommandMenu', () => {
     const options = screen.getAllByRole('option')
     expect(options[0].textContent).toContain('Text')
     expect(options[0].getAttribute('aria-selected')).toBe('true')
-    // Rows are one line; only the highlighted block says what it does, below.
+
     expect(screen.getByText('Paragraph')).toBeTruthy()
     expect(screen.queryByText(/without leaving the notebook/)).toBeNull()
     expect(options[1].getAttribute('aria-selected')).toBe('false')

@@ -36,10 +36,7 @@ export interface AliquotDialogInput {
   purposeExperimentId: string
   unit?: string
   newContainer: { title?: string; storageLocation?: string }
-  /**
-   * A position in a box: the tubes fill the free positions from there. Left
-   * out, they go in the source's box when it sits in one.
-   */
+
   place?: PositionChoice
 }
 
@@ -65,11 +62,6 @@ function AliquotSubmitButton({
   )
 }
 
-/**
- * Split a sample into N tubes in one step. Every tube is a real sample linked
- * back to this one and to the experiment they are for, so nothing is typed N
- * times and the lineage matches N withdrawals.
- */
 export function AliquotDialog({
   open,
   onOpenChange,
@@ -96,7 +88,7 @@ export function AliquotDialog({
   }
   busy: boolean
   error?: string | null
-  /** The tubes just made; when set the dialog shows them instead of the form. */
+
   created?: SampleRecord[] | null
   onSubmit: (input: AliquotDialogInput) => void
   defaultExperimentId?: string

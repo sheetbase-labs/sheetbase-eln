@@ -19,13 +19,11 @@ import type { ScientificLogicalType } from './scientific-sheet-data'
 
 const requestInput = z.strictObject({ recordId: z.string().uuid() })
 
-/** What a failed request carries: the server's code, and its HTTP status. */
 const serverRejection = z.object({
   code: z.string().optional(),
   status: z.number().optional(),
 })
 
-/** The server's rejection code, when the thrown value carries one. */
 function rejectionCode<Thrown>(thrown: Thrown): string | undefined {
   const rejection = serverRejection.safeParse(thrown)
 
@@ -156,8 +154,6 @@ export async function executeCalculation(
       }
     })
   } catch (error) {
-    // A failed worker commits one revision-bound failure state, never a partial
-    // result set and never raw data or formula text as a diagnostic.
     logger.error('calculation workbook build or evaluation failed', {
       record_id: recordId,
       error: error instanceof Error ? error.message : String(error),
@@ -182,8 +178,6 @@ export async function executeCalculation(
     workbook?.destroy()
   }
 
-  // Commit errors (especially revision CAS failures) are not worker failures
-  // and must never overwrite a newer revision with a failed state.
   try {
     return await deps.finalize(actor, snapshot, 'completed', results)
   } catch (error) {
@@ -261,10 +255,6 @@ export async function handleCalculation(
   }
 }
 
-/**
- * One generated scientific row as `to_jsonb` returns it: its identity, and each
- * column's stored value under that column's field name.
- */
 type CalculatedRow = { created_at: string; id: string } & Record<
   string,
   z.core.util.JSONType

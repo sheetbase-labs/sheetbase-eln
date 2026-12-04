@@ -1,11 +1,3 @@
-/**
- * What the reviewer checks found, as sentences about the place they concern.
- *
- * A check result lists, per rule, the sheet blocks and formulas that failed.
- * The reading room shows each one on its own block, in plain words, rather
- * than as a table of rules. Three rules are left: column types, formulas the
- * engine can run, and formula results that no longer match their inputs.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -13,17 +5,15 @@ import { t } from '#/copy'
 import type { CheckItemResult, ReviewCheckResultWire } from './review-checks'
 
 export interface CheckFinding {
-  /** Stable across renders: rule key plus the thing that failed. */
   id: string
-  /** The rule that found it. */
+
   key: string
-  /** The sheet block it concerns; null when the check names no place. */
+
   blockId: string | null
-  /** What is wrong, in words for the person reviewing. */
+
   text: string
 }
 
-/** The rules a reviewer is shown; results from older definitions carry others. */
 export const SHOWN_CHECK_KEYS: ReadonlySet<string> = new Set([
   'schema-valid-columns',
   'formula-supported',
@@ -66,7 +56,6 @@ interface FormulaPlace {
   calculation: string | null
 }
 
-/** A formula id reads `<block id>:<calculation id>`. */
 function splitFormulaId(id: string | null | undefined): FormulaPlace {
   if (!id) return { blockId: null, calculation: null }
   const at = id.indexOf(':')
@@ -140,7 +129,6 @@ function findingsFor(
     }
   }
 
-  // A failed rule that named nothing still has to be said once.
   if (found.length === 0) {
     found.push({
       id: item.key,
@@ -153,7 +141,6 @@ function findingsFor(
   return found
 }
 
-/** The most recent result for exactly this version of the record. */
 export function latestCheckResult(
   results: readonly ReviewCheckResultWire[] | null,
   integrityDigest: string | null,
@@ -168,7 +155,6 @@ export function latestCheckResult(
   )
 }
 
-/** Every failed rule that matters, as sentences tied to a block. */
 export function checkFindings(
   result: ReviewCheckResultWire | null,
   calculationLabel: (
@@ -184,7 +170,6 @@ export function checkFindings(
     .flatMap((item) => findingsFor(item, calculationLabel))
 }
 
-/** Looks a calculation's name up in the sheets the revision froze. */
 export function calculationLabelResolver(
   evidence:
     | ReadonlyArray<{

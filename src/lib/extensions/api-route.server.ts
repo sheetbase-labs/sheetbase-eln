@@ -1,16 +1,3 @@
-/**
- * POST /api/plugins/<key>/<operation>: the API route every plugin operation
- * gets from its manifest declaration, so scripts and integrations can call it
- * like any other part of the API.
- *
- * Body `{ "input": { ... } }`, answer `{ "output": { ... } }`. The caller is
- * the signed-in person or a personal API token (never a service token, so
- * every call is attributed to a person): a `read` operation needs a scope that
- * ends in `:read`, a `write` operation needs `lab:write` and a role that can
- * write. Everything else is checked by the same gate as every other way in:
- * the plugin is installed, enabled, has the operation switched on and still
- * declares it, the input matches what it declared, and the call is audited.
- */
 import { z } from 'zod'
 
 import { getAppSession } from '#/lib/auth'
@@ -34,7 +21,7 @@ export interface PluginApiCaller {
   workspaceId: string
   userId: string
   role: string
-  /** Present for a token: what it may do. A session has none and relies on role. */
+
   scopes: readonly Scope[] | null
 }
 
@@ -42,11 +29,10 @@ export interface PluginApiDeps extends ExtensionRunRouteDeps {
   authenticate: (
     headers: Headers,
   ) => Promise<PluginApiCaller | 'forbidden' | null>
-  /** The caller's own data access, for an operation that calls into the app. */
+
   clientFor?: (headers: Headers) => Promise<DataClient | null>
 }
 
-/** A session's own token, or the personal API token that was sent: either is the person's access. */
 async function defaultClientFor(headers: Headers): Promise<DataClient | null> {
   const [{ realSessionAuthDeps, resolveSessionAuth }, execution] =
     await Promise.all([
@@ -91,8 +77,6 @@ export async function handlePluginOperationApi(
       params.id,
     )
 
-    // How many calls a person may make, and how much data one may carry, are
-    // this plugin's own settings. By default neither is limited.
     const limits = await pluginLimits(
       deps.runtime,
       caller.workspaceId,
@@ -143,9 +127,6 @@ export async function handlePluginOperationApi(
       return refuse(403, 'This token needs a read scope.')
     }
 
-    // An operation may call into the app as the person (`host_call`), changes
-    // included, like the API itself. A token can only change what its own
-    // scopes allow: one without `lab:write` has its operation's changes refused.
     const outcome = await invokeWithHostCalls(
       {
         workspaceId: caller.workspaceId,

@@ -1,12 +1,3 @@
-/**
- * PIPE-03 — pipeline proposal block tests.
- *
- * The block renders a run's output and, when a proposal is pinned to it, the
- * proposal with the design's Compare / Accept / Reject actions wired to
- * `decide_agent_operation` and `execute_agent_operation`. The tests pin the
- * honesty rules too: an absent or decided proposal states its state instead of
- * rendering inert controls, and a read-only rendering never offers a decision.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -245,7 +236,7 @@ describe('PipelineOutputBlockPreview', () => {
       screen.getByText(/Proposed update from pipeline run 0198d970/),
     ).toBeTruthy()
     expect(screen.getByText('Awaiting a decision')).toBeTruthy()
-    // A read-only rendering never posts a decision.
+
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Compare' })).toBeTruthy()

@@ -1,24 +1,7 @@
-/**
- * Notebook domain wire shapes, mappers and query helpers (ELN-004).
- *
- * The browser talks to PostgREST through the same-origin `/api/db` boundary
- * via `createDataClient`. PostgREST returns snake_case columns; the mappers
- * here translate to the camelCase domain shapes the routes render. Kept in
- * one place so the project overview, experiment notebook and inspector all
- * share one source of truth for what a record/block/link looks like.
- *
- * Decision 0015 fixes the vocabulary: workspace > project > folder >
- * record > block. "Notebook" is the record's ordered blocks.
- */
-
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { recordKindName } from '#/lib/record-kind-names'
 import { formatAgo, formatDate as formatSharedDate } from '#/lib/format-date'
-
-// ---------------------------------------------------------------------------
-// Wire shapes (snake_case, as returned by PostgREST).
-// ---------------------------------------------------------------------------
 
 export interface ProjectWire {
   id: string
@@ -62,9 +45,7 @@ export interface RecordWire {
   properties: Record<string, unknown> | null
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- custom fields are JSONB too, decoded by the form of the record kind they belong to.
   custom_fields?: Record<string, unknown> | null
-  // SIGN-002: lock state. locked_at is set when an approve-for-record
-  // signature locks the record; locked_by_revision_id pins the approved
-  // revision that caused the lock. Both null when the record is editable.
+
   locked_at: string | null
   locked_by_revision_id: string | null
   source_notebook_template_version_id?: string | null
@@ -79,7 +60,7 @@ export interface BlockWire {
   payload_schema_version: number
   order: number
   version: number
-  /** The part of the experiment the block is in (null: no parts). */
+
   part_id?: string | null
   created_at: string
   updated_at: string
@@ -93,14 +74,10 @@ export interface RecordLinkWire {
   target_identifier: string
   link_type: string
   created_at: string
-  // Returned by PostgREST (default select-*) but not selected by every
-  // reader: present on full link reads, absent on narrow projections.
+
   created_by_user_id?: string | null
 }
 
-// SCI-003: file storage metadata as returned by PostgREST. The file record
-// itself is a normal `records` row (kind 'file'); this is the 1:1
-// `file_objects` row whose status drives honest download/preview rendering.
 export interface FileObjectWire {
   id: string
   workspace_id: string
@@ -110,7 +87,7 @@ export interface FileObjectWire {
   media_type: string
   byte_size: string
   checksum: string | null
-  /** `chk_file_objects_status` allows exactly the summary's four states. */
+
   status: FileObjectSummary['status']
   status_reason: string | null
   version: number
@@ -125,10 +102,6 @@ export interface FileObjectSummary {
   statusReason: string | null
   version: number
 }
-
-// ---------------------------------------------------------------------------
-// Domain shapes (camelCase, consumed by the UI).
-// ---------------------------------------------------------------------------
 
 export interface Project {
   id: string
@@ -169,9 +142,7 @@ export interface NotebookRecord {
   properties: Record<string, unknown>
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- custom fields are JSONB too, decoded by whoever knows the record kind's form.
   customFields?: Record<string, unknown>
-  // SIGN-002: lock state. lockedAt is set when an approve-for-record
-  // signature locks the record; lockedByRevisionId pins the approved
-  // revision that caused the lock. Both null when the record is editable.
+
   lockedAt: string | null
   lockedByRevisionId: string | null
   sourceNotebookTemplateVersionId?: string | null
@@ -186,7 +157,7 @@ export interface NotebookBlock {
   payloadSchemaVersion: number
   order: number
   version: number
-  /** The part of the experiment the block is in, when it has parts. */
+
   partId?: string | null
 }
 
@@ -197,15 +168,11 @@ export interface NotebookLink {
   targetKind: string
   targetIdentifier: string
   linkType: string
-  /** Link creation time (record_links.created_at) — drives row metadata. */
+
   createdAt: string
-  /** Link creator; null when the reader used a narrow projection. */
+
   createdByUserId: string | null
 }
-
-// ---------------------------------------------------------------------------
-// Mappers.
-// ---------------------------------------------------------------------------
 
 export function toProject(row: ProjectWire): Project {
   return {
@@ -294,15 +261,6 @@ export function toFileObjectSummary(row: FileObjectWire): FileObjectSummary {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Change events — the durable activity feed. `internal.emit_change_event`
-// appends one row per mutation; RLS lets workspace members read them. The
-// browser queries `change_events` filtered by `record_id` for the activity
-// tab. Actor names live in `internal.user` (not exposed to PostgREST), so
-// callers attribute the current user by id and fall back to a generic label
-// for collaborators.
-// ---------------------------------------------------------------------------
-
 export interface ChangeEventRecordWire {
   id: string
   entity_type: string
@@ -337,13 +295,6 @@ export function toRecordActivityItem(
     payload: row.payload,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Route-aware query helpers. Each helper builds the PostgREST query string
-// for one resource so the route useQuery hooks stay declarative. A shared
-// client instance is fine: the helpers are stateless and the proxy adds the
-// session cookie per request.
-// ---------------------------------------------------------------------------
 
 export const notebookDataClient: DataClient = createDataClient()
 
@@ -392,12 +343,6 @@ export function fetchLinksForRecord(client: DataClient, recordId: string) {
     .then((rows) => rows.map(toLink))
 }
 
-/**
- * Recent durable change events scoped to a record (the activity feed).
- * PostgREST exposes `change_events` under RLS; `record_id` is the scoping
- * hint written by the emit trigger for block/link/record events. Ordered
- * newest-first and bounded so the inspector stays compact.
- */
 export function fetchChangeEventsForRecord(
   client: DataClient,
   recordId: string,
@@ -410,7 +355,6 @@ export function fetchChangeEventsForRecord(
     .then((rows) => rows.map(toRecordActivityItem))
 }
 
-/** SCI-003: fetch the live `file_objects` metadata for a file record. */
 export function fetchFileObjectByRecordId(
   client: DataClient,
   fileRecordId: string,
@@ -423,11 +367,6 @@ export function fetchFileObjectByRecordId(
     .then((rows) => (rows.length > 0 ? toFileObjectSummary(rows[0]) : null))
 }
 
-/**
- * Batch-fetch `file_objects` metadata for multiple file records in a single
- * PostgREST request (avoids the N+1 of one `fetchFileObjectByRecordId` call
- * per file block). Returns a map keyed by `record_id` for O(1) lookup.
- */
 export function fetchFileObjectsByRecordIds(
   client: DataClient,
   fileRecordIds: string[],
@@ -452,12 +391,7 @@ export function fetchFileObjectsByRecordIds(
     })
 }
 
-// Query keys are scoped by id so navigating between notebooks always refetches
-// rather than serving a stale sibling's data.
 export const notebookQueryKeys = {
-  // LIVE-003: the projects list is a workspace-scoped collection too;
-  // centralising its key here lets the live-event coordinator invalidate
-  // it alongside the notebook-scoped keys when a project event arrives.
   projectsList: () => ['projects'] as const,
   project: (projectId: string) => ['notebook', 'project', projectId] as const,
   folders: (projectId: string) => ['notebook', 'folders', projectId] as const,
@@ -471,18 +405,12 @@ export const notebookQueryKeys = {
     ['notebook', 'file-object', fileRecordId] as const,
   fileObjects: (fileRecordIds: readonly string[]) =>
     ['notebook', 'file-objects', fileRecordIds.join(',')] as const,
-  // SCI-007: overview revision snapshot — scoped by revision id so navigating
-  // between revisions always refetches.
+
   revision: (revisionId: string) =>
     ['overview', 'revision', revisionId] as const,
   review: (recordId: string) => ['notebook', 'review', recordId] as const,
 }
 
-/**
- * Human label for a record kind, used in breadcrumbs, headers and the
- * project overview. Kept here so the route, header and inspector agree.
- */
-/** Labels by record kind; a kind with no label reads as itself. */
 interface RecordKindLabels {
   [kind: string]: string | undefined
 }
@@ -496,8 +424,7 @@ export const RECORD_KIND_LABELS: RecordKindLabels = {
   material: 'Material',
   file: 'File',
   study: 'Study',
-  /* DATA-04 search result classes (not record kinds, but rendered through
-   * the same label lookup on the search page). */
+
   dataset: 'Dataset',
   sheet_instance: 'Sheet instance',
 }
@@ -506,11 +433,6 @@ export function recordKindLabel(kind: string): string {
   return RECORD_KIND_LABELS[kind] ?? recordKindName(kind)
 }
 
-/**
- * StatusBadge domain for a given record kind, so the project dashboard and
- * records table render each record with its own lifecycle vocabulary rather
- * than forcing every kind through the experiment vocabulary.
- */
 export function statusDomainForKind(
   kind: string,
 ): 'experiment' | 'sample' | 'material' | 'protocol' | 'notebook_template' {
@@ -524,38 +446,24 @@ export function statusDomainForKind(
     case 'notebook_template':
       return 'notebook_template'
     default:
-      // experiment, report, file and any unknown kind use the experiment
-      // lifecycle, which is the most general scientific state machine.
       return 'experiment'
   }
 }
 
-/**
- * Compact relative timestamp ("2h ago", "3d ago") for last-activity columns.
- * Falls back to a formatted date for anything older than a week so the value
- * stays unambiguous in dense tables. Returns an en-CA-style absolute date if
- * the input is missing.
- */
 export function formatRelativeTime(iso: string | null | undefined): string {
   return formatAgo(iso)
 }
 
-/** Stable absolute date label for dense tables and metadata strips. */
 export function formatDate(iso: string | null | undefined): string {
   return formatSharedDate(iso)
 }
 
-/** Absolute date and time for notebook headers and the inspector. */
 export function formatNotebookDateTime(
   iso: string | null | undefined,
   options: { zone?: boolean } = {},
 ): string {
   return formatSharedDate(iso, { time: true, zone: options.zone })
 }
-
-// ---------------------------------------------------------------------------
-// SCI-007: overview revision fetch and overview configuration update.
-// ---------------------------------------------------------------------------
 
 export interface RevisionWire {
   id: string
@@ -599,7 +507,7 @@ export interface SubmitRecordRevisionInput {
   workflowDefinitionVersion: number
   reviewerUserIds: string[]
   idempotencyKey: string
-  /** WORK-01.1 — optional review due date overriding the project default. */
+
   dueAt?: string | null
   authorSigningToken?: string
   authorConfirmationPhrase?: string
@@ -617,14 +525,12 @@ export interface ReviewWorkflowWire {
   requires_signature: boolean
 }
 
-/** Activation is owned by immutable workflow versions, not a client flag. */
 export function fetchAvailableReviewWorkflows(
   client: DataClient,
 ): Promise<ReviewWorkflowWire[]> {
   return client.rpc('available_review_workflows', {})
 }
 
-/** Read the digest of the complete live evidence set immediately before submit. */
 export function previewSubmissionDigest(
   client: DataClient,
   recordId: string,
@@ -632,7 +538,6 @@ export function previewSubmissionDigest(
   return client.rpc('preview_submission_digest', { p_record_id: recordId })
 }
 
-/** Create an immutable submitted revision after explicit user confirmation. */
 export function submitRecordRevision(
   client: DataClient,
   input: SubmitRecordRevisionInput,
@@ -660,14 +565,12 @@ export function submitRecordRevision(
   )
 }
 
-/** Fetch an immutable revision snapshot for historical overview rendering. */
 export function fetchRevision(client: DataClient, revisionId: string) {
   return client
     .list<RevisionWire>('revisions', `?id=eq.${revisionId}&limit=1`)
     .then((rows) => (rows.length > 0 ? rows[0] : null))
 }
 
-/** All revisions of a record, newest first (Notebook Revisions tab). */
 export function fetchRevisionsForRecord(client: DataClient, recordId: string) {
   return client.list<RevisionWire>(
     'revisions',
@@ -708,12 +611,6 @@ export function fetchRevisionSheetEvidence(
   )
 }
 
-/**
- * Update a record's `properties` JSONB through a direct PATCH. Used by the
- * overview to persist `properties.overview.excludedBlockIds`. The existing
- * records_update RLS policy enforces workspace membership; the AFTER UPDATE
- * trigger emits a durable change event with actor attribution.
- */
 export function updateRecordProperties(
   client: DataClient,
   recordId: string,

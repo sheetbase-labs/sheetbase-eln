@@ -1,12 +1,3 @@
-/**
- * Search from plugins: the search page and the assistant ask every switched-on
- * search provider what it finds for the words typed.
- *
- * What a provider is handed comes from the search index through the signed-in
- * person's own access (row-level security), so it can only ever look through
- * what that person may already see, and it can only point back at records it
- * was handed. A provider that fails costs its own hits, never the search.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -23,7 +14,7 @@ export interface PluginSearchHit {
   kind: string
   status: string
   deepLink: string
-  /** What the plugin said about the hit; empty when it said nothing. */
+
   snippet: string
   score: number
   pluginName: string
@@ -32,7 +23,7 @@ export interface PluginSearchHit {
 
 export interface PluginSearchView {
   hits: PluginSearchHit[]
-  /** One plain-words line for each provider that could not answer. */
+
   problems: string[]
 }
 
@@ -44,7 +35,7 @@ interface IndexRow {
   kind: string
   status: string
   body: string
-  /** The record's own field values (text, numbers, yes/no). */
+
   fields: { [name: string]: z.core.util.JSONType } | null
   deep_link: string
 }
@@ -59,12 +50,10 @@ interface IndexHit {
 const DOCUMENT_LIMIT = 5000
 const FIELD_VALUE_LIMIT = 8000
 
-/** What a provider may read of a record's fields: text, numbers and yes/no. */
 interface ProviderFieldValues {
   [name: string]: string | number | boolean
 }
 
-/** What a provider may read of a record's fields: text, numbers and yes/no. */
 function fieldValues(fields: IndexRow['fields']): ProviderFieldValues {
   const out: ProviderFieldValues = {}
 
@@ -87,7 +76,7 @@ function documentOf(row: IndexRow): SearchDocument {
     type: row.object_type,
     title: row.title,
     text: `${row.identifier} ${row.title}\n${row.body}`.slice(0, 4000),
-    // The record's own field values come first so the fixed ones win a clash.
+
     fields: {
       ...fieldValues(row.fields),
       identifier: row.identifier,
@@ -97,10 +86,8 @@ function documentOf(row: IndexRow): SearchDocument {
   }
 }
 
-/** What an indexed provider is handed when it does not ask for a number: more than most labs have of one kind. */
 const INDEX_CANDIDATES = 5000
 
-/** The index rows for these records, read with the person's own access. */
 async function rowsFor(client: DataClient, ids: string[]): Promise<IndexRow[]> {
   const rows: IndexRow[] = []
 
@@ -181,14 +168,12 @@ export async function searchWithPlugins(
         extensionKey: provider.extensionKey,
         providerId: provider.id,
         query,
-        // An indexed provider first says what to look up, so it is handed
-        // nothing yet.
+
         documents: indexed ? [] : documents,
         stage: indexed ? 'plan' : undefined,
       })
 
       if (nearest?.verify) {
-        // The index finds the candidates; the provider checks and scores them.
         const ranked = await client.rpc<IndexHit[]>('search_plugin_index', {
           p_extension_key: provider.extensionKey,
           p_index_name: nearest.index,
@@ -255,7 +240,6 @@ export async function searchWithPlugins(
         for (const entry of ranked) {
           const row = byId.get(entry.record_id)
 
-          // One hit per record: the closest entry wins.
           if (!row || seen.has(row.object_id)) continue
           seen.add(row.object_id)
           hits.push(hitFor(row, provider, entry.snippet ?? '', entry.score))

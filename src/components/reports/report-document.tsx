@@ -4,7 +4,6 @@ import { frozenBlockOf } from '#/lib/reports'
 import type { ReportDetail } from '#/lib/reports'
 import { t } from '#/copy'
 
-/** The report as a reader sees it: title, then each section in order. */
 export function ReportDocument({ report }: { report: ReportDetail }) {
   if (report.sections.length === 0) {
     return (

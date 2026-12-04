@@ -1,4 +1,3 @@
-/** The plate-in-experiment card in the browser: which action is ours, how it runs, its words. */
 import { isPlateExperimentAction } from '#/lib/plate-experiment'
 import type {
   PlateExperimentAction,
@@ -12,7 +11,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPlateExperimentAction,
   async run(client, action) {
-    // The notebook write loads only when the button is pressed.
     const { runPlateExperimentAction } =
       await import('#/lib/plate-experiment-action')
 

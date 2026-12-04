@@ -22,13 +22,10 @@ import type { ExtensionOperationDeclaration } from '#/lib/extensions/points'
 
 type Calculator = RunnerItem<ExtensionOperationDeclaration>
 
-/** What a calculator's declared fields produce: the plugin's own input object. */
 type PluginInput = Extract<ReadFieldValues, { ok: true }>['input']
 
-/** A returned value, when it is a number: the one kind a result card can show. */
 const pluginNumber = z.number()
 
-/** What the dialog's result card and "Insert" use: the first number the plugin returned. */
 export interface PluginAnswer {
   value: number
   unitLabel: string
@@ -37,18 +34,11 @@ export interface PluginAnswer {
   note?: string
 }
 
-/** What one finished run can show: its first declared number, and the rest. */
 interface PluginRun {
   input: PluginInput
   output: PluginRunAnswer['output']
 }
 
-/**
- * The result card for one run. The first declared output the plugin answered
- * with a number becomes the answer; every declared input and every other
- * returned value is named in the workings, so the card never shows a figure
- * without saying what produced it.
- */
 function pluginAnswer(
   calculator: Calculator,
   run: PluginRun,
@@ -98,11 +88,6 @@ function pluginAnswer(
   }
 }
 
-/**
- * Calculators that installed plugins add. The person picks one, fills in what
- * it asks for and presses Calculate; the plugin's Python runs in the isolated
- * runner and every result it declared comes back here. Nothing is saved.
- */
 export function PluginCalculatorPanel({
   calculators,
   onAnswer,
@@ -128,7 +113,6 @@ export function PluginCalculatorPanel({
     onSuccess: (data) => onAnswer(pluginAnswer(active, data)),
   })
 
-  /** Drop the last run and the answer the dialog is showing for it. */
   function forget() {
     run.reset()
     onAnswer(null)

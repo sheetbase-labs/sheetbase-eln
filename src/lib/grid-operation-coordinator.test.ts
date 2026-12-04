@@ -632,10 +632,6 @@ describe('GridOperationCoordinator', () => {
   })
 
   it('preserves engine-translated formula strings from autofill (relative, absolute, mixed)', async () => {
-    // When a user drags the fill handle down, the grid engine translates
-    // references and produces formula strings (e.g. =A2, =$A$1, =$A2, =A$1).
-    // The coordinator must pass these through verbatim — no regex A1
-    // translation on our side.
     const { coordinator } = setup()
     coordinator.enqueue([
       cell(0, 'row-1', 'col-a', '=A2'),
@@ -647,7 +643,7 @@ describe('GridOperationCoordinator', () => {
 
     expect(applyChanges).not.toHaveBeenCalled()
     expect(formulaRequests).toHaveLength(4)
-    // Each formula source must be exactly what the engine produced.
+
     expect(formulaRequests.map((write) => write.source)).toEqual([
       '=A2',
       '=$A$1',

@@ -1,11 +1,3 @@
-/**
- * Create an empty migration named for the moment it is made:
- * `drizzle/<YYYYMMDDHHMMSS>_<name>.sql` (UTC). Because the name carries a
- * timestamp rather than the next number, two branches that each add one never
- * collide and never need renumbering.
- *
- * Usage: pnpm db:new <snake_case_name>
- */
 import { readdirSync, writeFileSync } from 'node:fs'
 
 import { TIMESTAMP_NAME, timestampMs } from './lib/migrations.mjs'
@@ -25,7 +17,6 @@ const latest = readdirSync(folder)
   .sort()
   .at(-1)
 
-// Never go backwards on a machine whose clock is behind the newest migration.
 const now = Math.max(Date.now(), latest ? timestampMs(latest) + 1000 : 0)
 
 const stamp = new Date(now)

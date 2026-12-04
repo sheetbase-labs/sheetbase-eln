@@ -3,7 +3,6 @@ import { POOL_MAX_SAMPLES } from '#/lib/samples'
 import type { PlaceChoice } from '#/lib/storage-positions'
 import { formatQuantityAmount, parseQuantityInput } from './quantity-input'
 
-/** Both quantity operations encode the same optional new-container destination. */
 export function quantityDestination(title: string, place: PlaceChoice | null) {
   return {
     newContainer: {
@@ -39,7 +38,6 @@ export function canSubmitAliquots(
   )
 }
 
-/** UI preview only. The server checks the whole split atomically. */
 export function planAliquots(
   rawCount: string,
   rawEach: string,
@@ -121,7 +119,6 @@ export function canSubmitPool(plan: PoolPlan, busy: boolean, purpose: string) {
   )
 }
 
-/** Keep row order and the first refusal. The server remains authoritative. */
 export function planPool(rows: PoolRow[]): PoolPlan {
   const amounts = rows.map((row) => parseQuantityInput(row.take))
 

@@ -1,10 +1,3 @@
-/**
- * The trigger Spec column reads a stored schedule spec as the schedule reads:
- * minutes or hours, a daily wall-clock time in its zone, or the event name with
- * its Dataset filter. A spec this build cannot read renders as a gap, never as
- * raw jsonb — and a timed trigger whose spec cannot be read has no next run, so
- * the page states that it will not fire instead of showing a blank cell.
- */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -36,7 +29,7 @@ interface TriggersFixture {
 
 const state: TriggersFixture = {
   schedules: [],
-  // A published version by default: a trigger on such a pipeline can fire.
+
   published: true,
   inputNames: [],
   parameters: [],
@@ -54,8 +47,6 @@ const transport = vi.hoisted(() => {
 
 let router: Awaited<ReturnType<typeof pipelineTestRouter>>
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -195,7 +186,7 @@ describe('scheduleSpecLabel', () => {
         noDatasets,
       ),
     ).toBe('Daily at 09:10 (Europe/London)')
-    // No zone stored means UTC, which is how the schedule is evaluated.
+
     expect(scheduleSpecLabel('daily', { dailyAt: '09:10' }, noDatasets)).toBe(
       'Daily at 09:10 (UTC)',
     )
@@ -240,7 +231,6 @@ describe('scheduleSpecLabel', () => {
 
 describe('a schedule the sweep can never fire', () => {
   it('says the stored specification cannot be interpreted and it will not fire', () => {
-    // A pre-0140 row: the legacy shape has no dailyAt, so no next run exists.
     state.schedules = [
       schedule({
         kind: 'daily',
@@ -252,7 +242,7 @@ describe('a schedule the sweep can never fire', () => {
 
     expect(getByText(/can’t be interpreted/)).toBeTruthy()
     expect(getByText(/won’t fire/)).toBeTruthy()
-    // The Next run cell states the outcome; the Spec cell keeps its own gap.
+
     expect(getByText('Never fires')).toBeTruthy()
     expect(getByText(/add a new trigger to restore the schedule/)).toBeTruthy()
   })
@@ -271,9 +261,6 @@ describe('a schedule the sweep can never fire', () => {
   })
 
   it('states why a trigger will not fire when the pipeline has no published version', () => {
-    // The sweep runs the latest PUBLISHED version, so an enabled trigger on a
-    // draft-only pipeline is inert; the row must not keep advertising the
-    // stale next run that was stored when the trigger was created.
     state.published = false
     state.schedules = [
       schedule({
@@ -318,7 +305,7 @@ describe('a schedule the sweep can never fire', () => {
     })
     expect(screen.getByText('Bind the new version to')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'calibration' })).toBeTruthy()
-    // The bound input reads the version that started the run; the other follows its Dataset.
+
     expect(screen.getByText(/reads the dataset/)).toBeTruthy()
     expect(screen.getByLabelText('How calibration picks its data')).toBeTruthy()
   })
@@ -438,10 +425,9 @@ describe('a schedule the sweep can never fire', () => {
       'How readings picks its data',
     )
 
-    // Following the latest version is the default; pinning is the opt-in.
     expect(mode.value).toBe('latest')
     fireEvent.click(screen.getByText('Add trigger'))
-    // A Dataset must be chosen, or the trigger is refused before it is sent.
+
     expect(screen.getByText('Choose a dataset')).toBeTruthy()
     expect(state.created).toHaveLength(0)
   })

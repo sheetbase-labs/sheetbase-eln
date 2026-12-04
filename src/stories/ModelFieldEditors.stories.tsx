@@ -151,7 +151,6 @@ export const ReferenceDefinition: Story = {
   ),
 }
 
-/** Editing the keys retires missing options without deleting their identity. */
 export const CategoryChoices: Story = {
   render: () => <Editor initial={categoryField} surface="category" />,
 }

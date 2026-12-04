@@ -1,8 +1,3 @@
-/**
- * AI preferences: what the assistant remembers about how a person and their
- * lab like things done. A person's own list is theirs to edit; the lab's list
- * is for everyone and only someone who manages the AI settings changes it.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

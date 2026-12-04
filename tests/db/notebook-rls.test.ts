@@ -1,11 +1,3 @@
-/**
- * ELN-002 integration proof: row-level security isolates the notebook
- * domain (folders, records, blocks, record_links, revisions) per
- * workspace. Two workspaces with records/blocks/links each; reads, inserts,
- * updates and deletes are exercised as the `authenticated` role with real
- * claim GUCs, plus the missing-claim and api_client paths.
- */
-// @requirement VAL-ACC-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -62,12 +54,6 @@ beforeAll(async () => {
     canEdit: true,
   })
 
-  // Seed a record + block + link in each workspace so read isolation can be
-  // observed. Created as migrator (owner bypasses RLS) so the seed is not
-  // subject to the created_by_user_id = current_user_id() insert policy. Each
-  // link's destination record exists too: `internal.can_read_record_link_target`
-  // fails closed on a destination the reader cannot see, so a dangling
-  // identifier would hide the link for reasons other than workspace isolation.
   await migrator.query(
     `INSERT INTO api.records (workspace_id, project_id, kind, identifier, title, created_by_user_id) VALUES
       ('${WS_A}', '${PROJ_A}', 'experiment', 'EXP-2025-0001', 'Virus Stability A', '${OWNER_A}'),
@@ -206,7 +192,7 @@ describe('notebook domain writes', () => {
     await a.query(
       `UPDATE api.records SET title = 'Renamed A' WHERE identifier = 'EXP-2025-0002'`,
     )
-    // The WITH CHECK pins workspace_id, so moving to WS_B is denied.
+
     await expectDenied(
       a.query(
         `UPDATE api.records SET workspace_id = '${WS_B}' WHERE identifier = 'EXP-2025-0002'`,
@@ -217,7 +203,7 @@ describe('notebook domain writes', () => {
 
   it('makes record deletion owner-only', async () => {
     const member = await asAuthenticated(MEMBER_A, WS_A)
-    // Member cannot delete: owner-only USING excludes the row (0 rows affected).
+
     await member.query(
       `DELETE FROM api.records WHERE identifier = 'EXP-2025-0002'`,
     )

@@ -1,10 +1,3 @@
-/**
- * SCI-04 — lightweight visualisation presets.
- *
- * A preset is an initialiser for a normal ChartSpec, not a second product.
- * Applying a preset never silently remaps fields by similar names.
- */
-
 import { CHART_PALETTE, CHART_SPEC_VERSION } from './chart-spec'
 import type {
   ChartColumn,
@@ -88,10 +81,6 @@ export function emptyChartSpec(datasetId: string): ChartSpec {
   }
 }
 
-/**
- * Deterministic plot-type recommendation from mapped field logical types.
- * The user remains in control; this is a UI hint, not an inference engine.
- */
 export function recommendPlotType(input: {
   x: ChartColumn | null
   y: ChartColumn | null

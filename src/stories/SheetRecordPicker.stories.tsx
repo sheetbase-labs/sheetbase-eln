@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SheetRecordPicker } from '#/components/sheet/sheet-record-picker'
 import type { NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * EXP-04 record picker for a sheet cell. It is a controlled search surface:
- * the caller debounces and supplies `results`, so these stories pass static
- * hits for each state the panel can be in.
- */
 function record(overrides: Partial<NotebookRecord> = {}): NotebookRecord {
   return {
     id: '11111111-1111-4111-8111-111111111111',
@@ -69,23 +64,18 @@ type Story = StoryObj<typeof meta>
 
 export const Results: Story = {}
 
-/** Mid-search: the list holds its place rather than emptying. */
 export const Searching: Story = { args: { loading: true } }
 
-/** Nothing matched, stated as a fact about the query. */
 export const NoMatches: Story = { args: { results: [] } }
 
-/** A failed search is reported with the reason from the read. */
 export const SearchError: Story = {
   args: { results: [], error: new Error('The record search was refused.') },
 }
 
-/** A row is already chosen, so the picker shows it selected. */
 export const Selected: Story = {
   args: { selectedId: results[0].id },
 }
 
-/** Archived records are opt-in, not mixed into the live list. */
 export const IncludingArchived: Story = {
   args: {
     includeArchived: true,
@@ -93,7 +83,6 @@ export const IncludingArchived: Story = {
   },
 }
 
-/** The same picker for a material column. */
 export const MaterialKind: Story = {
   args: { modelKey: 'material', results: [results[1]] },
 }

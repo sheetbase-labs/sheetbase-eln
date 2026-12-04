@@ -22,13 +22,6 @@ const client = screenQueryClient({
   ],
 })
 
-/**
- * The experiment Overview: the objective, protocol progress, what is still open
- * before submission (each row deep-links to the notebook block that resolves
- * it), key results and properties, with linked experiments and signatures in
- * the inspector. The component is presentational: the route supplies fetched
- * facts, so the stories hand it static ones.
- */
 const RECORD: OverviewExperimentRecord = {
   id: 'exp-1',
   identifier: 'EXP-2026-0042',
@@ -183,10 +176,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** In progress, with one open comment before submission. */
 export const InProgress: Story = {}
 
-/** Nothing open: the record is ready to submit. */
 export const Ready: Story = {
   args: {
     readiness: {
@@ -215,7 +206,6 @@ export const ReadinessFailed: Story = {
   },
 }
 
-/** A notebook with no objective, protocol, links or signatures yet. */
 export const Bare: Story = {
   args: {
     blocks: [],
@@ -227,7 +217,6 @@ export const Bare: Story = {
   },
 }
 
-/** Submitted: the review is what the page is about, so the to-do list is gone. */
 export const InReview: Story = {
   args: { record: { ...RECORD, status: 'in_review' } },
 }

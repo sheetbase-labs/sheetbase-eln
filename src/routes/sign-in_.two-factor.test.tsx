@@ -18,7 +18,6 @@ import { z } from 'zod'
 import { Route, TwoFactorSurface } from './sign-in_.two-factor'
 import { parseTwoFactorSearch } from './-sign-in-search'
 
-// Better Auth captures fetch when its real client is created, before tests run.
 const authFetch = vi.hoisted(() => {
   const transport = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', transport)

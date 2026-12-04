@@ -1,8 +1,3 @@
-/**
- * RM-112: sample measurements. A writer records a value against a sample; a
- * viewer can read but not write; a non-sample record and another workspace are
- * refused; the name is required.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -144,7 +139,6 @@ describe('record_sample_measurement', () => {
     expect(byKey.method.text_value).toBe('HPLC')
     expect(byKey.recorded_by.text_value).toBe('Owner')
 
-    // The old name is a view over the same row.
     const view = await owner.query(
       `select name, value::float as value, unit, sample_record_id from api.sample_measurements where id = $1`,
       [id],
@@ -156,7 +150,6 @@ describe('record_sample_measurement', () => {
       sample_record_id: SAMPLE,
     })
 
-    // Every measurement in a workspace goes to the one dataset.
     const datasets = await migrator.query(
       `select count(*)::int as n from api.datasets d
          join api.dataset_schema_versions v on v.id = d.schema_version_id

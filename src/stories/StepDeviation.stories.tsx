@@ -5,11 +5,6 @@ import { StepDeviation } from '#/components/notebook/step-deviation'
 
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Recording that a step copied from a protocol was done differently. The saved
- * deviations are one read, which a story seeds; saving would write, so the save
- * a story passes only resolves.
- */
 const BLOCK_ID = '0198d970-e266-4000-8000-0000000000b1'
 const key = ['ui-port', 'step-deviations', BLOCK_ID] as const
 
@@ -81,16 +76,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A pinned step run as written: the action to record a deviation is offered. */
 export const AsWritten: Story = { parameters: { client: none } }
 
-/** The text was changed but no reason is on record yet. */
 export const ReasonNeeded: Story = { parameters: { client: needsReason } }
 
-/** A deviation with its reason and who gave it. */
 export const Explained: Story = { parameters: { client: explained } }
 
-/** A step that is not pinned to a protocol has nothing to deviate from. */
 export const NotPinned: Story = {
   parameters: { client: none },
   args: { block: { id: BLOCK_ID, payload: { text: 'Free-text step' } } },

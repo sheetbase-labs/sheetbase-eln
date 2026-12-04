@@ -6,7 +6,6 @@ import type {
 } from '#/lib/webhook-admin'
 import { t } from '#/copy'
 
-/** The host of an endpoint, or the whole address when it does not parse. */
 export function endpointHost(url: string): string {
   try {
     return new URL(url).host
@@ -15,7 +14,6 @@ export function endpointHost(url: string): string {
   }
 }
 
-/** The name people give an endpoint: its description, else its host. */
 export function endpointName(sub: {
   description: string | null
   url: string
@@ -27,7 +25,6 @@ export function endpointName(sub: {
   )
 }
 
-/** Where a destination sends, in words a scientist would use. */
 export function destinationLabel(sub: {
   channelType: string
   url: string
@@ -53,7 +50,6 @@ interface DeliverySummary {
   text: string
 }
 
-/** Where the last delivery got to, in the words of the integrations board. */
 export function lastDeliverySummary(
   sub: WebhookSubscriptionWire,
   health: WebhookEndpointHealthWire | undefined,

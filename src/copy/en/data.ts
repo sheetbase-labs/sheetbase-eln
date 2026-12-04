@@ -1,4 +1,3 @@
-/** Datasets, imports, analysis, charts and pipelines. */
 export const data = {
   schemaBadge: {
     upgrading: 'Upgrading…',

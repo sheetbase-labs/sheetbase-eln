@@ -1,10 +1,3 @@
-/**
- * The deliberate steps of Settings → Workflows: starting from a preset,
- * removing a status that has records, turning off review or signatures, and
- * handing a kind back to the workspace default. Edits to names, order and
- * rules save as they are made; these ask first because they move records or
- * lower what a lab requires.
- */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -80,7 +73,6 @@ function ReasonField({
   )
 }
 
-/** What choosing a preset would do to the records now in the kind. */
 function PresetPreview({
   loading,
   failed,
@@ -156,7 +148,6 @@ function PresetPreview({
   )
 }
 
-/** Start a kind (or the workspace default) from Simple, Reviewed or Regulated. */
 export function PresetDialog({
   kind,
   kindLabel,
@@ -168,7 +159,7 @@ export function PresetDialog({
 }: {
   kind: string | null
   kindLabel: string
-  /** The preset the kind follows now, to mark it. */
+
   current: string | null
   canAdmin: boolean
   pending: boolean
@@ -285,7 +276,6 @@ export function PresetDialog({
   )
 }
 
-/** Remove a status that records sit in: say where they go. */
 export function RemoveStatusDialog({
   status,
   count,
@@ -351,7 +341,6 @@ export function RemoveStatusDialog({
   )
 }
 
-/** Turn off review or signatures: an admin, with a reason for the audit log. */
 export function LoosenDialog({
   what,
   canAdmin,
@@ -410,7 +399,6 @@ export function LoosenDialog({
   )
 }
 
-/** Hand a kind back to the workspace default. */
 export function UseDefaultDialog({
   kind,
   kindLabel,
@@ -430,7 +418,6 @@ export function UseDefaultDialog({
 }) {
   const [reason, setReason] = useState('')
 
-  // The preview with no preset says what handing the kind back would do.
   const preview = useQuery({
     queryKey: workflowKeys.preview(kind, null),
     queryFn: () => fetchWorkflowPreview(client, kind, null),
@@ -501,7 +488,6 @@ export function UseDefaultDialog({
   )
 }
 
-/** A status name with its ring, for a move's two ends. */
 export function StatusName({
   label,
   category,

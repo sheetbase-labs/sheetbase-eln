@@ -1,7 +1,3 @@
-/**
- * Small helpers shared by the Plates screens: how a verdict reads, how numbers
- * are shown, and how an analysed plate becomes a coloured plate map.
- */
 import type {
   PlateMapBand,
   PlateMapRoleLegendEntry,
@@ -43,7 +39,6 @@ export function qualityLabel(run: Pick<PlateRunRow, 'status' | 'qc_status'>) {
   return t(`plates.quality.${run.qc_status}`)
 }
 
-/** A number for a table: a few significant figures after the whole digits, never a long tail. */
 export function fmt(value: number | null | undefined, digits = 3): string {
   if (value === null || value === undefined || !Number.isFinite(value))
     return ''
@@ -54,7 +49,6 @@ export function fmt(value: number | null | undefined, digits = 3): string {
   if (abs >= 1e5 || abs < 1e-3)
     return value.toExponential(Math.max(digits - 1, 1))
 
-  // Whole digits are never rounded away: 1043 reads 1043, not 1040.
   const whole = Math.floor(abs).toString().length
 
   return Number(value.toPrecision(Math.max(digits, whole))).toString()
@@ -64,12 +58,10 @@ export function runText(run: PlateRunRow): string {
   return `plr-${String(run.number).padStart(4, '0')} ${run.name}`.toLowerCase()
 }
 
-/** Whether a run's reference or name holds the typed search text. */
 export function runMatches(run: PlateRunRow, needle: string): boolean {
   return needle === '' || runText(run).indexOf(needle) !== -1
 }
 
-/** Whether a worklist's reference or name holds the typed search text. */
 export function worklistMatches(
   worklist: PlateWorklistRow,
   needle: string,
@@ -100,7 +92,6 @@ const HEAT: string[] = [
   'bg-primary',
 ]
 
-/** Six bands across 0–1, which the map reads from values scaled to that range. */
 export function heatBands(): PlateMapBand[] {
   return HEAT.map((className, i) => ({
     from: i / HEAT.length,
@@ -119,11 +110,6 @@ export interface MapModel {
   range: { min: number; max: number } | null
 }
 
-/**
- * Colour the plate by one of four views. Numeric views scale the values to
- * 0–1 across the plate so any readout fills the colour range; the hit view
- * and the layout view colour by meaning instead.
- */
 export function mapModel(
   format: PlateFormat,
   wells: AssayWell[],

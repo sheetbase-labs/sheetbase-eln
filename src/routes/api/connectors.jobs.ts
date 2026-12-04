@@ -1,10 +1,3 @@
-/**
- * Robot jobs for the folder agent.
- *
- * POST /api/connectors/jobs with `{ action: 'list' | 'report', ... }` and a
- * personal API token as `Authorization: Bearer`. See
- * src/lib/connectors/jobs.server.ts and scripts/instrument-agent.mjs.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { db } from '#/db/client.server'

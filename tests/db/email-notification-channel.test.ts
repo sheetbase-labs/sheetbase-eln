@@ -1,13 +1,3 @@
-/**
- * PIPE-05.1 — email notification destinations.
- *
- * The outbox (internal.email_deliveries) and its transport already existed; what an email
- * destination needed was a way to be configured. A destination is keyed by a URL for webhook
- * and teams, and by a person for email, so this proves the two shapes are kept apart: an email
- * destination needs a recipient and no URL, a webhook needs a URL and no recipient, the
- * recipient has to be in the workspace being configured, and an email destination is given no
- * signing secret because an outbox row is not a signed request.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -92,7 +82,6 @@ describe('email notification destinations', () => {
     expect(result.subscription.url).toBeNull()
     expect(result.signing_secret).toBeNull()
 
-    // No secret row: an outbox row is not a signed request.
     const { rows: secrets } = await migrator.query(
       `SELECT count(*)::int AS n FROM internal.webhook_secrets WHERE subscription_id = $1`,
       [result.subscription.id],

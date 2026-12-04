@@ -8,14 +8,11 @@ import type { SavedLayout } from '#/lib/workspace-state'
 interface TeamLayoutWire {
   id: string
   name: string
-  /** The JSONB pane layout as stored; restoreSavedLayouts decodes it. */
+
   layout: Record<string, z.core.util.JSONType>
   updated_at: string
 }
 
-/** The workspace's shared layouts as the pane layouts they hold. A row whose
- * layout can no longer be read (a destination that moved) is left out rather
- * than opened half-broken. */
 export function teamLayoutsFromRows(
   rows: TeamLayoutWire[],
   origin: string,
@@ -33,7 +30,6 @@ export function teamLayoutsFromRows(
   )
 }
 
-/** Layouts shared with the whole workspace, saved and removed on the server. */
 export function useTeamLayouts(enabled: boolean) {
   const [layouts, setLayouts] = useState<SavedLayout[]>([])
 

@@ -17,7 +17,6 @@ export interface PluginLabel {
   code: PluginLabelState<PluginBarcodeDrawing>
 }
 
-/** Query's error contract is Error; retain the runtime string fallback too. */
 export function pluginFailure(error: Error): string {
   return error instanceof Error ? error.message : String(error)
 }

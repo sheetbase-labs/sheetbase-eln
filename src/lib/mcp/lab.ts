@@ -6,24 +6,6 @@ import { agentActionResult, recordableResult } from '../agent-action-policy'
 import { isWriteScope, LAB_RPCS } from '../lab-api-surface'
 import type { LabRpc, LabType } from '../lab-api-surface'
 
-/**
- * MCP lab actions.
- *
- * One tool runs the lab RPCs on the external allowlist (`lab-api-surface.ts`):
- * ordering and receiving reagents, logging service visits, stocktakes,
- * shipments, workflows and the rest. It is the MCP face of the same list the
- * API and docs use, so an action added there is reachable here with no extra
- * wiring.
- *
- * It acts as the person a personal token belongs to, within what that person
- * may do (PostgreSQL RLS and the RPC's own role checks stay authoritative).
- * What happens to an action that changes something is the workspace's agent
- * permission for it: Auto runs now, Ask waits for a person to approve it, Never
- * is refused (see agent-action-policy.ts). A service credential is refused, the
- * credential must hold the action's scope, and the owner must have switched on
- * the `mcp_lab` workspace flag.
- */
-
 export const LAB_ACT_TOOL_NAME = 'sheetbase.lab.act'
 
 const ACTIONS = Object.keys(LAB_RPCS)
@@ -103,14 +85,12 @@ export function labActTool() {
   }
 }
 
-/** Every scope an action needs, so a credential with any of them is offered the tool. */
 const ACT_SCOPES: ReadonlySet<string> = new Set(
   Object.values(LAB_RPCS)
     .map((rpc) => rpc.scope)
     .filter((scope) => scope.startsWith('lab:') || isWriteScope(scope)),
 )
 
-/** True when the credential could run at least one lab action. */
 export function hasLabActScope(scopes: readonly Scope[]): boolean {
   return scopes.some((scope) => ACT_SCOPES.has(scope))
 }
@@ -183,10 +163,6 @@ async function checkLabAct(
   return { action, rpc, args: args.data }
 }
 
-/**
- * Validate and run one lab action straight away. Used for lookups, and by
- * code that has already decided the action may run.
- */
 export async function runLabAct(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
   input: unknown,
@@ -207,18 +183,12 @@ export async function runLabAct(
 
 export interface GuardedLabActContext {
   workspaceId: string
-  /** Who is asking, for the record: the credential's id. */
+
   credentialId: string
   scopes: readonly Scope[]
   client: DataClient
 }
 
-/**
- * Run one lab action through the workspace's agent permissions. A lookup runs
- * at once. An action that changes something is recorded as a request, then:
- * Never is refused, Ask waits for a person to approve it in the Inbox, and Auto
- * runs now as the person the token belongs to and the outcome is recorded.
- */
 export async function runGuardedLabAct(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
   input: unknown,
@@ -239,7 +209,6 @@ export async function runGuardedLabAct(
     return { ok: true, action, result }
   }
 
-  // The same request, still waiting, is not asked twice.
   const waiting = await context.client.list<{
     id: string
     status: string
@@ -298,7 +267,6 @@ export async function runGuardedLabAct(
     return { ok: 'waiting', action, message: WAITING_MESSAGE, request: ref }
   }
 
-  // Auto: run now, then record how it ended.
   try {
     const result = agentActionResult(
       action,

@@ -12,12 +12,6 @@ import type {
   PipelineRunWire,
 } from '#/lib/pipelines/types'
 
-/**
- * What a succeeded run produced: the answer first (a preview of the result
- * rows), then where it was kept, with links to the Dataset and the Dataset
- * Version this run wrote. A run that keeps nothing says so, and where to
- * change that, instead of leaving the reader to work out where the answer went.
- */
 export function RunResult({
   run,
   pipelineId,
@@ -27,7 +21,7 @@ export function RunResult({
   run: Pick<PipelineRunWire, 'result'>
   pipelineId: string
   outputs: PipelineRunOutputWire[]
-  /** Dataset id → readable name. */
+
   datasetNames: Record<string, string>
 }) {
   const preview = readResultPreview(run.result)

@@ -1,4 +1,3 @@
-/** Account and browser basics: tab titles, email, following, logo, leaving. */
 export const account = {
   browserTitle: {
     app: 'Sheetbase',

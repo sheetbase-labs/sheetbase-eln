@@ -34,7 +34,6 @@ const savedScope = z.looseObject({
     .optional(),
 })
 
-/** The Datasets a pipeline's starts read, by id. */
 function readIds(schedules: readonly PipelineScheduleWire[]): string[] {
   const ids = schedules.flatMap((schedule) => [
     ...(z.string().safeParse(schedule.spec.datasetId).success
@@ -48,8 +47,6 @@ function readIds(schedules: readonly PipelineScheduleWire[]): string[] {
   return [...new Set(ids)]
 }
 
-/** What the pipeline's own identity touches, read from its starts and its
- * saved steps: Datasets read and written, ELN actions, notifications. */
 export function runScope(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The stored configuration; parsed with the schema above before any field is read.
   configuration: unknown,

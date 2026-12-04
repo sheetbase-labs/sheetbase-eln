@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { BlockPreview } from '#/components/notebook/block-preview'
 
-/** The block the preview takes; fixtures fill in the fields a preview reads. */
 type PreviewBlock = Parameters<typeof BlockPreview>[0]['block']
 
 const block = (

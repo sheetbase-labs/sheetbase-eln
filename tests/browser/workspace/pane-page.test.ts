@@ -41,7 +41,7 @@ async function setup(page: Page, blockers = false) {
     'record_model_versions',
     'user_favourites',
     'projects',
-    // The record page's Links read.
+
     'sheet_instances',
   ])
 
@@ -62,7 +62,6 @@ async function setup(page: Page, blockers = false) {
       return
     }
 
-    // The record page's Activity reads the record's timeline.
     if (
       route.request().method() === 'POST' &&
       resource === 'rpc/record_timeline'
@@ -195,7 +194,7 @@ test('renders two real parameterised pages independently and keeps initial href 
 }) => {
   const { first, second } = await setup(page)
   await expect(page.locator('html')).toHaveCount(1)
-  // Only the three fixture bootstrap scripts exist; neither pane mounts document scripts.
+
   await expect(page.locator('script')).toHaveCount(3)
   await page.evaluate(() =>
     window.panePageFixture.rerender({ href: '/materials/ignored' }),

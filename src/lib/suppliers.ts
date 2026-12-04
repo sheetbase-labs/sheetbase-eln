@@ -1,9 +1,3 @@
-/**
- * Suppliers (migration 0100). There is no supplier table: any record model can
- * be ticked as the lab's supplier list, and its records are the suppliers. A
- * ready-made Supplier model is offered for a lab that has none. A reagent
- * order names the supplier record it was placed with.
- */
 import type { DataClient } from '#/lib/data-client'
 
 export const supplierKeys = {
@@ -20,7 +14,6 @@ export interface SupplierRecord {
   kind: string
 }
 
-/** The keys of the record models ticked as a supplier list. */
 export async function fetchSupplierModelKeys(
   client: DataClient,
 ): Promise<string[]> {
@@ -32,7 +25,6 @@ export async function fetchSupplierModelKeys(
   return rows.map((row) => row.model_key)
 }
 
-/** Every live supplier across the supplier lists, by name. */
 export async function fetchSuppliers(
   client: DataClient,
   modelKeys: readonly string[],
@@ -63,7 +55,6 @@ export interface StarterSupplierField {
   show_in_list?: boolean
 }
 
-/** The fields a ready-made Supplier model starts with. */
 export const SUPPLIER_STARTER = {
   key: 'supplier',
   name: 'Supplier',

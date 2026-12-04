@@ -1,10 +1,3 @@
-/**
- * `src/lib/capability.ts` decides which buttons the app offers, and
- * `api.has_capability` decides what the database accepts. They are two
- * copies of one role-to-capability table, so a role the app offers a button to
- * but the database refuses (or the other way round) means a dead button or a
- * hidden one. This compares every role with every capability.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -15,7 +8,6 @@ import { prepareTestDatabase } from './helpers'
 
 const WORKSPACE = '00000000-0000-4000-8000-00000000c901'
 
-// client_viewer is left out: a membership with that role has to name a client.
 const ROLES = [
   'owner',
   'admin',

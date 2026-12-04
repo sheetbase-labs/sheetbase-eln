@@ -1,4 +1,3 @@
-/** Read-only checks. An operator must schedule this and scrape its textfile. */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'

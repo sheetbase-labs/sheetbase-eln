@@ -1,14 +1,3 @@
-/**
- * Read batching, server side. `POST /api/db-batch` takes a list of reads that
- * the browser started together and answers them in one response. Each read
- * goes through the same data proxy as a read sent alone (`handleProxyRequest`),
- * as the same signed-in person with the same short-lived token, so row-level
- * security, rate limits, path checks and error shapes are unchanged. The only
- * thing shared is the sign-in lookup, done once for the batch.
- *
- * Only reads travel here: table reads and the stable functions listed in
- * `batchable-reads.ts`. Anything else is refused for that entry, never run.
- */
 import { z } from 'zod'
 
 import { isBatchableRead } from './batchable-reads'
@@ -32,7 +21,6 @@ const batchBody = z.object({
     .max(BATCH_MAX_READS),
 })
 
-/** The request headers a batched read inherits from the batch request. */
 const INHERITED_HEADERS = [
   'cookie',
   'x-sheetbase-client-id',
@@ -41,7 +29,6 @@ const INHERITED_HEADERS = [
   'accept-language',
 ] as const
 
-/** The headers a read may set for itself. Anything else is dropped. */
 const OWN_HEADERS = ['accept', 'prefer', 'range', 'content-type'] as const
 
 function once<T>(load: () => Promise<T>): () => Promise<T> {
@@ -54,7 +41,6 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
   }
 }
 
-/** The proxy's own dependencies, with the sign-in lookup shared by the batch. */
 function sharedSignIn(deps: ProxyDeps, headers: Headers): ProxyDeps {
   const session = once(() => deps.getSession(headers))
   const minted = new Map<string, Promise<string>>()
@@ -97,8 +83,6 @@ export async function handleBatchRequest(
 ): Promise<Response> {
   const requestId = resolveRequestId(request.headers)
 
-  // Reads are answered for people signed in with a browser session only; an
-  // API token sends its reads to /api/db directly.
   if (request.headers.get('authorization') !== null) {
     return stampRequestId(
       errorEnvelope({
@@ -127,7 +111,6 @@ export async function handleBatchRequest(
     )
   }
 
-  // The person is resolved once, from the batch's own cookies; the reads inherit them.
   const inherited = new Headers()
 
   for (const name of INHERITED_HEADERS) {

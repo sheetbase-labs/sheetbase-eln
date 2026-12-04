@@ -1,8 +1,3 @@
-/**
- * Journeys LAB-J01 to LAB-J20: samples, materials, instruments, the schedule
- * and scanning, as a scientist or lab ops would use them at the bench. Each
- * journey that writes data names it uniquely.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -26,7 +21,6 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-/** Register a sample through the dialog; returns the name used. */
 async function registerSample(
   page: Page,
   projectTitle: string,
@@ -66,8 +60,6 @@ test('LAB-J02 a project’s Samples tab registers a sample in that project', asy
 })
 
 test('LAB-J03 a sample prints its label from the header', async ({ page }) => {
-  // The label card and its Print label button sit in the side panel, which
-  // needs a wide window.
   await page.setViewportSize({ width: 1800, height: 900 })
   await open(page, `/samples/${SEEDED_SAMPLE}`)
   await expect(page.getByRole('button', { name: /print label/i })).toBeVisible()

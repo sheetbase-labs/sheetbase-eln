@@ -1,7 +1,3 @@
-/**
- * VIEW-01 — RepresentationFrame chrome tests: title, source/version badge,
- * frozen-vs-live badge, read-only/editable hint, and error state.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -156,7 +152,7 @@ describe('RepresentationFrame', () => {
     expect(screen.getByRole('alert')).toBeTruthy()
     expect(screen.getByText('Source dataset is archived.')).toBeTruthy()
     expect(screen.queryByText('should be hidden')).toBeNull()
-    // Chrome still identifies the representation behind the error.
+
     expect(screen.getByText('Trend')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()
   })

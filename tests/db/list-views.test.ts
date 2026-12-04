@@ -1,7 +1,3 @@
-/**
- * Saved list views (migration 0087): the sorting and hidden columns a person
- * chose for a list are theirs alone.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

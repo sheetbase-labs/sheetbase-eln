@@ -2,10 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { PendingEditsDialog } from '#/components/workspace/pending-edits-dialog'
 
-/**
- * Asked when a pane holding unsaved edits is closed: Save keeps them, Discard
- * throws them away, Cancel stays on the page.
- */
 const meta = {
   title: 'Workspace/Pending edits dialog',
   component: PendingEditsDialog,

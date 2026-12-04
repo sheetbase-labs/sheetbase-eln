@@ -4,7 +4,6 @@ import { BoardButton } from '#/features/pipelines/board/board'
 
 import './starts-board.css'
 
-/** One line of the composer: icon, what it is, its fields, and a remove or more. */
 export function Row({
   icon,
   type,
@@ -26,7 +25,6 @@ export function Row({
   )
 }
 
-/** The board's 24px quiet icon button at the end of a line. */
 export function RowButton({
   label,
   icon,
@@ -47,7 +45,6 @@ export function RowButton({
   )
 }
 
-/** One of the three blocks of the composer card; `head` is its sentence. */
 export function Group({
   children,
   head,

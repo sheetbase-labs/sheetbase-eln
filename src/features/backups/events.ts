@@ -1,8 +1,3 @@
-/**
- * Webhook, live feed and pipeline events for backups. Each is a
- * `workspace_settings` change told apart by its `effect`. A failed or late
- * backup is also a notification to the owners and admins (bell, email, phone).
- */
 import { WEBHOOK_SSE_PIPELINE } from '../define'
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 

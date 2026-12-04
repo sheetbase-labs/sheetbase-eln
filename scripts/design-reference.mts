@@ -1,22 +1,3 @@
-/**
- * Renders every UI system v3 design screen to a reference PNG (Roadmap 4,
- * DSYS-01). The images are the baselines that route parity tests compare the
- * application against, so they must be reproducible:
- *
- *   - screens come from the vendored snapshot in
- *     docs/knowledge/design/ui-system-v3/canvas;
- *   - the canvas runtime is the vendored runtime/dc-runtime.js, served as the
- *     `support.js` each screen loads;
- *   - Google Fonts requests are answered from the same @fontsource packages
- *     the application ships, so no network is used.
- *
- * Usage:
- *   pnpm design:render                 # all screens, light and dark
- *   pnpm design:render Main Notebook   # named screens only
- *
- * Writes tests/visual/design-reference/<Screen>-<theme>.png (gitignored).
- * Uses the lockfile-pinned Playwright Chromium, exactly as the parity project.
- */
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
@@ -29,7 +10,6 @@ const CANVAS = join(DESIGN, 'canvas')
 const OUT = resolve('tests/visual/design-reference')
 const THEMES = ['light', 'dark'] as const
 
-/** Boards rendered at once; the render is latency-bound. */
 const RENDER_CONCURRENCY = 4
 
 const FONTS = [
@@ -46,7 +26,6 @@ const TYPES = new Map([
   ['.woff2', 'font/woff2'],
 ])
 
-/** Maps a request path onto the vendored snapshot, or null if outside it. */
 function resolveAsset(pathname: string): string | null {
   const path = decodeURIComponent(pathname)
 
@@ -74,16 +53,6 @@ function resolveAsset(pathname: string): string | null {
   return file.startsWith(CANVAS + sep) ? file : null
 }
 
-/**
- * Rewrites @fontsource CSS to the family names and URLs the screens use.
- *
- * The CSS is fulfilled for `https://fonts.googleapis.com/**`, so the font URLs
- * must be absolute: a root-relative `/fonts/...` would resolve against the
- * stylesheet's own origin (`fonts.googleapis.com`) and be answered by the
- * wildcard route with this same CSS instead of a `font/woff2` body, which makes
- * every face fail to decode and the screens silently fall back to a system
- * font.
- */
 async function fontCss(base: string): Promise<string> {
   const parts = await Promise.all(
     FONTS.map(async ({ family, pkg }) => {
@@ -149,9 +118,6 @@ async function main() {
 
   await mkdir(OUT, { recursive: true })
 
-  // Rendering every board takes minutes and is only needed when the design
-  // snapshot changes, so `--if-stale` (used by the parity command) reuses the
-  // references while they match the canvases, the runtime and this script.
   const hash = createHash('sha256')
 
   for (const dir of [
@@ -214,10 +180,6 @@ async function main() {
       })
 
       await context.addInitScript((value) => {
-        // The application reads `sheetbase-theme` (src/components/lib/theme.ts,
-        // `THEME_STORAGE_KEY`); the vendored design snapshot's component runtime
-        // reads `sheetbase.theme` and resolves the canvas `data-theme` from it.
-        // Seed both so the reference states the same appearance the app does.
         localStorage.setItem('sheetbase-theme', value)
         localStorage.setItem('sheetbase.theme', value)
       }, theme)
@@ -228,8 +190,6 @@ async function main() {
         route.abort(),
       )
 
-      // Boards are independent, so each page renders a share of them; the
-      // render is latency-bound (navigate, fonts, screenshot), not CPU-bound.
       const pages = await Promise.all(
         Array.from({ length: RENDER_CONCURRENCY }, () => context.newPage()),
       )
@@ -262,8 +222,6 @@ async function main() {
                 }
               }
 
-              // Every screen renders Latin text, so the synthesised `Inter` face
-              // must be usable; a `false` here means the screens fell back.
               if (!document.fonts.check("16px 'Inter'")) {
                 faults.push('Inter is not loaded')
               }
@@ -280,9 +238,6 @@ async function main() {
             })
 
             if (name === 'States') {
-              // COMP-05 compares the installed filter package with this design
-              // border box, using the same 360 × 126 crop as COMP-04's fixture.
-              // Derive it from the reference, never from the app output.
               await page.screenshot({
                 path: join(OUT, `States-filter-builder-${theme}.png`),
                 clip: { x: 557, y: 1089, width: 360, height: 126 },

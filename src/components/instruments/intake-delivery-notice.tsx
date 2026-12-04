@@ -24,11 +24,6 @@ const COPY: Record<Problem, { title: string; body: string }> = {
   },
 }
 
-/**
- * Why an automated instrument isn't delivering data and the real next step. The
- * only intake in this deployment is browser upload, so the action is an upload
- * with this instrument already chosen.
- */
 export function IntakeDeliveryNotice({
   instrumentId,
   instrumentName,
@@ -40,7 +35,7 @@ export function IntakeDeliveryNotice({
   instrumentName: string
   problem: Problem
   canImport: boolean
-  /** Offered when the instrument has no data intake set up yet. */
+
   onSetUp?: () => void
 }) {
   const copy = COPY[problem]

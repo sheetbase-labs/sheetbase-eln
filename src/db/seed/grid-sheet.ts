@@ -1,9 +1,3 @@
-/**
- * A grid of columns and rows written into a notebook as an ad hoc sheet.
- * Seeds describe results as a plain grid; this turns one into the sheet block
- * the notebook shows, through the same database function that carries an old
- * snapshot's table into a new notebook.
- */
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -26,7 +20,6 @@ export interface GridSheetBlock {
   createdBy: string | null
 }
 
-/** Write the sheet block unless a block with this id is already there. */
 export async function insertGridSheetBlock(
   db: Db,
   block: GridSheetBlock,

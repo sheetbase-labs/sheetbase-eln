@@ -1,10 +1,3 @@
-/**
- * SCI-010 compatibility Dataset schema registry (decision 0034, ADR 0038).
- * Canonical governed Dataset Schema management is CORE-02
- * (`api.dataset_schema_definitions` and `src/lib/dataset-schema-definition-rpc.ts`).
- * Do not add new governed version semantics here.
- */
-
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -19,12 +12,8 @@ import type {
   FieldRelationship,
 } from './field-definition'
 
-// --- Wire types (PostgREST snake_case) ----------------------------------
-
-/** A JSONB column that should hold an object, or nothing. */
 const storedJsonObject = z.record(z.string(), z.unknown()).nullable()
 
-/** A JSONB column's value, as PostgREST hands it back. */
 export type DatasetJsonValue =
   | string
   | number
@@ -69,11 +58,6 @@ export interface DatasetSchemaWithFields {
   fields: DatasetSchemaFieldWire[]
 }
 
-/**
- * Dataset-specific semantics on top of canonical fields. Dataset rows use
- * field slugs as their stable shape keys; physical storage is intentionally
- * outside this registry contract and belongs to CORE-02.
- */
 export interface DatasetRowKeyMap {
   kind: 'dataset-row'
   fieldsByKey: Record<string, string>
@@ -126,8 +110,6 @@ export interface CreateSchemaRelationshipInput {
   target_field_id?: string | null
 }
 
-// --- Input types ---------------------------------------------------------
-
 export interface DatasetSchemaFieldInput {
   slug: string
   label: string
@@ -137,7 +119,7 @@ export interface DatasetSchemaFieldInput {
   unit?: Record<string, DatasetJsonValue>
   validation?: Record<string, DatasetJsonValue>
   description?: string
-  /** SCI-011: for `reference` fields, the target schema to link to. */
+
   target_schema_id?: string | null
 }
 
@@ -158,12 +140,6 @@ function schemaLifecycle(
   return 'retired'
 }
 
-/**
- * Projects a persisted Dataset field through the shared kernel. The existing
- * schema-relationship edge is the authoritative reference target. Its graph
- * cardinality is deliberately not treated as a row-cell cardinality: current
- * Dataset fields persist scalar values, and `many` awaits CORE-02 storage.
- */
 export function datasetFieldDefinitionFromWire(
   field: DatasetSchemaFieldWire,
   relationships: DatasetSchemaRelationshipWire[],
@@ -249,8 +225,6 @@ export function datasetSchemaDefinitionFromWire(
   }
 }
 
-// --- Query keys ----------------------------------------------------------
-
 export const datasetSchemaQueryKeys = {
   list: ['dataset-schemas'] as const,
   detail: (id: string) => ['dataset-schema', id] as const,
@@ -261,8 +235,6 @@ export const datasetSchemaQueryKeys = {
 }
 
 export const datasetSchemaDataClient = createDataClient()
-
-// --- CRUD functions ------------------------------------------------------
 
 export async function fetchDatasetSchemas(
   client: DataClient = datasetSchemaDataClient,
@@ -292,7 +264,6 @@ export async function fetchDatasetSchemaFields(
   )
 }
 
-/** Fetch the canonical Dataset schema contract used by future Dataset work. */
 export async function fetchDatasetSchemaDefinition(
   client: DataClient,
   schemaId: string,
@@ -399,8 +370,6 @@ export async function queryDataset(
     'SCI-010 query_dataset is removed. Use query_dataset_rows on CORE-02 Datasets.',
   )
 }
-
-// --- Relationship functions (SCI-011) ------------------------------------
 
 export async function fetchDatasetSchemaRelationships(
   client: DataClient = datasetSchemaDataClient,

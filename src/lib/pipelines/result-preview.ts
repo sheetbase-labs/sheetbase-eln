@@ -1,10 +1,3 @@
-/**
- * A bounded preview of what a run produced, stored on the run's `result` so
- * the run page can show the answer even when the pipeline keeps no Dataset.
- * The full result lives only in the Dataset Version a create/append output
- * writes; this is a look, not a copy.
- */
-
 import { z } from 'zod'
 
 export const PREVIEW_MAX_ROWS = 50
@@ -16,9 +9,9 @@ export type PreviewCell = string | number | boolean | null
 export interface ResultPreview {
   columns: string[]
   rows: PreviewCell[][]
-  /** Rows the transform produced, including the ones not shown. */
+
   rowCount: number
-  /** True when rows or columns were left out to stay within the preview. */
+
   truncated: boolean
 }
 
@@ -50,7 +43,6 @@ const previewCellSchema = z.union([
 
 const rawRowSchema = z.record(z.string(), z.unknown())
 
-// Validate row shape without Zod's record copy dropping an own __proto__ column.
 const previewRowSchema = z.custom<z.infer<typeof rawRowSchema>>(
   (row) => rawRowSchema.safeParse(row).success,
 )
@@ -104,7 +96,6 @@ const storedPreviewSchema = z
     rowCount: preview.rowCount ?? preview.rows.length,
   }))
 
-/** The preview a run stored, or null for older runs and shapes we don't know. */
 const storedResultPreviewSchema = z
   .unknown()
   .transform((result): ResultPreview | null => {

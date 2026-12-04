@@ -1,19 +1,3 @@
-/**
- * Agent permissions away from the app (migration 20261109171939).
- *
- * Proves, against a freshly migrated database:
- *  - away from the app (a personal token, a pipeline run) what agents may do
- *    can only be tightened: an action set to Never, an agent switched off, an
- *    AI feature switched off, an operation policy turned off;
- *  - widening is refused there, and a person in the app still can;
- *  - changes to what agents may do can be asked for but never set to Auto, and
- *    only someone who manages the AI settings approves them, in the app;
- *  - agents switched on or off and workflows land on the change feed;
- *  - service credentials read the agent lists of their own workspace, and the
- *    steward views are built.
- *
- * NOTE: requires a real PostgreSQL database; run via `pnpm test:db`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -42,17 +26,16 @@ async function connect(
   return client
 }
 
-/** A person signed in to the app. */
 const inApp = (userId: string) =>
   connect('authenticated', { session_id: `session-${userId}` }, userId)
-/** The same person's personal token: their `sub`, a credential, no session. */
+
 const personalToken = (userId: string) =>
   connect(
     'authenticated',
     { kind: 'personal', credential_id: PERSONAL, scopes: ['lab:write'] },
     userId,
   )
-/** A pipeline run: its actor's `sub`, no session and no credential. */
+
 const pipelineRun = (userId: string) => connect('authenticated', {}, userId)
 const serviceToken = () =>
   connect('api_client', {
@@ -129,12 +112,10 @@ describe('what agents may do, away from the app', () => {
     await setLevel(owner, 'start_stocktake', 'auto')
     expect(await level(owner, 'start_stocktake')).toBe('auto')
 
-    // Down to Ask, then Never: both tighten.
     await setLevel(token, 'start_stocktake', 'ask', 'role', 'member')
     await setLevel(pipeline, 'start_stocktake', 'never')
     expect(await level(owner, 'start_stocktake')).toBe('never')
 
-    // Back up is refused away from the app, including by removing the Never.
     for (const client of [token, pipeline]) {
       await expectDenied(setLevel(client, 'start_stocktake', 'auto'), '42501')
       await expectDenied(setLevel(client, 'start_stocktake', 'ask'), '42501')
@@ -143,14 +124,12 @@ describe('what agents may do, away from the app', () => {
         '42501',
       )
     }
-    // A role with no setting of its own follows everyone: Never. Giving it
-    // Ask would widen it.
+
     await expectDenied(
       setLevel(token, 'start_stocktake', 'ask', 'role', 'scientist'),
       '42501',
     )
 
-    // The person in the app can.
     await setLevel(owner, 'start_stocktake', 'default')
     expect(await level(owner, 'start_stocktake')).toBe('ask')
   })
@@ -165,7 +144,7 @@ describe('what agents may do, away from the app', () => {
       await expectDenied(setLevel(owner, action, 'auto'), '22023')
       expect(await level(owner, action)).toBe('ask')
     }
-    // Never is allowed: it only closes the door.
+
     await setLevel(owner, 'update_workspace_ai_settings', 'never')
     expect(await level(owner, 'update_workspace_ai_settings')).toBe('never')
     await setLevel(owner, 'update_workspace_ai_settings', 'default')
@@ -194,8 +173,6 @@ describe('what agents may do, away from the app', () => {
     expect(asked.status).toBe('pending')
     expect(asked.level).toBe('ask')
 
-    // The requester cannot approve a change to agent permissions, nor can a
-    // token or a pipeline.
     await expectDenied(
       member.query(`SELECT api.decide_agent_action($1::uuid, 'approve')`, [
         asked.id,
@@ -273,7 +250,7 @@ describe('agents switched on and off', () => {
       event: 'disabled',
       operationKind: 'dataset_rows.commit',
     })
-    // A member who does not manage agents cannot.
+
     const member = await personalToken(MEMBER)
     await expectDenied(
       member.query(
@@ -319,7 +296,6 @@ describe('AI switches', () => {
 
 describe('workflows on the change feed', () => {
   it('records a workflow being made and moving on', async () => {
-    // Made by a person, as the workflow functions do.
     await migrator.query(`SELECT set_config('request.jwt.claims', $1, false)`, [
       JSON.stringify({ role: 'authenticated', sub: OWNER, workspace_id: WS }),
     ])
@@ -335,7 +311,7 @@ describe('workflows on the change feed', () => {
       `UPDATE api.agent_workflows SET status = 'paused' WHERE id = $1`,
       [rows[0].id],
     )
-    // A change that leaves the status alone is not news.
+
     await migrator.query(
       `UPDATE api.agent_workflows SET used_tokens = 10 WHERE id = $1`,
       [rows[0].id],

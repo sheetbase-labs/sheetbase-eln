@@ -32,7 +32,6 @@ import type {
   SheetDefinitionVersion,
 } from '#/lib/sheet-definition-data'
 
-/** Parameters the form can ask for: required scalars with no default. */
 export function askedParameters(version: NotebookTemplateVersion): Parameter[] {
   return version.configuration.parameters.filter(
     (p) =>
@@ -92,7 +91,6 @@ function defaultNestedDrafts(
   return drafts
 }
 
-/** Seed each conflict with its first allowed outcome, before owner choices. */
 export function defaultNotebookUpgradeDrafts(preview: NotebookUpgradePreview) {
   const drafts: NotebookUpgradeDrafts = {}
 
@@ -106,12 +104,6 @@ export function defaultNotebookUpgradeDrafts(preview: NotebookUpgradePreview) {
   return drafts
 }
 
-/**
- * UI port (roadmap-4/ui-app3): the Templates board reads the CORE-06 notebook
- * template catalogue (notebook_templates + immutable published versions), the
- * real counterpart of app-3's template editor. "In use" counts records pinned
- * to one of a template's versions.
- */
 export interface TemplateRow extends NotebookTemplate {
   versions: NotebookTemplateVersion[]
   latest: NotebookTemplateVersion | null
@@ -274,8 +266,6 @@ export interface TemplateUser {
 const TEMPLATE_USER_SELECT =
   'id,identifier,title,source_notebook_template_version_id,status,locked_at,project_id,created_by_user_id,created_at,updated_at'
 
-/** Rows per request. The in-use set is paged, so no count is taken from a
- * truncated page (R5-CONFIG-04). */
 export const TEMPLATE_USERS_PAGE_SIZE = 200
 
 async function fetchTemplateUsers(
@@ -284,8 +274,6 @@ async function fetchTemplateUsers(
 ): Promise<TemplateUser[]> {
   const rows: TemplateUser[] = []
 
-  // A long list of versions is read in groups, each paged to its end, then
-  // put back in the one order the page shows.
   for (const group of chunkIds([...new Set(versionIds)])) {
     const filter = `source_notebook_template_version_id=in.(${group.map(encodeURIComponent).join(',')})`
 
@@ -322,14 +310,6 @@ export function useTemplateUsers(
   })
 }
 
-/**
- * R5-CONFIG-04: how many records were made from a template's versions at all.
- * `notebook_template_instantiations` is scoped to the workspace rather than to
- * the projects a caller can open, so this count still includes records in
- * projects the caller cannot read — the only proof that a list is short. It
- * never overstates: a record made from a version always keeps an instantiation
- * row, and an upgrade only moves it to another version of the same template.
- */
 export function useTemplateMadeCount(
   versionIds: string[],
   client: DataClient = notebookTemplateDataClient,
@@ -355,11 +335,6 @@ export function useTemplateMadeCount(
   })
 }
 
-/**
- * R5-CONFIG-04: names for the projects the in-use records sit in, so the
- * project filter can be read. Only the projects referenced by the loaded rows
- * are requested; the caller passes the ids it already has.
- */
 export function useTemplateProjects(
   projectIds: string[],
   client: DataClient = notebookTemplateDataClient,
@@ -435,8 +410,6 @@ export function useTemplateUpgradePreview(
 
 export const NOTEBOOK_TEMPLATE_VERSION_KIND = 'notebook_template_version'
 
-/** The sheet definition versions a set of template versions pin, and the
- * definitions they belong to, for the Sections editor and the version diffs. */
 export function useSheetDefinitions(
   versions: NotebookTemplateVersion[],
   client: DataClient = notebookTemplateDataClient,
@@ -484,7 +457,6 @@ export function useSheetDefinitions(
   return { versionsById, definitionsById }
 }
 
-/** The approval requests of a template's versions, by version id. */
 export function useTemplateApprovals(
   versionIds: string[],
   client: DataClient = notebookTemplateDataClient,

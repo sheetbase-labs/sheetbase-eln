@@ -1,9 +1,3 @@
-/**
- * API-004 contract proof: the create_project RPC generates a stable per-
- * workspace key, is subject to the projects_insert RLS policy (defence in
- * depth), and returns the created row. Runs against a freshly migrated
- * sheetbase_test database with real claim GUCs.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -91,7 +85,7 @@ describe('api.create_project', () => {
     const { rows } = await owner.query<{ key: string; title: string }>(
       `SELECT key, title FROM api.create_project('   ')`,
     )
-    // Both key and title fall back so the row is never empty or unnamed.
+
     expect(rows[0]?.key).toMatch(/^project(-\d+)?$/)
     expect(rows[0]?.title).toBe(rows[0]?.key)
   })

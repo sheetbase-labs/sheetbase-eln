@@ -1,8 +1,3 @@
-/**
- * Journeys EXP-01 to EXP-21: running an experiment from draft to decision, as a
- * scientist would, in the seeded design workspace. Each journey that writes
- * data creates its own project and names its experiments uniquely.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -37,8 +32,7 @@ test('EXP-04 an experiment can be saved as a template and the template is offere
     .fill(name)
   await dialog.getByRole('button', { name: /save/i }).last().click()
   await expect(page.getByText(/template/i).first()).toBeVisible()
-  // A new template is a draft until it is published, so it is found on the
-  // templates list rather than offered when creating.
+
   await open(page, '/templates')
   await expect(
     page.getByRole('link', { name: new RegExp(name) }).first(),

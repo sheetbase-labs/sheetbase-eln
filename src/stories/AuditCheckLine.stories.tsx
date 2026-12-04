@@ -6,12 +6,6 @@ import { auditVerificationKeys } from '#/lib/audit-verification-status'
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * The information icon beside a signed record's heading. Its tooltip carries
- * what the signatures bind to and when the audit trail was last found intact;
- * a failed check stays on the page as a warning. The check is one read, which a
- * story seeds, so the line never claims a check that has not run.
- */
 const key = auditVerificationKeys.status
 
 const verified = screenQueryClient({
@@ -50,7 +44,7 @@ const pending = screenQueryClient()
 holdRead(pending, key)
 
 // SAFETY: Storybook parameters are an untyped bag; every story below sets
-// `client` from `screenQueryClient`, which is the only key this decorator reads.
+
 const meta = {
   title: 'Review/Audit check line',
   component: AuditCheckLine,
@@ -76,14 +70,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The trail was found intact: the tooltip says when. */
 export const Verified: Story = { parameters: { client: verified } }
 
-/** The check failed: the warning stays on the page. */
 export const Failed: Story = { parameters: { client: failed } }
 
-/** No check has ever run. */
 export const NeverChecked: Story = { parameters: { client: never } }
 
-/** The answer is still loading: only the note is offered. */
 export const Loading: Story = { parameters: { client: pending } }

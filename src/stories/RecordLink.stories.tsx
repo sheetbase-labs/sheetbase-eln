@@ -47,11 +47,6 @@ export const States: Story = {
   ),
 }
 
-/**
- * The compact list density — the entity rows an inspector list holds. Every
- * list of records is a `RowList` of these, so the row's link and read-only
- * spellings stay one chrome.
- */
 export const List: Story = {
   render: () => (
     <div className="max-w-lg">

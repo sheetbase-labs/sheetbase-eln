@@ -13,17 +13,6 @@ import { t } from '#/copy'
 import { tabLabel, tabs } from './projects-page-model'
 import type { ProjectsSearch, ProjectsTab } from './projects-page-model'
 
-/**
- * The screen's title row and its view strip. The count is stated only when the
- * read has resolved — a number here would be asserted as fact while the page
- * does not know it — and the New project button says why it cannot be used
- * rather than being disabled with no reason (QA2-projects-1).
- *
- * The wide strip carries every tab. Narrow screens get three tabs and a More
- * menu, because all the tabs plus that menu are wider than the column at 400 %
- * zoom, and a row with no way to scroll put More past the viewport
- * (QA4-zoom-projects).
- */
 export function ProjectsHeader({
   hasProjects,
   loading,

@@ -1,11 +1,3 @@
-/**
- * Files an instrument sent that couldn’t be read are listed with their reason,
- * and can be tried again, tried with another parser, or dismissed.
- *
- * The screen is driven through the real data client and the real intake calls:
- * a fake transport stands in for the browser's `fetch`, so what a case asserts
- * is the request the app really sends and the answer it really reads.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -17,34 +9,27 @@ import type { IntakeProblem } from '#/lib/connectors/intake-client'
 import type { ParserSettingsRow } from '#/lib/parser-settings'
 import { IntakeProblems } from './intake-problems'
 
-/** One JSON value, as the wire carries it. */
 const jsonSchema = z.json()
 
 type WireJson = z.infer<typeof jsonSchema>
 
-/** A list of rows as the wire carries them. */
 const rowsWireSchema = z.array(jsonSchema)
 
 type WireRows = z.infer<typeof rowsWireSchema>
 
-/** One request the app made, as the transport received it. */
 interface SentRequest {
   method: string
   path: string
   body?: WireJson
 }
 
-/** What the transport answers, set by each case. */
 interface Answers {
-  /** Rows as the transport carries them: the fixture below is JSON on the wire. */
   problems: WireRows
   parsers: WireRows
-  /** The answer to a retry: its status and JSON body. */
+
   intake: { status: number; body: WireJson }
 }
 
-// The screen builds its data client when its module loads, so the transport has
-// to be in place before that import runs.
 const transport = vi.hoisted(() => {
   const sent: SentRequest[] = []
 
@@ -60,7 +45,6 @@ const transport = vi.hoisted(() => {
       headers: { 'content-type': 'application/json' },
     })
 
-  /** A request's address, wherever the caller put it. */
   const addressOf = (input: RequestInfo | URL) =>
     z.union([z.string(), z.instanceof(URL)]).safeParse(input).data ??
     z.instanceof(Request).parse(input).url
@@ -153,7 +137,6 @@ const parsers: ParserSettingsRow[] = [
   },
 ]
 
-/** What the intake server answers when a file is read. */
 function readRows(rowCount: number) {
   return {
     runId: 'run-1',
@@ -167,7 +150,6 @@ function readRows(rowCount: number) {
   }
 }
 
-/** The last request made to one path, or undefined when it was never called. */
 function requestTo(path: string): SentRequest | undefined {
   return transport.sent.find((entry) => entry.path === path)
 }
@@ -186,7 +168,6 @@ function renderList() {
 
 describe('IntakeProblems', () => {
   beforeEach(() => {
-    // Reads are shared for a moment across screens; a case starts from none.
     dropSharedReads()
     transport.sent.length = 0
     transport.answers.problems = rowsWireSchema.parse([problem])

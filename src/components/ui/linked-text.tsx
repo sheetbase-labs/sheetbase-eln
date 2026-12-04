@@ -9,10 +9,6 @@ function Ref({ identifier }: { identifier: string }) {
   return <ObjectLink kind={kind} identifier={identifier} />
 }
 
-/**
- * Text in which every identifier that names a real record is a link, with
- * peek and Alt-click like any other. The rest is left exactly as written.
- */
 export function LinkedText({ text }: { text: string }) {
   return (
     <>

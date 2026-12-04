@@ -11,9 +11,8 @@ import type {
 } from '#/lib/analysis-definition'
 
 export interface Headline {
-  /** The group the fit belongs to, or null for a single ungrouped fit. */
   group: string | null
-  /** A line shown small under the numbers: the fitted formula or what was compared. */
+
   note: string | null
   stats: ReadonlyArray<{ label: string; value: string; detail?: string }>
 }
@@ -66,7 +65,6 @@ function curveHeadline(row: CurveFitRow): Headline {
 
 const SOON = 'features.resultsAnalysis.block'
 
-/** A p-value the way a paper quotes it. */
 function pText(p: number): string {
   if (!Number.isFinite(p)) return t('data.analysisDefinition.notEstimable')
 
@@ -99,7 +97,6 @@ function descriptiveHeadlines(result: DescriptiveResult): Headline[] {
   return result.rows.map(groupStats)
 }
 
-/** The most pair cards a comparison lists before it sums the rest up. */
 const MAX_PAIRS = 3
 
 function comparisonHeadlines(result: ComparisonResult): Headline[] {
@@ -223,7 +220,6 @@ function survivalHeadlines(result: SurvivalResult): Headline[] {
   return out
 }
 
-/** The numbers a person quotes first, for every kind of analysis. */
 export function headlinesOf(result: AnalysisResult): Headline[] {
   switch (result.kind) {
     case 'regression':

@@ -3,16 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { FileType, getFileType, getFileTypeCategory } from './file-type'
 
-/**
- * The icon's two contracts: turning a name, URL or media type into a type, and
- * rendering that type with the name and the label band it implies.
- *
- * The resolution cases are here because the tables are read through one
- * `lookup` rather than widened to dictionaries; these are the paths that read
- * them — an extension, a URL path, a media type, a media subtype, a name family
- * and an unknown value.
- */
-
 afterEach(cleanup)
 
 describe('getFileType', () => {

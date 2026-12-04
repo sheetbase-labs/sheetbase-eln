@@ -1,18 +1,3 @@
-/**
- * INT-03 — server operations for enterprise connector actions.
- *
- * The single server-side entry surface for connection tests, discovery,
- * previews and governed imports. Exposed through `/api/connectors/source`
- * (src/routes/api/connectors.source.ts); the browser never talks to external
- * systems and never receives decrypted secrets. Every operation:
- *  1. resolves the verified session + workspace membership (never trusting
- *     browser-supplied role/workspace claims);
- *  2. refuses viewers (execution is writer-only; secret management remains
- *     steward-only in the INT-01 functions);
- *  3. resolves the connector through RLS, dispatches to the right adapter
- *     and decrypts secrets only inside trusted server execution;
- *  4. returns bounded, safe payloads — no secrets, no raw driver errors.
- */
 import type {
   AnyEnterpriseConnectorAdapter,
   ConnectorAdapterContext,
@@ -70,7 +55,6 @@ async function resolveSession(input: { workspaceId: string }) {
   })
 }
 
-// Each adapter receives only the source its own parseConfig produced.
 const ADAPTERS: Record<EnterpriseAdapterId, AnyEnterpriseConnectorAdapter> = {
   s3: s3Adapter,
   postgres: postgresAdapter,

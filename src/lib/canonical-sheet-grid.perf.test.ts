@@ -14,11 +14,6 @@ import type { SheetPresentation } from './sheet-instance'
 import { validSheetInstanceState } from './sheet-instance.test'
 import type { ProjectedBoundColumn } from './sheet-bound-columns'
 
-// GRID-05 performance budgets: a synthetic 5k-row bound projection exercises
-// the matrix build and the hot filter helpers. Measured on Apple M2 Pro
-// (matrix ~10ms, presentation ~1.5ms, filter round-trip ~0.25ms); budgets
-// hold ~20-200x headroom for CI noise while failing a genuine algorithmic
-// regression.
 const ROW_COUNT = 5_000
 const COLUMN_COUNT = 8
 

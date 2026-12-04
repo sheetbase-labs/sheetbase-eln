@@ -1,11 +1,6 @@
 import { isRpcActionOf } from '#/lib/assistant-rpc-cards'
 import type { RpcAction, RpcCardInfo } from '#/lib/assistant-rpc-cards'
 
-/**
- * Sheet and sheet layout cards. Each is a confirm card: the model names the
- * sheet, the server finds it by name or ID (SHT-0012), and the button runs
- * the ordinary call as the person (see `#/lib/assistant-rpc-cards`).
- */
 export const SHEET_CARDS = [
   {
     tool: 'sheetbase.sheet.create',

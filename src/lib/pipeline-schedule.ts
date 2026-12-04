@@ -1,28 +1,3 @@
-/**
- * AUTO-02 / EVENT-03 — Pipeline schedule math (pure, deterministic).
- *
- * Four trigger kinds:
- *   - interval: every N minutes
- *   - daily: at a fixed HH:MM wall-clock time in an explicit IANA zone
- *   - cron: a 5-field cron expression in an explicit IANA zone (the form's
- *     weekly, weekday and monthly presets are written as cron)
- *   - event: catalogue domain events, evaluated by the server sweep
- *     against the durable change_events stream since last_evaluated_sequence
- *
- * Event triggers reference the canonical catalogue names from
- * `./event-catalogue` (e.g. `dataset.versioned`, `record.created`). Wire
- * aliases and the pre-catalogue `dataset_version_created` name are accepted
- * at the intake boundary and normalize to the canonical name, which is what
- * is stored. The triggerable set is every stable catalogue entry with a
- * producer in the record/dataset/sheet/notebook families — the data-change
- * signals that merit automation.
- *
- * The database repeats this logic in api.pipeline_schedule_next_run so the
- * RPCs can stamp next_run_at at create/update time; this module is used by
- * the scheduler sweep and its unit tests. `tests/db/pipeline-scheduling.test.ts`
- * fails when the two give different times.
- */
-
 import { z } from 'zod'
 import { nextCronAfter, parseCron } from './pipeline-cron'
 import { PIPELINE_TRIGGER_EVENT_NAMES, resolveEventAlias } from './event-names'
@@ -30,14 +5,6 @@ import { dateTimeFormat } from '#/lib/intl-cache'
 
 export type PipelineScheduleKind = 'interval' | 'daily' | 'cron' | 'event'
 
-/**
- * How a trigger chooses the Dataset Version a pipeline input reads.
- *   - pinned: one exact version, every run (reproducible, never moves)
- *   - latest: the Dataset's newest version when the run starts
- *   - incremental: as latest, but the run only happens when the Dataset has a
- *     version newer than the last one this trigger processed (the watermark),
- *     so a daily trigger over a Dataset that did not change does nothing
- */
 export type InputBinding =
   | { mode: 'pinned'; versionId: string }
   | { mode: 'latest'; datasetId: string }
@@ -45,17 +12,10 @@ export type InputBinding =
 
 export const INPUT_BINDING_MODES = ['pinned', 'latest', 'incremental'] as const
 
-/**
- * What a trigger does about runs it missed (the server was down at the
- * scheduled time, or events arrived while it was paused):
- *   - run_once: catch up with one run (events: process what is waiting)
- *   - skip: do nothing for what was missed and carry on from now
- */
 export type MissedRunPolicy = 'run_once' | 'skip'
 
 export const MISSED_RUN_POLICIES = ['run_once', 'skip'] as const
 
-/** A timed run later than this after its due time counts as missed. */
 export const MISSED_RUN_GRACE_MINUTES = 5
 
 const UUID_RE =
@@ -63,13 +23,11 @@ const UUID_RE =
 
 const INPUT_NAME_RE = /^[a-z][a-z0-9_]{0,47}$/
 
-/** Pre-catalogue name for `dataset.versioned`, accepted at the intake boundary. */
 export const LEGACY_DATASET_VERSION_EVENT = 'dataset_version_created' as const
 
-/** Fields every trigger kind shares. */
 export interface ScheduleSpecCommon {
   parameters?: Record<string, z.core.util.JSONType>
-  /** Legacy fixed inputs; `inputs` bindings win where both name an input. */
+
   inputVersions?: Record<string, string>
   inputs?: Record<string, InputBinding>
   missedRunPolicy?: MissedRunPolicy
@@ -80,40 +38,27 @@ export interface IntervalSpec extends ScheduleSpecCommon {
 }
 
 export interface DailySpec extends ScheduleSpecCommon {
-  dailyAt: string // HH:MM
-  /** Explicit IANA time zone (default 'UTC'); never the server local zone. */
+  dailyAt: string
+
   timeZone?: string
 }
 
 export interface CronSpec extends ScheduleSpecCommon {
-  /** Five fields: minute hour day-of-month month day-of-week. */
   cron: string
-  /** Explicit IANA time zone (default 'UTC'); never the server local zone. */
+
   timeZone?: string
 }
 
 export interface EventSpec extends ScheduleSpecCommon {
-  /** Canonical catalogue event name (e.g. `dataset.versioned`). */
   eventType: string
-  /**
-   * Optional filter, meaningful only for `dataset.versioned`: only versions
-   * of this Dataset trigger the pipeline. Ignored for other events.
-   */
+
   datasetId?: string | null
-  /**
-   * Optional filter, meaningful only for `dataset.versioned`: only versions
-   * made by an import from this instrument trigger the pipeline.
-   */
+
   instrumentId?: string | null
-  /** Which pipeline input receives the triggering event's entity uuid. */
+
   inputName?: string
 }
 
-/**
- * Normalize a trigger event name to its canonical catalogue name, or null
- * when it is not a triggerable event. Accepts canonical names, wire aliases
- * and the legacy `dataset_version_created` name.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored and HTTP event names enter here untrusted; decode the string before resolving catalogue aliases.
 export function normalizeTriggerEventName(name: unknown): string | null {
   const parsed = z.string().min(1).safeParse(name)
@@ -128,11 +73,6 @@ export function normalizeTriggerEventName(name: unknown): string | null {
   return PIPELINE_TRIGGER_EVENTS.includes(canonical) ? canonical : null
 }
 
-/**
- * Every canonical event name a pipeline event trigger can subscribe to. Written
- * from the catalogue (`pipeline-trigger-producers.ts` says which events
- * qualify), so a page can list them without the catalogue.
- */
 export const PIPELINE_TRIGGER_EVENTS: readonly string[] = Object.freeze([
   ...PIPELINE_TRIGGER_EVENT_NAMES,
 ])
@@ -161,7 +101,6 @@ const inputBindingEnvelope = z.object({
   datasetId: z.unknown().optional(),
 })
 
-// Validate the container without cloning away own keys such as __proto__.
 const objectContainer = z.custom<object>(
   (value) => z.record(z.string(), z.unknown()).safeParse(value).success,
 )
@@ -234,9 +173,6 @@ export function validateScheduleSpec(
     return null
   }
 
-  // kind === 'event' (the only remaining kind). Canonical catalogue names
-  // are stored; wire aliases and the legacy dataset_version_created name are
-  // accepted here and normalized by the writer (the RPC rewrites the spec).
   if (normalizeTriggerEventName(record.eventType) === null) {
     return { message: 'eventType must be a triggerable catalogue event name' }
   }
@@ -265,11 +201,6 @@ function zoneOf(record: { timeZone?: unknown }): string {
   return zone.success ? zone.data : 'UTC'
 }
 
-/**
- * The parts of a spec every kind shares: input bindings, the missed-run
- * policy and parameters. `tests/db/pipeline-scheduling.test.ts` fails when this
- * and api.validate_pipeline_schedule_spec accept different specs.
- */
 function validateCommonSpec(
   kind: PipelineScheduleKind,
   record: z.infer<typeof scheduleEnvelope>,
@@ -328,7 +259,6 @@ function validateCommonSpec(
   return null
 }
 
-/** The bindings a spec declares, with legacy `inputVersions` read as pinned. */
 export function specBindings(spec: ScheduleSpecCommon) {
   const bindings = Object.fromEntries(
     Object.entries(spec.inputVersions ?? {}).flatMap(
@@ -345,12 +275,10 @@ export function specBindings(spec: ScheduleSpecCommon) {
   return { ...bindings, ...spec.inputs }
 }
 
-/** The zone a timed spec runs on (explicit, default UTC). */
 export function specTimeZone(spec: { timeZone?: unknown }): string {
   return zoneOf(spec)
 }
 
-/** Next wall-clock occurrence for interval/daily/cron schedules. */
 export function nextRunAt(
   kind: 'interval' | 'daily' | 'cron',
   spec: IntervalSpec | DailySpec | CronSpec,
@@ -382,7 +310,6 @@ export function nextRunAt(
       : null
   }
 
-  // daily — next wall-clock occurrence in the explicit IANA zone
   const daily = z
     .object({ dailyAt: z.string(), timeZone: z.string().nullish() })
     .safeParse(spec)
@@ -400,7 +327,7 @@ interface ZonedClock {
   y: number
   mo: number
   d: number
-  /** Offset of the zone at the instant: wall-clock-as-UTC minus the instant. */
+
   offsetMs: number
 }
 
@@ -449,7 +376,6 @@ function nextDailyInZone(from: Date, dailyAt: string, zone: string): Date {
   )
 
   if (candidate <= from.getTime()) {
-    // Tomorrow, with the offset re-probed so DST transitions are respected.
     const tomorrow = zonedParts(new Date(from.getTime() + 86_400_000), zone)
 
     return new Date(
@@ -464,12 +390,6 @@ function nextDailyInZone(from: Date, dailyAt: string, zone: string): Date {
   return new Date(candidate)
 }
 
-/**
- * The instant a wall-clock time falls on. When the clocks go back the time
- * happens twice; the first one is taken, so a daily run happens once.
- * `api.pipeline_schedule_next_run` does the same
- * (`tests/db/pipeline-scheduling.test.ts` compares them).
- */
 function firstInstantOfWallClock(
   wallAsUtc: number,
   offsetMs: number,
@@ -488,7 +408,6 @@ function firstInstantOfWallClock(
   return instant
 }
 
-/** The next `count` run times, for the form's preview. */
 export function upcomingRuns(
   kind: 'interval' | 'daily' | 'cron',
   spec: IntervalSpec | DailySpec | CronSpec,

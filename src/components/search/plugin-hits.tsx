@@ -15,7 +15,6 @@ import {
 
 const keyOf = (hit: PluginSearchHit) => `${hit.type}-${hit.id}`
 
-/** What plugins found, in the app's one table. Names link like every list. */
 export function PluginHitsTable({
   hits,
   label,

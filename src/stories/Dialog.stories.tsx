@@ -12,14 +12,6 @@ import {
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 
-/**
- * The forward kit's dialog, built on Base UI. Dialogs are the only surface with
- * `rounded-lg` and `shadow-dialog`. It takes focus, traps it, closes on Esc and
- * on an outside click, and returns focus to the trigger.
- *
- * The legacy `UI/Dialog` story in `Dialog.stories.tsx` covers
- * `src/components/ui/dialog.tsx` — a same-named Radix file, not this one.
- */
 const meta = {
   title: 'UI/Dialog',
   component: Dialog,
@@ -37,7 +29,6 @@ const Trigger = () => (
   </DialogTrigger>
 )
 
-/** The ordinary case: a titled form with a footer, opened by its trigger. */
 export const Default: Story = {
   render: () => (
     <Dialog>
@@ -66,7 +57,6 @@ export const Default: Story = {
   ),
 }
 
-/** Shown open, so the panel itself is reviewable without clicking. */
 export const Open: Story = {
   render: () => (
     <Dialog defaultOpen>
@@ -92,7 +82,6 @@ export const Open: Story = {
   ),
 }
 
-/** No description line, for a dialog whose title is the whole question. */
 export const TitleOnly: Story = {
   render: () => (
     <Dialog defaultOpen>

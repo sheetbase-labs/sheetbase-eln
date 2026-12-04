@@ -12,17 +12,6 @@ import {
   subscribeToChangeEvents,
 } from '#/lib/sse-subscribe'
 
-/**
- * LIVE-002: authenticated, workspace-scoped SSE endpoint at /api/events.
- * Replays durable change events after `Last-Event-ID` and then streams
- * live events as they are emitted. See src/lib/sse-events.ts for the
- * handler contract and src/lib/sse-subscribe.ts for the real deps.
- *
- * The browser's native `EventSource` reconnect carries the resume cursor
- * in `Last-Event-ID` automatically; no client-side state is required. A
- * connection with no cursor starts at the newest event instead of replaying
- * the retention window.
- */
 const handler = ({ request }: { request: Request }) => {
   return handleSseRequest(request, {
     getSession: getAppSession,

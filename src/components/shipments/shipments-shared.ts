@@ -15,14 +15,12 @@ export function shipmentTone(status: ShipmentStatus): Tone {
   }
 }
 
-/** "Received" for a delivery in, "Delivered" for a box sent out. */
 export function shipmentStatusLabel(shipment: ShipmentRow): string {
   return shipment.status === 'received'
     ? t(`shipments.receivedWord.${shipment.direction}`)
     : t(`shipments.statuses.${shipment.status}`)
 }
 
-/** In transit and later than expected. */
 export function isLate(shipment: ShipmentRow, today: string): boolean {
   return (
     shipment.status === 'in_transit' &&

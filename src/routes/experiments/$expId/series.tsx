@@ -3,7 +3,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { hasCapability } from '#/lib/capability'
 import { ExperimentSeries } from './-series-tab'
 
-/** The Series tab: the experiments grouped under this one, in order. */
 export const Route = createFileRoute('/experiments/$expId/series')({
   component: SeriesTab,
 })

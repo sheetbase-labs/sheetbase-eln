@@ -1,9 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * The Registry page: every entry of every record model ticked as a registry,
- * with its number, a search, and a way in to register a new one. There are no
- * fixed registry types; a tab appears for each model that is a registry.
- */
+
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -64,7 +60,6 @@ import { entryStatus, entrySummary, entryText } from './registry-shared'
 
 const client = notebookDataClient
 
-/** Whether a filter has a condition on the entry's status. */
 function filtersByStatus(node: FilterNode | undefined): boolean {
   if (!node) return false
 
@@ -73,7 +68,6 @@ function filtersByStatus(node: FilterNode | undefined): boolean {
   return node.children.some(filtersByStatus)
 }
 
-/** What a workspace with no registries yet sees: set up the starters it may have. */
 function RegistryEmptyState({
   canEditModels,
   settingUp,
@@ -139,7 +133,6 @@ function RegistryEmptyState({
   )
 }
 
-/** The one kind the ticked entries share, or none when they differ. */
 function bulkKind(
   visible: RegistryEntry[],
   bulk: ReturnType<typeof useBulkSelection>,
@@ -151,7 +144,6 @@ function bulkKind(
   return kinds.size === 1 ? [...kinds][0] : undefined
 }
 
-/** The table region: a load error, the starter set-up, the grid, or the empty list. */
 function RegistryListTable({
   loadError,
   noRegistries,
@@ -225,7 +217,6 @@ function RegistryListTable({
   )
 }
 
-/** What the list says when nothing matches the search or the status filter. */
 function RegistryNoMatches({
   isEmpty,
   canWrite,
@@ -256,7 +247,6 @@ function RegistryNoMatches({
   )
 }
 
-/** What the list shows when its models or entries could not be read. */
 function RegistryLoadError({ message }: { message: string }) {
   return (
     <div className="p-6">
@@ -267,7 +257,6 @@ function RegistryLoadError({ message }: { message: string }) {
   )
 }
 
-/** The header's register and compound-starter buttons, or nothing when neither applies. */
 function RegistryHeaderActions({
   canEditModels,
   hasRegistries,
@@ -296,7 +285,6 @@ function RegistryHeaderActions({
   )
 }
 
-/** Opening a registry entry, and choosing which registry a new entry belongs to. */
 function useRegistryNavigation(
   kind: string,
   registries: RegistryModel[],
@@ -327,7 +315,6 @@ function useRegistryNavigation(
   return { open, register }
 }
 
-/** Creating the starter registries, as one ordered set-up the person triggers. */
 function useRegistryStarters() {
   const queryClient = useQueryClient()
 
@@ -367,12 +354,11 @@ function useRegistryStarters() {
   return { setUp, setUpCompounds }
 }
 
-/** The registry table columns: identity, type, status, lineage and provenance. */
 function registryColumns(
   parentsOf: Map<string, string[]>,
   modelByKey: Map<string, RegistryModel>,
   owners: ReadonlyMap<string, string> | undefined,
-  /** Which of the optional columns say something here. */
+
   show: { kind: boolean; status: boolean },
 ): RegistryColumn<RegistryEntry>[] {
   const columns: RegistryColumn<RegistryEntry>[] = [
@@ -465,8 +451,6 @@ function registryColumns(
     updatedColumn((e) => e.updated_at),
   ]
 
-  // The type is the tab on a type's own tab, and every entry is active until
-  // the list is asked about status: neither column says anything then.
   return columns.filter(
     (column) =>
       (column.id !== 'kind' || show.kind) &&
@@ -474,7 +458,6 @@ function registryColumns(
   )
 }
 
-/** Whether the entry's searchable text carries the (lowercased) needle. */
 function entryMatches(entry: RegistryEntry, needle: string): boolean {
   return needle === '' || entryText(entry).includes(needle)
 }
@@ -581,7 +564,6 @@ export function RegistryList({
     toFilterRecord,
   )
 
-  // Retired entries stay out of the way until the filter asks about status.
   const showStatus = filtersByStatus(filter.tree)
 
   const visible = useMemo(
@@ -655,8 +637,7 @@ export function RegistryList({
                       ? undefined
                       : active.filter((e) => e.kind === m.key).length,
                   }))
-                  // A type with nothing in it is not worth a tab, unless it
-                  // is the one open.
+
                   .filter((tab) => tab.count !== 0 || tab.key === kind),
               ]}
             />
@@ -676,8 +657,7 @@ export function RegistryList({
         )}
         <RecordBulkBar
           selection={bulk}
-          // Setting a field needs one model: the ticked entries' kind, when
-          // they all share one.
+
           kind={bulkKind(visible, bulk)}
           canWrite={canWrite}
           onChanged={() =>

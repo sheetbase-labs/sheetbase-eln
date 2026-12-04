@@ -1,9 +1,3 @@
-/**
- * Time of day and duration columns are checked by the database on every way
- * a value arrives. A time is stored as HH:MM:SS (so 9:10 and 09:10 are the
- * same value and 09:010 is refused), a duration as seconds of zero or more,
- * and both sort and filter as their type, not as free text.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -27,7 +21,6 @@ async function actor() {
   return client
 }
 
-/** A published measurement table with a Time and a Duration column. */
 async function timedDataset() {
   const key = `timed_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
 
@@ -180,7 +173,6 @@ describe('time and duration dataset columns', () => {
         .sort(),
     ).toEqual(['09:10:00', '10:00:30', '14:05:00', 45, 5400, 600].sort())
 
-    // A filter value is read the same way: 9:30 is after 09:10:00.
     const after = (
       await owner.query(
         `select * from api.query_dataset_rows($1,$2::jsonb,50,0)`,

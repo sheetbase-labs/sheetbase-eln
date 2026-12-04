@@ -1,11 +1,3 @@
-/**
- * Opening a dataset in a sheet.
- *
- * A sheet shows a dataset's columns through a published sheet definition that
- * takes a dataset as an input. This lists those definitions and creates the
- * sheet with the dataset bound, so the person lands on a sheet that already
- * holds the data rather than an empty one.
- */
 import type { DataClient } from '#/lib/data-client'
 import {
   createSheetInstanceFromDefinition,
@@ -20,15 +12,11 @@ export interface DatasetSheetOption {
   definitionId: string
   definitionName: string
   version: number
-  /** The definition's dataset input: the sheet binds the chosen dataset to it. */
+
   datasetParameterId: string | null
   unavailableReason?: string | null
 }
 
-/**
- * The server tests current schema semantics and all required inputs through
- * the same parameter resolver that creates the Sheet Instance.
- */
 export async function fetchDatasetSheetOptions(
   client: DataClient,
   datasetId: string,
@@ -45,7 +33,6 @@ export async function fetchDatasetSheetOptions(
   )
 }
 
-/** The state a sheet starts with before its definition fills in the rest. */
 export function startingSheetState(): Omit<SheetInstanceState, 'presentation'> {
   return {
     bindings: [],
@@ -95,19 +82,12 @@ export async function openDatasetInSheet(
   return resolveSheetInstanceRowIdentity(instance.id, instance.revision, client)
 }
 
-/** What opening a dataset in a new sheet gives back. */
 export interface OpenedDatasetSheet {
   instance: SheetInstance
-  /** The notebook block that now shows the sheet, when it was put in a notebook. */
+
   blockId: string | null
 }
 
-/**
- * Open a dataset in a new sheet in one step. The database writes the sheet
- * definition from the dataset's own columns when no steward-made one fits, so
- * this never stops at "ask a steward". With a notebook the sheet is placed in
- * it as well.
- */
 export async function openDatasetInNewSheet(
   client: DataClient,
   input: {

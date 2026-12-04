@@ -1,18 +1,3 @@
-/**
- * DATA-02 Notebook/revision evidence package.
- *
- * Bundles the canonical output of api.revision_evidence_package into a
- * deterministic ZIP that a reviewer can read without knowing Sheetbase's
- * internal tables:
- *
- *   README.md                    how to read the package
- *   evidence.json                full machine-readable evidence document
- *   grids/<blockId>.csv          frozen Sheet grids (composed_grid or state)
- *   files/files-manifest.csv     pinned attachments with sha256 checksums
- *
- * Determinism: every byte derives from revision content; no wall-clock
- * timestamps are embedded.
- */
 import { z } from 'zod'
 
 import type { ExportRow } from './delimited'
@@ -70,12 +55,10 @@ const signatureSummary = z.object({
 
 export type EvidencePackageInput = z.infer<typeof evidenceSchema>
 
-// Keep the original object and key order: it is written verbatim as evidence.json.
 const evidenceInput = z.custom<EvidencePackageInput>(
   (input) => evidenceSchema.safeParse(input).success,
 )
 
-// This is the external RPC/input boundary; validate before rendering evidence.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function parseEvidencePackage(input: unknown): EvidencePackageInput {
   return evidenceInput.parse(input)
@@ -88,11 +71,9 @@ function csvEscape(text: string | number | null): string {
   return `"${text.replaceAll('"', '""')}"`
 }
 
-/** Frozen grid columns/rows rendered from composed_grid or instance state. */
 function gridForEvidence(
   evidence: EvidencePackageInput['sheetEvidence'][number],
 ) {
-  // Legacy rendering reads the original grid without reconstructing it.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const grid = evidence.composedGrid as {
     columns?: Array<{ id?: unknown; label?: unknown }>
@@ -103,12 +84,10 @@ function gridForEvidence(
     grid &&
     Array.isArray(grid.columns) &&
     grid.columns.length > 0 &&
-    // Preserve the original validity check and each native getter read.
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
     grid.columns.every((c) => typeof c.id === 'string')
   ) {
     const headers = grid.columns.map((c) =>
-      // Preserve repeated native label reads and the original fallback.
       // oxlint-disable-next-line anti-slop/no-runtime-typeof
       typeof c.label === 'string' && c.label.trim() ? c.label : 'Column',
     )
@@ -118,8 +97,7 @@ function gridForEvidence(
         ? row.map((cell) =>
             cell === null || cell === undefined
               ? ''
-              : // Objects, including cross-realm values, retain JSON rendering.
-                // oxlint-disable-next-line anti-slop/no-runtime-typeof
+              : // oxlint-disable-next-line anti-slop/no-runtime-typeof
                 typeof cell === 'object'
                 ? JSON.stringify(cell)
                 : String(cell),
@@ -130,21 +108,17 @@ function gridForEvidence(
     return { headers, rows }
   }
 
-  // Fall back to frozen local fields/values from the pinned instance state,
-  // mirroring the historical render used by the review surface.
   const state = evidence.instanceState ?? {}
 
   const localFields = Array.isArray(state.localFields)
     ? state.localFields.filter(
         (f): f is { fieldId: string; label?: unknown } =>
-          // Legacy membership accepts inherited fields and keeps getter order.
           // oxlint-disable-next-line anti-slop/no-runtime-typeof
           Boolean(f) && typeof f === 'object' && typeof f.fieldId === 'string',
       )
     : []
 
   const headers = localFields.map((f) =>
-    // Preserve repeated label and field ID reads on the original object.
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof f.label === 'string' ? f.label : String(f.fieldId),
   )
@@ -152,11 +126,9 @@ function gridForEvidence(
   const ids = localFields.map((f) => String(f.fieldId))
 
   const localValues =
-    // The fallback accepts native objects and arrays without reconstruction.
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
     state.localValues && typeof state.localValues === 'object'
-      ? // The legacy renderer reads original rows directly; they are not validated here.
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+      ? // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
         (state.localValues as Record<string, ExportRow['values']>)
       : {}
 
@@ -166,12 +138,10 @@ function gridForEvidence(
 
       return value === null || value === undefined
         ? ''
-        : // Objects, including cross-realm values, retain JSON rendering.
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof
+        : // oxlint-disable-next-line anti-slop/no-runtime-typeof
           typeof value === 'object'
           ? JSON.stringify(value)
-          : // Other native values retain JavaScript string coercion.
-            // oxlint-disable-next-line typescript/no-base-to-string
+          : // oxlint-disable-next-line typescript/no-base-to-string
             String(value)
     }),
   )
@@ -179,7 +149,6 @@ function gridForEvidence(
   return { headers, rows }
 }
 
-/** The evidence, readme, grids and file manifest, added to an archive. */
 export function addEvidenceEntries(
   writer: ZipWriter,
   input: EvidencePackageInput,
@@ -235,7 +204,6 @@ export async function buildEvidencePackage(
   const writer = new ZipWriter()
   addEvidenceEntries(writer, input)
 
-  // sha256sum -c compatible manifest over every other entry in the archive.
   const checksums = await checksumLines(writer)
   writer.add('checksums.sha256', checksums)
 
@@ -259,7 +227,6 @@ export async function checksumLines(writer: ZipWriter): Promise<string> {
   return lines.join('\n') + '\n'
 }
 
-/** Who signed this revision, when and for what, so the README states the signed state itself. */
 function signatureLines(signatures: readonly unknown[]): string[] {
   const rows = signatures.flatMap((entry) => {
     const parsed = signatureSummary.safeParse(entry)

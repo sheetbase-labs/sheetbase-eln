@@ -2,7 +2,6 @@ import type { DataClient } from './data-client'
 import { acknowledgeQcPoint, setQcBaseline } from './run-qc'
 import type { QcAction, QcActionResult } from './assistant-qc'
 
-/** Runs a quality control card's action. Loaded only in the browser, when a button is pressed. */
 export async function runQcAction(
   client: DataClient,
   action: QcAction,

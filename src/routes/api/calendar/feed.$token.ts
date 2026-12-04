@@ -1,7 +1,3 @@
-/**
- * GET /api/calendar/feed/<secret>.ics — a private calendar subscription.
- * The secret in the link is the credential; see src/lib/calendar-feed.server.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleFeedRequest } from '#/lib/calendar-feed.server'

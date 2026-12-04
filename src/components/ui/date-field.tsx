@@ -16,13 +16,8 @@ const loadCalendar = () =>
     default: module.Calendar,
   }))
 
-// The month grid (and the library behind it) only matters once a picker is
-// opened, so it stays out of the code every page downloads. The trigger starts
-// the download when a pointer or focus arrives, ahead of the click.
 const Calendar = lazy(loadCalendar)
 
-/** A calendar day read from "YYYY-MM-DD", at local midnight so no time zone
- * moves it to the neighbouring day. */
 function parseDay(day: string | undefined): Date | undefined {
   const match = day && /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
 
@@ -35,12 +30,6 @@ function toDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/**
- * Sheetbase date field: a day picked from a calendar and read in the
- * workspace's date format ("25 Sep 2026"), not the browser's own mm/dd/yyyy
- * control. The value stays a bare "YYYY-MM-DD" day, so it round-trips through
- * a URL or a form exactly as `<input type="date">` did.
- */
 export function DateField({
   value,
   onChange,
@@ -52,10 +41,10 @@ export function DateField({
 }: {
   value: string | undefined
   onChange: (day: string | undefined) => void
-  /** The control's accessible name; it also leads the placeholder. */
+
   label: string
   placeholder?: string
-  /** The earliest and latest day that can be picked ("YYYY-MM-DD"). */
+
   min?: string
   max?: string
   className?: string

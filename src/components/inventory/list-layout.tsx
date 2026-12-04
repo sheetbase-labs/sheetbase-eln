@@ -1,8 +1,3 @@
-/**
- * Whether a record list reads as a table or as a board. Each list remembers
- * the choice for this person in this browser: a convenience, not data, so a
- * blocked or empty store just means the table.
- */
 import { useCallback, useSyncExternalStore } from 'react'
 
 import { Icon } from '#/components/icons'
@@ -35,7 +30,6 @@ function subscribe(onChange: () => void): () => void {
   }
 }
 
-/** The list's layout and the setter that changes and remembers it. */
 export function useListLayout(
   list: string,
 ): [ListLayout, (layout: ListLayout) => void] {
@@ -61,7 +55,6 @@ export function useListLayout(
   return [layout, set]
 }
 
-/** Table | Board, the same control on every record list. */
 export function LayoutSwitch({
   value,
   onChange,

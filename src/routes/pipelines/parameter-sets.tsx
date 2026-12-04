@@ -4,7 +4,6 @@ import { ParameterSetsPage } from '#/components/pipelines/parameter-sets/paramet
 import { hasCapability } from '#/lib/capability'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/** The reusable parameter sets a version file includes by name. */
 export const Route = createFileRoute('/pipelines/parameter-sets')({
   beforeLoad: ({ context: rootContext, location }) => {
     const context = rootContext.auth

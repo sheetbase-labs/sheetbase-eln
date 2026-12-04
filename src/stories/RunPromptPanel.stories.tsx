@@ -3,16 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { RunPromptPanel } from '#/components/pipelines/run-prompt'
 import type { PipelineRunPromptWire } from '#/lib/pipelines/types'
 
-/**
- * The run's human gate (`src/components/pipelines/run-prompt.tsx`).
- *
- * A step that raises a prompt stops the run until someone answers it. The panel
- * renders the author's own form schema — fields, required markers, the proposal
- * the step is asking about — and, once answered, the decision that was taken
- * rather than a form. `canAnswer` is false when the run is no longer waiting,
- * which the panel says plainly instead of offering a decision that would be
- * refused.
- */
 const meta = {
   title: 'Pipelines/Run prompt',
   component: RunPromptPanel,
@@ -92,7 +82,6 @@ function prompt(
 
 const noop = () => {}
 
-/** Waiting for an answer: the schema's fields, the proposal, and three decisions. */
 export const Waiting: Story = {
   args: {
     prompt: prompt(),
@@ -102,7 +91,6 @@ export const Waiting: Story = {
   },
 }
 
-/** The run is no longer waiting, so the panel offers no answer to give. */
 export const NoLongerWaiting: Story = {
   args: {
     prompt: prompt(),
@@ -111,7 +99,6 @@ export const NoLongerWaiting: Story = {
   },
 }
 
-/** Answering: the buttons are held while the answer is written. */
 export const Submitting: Story = {
   args: {
     prompt: prompt(),
@@ -122,7 +109,6 @@ export const Submitting: Story = {
   },
 }
 
-/** A refused answer keeps the form and says what failed. */
 export const AnswerFailed: Story = {
   args: {
     prompt: prompt(),
@@ -134,7 +120,6 @@ export const AnswerFailed: Story = {
   },
 }
 
-/** Answered: the decision, the values it carried, the reason and who gave it. */
 export const Answered: Story = {
   args: {
     prompt: prompt({
@@ -151,7 +136,6 @@ export const Answered: Story = {
   },
 }
 
-/** A schema nobody wrote fields into: the title falls back to the step id. */
 export const BareSchema: Story = {
   args: {
     prompt: prompt({ form_schema: {} }),

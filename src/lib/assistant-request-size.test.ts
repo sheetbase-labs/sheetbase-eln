@@ -23,7 +23,6 @@ async function kit() {
   return { ...toolkit, select: toolkit.select }
 }
 
-/** Rough tokens: four characters each, as the gateway's own estimate. */
 const tokens = (defs: ProviderToolDef[]) =>
   Math.ceil(JSON.stringify(defs).length / 4)
 

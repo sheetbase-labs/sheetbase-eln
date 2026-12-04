@@ -1,9 +1,3 @@
-/**
- * Path and query validation for the PostgREST proxy. The upstream URL is
- * constructed server-side from validated pieces; clients can never aim the
- * proxy at a different origin, schema or path.
- */
-
 const RESOURCE_SEGMENT = /^[a-z][a-z0-9_]*$/
 const QUERY_KEY = /^[a-zA-Z_][a-zA-Z0-9_.]*$/
 const MAX_QUERY_VALUE_LENGTH = 500
@@ -11,10 +5,6 @@ const MAX_QUERY_VALUE_LENGTH = 500
 export type ProxyPath =
   { kind: 'table'; resource: string } | { kind: 'rpc'; resource: string }
 
-/**
- * Accepts "projects" or "rpc/create_project". Anything else — dots, schema
- * prefixes, traversal, uppercase, extra segments — is rejected.
- */
 export function parseProxyPath(raw: string): ProxyPath | null {
   const segments = raw.split('/')
 
@@ -33,11 +23,6 @@ export function parseProxyPath(raw: string): ProxyPath | null {
   return null
 }
 
-/**
- * Accepts safe PostgREST parameters: simple identifier keys and bounded
- * values. The whole request is rejected when any parameter is unsafe; silently
- * dropping a mutation filter would turn a narrow write into a broad one.
- */
 export function sanitizeQuery(search: string): string {
   const incoming = new URLSearchParams(search)
   const safe = new URLSearchParams()
@@ -67,7 +52,6 @@ const UUID_FILTER =
 
 const VERSION_FILTER = /^eq\.[1-9][0-9]*$/
 
-/** DATA-003 row mutations require one stable identity and expected version. */
 export function isValidScientificMutationQuery(search: string): boolean {
   const query = new URLSearchParams(search)
   const ids = query.getAll('id')
@@ -82,7 +66,6 @@ export function isValidScientificMutationQuery(search: string): boolean {
   )
 }
 
-/** Builds the upstream URL from validated pieces only. */
 export function buildUpstreamUrl(
   baseUrl: string,
   path: ProxyPath,

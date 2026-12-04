@@ -1,6 +1,3 @@
-/**
- * LAB-05.3 — resolving a printed identifier to its record.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDataClient } from '#/lib/data-client'
@@ -14,7 +11,6 @@ const SERUM_POOL: ResolvedRecord = {
   title: 'Serum pool A',
 }
 
-/** A real client over a recorded transport, so a test reads the request it builds. */
 function clientAnswering(rows: readonly ResolvedRecord[]) {
   const fetchImpl = vi.fn<typeof fetch>(async () => Response.json(rows))
 

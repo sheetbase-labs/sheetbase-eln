@@ -44,8 +44,6 @@ interface MilestoneTone {
 }
 
 function milestoneTone(status: string, dueAt: string | null): MilestoneTone {
-  // A milestone past its date that is not delivered is overdue, whatever its
-  // workflow status says.
   if (status !== 'delivered' && dueAt) {
     const days = daysUntilDate(dueAt, now())
 
@@ -175,8 +173,6 @@ function ProjectOverview() {
 
   const loaded = milestonesQuery.isSuccess && recordsQuery.isSuccess
 
-  // The overview summarises: a section with nothing in it is left out, and a
-  // project with neither says so once. "New experiment" lives in the header.
   if (loaded && milestones.length === 0 && experiments.length === 0) {
     return (
       <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
@@ -305,7 +301,6 @@ function OverviewMilestones({
           label={t('projects.projectOverview.milestones.label')}
           rows={milestones}
           columns={
-            // An empty Evidence column on every row says nothing.
             milestones.some((milestone) => milestone.linkedRecordId)
               ? milestoneColumns
               : milestoneColumns.filter((column) => column.id !== 'evidence')

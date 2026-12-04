@@ -13,11 +13,6 @@ import {
   ConfirmDialogTrigger,
 } from '#/components/ui/confirm-dialog'
 
-/**
- * The confirmation dialog, on the v3 Dialog with `role="alertdialog"`. It exists
- * so the routes that moved off the legacy `AlertDialog` kept their structure:
- * trigger, header, title, description, footer, cancel, action.
- */
 const meta = {
   title: 'UI/Confirm dialog',
   component: ConfirmDialog,
@@ -29,10 +24,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/**
- * `ConfirmDialogTrigger` is `asChild` by default, so the button you pass is the
- * trigger rather than being wrapped in one.
- */
 export const Destructive: Story = {
   render: () => (
     <ConfirmDialog>
@@ -57,7 +48,6 @@ export const Destructive: Story = {
   ),
 }
 
-/** Shown open, without a description line: the title is the question. */
 export const ReversibleAction: Story = {
   render: () => (
     <ConfirmDialog defaultOpen>
@@ -77,7 +67,6 @@ export const ReversibleAction: Story = {
   ),
 }
 
-/** With `asChild` off, the trigger renders its own button and the text labels it. */
 export const SelfRenderedTrigger: Story = {
   render: () => (
     <ConfirmDialog>

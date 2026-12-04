@@ -1,8 +1,3 @@
-/**
- * Datasets integrations: measurement tables, value flags, kept snapshots,
- * intake problems and stored files emit change events (without storage keys),
- * and files can be attached to an import or an instrument run by id.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -148,7 +143,7 @@ describe('measurement table events', () => {
       'dataset_schema_version/update',
     ])
     expect(version.at(-1)?.payload).toMatchObject({ lifecycle: 'active' })
-    // A published version only changes when it is published.
+
     expect(
       version.filter((e) => e.payload?.lifecycle === 'active'),
     ).toHaveLength(1)
@@ -179,7 +174,7 @@ describe('measurement table events', () => {
         [parent.schema_definition_id, `dsi_child_${counter}`],
       )
     ).rows[0].result as { schema_version_id: string }
-    // The card reads the inherited fields as the API returns them, then adds its own.
+
     const inherited = (
       await owner.query(
         `select to_jsonb(f) as f from api.dataset_schema_version_fields f
@@ -257,7 +252,7 @@ describe('files by id', () => {
         FILE,
       ]),
     ).rejects.toMatchObject({ code: 'SB106' })
-    // A viewer of the workspace who cannot open the file's project.
+
     const viewer = await actor(VIEWER)
     await expect(
       viewer.query(`select * from api.add_dataset_import_file($1,'csv')`, [

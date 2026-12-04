@@ -1,7 +1,3 @@
-/**
- * EXP-03 / ADMIN-05 — an experiment can be put on hold and resumed, and a draft
- * can be moved to another project.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

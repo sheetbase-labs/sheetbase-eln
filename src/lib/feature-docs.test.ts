@@ -5,13 +5,6 @@ import { describe, expect, it } from 'vitest'
 
 import { FEATURES } from '#/features/index.gen'
 
-/**
- * Feature/domain pages are hand-written; the coverage map is mechanical.
- * `features:` in a page's frontmatter claims the `src/features/<name>` folders
- * it describes. Every folder must appear exactly once, and each page must carry
- * the sections an agent needs. `pnpm check:docs` runs the same checks in CI;
- * this test keeps them in the unit layer too.
- */
 const DIR = join(process.cwd(), 'docs/features')
 
 function pages() {

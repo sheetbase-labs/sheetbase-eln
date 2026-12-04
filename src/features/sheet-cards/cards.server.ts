@@ -28,12 +28,6 @@ import type { DataClient } from '#/lib/data-client'
 import { SHEET_CARDS } from './cards'
 import type { SheetCardsProposeToolName } from './cards'
 
-/**
- * The sheet cards (see `cards.ts`). A sheet's own columns and rows are its
- * local state: the model names columns by label, the builder gives each new
- * one an ID, and the card lists what will change.
- */
-
 const covers = (tool: SheetCardsProposeToolName): readonly string[] =>
   SHEET_CARDS.find((card) => card.tool === tool)?.covers ?? []
 
@@ -75,22 +69,16 @@ function newField(spec: z.infer<typeof columnSpec>, taken: Set<string>) {
   const base = createAdHocTextField(spec.label, [...taken])
   taken.add(base.key)
 
-  // The same field the app makes for a typed column, with the chosen type.
   return { ...base, logicalType: LOGICAL_TYPE[spec.type] }
 }
 
 type NewField = ReturnType<typeof newField>
 
-/** A value built from parsed JSON and the IDs made in this file, as the card sends it. */
 const toJson = <TValue extends object>(value: TValue): RpcJson =>
   // SAFETY: every part is a JSON value read from the database or made in this file; the database checks the whole when the button is pressed.
   value as RpcJson
 
 const sheetHref = (id: string) => `/sheets/${id}`
-
-// ---------------------------------------------------------------------------
-// Sheets
-// ---------------------------------------------------------------------------
 
 const createSchema = cardSchema({
   name: z.string().min(1).max(200).describe('The new sheet’s name.'),
@@ -846,10 +834,6 @@ const sheetSaveAsLayout = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-// Sheet layouts (sheet definitions)
-// ---------------------------------------------------------------------------
-
 function declaredColumn(field: NewField): RpcJson {
   return {
     id: field.fieldId,
@@ -978,7 +962,6 @@ const layoutRename = rpcCard({
 
 const cellValue = z.union([z.string(), z.number(), z.boolean()])
 
-/** A cell's value as the words a person would type to match it. */
 const cellText = (value: RpcJson | undefined): string => {
   const parsed = cellValue.safeParse(value)
 
@@ -1009,7 +992,6 @@ const configurationSchema = z.looseObject({
   presentation: z.looseObject({ columnOrder: z.array(z.string()) }),
 })
 
-/** The version's configuration with the columns changed, or what went wrong. */
 function changeConfiguration(
   stored: RpcJson | undefined,
   add: ReadonlyArray<z.infer<typeof columnSpec>>,

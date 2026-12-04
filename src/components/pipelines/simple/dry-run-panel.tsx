@@ -41,13 +41,12 @@ import { useLatestSnapshot } from './use-simple-data'
 const d = words('dry')
 
 interface DryRunResult {
-  /** The recipe, as JSON, that this answer is for. */
   recipeKey: string
   snapshotLabel: string
   matched: ResultPreview
   total: number
   failure: string | null
-  /** Points for the strip: where each row sits in the snapshot, its value and whether it matched. */
+
   strip: StripPoint[]
 }
 
@@ -60,13 +59,12 @@ interface StripPoint {
 
 interface Would {
   icon: IconName
-  /** A person this line is about; shown as their avatar. */
+
   person?: string
   text: string
   policy: string
 }
 
-/** What each line of the recipe would do with the rows that matched. Nothing runs. */
 function wouldList(
   recipe: PipelineRecipe,
   matched: number,
@@ -164,7 +162,6 @@ function wouldList(
   })
 }
 
-/** The rows that matched, a few columns wide; the column the condition is about stands out. */
 function MatchTable({
   preview,
   hitColumn,
@@ -223,7 +220,6 @@ function MatchTable({
   )
 }
 
-/** The strip's points out of the sampled rows: value, place in the snapshot, hit or not. */
 function stripPoints(preview: ResultPreview): StripPoint[] {
   const at = (name: string) => preview.columns.indexOf(name)
   const [v, hit, rn, n] = ['v', 'hit', 'rn', 'n'].map(at)
@@ -239,7 +235,6 @@ function stripPoints(preview: ResultPreview): StripPoint[] {
   })
 }
 
-/** The condition value the strip draws its reference line at. */
 function thresholdOf(
   recipe: PipelineRecipe,
 ): { value: number; label: string } | null {
@@ -256,7 +251,6 @@ function thresholdOf(
   return null
 }
 
-/** Every sampled row as a dot in order, the matching ones in the warning colour, with the limit as a dashed line. */
 function Strip({
   points,
   threshold,
@@ -315,14 +309,12 @@ function Strip({
   )
 }
 
-/** A few columns and rows: the ones the conditions are about, then the first ones. */
 function trimmed(
   preview: ResultPreview,
   recipe: PipelineRecipe,
 ): ResultPreview {
   const wanted = new Set(recipe.conditions.map((c) => c.column))
 
-  // The run's own bookkeeping columns say nothing to a person reading the rows.
   const shown = preview.columns
     .map((column, index) => ({ column, index }))
     .filter(({ column }) => !column.startsWith('_sb_'))
@@ -343,11 +335,6 @@ function trimmed(
   }
 }
 
-/**
- * A dry run of the draft on the dataset's latest snapshot: which rows match
- * the conditions and what each line would then do. It reads a temporary copy,
- * flags, saves and sends nothing, and never counts as a run.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel owns the run, its result and every line it draws from the one result.
 export function DryRunPanel({
   workspaceId,
@@ -360,7 +347,7 @@ export function DryRunPanel({
 }: {
   workspaceId: string
   recipe: PipelineRecipe
-  /** The recipe has every choice made. */
+
   complete: boolean
   datasetLabel: string
   people: Record<string, string>
@@ -385,7 +372,6 @@ export function DryRunPanel({
 
       const matchConfig = matchOnlyConfig(recipe)
 
-      // The values the recipe set are the parameters' defaults; a try is told them.
       const parameters = Object.fromEntries(
         matchConfig.parameters.flatMap((parameter) =>
           parameter.default === undefined
@@ -548,7 +534,6 @@ export function DryRunPanel({
   )
 }
 
-/** What each line of the recipe would do with the rows that matched; nothing runs. */
 function WouldHappen({
   result,
   recipe,
@@ -612,7 +597,6 @@ function WouldHappen({
   )
 }
 
-/** A recipe that starts on an event has no snapshot to try; it says what it would do when the event comes. */
 function EventPreview({
   recipe,
   people,

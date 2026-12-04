@@ -2,11 +2,6 @@ import { createServerFn } from '@tanstack/react-start'
 
 import type { DemoPersona } from '#/lib/demo-persona'
 
-/**
- * The people the demo can be viewed as: the members of the workspace the
- * visitor is in. Empty outside auth-free mode, so a real deployment never
- * lists anyone.
- */
 export const listDemoPersonasFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<DemoPersona[]> => {
     const [{ getRequestHeaders }, { isDevAuthFreeEnabled }] = await Promise.all(
@@ -41,7 +36,6 @@ export const listDemoPersonasFn = createServerFn({ method: 'GET' }).handler(
         ),
       )
 
-    // The team first, the client's people after, each by name.
     const isClient = (role: string) => (role === 'client_viewer' ? 1 : 0)
 
     return rows.sort(

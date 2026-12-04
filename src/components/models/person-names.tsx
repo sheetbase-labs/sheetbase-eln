@@ -12,10 +12,6 @@ import { displayModelFieldValue } from '#/lib/model-fields'
 import { RecordLinkValue } from '#/components/datasets/record-link-value'
 import { linkedRecordIds, useRecordLinkLabels } from '#/lib/record-link-labels'
 
-/**
- * Workspace members' names by user id, read only when a person field is on
- * screen. Shares its cache with every other screen that names members.
- */
 export function usePersonNames(enabled: boolean) {
   return useQuery({
     queryKey: workspaceMemberQueryKeys.identities,
@@ -29,10 +25,6 @@ export function usePersonNames(enabled: boolean) {
 
 const NO_PEOPLE: ReadonlyArray<{ id: string; label: string }> = []
 
-/**
- * The people a person field can hold, as picker options: the workspace's own
- * members, not client guests, matching `internal.lab_is_workspace_person`.
- */
 export function usePeopleOptions(enabled: boolean) {
   return (
     useQuery({
@@ -51,10 +43,6 @@ export function usePeopleOptions(enabled: boolean) {
 
 const NO_IDS: readonly string[] = []
 
-/**
- * A field value as text, with person fields shown by name and links (File
- * fields among them) as the linked record.
- */
 export function ModelFieldValueText({
   field,
   value,

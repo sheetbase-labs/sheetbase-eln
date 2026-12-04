@@ -1,4 +1,3 @@
-/** The plate-in-experiment card for the model: one proposal tool, no reads. */
 import {
   buildPlateExperimentProposal,
   isPlateExperimentProposalTool,

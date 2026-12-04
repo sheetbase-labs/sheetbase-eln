@@ -31,7 +31,6 @@ import {
   validateOperation,
 } from './registry'
 
-/** What adding an operation takes: this declaration and its SQL function. */
 const SAMPLE = defineOperation({
   name: 'rename_freezer',
   label: 'Rename a freezer',

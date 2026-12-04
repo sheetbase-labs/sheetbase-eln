@@ -1,10 +1,3 @@
-/**
- * Record types (models), their fields, choices and rules; sheet layouts
- * and their versions; notebook templates and their versions; and the sheets
- * made from them, on the API, MCP, the assistant, pipelines, webhooks and
- * steward SQL. Authoring is open behind `schema:write`, publishing behind
- * `schema:publish`.
- */
 import { SCHEMA_READ_TOOL_NAMES } from '#/lib/assistant-schema'
 import { SCHEMA_LAB_TABLES } from './api-tables'
 import { SCHEMA_OPERATIONS } from './operations'
@@ -14,7 +7,7 @@ export const feature = defineFeature({
   name: 'schema',
   operations: SCHEMA_OPERATIONS,
   labTables: SCHEMA_LAB_TABLES,
-  // What is left off tokens is plumbing, or a signed act.
+
   notExposed: {
     retire_notebook_template_version:
       'Retiring a template version is signed: it takes a signature meaning from someone with a signing certificate, so it stays with a person in the app. Read the result on notebook_template_versions.',

@@ -5,12 +5,6 @@ import { RequestsBoard } from '#/components/requests/requests-board'
 import type { RequestRow } from '#/lib/requests'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Requests as a board: a column for each stage of a request, grouped by what it
- * means (not started, active, done, cancelled). Moving a card is the handler's
- * decision on the request, so a completed or declined request stays where it is
- * and a decline asks for the note the asker is given.
- */
 const request = (
   id: string,
   title: string,
@@ -76,10 +70,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A handler of Assay requests can move those; the order is not theirs to decide. */
 export const Default: Story = {}
 
-/** Someone who handles no form sees where each request stands and nothing to pick up. */
 export const ReadOnly: Story = {
   args: { handled: new Set() },
 }

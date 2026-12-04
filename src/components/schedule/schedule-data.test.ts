@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-/** The canonical `create_booking` arguments, as the RPC boundary carries them. */
 const bookingArgs = z.looseObject({
   p_workspace_id: z.string(),
   p_resource_id: z.string(),
@@ -25,7 +24,6 @@ const wire = {
   created_by_user_id: 'u-1',
 }
 
-/** Keep the singleton DataClient real; fixture only the HTTP it sends. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const request = new Request(
     new URL(input instanceof Request ? input.url : input, 'http://localhost'),

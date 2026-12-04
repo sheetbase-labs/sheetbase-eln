@@ -1,4 +1,3 @@
-/** The template version cards in the browser. */
 import { defineAssistant } from '../define'
 import { isTemplateVersionsAction } from './cards'
 import type {

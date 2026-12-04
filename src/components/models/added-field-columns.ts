@@ -8,7 +8,6 @@ import { modelFieldColumnId } from '#/lib/model-fields'
 import { addedFieldDisplay, addedFieldSortValue } from './added-field-values'
 import { AddedFieldValueCell } from './added-field-value-cell'
 
-/** List columns for the added fields marked "show as a column". */
 export function addedFieldColumns<T extends object>(
   fields: readonly ModelFieldDefinition[] | undefined,
   customFieldsOf: (
@@ -33,7 +32,6 @@ export function addedFieldColumns<T extends object>(
     }))
 }
 
-/** Insert added columns before the list's final status/owner/updated column. */
 export function withAddedColumns<T extends object>(
   base: RegistryColumn<T>[],
   added: RegistryColumn<T>[],

@@ -23,11 +23,6 @@ import { connectionNeedsSetup } from './plugin-status'
 
 export { connectionNeedsSetup } from './plugin-status'
 
-/**
- * What a plugin's publishers, notification channels and connectors need before
- * they can work: an address, a token. A secret is sealed when saved and is
- * never shown again, so leaving its box empty keeps what is there.
- */
 export function PluginConnectionsDialog({
   name,
   connections,
@@ -82,7 +77,7 @@ function ConnectionForm({ connection }: { connection: ConnectionWire }) {
         extensionId: connection.extensionId,
         point: connection.point,
         itemId: connection.itemId,
-        // Only what was typed: an untouched secret stays as it is.
+
         values: typed,
       }),
     onSuccess: () =>
@@ -95,8 +90,6 @@ function ConnectionForm({ connection }: { connection: ConnectionWire }) {
       ),
   })
 
-  // Saves as you leave a box. A plain setting can be put back with Undo; a
-  // sealed secret cannot be read, so its old value cannot be restored.
   const commit = (name: string) => {
     const setting = connection.settings.find((entry) => entry.name === name)
     const typed = values.get(name)
@@ -221,7 +214,6 @@ function ConnectionForm({ connection }: { connection: ConnectionWire }) {
   )
 }
 
-/** Asks protocols.io whether the saved token is accepted. */
 function TestConnection({
   busy,
   onResult,

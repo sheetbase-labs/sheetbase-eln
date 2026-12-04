@@ -7,10 +7,6 @@ import { t } from '#/copy'
 
 import type { PropertyItem } from './-sample-property-items'
 
-/**
- * The two-column Properties and Storage and release block, with the model's
- * added fields beside them and a toggle that reveals the fields left empty.
- */
 export function SamplePropertySections({
   sampleId,
   propertyItems,
@@ -20,8 +16,6 @@ export function SamplePropertySections({
   propertyItems: PropertyItem[]
   storageItems: PropertyItem[]
 }) {
-  // Most properties start empty, so they sit behind a toggle instead of a
-  // column of dashes.
   const [showEmpty, setShowEmpty] = useState(false)
 
   const hideEmpty = (items: PropertyItem[]) =>

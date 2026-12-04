@@ -1,8 +1,3 @@
-/**
- * INT-01 — typed DataClient surface for connectors, runs and run logs.
- * All writes go through the `api.*_connector*` RPCs so capability checks,
- * idempotency digests and change events fire server-side.
- */
 import type { DataClient } from '../data-client'
 import type {
   ConnectorDirection,
@@ -46,7 +41,7 @@ export async function updateConnector(
     name?: string | null
     status?: 'active' | 'paused' | 'archived' | null
     config?: ConnectorWire['config'] | null
-    /** Another parser, or `null` to read each file by what's in it. */
+
     parserId?: string | null
   },
 ): Promise<ConnectorWire> {
@@ -72,14 +67,10 @@ export interface StartConnectorRunInput {
   workspaceId: string
   connectorId: string
   triggerKind?: 'manual' | 'scheduled' | 'event'
-  /** sha256 of the request inputs; enables retry-safe ingestion. */
+
   requestDigest?: string | null
   retryOfRunId?: string | null
-  /**
-   * INT-03 provisional logical source identity, known before external source
-   * work starts. Guards concurrent duplicates; the canonical content-aware
-   * request digest is established inside the running attempt pre-commit.
-   */
+
   selectorDigest?: string | null
 }
 
@@ -97,12 +88,6 @@ export async function startConnectorRun(
   })
 }
 
-/**
- * INT-03 — establish the canonical content-aware request digest inside a
- * running enterprise attempt, before commit. Rejects with
- * 'request already imported' (SB047) when an identical content identity was
- * already imported successfully (replay).
- */
 export async function establishConnectorRunRequest(
   client: DataClient,
   input: { workspaceId: string; runId: string; requestDigest: string },
@@ -167,10 +152,6 @@ export async function appendConnectorRunLog(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Reads (PostgREST resource queries).
-// ---------------------------------------------------------------------------
-
 const CONNECTOR_FIELDS =
   'id,workspace_id,key,name,connector_type,direction,status,parser_id,config,created_at,updated_at'
 
@@ -188,8 +169,6 @@ export async function listConnectors(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A connector by id, or by its key ("document-management") when the address
- * carries the readable name instead. */
 export async function getConnector(
   client: DataClient,
   idOrKey: string,

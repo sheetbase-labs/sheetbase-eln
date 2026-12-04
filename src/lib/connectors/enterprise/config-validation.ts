@@ -1,11 +1,3 @@
-/**
- * INT-03 — pure config + identifier validation for enterprise adapters.
- *
- * Kept free of server-only imports so it is unit-testable and importable
- * from anywhere. The server adapters re-export these helpers and use them
- * at runtime; the browser may use them for pre-flight UI feedback, but the
- * server always re-validates.
- */
 import { z } from 'zod'
 
 import type { PostgresConnectorConfig, S3ConnectorConfig } from './types'
@@ -126,7 +118,6 @@ export function parsePostgresConfig(
   }
 }
 
-/** Quote a validated identifier; non-conforming names are refused outright. */
 export function quoteIdentifier(identifier: string): string {
   if (!PG_IDENTIFIER.test(identifier)) {
     throw new ConnectorExecutionError(

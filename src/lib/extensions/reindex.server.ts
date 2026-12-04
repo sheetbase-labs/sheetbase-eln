@@ -1,10 +1,3 @@
-/**
- * Brings a plugin's search index up to date for records that were saved before
- * the plugin was added (or before its hook changed). It runs the plugin's
- * `after` record hooks over the records they cover, as the person asking, and
- * keeps only the index entries they answer with: no notes, flags or field
- * changes. Safe to run again. Server-only.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
@@ -32,9 +25,8 @@ const SELECT =
   'id,identifier,kind,title,status,tags,properties,custom_fields,project_id'
 
 export interface ReindexResult {
-  /** Records the plugin put in its index. */
   indexed: number
-  /** Records its hook had nothing to say about, or that failed. */
+
   skipped: number
 }
 
@@ -128,7 +120,6 @@ export async function reindexPlugin(
   return result
 }
 
-/** POST /api/plugins/reindex {extensionKey}: owners and administrators. */
 export async function handlePluginReindex(
   request: Request,
   deps: {

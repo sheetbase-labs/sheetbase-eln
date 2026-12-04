@@ -35,12 +35,6 @@ import {
   sampleFixture,
 } from './sample-fixtures'
 
-/**
- * The sample write dialogs (`src/components/samples/`): split into tubes,
- * pool, move, bulk register, and the three editors. Each takes its data as
- * props or a seeded cache, so every story is a still frame; the submit
- * callbacks are no-ops.
- */
 const queryClient = screenQueryClient({
   data: [
     { key: positionKeys.boxes, value: boxFixtures },
@@ -106,9 +100,6 @@ const sourceSample = {
   storageLocation: sample.storageLocation,
 }
 
-// --- Aliquot ----------------------------------------------------------------
-
-/** The split form: tube count, amount each, purpose and where the tubes go. */
 export const Aliquot: Story = {
   render: () => (
     <AliquotDialog
@@ -124,7 +115,6 @@ export const Aliquot: Story = {
   ),
 }
 
-/** The server refused the split: the error is named in the dialog. */
 export const AliquotRefused: Story = {
   render: () => (
     <AliquotDialog
@@ -141,7 +131,6 @@ export const AliquotRefused: Story = {
   ),
 }
 
-/** After the split: the new tubes are listed and linked. */
 export const AliquotCreated: Story = {
   render: () => (
     <AliquotDialog
@@ -165,9 +154,6 @@ export const AliquotCreated: Story = {
   ),
 }
 
-// --- Pool -------------------------------------------------------------------
-
-/** Pooling with two other samples already chosen. */
 export const Pool: Story = {
   render: () => (
     <PoolDialog
@@ -203,7 +189,6 @@ export const Pool: Story = {
   ),
 }
 
-/** The pool before any other sample is added. */
 export const PoolEmpty: Story = {
   render: () => (
     <PoolDialog
@@ -219,9 +204,6 @@ export const PoolEmpty: Story = {
   ),
 }
 
-// --- Move -------------------------------------------------------------------
-
-/** Moving a sample that sits at a typed location: the picker lists boxes. */
 export const Move: Story = {
   render: () => (
     <MoveSampleDialog
@@ -234,7 +216,6 @@ export const Move: Story = {
   ),
 }
 
-/** A sample that is not in storage yet is put in rather than moved. */
 export const PutInStorage: Story = {
   render: () => (
     <MoveSampleDialog
@@ -247,9 +228,6 @@ export const PutInStorage: Story = {
   ),
 }
 
-// --- Bulk register ----------------------------------------------------------
-
-/** The empty paste step: project, default location and the list or file. */
 export const BulkRegister: Story = {
   render: () => (
     <BulkRegisterDialog
@@ -265,9 +243,6 @@ export const BulkRegister: Story = {
   ),
 }
 
-// --- Editors ----------------------------------------------------------------
-
-/** Editing title, notes and tags, with the reason the audit trail needs. */
 export const EditDetails: Story = {
   render: () => (
     <EditDetailsDialog
@@ -279,7 +254,6 @@ export const EditDetails: Story = {
   ),
 }
 
-/** Editing the hold limit; the allowed-experiment exception is empty. */
 export const EditHold: Story = {
   render: () => (
     <EditHoldDialog
@@ -291,7 +265,6 @@ export const EditHold: Story = {
   ),
 }
 
-/** Receiving stock: how much arrived and where the new stock goes. */
 export const ReceiveStock: Story = {
   render: () => (
     <ReceiveStockDialog

@@ -1,7 +1,6 @@
 import type { RevisionDrift } from '#/lib/revision-evidence'
 import { t } from '#/copy'
 
-/** What a drift read says, in words a reader can act on. */
 export function driftSummary(drift: RevisionDrift): string[] {
   const lines: string[] = []
 

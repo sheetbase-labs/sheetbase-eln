@@ -159,8 +159,7 @@ describe('ProtocolVersionTraining', () => {
         acknowledgements={[]}
       />,
     )
-    // The viewer's own row still reads as owed, but the control is disabled —
-    // the server's `is_workspace_writer` gate would refuse the write.
+
     expect(screen.getAllByText('Required')).toHaveLength(2)
     const button = screen.getByRole('button', { name: 'Read and acknowledge' })
     expect(button.hasAttribute('disabled')).toBe(true)

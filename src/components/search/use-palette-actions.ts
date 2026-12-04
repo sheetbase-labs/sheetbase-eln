@@ -11,7 +11,6 @@ import type {
 import type { PaletteCommand } from './palette-commands'
 import type { usePaletteSearch } from './use-palette-search'
 
-/** Palette destinations share the router, new-tab and linked-pane handoffs. */
 export function usePaletteActions({
   q,
   typed,
@@ -70,7 +69,6 @@ export function usePaletteActions({
 
     close()
 
-    // Attached-file hits must preserve the block search/hash in their href.
     if (result.matchedBlockId) void navigate({ href: result.deepLink })
     else void navigate({ to: result.deepLink })
   }

@@ -1,4 +1,3 @@
-/** Unit tests for the SCI-003 object-storage abstraction and policy. */
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -153,7 +152,7 @@ describe('LocalFileStorage', () => {
     await expect(
       storage.putStream(key, streamOf(payload), 10),
     ).rejects.toBeInstanceOf(OversizeError)
-    // The partial object must not remain.
+
     expect(await storage.head(key)).toBeNull()
   })
 

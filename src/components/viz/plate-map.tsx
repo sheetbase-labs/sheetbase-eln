@@ -4,42 +4,25 @@ import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { parseWellCode, rowLabel } from '#/lib/plate-map'
 
-/**
- * PlateMap — a semantic grid for microplate layouts (e.g. 96-well). Rows are
- * labelled A–H, columns 1–12. Each well is a real button (keyboard-operable,
- * focusable, part of the tab order) so selection works for mouse and keyboard
- * users. Wells with no value render as empty/missing (distinct from zero),
- * and a legend explains the colour scale (UI-006).
- *
- * SCI-005 extends the component with optional assignment-role colouring,
- * well-code-based selection, keyboard arrow navigation, and a role legend —
- * while preserving the existing value-band API and tests.
- *
- * The component is presentational: it takes well data and selection and
- * reports selection changes. It never owns assay state.
- */
-
 export interface PlateWell {
-  /** Row index, 0-based. */
   row: number
-  /** Column index, 0-based. */
+
   col: number
-  /** Numeric value used to pick a colour band; undefined = missing/empty. */
+
   value?: number | null
-  /** Optional per-well label, e.g. "A1 positive control". */
+
   label?: string
-  /** Optional canonical well code, e.g. "A1" (SCI-005). */
+
   wellCode?: string
-  /** Optional role-based colour class, overriding band-based colouring (SCI-005). */
+
   roleClass?: string
-  /** Optional short label to display inside the well cell (SCI-005). */
+
   displayLabel?: string
 }
 
 export interface PlateMapBand {
-  /** Inclusive lower bound. */
   from: number
-  /** Inclusive upper bound. */
+
   to: number
   label: string
   className: string
@@ -55,43 +38,29 @@ export interface PlateMapProps {
   rows?: number
   cols?: number
   bands?: PlateMapBand[]
-  /** Index of the selected well in `wells`, or undefined. */
+
   selectedIndex?: number
   onSelect?: (index: number) => void
-  /** Selected well by well code (alternative to selectedIndex, SCI-005). */
+
   selectedWellCode?: string | null
-  /** Called when a well is selected by well code (SCI-005). */
+
   onSelectWellCode?: (wellCode: string) => void
   compact?: boolean
-  /** Accessible label for the plate, e.g. "96-well plate". */
+
   ariaLabel?: string
   className?: string
-  /** Role-based legend entries (SCI-005). When provided, replaces band legend. */
+
   roleLegend?: PlateMapRoleLegendEntry[]
-  /** Disable well interaction (read-only mode, SCI-005). */
+
   readOnly?: boolean
-  /**
-   * Allow well selection while `readOnly` (VIEW-02). Selection never edits:
-   * the grid reports the well code so the host can show linked-record
-   * context. Without this, `readOnly` disables every well button.
-   */
+
   selectable?: boolean
-  /**
-   * Row-windowed rendering for large formats (VIEW-02). `true` forces
-   * windowing, `false` renders the full grid; the default (`'auto'`) windows
-   * only when the cell count exceeds `LARGE_PLATE_CELL_THRESHOLD`. Only the
-   * visible row band mounts wells, so 1536-well plates stay interactive.
-   */
+
   windowed?: boolean | 'auto'
-  /** Rows per window when windowing (default 8, one 96-well band). */
+
   rowsPerWindow?: number
 }
 
-/**
- * Cell count above which `PlateMap` windows by row band. A 384-well plate
- * (384 cells) still renders whole; 1536-well and larger render one band at
- * a time. Callers can override per instance with `windowed`.
- */
 export const LARGE_PLATE_CELL_THRESHOLD = 384
 
 const DEFAULT_BANDS: PlateMapBand[] = [
@@ -166,9 +135,6 @@ export function PlateMap({
     return map
   }, [wells])
 
-  // Row-band windowing for large formats. The selected well keeps its
-  // selection across windows; the window jumps to it when it changes to a
-  // code outside the visible band.
   const windowing =
     windowed === true ||
     (windowed === 'auto' && rows * cols > LARGE_PLATE_CELL_THRESHOLD)
@@ -192,24 +158,20 @@ export function PlateMap({
     if (target !== safeWindowIndex) setWindowIndex(target)
   }, [windowing, selectedWellCode, rows, rowsPerWindow, safeWindowIndex])
 
-  // Selection reports the well code; editing never happens here.
   function handleSelect(r: number, c: number) {
     if (!interactive) return
     const cell = wellByCell.get(`${r}:${c}`)
     const code = wellCodeForRowCol(r, c)
 
-    // For well-code-based selection, always report (even for empty cells)
     if (onSelectWellCode) {
       onSelectWellCode(code)
     }
 
-    // For index-based selection, only report if the well exists
     if (onSelect && cell?.index !== undefined) {
       onSelect(cell.index)
     }
   }
 
-  // Keyboard navigation: arrow keys move focus between cells
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!interactive) return
     const focused = document.activeElement
@@ -259,7 +221,6 @@ export function PlateMap({
 
     if (nr === r && nc === c) return
 
-    // Find the button at the target cell
     const targetBtn = gridRef.current?.querySelector<HTMLButtonElement>(
       `button[data-cell="${nr}:${nc}"]`,
     )
@@ -370,7 +331,6 @@ export function PlateMap({
                 well?.label ??
                 `${rowLabel(r)}${c + 1}${missing ? ' (empty)' : ''}`
 
-              // Use roleClass if available, otherwise fall back to band-based colouring
               const cellColour = well?.roleClass ?? bandFor(well?.value, bands)
 
               return (

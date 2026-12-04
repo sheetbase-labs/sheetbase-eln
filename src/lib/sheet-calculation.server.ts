@@ -46,7 +46,7 @@ type Snapshot = {
   revision: number
   state: z.infer<typeof sheetInstanceStateSchema>
   composition: Awaited<ReturnType<typeof fetchComposedSheetRows>>
-  /** DSET-01.2 — active Dataset Value Flags for the composed bindings. */
+
   flags?: DatasetValueFlag[]
 }
 
@@ -85,23 +85,16 @@ function sourceRevisions(row: Snapshot['composition']['rows'][number]) {
   )
 }
 
-/**
- * DSET-01.2 — active-flag index shared with every other exclusion surface.
- */
 function snapshotFlagIndex(snapshot: Snapshot) {
   return buildFlagIndex(snapshot.flags ?? [])
 }
 
 interface SnapshotEvaluation {
   results: TrustedResult[]
-  /** Distinct flagged Dataset values dropped from ƒx evaluation. */
+
   excluded: ExcludedValue[]
 }
 
-/**
- * The field a calculation reads a Definition parameter as. A parameter is a
- * plain scalar with no unit, so a number from it compares with a quantity.
- */
 function parameterField(
   parameter: SheetDefinitionConfiguration['parameters'][number],
 ): FieldDefinition {
@@ -124,7 +117,6 @@ function parameterField(
   }
 }
 
-/** Pure bounded calculation over the authoritative composition snapshot. */
 function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
   const typedIn = snapshot.composition.identity.kind === 'local'
 
@@ -178,8 +170,7 @@ function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
               kind: 'column' as const,
               id,
             })),
-            // A setting of the Definition reads after the columns, so its
-            // place in the formula (A1, B1 ...) follows them.
+
             ...calculation.inputParameterIds.map((id) => ({
               kind: 'parameter' as const,
               id,
@@ -210,8 +201,6 @@ function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
     ]),
   )
 
-  // Typed-in rows have no source to compose: the rows are the Instance's own,
-  // taken in key order a window at a time like a composed read.
   const noBoundValues: NonNullable<ReturnType<typeof projectionRows.get>> = {
     rowKey: '',
     values: {},
@@ -313,7 +302,6 @@ function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
             if (!parameter || parameter.type.kind !== 'scalar')
               throw new Error('Unknown Definition parameter dependency.')
 
-            // The value the Instance resolved for it, else the Definition's own default.
             const resolved = snapshot.state.parameterValues?.find(
               (item) => item.parameterId === dependency.id,
             )
@@ -425,7 +413,6 @@ function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
             }
           const bound = projected.values[dependency.id]
 
-          // DSET-01.2 — a flagged Dataset value is excluded by default.
           const flag =
             bound.kind === 'present'
               ? flaggedValueForProvenance(bound.provenance, flagIndex)
@@ -491,16 +478,10 @@ function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
   return { results, excluded }
 }
 
-/** Pure bounded calculation results; exclusions are applied but not reported. */
 export function calculateSheetSnapshot(snapshot: Snapshot): TrustedResult[] {
   return evaluateSheetSnapshot(snapshot).results
 }
 
-/**
- * DSET-01.2 — calculation results plus how many flagged Dataset values were
- * excluded from ƒx evaluation, so a caller can report them instead of dropping
- * them silently.
- */
 export function calculateSheetSnapshotReport(
   snapshot: Snapshot,
 ): SheetSnapshotReport {
@@ -509,13 +490,11 @@ export function calculateSheetSnapshotReport(
   return { results, exclusions: summariseExcludedValues(excluded) }
 }
 
-/** A bounded calculation pass: its results and what was left out of them. */
 export interface SheetSnapshotReport {
   results: TrustedResult[]
   exclusions: ExclusionSummary
 }
 
-/** What the formula writer answers a persisted calculation batch with. */
 export interface SheetCalculationBatch {
   instanceId: string
   revision: number
@@ -524,7 +503,6 @@ export interface SheetCalculationBatch {
   status: string
 }
 
-/** Decode the batch the formula writer answers with, at its boundary. */
 const sheetCalculationBatchSchema = z.object({
   instanceId: z.string(),
   revision: z.number(),
@@ -533,7 +511,6 @@ const sheetCalculationBatchSchema = z.object({
   status: z.string(),
 })
 
-/** The `code` a thrown PostgREST or pool failure carries, if it carries one. */
 const thrownErrorSchema = z.looseObject({ code: z.string().optional() })
 
 export interface SheetCalculationServerDeps {
@@ -607,7 +584,7 @@ async function loadSnapshot(
 
     const dataClient: DataClient = {
       // SAFETY: the one call through this adapter is the composed-sheet read,
-      // whose answer is the JSON that call decodes.
+
       rpc: async <T>() => raw as T,
       list: async () => [],
       count: async () => 0,
@@ -624,9 +601,6 @@ async function loadSnapshot(
       dataClient,
     )
 
-    // DSET-01.2 — read the active flags for every Dataset the composition
-    // binds, so ƒx evaluation excludes flagged values by default. Flags are
-    // only visible to workspace members; the RLS context is already set.
     const datasetIds = Array.from(
       new Set(
         composition.rows.flatMap((row) =>
@@ -766,8 +740,6 @@ export async function handleSheetCalculation(
       results,
     )
 
-    // DSET-01.2 — surface the exclusion count alongside the persisted result
-    // batch. Data-layer only; no UI is mandated here.
     return Response.json({ ...finalized, exclusions })
   } catch (error) {
     const coded = thrownErrorSchema.safeParse(error)

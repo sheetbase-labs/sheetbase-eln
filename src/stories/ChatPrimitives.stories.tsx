@@ -16,14 +16,6 @@ import {
 import { PromptBox } from '#/components/assist/chat/prompt-box'
 import { Button } from '#/components/ui/button'
 
-/**
- * The assistant chat's building blocks, after the AI Elements `Conversation`,
- * `Message` and `PromptInput`. The person's words sit in a soft bubble on the
- * right and the assistant's answer runs flat on the page as Markdown. The
- * message box grows with the text, sends on Enter, takes a new line on
- * Shift+Enter, and its send button becomes a stop button while an answer is on
- * its way.
- */
 const meta = {
   title: 'Assistant/Chat primitives',
   parameters: { layout: 'fullscreen' },
@@ -66,11 +58,6 @@ export const Turns: Story = {
   ),
 }
 
-/**
- * Links in an answer. Anything that is this app opens in-app; a record
- * reference is the shared record link (peek, Alt-click beside); only a real
- * external address asks first.
- */
 export const Links: Story = {
   render: () => (
     <div className="w-[440px] p-4">
@@ -86,7 +73,6 @@ export const Links: Story = {
   ),
 }
 
-/** Long enough to scroll: scroll up and the way back down appears. */
 export const ScrollsToLatest: Story = {
   render: () => (
     <div className="flex h-[320px] w-[440px] flex-col border border-border">
@@ -139,10 +125,8 @@ export const PromptWithText: Story = {
   ),
 }
 
-/** An answer is on its way: the send button is a stop button. */
 export const PromptBusy: Story = {
   render: () => <Box busy initial="Summarise the week" />,
 }
 
-/** AI is not ready for the workspace, so the box is off. */
 export const PromptDisabled: Story = { render: () => <Box disabled /> }

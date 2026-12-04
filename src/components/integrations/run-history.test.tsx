@@ -1,11 +1,3 @@
-/**
- * INT-01 — the run history's detail row is a disclosure.
- *
- * It used to be a quiet `Show`/`Hide` button with no `aria-expanded` at all, so
- * the only signal of what the control would do was its own label; the detail row
- * was rendered by a hand-rolled ternary. It is now a Collapsible, and each run
- * is its own row group so the trigger row and its detail row can be siblings.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -89,7 +81,7 @@ describe('RunHistory detail rows', () => {
       ).toBe('true'),
     )
     expect(screen.getByText(/3142 rows/)).toBeTruthy()
-    // The detail row is a row of the same table, in its own row group.
+
     const detail = screen.getByText(/3142 rows/).closest('tr')
     expect(detail?.parentElement?.tagName).toBe('TBODY')
   })

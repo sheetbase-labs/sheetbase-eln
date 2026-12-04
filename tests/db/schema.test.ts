@@ -1,8 +1,3 @@
-/**
- * API-003 integration proof: identity/workspace schema constraints, fixture
- * seeds and database-maintained timestamps, against a freshly migrated
- * sheetbase_test database.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -49,10 +44,7 @@ describe('identity and workspace schema', () => {
     expect(rows[0]).toEqual({
       users: 1,
       workspaces: 1,
-      // The fixture seed owner plus the auth-free development identity it
-      // grants owner membership to (`auth-free development workspace
-      // membership`), which the auth-free dev surface signs in as. They are
-      // one row when SHEETBASE_DEV_USER_ID is the default fixture identity.
+
       memberships:
         resolveDevUserId(process.env.SHEETBASE_DEV_USER_ID) === FIXTURE_USER_ID
           ? 1

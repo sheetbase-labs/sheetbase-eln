@@ -1,15 +1,3 @@
-/**
- * Installation (IQ) and operational (OQ) checks, run against the live install.
- *
- * Each check says what it does, what counts as a pass and what it found, and
- * keeps the evidence. They only read, or try something that must be refused
- * inside a transaction that is always rolled back. A check that cannot be made
- * meaningful here (no signatures yet, say) is skipped and says why; a skipped
- * check is not a pass.
- *
- * Passing these checks shows the install behaves as described on the day they
- * ran. It is not a statement that the install is compliant with anything.
- */
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import type { QueryResultRow } from 'pg'
 
@@ -30,9 +18,9 @@ export interface CheckDeps {
   workspaceId: string
   userId: string
   now: () => Date
-  /** Idle window, in seconds, that the running app gives this person. */
+
   idleSecondsFor: (userId: string) => Promise<number>
-  /** The workspace's export key, made if it does not exist yet. */
+
   exportKey: () => Promise<{
     publicKeyPem: string
     fingerprint: string
@@ -78,12 +66,6 @@ const skip = (detail: string, evidence: JsonObject = {}) => ({
   evidence,
 })
 
-/**
- * Try a change that must be refused, acting as an ordinary signed-in person of
- * the workspace (the migration login is allowed some changes ordinary people
- * are not), then undo whatever happened. `unable` means the login used for the
- * checks cannot act as an ordinary person, so nothing was tried.
- */
 async function mustBeRefused(
   db: Queryable,
   as: { userId: string; workspaceId: string },
@@ -653,7 +635,6 @@ interface AuditResult {
   }
 }
 
-/** The audit check feeds the signed-revision check in the same run. */
 const auditResults = new Map<string, AuditResult>()
 
 export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {

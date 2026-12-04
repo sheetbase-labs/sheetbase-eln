@@ -1,8 +1,3 @@
-/**
- * The worker runs inside the container; these tests run the same file with the
- * host's Python so the contract and the failure report are checked without Docker.
- * They are skipped when the host has no Python with pandas and NumPy.
- */
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'

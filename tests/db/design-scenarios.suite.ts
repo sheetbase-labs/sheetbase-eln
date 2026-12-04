@@ -26,11 +26,6 @@ const scenarios = [
   ['HomeFirstRun', 'sheetbase_parity_home_first_run'],
 ] as const
 
-/**
- * Registers the scenario tests for the screens named. One test file per screen
- * (design-scenarios-*.test.ts), so the three run in parallel workers: each
- * provisions its own database and sets process.env, so they cannot share one.
- */
 export function scenarioTests(...screens: (typeof scenarios)[number][0][]) {
   it.each(scenarios.filter(([screen]) => screens.includes(screen)))(
     'prepares isolated %s honestly and preserves its evidence on retry',
@@ -49,10 +44,7 @@ export function scenarioTests(...screens: (typeof scenarios)[number][0][]) {
       for (const name of roleVariables) {
         const value = previous[name]
         if (!value) throw new Error(`${name} required for scenario tests`)
-        // `.env.example` points PostgREST at the Compose service name
-        // (`postgres:5432`), which is not a loopback host; `roleUrl` rewrites the
-        // authenticator URL onto loopback exactly as every other DB suite does,
-        // and `prepareDesignScenario` requires every role URL to be loopback.
+
         const url = new URL(
           name === 'PGRST_DB_URI' ? roleUrl('authenticator') : value,
         )

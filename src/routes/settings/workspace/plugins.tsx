@@ -79,12 +79,6 @@ import type { PluginCheckResult } from '#/lib/extensions/install.server'
 import type { ExtensionRunnerPoint } from '#/lib/extensions/points'
 import { EXTENSION_RUNNER_POINTS } from '#/lib/extensions/points'
 
-/**
- * Settings → Plugins: what each installed plugin adds, with a switch for the
- * plugin and one for each part (operations, analyses). Only owners and
- * administrators add, switch or remove plugins; the database checks the same
- * permission on every change.
- */
 export const Route = createFileRoute('/settings/workspace/plugins')({
   component: Plugins,
 })
@@ -101,9 +95,6 @@ function addDetailLabel(detail: string) {
   return t(`plugins.admin.access.${key}`)
 }
 
-/** The installs table's columns, in the order it shows them. */
-
-/** Turning a plugin or one of its parts on and off, and removing it. */
 function usePluginActions({
   workspaceId,
   onRemoved,
@@ -177,7 +168,6 @@ function usePluginActions({
   return { toggle, togglePoint, remove, refresh }
 }
 
-/** Asks before a plugin is taken out of the lab. */
 function RemovePluginDialog({
   removing,
   pending,
@@ -227,7 +217,6 @@ function Plugins() {
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''
 
-  // Owners and administrators only; the database checks the same on every change.
   const canManage =
     context.workspace?.role === 'owner' || context.workspace?.role === 'admin'
 
@@ -360,7 +349,6 @@ function Plugins() {
   )
 }
 
-/** The installed plugins' columns: what it is, whether it runs, what it adds, and what to do. */
 function pluginColumns({
   runtimeOf,
   connectionsOf,
@@ -798,12 +786,10 @@ function usePluginConfiguration({
   workspaceId: string
   canManage: boolean
 }) {
-  // A plugin added by a deploy shows when this page opens, not only at the next session.
   useBuiltInPlugins(workspaceId || null, canManage ? 'admin' : '', {
     always: true,
   })
 
-  // Follow the Python build until it ends, independently of the installed-plugin list.
   const runtime = useQuery({
     queryKey: [...pluginRuntimeQueryKey, workspaceId],
     queryFn: listPluginRuntime,

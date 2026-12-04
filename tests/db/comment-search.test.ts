@@ -1,6 +1,3 @@
-/**
- * SRCH-01.1 — comment text search respects the record's RLS.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -131,7 +128,7 @@ describe('api.search_comments', () => {
     )
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveProperty('comment_id')
-    // The outsider only sees their own workspace's comment, not EXP-C1.
+
     const { rows: own } = await outsider.query<{ identifier: string }>(
       `SELECT identifier FROM api.search_comments('dilution', 20)`,
     )

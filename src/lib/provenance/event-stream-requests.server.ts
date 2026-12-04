@@ -1,14 +1,3 @@
-/**
- * GET /api/events/stream: the workspace's change history in order, as
- * CloudEvents 1.0. A JSON page by default, a Server-Sent Events stream when
- * the caller asks for `text/event-stream`. Both read through
- * `api.event_stream_page`, so a caller sees exactly what they could see in
- * the app and what a webhook would send them.
- *
- * Cursor: `after` (or the `Last-Event-ID` header) is the last sequence the
- * caller has. Without one a JSON read starts at the oldest kept event and a
- * live stream starts at the newest.
- */
 import { annotateRequest } from '#/lib/request-log'
 import { createRateLimiter } from '#/lib/rate-limit'
 import {
@@ -21,7 +10,7 @@ import type { PublicEventPage, StreamPage } from './event-stream'
 
 export interface StreamCaller {
   workspaceId: string
-  /** What to stamp on the database session for the permission filter. */
+
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Session claims are serialized unchanged for PostgreSQL's permission filter; replacing arbitrary claims would change authorization input.
   claims: Record<string, unknown>
 }
@@ -34,7 +23,7 @@ export interface EventStreamDeps {
     limit: number,
     entityTypes: readonly string[],
   ) => Promise<StreamPage>
-  /** Tell the loop to look now instead of waiting out the poll. */
+
   subscribe?: (workspaceId: string, wake: () => void) => Promise<() => void>
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>
   pollMs?: number
@@ -200,7 +189,6 @@ function stream(
         let cursor = cursorParam
 
         if (cursor === null) {
-          // A live stream with no cursor starts at the newest event.
           const probe = await deps.page(caller, 0, 1, [])
           cursor = probe.latest ?? 0
         }

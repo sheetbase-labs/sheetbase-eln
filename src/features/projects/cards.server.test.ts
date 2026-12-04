@@ -174,7 +174,6 @@ describe('project and folder cards', () => {
       },
     })
 
-    // The same text again is not a change.
     expect(
       await buildProjectsProposal(
         'sheetbase.project.describe',

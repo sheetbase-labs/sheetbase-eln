@@ -9,44 +9,10 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import type { SampleRecord } from '#/lib/samples'
 import { toSampleRecord } from '#/lib/samples'
 
-/**
- * R5-SURF-02 — the project-scoped lists behind the project's Experiments,
- * Samples and Datasets tabs, and the header counts that share their queries.
- *
- * **Authoritative project scope, recorded per kind so a later audit does not
- * re-open it:**
- *
- * - **Experiments** — `api.records.project_id` where `kind = 'experiment'`.
- *   A project-scoped object: the record carries its project, `api.records`
- *   indexes `project_id`, and RLS (`records_live_read`) enforces
- *   `internal.can_view_project(project_id)`.
- * - **Samples** — `api.records.project_id` where `kind = 'sample'`. Samples are
- *   model records created through `api.create_model_record`, which writes
- *   `p_project_id`; the sample registry's Project column already reads this
- *   column. The `properties.project` string is display-only and is never used
- *   for scoping.
- * - **Datasets** — `api.datasets.primary_project_id`, the project-scoped column
- *   the dataset RLS, global search and inbox already use. A dataset created
- *   without a project (for example a pipeline output) belongs to no project and
- *   is absent from every project tab; it is not guessed into one.
- *
- * Every read filters at the `/api/db` boundary (PostgREST + RLS for records,
- * the canonical `dataset_list_summary` RPC for datasets), never by filtering a
- * page of results in the browser. Rows and counts share one predicate builder,
- * so a tab's total always equals the header count for that kind.
- */
-
-/** Page size for the project tabs. Exported so the footer can say the bound. */
 export const PROJECT_LIST_PAGE_SIZE = 25
 
 export type ProjectRecordKind = 'experiment' | 'sample'
 
-/**
- * PostgREST filter (no leading `?`) for a project's live records of one kind.
- * `archived_at`/`deleted_at` null matches the samples registry and
- * `project_list_summary`'s `experiment_count`, so the header count and the tab
- * total agree.
- */
 export function projectRecordFilter(
   projectId: string,
   kind: ProjectRecordKind,
@@ -59,7 +25,6 @@ export function projectRecordFilter(
   ].join('&')
 }
 
-/** PostgREST filter (no leading `?`) for a project's active datasets. */
 export function projectDatasetFilter(projectId: string): string {
   return [
     `primary_project_id=eq.${encodeURIComponent(projectId)}`,
@@ -67,10 +32,8 @@ export function projectDatasetFilter(projectId: string): string {
   ].join('&')
 }
 
-/** A route search page value, as the URL states it: a number or its text form. */
 const PAGE_NUMBER = z.coerce.number().catch(Number.NaN)
 
-/** 1-based page from a route search value; anything unusable is page 1. */
 export function parseProjectPage(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A page arrives as raw URL text; this function is the boundary that turns it into a page number, and nothing below it reads the raw value.
   value: unknown,
@@ -85,7 +48,6 @@ export function projectPageOffset(page: number): number {
   return (Math.max(1, page) - 1) * PROJECT_LIST_PAGE_SIZE
 }
 
-/** Paging arithmetic the tabs render: the 1-based rows shown and the page count. */
 export function projectPageSummary(page: number, total: number) {
   const offset = projectPageOffset(page)
 

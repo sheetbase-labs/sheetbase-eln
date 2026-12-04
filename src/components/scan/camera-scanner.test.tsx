@@ -9,7 +9,6 @@ import type { ScanSource } from './camera-scanner'
 import { setFallbackDecoderLoader } from './code-decoder'
 import type { CodeDecoder } from './code-decoder'
 
-/** Controlled harness, standing in for the Scan page. */
 function Harness({
   onScan,
 }: {
@@ -22,8 +21,6 @@ function Harness({
   )
 }
 
-/** jsdom has no MediaStream; the stub supplies the only member the scanner
- * touches, track stopping. */
 function fakeStream() {
   return { getTracks: () => [{ stop: vi.fn() }] }
 }
@@ -51,15 +48,12 @@ function setBarcodeDetector(values: string[]) {
   })
 }
 
-/** One RGBA video frame, the shape the jsQR decoder samples from a canvas. */
 interface Frame {
   data: Uint8ClampedArray
   width: number
   height: number
 }
 
-/** A camera frame holding a real, scannable QR code for `text`: the modules
- * rendered dark-on-light, scaled up with a quiet zone. */
 function qrFrame(text: string): Frame {
   const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' })
   const size = modules.size
@@ -88,7 +82,6 @@ function qrFrame(text: string): Frame {
   return { data, width, height: width }
 }
 
-/** A frame with no readable code: deterministic high-frequency colour noise. */
 function noiseFrame(size = 64): Frame {
   const data = new Uint8ClampedArray(size * size * 4)
 
@@ -103,8 +96,6 @@ function noiseFrame(size = 64): Frame {
   return { data, width: size, height: size }
 }
 
-/** Present `frame` as the video's current pixels. `null` means the frame is
- * not available yet (the video still reports zero dimensions). */
 function setVideoFrame(frame: Frame | null): void {
   Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', {
     configurable: true,
@@ -126,7 +117,6 @@ function setVideoFrame(frame: Frame | null): void {
       }
     : null
 
-  // jsdom ships no canvas; the stub carries only what the decoder reads.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     // SAFETY: `getContext` is typed for every canvas context kind, and the scanner only ever asks for '2d' — the stub returned for each kind.
     () => context as never,
@@ -210,7 +200,7 @@ describe('CameraScanner', () => {
     })
 
     expect(onScan).toHaveBeenCalledWith('SMP-2231', 'camera')
-    // Holding the same label in frame must not resolve it repeatedly.
+
     expect(onScan).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/Camera on/)).toBeTruthy()
     expect(screen.getByText('SMP-2231')).toBeTruthy()
@@ -239,8 +229,7 @@ describe('CameraScanner', () => {
 
   it('points at the typed ID when no decoder for the label formats exists', async () => {
     setMediaDevices(async () => fakeStream())
-    // A fallback that resolves to nothing stands in for a browser with neither
-    // BarcodeDetector nor a working decoder.
+
     setFallbackDecoderLoader(async () => null)
     render(<Harness onScan={vi.fn()} />)
 
@@ -293,7 +282,7 @@ describe('CameraScanner', () => {
     })
 
     expect(onScan).toHaveBeenCalledWith('SMP-2231', 'camera')
-    // Holding the same label in frame must not resolve it repeatedly.
+
     expect(onScan).toHaveBeenCalledTimes(1)
     expect(screen.getByText('SMP-2231')).toBeTruthy()
   })

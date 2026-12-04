@@ -9,16 +9,6 @@ import { ASSISTANT_CHAT_PATH } from '#/lib/assistant-chat'
 import { AI_WORKSPACE_ID } from './assist-fixtures'
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The assistant as a chat: streamed answers, the whole conversation sent with
- * each question, and sources under every answer. A story has no model, so the
- * chat endpoint is answered at the fetch boundary with a short recorded stream
- * (a lookup, then the answer and its sources) or a refusal; the chat itself,
- * the streaming and the states around it are the real component.
- *
- * The conversation lives in a store keyed by workspace so it survives closing
- * the panel; each answered story therefore uses its own workspace id.
- */
 const READY: AiReadiness = {
   ready: true,
   mode: 'provider',
@@ -26,7 +16,6 @@ const READY: AiReadiness = {
   dataClass: 'cloud',
 }
 
-/** A settled readiness, or the query held in its pending or error state. */
 type ReadinessState = AiReadiness | 'pending' | 'error'
 
 function client(readiness: ReadinessState, workspaceId: string) {
@@ -98,7 +87,6 @@ const ANSWER = [
   { type: 'finish' },
 ]
 
-/** Answers the chat endpoint for the story's lifetime, then puts `fetch` back. */
 function ChatEndpoint({
   respond,
   children,
@@ -168,16 +156,13 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Ready on a dataset page: suggested questions that name what the page is. */
 export const Empty: Story = { decorators: [frame(WS('c1'), READY)] }
 
-/** A page with no stable object behind it: no suggestions to offer. */
 export const EmptyNoContext: Story = {
   args: { workspaceId: WS('c2'), context: null },
   decorators: [frame(WS('c2'), READY)],
 }
 
-/** Asks a suggested question and shows the streamed answer, its lookup and its sources. */
 export const Answered: Story = {
   args: { workspaceId: WS('c3') },
   decorators: [frame(WS('c3'), READY)],
@@ -193,7 +178,6 @@ export const Answered: Story = {
   },
 }
 
-/** The server refused the question: the error shows with a way to try again. */
 export const Refused: Story = {
   args: { workspaceId: WS('c4') },
   decorators: [
@@ -218,19 +202,16 @@ export const Refused: Story = {
   },
 }
 
-/** AI is off for the workspace; an owner is pointed at the setting. */
 export const Unavailable: Story = {
   args: { workspaceId: WS('c5') },
   decorators: [frame(WS('c5'), { ready: false, reason: 'disabled' })],
 }
 
-/** The same screen for a member, who cannot change the setting. */
 export const UnavailableForMember: Story = {
   args: { workspaceId: WS('c6'), role: 'scientist' },
   decorators: [frame(WS('c6'), { ready: false, reason: 'disabled' })],
 }
 
-/** The provider needs a key the workspace has not set. */
 export const NeedsConfiguration: Story = {
   args: { workspaceId: WS('c7') },
   decorators: [frame(WS('c7'), { ready: false, reason: 'key_missing' })],

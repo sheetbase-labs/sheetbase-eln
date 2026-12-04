@@ -1,17 +1,3 @@
-/**
- * Opening an experiment costs a handful of requests, not dozens.
- *
- * The page used to start about 75 separate reads (the record, its links, its
- * project, its signatures, review state …) one after another, so it settled
- * after about five seconds with parts popping in one at a time. Reads that
- * start together now travel in one batch (src/lib/read-batch.ts), so a page
- * costs one request per wave.
- *
- * The budgets sit well above what the page costs today and far below what it
- * cost before: a regression that goes back to one request per read fails here
- * long before anyone feels it. Counts are of browser requests to /api, which
- * is what the connection limit and the round trips are paid on.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -32,21 +18,18 @@ const IDENTIFIER = 'EXP-9951'
 const SECOND_EXPERIMENT = '6a000000-0000-4000-8000-000000000012'
 const SECOND_IDENTIFIER = 'EXP-9952'
 
-/** Opening from the list, inside the running app. Costs 11 today (79 before). */
 const CLIENT_OPEN_BUDGET = 24
 
-/** Reads in the first request once the app has seen the page before. */
 const FIRST_REQUEST_READS = 10
-/** Opening a page the app has seen before: fewer waves than the first time. */
+
 const WARM_OPEN_BUDGET = 9
-/** A fresh load of the experiment URL, shell included. */
+
 const FRESH_LOAD_BUDGET = 40
 
-/** Separate reads of one table for one page: duplicates mean reads are not sharing. */
 const SINGLE_READS_BUDGET = 8
 
 let admin: Client
-/** This spec's own owner of the fixture workspace (see own-user.ts). */
+
 const OWNER = '7e570000-0000-4000-8000-000000000002'
 
 async function clean() {
@@ -117,9 +100,8 @@ test.afterAll(async () => {
 })
 
 interface Counted {
-  /** Browser requests to /api (data, batches, events) since counting began. */
   all: string[]
-  /** How many reads each of those carried: a batch carries several, anything else one. */
+
   reads: number[]
   failed: string[]
 }
@@ -130,7 +112,6 @@ function countApiRequests(page: Page): Counted {
   page.on('request', (request) => {
     const url = new URL(request.url())
 
-    // The live event stream is one long-lived request, not page data.
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/events') {
       counted.all.push(`${request.method()} ${url.pathname}`)
 
@@ -153,7 +134,6 @@ function countApiRequests(page: Page): Counted {
   return counted
 }
 
-/** The notebook tab is up and the page has gone quiet: nothing new for a while. */
 async function settle(page: Page, counted: Counted) {
   await expect(
     page.getByRole('link', { name: 'Notebook', exact: true }).first(),
@@ -185,7 +165,6 @@ test.beforeEach(async ({ page }) => {
 test('opening an experiment from the list costs a few batched requests', async ({
   page,
 }) => {
-  // Compile the routes and warm the shell, outside what is counted.
   await page.goto('/experiments')
   await expect(
     page.getByRole('link', { name: IDENTIFIER }).first(),
@@ -216,7 +195,6 @@ test('opening an experiment from the list costs a few batched requests', async (
 test('a fresh load of an experiment stays inside its request budget', async ({
   page,
 }) => {
-  // Warm the compile once so the timing of the counted load is the app's.
   await page.goto(`/experiments/${EXPERIMENT}`)
   await expect(
     page.getByRole('link', { name: 'Notebook', exact: true }).first(),
@@ -236,7 +214,6 @@ test('a fresh load of an experiment stays inside its request budget', async ({
 test('a second experiment starts its reads together before its page has loaded', async ({
   page,
 }) => {
-  // The first experiment is opened once so the app learns what the page reads.
   await page.goto('/experiments')
   await expect(
     page.getByRole('link', { name: IDENTIFIER }).first(),
@@ -260,8 +237,7 @@ test('a second experiment starts its reads together before its page has loaded',
   await settle(page, counted)
 
   expect(counted.failed).toEqual([])
-  // Everything that depends only on the experiment goes out in the first
-  // request, ahead of the page, not in the waves behind its code.
+
   expect(
     counted.reads[0],
     `reads in the first request:\n${summary(counted)}`,

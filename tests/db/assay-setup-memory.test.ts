@@ -1,8 +1,3 @@
-/**
- * The assay setup a plate design remembers: saving it, pointing a run at the
- * design, what it refuses and the event it sends.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -154,8 +149,6 @@ describe('save_plate_design_assay_setup', () => {
 
     const events = await feed(before)
 
-    // The design row changing is announced as it always was; remembering the
-    // setup is announced on its own.
     expect(
       events.map((e) => e.wire).sort((a, b) => a.localeCompare(b)),
     ).toEqual(['plate_design.assay_setup_saved', 'plate_design.updated'])

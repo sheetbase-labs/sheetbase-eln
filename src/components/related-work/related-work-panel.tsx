@@ -1,12 +1,3 @@
-/**
- * FIND-03 — Related work panel.
- *
- * Dense contextual-discovery list: kind icon + label + transparent reason
- * line per item, as the canonical entity row (`RecordLink`) in a `RowList`.
- * The panel owns its `InspectorSection` chrome and stays completely silent
- * (renders null) when there is nothing to show — mounts never need an
- * empty-state branch.
- */
 import { useState } from 'react'
 
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -29,7 +20,6 @@ const KIND_ICON: Record<RelatedWorkKind, IconName> = {
   project: 'folder',
 }
 
-/** The icon each record kind shows; kinds with none fall back to the generic one. */
 const RECORD_KIND_ICON = new Map<string, IconName>([
   ['experiment', 'flask'],
   ['sample', 'tube'],
@@ -40,13 +30,12 @@ const RECORD_KIND_ICON = new Map<string, IconName>([
   ['notebook_template', 'template'],
 ])
 
-/** Pure render of resolved items — the unit under the component test. */
 export function RelatedWorkList({
   items,
   typeInMeta = false,
 }: {
   items: RelatedWorkItem[]
-  /** Say each row's kind beside its reason, as a record page's Links do. */
+
   typeInMeta?: boolean
 }) {
   return (
@@ -71,10 +60,6 @@ export function RelatedWorkList({
   )
 }
 
-/**
- * Live panel for a canonical object. Shows a loading hint while fetching
- * and renders nothing when the list is empty.
- */
 export function RelatedWorkPanel({
   kind,
   id,
@@ -84,15 +69,11 @@ export function RelatedWorkPanel({
 }: {
   kind: RelatedWorkKind
   id: string
-  /** The section's heading; a record page calls it Links. */
+
   title?: string
-  /** Ids the page already shows elsewhere (its header's project). */
+
   exclude?: readonly string[]
-  /**
-   * Show this many and fold the rest behind "Show all", for a side panel that
-   * also holds properties and activity. Rows then say their kind beside the
-   * reason rather than above the title.
-   */
+
   limit?: number
 }) {
   useRecordKindNames(notebookDataClient)

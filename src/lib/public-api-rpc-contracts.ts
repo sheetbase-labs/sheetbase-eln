@@ -1,16 +1,9 @@
-/**
- * Concrete request/result contracts for every API-07 allowlisted RPC.
- * OpenAPI is generated from this catalogue so a developer can integrate
- * without reading SQL or application source.
- */
 import { EXTERNAL_RPC_SCOPES } from '#/lib/external-token'
 import { labRpcContracts } from '#/lib/lab-api-schemas'
 
-/** A value a JSON Schema document can carry. */
 export type JsonSchemaValue =
   string | number | boolean | null | JsonSchemaValue[] | JsonSchema
 
-/** One JSON Schema object: its keywords and their JSON values. */
 export interface JsonSchema {
   [keyword: string]: JsonSchemaValue
 }
@@ -31,7 +24,6 @@ const BIGINT: JsonSchema = { type: 'integer', format: 'int64' }
 const TIMESTAMPTZ: JsonSchema = { type: 'string', format: 'date-time' }
 const TEXT_ARRAY: JsonSchema = { type: 'array', items: { type: 'string' } }
 
-/** One entry of the (id, order) block list the block RPCs return. */
 const BLOCK_ORDER_ENTRY: JsonSchema = obj(
   {
     id: { ...UUID, description: 'Block UUID.' },
@@ -411,7 +403,6 @@ const addressedRow: JsonSchema = {
   ],
 }
 
-/** Every allowlisted RPC's request and result contract, keyed by RPC name. */
 export interface RpcContractCatalogue {
   [rpcName: string]: RpcContract
 }
@@ -2079,7 +2070,7 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     },
     result: ref('NotebookUpgradeApplyResult'),
   },
-  // -- AUTO-04/05: Agent operations and workflows ---------------------------
+
   propose_agent_operation: {
     summary: 'Propose one canonical agent-authored operation',
     description:
@@ -2207,7 +2198,7 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     },
     result: pgrstRow(ref('AgentWorkflowsRow'), 'Cancelled workflow.'),
   },
-  // -- API-06: Webhooks -------------------------------------------------------
+
   create_webhook_subscription: {
     summary: 'Create a webhook subscription',
     description:
@@ -2635,7 +2626,6 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
   },
 }
 
-// Core actions that are also lab actions keep the fuller contract written here.
 for (const [name, contract] of Object.entries(labRpcContracts())) {
   if (!Object.hasOwn(RPC_CONTRACTS, name)) RPC_CONTRACTS[name] = contract
 }

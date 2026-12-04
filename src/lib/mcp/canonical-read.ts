@@ -6,20 +6,6 @@ import { EXTERNAL_TABLE_ACCESS } from '../external-token'
 import { redact } from '../logger'
 import { TABLE_ROW_SCHEMAS } from '../public-api-table-schemas'
 
-/**
- * Canonical MCP read coverage.
- *
- * This mirrors the existing external-table allowlist rather than inventing a
- * second data surface. Each resource keeps its external read scope and runs
- * under the caller's PostgREST token, so RLS remains authoritative. The tool
- * projects only the columns in the published row schema, supports equality
- * filters on those columns, and caps every page.
- *
- * Logs and webhook delivery bodies are content. They are marked untrusted in
- * the result and their messages are stripped of connection strings and
- * secret-shaped values before leaving the server.
- */
-
 export const CANONICAL_READ_TOOL_NAME = 'sheetbase.canonical.read'
 
 type CanonicalReadResource = keyof typeof TABLE_ROW_SCHEMAS
@@ -45,11 +31,11 @@ const filtersSchema = z
 
 export const canonicalReadSchema = z.strictObject({
   resource: z.enum(resourceKeys),
-  /** Equality filters on the resource's published columns. */
+
   filters: filtersSchema,
   limit: z.number().int().min(1).max(100).default(20),
   offset: z.number().int().min(0).max(10_000).default(0),
-  /** Cursor for `pipeline_run_logs`; returns rows after this sequence. */
+
   afterSequence: z.number().int().min(0).optional(),
 })
 
@@ -114,7 +100,6 @@ function redactItem(
   if (!UNTRUSTED_RESOURCES.has(resource)) return item
   const next = { ...item }
 
-  // Database rows are JSON; only string-valued content needs textual redaction.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof next.message === 'string') {
     next.message = redactText(next.message)
@@ -127,8 +112,6 @@ function redactItem(
 
   if (next.payload !== undefined) next.payload = redact(next.payload)
 
-  // A delivery signature is an HMAC over the payload. It is not useful for
-  // reading the delivery and could be replayed, so it never leaves the server.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Delivery signatures are textual; no parsing or coercion of other JSON values.
   if (typeof next.signature === 'string') next.signature = '[redacted]'
 

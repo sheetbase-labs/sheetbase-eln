@@ -1,7 +1,6 @@
 import { declaredRunInputs } from '#/components/pipelines/pipelines-data'
 import type { PipelineListRow } from '#/components/pipelines/pipelines-data'
 
-/** Pipelines that can start from a dataset: a live version that reads an input. */
 export function pipelinesThatReadADataset(rows: PipelineListRow[]) {
   return rows.flatMap((row) =>
     row.current &&

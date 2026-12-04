@@ -3,21 +3,12 @@ import { z } from 'zod'
 import { WORKSPACE_OPERATIONS } from './operations'
 import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
-/**
- * Workspace cards from the assistant: add starter tables, set the join
- * domains, switch the regulated-lab rules, settle a sheet cell conflict and
- * file planner work under a study. The model names things the way the lab
- * does, the server finds them and sends back a card, and nothing happens
- * until the person presses the button, which calls the ordinary RPC as them.
- */
-
 export const STARTER_TABLES_TOOL = 'sheetbase.workspace.add_starter_tables'
 export const JOIN_DOMAINS_TOOL = 'sheetbase.workspace.join_domains'
 export const REGULATED_LAB_TOOL = 'sheetbase.workspace.regulated_lab'
 export const RESOLVE_CONFLICT_TOOL = 'sheetbase.sheet.resolve_conflict'
 export const STUDY_ASSIGN_TOOL = 'sheetbase.study.assign_item'
 
-/** The tool names come from the operation declarations, so they cannot drift. */
 export const WORKSPACE_PROPOSE_TOOL_NAMES: readonly string[] =
   assistantToolsFrom(WORKSPACE_OPERATIONS, 'propose')
 
@@ -28,7 +19,6 @@ export type WorkspaceProposeToolName =
   | typeof RESOLVE_CONFLICT_TOOL
   | typeof STUDY_ASSIGN_TOOL
 
-/** The read tool: join domains, capabilities, conflicts, vocabularies, bulk changes. */
 export const WORKSPACE_READ_TOOL = 'sheetbase.workspace.read'
 export const WORKSPACE_READ_TOOL_NAMES = [WORKSPACE_READ_TOOL] as const
 

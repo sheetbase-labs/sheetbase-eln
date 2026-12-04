@@ -20,17 +20,8 @@ import {
   BLOCK_PICKER_OPTIONS,
 } from '#/lib/blocks/registry'
 
-/** A plugin's block is offered as `plugin:<key>/<id>`; the insert turns it into a block. */
 export const PLUGIN_BLOCK_PREFIX = 'plugin:'
 
-/**
- * UI port (roadmap-4/ui-app3): the "+ Add block" menu, as a command palette
- * (the design's AddBlockMenu). Also opens from "/" via the slash menu. The
- * menu is presentational; the parent owns the insert.
- *
- * EXP-04.3: it carries the design's "Insert block" name and the shared block
- * catalogue, so the `+` control and `/` present the same menu.
- */
 export function AddBlockMenu({
   onAdd,
   after,
@@ -136,10 +127,6 @@ export function AddBlockMenu({
   )
 }
 
-/**
- * A trigger button that opens the add-block palette. `variant="icon"` is the
- * small inline control between blocks; the default is the labelled button.
- */
 export function AddBlockControl({
   onInsert,
   after,

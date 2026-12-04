@@ -13,11 +13,6 @@ import {
 import { registerChangeReasonAsker } from '#/lib/change-reason'
 import { t } from '#/copy'
 
-/**
- * Asks why a saved value is changing, for workspaces that require a reason.
- * Mounted once at the root: the data client opens it when the database refuses
- * a write for want of a reason, and sends the write again with the answer.
- */
 export function ChangeReasonDialog() {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')

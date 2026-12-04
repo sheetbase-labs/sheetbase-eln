@@ -1,41 +1,3 @@
-/**
- * AI-01 — Context Assembly Contract.
- *
- * Assembles the permitted canonical Sheetbase context for intelligent
- * features into a versioned envelope that AI-02 (retrieval/citation) and
- * AI-03 (model gateway) will consume. This module assembles context only:
- *
- * - No model invocation, no provider code (AI-03's domain).
- * - No persistence: assembly is a pure function of RLS-filtered reads. It
- *   never inserts, patches, deletes, or calls mutating RPCs, and it creates
- *   no AI-only data store.
- * - No UI state scraping: every section is resolved from stable IDs through
- *   the existing RLS-filtered fetchers (`records`, sheet/dataset/analysis
- *   resolvers) and the `query_dataset_rows` RPC.
- *
- * Permission model: context never grants access beyond the requesting actor.
- * Each object is resolved through the actor's own `DataClient`, so PostgreSQL
- * RLS is the permission check — an invisible row reads as absent and becomes
- * an explicit omission marker, never silent and never leaked. Where the wire
- * shape carries `workspace_id`, assembly additionally verifies it matches the
- * requested workspace before any material is summarised (fail closed when the
- * workspace is ambiguous or mismatched).
- *
- * Version/evidence model: pinned versions are stated with their evidence
- * (Dataset Version pins carry row counts/checksums; frozen analysis blocks
- * carry their immutable provenance). Anything read live is marked `live`
- * explicitly. A requester-supplied `pinnedVersionId` on a Dataset withholds
- * live row sampling so pinned and live state are never mixed.
- *
- * Budget model: bounded assembly in well-defined units, no tokenizer
- * dependency. Units are UTF-16 code units (`String.length`, documented as an
- * approximate proxy at ~4 chars per English token), sections (one summary
- * block per object facet), rows (sampled Dataset rows), and objects
- * (requested refs). Every cut is explicit: truncated sections carry
- * `truncated: true` and name what was cut; refs dropped by a budget become
- * `budget_exceeded` omissions naming the ref and the exhausted budget.
- */
-
 import { z } from 'zod'
 
 import { fetchAnalysisDefinition } from './analysis-definitions-data'
@@ -66,16 +28,13 @@ import {
 } from './sheet-definition-data'
 import { fetchSheetInstance } from './sheet-instance-data'
 
-/** Envelope format version. Bump when the envelope shape changes. */
 export const AI_CONTEXT_VERSION = 1 as const
 
-/** The requesting actor. Assembly runs with this actor's reads only. */
 export interface AiContextActor {
   kind: 'user' | 'service_credential'
   id: string
 }
 
-/** Object classes assembly can summarise, by stable ID. */
 export type AiObjectRefKind =
   'record' | 'notebook' | 'sheet' | 'dataset' | 'analysis' | 'project'
 
@@ -88,27 +47,15 @@ export const AI_OBJECT_REF_KINDS: readonly AiObjectRefKind[] = [
   'project',
 ]
 
-/** One requested object. IDs are canonical stable UUIDs. */
 export interface AiObjectRef {
   kind: AiObjectRefKind
   id: string
-  /**
-   * Optional immutable pin asserted by the caller (Dataset Version ID,
-   * Sheet Definition Version ID, …). Stated verbatim in `pins`; for
-   * Datasets it additionally withholds live row sampling so pinned and
-   * live state are never mixed.
-   */
+
   pinnedVersionId?: string | null
-  /** Sample live Dataset rows (datasets only, no pin). Default false. */
+
   includeSampleRows?: boolean
 }
 
-/**
- * Assembly budgets. Units: `chars` are UTF-16 code units (approximate proxy
- * for tokens, ~4 chars per English token — not a tokenizer); `sections` are
- * per-object summary blocks; `rows` are sampled Dataset rows; `objects` are
- * requested refs.
- */
 export interface AiContextBudgets {
   maxObjects: number
   maxSectionsPerObject: number
@@ -135,16 +82,16 @@ export type AiVersionPinKind =
 
 export interface AiVersionPin {
   kind: AiVersionPinKind
-  /** Stable ID of the pinned immutable state. */
+
   id: string
-  /** Human-readable evidence (row counts, checksums, revisions). */
+
   detail: string
 }
 
 export interface AiContextSection {
   heading: string
   body: string
-  /** True when the body was cut to fit `maxCharsPerSection`. */
+
   truncated: boolean
 }
 
@@ -152,12 +99,12 @@ export interface AiContextObject {
   kind: AiObjectRefKind
   id: string
   title: string
-  /** Product deep link, or null when the class has no product surface. */
+
   deepLink: string | null
   freshness: AiFreshness
   pins: AiVersionPin[]
   sections: AiContextSection[]
-  /** True when sections were dropped to fit `maxSectionsPerObject`. */
+
   truncated: boolean
 }
 
@@ -168,7 +115,7 @@ export interface AiContextOmission {
   kind: string
   id: string
   reason: AiOmissionReason
-  /** Names the ref and the cause; never carries object material. */
+
   detail: string
 }
 
@@ -200,10 +147,6 @@ export interface AssembleAiContextInput {
   objectRefs: Array<AiObjectRef | null | undefined>
   budgets?: Partial<AiContextBudgets>
 }
-
-// ---------------------------------------------------------------------------
-// Budget helpers.
-// ---------------------------------------------------------------------------
 
 function resolveBudgets(partial?: Partial<AiContextBudgets>): AiContextBudgets {
   const pick = (value: number | undefined, fallback: number): number =>
@@ -245,12 +188,6 @@ function truncateSection(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Small redacted formatters. Free-form payloads pass through the canonical
-// logger redact() so secret-shaped keys never reach model context.
-// ---------------------------------------------------------------------------
-
-/** The shapes a captured value takes on its own: text, a scalar, or JSON. */
 const SCALAR_TEXT = z.string()
 const SCALAR_PRIMITIVE = z.union([z.number(), z.boolean(), z.bigint()])
 
@@ -274,7 +211,6 @@ function scalarSummary<Value>(value: Value): string {
   }
 }
 
-/** A record's properties as one bounded section. */
 interface PropertySummary {
   body: string
   dropped: number
@@ -312,13 +248,10 @@ interface FrozenProvenance {
   checksum: string
 }
 
-/** The identifiers assembly cannot run without: a non-empty string. */
 const REQUIRED_ID = z.string().min(1)
 
-/** A draft analysis block names the definition it was made from. */
 const DRAFT_DEFINITION = z.object({ definitionId: z.string() })
 
-/** A frozen analysis block's provenance, as the block payload records it. */
 const FROZEN_PROVENANCE = z.object({
   datasetId: z.string(),
   datasetVersionId: z.string(),
@@ -336,7 +269,6 @@ function frozenProvenanceOf(block: NotebookBlock): FrozenProvenance[] {
   return payload.success ? (payload.data.frozen?.datasetProvenance ?? []) : []
 }
 
-/** One block as one bounded section, plus the versions it pins. */
 interface BlockSummary {
   body: string
   pins: AiVersionPin[]
@@ -382,12 +314,6 @@ function blockSummary(block: NotebookBlock): BlockSummary {
   return { body, pins }
 }
 
-// ---------------------------------------------------------------------------
-// Per-kind resolvers. Each returns either a summarised object or an omission.
-// The RLS-filtered read is the permission check: an invisible row reads as
-// absent. Workspace verification happens BEFORE any material is summarised.
-// ---------------------------------------------------------------------------
-
 type ResolvedObject =
   | {
       ok: true
@@ -421,9 +347,6 @@ async function resolveRecord(
     `?id=eq.${encodeURIComponent(ref.id)}&select=workspace_id&limit=1`,
   )
 
-  // fetchRecord is the canonical resolver under RLS; the narrow workspace
-  // projection confirms the row belongs to the requested workspace. When the
-  // workspace is unverifiable or mismatched, fail closed.
   const ownerWorkspace = wire[0]?.workspace_id
 
   if (ownerWorkspace !== workspaceId) {
@@ -493,7 +416,6 @@ async function resolveRecord(
   }
 }
 
-/** How many of a project's records and milestones are listed by name. */
 const PROJECT_LISTED_ITEMS = 25
 
 async function resolveProject(
@@ -726,8 +648,6 @@ async function resolveSheet(
     }
 
     if (ref.pinnedVersionId != null) {
-      // The pin names a Sheet Definition Version. The RLS-filtered read is
-      // the visibility check: an invisible version reads as absent.
       let version = null
 
       try {
@@ -903,8 +823,6 @@ async function resolveDataset(
 
   const table = summaries.find((entry) => entry.id === ref.id)
 
-  // The summaries list is RLS-filtered: absence means not found or not
-  // visible to the requesting actor.
   if (!table) return { ok: false, omission: notVisible(ref.kind, ref.id) }
 
   if (table.workspace_id !== workspaceId) {
@@ -1054,8 +972,7 @@ async function resolveAnalysis(
     ok: true,
     object: {
       kind: ref.kind,
-      // Saved analysis definitions have no product deep-link surface;
-      // AI-02 will cite the source datasets/versions instead.
+
       deepLink: null,
       id: wire.id,
       title: wire.name,
@@ -1089,18 +1006,6 @@ async function resolveAnalysis(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Assembly.
-// ---------------------------------------------------------------------------
-
-/**
- * Assemble the permitted context envelope for the requesting actor.
- *
- * Every read goes through the actor's `DataClient` (RLS-filtered) and the
- * canonical resolvers above. Anything invisible, foreign-workspace, or over
- * budget is an explicit entry in `omissions` — never silent, never leaked.
- * The returned envelope is transient: it is not persisted anywhere.
- */
 export async function assembleAiContext(
   client: DataClient,
   actor: AiContextActor | null | undefined,
@@ -1121,8 +1026,6 @@ export async function assembleAiContext(
   const omissions: AiContextOmission[] = []
 
   if (input.projectId != null) {
-    // fetchProject is the canonical RLS-filtered resolver: a null return
-    // means the project is absent or invisible to the requesting actor.
     const resolved = await fetchProject(client, input.projectId)
 
     if (!resolved) {
@@ -1201,7 +1104,6 @@ export async function assembleAiContext(
       continue
     }
 
-    // Per-section budget with explicit truncation markers.
     const truncatedSections = resolved.object.sections.map((section) =>
       truncateSection(
         section.heading,
@@ -1210,7 +1112,6 @@ export async function assembleAiContext(
       ),
     )
 
-    // Per-object section budget: drop whole trailing sections, name the cut.
     let finalSections = truncatedSections
     let truncated = false
 
@@ -1234,8 +1135,6 @@ export async function assembleAiContext(
       truncated,
     }
 
-    // Total budget is enforced at object granularity: an object that does
-    // not fit becomes an explicit omission naming the ref and the budget.
     const size = candidate.sections.reduce((sum, s) => sum + s.body.length, 0)
 
     if (usage.chars + size > budgets.maxCharsTotal) {

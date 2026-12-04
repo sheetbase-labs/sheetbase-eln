@@ -1,11 +1,3 @@
-/**
- * Pre-commit check on staged migrations: new files in `drizzle/` are
- * timestamp-named (`pnpm db:new <name>`) and the journal is frozen. The full
- * ordering check against main runs on pre-push and in CI
- * (`scripts/check-migrations.mjs`).
- *
- * Usage: node scripts/check-staged-migrations.mjs <staged drizzle paths...>
- */
 import { execFileSync } from 'node:child_process'
 import { basename } from 'node:path'
 

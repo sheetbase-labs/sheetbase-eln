@@ -1,11 +1,3 @@
-/**
- * SRCH-01.2 — sheet row values are searchable with their column label.
- *
- * The sheet's values live in the Instance state, so a trigger rebuilds the
- * instance's index rows whenever that state changes. `api.search_sheet_cells`
- * is SECURITY INVOKER, so RLS scopes the hits to the workspace and the
- * instance's own read authority decides what a member can see.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -54,7 +46,7 @@ beforeAll(async () => {
      values($1,$2,$3,true,$4)`,
     [WS, PROJECT, VIEWER, OWNER],
   )
-  // Sheet Instances are created through their controlled RPC.
+
   await setActorJwt(migrator, OWNER, WS)
   await migrator.query(
     `select api.create_sheet_instance($1,'Stability readings',null,null,$2,null,$3::jsonb)`,
@@ -138,7 +130,7 @@ describe('SRCH-01.2 sheet cell search', () => {
         value_text: 'p24 titre 4.2e6',
       },
     ])
-    // A value that is not present is not a hit.
+
     expect(await hits(owner, 'absent-value')).toEqual([])
   })
 
@@ -157,7 +149,7 @@ describe('SRCH-01.2 sheet cell search', () => {
   it('scopes hits to the workspace and to the instance read authority', async () => {
     const viewer = await actor(VIEWER)
     expect(await hits(viewer, 'p24 titre')).toHaveLength(1)
-    // A member with no project authority does not reach the instance.
+
     const nobody = await actor(NOBODY)
     expect(await hits(nobody, 'p24 titre')).toEqual([])
     const outsider = await actor(OUTSIDER, OTHER_WS)

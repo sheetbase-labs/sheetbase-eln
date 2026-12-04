@@ -1,12 +1,6 @@
 import { env } from '#/env.server'
 import { getPool } from '#/db/pool.server'
 
-/**
- * A version string for the lab logo, or null when there is none. A signed-in
- * member's workspace first; otherwise the install's oldest logo, which is the
- * one the sign-in page shows. The string changes with each new logo, so the
- * page can ask for the image with `?v=` and cache it for good.
- */
 export async function labLogoVersion(
   workspaceId?: string | null,
 ): Promise<string | null> {
@@ -24,7 +18,6 @@ export async function labLogoVersion(
 
     return rows.at(0)?.v ?? null
   } catch {
-    // The logo is decoration; a failed read must never stop a page loading.
     return null
   }
 }

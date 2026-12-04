@@ -1,7 +1,3 @@
-/**
- * The New experiment form: starting is the checkbox's job. Choosing a protocol
- * version pins the version on start; on its own it must leave a draft.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FORM_READ_TIMEOUT_MS, Route } from './new'
 
 // SAFETY: the file route always declares its component, and this suite renders
-// that component directly rather than through the router.
+
 const NewExperimentRoute = Route.options.component as React.ComponentType
 
 const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
@@ -27,12 +23,10 @@ const navigate = vi.hoisted(() => vi.fn())
 const order: string[] = vi.hoisted(() => [])
 const acknowledgeProtocolVersion = vi.hoisted(() => vi.fn())
 
-/** The search string the stubbed route reports, replaced per test. */
 interface ExperimentSearch {
   [param: string]: string
 }
 
-/** The search the stubbed route reports, replaced per test. */
 interface ExperimentSearchRef {
   current: ExperimentSearch
 }
@@ -126,7 +120,6 @@ function renderForm(
   )
 }
 
-/** Fill the form, choose the effective protocol version, and submit. */
 async function submitForm(
   user: UserEvent,
   {
@@ -139,7 +132,7 @@ async function submitForm(
       screen.getByRole('button', { name: /^Project/ }).textContent,
     ).toContain('Project A'),
   )
-  // The create button stays disabled until project access resolves.
+
   await waitFor(() =>
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: /^Project/ })
@@ -150,7 +143,7 @@ async function submitForm(
     screen.getByRole('textbox', { name: /^Title/ }),
     'AAV9 stability',
   )
-  // The first question is what is being run; here, a protocol version.
+
   await user.click(await screen.findByRole('radio', { name: /Protocol A/ }))
 
   if (start) {
@@ -313,7 +306,6 @@ describe('new experiment', () => {
   })
 
   it('offers a project made moments ago, not the project list read at the last visit', async () => {
-    // The last visit read the lists before the project existed.
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -409,8 +401,6 @@ describe('new experiment', () => {
         await vi.advanceTimersByTimeAsync(FORM_READ_TIMEOUT_MS + 1000)
       })
 
-      // The gate settles: the loading copy is gone and the failure is stated
-      // with a retry, and the form is usable rather than inert.
       expect(
         screen.queryByText(/Checking which projects you can write to/),
       ).toBeNull()
@@ -445,7 +435,7 @@ describe('new experiment', () => {
       expect(screen.queryByText(/Loading the projects/)).toBeNull()
       expect(screen.getByText(/Couldn’t load the project list/)).toBeDefined()
       expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
-      // Nothing to choose, so the create stays unavailable — and says so.
+
       expect(
         screen.getByRole('button', {
           name: 'Create draft',

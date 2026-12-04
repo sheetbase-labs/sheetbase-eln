@@ -1,14 +1,3 @@
-/**
- * The scheduled-report worker. Each pass of the email scheduler claims the
- * reports that have fallen due (or that someone asked to send now), builds
- * each one over its period, and queues one email per recipient with the detail
- * attached as CSV. The queue then delivers them like any other email, so a
- * report is never lost while email is not yet set up.
- *
- * The worker's database connection owns the data, so a report covers the whole
- * workspace (or the one project the schedule names). Only people who can run
- * the report may schedule it, and every recipient is a current member.
- */
 import { logger } from '#/lib/logger'
 import { toUsageLine } from '#/lib/facility-usage'
 import { toProjectStatus } from '#/lib/project-status-report'
@@ -103,7 +92,6 @@ async function loadData(
   return { kind: 'project_status', rows: rows.rows.map(toProjectStatus) }
 }
 
-/** Build and queue every report that is due. Failures are recorded per report. */
 export async function runDueScheduledReports(
   db: EmailQuery,
   baseUrl: string,
@@ -126,7 +114,6 @@ export async function runDueScheduledReports(
       const range = resolvePeriod(report.period, now, report.time_zone)
       const data = await loadData(db, report, range, names)
 
-      // Only people still in the workspace are sent anything.
       const members = await db.query<{ user_id: string; name: string | null }>(
         `SELECT m.user_id, u.name
            FROM api.workspace_memberships m

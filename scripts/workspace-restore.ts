@@ -1,17 +1,3 @@
-/**
- * Put a workspace archive (a download from Settings → Backups and export, or a
- * stored backup) back into a database.
- *
- *   pnpm workspace:restore --file sheetbase-lab-20261030.zip --dry-run
- *   pnpm workspace:restore --file sheetbase-lab-20261030.zip
- *
- * Use an empty database that has been migrated to the same version, and the
- * database login that created it (restoring switches triggers off for the
- * transaction, which needs a superuser). Files go to the storage this
- * deployment is configured with. API keys, webhook secrets and sign-in
- * credentials are not in an archive: create them again. Exits non-zero on any
- * failure, and a failed restore leaves the database unchanged.
- */
 import { getObjectStorage } from '#/lib/file-storage'
 import { defaultArchiveConnection } from '#/lib/workspace-export/archive.server'
 import { restoreWorkspaceArchive } from '#/lib/workspace-export/restore.server'

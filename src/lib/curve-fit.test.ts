@@ -11,7 +11,6 @@ import type { CurveParameters } from './curve-fit'
 
 const DOSES = [0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000]
 
-/** Deterministic pseudo-noise so the tests never flake. */
 function noise(i: number, scale: number): number {
   return Math.sin(i * 12.9898) * scale
 }

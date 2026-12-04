@@ -20,14 +20,6 @@ interface ThemeContextValue {
 
 const ThemeContext = React.createContext<ThemeContextValue | null>(null)
 
-/**
- * Theme provider for the application shell (SHELL-02).
- *
- * Appearance is per user (System/Light/Dark). The shared store
- * (`#/components/lib/theme`) owns the cache, the DOM and the cross-tab and
- * System listeners; this provider adds the server read/write so the server
- * preference is the source of truth once signed in.
- */
 export function ThemeProvider({
   children,
   authenticated = false,
@@ -48,9 +40,6 @@ export function ThemeProvider({
     initTheme()
   }, [])
 
-  // Adopt the server value once, and only on a device that has not chosen for
-  // itself. The interface's appearance is a per-device choice (`sb-theme`), so
-  // a server default must never silently overwrite what this device stored.
   React.useEffect(() => {
     if (!authenticated || !client || adopted.current) return
 

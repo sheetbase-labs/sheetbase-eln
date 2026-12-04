@@ -98,7 +98,7 @@ describe('commit rules', () => {
     expect(checkPullRequest(pr(`Text${footer}`))).toEqual([])
     expect(checkPullRequest(pr(`Text${footer}\n`))).toEqual([])
     expect(withoutAutoFooter(`Text${footer}`)).toBe('Text\n')
-    // a footer that is not at the very end, or any other credit, still fails
+
     expect(checkPullRequest(pr(`Text${footer}\n\nMore text`))).toHaveLength(1)
     expect(
       checkPullRequest(pr(`Text\n\n_Requested by **Gareth** · x_${footer}`)),

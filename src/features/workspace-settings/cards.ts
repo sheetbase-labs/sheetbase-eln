@@ -4,12 +4,6 @@ import { updateAiSettingsSchema } from '#/lib/ai-settings'
 import type { RpcCardAction } from '#/lib/assistant-admin-cards'
 import { SETTINGS_ACCESS_ROLES, SETTINGS_AREAS } from '#/lib/settings-access'
 
-/**
- * Workspace settings from the assistant. Each is a card that says what will
- * change and does nothing until the person presses it; the button calls the
- * ordinary RPC as them, so the settings area's own access rules decide.
- */
-
 export const WORKSPACE_RULES_TOOL = 'sheetbase.workspace.set_rules'
 export const WORKSPACE_AI_TOOL = 'sheetbase.workspace.set_ai'
 export const WORKSPACE_ID_PREFIXES_TOOL = 'sheetbase.workspace.set_id_prefixes'
@@ -52,11 +46,6 @@ export type WorkspaceSettingsProposeToolName =
   | typeof ONTOLOGY_LOOKUP_TOOL
   | typeof PLUGIN_POINT_TOOL
 
-/**
- * The RPC each card runs. The AI card goes through the app's own server
- * function instead (it checks the provider and keeps the audit record), and
- * the roles card runs one RPC per role; both are handled in `cards-run.ts`.
- */
 export const WORKSPACE_SETTINGS_RPC = {
   'workspace_settings.rules': 'update_workspace_settings',
   'workspace_settings.ai': 'update_workspace_ai_settings',

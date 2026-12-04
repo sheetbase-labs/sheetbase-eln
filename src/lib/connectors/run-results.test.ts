@@ -64,7 +64,7 @@ describe('sampleResultsFromPayload', () => {
       type: 'fail',
       message: 'FAIL',
     })
-    // A word that isn't a verdict is not turned into one.
+
     expect(three.checks.map((c) => c.type)).toEqual(['info'])
   })
 

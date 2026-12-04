@@ -1,13 +1,3 @@
-/**
- * LIVE-002 integration proof: the real SSE deps (readChangeEvents replay
- * and subscribeToChangeEvents live LISTEN) behave against a freshly
- * migrated sheetbase_test with the LIVE-001 triggers active.
- *
- * Covers: bounded workspace-scoped replay, earliestAvailableSeq, live
- * delivery via LISTEN/NOTIFY, and cross-workspace isolation in the
- * subscription (notifications whose workspace_id does not match are
- * ignored).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -117,13 +107,11 @@ describe('LIVE-002 readChangeEvents — replay', () => {
     }
     expect(full.events.every((e) => e.workspaceId === WS)).toBe(true)
 
-    // Replay after the first event's sequence excludes it.
     const firstSeq = full.events[0].sequence
     const after = await readChangeEvents(WS, firstSeq, 100, migratorUrl())
     expect(after.events.every((e) => e.sequence > firstSeq)).toBe(true)
     expect(after.events.some((e) => e.entityUuid === b.record.id)).toBe(true)
 
-    // The wire shape is camelCase.
     const sample = after.events[0]
     expect(sample).toMatchObject({
       workspaceId: WS,
@@ -135,8 +123,7 @@ describe('LIVE-002 readChangeEvents — replay', () => {
 
   it('reports hasMore when the bound is hit', async () => {
     const owner = await asAuthenticated(OWNER, WS)
-    // Create enough records to exceed a small bound. Each create emits 2
-    // events (record + block), so 3 creates > bound 4.
+
     await createRecord(owner, 'Bound 1', PROJ)
     await createRecord(owner, 'Bound 2', PROJ)
     await createRecord(owner, 'Bound 3', PROJ)
@@ -165,10 +152,9 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
       migratorUrl(),
     )
 
-    // Give the LISTEN a moment to register.
     await new Promise((r) => setTimeout(r, 100))
     await createRecord(owner, 'Live delivery', PROJ)
-    // Notify is async; poll briefly for delivery.
+
     for (let i = 0; i < 20 && received.length === 0; i++) {
       await new Promise((r) => setTimeout(r, 50))
     }
@@ -190,10 +176,8 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     )
     await new Promise((r) => setTimeout(r, 100))
 
-    // Mutate WS_B; the WS subscription must not deliver it.
     await createRecord(ownerB, 'Isolation other', PROJ_B)
-    // Mutate WS to confirm the subscription is still alive and would
-    // deliver WS events.
+
     await createRecord(owner, 'Isolation self', PROJ)
     for (let i = 0; i < 20 && received.length === 0; i++) {
       await new Promise((r) => setTimeout(r, 50))

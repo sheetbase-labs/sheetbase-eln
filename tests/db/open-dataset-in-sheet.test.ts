@@ -30,7 +30,6 @@ async function actor(user: string, workspace: string) {
   return client
 }
 
-/** A dataset made from a file: a schema with columns, and no sheet definition. */
 async function datasetFromFile(workspaceId: string, name: string) {
   const key = `from_file_${crypto.randomUUID().replaceAll('-', '')}`
 
@@ -135,7 +134,6 @@ describe('opening a dataset in a sheet', () => {
       ])
     ).rows[0].result
 
-    // Nothing a steward made fits, which is why "Open in a sheet" used to stop.
     expect(options).toEqual([])
 
     const opened = (

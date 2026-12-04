@@ -18,10 +18,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { addRunToNotebook } from '#/lib/pipelines/run-notebook'
 import type { CitationParagraph } from '#/lib/pipelines/run-notebook'
 
-/**
- * Cite a pipeline run in an experiment's notebook: the pipeline, run time,
- * inputs and kept datasets go in as a block of text with links to each. Nothing is signed or submitted.
- */
 export function AddRunToNotebook({
   paragraphs,
 }: {

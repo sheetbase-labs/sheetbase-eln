@@ -12,12 +12,6 @@ import { datasetFieldRelationshipSchema } from './dataset-schema-definition-rpc'
 
 export const RECORD_MODEL_VERSION_KIND = 'record_model_version'
 
-/**
- * MDL-02.3 — the steward's choice, made after seeing the impact and before a
- * field change is applied, about records pinned to an earlier version. It is
- * carried on the versioned definition so the apply RPC receives and records
- * it; publication itself never rewrites recorded values.
- */
 export type ModelChangeScope =
   'new-records-only' | 'also-migrate-open-experiments'
 
@@ -38,8 +32,6 @@ const optionSchema = modelMetadataSchema({
   displayOrder: z.number().int(),
 })
 
-// A version snapshotted from the stored options (the incident log's set-up)
-// writes `display_order`; read it as `displayOrder` so that version opens.
 const storedOptionSchema = modelMetadataSchema({
   ...optionFields,
   display_order: z.number().int(),
@@ -48,8 +40,6 @@ const storedOptionSchema = modelMetadataSchema({
   displayOrder,
 }))
 
-// IDs name canonical fields, not per-version copies. Unknown semantic metadata
-// is retained so editing a label cannot discard units, rules or relationships.
 const fieldSchema = modelMetadataSchema({
   id: z.uuid(),
   field_name: z.string().min(1),
@@ -70,7 +60,7 @@ const fieldSchema = modelMetadataSchema({
     .nullable()
     .optional(),
   section: z.string().nullable().optional(),
-  /** The record page's header says this field beside the ID and status. */
+
   show_in_header: z.boolean().optional(),
   source: z.string().nullable().optional(),
   required_for: z.enum(['release']).nullable().optional(),
@@ -164,8 +154,7 @@ export async function replaceRecordModelVersionDefinition(
     await client.rpc('replace_record_model_version_definition', {
       p_version_id: input.versionId,
       p_expected_revision: input.expectedRevision,
-      // The scope travels in the definition payload, so the existing evolution
-      // RPC receives it. A definition-only edit leaves it untouched.
+
       p_definition: input.migrationScope
         ? { ...input.definition, migrationScope: input.migrationScope }
         : input.definition,
@@ -181,16 +170,6 @@ export interface ModelMigrationResult {
   recordIds: string[]
 }
 
-/**
- * MDL-02.3 — "also migrate open experiments" is a real migration.
- *
- * The definition edit records the steward's choice; this is what honours it. It
- * upgrades the records the impact panel counted: those pinned to an older version
- * of the same model that are not archived, deleted or already approved. Each
- * record goes through the canonical per-record upgrade, so every migration is
- * attributed and audited. The batch is all-or-nothing: a refusal rolls the whole
- * call back rather than leaving half the records moved.
- */
 export async function migrateOpenExperimentsToModelVersion(
   client: DataClient,
   input: { modelId: string; versionId: string; reason: string },
@@ -207,7 +186,6 @@ export async function migrateOpenExperimentsToModelVersion(
   return { migrated: result.migrated, recordIds: result.recordIds }
 }
 
-/** Abandon an unsubmitted draft; the published version stays current. */
 export async function discardRecordModelVersion(
   client: DataClient,
   versionId: string,
@@ -233,7 +211,6 @@ export async function upgradeRecordModelRecord(
     reason: string
   },
 ) {
-  // Upgrades change the definition pin only. Values are never sent to this RPC.
   await client.rpc('upgrade_record_model_record', {
     p_record_id: input.recordId,
     p_version_id: input.versionId,

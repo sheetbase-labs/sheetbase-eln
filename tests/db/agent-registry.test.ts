@@ -1,16 +1,3 @@
-/**
- * Agent registry (migration 0018).
- *
- * - Workflows, runs and policy revisions are readable by members of the
- *   workspace and written only through the controlled functions.
- * - Pausing a workflow is for its owner or an administrator.
- * - Changing a policy needs a policy manager, a reason and a certified
- *   signature, and each change is the next numbered revision.
- * - A proposal that asks for a signature cannot be approved until it is signed,
- *   and one routed to a named approver is decided by that person or an admin.
- *
- * NOTE: requires a real PostgreSQL database; run via `pnpm test:db`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -34,7 +21,7 @@ async function actor(userId: string, workspaceId = WS): Promise<Client> {
   const client = await asRole('authenticator')
   clients.push(client)
   await client.query('SET ROLE authenticated')
-  // A person signed in to the app: a browser session.
+
   await setActorJwt(client, userId, workspaceId, {
     session_id: `session-${userId}`,
   })
@@ -95,7 +82,7 @@ beforeAll(async () => {
       ($1,$2,'owner'),($1,$3,'steward'),($1,$4,'member'),($1,$5,'member'),($6,$7,'owner')`,
     [WS, OWNER, STEWARD, WRITER_A, WRITER_B, OTHER_WS, OUTSIDER],
   )
-  // Only the steward and writer A are certified to sign.
+
   await migrator.query(
     `INSERT INTO api.user_signature_certifications(workspace_id,user_id,statement_version)
      VALUES ($1,$2,1),($1,$3,1)`,
@@ -252,7 +239,7 @@ describe('agent registry', () => {
       ),
       '42501',
     )
-    // The owner may manage policy but has not certified a signature.
+
     const owner = await actor(OWNER)
     await expect(
       owner.query(
@@ -274,7 +261,7 @@ describe('agent registry', () => {
       ]),
       '42501',
     )
-    // A writer who has not certified a signature cannot sign.
+
     const uncertified = await actor(WRITER_B)
     await expectDenied(
       uncertified.query('SELECT api.sign_agent_operation($1, $2, $3)', [

@@ -1,15 +1,3 @@
-// Structural screens check: for each ported ELN route, load it at the given
-// widths and assert one visible h1, no horizontal overflow, no console/page
-// errors and a 200. Optionally run in dark mode.
-//
-// Usage:
-//   node tests/browser-scripts/screens.mjs [baseUrl] [--widths 1440,390] [--dark]
-//   pnpm test:screens
-//   pnpm test:phone        (widths 390 only)
-//
-// This is the ELN port of sheetbase-app-3's tests/screens.mjs and tests/phone.mjs:
-// the fixture route ids are replaced by real ids discovered through the
-// same-origin /api/db proxy, so the check runs against the app's own data.
 import { chromium } from 'playwright'
 
 const base = process.argv[2]?.startsWith('http')
@@ -202,7 +190,6 @@ function routes(ids) {
       `/models/${ids.model}/edit?state=denied`,
     )
   if (ids.recordModel) {
-    // MDL-01/MDL-04: a workspace-defined record model is keyed, not a uuid.
     list.push(
       `/models/${ids.recordModel}`,
       `/models/${ids.recordModel}/records`,
@@ -262,20 +249,16 @@ for (const width of widths) {
   let page = await context.newPage()
   const errors = []
   const onPageError = (e) => {
-    // Known intermittent React max-update-depth on the legacy notebook route;
-    // the page renders correctly. Tracked in UI_PORT.md.
     if (e.message.includes('Maximum update depth exceeded')) return
     errors.push('pageerror: ' + e.message)
   }
   page.on('pageerror', onPageError)
   const onConsole = (m) => {
     if (m.type() !== 'error' || m.text().includes('hydrated')) return
-    // Dev auth-free mode: Better Auth's list-sessions has no session store and
-    // answers 401. It is a demo artifact, not a screen regression.
+
     const url = m.location()?.url ?? ''
     if (url.includes('/api/auth/list-sessions')) return
-    // Known intermittent React warning on the legacy notebook route under the
-    // dev server; the page is functional and no product error is raised.
+
     if (m.text().includes('Maximum update depth exceeded')) return
     errors.push(m.text())
   }

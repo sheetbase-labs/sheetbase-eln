@@ -1,9 +1,3 @@
-/**
- * Saved searches can be shared with the workspace. Anyone but a viewer can share
- * one; the person who saved it, or a workspace manager, can rename, unshare or
- * delete it; API clients read shared searches and run them, and never see
- * anyone's private ones.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -101,7 +95,7 @@ describe('shared saved searches', () => {
     await expect(share(carol, 'weekly REVIEW')).rejects.toThrow(
       /already exists/,
     )
-    // The person who saved it can save it again under the same name.
+
     await share(alice, 'weekly review', 'changed')
     const { rows } = await alice.query(
       `select count(*)::int n from api.saved_searches where lower(name) = 'weekly review'`,
@@ -236,7 +230,7 @@ describe('shared saved searches', () => {
     await expect(
       client.query(`select api.save_search('Nope', 'x')`),
     ).rejects.toThrow()
-    // A private search is not found, even by id.
+
     const { rows } = await alice.query(
       `select (api.save_search('Private again', 'p')).id`,
     )
@@ -266,7 +260,7 @@ describe('shared saved searches', () => {
       (await carol.query(`select count(*)::int n from api.saved_search_uses`))
         .rows[0].n,
     ).toBe(1)
-    // Alice has not opened it, and cannot see Carol's use.
+
     expect(
       (await alice.query(`select 1 from api.saved_search_uses`)).rowCount,
     ).toBe(0)
@@ -282,6 +276,6 @@ describe('shared saved searches', () => {
     await carol.query(`select api.touch_saved_search($1)`, [id])
     expect(
       (await carol.query(`select 1 from api.saved_search_uses`)).rowCount,
-    ).toBe(1) // only the earlier test's row, not this one
+    ).toBe(1)
   })
 })

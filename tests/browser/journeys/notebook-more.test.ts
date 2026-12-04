@@ -1,8 +1,3 @@
-/**
- * Journeys EXP-07 to EXP-14 and CORE-20/21: the writing surfaces of a
- * notebook (blocks, files, comments, deviations, the conclusion) and the
- * comparison of two runs.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -14,7 +9,6 @@ import {
   uniqueName,
   waitForHydration,
 } from './helpers'
-
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -30,8 +24,6 @@ async function newNotebook(page: Page, prefix: string): Promise<string> {
   return id
 }
 
-/** Add a block of the named kind from the block menu and say how many blocks
- * the notebook has afterwards. */
 async function addBlock(page: Page, kind: string): Promise<number> {
   const blocks = page.getByRole('group', { name: / block/ })
   await expect(blocks.first()).toBeVisible()

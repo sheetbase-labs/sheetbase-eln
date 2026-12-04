@@ -1,7 +1,3 @@
-/**
- * DSYS-05.4 — working sheets and saved analyses get stable per-workspace
- * SHT-nnnn / AN-nnnn display ids, assigned on insert and immutable afterwards.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -91,8 +87,7 @@ describe('sheet display id', () => {
   it('is immutable', async () => {
     const client = await actor()
     const id = await insertSheet(client, 'Immutable sheet')
-    // Direct updates are already blocked by the controlled-RPC guard; the
-    // prevent-change trigger keeps the id stable for RPC-driven updates too.
+
     await expect(
       migrator.query(
         `UPDATE api.sheet_instances SET display_id = 'SHT-9999' WHERE display_id = $1`,

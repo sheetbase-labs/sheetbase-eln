@@ -1,12 +1,3 @@
-/**
- * What plugins add to a model's record list: cell displays (by field type,
- * model, field or a plugin's own field type), computed columns with a header
- * menu, and actions for the chosen rows.
- *
- * The browser only asks; every function runs on the server through
- * `/api/plugins/run`, as the signed-in person, and each answer is checked
- * there before it comes back.
- */
 import * as React from 'react'
 import { z } from 'zod'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -52,7 +43,6 @@ import { PluginView } from './plugin-view'
 import { pluginRow } from './plugin-row'
 import { usePluginPoints } from './use-plugin-points'
 
-/** The most rows one call carries; the server refuses more. */
 const MAX_ROWS = 5000
 
 interface FieldTypeLink {
@@ -61,7 +51,6 @@ interface FieldTypeLink {
   type_id: string
 }
 
-/** Which model fields a person has given a plugin's field type. */
 export function useFieldPluginTypes(modelKey: string) {
   return useQuery({
     queryKey: ['plugin-hooks', 'field-types', modelKey],
@@ -77,7 +66,6 @@ export function useFieldPluginTypes(modelKey: string) {
 const applies = (models: string[] | undefined, modelKey: string) =>
   !models || models.includes(modelKey)
 
-/** Shows an action's answer: a notice, a small view in a dialog, or a file. */
 export function usePluginActionRunner() {
   const [view, setView] = React.useState<{
     title: string
@@ -248,7 +236,6 @@ function ColumnValue({
   return <span>{String(value)}</span>
 }
 
-/** The plugin cell displays for a dataset grid's columns, by column id. */
 export function usePluginGridCellDisplays(
   columns: ReadonlyArray<{ id: string; key: string; logicalType: string }>,
 ): CellDisplays | undefined {
@@ -262,11 +249,6 @@ export function usePluginGridCellDisplays(
   }, [points.tableCells, columns])
 }
 
-/**
- * The record list's plugin additions. `cellDisplay(field)` gives the display
- * to draw a field with (or nothing); `columns` are the computed columns;
- * `actions` are the row actions that apply to this model.
- */
 export function usePluginTableHooks({
   modelKey,
   fields,
@@ -276,7 +258,7 @@ export function usePluginTableHooks({
   modelKey: string
   fields: readonly ModelFieldDefinition[]
   records: readonly RecordModelRecord[]
-  /** False while the model's fields or records are still loading, so nothing is sent half-formed. */
+
   ready?: boolean
 }) {
   const points = usePluginPoints()
@@ -291,7 +273,6 @@ export function usePluginTableHooks({
     return map
   }, [fieldTypes.data])
 
-  /** The table cell point that draws this field, if one applies. */
   const cellFor = React.useCallback(
     (field: ModelFieldDefinition) => {
       const link = typeOf.get(field.fieldName)
@@ -342,7 +323,6 @@ export function usePluginTableHooks({
     [typeOf, points.fieldTypes, cellFor],
   )
 
-  /** A plugin renderer (a UI bundle) that draws this field's cells, if one applies. */
   const cellRenderer = React.useCallback(
     (
       field: ModelFieldDefinition,
@@ -410,8 +390,6 @@ export function usePluginTableHooks({
     })),
   })
 
-  // `run` is the runner's stable callback; the rest of the runner is state and
-  // JSX, which the columns do not read.
   const run = runner.run
 
   const columns = React.useMemo<RegistryColumn<RecordModelRecord>[]>(
@@ -424,7 +402,7 @@ export function usePluginTableHooks({
 
         return {
           id: `plugin:${item.extensionKey}:${item.id}`,
-          // The header carries its own menu button, so it is not a sort button too.
+
           enableSorting: false,
           header: () => (
             <ColumnHeader
@@ -472,7 +450,6 @@ export function usePluginTableHooks({
   return { cellDisplay, cellRenderer, columns, actions, runner }
 }
 
-/** Appears above the table when rows are chosen and a plugin has actions for them. */
 export function PluginActionBar({
   actions,
   selected,

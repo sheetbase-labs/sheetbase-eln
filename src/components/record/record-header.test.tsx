@@ -30,7 +30,7 @@ describe('RecordHeader', () => {
 
   it('hides the metadata row entirely when no meta fields are provided', () => {
     render(<RecordHeader recordType="Notebook" title="Bare notebook" />)
-    // No separator/meta row => no "Updated" label.
+
     expect(screen.queryByText(/Updated/)).toBeNull()
   })
 
@@ -48,7 +48,7 @@ describe('RecordHeader', () => {
     )
     expect(screen.getByText('Gareth Price')).toBeTruthy()
     expect(screen.getByText(/2h ago/)).toBeTruthy()
-    expect(screen.getByText('+2')).toBeTruthy() // 7 - 5 overflow
+    expect(screen.getByText('+2')).toBeTruthy()
     expect(screen.getByText('stability')).toBeTruthy()
   })
 

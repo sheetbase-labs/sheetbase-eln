@@ -1,13 +1,3 @@
-/**
- * Comparing a pipeline run's result with what re-running it produced.
- *
- * Pure: takes the two sets of rows, pairs them and says what was added,
- * removed or changed beyond a tolerance. Rows match when every cell is equal
- * (numbers within the tolerance); what is left over is paired by how many cells
- * still agree, so a row whose one value drifted shows as a changed value, not
- * as a removed row and an added row.
- */
-
 import { z } from 'zod'
 
 const numericCellSchema = z.union([
@@ -37,7 +27,6 @@ const diffCellSchema = z.union([
 
 const rawRowSchema = z.record(z.string(), z.unknown())
 
-// Keep original own keys, then parse every cell, including __proto__.
 const diffRowSchema = z
   .custom<z.infer<typeof rawRowSchema>>(
     (row) => rawRowSchema.safeParse(row).success,
@@ -55,13 +44,10 @@ const diffRowSchema = z
 
 export type DiffRow = z.output<typeof diffRowSchema>
 
-/** A relative tolerance; two numbers agree when they differ by at most this share of the larger. */
 export const DEFAULT_REPRODUCE_TOLERANCE = 1e-9
 
-/** How many example changes a reproduction keeps. */
 export const MAX_DIFF_EXAMPLES = 200
 
-/** Pairing leftovers is quadratic; beyond this many on a side, they pair in order. */
 const MAX_SIMILARITY_PAIRING = 1500
 
 export type DiffCell = string | number | boolean | null
@@ -77,7 +63,7 @@ export type DiffExample =
   | { kind: 'removed'; row: Record<string, DiffCell> }
   | {
       kind: 'changed'
-      /** The original row's position in the result, from 1. */
+
       position: number
       row: Record<string, DiffCell>
       cells: CellChange[]
@@ -91,22 +77,18 @@ export interface ReproduceDiff {
   removedRows: number
   changedRows: number
   changedCells: number
-  /** Columns present on one side only. */
+
   columnsAdded: string[]
   columnsRemoved: string[]
-  /** How many rows changed in each column. */
+
   changedColumns: Record<string, number>
-  /** The largest difference seen in each numeric column. */
+
   largestDelta: Record<string, number>
   examples: DiffExample[]
-  /** More changes than the examples hold. */
+
   truncated: boolean
 }
 
-/**
- * Turn any cell into something comparable and JSON-safe. Text stays text: a
- * caller that reads numerics back as strings converts them by column type first.
- */
 export const normaliseCell = diffCellSchema.parse.bind(diffCellSchema)
 
 export function cellsAgree(
@@ -134,7 +116,6 @@ function digitsFor(tolerance: number): number {
   return Math.min(17, Math.max(1, Math.floor(-Math.log10(tolerance))))
 }
 
-/** A string two rows share when they agree, so equal rows pair in one pass. */
 function rowKey(
   row: Record<string, DiffCell>,
   columns: string[],
@@ -198,7 +179,6 @@ function compareResultRows(
 
   const digits = digitsFor(tolerance)
 
-  // Pass 1: rows that agree exactly (within rounding) pair off.
   const pool = new Map<string, number[]>()
   after.forEach((row, index) => {
     const key = rowKey(row, shared, digits)
@@ -233,7 +213,6 @@ function compareResultRows(
     usedAfter.has(index) ? [] : [index],
   )
 
-  // Pass 2: pair what is left by how much of the row still agrees.
   const pairs: Array<[number, number]> = []
   const freeAfter = new Set(leftoverAfter)
 
@@ -254,7 +233,6 @@ function compareResultRows(
         }
       }
 
-      // Rows with nothing in common are a removal and an addition.
       if (best >= 0 && bestScore * 2 >= shared.length) {
         pairs.push([i, best])
         freeAfter.delete(best)
@@ -358,7 +336,6 @@ export const diffResultRows = z
   })
   .implement(compareResultRows)
 
-/** Matches means nothing differs: no rows, cells or columns. */
 export function diffMatches(diff: ReproduceDiff): boolean {
   return (
     diff.addedRows === 0 &&

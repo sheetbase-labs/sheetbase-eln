@@ -1,10 +1,3 @@
-/**
- * Serves the Parquet files of the open tables to readers that hold a lake
- * login. DuckDB and friends fetch them over HTTPS with `Range` requests, so the
- * app answers those the way an object store would. The login's secret is sent
- * as a bearer token (DuckDB: `CREATE SECRET ... (TYPE http, BEARER_TOKEN ...)`);
- * a login that is revoked, expired or whose member lost data access gets 401.
- */
 import { createHash } from 'node:crypto'
 
 import { getPool } from '#/db/pool.server'
@@ -14,7 +7,6 @@ import { MissingStorageObjectError } from '../file-storage/types'
 import type { ObjectStorage } from '../file-storage/types'
 
 export interface LakeFileDeps {
-  /** The workspace a token belongs to, or null when it is not valid. */
   tokenWorkspace: (tokenSha256: string) => Promise<string | null>
   storage: ObjectStorage
 }
@@ -40,7 +32,7 @@ function bearer(request: Request): string | null {
   const bearerMatch = /^Bearer\s+(\S+)$/i.exec(header)
 
   if (bearerMatch) return bearerMatch[1]
-  // Some clients can only send basic auth; the password is the secret.
+
   const basic = /^Basic\s+(\S+)$/i.exec(header)
 
   if (basic) {
@@ -75,11 +67,6 @@ async function readAll(
   return Buffer.concat(chunks)
 }
 
-/**
- * A `Response` body from a byte view. `Uint8Array` is a valid `BodyInit`; the
- * cast exists only because the DOM types pin `BufferSource` to an `ArrayBuffer`
- * while a view over the storage buffer is `ArrayBufferLike`.
- */
 function responseBody(bytes: Uint8Array): BodyInit {
   // SAFETY: every `Uint8Array` is a `BufferSource`, which `Response` accepts as a body; the DOM types cannot express a view over a shared buffer.
   // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- The two assertions step through `unknown` because neither `Uint8Array<ArrayBufferLike>` nor `BodyInit` is assignable to the other.
@@ -115,7 +102,6 @@ export async function handleLakeFile(
     return json(401, 'That lake login is not valid for this workspace.')
   }
 
-  // main/<table>/<file>.parquet — nothing else lives under the lake.
   const parts = splat.split('/')
 
   if (

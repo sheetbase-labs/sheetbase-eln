@@ -1,9 +1,3 @@
-/**
- * Lists, counts and search at the size of a lab with a few years of records:
- * ten thousand experiments and fifty thousand samples. What the lists read must
- * agree with what the counts say, page by page, and nothing may be missed past
- * the first page. See src/db/seed/scale.ts.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -21,10 +15,8 @@ const ARCHIVED_PROJECT = '00000000-0000-4000-8000-0000000047a2'
 const OWNER = 'ls-owner'
 const MEMBER = 'ls-member'
 
-/** A read that takes this long at this size is a regression, not noise. */
 const SLOW_MS = 30_000
 
-/** A count of every sample must come back well inside this, with room for a slow CI runner. */
 const COUNT_BUDGET_MS = 1_000
 
 let migrator: Client
@@ -66,7 +58,7 @@ beforeAll(async () => {
     projectIds: [PROJECT, ARCHIVED_PROJECT],
     userIds: [OWNER, MEMBER],
   })
-  // Retire a project after its work, as labs do; its records stay.
+
   await migrator.query(
     `UPDATE api.projects SET archived_at = now() WHERE id = $1`,
     [ARCHIVED_PROJECT],
@@ -130,7 +122,7 @@ describe('experiments at scale', () => {
         [OWNER],
       ),
     )
-    // "Scale run 77", "Scale run 770".."779" and "Scale run 7700".."7799".
+
     expect(searched.rows.reduce((sum, r) => sum + r.total, 0)).toBe(
       1 + 10 + 100,
     )
@@ -186,9 +178,6 @@ describe('samples at scale', () => {
   })
 
   it('counts all the samples in under a second for a member of the project', async () => {
-    // Row-level security used to ask "may I see this project?" once per row,
-    // which took seconds at this size. The answer is now worked out once per
-    // statement (migration 0049), so a plain count stays quick.
     const owner = await actor(OWNER)
     const start = Date.now()
     const { rows } = await owner.query<{ n: string }>(
@@ -206,7 +195,7 @@ describe('samples at scale', () => {
         `SELECT location FROM api.sample_storage_locations()`,
       ),
     )
-    // 40 freezers and 12 racks cycle together, so 120 distinct places.
+
     expect(rows).toHaveLength(120)
   })
 })

@@ -11,11 +11,6 @@ import type { WorkflowSettingsAction } from './settings-cards'
 const page = (kind: string | null) =>
   `/settings/lab/record-workflows?kind=${encodeURIComponent(kind ?? 'default')}`
 
-/**
- * Runs a workflow card's action. Loaded only in the browser, when a button is
- * pressed, in the person's own session: they, not the assistant, are the one
- * changing the workflow.
- */
 export async function runWorkflowSettingsAction(
   client: DataClient,
   action: WorkflowSettingsAction,

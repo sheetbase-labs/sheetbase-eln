@@ -1,4 +1,3 @@
-/** The instrument set-up cards in the browser: which actions are ours, how they run, their words. */
 import { rpcActionGuard } from '#/lib/assistant-call-cards'
 
 import { defineAssistant } from '../define'
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: rpcActionGuard(INSTRUMENT_SETUP_CARDS),
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runInstrumentSetupAction } = await import('./cards-run')
 
     return runInstrumentSetupAction(client, action)

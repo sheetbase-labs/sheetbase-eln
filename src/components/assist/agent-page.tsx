@@ -48,15 +48,6 @@ import {
 } from './chat/attachments'
 import { attachmentRef } from '#/lib/assistant-attachments'
 
-/**
- * The Agent page: the assistant as a page of its own. A list of the person's
- * chats on the left, the conversation in the middle, the message box under it.
- *
- * It is the same assistant as the side panel: the same endpoint, tools, confirm
- * cards, budget and agent permissions. Messages render through the panel's own
- * `ChatMessage`, so whatever card the assistant sends shows up here too.
- */
-
 const chats = new Map<string, Chat<AssistantUIMessage>>()
 
 function viewerTimeZone(): string | undefined {
@@ -114,15 +105,13 @@ export default function AgentPage({
 }: {
   workspaceId: string | null
   role: string | null
-  /** The chat in the address, or null for a fresh one. */
+
   chatId: string | null
   onOpenChat: (id: string) => void
   onNewChat: () => void
 }) {
-  // The chat list sheet (phone and tablet) is open for one chat: picking another
-  // chat changes the address, which closes it without a handler on every row.
   const [historyFor, setHistoryFor] = useState<string | null>(null)
-  // A fresh chat gets its id up front, so it can be saved as it goes.
+
   const [draftId, setDraftId] = useState(() => crypto.randomUUID())
 
   const activeId = chatId ?? draftId
@@ -212,7 +201,6 @@ export default function AgentPage({
   )
 }
 
-/** One chat: loads it if it was saved, then runs it. */
 function AgentChat({
   workspaceId,
   role,
@@ -287,7 +275,6 @@ function AgentChat({
   )
 }
 
-/** The assistant is off or not set up: say why, and where an owner can fix it. */
 function AgentUnavailable({
   readiness,
   role,
@@ -352,9 +339,6 @@ function ChatBody({
   const busy = status === 'submitted' || status === 'streaming'
   const waiting = isWaitingForAnswer(status, messages.at(-1))
 
-  // Save the chat each time an answer finishes (or fails), so a reload or a
-  // trip to another page finds it where it was left. The first save puts the
-  // chat's id in the address.
   const wasBusy = useRef(false)
   const savedOnce = useRef(saved)
 
@@ -388,8 +372,6 @@ function ChatBody({
       })
   }, [busy, messages, id, workspaceId, queryClient, onSaved])
 
-  // A card applied or dismissed after the answer was saved is saved too, so a
-  // later chat knows what the assistant made.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -514,10 +496,6 @@ function ChatBody({
   )
 }
 
-/**
- * The empty chat: one plain line on what the agent is for and a few questions
- * to start with, set just above the prompt where the answer will appear.
- */
 function AgentEmpty({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     <div

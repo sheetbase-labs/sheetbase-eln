@@ -52,8 +52,6 @@ const UNFILED = '__unfiled__'
 
 const projectRoute = getRouteApi('/projects/$projectId')
 
-/** The project's folders. Folders only organise; moving a record keeps its
- * ID, links, history and access. */
 function useProjectFolders(projectId: string) {
   const { project } = useProjectSummary(projectId)
   const { context } = projectRoute.useRouteContext()
@@ -69,7 +67,6 @@ function useProjectFolders(projectId: string) {
     queryFn: () => fetchRecordsForProject(notebookDataClient, projectId),
   })
 
-  // Same query the project frame reads, so the members are already cached.
   const membersQuery = useQuery({
     queryKey: ['project-members', projectId],
     queryFn: () => fetchProjectMembers(projectId),
@@ -183,18 +180,12 @@ function useProjectFolders(projectId: string) {
 
   const allOn = shown.length > 0 && shown.every((r) => selected.has(r.id))
 
-  // `project_members` derives `access_level` from the same permissions the
-  // folder RPCs enforce (`internal.can_edit_project`: the lead, a workspace
-  // owner/admin, or a project owner/editor), so owner or editor is exactly the
-  // server's `can_edit`. A project with a lead is not by itself editable.
   const access = membersQuery.data?.find(
     (member) => member.user_id === context.user.id,
   )?.access_level
 
   const canEdit = access === 'owner' || access === 'editor'
 
-  // Sidebar indentation follows the folder tree, not one level: a folder nested
-  // inside another nested folder sits deeper than its parent.
   const depths = useMemo(() => {
     const byId = new Map(folders.map((folder) => [folder.id, folder]))
     const values = new Map<string, number>()
@@ -203,7 +194,6 @@ function useProjectFolders(projectId: string) {
       let depth = 0
       let parentId = folder.parent_id
 
-      // Bounded by the folder count, so a malformed chain cannot spin.
       while (parentId && depth < folders.length) {
         depth += 1
         parentId = byId.get(parentId)?.parent_id ?? null

@@ -8,14 +8,12 @@ import {
 import type { FeatureActionResult } from '../define'
 import type { SheetCompositionAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runSheetCompositionAction(
   client: DataClient,
   action: SheetCompositionAction,
 ): Promise<FeatureActionResult | undefined> {
   switch (action.kind) {
     case 'sheet.materialize': {
-      // The digest comes from a fresh preview, so the save is of what the sheet holds now.
       const preview = await previewSheetMaterialization(
         {
           instanceId: action.instanceId,

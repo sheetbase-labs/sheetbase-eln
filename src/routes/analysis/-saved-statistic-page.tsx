@@ -13,11 +13,6 @@ import { statisticSummary } from '../-analysis-list-model'
 import { analysisTrail, useAnalysisPlace } from './-analysis-trail'
 import { useAnalysisStudioReads } from './-analysis-studio-hooks'
 
-/**
- * A saved statistic at its own address: its name in the header, and the
- * statistic already loaded and run on the rows it reads. Changing it here and
- * saving writes a new version of the same statistic.
- */
 export function SavedStatisticPage({
   statistic,
   workspaceId,

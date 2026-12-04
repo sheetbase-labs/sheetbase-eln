@@ -1,9 +1,3 @@
-/**
- * Where a SQL login connects. The host is deployment configuration
- * (SHEETBASE_SQL_HOST): the database is usually private, so the app cannot
- * guess a name people can reach. Unset means SQL access is not set up on this
- * deployment, and the app says so to data-access members.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 export interface SqlConnection {
@@ -21,7 +15,6 @@ export function formatSqlUrl(
   return `postgresql://${username}:<password>@${connection.host}:${connection.port}/${connection.database}`
 }
 
-/** Null when this deployment has not published a SQL host. */
 export const getSqlConnectionFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<SqlConnection | null> => {
     const [{ getRequestHeaders }, { getCurrentContext }] = await Promise.all([

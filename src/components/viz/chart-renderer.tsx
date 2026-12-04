@@ -11,12 +11,6 @@ export type {
 
 export { CHART_PALETTE } from '#/lib/chart-spec'
 
-/**
- * The renderer draws with the charts package (about 600 KB), which only
- * screens with a chart need. It loads on first use, so every other page no
- * longer downloads it. Until it arrives, a placeholder the size of the plot
- * holds the space, so the layout does not jump.
- */
 const LazyChartRenderer = React.lazy(() =>
   import('./chart-renderer-impl').then((module) => ({
     default: module.ChartRenderer,

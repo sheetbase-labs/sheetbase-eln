@@ -5,7 +5,6 @@ import {
   ReviewReviewers,
 } from '#/components/review/review-inspector-parts'
 
-/** The review side panel's progress and reviewers, in the shared list style. */
 const meta = {
   title: 'Review/Inspector parts',
   component: ReviewProgress,

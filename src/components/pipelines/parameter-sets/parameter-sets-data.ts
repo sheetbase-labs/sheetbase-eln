@@ -5,7 +5,6 @@ import type { PipelineParameter } from '#/lib/pipelines/config'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { DataClient } from '#/lib/data-client'
 
-/** A reusable parameter set as the table holds it. */
 export interface ParameterSetRow {
   id: string
   key: string
@@ -38,7 +37,6 @@ export function usePipelineParameterSets(
   })
 }
 
-/** The sets by key: what a version file's `include:` is read against. */
 export function setsByKey(
   rows: readonly ParameterSetRow[],
 ): Record<string, PipelineParameter[]> {

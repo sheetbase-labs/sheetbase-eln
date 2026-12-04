@@ -1,13 +1,3 @@
-/**
- * Requests as a board: a column for each stage a request passes through,
- * grouped by what the stage means (not started, active, done, cancelled),
- * since requests of every form read the same way here.
- *
- * Dragging a card is the handler's decision on it: accept, complete or
- * decline (`decide_request`), so who may move a card, the note to the asker and
- * the Inbox message are the ones the Handle dialog gives. A request that has
- * been completed or declined is settled and stays where it is.
- */
 import { useMemo } from 'react'
 
 import { FlowBoard } from '#/components/inventory/record-board'
@@ -26,7 +16,6 @@ const DECISIONS: readonly RequestDecision[] = [
   'completed',
 ]
 
-/** The stages as a workflow, so the board groups and words them as every board does. */
 function requestStages(): RecordWorkflow {
   return {
     id: null,
@@ -61,10 +50,6 @@ function decisionOf(key: string): RequestDecision | null {
   return DECISIONS.find((decision) => decision === key) ?? null
 }
 
-/**
- * The column a request sits in: its status when it is one of the four stages,
- * else the stage its lab's own status falls in by category.
- */
 function stageOf(row: RequestRow): string {
   switch (categoryOf(row.kind, row.status)) {
     case 'done':
@@ -86,7 +71,7 @@ const moves: BoardMoves = {
       ? null
       : { reason: 'not_allowed' }
   },
-  // A decline tells the asker why.
+
   asksWhy: (_card, _from, column) => column.status.key === 'declined',
   move: async (card, column, why) => {
     const decision = decisionOf(column.status.key)
@@ -109,11 +94,11 @@ export function RequestsBoard({
   isLoading,
 }: {
   rows: readonly RequestRow[]
-  /** The form a request was made on, by its kind. */
+
   formNames: ReadonlyMap<string, { name: string }>
-  /** Who asked, by user id. */
+
   askerNames: ReadonlyMap<string, string> | undefined
-  /** The forms this person handles. */
+
   handled: ReadonlySet<string>
   isLoading: boolean
 }) {
@@ -131,7 +116,7 @@ export function RequestsBoard({
           id: row.created_by_user_id,
           name: askerNames?.get(row.created_by_user_id) ?? '',
         },
-        // Only a form's handlers decide, and only while it is open.
+
         still:
           !handled.has(row.kind) ||
           nextDecisions(row.status, row.kind).length === 0,

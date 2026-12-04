@@ -34,8 +34,6 @@ export interface RevisionDiffReviewProps {
 
 const KINDS: RevisionChangeKind[] = ['added', 'removed', 'modified', 'moved']
 
-// Display order matches the diff engine's internal area ordering so filtered
-// controls follow the same sequence reviewers see changes in.
 const AREA_ORDER: RevisionChangeArea[] = [
   'metadata',
   'blocks',
@@ -457,10 +455,6 @@ export function RevisionDiffReview({
     setActiveIndex(next)
   }
 
-  // SHELL-03.3 — the Review scope's "Next and previous change" (N/P). The
-  // handlers step the diff's own selection; they only fire while the review
-  // workspace has set the `review` scope, so the same component used in a
-  // record history tab does not react to stray N/P keystrokes.
   useRegisterShortcuts(
     React.useMemo(
       () =>

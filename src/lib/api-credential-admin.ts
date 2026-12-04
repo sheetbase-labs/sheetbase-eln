@@ -1,10 +1,3 @@
-/**
- * Owner-gated admin server functions for API credentials.
- *
- * The table is `internal.api_credentials` (not PostgREST). Handlers load
- * session and database only on the server so this module stays importable
- * from the admin route.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import type { Scope } from '#/lib/api-credential-scopes'
@@ -119,8 +112,6 @@ export const listApiCredentialsFn = createServerFn({ method: 'POST' })
     const { db, credentials } = await loadSession(data.workspaceId)
     const rows = await credentials.listCredentials(db, data.workspaceId)
 
-    // Administration manages the workspace service identity; personal tokens
-    // are the owning member's own surface (src/lib/personal-api-tokens.ts).
     return rows.filter((row) => row.kind === 'service').map(toWire)
   })
 
@@ -136,8 +127,6 @@ export const createApiCredentialFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<CreatedCredentialWire> => {
     const { db, credentials, context } = await requireOwner(data.workspaceId)
 
-    // The mutation and its activity event commit together: a credential must
-    // never exist without its audit trail.
     const created = await db.transaction(async (tx) => {
       const minted = await credentials.createCredential(tx, {
         workspaceId: data.workspaceId,

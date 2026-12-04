@@ -1,16 +1,3 @@
-/**
- * Agent action permissions, checks and lab watchers.
- *
- * Proves, against a freshly migrated sheetbase_test database:
- *  - an action is Ask by default, and an admin can set Auto or Never for
- *    everyone, one role or one service credential (most specific wins);
- *  - signing, submitting for review, amending, locking and deleting are Never
- *    and cannot be changed;
- *  - a request is refused, left waiting or ready to run depending on the level,
- *    only a signed-in person decides it, and only the one who decided finishes it;
- *  - watchers find low stock and lots about to expire, close findings that stop
- *    being true, and a finding can be dismissed or snoozed.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -26,7 +13,6 @@ let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
 const clients: Client[] = []
 
-/** A person signed in to the app: a browser session. */
 async function asUser(userId: string): Promise<Client> {
   const client = await asRole('authenticator')
   clients.push(client)
@@ -115,7 +101,6 @@ describe('agent action permissions', () => {
     )
     expect(await level(credential, 'request_reagent_order')).toBe('ask')
 
-    // Back to the default removes the setting.
     await owner.query(
       `SELECT api.set_agent_action_policy($1::uuid, 'request_reagent_order', 'default', 'role', 'member')`,
       [WS],
@@ -145,7 +130,7 @@ describe('agent action permissions', () => {
         '22023',
       )
     }
-    // An ordinary request to send work to the lab is not a review submission.
+
     expect(await level(owner, 'submit_request')).toBe('ask')
   })
 
@@ -167,7 +152,7 @@ describe('agent action permissions', () => {
     const waiting = await request(credential, 'start_stocktake', 'req-ask-1')
     expect(waiting.status).toBe('pending')
     expect(waiting.requested_by_credential_id).toBe(CREDENTIAL)
-    // The same key gives back the same request.
+
     expect((await request(credential, 'start_stocktake', 'req-ask-1')).id).toBe(
       waiting.id,
     )
@@ -278,7 +263,7 @@ describe('lab watchers', () => {
         ])
       ).rows[0].n,
     ).toBe(1)
-    // Running again finds nothing new.
+
     expect(
       (
         await owner.query(`SELECT api.run_lab_watcher($1::uuid) AS n`, [
@@ -297,13 +282,11 @@ describe('lab watchers', () => {
     )
     expect(findings[0].suggested_action.action).toBe('request_reagent_order')
 
-    // They reach the owner's Inbox.
     const inbox = await owner.query(
       `SELECT kind, source_id FROM api.my_work_items WHERE kind = 'watcher_finding'`,
     )
     expect(inbox.rows).toHaveLength(2)
 
-    // Stock arrives: the low-stock finding closes by itself.
     await migrator.query(
       `UPDATE api.records SET properties = properties || '{"quantity": 20}' WHERE id = $1`,
       [low],

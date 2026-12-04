@@ -1,9 +1,3 @@
-/**
- * Seeded-data sweep: open every seeded experiment on every tab, as a scientist
- * would, and fail on a server error, a page error, or an error message on the
- * page. The journey specs mostly build their own rows; this one reads the rows
- * the design seed made (drafts, in review, approved, locked, on hold).
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -34,8 +28,6 @@ async function watch(page: Page, problems: string[], where: () => string) {
   })
 }
 
-// One test per tab, each sweeping every sampled experiment, so the sweep
-// spreads across workers instead of running as one long test.
 test.describe.configure({ mode: 'parallel' })
 
 async function sampledExperiments() {
@@ -50,7 +42,7 @@ async function sampledExperiments() {
       ).rows,
   )
   expect(experiments.length).toBeGreaterThan(10)
-  // Up to four of each state keeps the sweep to a few minutes.
+
   const perStatus = new Map<string, number>()
   return experiments.filter((exp) => {
     const n = perStatus.get(exp.status) ?? 0

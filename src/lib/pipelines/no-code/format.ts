@@ -1,14 +1,3 @@
-/**
- * The generated SQL of a no-code step as lines to read, the way the board draws it:
- *
- *   SELECT *,
- *     ROUND(...) AS step_yield_pct
- *   FROM previous
- *
- * Display only. The stored statement is the one line `generate.ts` writes, and a line break is
- * added only at a clause keyword outside quotes and brackets, so the lines joined with a space
- * are the statement again.
- */
 const BREAK_BEFORE = ['FROM', 'WHERE', 'LEFT JOIN', 'INNER JOIN', 'ON']
 
 export function sqlLines(statement: string): string[] {
@@ -49,7 +38,6 @@ export function sqlLines(statement: string): string[] {
 
     line += ch
 
-    // After "SELECT *," the added columns start on a line of their own, indented.
     if (depth === 0 && line === 'SELECT *, ') {
       lines.push('SELECT *,')
       line = '  '

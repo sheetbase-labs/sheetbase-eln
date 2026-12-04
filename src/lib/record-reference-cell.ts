@@ -1,14 +1,3 @@
-/**
- * CORE-04.2 Record-reference cell contract.
- *
- * A Sheet Record-reference cell is the interaction/display type for a
- * structured Record relationship. The persisted value is always the Record
- * UUID. Human Record ID and Name are display/search only. The UUID is written
- * solely to the column's authoritative Sheet write-back target (Dataset
- * reference field, Instance-local field, or Model reference field). Notebook
- * `create_record_link` is a separate contextual link and is not created as a
- * side effect of this cell.
- */
 import { z } from 'zod'
 
 const referenceText = z.string()

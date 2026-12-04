@@ -1,9 +1,3 @@
-/**
- * An image with its annotations drawn on top (arrows, labels, lane names).
- * The image itself is never changed; the marks are an SVG layer above it and
- * the lane names sit in a strip above it. `renderAnnotatedPng` bakes the same
- * marks into a PNG copy for slides and papers.
- */
 import * as React from 'react'
 
 import {
@@ -18,7 +12,6 @@ import type { ImageSize } from './image-annotation-rendering'
 
 export type { ImageSize } from './image-annotation-rendering'
 
-/** SVG layer for arrows and labels. Lanes are drawn by the caller. */
 export function AnnotationMarks({
   annotations,
   size,
@@ -94,7 +87,7 @@ export function AnnotatedImage({
   annotations: readonly ImageAnnotation[]
   className?: string
   imageClassName?: string
-  /** Drawn above the marks, for the editor's pointer layer. */
+
   children?: React.ReactNode
   onSize?: (size: ImageSize) => void
 }) {

@@ -2,13 +2,6 @@ import { z } from 'zod'
 
 import type { ExperimentPlan } from './planner/plan'
 
-/**
- * The experiment planner from the assistant. The model names things the way
- * people do, the server finds them and sends back a card, and nothing happens
- * until the person presses the button. The card creates the experiment, with
- * its parts, plate, worklist and samples, in one step.
- */
-
 export const PLAN_TOOL = 'sheetbase.planner.plan_experiment'
 
 export const PLANNER_PROPOSE_TOOL_NAMES = [PLAN_TOOL] as const
@@ -111,7 +104,6 @@ export const proposePlanSchema = z.strictObject({
   warnings: z.array(z.string().max(300)).max(10).optional(),
 })
 
-/** What a planner card does when its button is pressed. */
 export type PlannerAction = {
   kind: 'plan.apply'
   projectId: string
@@ -139,16 +131,8 @@ const looseArgs = z.looseObject({
   summary: z.string().optional(),
 })
 
-/** Tool-call markup the model sometimes leaks into a value. */
 const STRAY_MARKUP = /<\/?(?:parameter|summary|invoke|function_calls?)\b/i
 
-/**
- * Smooths what a model commonly gets wrong before the plan is checked, so a
- * retry is not needed for it: a missing title is taken from the other title or
- * the goal, and text over a length limit is cut to fit. Returns an error
- * message when a value carries leaked tool markup, since the field it swallowed
- * is lost and the model has to send the call again.
- */
 export function tidyPlanArgs(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; the loose schema below parses what it needs and the plan schema checks the rest.
   args: unknown,

@@ -1,7 +1,3 @@
-/**
- * The Docker-free runner: the same HTTP protocol, a child process per call.
- * Needs python3 with pandas (the worker's own requirement), as the runner tests do.
- */
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import type { AddressInfo } from 'node:net'

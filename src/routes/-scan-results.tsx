@@ -12,12 +12,6 @@ import type { ScanTarget } from '#/components/scan/scan-data'
 import { ScanSampleActions } from '#/components/scan/scan-sample-actions'
 import { t } from '#/copy'
 
-/**
- * The Scan screen's result panels: what a resolved code is, what a miss
- * suggests, and the codes resolved so far in this session.
- */
-
-/** One resolved code: the record it is, and what can be done from here. */
 export function ScanHitCard({
   hit,
   onChanged,
@@ -87,7 +81,6 @@ export function ScanHitCard({
   )
 }
 
-/** A code that found nothing, with the identifiers it might have meant. */
 export function ScanMissNotice({
   code,
   suggestions,
@@ -123,7 +116,6 @@ export function ScanMissNotice({
   )
 }
 
-/** A code that could not be read at all: not the same as a miss. */
 export function ScanErrorNotice({ message }: { message: string }) {
   return (
     <Notice tone="bad" title={t('library.scan.page.couldNotResolveThisCode')}>
@@ -132,7 +124,6 @@ export function ScanErrorNotice({ message }: { message: string }) {
   )
 }
 
-/** The codes resolved in this session, newest first. */
 export function ScanRecentList({
   recent,
   onOpen,

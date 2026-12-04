@@ -7,16 +7,13 @@ export interface UploadedExperimentFile {
   fileIdentifier: string
 }
 
-/** What `POST /api/files/upload-authorize` answers: the record the bytes go to. */
 const UPLOAD_META = z.object({
   fileRecordId: z.string(),
   fileIdentifier: z.string(),
 })
 
-/** What `PUT /api/files/{fileRecordId}/version` answers: the version it wrote. */
 const VERSION_RECEIPT = z.object({ version: z.number() })
 
-/** The `error` object a refusal carries; anything else reads as no message. */
 const REFUSAL_BODY = z.object({
   error: z.object({ message: z.string() }).optional(),
 })
@@ -29,11 +26,6 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   )
 }
 
-/**
- * Put a file on an experiment. The upload is authorised through the canonical
- * RPC, the bytes stream to the storage boundary (which computes the hash), and
- * the experiment then links the file record, so it lists under Files.
- */
 export async function uploadFileToExperiment(
   client: DataClient,
   input: { projectId: string; experimentId: string; file: File },
@@ -73,8 +65,6 @@ export async function uploadFileToExperiment(
   return meta
 }
 
-/** Save a file as the next version of an uploaded file; earlier versions stay
- * downloadable. */
 export async function uploadFileVersion(input: {
   fileId: string
   file: File
@@ -96,7 +86,6 @@ export async function uploadFileVersion(input: {
   return VERSION_RECEIPT.parse(await res.json())
 }
 
-/** The first lines of a file's extracted text, for the inspector preview. */
 export function previewLines(text: string | null, count = 6): string[] {
   if (!text) return []
 

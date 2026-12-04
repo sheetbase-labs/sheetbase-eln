@@ -1,4 +1,3 @@
-/** Chemical safety: GHS hazard pictograms, hazard statements and safety data sheets. */
 export const safety = {
   title: 'Chemical safety',
   signalWord: {

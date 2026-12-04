@@ -1,9 +1,3 @@
-/**
- * A gate that waits on a plugin check (migration plugin_check_gates): the app
- * runs the check and keeps the answer; the gate reads it, and it counts only
- * while the sheet is unchanged. Nobody can write an answer from the API.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

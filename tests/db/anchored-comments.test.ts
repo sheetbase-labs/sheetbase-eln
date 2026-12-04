@@ -1,8 +1,3 @@
-/**
- * REV-004 database contract: anchored comments on immutable revisions with
- * replies, resolution, workspace isolation, anchoring stability, live events
- * and honest departed-user rendering.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -67,8 +62,6 @@ async function submit(
   idempotencyKey: string,
   recordId = RECORD_A,
 ) {
-  // An open comment thread blocks submission (EXP-02.1), so a fixture that has
-  // been anchoring comments resolves them before it submits again.
   await migrator!.query(
     `UPDATE api.comments SET state='resolved', resolved_at=now(), resolved_by_user_id=$2
       WHERE record_id=$1 AND state='open'`,
@@ -138,8 +131,7 @@ beforeAll(async () => {
        ($4,'Owner B','owner-b@rev4.test',true)`,
     [OWNER_A, REVIEWER_A, COMMENTER_A, OWNER_B],
   )
-  // Exploratory review still requires a genuine active session, but no author
-  // signing grant. Keep these tests on their original default workflow.
+
   for (const userId of [OWNER_A, REVIEWER_A, COMMENTER_A, OWNER_B]) {
     await migrator!.query(
       `INSERT INTO internal.session(id,token,"userId","expiresAt") VALUES($1,$1,$2,now()+interval '1 hour')`,
@@ -161,8 +153,7 @@ beforeAll(async () => {
        ($1,$2,'R4A','Revision4 A'),($3,$4,'R4B','Revision4 B')`,
     [PROJECT_A, WS_A, PROJECT_B, WS_B],
   )
-  // Workspace roles alone are not project assignments. Give each participant
-  // only the explicit rights this comment/review fixture exercises.
+
   await migrator!.query(
     `INSERT INTO api.project_access(workspace_id,project_id,user_id,can_view,can_edit,can_review,can_manage,granted_by_user_id) VALUES
        ($1,$2,$3,true,true,true,true,$3),($1,$2,$4,true,false,true,false,$3),
@@ -332,7 +323,7 @@ describe('REV-004 anchored comments contract', () => {
     const source = await preview(owner)
     const second = await submit(owner, source.sourceDigest, 'rev4-second')
     const first = await latestRevisionId(owner)
-    // Submit again to get a stable comparison revision distinct from the latest.
+
     const third = await submit(owner, source.sourceDigest, 'rev4-third')
     const latest = third.revision.id
 
@@ -356,8 +347,7 @@ describe('REV-004 anchored comments contract', () => {
     )
     expect(rows[0].cmp).toBe(first)
     expect(rows[0].chg).toBe('metadata:record:title:modified')
-    // second revision id is referenced indirectly; keep it used to avoid
-    // a linter unused-variable complaint while documenting the chain.
+
     expect(second.revision.id).not.toBe(latest)
   })
 
@@ -404,7 +394,6 @@ describe('REV-004 anchored comments contract', () => {
       'Anchored before live drift',
     )
 
-    // Later draft edit: delete the live block and add a new one.
     await owner.query(`DELETE FROM api.blocks WHERE id = $1`, [BLOCK_A_ID])
 
     const { rows } = await owner.query(
@@ -414,7 +403,7 @@ describe('REV-004 anchored comments contract', () => {
     )
     expect(rows[0].block_id).toBe(BLOCK_A_ID)
     expect(rows[0].revision_id).toBe(revisionId)
-    // The block still exists in the immutable revision snapshot.
+
     const snap = await owner.query(
       `SELECT EXISTS(
          SELECT 1 FROM jsonb_array_elements(canonical_snapshot->'blocks') b
@@ -472,7 +461,7 @@ describe('REV-004 anchored comments contract', () => {
       `SELECT mentions FROM api.comments WHERE id = $1`,
       [created.id],
     )
-    // OWNER_B and unknown-user are not members of WS_A; only REVIEWER_A kept.
+
     expect(rows[0].mentions).toEqual([REVIEWER_A])
   })
 
@@ -504,7 +493,6 @@ describe('REV-004 anchored comments contract', () => {
     expect(rows[0].resolved_by_user_id).toBe(OWNER_A)
     expect(rows[0].resolved_at).toBeInstanceOf(Date)
 
-    // Reopening via a reply id resolves the thread root.
     const reopened = await reviewer.query(
       `SELECT api.reopen_comment_thread($1) AS result`,
       [root.id],
@@ -544,19 +532,17 @@ describe('REV-004 anchored comments contract', () => {
       'Private',
     )
 
-    // B cannot read A's comments.
     const visible = await ownerB.query(`SELECT id FROM api.comments`)
     expect(visible.rows).toHaveLength(0)
 
-    // B cannot reply to A's comment.
     await expect(reply(ownerB, created.id, 'Intruder')).rejects.toMatchObject({
       code: '42501',
     })
-    // B cannot resolve A's thread.
+
     await expect(
       ownerB.query(`SELECT api.resolve_comment_thread($1)`, [created.id]),
     ).rejects.toMatchObject({ code: '42501' })
-    // B cannot create a comment on A's revision.
+
     await expect(
       createComment(ownerB, revisionId, 'revision', {}, 'Cross workspace'),
     ).rejects.toMatchObject({ code: '42501' })
@@ -609,14 +595,10 @@ describe('REV-004 anchored comments contract', () => {
     )
     expect(created.authorUserId).toBe(COMMENTER_A)
 
-    // COMMENTER_A has no RESTRICT FK elsewhere (no revisions), so the only FKs
-    // are comments (SET NULL) and memberships (CASCADE).
     await migrator!.query(`DELETE FROM internal."user" WHERE id = $1`, [
       COMMENTER_A,
     ])
 
-    // Read as a still-member viewer; the departed author is no longer a
-    // member so their own session cannot see the workspace.
     const { rows } = await owner.query(
       `SELECT author_user_id, body FROM api.comments WHERE id = $1`,
       [created.id],
@@ -636,8 +618,6 @@ describe('REV-004 anchored comments contract', () => {
     )
     const submissionId = submitted.submission.id
 
-    // The reviewer's private drafts travel with the return: one call, so a
-    // returned review cannot arrive without the comments it promised.
     const { rows } = await reviewer.query(
       `SELECT api.return_revision_with_comments($1,$2,$3,$4,$5::jsonb) AS result`,
       [
@@ -671,11 +651,9 @@ describe('REV-004 anchored comments contract', () => {
       'first draft',
       'second draft',
     ])
-    // The author can resolve them, so they arrive open and anchored.
+
     expect(published.rows.every((row) => row.state === 'open')).toBe(true)
 
-    // A refused return publishes nothing: the submission is no longer in the
-    // state the caller believed, so the drafts must not leak.
     await expect(
       reviewer.query(
         `SELECT api.return_revision_with_comments($1,$2,$3,$4,$5::jsonb) AS result`,

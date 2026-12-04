@@ -16,7 +16,6 @@ import type { ProxyPath } from './postgrest-path'
 
 const SECRET = 'test-secret-with-32-characters-minimum!!'
 
-/** A claim value as a token body carries it: JSON the caller supplies. */
 type ClaimValue =
   | string
   | number
@@ -477,7 +476,6 @@ describe('verifyApiClientToken', () => {
   })
 
   it('rejects an authenticated token without the personal kind marker', async () => {
-    // Browser-session JWT shape: role authenticated with a sub but no kind.
     const token = await mint({
       workspace_id: 'ws-1',
       credential_id: 'cred-1',
@@ -510,7 +508,6 @@ describe('verifyApiClientToken', () => {
   })
 })
 
-/** A token's lifetime in seconds, decoded rather than asserted: jose leaves exp and iat optional. */
 function tokenTtl(token: string): number {
   const { exp, iat } = z
     .object({ exp: z.number(), iat: z.number() })

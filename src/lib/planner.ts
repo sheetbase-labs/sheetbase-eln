@@ -1,19 +1,7 @@
-/**
- * OPS-005 — Study Planner domain model and persistence boundary.
- *
- * Wire mappers, typed wrappers around the study planner RPCs (migration 0051),
- * and timeline navigation helpers. PostgreSQL and RLS remain the
- * authoritative access-control boundary; these helpers drive the UI,
- * normalise wire shapes and map RPC error codes to actionable messages.
- */
 import type { DataClient } from './data-client'
 import { DataClientError } from './data-client'
 import { dateTimeFormat } from './intl-cache'
 import { now as appNow } from '#/lib/clock'
-
-// ---------------------------------------------------------------------------
-// Wire shapes (PostgREST snake_case).
-// ---------------------------------------------------------------------------
 
 export type StudyTaskType = 'task' | 'milestone'
 
@@ -140,10 +128,6 @@ export interface StudyDeliverableWire {
   updated_at: string
 }
 
-// ---------------------------------------------------------------------------
-// Domain types (camelCase, used by the UI).
-// ---------------------------------------------------------------------------
-
 export interface StudyWorkstream {
   id: string
   workspaceId: string
@@ -268,10 +252,6 @@ export interface StudyTaskInput {
   }>
 }
 
-// ---------------------------------------------------------------------------
-// Wire → domain mappers.
-// ---------------------------------------------------------------------------
-
 export function toStudyWorkstream(wire: StudyWorkstreamWire): StudyWorkstream {
   return {
     id: wire.id,
@@ -388,10 +368,6 @@ export function toStudyTask(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
-
 export const plannerQueryKeys = {
   workstreams: (workspaceId: string) =>
     ['ops-005', 'workstreams', workspaceId] as const,
@@ -404,10 +380,6 @@ export const plannerQueryKeys = {
   dependencies: (workspaceId: string) =>
     ['ops-005', 'dependencies', workspaceId] as const,
 }
-
-// ---------------------------------------------------------------------------
-// Data fetchers.
-// ---------------------------------------------------------------------------
 
 export async function fetchStudyWorkstreams(
   client: DataClient,
@@ -467,7 +439,6 @@ export async function fetchStudyDeliverables(
   return rows.map(toStudyDeliverable)
 }
 
-/** Add a "done when" condition to a milestone (a study deliverable). */
 export async function createStudyDeliverable(
   client: DataClient,
   input: { taskId: string; name: string; dueAt?: string | null },
@@ -479,7 +450,6 @@ export async function createStudyDeliverable(
   })
 }
 
-/** Mark a condition met (`delivered`) or reopen it (`planned`). */
 export async function setStudyDeliverableStatus(
   client: DataClient,
   input: { id: string; status: StudyDeliverableStatus },
@@ -490,7 +460,6 @@ export async function setStudyDeliverableStatus(
   })
 }
 
-/** Link a condition to the record that is its evidence, by record identifier. */
 export async function linkStudyDeliverableEvidence(
   client: DataClient,
   input: { id: string; recordIdentifier: string },
@@ -528,14 +497,6 @@ export async function fetchStudyDependencies(
   return rows.map(toStudyTaskDependency)
 }
 
-/**
- * Milestone risk, derived by `api.milestone_risks` (R5-CONFIG-05).
- *
- * The rule is stated in the plan UI: `late` when the due date has passed and
- * the milestone is not completed; `at_risk` when it is due within 14 days and a
- * "done when" condition or a milestone it depends on is still open. Risk is a
- * read model, never a stored field.
- */
 export type MilestoneRiskState = 'done' | 'late' | 'at_risk' | 'on_track'
 
 export interface MilestoneRisk {
@@ -566,7 +527,6 @@ interface MilestoneRiskWire {
   blocking_title: string | null
 }
 
-/** Milestone risk for every milestone in a workspace (R5-CONFIG-05). */
 export async function fetchMilestoneRisks(
   client: DataClient,
   workspaceId: string,
@@ -600,11 +560,6 @@ export interface PlanFromProjectResult {
   conditions: number
 }
 
-/**
- * Start a project's plan from another project's plan (R5-CONFIG-05). The
- * source plan is read and copied through the canonical milestone RPCs, so
- * completion is reset and no records or evidence are copied.
- */
 export async function createPlanFromProject(
   client: DataClient,
   input: {
@@ -620,7 +575,6 @@ export async function createPlanFromProject(
   })
 }
 
-/** Fetch all study task resources for a workspace (for conflict detection). */
 export async function fetchCalendarResourcesAsPlanner(
   client: DataClient,
   workspaceId: string,
@@ -632,10 +586,6 @@ export async function fetchCalendarResourcesAsPlanner(
 
   return rows.map(toStudyTaskResource)
 }
-
-// ---------------------------------------------------------------------------
-// RPC wrappers.
-// ---------------------------------------------------------------------------
 
 export async function createStudyWorkstream(
   client: DataClient,
@@ -789,7 +739,6 @@ interface StudyTaskDueChangeWire {
   changed_by_user_id: string | null
 }
 
-/** Milestone date history, newest first (PROJ-02). */
 export async function fetchStudyTaskDueChanges(
   client: DataClient,
   taskId: string,
@@ -811,7 +760,6 @@ export async function fetchStudyTaskDueChanges(
   }))
 }
 
-/** Move a milestone's due date with a required reason and audit history. */
 export async function moveStudyTaskDue(
   client: DataClient,
   input: {
@@ -831,7 +779,6 @@ export async function moveStudyTaskDue(
   })
 }
 
-/** Show or hide a milestone on the client portal (reason required to hide). */
 export async function setStudyTaskClientVisible(
   client: DataClient,
   input: {
@@ -898,10 +845,6 @@ export async function assignTaskResource(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Error mapping.
-// ---------------------------------------------------------------------------
-
 export function describePlannerError<Cause>(error: Cause): string {
   if (!(error instanceof DataClientError))
     return 'Could not complete the planner operation. Try again.'
@@ -924,10 +867,6 @@ export function describePlannerError<Cause>(error: Cause): string {
   return messages.get(error.code) ?? error.message
 }
 
-// ---------------------------------------------------------------------------
-// Status styling tokens (matches the mockup palette).
-// ---------------------------------------------------------------------------
-
 export const TASK_STATUS_TOKENS: Record<StudyTaskStatus, string> = {
   not_started: 'bg-muted text-muted-foreground border-border',
   in_progress: 'bg-selection text-info border-info',
@@ -937,10 +876,6 @@ export const TASK_STATUS_TOKENS: Record<StudyTaskStatus, string> = {
   cancelled: 'bg-muted text-muted-foreground border-border line-through',
 }
 
-/**
- * Maps task statuses to `Badge` variants so status pills use the shared
- * semantic tokens (UI-005) instead of one-off className combinations.
- */
 export const TASK_STATUS_BADGE_VARIANT: Record<
   StudyTaskStatus,
   'outline' | 'info' | 'success' | 'warning' | 'danger'
@@ -976,11 +911,6 @@ export const PRIORITY_TOKENS: Record<StudyTaskPriority, string> = {
   critical: 'text-danger-text',
 }
 
-// ---------------------------------------------------------------------------
-// Timeline helpers.
-// ---------------------------------------------------------------------------
-
-/** The date to use for positioning a task on the timeline. */
 export function taskStartDate(task: StudyTaskWire | StudyTask): Date {
   const isMilestone =
     'task_type' in task
@@ -999,7 +929,6 @@ export function taskStartDate(task: StudyTaskWire | StudyTask): Date {
   return new Date(starts ?? appNow().getTime())
 }
 
-/** The end date for positioning a task bar. */
 export function taskEndDate(task: StudyTaskWire | StudyTask): Date {
   const isMilestone =
     'task_type' in task
@@ -1018,7 +947,6 @@ export function taskEndDate(task: StudyTaskWire | StudyTask): Date {
   return new Date(ends ?? appNow().getTime())
 }
 
-/** Duration in days (inclusive, minimum 1). */
 export function taskDurationDays(task: StudyTaskWire | StudyTask): number {
   const start = taskStartDate(task)
   const end = taskEndDate(task)
@@ -1029,7 +957,6 @@ export function taskDurationDays(task: StudyTaskWire | StudyTask): number {
   )
 }
 
-/** ISO week number for a date (周一 = W01 basis). */
 export function isoWeekNumber(date: Date): number {
   const d = new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -1042,7 +969,6 @@ export function isoWeekNumber(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
 }
 
-/** Format a week label like "W28 7-13 Jul". */
 export function weekLabel(weekStart: Date, timeZone: string): string {
   const wk = isoWeekNumber(weekStart)
 
@@ -1068,7 +994,6 @@ export function weekLabel(weekStart: Date, timeZone: string): string {
   return `W${wk} ${range}`
 }
 
-/** One field of a formatted date, as a number; the format always reports it. */
 function datePart(parts: Intl.DateTimeFormatPart[], type: string): number {
   const part = parts.find((entry) => entry.type === type)
 
@@ -1077,7 +1002,6 @@ function datePart(parts: Intl.DateTimeFormatPart[], type: string): number {
   return Number(part.value)
 }
 
-/** Monday of the week containing `date` (in timezone). */
 export function startOfWeekInZone(date: Date, timeZone: string): Date {
   const parts = dateTimeFormat('en-CA', {
     timeZone,
@@ -1124,12 +1048,10 @@ function wallClockOffsetMs(instant: Date, timeZone: string): number {
   return wallMs - instant.getTime()
 }
 
-/** Add days to a date. */
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 86_400_000)
 }
 
-/** Format a date as a short date in the timezone. */
 export function formatDateInZone(instant: Date, timeZone: string): string {
   return dateTimeFormat('en-GB', {
     timeZone,
@@ -1139,7 +1061,6 @@ export function formatDateInZone(instant: Date, timeZone: string): string {
   }).format(instant)
 }
 
-/** Format a date as a compact date (e.g. 14 Jul). */
 export function formatShortDateInZone(instant: Date, timeZone: string): string {
   return dateTimeFormat('en-GB', {
     timeZone,
@@ -1148,7 +1069,6 @@ export function formatShortDateInZone(instant: Date, timeZone: string): string {
   }).format(instant)
 }
 
-/** Detect resource conflicts for a task (overlaps with other study task resources). */
 export function detectResourceConflicts(
   taskResources: StudyTaskResource[],
   allResources: StudyTaskResource[],

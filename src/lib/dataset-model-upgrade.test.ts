@@ -9,7 +9,6 @@ import {
 import type { DatasetModelUpgradePreview } from './dataset-model-upgrade'
 import type { JsonValue } from './workspace-admin'
 
-/** One canned body, matched by a fragment of the URL the client asks for. */
 type RouteResponse = readonly [fragment: string, body: JsonValue]
 
 function client(responses: readonly RouteResponse[]) {

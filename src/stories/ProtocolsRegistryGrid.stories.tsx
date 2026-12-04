@@ -5,13 +5,6 @@ import type { RowSelectionState, SortingState } from '@tanstack/react-table'
 import { ProtocolsRegistryGrid } from '#/components/protocols/protocols-registry-grid'
 import type { NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * The adopted registry screen, `src/routes/protocols.tsx`, rendered on fixture
- * records: ADR-0055 decision 4 asks for a story where the screen has no
- * design-parity row, and `/protocols` is not in the parity set. No route, query
- * or record is read — the records below are synthetic, and the name cells link
- * to a fixture id.
- */
 function fixture(
   identifier: string,
   title: string,
@@ -105,8 +98,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** The grid's own loading state, which the route passes while the query runs. */
 export const Loading: Story = { args: { isLoading: true } }
 
-/** No rows for the tab. */
 export const Empty: Story = { args: { rows: [] } }

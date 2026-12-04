@@ -1,10 +1,3 @@
-/**
- * API-006: health probes. Liveness proves the process is running; readiness
- * proves the application AND its dependencies (database, PostgREST) can serve.
- *
- * Both probes accept x-request-id and stamp it back on the response so an
- * operator can correlate a probe hit with logs.
- */
 import { Client } from 'pg'
 
 import { env, getDeploymentConfig } from '#/env.server'
@@ -43,8 +36,6 @@ export function evaluateMigrationCompatibility(
 async function probeDatabase(expectedMigration: string): Promise<ProbeResult> {
   const start = Date.now()
 
-  // Bounded: a hanging database must fail readiness within the probe window
-  // (parity with the 2s PostgREST timeout), not stall the endpoint.
   const client = new Client({
     connectionString: env.DATABASE_URL,
     connectionTimeoutMillis: 2000,
@@ -52,8 +43,6 @@ async function probeDatabase(expectedMigration: string): Promise<ProbeResult> {
   })
 
   try {
-    // A short-lived connection keeps the probe independent of application
-    // pools and is always closed, including migration-query failure paths.
     await client.connect()
     await client.query('SELECT 1')
     let appliedMigration: string | null = null
@@ -103,9 +92,6 @@ async function probePostgrest(): Promise<ProbeResult> {
   const timeout = setTimeout(() => controller.abort(), 2000)
 
   try {
-    // PostgREST admin server exposes /ready (and /live). We probe /ready
-    // because that is what tells us PostgREST can actually serve requests,
-    // not merely that the process is up.
     const response = await fetch(`${env.POSTGREST_ADMIN_URL}/ready`, {
       signal: controller.signal,
     })
@@ -134,12 +120,6 @@ export interface ReadinessReport {
   postgrest: ProbeResult
 }
 
-/**
- * Runs the readiness probes. Probes run in parallel so a slow PostgREST does
- * not delay the database signal. A failure on either dependency marks the
- * whole report not_ready; the body still reports both results so an operator
- * can see which dependency is broken.
- */
 export async function runReadiness(): Promise<ReadinessReport> {
   const deployment = getDeploymentConfig()
 
@@ -156,22 +136,10 @@ export async function runReadiness(): Promise<ReadinessReport> {
   }
 }
 
-/**
- * How long a readiness request keeps trying before it answers "not ready". The
- * demo's database and PostgREST sleep when nobody is using them and take a few
- * seconds to wake on the first request; a single 2 s probe turned every first
- * visit after a quiet spell into a 503. A dependency that is really down still
- * ends in a 503, a few seconds later.
- */
 export const WAKE_BUDGET_MS = 10_000
 
 const WAKE_PAUSE_MS = 500
 
-/**
- * Runs the probes until both are ready or `budgetMs` has passed, and returns the
- * last report. A migration the artifact cannot use never fixes itself, so it
- * is answered at once.
- */
 export async function runReadinessWithWake(
   run: () => Promise<ReadinessReport> = runReadiness,
   options: {
@@ -204,10 +172,6 @@ export async function runReadinessWithWake(
   }
 }
 
-/**
- * Keeps the detailed error message out of the public response body (it can
- * leak connection strings or hostnames); operators read it in logs instead.
- */
 function stripErrorForBody(probe: ProbeResult): ProbeResult {
   if (probe.ok) return probe
 
@@ -218,7 +182,6 @@ function stripErrorForBody(probe: ProbeResult): ProbeResult {
   }
 }
 
-/** Builds the liveness response — process is up, no dependency checks. */
 export function livenessResponse(request: Request): Response {
   const requestId = resolveRequestId(request.headers)
 
@@ -230,7 +193,6 @@ export function livenessResponse(request: Request): Response {
   )
 }
 
-/** Builds the readiness response from the probe report. */
 export function readinessResponse(
   request: Request,
   report: ReadinessReport,

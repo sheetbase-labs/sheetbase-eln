@@ -1,7 +1,3 @@
-/**
- * The protocol steps of an experiment, for choosing which one a plate belongs
- * to. Empty while loading or when the notebook has no steps.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { notebookDataClient } from '#/lib/notebook-data'

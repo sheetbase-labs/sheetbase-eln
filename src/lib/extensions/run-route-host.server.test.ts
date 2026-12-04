@@ -1,12 +1,5 @@
 // @vitest-environment node
-/**
- * An operation that calls into the app: the calls are made as the person, a
- * change waits for their yes, and the operation carries on with the answers.
- *
- * The route, the host-call loop and its deps are the real ones; the plugin's
- * Python run is replaced, because that is the one thing this harness is not
- * about.
- */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -30,7 +23,6 @@ vi.hoisted(() => {
   process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
 })
 
-// The plugin's Python run is the app's own subprocess boundary; the route imports `invokeExtension` directly and `ExtensionRunRouteDeps` exposes no seam for it, so this harness replaces that one module and exercises the host-call loop around it.
 // oxlint-disable-next-line anti-slop/no-module-mocking
 vi.mock('./runtime.server', async () => ({
   ExtensionRunError: class extends Error {},
@@ -48,7 +40,6 @@ vi.mock('./runtime.server', async () => ({
   defaultDeps: () => ({}),
 }))
 
-/** The plugin's Python settings: the route reads only the workspace's list. */
 const runtime: ExtensionRuntimeDeps = {
   loadInstall: async () => null,
   loadPackage: async () => null,
@@ -60,7 +51,6 @@ const runtime: ExtensionRuntimeDeps = {
   now: () => 0,
 }
 
-/** The installed plugin the host-call loop names when it performs a call. */
 const install: ExtensionWire = {
   id: 'ext-1',
   workspace_id: 'w',
@@ -135,10 +125,8 @@ const write = {
   arguments: { action: 'add_compound_lot' },
 }
 
-/** What a successful run answers with. */
 const doneBody = z.object({ output: z.unknown(), durationMs: z.number() })
 
-/** What a stopped run answers with. */
 const confirmBody = z.object({
   confirm: z.object({ index: z.number(), summary: z.string().nullable() }),
   hostResults: z.array(z.unknown()),

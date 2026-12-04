@@ -7,10 +7,6 @@ import {
 
 import { Route } from './help'
 
-/**
- * WORK-02.4 — the Help page is an authenticated static route; the shortcuts
- * helper opens the shell's registry-generated dialog from outside the shell.
- */
 describe('/help route (WORK-02.4)', () => {
   it('redirects to sign-in when unauthenticated', async () => {
     // SAFETY: help.tsx's beforeLoad reads only `context.auth` and `location`; this harness supplies both and the router supplies the rest of its argument in production.

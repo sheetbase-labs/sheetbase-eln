@@ -271,7 +271,6 @@ describe('withReadDeadline', () => {
     vi.useFakeTimers()
 
     try {
-      // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
       const stalled = withReadDeadline(
         new Promise(() => {}),
         'The project list',
@@ -309,7 +308,6 @@ describe('useWorkspaceMemberNames', () => {
       defaultOptions: { queries: { retry: false } },
     })
 
-    // Another reader of the shared key (the schedule page's neighbours) fills it.
     await client.fetchQuery({
       queryKey: workspaceMemberQueryKeys.identities,
       queryFn: fetchWorkspaceMemberIdentities,

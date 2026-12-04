@@ -77,11 +77,6 @@ interface FieldRow {
   field?: ModelFieldDefinition
 }
 
-/**
- * Fields tab for a built-in model (Experiment, Sample…): the standard fields
- * every record has, which stay fixed, and the fields this workspace added,
- * which an owner, admin or steward can add, rename, place and retire.
- */
 function useBuiltInFieldsState(model: BuiltInModel) {
   const fields = useBuiltInModelFields(model.key, { includeRetired: true })
   const [selected, setSelected] = useState<string | null>(null)
@@ -330,7 +325,6 @@ export function BuiltInModelFields({
             onRowSelectionChange={(updater) => {
               const next = functionalUpdate(updater, rowSelection)
 
-              // Standard fields have nothing to inspect.
               if (Object.keys(next).some((key) => key.startsWith('standard:')))
                 return
               onRowSelectionChange(updater)
@@ -421,10 +415,6 @@ export function BuiltInModelFields({
   )
 }
 
-/**
- * Add a field to a built-in model, or edit one already in use. Editing keeps
- * to what can change on a live field: its name, help text and placement.
- */
 function useBuiltInFieldDraft({
   model,
   workspaceId,
@@ -454,8 +444,6 @@ function useBuiltInFieldDraft({
 
   const options = useMemo(() => parseChoices(choices), [choices])
 
-  // A stand-in definition so the starting value uses the same input the
-  // record pages will.
   const draft: ModelFieldDefinition = {
     id: 'draft',
     modelKey: model.key,
@@ -522,7 +510,7 @@ function useBuiltInFieldDraft({
         description: description.trim() || null,
         logicalType: authoredFieldStorage(type).logicalType,
         required,
-        // An unticked optional yes/no field starts empty, not as "No".
+
         defaultValue:
           type === 'boolean'
             ? startValue === true || (required ? false : null)

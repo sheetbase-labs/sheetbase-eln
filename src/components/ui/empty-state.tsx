@@ -14,14 +14,14 @@ import { cn } from '#/lib/utils'
  * `description` says what would fill the space and `action` carries the one
  * next step (a `Button`, usually). The deprecated `body` alias that carried the
  * description through the migration is gone: every site passes `description`
- * now, and `docs/knowledge/design/empty-state-migration.md` records the sweep.
+ * now, and the empty-state migration records the sweep.
  *
  * The anatomy follows the shadcn `empty` item (`EmptyHeader`, `EmptyMedia`,
  * `EmptyTitle`, `EmptyDescription`, `EmptyContent`), restated as the props the
  * product's sites already use and centred in the space the rows would fill
  * (design system, EmptyState). The comparison against the
  * item, and the decision, are in
- * `docs/knowledge/design/component-comparison-record.md`.
+ * the component adoption record.
  */
 export function EmptyState({
   icon,

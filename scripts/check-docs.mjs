@@ -158,15 +158,21 @@ else {
   }
 }
 
-// No roadmap corpus or hand-off queue is part of the documentation.
-for (const path of ['docs/knowledge/NEXT.md', 'docs/knowledge/ROADMAP.md']) {
+// No roadmap, hand-off queue or ADR corpus is part of the documentation.
+for (const path of [
+  'docs/knowledge/NEXT.md',
+  'docs/knowledge/ROADMAP.md',
+  'docs/knowledge/decisions',
+]) {
   if (existsSync(join(ROOT, path)))
-    fail(`${path} exists. Feature and aspect pages replace the roadmap queue.`)
+    fail(
+      `${path} exists. Feature and aspect pages replace it; git history keeps it.`,
+    )
 }
 
 for (const entry of readdirSync(join(ROOT, 'docs/knowledge')))
-  if (entry.startsWith('roadmap-'))
-    fail(`docs/knowledge/${entry} exists. Delete the roadmap corpus.`)
+  if (entry.startsWith('roadmap-') || entry === 'decisions')
+    fail(`docs/knowledge/${entry} exists. Delete it.`)
 
 /** Every Markdown file under docs/. */
 function markdownFiles(dir) {
@@ -183,13 +189,13 @@ for (const path of markdownFiles(join(ROOT, 'docs'))) {
   const text = readFileSync(path, 'utf8')
   const relativePath = relative(ROOT, path)
 
-  // ADRs keep their historical wording. Everywhere else, describe the area
-  // rather than the programme that built it.
-  if (
-    !relativePath.startsWith('docs/knowledge/decisions/') &&
-    /\broadmap/i.test(text)
-  )
+  if (/\broadmap/i.test(text))
     fail(`${relativePath} refers to a roadmap. Describe the feature or aspect.`)
+
+  if (/\bADR-\d|\bdecision record\b/i.test(text))
+    fail(
+      `${relativePath} refers to an ADR. Describe the rule and where it is enforced.`,
+    )
 
   for (const target of linksIn(text)) {
     const resolved = resolve(dirname(path), target)

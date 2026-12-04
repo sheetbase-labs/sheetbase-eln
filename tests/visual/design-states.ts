@@ -508,7 +508,7 @@ export const DESIGN_STATES: DesignState[] = bothThemes([
   // `Notebook.dc.html`) and `.row-l` hairline also are. The comparison sits at
   // cause 3 already; the `Notebook-light/dark` rows that would compare these
   // lists are pending. See
-  // `docs/knowledge/design/row-chrome-migration.md` §Design-set impact before
+  // the row-chrome migration §Design-set impact before
   // re-measuring or re-rendering this row.
   { screen: 'RecordDetail', route: '/records/CB-0012', state: rec('CB-0012') },
   {

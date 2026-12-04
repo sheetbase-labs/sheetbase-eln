@@ -47,8 +47,6 @@ crosses features.
 - [Operations](operations/self-hosting.md) — run, configure, deploy, back up
   and recover an installation.
 - [Trust](trust/README.md) — security, SSO and validation evidence.
-- [Decisions](knowledge/decisions/0001-record-architectural-decisions.md) —
-  accepted ADRs. Read the one that governs the contract you touch.
 - [Product](knowledge/PRODUCT.md) and [design](knowledge/DESIGN.md) — the
   durable product boundary and visual language.
 

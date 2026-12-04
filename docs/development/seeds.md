@@ -215,7 +215,7 @@ This is **identifier coverage only**. Scientific values, units, names, dates,
 counts, audit history, receipts and screen states still need independent
 authority-backed coverage. Zero identifier misses alone does not meet
 DSYS-05's all-values exit. The immutable `canvas/` and `screen-text/` under
-`docs/knowledge/design/ui-system-v3/` remain the reference, not app-3 or
+the seeded screens remain the reference, not app-3 or
 current application screenshots.
 
 Rules:

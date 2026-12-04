@@ -13,7 +13,7 @@ import {
  * The vendored `@reui/number-field` copy (ADR-0055; `src/components/reui/`).
  *
  * It is a candidate, not an adoption: the comparison record
- * (`docs/knowledge/design/component-comparison-record.md`, row 2) declines it,
+ * (the component adoption record, row 2) declines it,
  * and the story stays because the code is in the tree and the harness pair
  * (`src/components/component-compare/pairs/quantity-field.tsx`) renders it.
  *

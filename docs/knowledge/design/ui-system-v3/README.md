@@ -1,6 +1,6 @@
 ---
 title: Sheetbase UI system v3 — design reference snapshot
-status: reference; adopted by ADR-0047
+status: reference; adopted design language
 last_reviewed: 2026-09-27
 ---
 
@@ -8,14 +8,14 @@ last_reviewed: 2026-09-27
 
 A verbatim snapshot of the Sheetbase ELN design: 126 screens on a design
 canvas, and the Sheetbase design system they are built from. It is the
-visual and behavioural target adopted by [ADR-0047](../../decisions/0047-ui-system-v3-adoption.md).
+visual and behavioural target now implemented by the production components.
 
 **This folder is reference material, not product code.** Nothing here is
 imported by the application. `design-system/components/bundle.js` and
 `bundle.css` only run inside the design canvas (they expect `window.React` and
 the canvas runtime). The ELN re-implements the tokens and components in
 `src/` and in `sheetbase-components`; see
-the adoption record in [ADR-0047](../../decisions/0047-ui-system-v3-adoption.md).
+the production components and [DESIGN.md](../../DESIGN.md).
 
 ## Source
 

@@ -8,7 +8,7 @@ import { Icon } from '#/components/icons'
  * dependency and as the pressed-state candidate for comparison pair
  * `pressed-chips`; it is not a ReUI item.
  *
- * Row 17 of `docs/knowledge/design/component-comparison-record.md` declined the
+ * Row 17 of the component adoption record declined the
  * pair: the shipped chip row already passes all eight applicable checklist
  * items, and the item's single tab stop on a `role="toolbar"` container is a
  * role change we would have to reason about. The story stays so the declined

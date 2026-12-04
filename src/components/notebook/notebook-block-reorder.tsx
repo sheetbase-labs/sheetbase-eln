@@ -16,7 +16,7 @@ import type { NotebookBlockProps } from './notebook-block'
  * The notebook reorders its blocks with the vendored ReUI `Sortable`
  * (`src/components/reui/sortable.tsx`, a `@dnd-kit` wrapper, installed from the
  * base-nova registry — see ADR-0055 and
- * `docs/knowledge/design/component-comparison-record.md` row 1). This module is
+ * the component adoption record row 1). This module is
  * the notebook's end of it: the row and its handle, the list that binds a drop
  * to the notebook's own move contract, and the move maths the caller's
  * optimistic writer needs.
@@ -166,7 +166,7 @@ export interface NotebookBlockRowProps {
    * puts `@dnd-kit`'s widget role and tab stop on the row container while the
    * drag listeners sit on the handle inside it, and a notebook row is a
    * labelled group, not a button. That override is condition C1 of the
-   * adoption, recorded in `docs/knowledge/design/component-comparison-record.md`.
+   * adoption, recorded in the component adoption record.
    */
   row?: React.ComponentProps<'div'> & {
     /** The notebook's row markers: `data-prose-run`, `data-active`, … */

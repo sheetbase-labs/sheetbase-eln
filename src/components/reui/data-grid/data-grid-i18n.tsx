@@ -7,7 +7,7 @@
  * Copy-and-own source, placed by hand from a scratch install (a plain install
  * resolves the item's bare registry dependencies into the legacy Radix kit at
  * `#/components/ui`, which ADR-0055 decision 1 says is not extended). See
- * `docs/knowledge/design/component-comparison-record.md`.
+ * the component adoption record.
  *
  * Changes from the registry file, and nothing else:
  * - `cn` re-pointed from the `cn` package to `#/lib/utils`, the helper that
@@ -19,7 +19,7 @@
  * - `tableLabel` added to the labels and applied to the table element: the
  *   item renders an unnamed `<table>`, and the v3 table it replaces carried an
  *   accessible name. Recorded as an integration fix-up in
- *   docs/knowledge/design/component-comparison-record.md (row 2, C5).
+ *   the component adoption record (row 2, C5).
  */
 export interface DataGridI18nLabels {
   /* The table element's accessible name. The registry item sets none; the v3

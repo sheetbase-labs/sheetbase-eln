@@ -41,7 +41,6 @@ mean "not visible".
 - [Data and evidence](data-and-evidence.md) for the object model and versions.
 - [`docs/knowledge/architecture/`](../knowledge/architecture/) for the detailed
   contracts.
-- [`docs/knowledge/decisions/`](../knowledge/decisions/) for accepted ADRs.
 - [Security](security.md) for RLS, tokens and attestation boundaries.
 
 ## Checks

@@ -11,7 +11,7 @@ import {
  * for the option-picker pair. It is stock shadcn, not a ReUI item: the pinned
  * registry serves neither `native-select` nor `select`.
  *
- * Row 18 of `docs/knowledge/design/component-comparison-record.md` kept ours and
+ * Row 18 of the component adoption record kept ours and
  * declined the install: both are the same platform `<select>`, so the same eight
  * of ten checklist items pass and the same two are the measured gaps, and the
  * item's own additions — an option/optgroup wrapper, a disabled-opacity rule, a

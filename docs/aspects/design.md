@@ -27,7 +27,6 @@ before legibility; use progressive disclosure rather than giant forms.
 - [`knowledge/DESIGN.md`](../knowledge/DESIGN.md) — the full visual language.
 - [`development/sheetbase-components.md`](../development/sheetbase-components.md)
   — the shared kit.
-- [`knowledge/design/`](../knowledge/design/) — component comparison records.
 - The product-design workflow lives in the version-pinned `.agent/design`
   submodule (`git submodule update --init .agent/design`).
 

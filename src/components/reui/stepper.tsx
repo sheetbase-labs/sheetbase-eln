@@ -14,7 +14,7 @@
  * `text-on-accent`, `bg-border-strong`, `outline-focus`, `text-label`). The
  * semantics it renders — `<nav>`, `<div>` items, a `role="tablist"` trigger set
  * — are the item's, and they are what the comparison in
- * `docs/knowledge/design/component-comparison-record.md` measures.
+ * the component adoption record measures.
  *
  * Local patches after ADR-0057 (this file is first-party-maintained source; a
  * registry re-sync merges these rather than taking the item over them):

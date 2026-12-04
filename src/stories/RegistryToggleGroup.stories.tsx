@@ -7,7 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from '#/components/reui/toggle-group'
  * `pressed-chips`. Not a ReUI item: the pinned registry answers 404 and says it
  * is shadcn's.
  *
- * Row 17 of `docs/knowledge/design/component-comparison-record.md` declined it.
+ * Row 17 of the component adoption record declined it.
  * Two things are visible in the stories below and are the reason: the group
  * announces `role="toolbar"` where the shipped chip row announces
  * `role="group"`, and it puts one tab stop on the container and forwards focus

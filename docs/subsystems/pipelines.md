@@ -21,8 +21,7 @@ Manual / scheduled / ELN event / authenticated webhook
                Delivery with retry/replay
 ```
 
-This extends [ADR-0042](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/decisions/0042-deterministic-pipelines.md)
-under [ADR-0046](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/decisions/0046-python-and-eln-pipeline-actions.md).
+This extends the deterministic pipeline model with Python and ELN pipeline actions.
 
 ## Concepts
 
@@ -262,7 +261,7 @@ The optional JSON payload supports the same references and is delivered as
 transaction as the ELN changes. The delivery engine supplies signing, retries,
 rate limits and replay. Receivers must deduplicate by `X-Sheetbase-Event-Id`.
 
-## Execution boundary (AUTO-02, hardened by ADR-0056)
+## Execution boundary (AUTO-02)
 
 SQL steps run server-side (`src/lib/pipeline-execute.server.ts`), but the
 untrusted statement never touches the connection that holds the run's

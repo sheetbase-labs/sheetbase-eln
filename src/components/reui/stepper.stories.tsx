@@ -19,7 +19,7 @@ import {
  * wrapper is a `role="tablist"`, `StepperNav` renders a `<nav>`, and its states
  * are active / completed / inactive — there is no failed step. The comparison
  * that declined it for the import flow is in
- * `docs/knowledge/design/component-comparison-record.md` (row 2), and the
+ * the component adoption record (row 2), and the
  * measurements it rests on are pinned in
  * `src/components/component-compare/component-compare.a11y.test.tsx` (S1).
  *

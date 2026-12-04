@@ -6,7 +6,7 @@ import { Kbd, KbdGroup } from '#/components/reui/kbd'
  * The vendored stock-shadcn `kbd` copy (ADR-0055; `src/components/reui/`).
  *
  * It is a candidate, not an adoption: the comparison record
- * (`docs/knowledge/design/component-comparison-record.md`, row 4) declines it in
+ * (the component adoption record, row 4) declines it in
  * favour of the v3 `Kbd`, and the story stays because the code is in the tree
  * and the harness pair (`src/components/component-compare/pairs/shortcut-keys.tsx`)
  * renders it.

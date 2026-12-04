@@ -1,13 +1,13 @@
 /**
  * Stock shadcn `native-select`, installed from the shadcn registry and placed
- * here by hand (ADR-0055 decision 2; see docs/knowledge/design/component-comparison-record.md):
+ * here by hand (ADR-0055 decision 2; see the component adoption record):
  *
  *   pnpm dlx shadcn@latest add native-select
  *
  * It is **stock shadcn, not a ReUI item**: the pinned ReUI registry serves no
  * `native-select` and no `select` at all, so there is no base-nova build of
  * this job to install. Recorded that way in
- * docs/knowledge/design/component-comparison-record.md.
+ * the component adoption record.
  *
  * Copy-and-own source. The changes are the `cn` import, re-pointed from the
  * `cn` package to `#/lib/utils`, and the colour tokens, restyled to Sheetbase

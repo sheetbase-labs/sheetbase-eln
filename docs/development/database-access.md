@@ -2,7 +2,7 @@
 
 How roles, schemas and privileges divide the database, and how an HTTP
 request's claims reach row-level-security policies. Settled by API-002; see
-`docs/knowledge/decisions/0002-database-role-model.md`.
+`docker/db/init/00-roles.sh` and [configuration](../operations/configuration.md).
 
 ## Roles
 
@@ -70,10 +70,10 @@ Every workspace-owned table (`api.workspaces`, `api.workspace_memberships`,
 are not the table owner, so RLS is authoritative for every API path without
 `FORCE`. The owner (`migrator`) bypasses RLS for migrations, seed and
 bootstrap; the production bootstrap path runs as the `DATABASE_URL`
-superuser. See decision record 0006.
+superuser.
 
 Claim-reader helpers live in `api` (where `authenticated` has `USAGE`),
-not `internal` — decision record 0002 closes `internal` to request roles,
+not `internal` — the role model closes `internal` to request roles,
 and these helpers read only GUCs and `api.workspace_memberships`, never
 `internal` data. They reuse `api.claim_probe` (AUTH-003) and are defensive:
 missing, empty or malformed `request.jwt.claims` yield `NULL`, so every
@@ -179,7 +179,7 @@ via `src/lib/data-client.ts`; it never talks to PostgREST directly.
 The notebook domain extends the workspace-owned surface with five tables
 (migration `0008_powerful_celestials` for the schema, `0009_eln_notebook_domain`
 for RLS, grants, triggers, integrity guards and the `create_record` RPC).
-Decision record 0015 fixes the vocabulary.
+The vocabulary is fixed in the notebook code.
 
 | Table          | workspace_id | SELECT | INSERT                      | UPDATE                         | DELETE        |
 | -------------- | ------------ | ------ | --------------------------- | ------------------------------ | ------------- |

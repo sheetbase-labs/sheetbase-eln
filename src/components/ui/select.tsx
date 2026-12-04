@@ -9,7 +9,7 @@ import { cn } from '#/lib/utils'
  * the platform picker (including the OS list on mobile) without a line of
  * script; a JS listbox trades those for styling we do not need. The comparison
  * with the registry's listbox is recorded in
- * `docs/knowledge/design/component-comparison-record.md`.
+ * the component adoption record.
  *
  * A list that can grow (projects, people, instruments, event types) is not for
  * this: use `SearchableSelect` (`#/components/record-picker/searchable-select`),

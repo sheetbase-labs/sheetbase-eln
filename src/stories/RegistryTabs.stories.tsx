@@ -13,7 +13,7 @@ import {
  * is shadcn's — so it was placed from the shadcn registry with the primitive
  * import re-pointed to the unified `radix-ui` package.
  *
- * Row 16 of `docs/knowledge/design/component-comparison-record.md` declined it:
+ * Row 16 of the component adoption record declined it:
  * both sides pass the same keyboard contract, so there is no missing behaviour
  * to buy, the tab stop sits on the `role="tablist"` container rather than on the
  * tab, and it would add a second primitive library beside Base UI. The story

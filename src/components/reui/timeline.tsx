@@ -11,7 +11,7 @@
  * writes (`text-fg-muted`, `border-border`, `bg-border`, `accent-strong`) and
  * to the app's timeline geometry — a 2rem indicator well carrying an icon, with
  * the connector running through its centre. The restyle is recorded as a cost
- * of adoption in docs/knowledge/design/component-comparison-record.md.
+ * of adoption in the component adoption record.
  *
  * Local patches after ADR-0057 (this file is first-party-maintained source; a
  * registry re-sync merges these rather than taking the item over them):

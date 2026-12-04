@@ -17,9 +17,8 @@ The durable objects and their identity:
 | Analysis | A saved definition over a pinned Dataset Version                                                                               | Stable UUID                       |
 | Revision | A submitted, frozen notebook revision; signatures bind a person to it                                                          | Stable revision id                |
 
-Canonical sources: [`knowledge/PRODUCT.md`](../knowledge/PRODUCT.md),
-[`knowledge/architecture/`](../knowledge/architecture/), and the ADRs under
-[`knowledge/decisions/`](../knowledge/decisions/).
+Canonical sources: [`knowledge/PRODUCT.md`](../knowledge/PRODUCT.md) and
+[`knowledge/architecture/`](../knowledge/architecture/).
 
 ## Live versus pinned
 

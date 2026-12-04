@@ -19,7 +19,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Three of six steps done, the fourth under way. */
 export const MidRun: Story = {
   args: {
     segments: [

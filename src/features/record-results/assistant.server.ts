@@ -1,4 +1,3 @@
-/** The record results read for the model: it answers in the reply and changes nothing. */
 import {
   isRecordResultsReadTool,
   recordResultsReadDefs,

@@ -12,7 +12,6 @@ import { deleteAnalysisDefinition } from './analysis-definitions-data'
 import { deleteAnalysisView } from './analysis-studio-data'
 import type { StudiesAction, StudiesActionResult } from './assistant-studies'
 
-/** Runs a planning or reporting card's action. Loaded only in the browser, when a button is pressed. */
 export async function runStudiesAction(
   client: DataClient,
   action: StudiesAction,

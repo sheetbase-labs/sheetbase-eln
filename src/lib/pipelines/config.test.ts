@@ -532,7 +532,6 @@ describe('Ask steps', () => {
     expiresHours: 48,
   }
 
-  /** Ask settings as a version may hold them, valid or not. */
   type AskSettings = Omit<PipelineStepConfirm, 'noAnswer'> & {
     noAnswer?: string
   }

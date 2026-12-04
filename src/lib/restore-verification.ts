@@ -1,21 +1,3 @@
-/**
- * PLAT-01 — restore-drill verification.
- *
- * A backup is only proven when a restored database is *usable Sheetbase
- * state*, not merely a file that exists. These checks run against a
- * disposable restored database and detect an unusable backup:
- *
- *   - the Drizzle migration journal is present and applied;
- *   - every core domain table exists in the `api` schema;
- *   - row-level security is enabled on the restored tables;
- *   - the core domain RPC surface is present;
- *   - row counts for the primary domain surfaces are reported;
- *   - restored `file_objects` metadata matches the object archive contents.
- *
- * Run by `pnpm backup:restore-drill` against a disposable PostgreSQL
- * container. Never run against the active development or production
- * database.
- */
 import type { Client } from 'pg'
 import { z } from 'zod'
 
@@ -60,7 +42,6 @@ export interface DatabaseVerificationReport {
   counts: Record<string, number>
 }
 
-/** One row a probe query returned: the column names the query selected, as PostgreSQL sent them. */
 type SqlRow = { [column: string]: z.core.util.JSONType }
 
 type SqlFn = (sql: string, params?: unknown[]) => Promise<{ rows: SqlRow[] }>
@@ -69,16 +50,12 @@ function check(name: string, ok: boolean, detail?: string): VerificationCheck {
   return ok ? { name, ok } : { name, ok, detail }
 }
 
-/** Runs every database-level check against the restored database. */
 export async function verifyRestoredDatabase(
   sql: SqlFn,
 ): Promise<DatabaseVerificationReport> {
   const checks: VerificationCheck[] = []
   const counts: Record<string, number> = {}
 
-  // Every probe is failure-tolerant: an unusable backup can make a query
-  // throw (missing schema/table), and that must surface as a failed check,
-  // not as an unhandled crash of the drill.
   const probe = async (
     name: string,
     run: () => Promise<VerificationCheck | void>,
@@ -97,8 +74,6 @@ export async function verifyRestoredDatabase(
     }
   }
 
-  // Migration journal: a restored database without applied migrations cannot
-  // serve the application even if the tables happen to exist.
   await probe('migrations_applied', async () => {
     const migrations = await sql(
       'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
@@ -113,7 +88,6 @@ export async function verifyRestoredDatabase(
     )
   })
 
-  // Core domain tables exist.
   for (const table of CORE_TABLES) {
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`table_${table}`, async () => {
@@ -125,8 +99,6 @@ export async function verifyRestoredDatabase(
     })
   }
 
-  // Row-level security enabled on every core table (the isolation boundary
-  // is part of usable state, not optional metadata).
   for (const table of CORE_TABLES) {
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`rls_${table}`, async () => {
@@ -148,7 +120,6 @@ export async function verifyRestoredDatabase(
     })
   }
 
-  // Core RPC surface present.
   for (const rpc of CORE_RPCS) {
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`rpc_${rpc}`, async () => {
@@ -209,8 +180,6 @@ export async function verifyRestoredDatabase(
     return check('authenticator_membership', result.rows[0]?.ok === true)
   })
 
-  // Row counts for the primary domain surfaces. Counts are reported, not
-  // asserted above zero: a legitimately empty deployment restores fine.
   for (const table of [
     'workspaces',
     'datasets',
@@ -239,12 +208,6 @@ export interface ObjectVerificationReport {
   checks: VerificationCheck[]
 }
 
-/**
- * Verifies restored file metadata against the object-storage archive: every
- * non-deleted `file_objects` row must have its bytes present in the archive
- * with a matching size and SHA-256. Orphaned archive entries do not
- * fail the drill (deleted rows legitimately leave no bytes behind).
- */
 export function verifyObjectArchive(
   entries: ArchiveEntry[],
   fileRows: {
@@ -314,17 +277,12 @@ export function verifyObjectArchive(
   return { ok: checks.every((c) => c.ok), checks }
 }
 
-/** Convenience: run the verification against an open pg client. */
 export async function verifyRestoredDatabaseWithClient(
   client: Client,
 ): Promise<DatabaseVerificationReport> {
   return verifyRestoredDatabase((text, values) => client.query(text, values))
 }
 
-/** Populated recovery proof through the real, non-owner PostgREST login.
- * All writes roll back. Missing representative actors are an evidence gap,
- * not a successful empty restore. Only call on a disposable replacement.
- */
 export async function verifyRestoredAccess(admin: Client, request: Client) {
   const checks: VerificationCheck[] = []
 

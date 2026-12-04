@@ -219,8 +219,6 @@ export async function importFlowTestServer() {
   const { port } = z.object({ port: z.number() }).parse(server.address())
   const originalFetch = globalThis.fetch
 
-  // jsdom Files are real DOM files, but Node's fetch does not recognise their
-  // Blob implementation. Read their bytes rather than letting it stringify them.
   const forward: typeof fetch = async (input, init) => {
     let body = init?.body
 

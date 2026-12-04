@@ -1,4 +1,3 @@
-/** The automation cards in the browser: which actions are ours, how they run, their words. */
 import { rpcActionGuard } from '#/lib/assistant-call-cards'
 
 import { defineAssistant } from '../define'
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: rpcActionGuard(AUTOMATION_ADMIN_CARDS),
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runAutomationAdminAction } = await import('./cards-run')
 
     return runAutomationAdminAction(client, action)

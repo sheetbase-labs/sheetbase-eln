@@ -26,62 +26,45 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/** "a" or "an" for the noun a picker names ("an instrument"). */
 function articleFor(noun: string): string {
   return /^[aeiou]/i.test(noun) ? 'an' : 'a'
 }
 
-/**
- * Entity picker: the one way to choose a project, experiment, protocol,
- * instrument, person, model record and the like. It replaces the bare
- * `<select>`, which cannot be searched, filtered or scanned once a workspace
- * holds more than a few dozen of anything.
- *
- * `PickerSelect` is the form control: it reads like a select (the chosen
- * record, a chevron) and opens `EntityPickerDialog`, a searchable list with
- * filter chips and status. A caller either hands over `options` (a list it
- * already holds, searched and filtered here) or a `search` function (the
- * server does the searching, so the list can be any size). The two modes look
- * the same.
- */
-
 export interface PickerOption {
-  /** The stable value the form stores. */
   id: string
   label: string
-  /** Mono identifier shown before the label (EXP-0145, SMP-2249). */
+
   identifier?: string
-  /** A mark before the label, for a list of kinds rather than records. */
+
   icon?: IconName
-  /** Second line: the project, the lead, the location. */
+
   detail?: string
   status?: { tone: Tone; label: string }
-  /** Values the filter chips narrow on, keyed by facet key. */
+
   facets?: Record<string, string>
-  /** Heading the option is listed under. */
+
   group?: string
-  /** Words that also match a search but are not shown. */
+
   keywords?: string[]
   disabled?: boolean
-  /** Shown in place of the status when the option cannot be chosen. */
+
   disabledReason?: string
 }
 
 export interface PickerFacet {
   key: string
-  /** Name of the filter, announced to screen readers. */
+
   label: string
 }
 
 export interface PickerSearchResult {
   options: PickerOption[]
-  /** The options are the person's recent picks, not matches for a query. */
+
   recent?: boolean
-  /** Matches beyond the ones returned. */
+
   total?: number
 }
 
-/** Beyond this many local matches the list says so and asks for a narrower query. */
 const RENDER_CAP = 100
 
 const humanise = (key: string) => {
@@ -96,7 +79,6 @@ type FilterField = {
   values: [string, number][]
 }
 
-/** A value list for one field: tick any number of values. */
 function ValueList({
   field,
   selected,
@@ -151,7 +133,6 @@ function ValueList({
   )
 }
 
-/** An applied filter: "Stage: Discovery, Clinical" with its values editable. */
 function FilterChip({
   field,
   selected,
@@ -197,7 +178,6 @@ function FilterChip({
   )
 }
 
-/** "+ Filter": choose any field the records have, then tick its values. */
 function AddFilter({
   fields,
   hasActive,
@@ -282,7 +262,6 @@ export function filterPickerOptions(
   const terms = norm(query).split(/\s+/).filter(Boolean)
 
   return options.filter((o) => {
-    // A value list is an OR within one field; fields combine with AND.
     for (const [key, values] of Object.entries(active)) {
       const v = o.facets?.[key]
 
@@ -310,7 +289,6 @@ export function filterPickerOptions(
   })
 }
 
-/** Distinct values of a facet with how many options carry each, biggest first. */
 function facetValues(options: PickerOption[], key: string) {
   const counts = new Map<string, number>()
 
@@ -328,24 +306,24 @@ function facetValues(options: PickerOption[], key: string) {
 export type EntityPickerDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Dialog title, e.g. "Choose a project". */
+
   title: string
-  /** What is being chosen, lower case: "project". Used in the search hint. */
+
   noun: string
-  /** A list the caller already holds. */
+
   options?: PickerOption[]
-  /** Server search; takes over from `options`. Called with '' for the recents. */
+
   search?: (query: string) => Promise<PickerSearchResult>
   facets?: PickerFacet[]
-  /** The chosen id, marked in the list. */
+
   value?: string
-  /** Offers a first row that chooses nothing (`''`), e.g. "No reviewer yet". */
+
   clearLabel?: string
-  /** A last row for an action that is not a record, e.g. "New client…". */
+
   footerOption?: PickerOption
   loading?: boolean
   onPick: (id: string, option: PickerOption | null) => void
-  /** Tick several rows and confirm once; `values` are the ids already chosen. */
+
   multiple?: boolean
   values?: string[]
   confirmLabel?: (n: number) => string
@@ -475,12 +453,8 @@ function EntityPicker({
     }
   }, [q, search])
 
-  // The pool the facet chips count from: every local option, or what the last
-  // search returned.
   const pool = search ? (remote?.options ?? []) : localOptions
 
-  // Any field the options carry can be filtered on. A caller names and orders
-  // the ones it knows; the rest are listed under their own key.
   const fieldKeys = [
     ...facets.map((f) => f.key),
     ...[...new Set(pool.flatMap((o) => Object.keys(o.facets ?? {})))].filter(
@@ -808,7 +782,6 @@ const sizes = {
   sm: 'h-[26px] max-md:h-8 text-label',
 } as const
 
-/** What the trigger shows before the chosen label: its mark and its ID. */
 function ChosenMark({
   option: selectedOption,
   size,
@@ -840,14 +813,11 @@ export type PickerSelectProps = Omit<
 > & {
   value: string
   onChange: (id: string, option: PickerOption | null) => void
-  /** Dialog title; defaults to "Choose a {noun}". */
+
   title?: string
-  /** Shown when nothing is chosen; defaults to "Choose a {noun}…". */
+
   placeholder?: string
-  /**
-   * The chosen record, for a `search` picker whose value may not be in the
-   * current results (a stored id loaded from the server).
-   */
+
   selected?: PickerOption | null
   disabled?: boolean
   invalid?: boolean
@@ -954,7 +924,7 @@ export type PickerMultiSelectProps = Omit<
   onChange: (ids: string[], options: PickerOption[]) => void
   title?: string
   placeholder?: string
-  /** The chosen records when they may not be in `options` (search pickers). */
+
   selected?: PickerOption[]
   disabled?: boolean
   invalid?: boolean
@@ -964,10 +934,6 @@ export type PickerMultiSelectProps = Omit<
   'aria-label'?: string
 }
 
-/**
- * The multiple-choice form control: the chosen records as removable chips and
- * a button that opens the picker with checkboxes.
- */
 export function PickerMultiSelect({
   values,
   onChange,

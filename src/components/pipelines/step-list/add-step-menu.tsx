@@ -12,7 +12,6 @@ import { MAX_STEPS } from '#/lib/pipelines/config'
 import type { PipelineStepKind } from '#/lib/pipelines/config'
 import { ADD_GROUPS, KIND_META } from './kinds'
 
-/** The Add step menu, grouped by what the step does. */
 export function AddStepMenu({
   count,
   onAdd,

@@ -1,16 +1,10 @@
-/**
- * Guard for destructive local database operations. Pure and separately tested;
- * src/db/reset.ts refuses to run unless this passes.
- */
-
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 const RESETTABLE_DATABASES = /^sheetbase(_test)?$/
 
 export interface ResettableTarget {
-  /** Name of the database that may be dropped and recreated. */
   databaseName: string
-  /** Connection URL for the PostgreSQL maintenance database. */
+
   maintenanceUrl: string
 }
 

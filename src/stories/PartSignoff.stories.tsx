@@ -9,11 +9,6 @@ import {
 import { partsProgress } from '#/lib/experiment-parts'
 import type { PartSignoffStatus } from '#/lib/part-signoff'
 
-/**
- * A part that needs a signature. When its steps are done the Now card asks for
- * the sign-off; once signed the part is locked behind a banner until someone
- * amends it with a reason. The writes are only sent from the dialogs.
- */
 const parts = partsProgress(
   [1, 2].map((position) => ({
     id: `p${position}`,
@@ -72,7 +67,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The Now card once the steps of Part 1 are done. */
 export const AwaitingSignature: Story = {
   render: () => (
     <SignOffPartCard
@@ -86,7 +80,6 @@ export const AwaitingSignature: Story = {
   ),
 }
 
-/** A signed part: locked, with the way to amend it. */
 export const Signed: Story = {
   render: () => (
     <SignedPartBanner
@@ -100,7 +93,6 @@ export const Signed: Story = {
   ),
 }
 
-/** The review list loads its own data, so with none it shows nothing. */
 export const ReviewList: Story = {
   render: () => <PartSignoffReviewSection recordId="r" />,
 }

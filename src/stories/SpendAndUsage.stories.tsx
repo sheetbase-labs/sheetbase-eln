@@ -14,11 +14,6 @@ import type { ScheduledReport } from '#/lib/scheduled-reports'
 import { supplierKeys } from '#/lib/suppliers'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 
-/**
- * What the lab spends and what its instruments earn: the spend and usage
- * reports, the recharge rate, the supplier list and the scheduled emails. Reads
- * are seeded; nothing here is written.
- */
 const instrument: InstrumentRow = {
   id: 'inst-1',
   displayId: 'PR-01',
@@ -87,34 +82,28 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** An instrument with no recharge rate, and the button to set one. */
 export const RateNotSet: Story = {
   render: () => <InstrumentRateSection instrument={instrument} canManage />,
 }
 
-/** Ticking a record model as the lab's supplier list. */
 export const SupplierList: Story = {
   render: () => (
     <SupplierListDialog open onOpenChange={() => {}} modelKey="supplier" />
   ),
 }
 
-/** Reports emailed on a rhythm. */
 export const Scheduled: Story = {
   render: () => <ScheduledReportsPanel emailConfigured />,
 }
 
-/** The spend report while its lines load. */
 export const SpendLoading: Story = {
   render: () => <SpendReportPanel />,
 }
 
-/** The usage report while its bookings load. */
 export const UsageLoading: Story = {
   render: () => <InstrumentUsagePanel />,
 }
 
-/** The headline figures above a report. */
 export const Figures: Story = {
   render: () => (
     <ReportFigures

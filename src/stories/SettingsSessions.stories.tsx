@@ -9,17 +9,6 @@ import type { MySession } from '#/components/settings/settings-sessions-data'
 import { holdRead, screenQueryClient } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * My sessions (`src/components/settings/settings-sessions.tsx`).
- *
- * The caller's own signed-in devices, with sign-out per session. The read is
- * resolved server-side (`listMySessionsFn`) so a deployment without sign-in
- * still shows its one session rather than a permanent 401 — which is why the
- * list is seeded by its query key here and never runs that function.
- *
- * Ending a session goes through Better Auth, so no story clicks it; the refused
- * answer is the component's own error branch.
- */
 const meta = {
   title: 'Settings/My sessions',
   component: SettingsSessions,
@@ -38,7 +27,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A story's client: the sessions read either seeded, or held in a state. */
 function provider(read: 'loading' | 'error' | ReadSeed) {
   const seeded = read !== 'loading' && read !== 'error'
   const client = screenQueryClient({ data: seeded ? [read] : [] })
@@ -86,7 +74,7 @@ const sessions: MySession[] = [
     userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/141.0',
     createdAt: '2026-10-14T17:05:00.000Z',
   }),
-  // A deployment identity: no token, so it cannot be ended from this list.
+
   session({
     id: 'sess-3',
     token: null,
@@ -96,12 +84,10 @@ const sessions: MySession[] = [
   }),
 ]
 
-/** This device plus two others, one of which is a deployment identity. */
 export const Sessions: Story = {
   decorators: [provider({ key: mySessionsQueryKey, value: sessions })],
 }
 
-/** Only this device: the healthy case, with no action to offer. */
 export const OnlyThisDevice: Story = {
   decorators: [provider({ key: mySessionsQueryKey, value: [sessions[0]] })],
 }
@@ -110,7 +96,6 @@ export const Loading: Story = {
   decorators: [provider('loading')],
 }
 
-/** The read failed: the notice, and the retry the component holds. */
 export const Failed: Story = {
   decorators: [provider('error')],
 }

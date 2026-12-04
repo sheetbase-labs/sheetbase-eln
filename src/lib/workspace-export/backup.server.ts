@@ -1,13 +1,3 @@
-/**
- * Workspace backups: the same archive as the export, made by the server on a
- * schedule (or on demand), written to the backup destination, recorded in
- * `internal.workspace_backups` and pruned to the newest few.
- *
- * The destination is host-independent. By default it is wherever files are
- * kept (the database, or any S3-compatible service); `SHEETBASE_BACKUP_S3_*`
- * points it at a separate bucket, which is what protects against losing the
- * database itself.
- */
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
 
@@ -32,20 +22,17 @@ import {
 import { BACKUP_DEFAULTS, backupIsDue, staleAfterMs } from './schedule'
 import type { BackupFrequency, BackupSettings } from './schedule'
 
-/** Ceiling for one archive, so a runaway workspace cannot fill a bucket. */
 export const BACKUP_MAX_BYTES = 50 * 1024 * 1024 * 1024
 
-/** A run still marked running after this long is taken to have been interrupted. */
 const STALE_RUN_MS = 6 * 60 * 60 * 1000
 
-/** Failed attempts are kept this long so Diagnostics can show them. */
 const FAILED_KEEP_DAYS = 30
 
 export type BackupDestinationName = 'database' | 'local' | 's3'
 
 export interface BackupDestination {
   name: BackupDestinationName
-  /** True when backups sit on a separate service from the application data. */
+
   separate: boolean
   storage: ObjectStorage
 }
@@ -72,11 +59,6 @@ export function resolveBackupDestination(): BackupDestination {
   return { name, separate: name !== 'database', storage: getObjectStorage() }
 }
 
-/**
- * The destination for one workspace: the target set in its own settings when
- * it has one, else the server's (`SHEETBASE_BACKUP_S3_*`, else wherever files
- * are kept).
- */
 export async function resolveWorkspaceDestination(
   pool: Pick<Pool, 'query'>,
   workspaceId: string,
@@ -107,14 +89,13 @@ export interface BackupRecord {
 export interface BackupDeps {
   pool: Pick<Pool, 'query'>
   archive: ArchiveDeps
-  /** The server's own destination, used when `destinationFor` is not given. */
+
   destination: BackupDestination
-  /** Picks the destination for one workspace (its own off-site target first). */
+
   destinationFor?: (workspaceId: string) => Promise<BackupDestination>
   now: () => Date
 }
 
-/** The destination a workspace's backups use. */
 export function destinationOf(
   deps: Pick<BackupDeps, 'destination' | 'destinationFor'>,
   workspaceId: string,
@@ -267,7 +248,6 @@ export async function findBackup(
     : null
 }
 
-/** The newest backup that finished, for Diagnostics. */
 export async function latestBackupStatus(
   pool: Pick<Pool, 'query'>,
   workspaceId: string,
@@ -291,7 +271,7 @@ export async function latestBackupStatus(
 
   return {
     lastSucceeded: succeeded,
-    // A failure only matters while nothing newer has succeeded.
+
     lastFailed:
       failed && (!succeeded || failed.startedAt > succeeded.startedAt)
         ? failed
@@ -305,12 +285,6 @@ export type BackupOutcome =
   | { ok: false; reason: 'already_running' }
   | { ok: false; reason: 'failed'; backup: BackupRecord | null }
 
-/**
- * Makes one backup of a workspace. Only one run per workspace at a time (a
- * unique index decides, so two replicas cannot both start one). A failure is
- * recorded with its reason and never thrown: a bad backup must not take the
- * caller down.
- */
 export async function runBackup(
   deps: BackupDeps,
   input: {
@@ -350,7 +324,6 @@ export async function runBackup(
       ],
     )
   } catch (error) {
-    // Read the unvalidated SQLSTATE property with native getter/nullish behavior.
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     if ((error as { code?: string }).code === '23505') {
       return { ok: false, reason: 'already_running' }
@@ -370,7 +343,6 @@ export async function runBackup(
       summary,
     ])
 
-    // Trust the copy only once the destination reports the bytes it was sent.
     const stored = await destination.storage.head(storageKey)
 
     if (!stored || BigInt(stored.byteSize) !== put.byteSize) {
@@ -448,11 +420,8 @@ export async function runBackup(
   }
 }
 
-/** A reason a person can read; never a connection string or a stack. */
-// Caught JavaScript rejections may be any value; preserve their native coercion.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 function failureMessage(error: unknown): string {
-  // Preserve ordinary property access, including inherited getters and nullish throws.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const name = (error as { name?: string }).name
 
@@ -466,8 +435,6 @@ function failureMessage(error: unknown): string {
       ?.httpStatusCode
 
   if (error instanceof Error) {
-    // An S3 refusal often has no message of its own ("UnknownError"); the
-    // status and name say what happened.
     const described = describeTargetError(error, status)
 
     return described.replace(/\s+/g, ' ').slice(0, 300)
@@ -476,18 +443,11 @@ function failureMessage(error: unknown): string {
   return String(error).replace(/\s+/g, ' ').slice(0, 300)
 }
 
-/** A repeat of the same alert is held back this long. */
 const ALERT_REPEAT_MS = 24 * 60 * 60 * 1000
 
 export type BackupAlertKind =
   'failed' | 'overdue' | 'succeeded' | 'target_changed'
 
-/**
- * Tells the workspace's owners and admins (bell, email, phone) and sends the
- * webhook event. A failure or a late backup rings once a day at most; a good
- * backup always sends its event and clears the failing state. Never throws: an
- * alert that cannot be sent must not hide the backup's own result.
- */
 export async function raiseAlert(
   pool: Pick<Pool, 'query'>,
   alert: {
@@ -500,7 +460,6 @@ export async function raiseAlert(
 ): Promise<boolean> {
   try {
     if (alert.kind === 'failed' || alert.kind === 'overdue') {
-      // The database's own clock decides, so the schedule's clock cannot skew it.
       const { rows } = await pool.query<{ recent: boolean }>(
         `SELECT coalesce(last_alert_kind IS NOT NULL
                          AND last_alert_at > now() - ($2::text || ' milliseconds')::interval, false) AS recent
@@ -533,7 +492,6 @@ export async function raiseAlert(
   }
 }
 
-/** Keeps the newest `keepCount` good backups and a month of failures. */
 export async function pruneBackups(
   deps: Pick<BackupDeps, 'pool' | 'destination' | 'destinationFor'>,
   workspaceId: string,
@@ -574,10 +532,6 @@ export async function pruneBackups(
   return rows.length
 }
 
-/**
- * One pass of the scheduler: every workspace whose backup is due gets one.
- * Runs one workspace at a time.
- */
 export async function sweepBackups(
   deps: BackupDeps,
 ): Promise<{ checked: number; ran: number; failed: number }> {
@@ -664,11 +618,6 @@ export async function sweepBackups(
   return { checked: rows.length, ran, failed }
 }
 
-/**
- * Backups asked for through the API or the assistant (`request_backup`): each
- * waiting request is claimed and run as a manual backup by the person who
- * asked. Cheap when nothing is waiting, so the scheduler calls it every minute.
- */
 export async function runRequestedBackups(
   deps: BackupDeps,
 ): Promise<{ ran: number; failed: number }> {

@@ -1,9 +1,5 @@
 // @vitest-environment node
-/**
- * Unit tests for DATA-02 export primitives: deterministic ZIP container,
- * delimited rendering, XLSX structure (round-tripped through the canonical
- * import parser) and Parquet determinism.
- */
+
 import { describe, expect, it } from 'vitest'
 
 import { parseImportBytes } from '../import-parse'
@@ -93,7 +89,7 @@ describe('ZipWriter', () => {
     const a = await build()
     const b = await build()
     expect(Buffer.compare(Buffer.from(a), Buffer.from(b))).toBe(0)
-    // Local file header signature present.
+
     expect(a[0]).toBe(0x50)
     expect(a[1]).toBe(0x4b)
   })
@@ -145,7 +141,7 @@ describe('parquetDocument', () => {
     const bytes = await parquetDocument(fields, rows)
     const again = await parquetDocument(fields, rows)
     expect(bytes.length).toBeGreaterThan(4)
-    // PAR1 magic.
+
     expect([bytes[0], bytes[1], bytes[2], bytes[3]]).toEqual([
       0x50, 0x41, 0x52, 0x31,
     ])

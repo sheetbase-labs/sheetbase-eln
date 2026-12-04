@@ -9,7 +9,6 @@ import {
   promotionNextStep,
 } from './column-promotions-panel'
 
-/** What the approval index answers; the suite sets it per test. */
 interface ApprovalIndexFixture {
   data?: object
 }

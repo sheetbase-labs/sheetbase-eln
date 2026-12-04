@@ -18,27 +18,14 @@ import type {
 interface Target {
   pipelineName: string
   version: PipelineDefinitionVersionWire
-  /** Set for a retry: links the new run to the failed one and reuses its inputs. */
+
   retryOf?: PipelineRunWire
-  /**
-   * Set to run a failed or cancelled run's inputs and parameters again on a
-   * different (newer) version. It is a new run, not a retry: the server only
-   * links a retry to the exact version it failed on.
-   */
+
   rerunOn?: PipelineRunWire
-  /**
-   * Values to start the "Run with…" dialog from, e.g. the snapshot of the
-   * dataset the person launched from. The dialog still opens so they can check
-   * them before anything runs.
-   */
+
   initial?: Partial<RunDetails>
 }
 
-/**
- * One way to start a run from any Pipelines screen. A version that declares
- * inputs or parameters opens "Run with…" first; any run is then executed, since
- * starting only records it. Returns the dialog to render beside the button.
- */
 export function useRunLauncher(
   workspaceId: string,
   onStarted?: (run: PipelineRunWire) => void,

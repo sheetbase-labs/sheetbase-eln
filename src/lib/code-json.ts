@@ -1,7 +1,3 @@
-/**
- * Colours and checks for JSON typed into a code editor. Cosmetic and helpful
- * only: the screen that owns the text decides what it accepts.
- */
 import { z } from 'zod'
 
 import type { CodeTokenRange } from '#/lib/pipelines/code-tokens'
@@ -9,7 +5,6 @@ import type { CodeTokenRange } from '#/lib/pipelines/code-tokens'
 const TOKEN =
   /"(?:[^"\\\n]|\\.)*"(\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b/g
 
-/** Keys, strings, numbers and true/false/null, each in its own colour. */
 export function jsonTokens(text: string): CodeTokenRange[] {
   const tokens: CodeTokenRange[] = []
 
@@ -37,13 +32,11 @@ export function jsonTokens(text: string): CodeTokenRange[] {
   return tokens
 }
 
-/** Where the text stops being JSON, as a 1-based line and column. */
 export interface JsonSpot {
   line: number
   column: number
 }
 
-/** Null when the text is JSON of the wanted shape; otherwise the first spot that is not. */
 export function jsonProblem(
   text: string,
   accepts: 'object' | 'any' = 'any',

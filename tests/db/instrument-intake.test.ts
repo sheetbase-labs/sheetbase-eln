@@ -1,12 +1,3 @@
-/**
- * R5-CONFIG-02 — an instrument declares how its data arrives.
- *
- * The intake method is instrument configuration: it says who writes the data and therefore what
- * its provenance is. A writer records it when registering and may change it later, and changing
- * it is configuration for future data only — an import already committed keeps the parser and
- * source provenance it arrived with, and the instrument's own history records only name,
- * location and qualified-for. A viewer and another workspace are refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -46,7 +37,7 @@ beforeAll(async () => {
      ($1,$3,'owner'),($1,$4,'viewer'),($2,$5,'owner')`,
     [WS, WS_B, OWNER, VIEWER, OUTSIDER],
   )
-  // A committed import whose provenance was frozen at commit time.
+
   await migrator.query(
     `insert into api.dataset_schema_definitions(id,workspace_id,key,name,lifecycle,created_by_user_id)
      values($1,$2,'r5_config_02','R5-CONFIG-02','active',$3)`,
@@ -126,7 +117,7 @@ describe('R5-CONFIG-02 instrument intake method', () => {
       'filedrop',
     )
     expect(dropped.intake_method).toBe('filedrop')
-    // Omitting the method keeps the conservative default: nothing arrives.
+
     const bare = await register(owner, 'Balance BAL-03', 'IN-0002')
     expect(bare.intake_method).toBe('none')
   })
@@ -197,8 +188,7 @@ describe('R5-CONFIG-02 instrument intake method', () => {
       [importId],
     )
     expect(after.rows[0]).toEqual(before.rows[0])
-    // The method is not one of the fields the instrument's history tracks, so the change writes
-    // no event: history is not rewritten to look as though the data always arrived this way.
+
     const historyAfter = await owner.query(
       `select event_id from api.instrument_history($1)`,
       [instrument.id],

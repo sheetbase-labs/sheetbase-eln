@@ -50,7 +50,6 @@ function useSignatureDateTime() {
   })
 }
 
-/** Where each part stands on signatures; empty until loaded or when none needs one. */
 export function usePartSignoffs(recordId: string, enabled = true) {
   const query = useQuery({
     queryKey: partSignoffQueryKeys.forRecord(recordId),
@@ -63,7 +62,6 @@ export function usePartSignoffs(recordId: string, enabled = true) {
 
 const EMPTY: PartSignoffStatus[] = []
 
-/** The requests to sign or countersign that are waiting on this person. */
 export function usePartRequests(recordId: string, userId?: string) {
   const query = useQuery({
     queryKey: [...partSignoffQueryKeys.requests(recordId), userId ?? 'none'],
@@ -75,7 +73,6 @@ export function usePartRequests(recordId: string, userId?: string) {
   return query.data ?? []
 }
 
-/** Refresh everything a sign-off, countersign or amendment touches. */
 function useRefreshSignoffs(recordId: string) {
   const queryClient = useQueryClient()
 
@@ -103,7 +100,6 @@ function errorText(error: Error | null): string {
     : t('notebook.partSignoff.couldNotSign')
 }
 
-/** The workspace's people, for naming who to ask. */
 function usePeople(workspaceId: string | undefined, exceptUserId?: string) {
   const members = useQuery({
     queryKey: adminQueryKeys.members(workspaceId ?? 'none'),
@@ -120,12 +116,6 @@ function usePeople(workspaceId: string | undefined, exceptUserId?: string) {
   return { people, userLabel }
 }
 
-/**
- * Sign a part, or countersign a signed one. The password check is the one used
- * for every signature (a fresh password, or the typed name in the demo); it is
- * tied to this part and to the digest shown here, so a part that changed since
- * it was opened cannot be signed by accident.
- */
 export function PartSignDialog({
   workspaceId,
   recordId,
@@ -320,7 +310,6 @@ export function PartSignDialog({
   )
 }
 
-/** Ask a person to sign a finished part, or to countersign a signed one. */
 export function AskToSignDialog({
   workspaceId,
   recordId,
@@ -421,7 +410,6 @@ export function AskToSignDialog({
   )
 }
 
-/** Amend a signed part: it needs a reason, reopens only that part and is kept in the history. */
 export function AmendPartDialog({
   recordId,
   part,
@@ -434,7 +422,6 @@ export function AmendPartDialog({
   const refresh = useRefreshSignoffs(recordId)
   const [reason, setReason] = React.useState('')
 
-  // useRefreshSignoffs owns signoff, part, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const amend = useMutation({
     mutationFn: () =>
@@ -503,11 +490,6 @@ export function AmendPartDialog({
 
 type Dialogs = 'sign' | 'witness' | 'ask-sign' | 'ask-countersign' | 'amend'
 
-/**
- * The Now card when a part's work is done and it waits for its signature:
- * "Sign off Part 2 to open Part 3". Signing is the person's own act, so the
- * other choice is to ask someone else to do it.
- */
 export function SignOffPartCard({
   recordId,
   workspaceId,
@@ -612,11 +594,6 @@ export function SignOffPartCard({
   )
 }
 
-/**
- * On a signed part: who signed it and when, that it is locked, who has
- * countersigned or been asked to, and the way to amend it (or to countersign
- * it when asked).
- */
 export function SignedPartBanner({
   recordId,
   workspaceId,
@@ -741,11 +718,6 @@ export function SignedPartBanner({
   )
 }
 
-/**
- * The part sign-offs of an experiment, for the final review: who signed each
- * part, who countersigned it and whether it was reopened. Nothing shows when
- * no part needs a signature.
- */
 export function PartSignoffReviewSection({ recordId }: { recordId: string }) {
   const statuses = usePartSignoffs(recordId)
   const dateTime = useSignatureDateTime()

@@ -1,9 +1,3 @@
-/**
- * Editing an experiment from the assistant: parts, gates and plans, blocks,
- * series, quality control, favourites, legal holds, record types and protocol
- * import. The operations themselves are declared with the other experiment
- * operations; this folder holds the cards.
- */
 import { defineFeature } from '../define'
 import {
   EXPERIMENT_EDITS_CARD_ACTIONS,

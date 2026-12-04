@@ -1,20 +1,3 @@
-/**
- * EXT-02 sample extension — manifest.
- *
- * A minimal read-only extension proving the contribution path end to end:
- * one object action plus one palette command, both opening a data panel.
- * It declares no capabilities (only the `projects:read` scope, the minimum
- * authority a manifest may carry), so its contributions carry no
- * `requiredCapability` and any workspace member sees them once the
- * extension is enabled.
- *
- * Sample-scoped by construction: everything lives under
- * `src/lib/extensions/sample/`, nothing here is imported by product
- * surfaces unless the install is present and enabled, and the panel takes
- * a loader injected by the host — the sample imports no data layer, no
- * store and no private component. The install helper below goes through
- * the public EXT-01 client surface only.
- */
 import type { ExtensionManifest } from '../manifest'
 
 export const SAMPLE_EXTENSION_KEY = 'sample-panel'
@@ -24,8 +7,7 @@ export const SAMPLE_EXTENSION_MANIFEST = {
   name: 'Sample Panel',
   version: '1.0.0',
   source: 'dev:sheetbase-sample-panel',
-  // The dev sample runs against any app version; declared explicitly so
-  // compat reads `compatible`, never `unknown`.
+
   compatibleWith: '*',
   capabilities: [],
   scopes: ['projects:read'],

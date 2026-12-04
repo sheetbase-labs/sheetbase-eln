@@ -38,7 +38,6 @@ export function patchDefinitionDraft(
   return { ...draft, definition: { ...draft.definition, ...patch } }
 }
 
-/** Field defaults belong to the examined schema, including a snapshot's pin. */
 export function startDefinitionDraft({
   kind,
   source,
@@ -82,7 +81,7 @@ export function startDefinitionDraft({
             response: bind(numeric[1] ?? first)!,
             model: '4pl',
             label: bind(category[0]),
-            // A screen has a curve per compound: fit each one, not all together.
+
             group: bind(
               category.find((column) => /compound|drug/i.test(column.label)),
             ),

@@ -1,9 +1,3 @@
-/**
- * Parts of an experiment (see the experiment_parts migration): parts run in order, finishing the
- * steps of a part finishes it and opens the next, blocks stay in their part,
- * and the change feed hears about all of it.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -38,7 +32,6 @@ async function experimentWithSteps(
   title: string,
   texts: string[],
 ): Promise<{ recordId: string; stepIds: string[] }> {
-  // The steps are copied into the experiment when its protocol is pinned.
   const protocol = crypto.randomUUID()
   await migrator.query(
     `insert into api.records(id,workspace_id,kind,identifier,title,status,created_by_user_id)
@@ -152,7 +145,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** An experiment whose protocol is pinned, so it has `texts.length` copied steps in page order. */
 async function experiment(title: string, texts: string[] = []) {
   const { rows } = await owner.query(
     `select id from api.create_record($1::uuid,'experiment',$2)`,
@@ -261,7 +253,7 @@ describe('creating parts', () => {
       [1, 'Seed cells', 'now'],
       [2, 'Dose', 'later'],
     ])
-    // The day after the part before, unless one is given.
+
     expect(two.day_offset).toBe(1)
     expect(rows[1]!.block_count).toBe(0)
   })
@@ -325,7 +317,7 @@ describe('creating parts', () => {
       `select locked_at from api.records where id=$1`,
       [recordId],
     )
-    if (!rows[0].locked_at) return // the lock needs a revision on this build; covered by the sign-off flow
+    if (!rows[0].locked_at) return
     await expect(addPart(recordId, 'More')).rejects.toThrow(/locked/)
     await expect(
       owner.query(`select api.set_part_done($1)`, [part.id]),
@@ -339,7 +331,7 @@ describe('a part is done when its steps are', () => {
     const since = await mark()
     const one = await addPart(recordId, 'Seed')
     const two = await addPart(recordId, 'Dose')
-    // Move the last step into the second part.
+
     await owner.query(`select api.set_block_part($1,$2)`, [stepIds[2], two.id])
     expect((await blockParts(recordId)).map((b) => b.part_id)).toEqual([
       one.id,
@@ -366,7 +358,6 @@ describe('a part is done when its steps are', () => {
     expect(rows[0]!.completed_at).not.toBeNull()
     expect(rows[1]!.opened_at).not.toBeNull()
 
-    // Steps follow the current part: the first open step of Dose is current.
     const steps = (
       await owner.query(`select * from api.record_steps($1)`, [recordId])
     ).rows
@@ -383,7 +374,6 @@ describe('a part is done when its steps are', () => {
       [2, 1, 1, true],
     ])
 
-    // Reopening a step reopens its part.
     await owner.query(`select api.set_step_done($1,false)`, [stepIds[1]])
     rows = await parts(recordId)
     expect(rows.map((p) => p.status)).toEqual(['now', 'later'])
@@ -774,7 +764,7 @@ describe('links belong to a part', () => {
     await expect(
       owner.query(`select api.set_link_part($1,$2)`, [id, stray.id]),
     ).rejects.toThrow(/not in this experiment/)
-    // Deleting a part hands its links to the part that takes its blocks.
+
     await owner.query(`select api.delete_experiment_part($1,$2)`, [
       two.id,
       one.id,
@@ -820,7 +810,7 @@ describe('parts in a range of days', () => {
       [recordId],
     )
     expect(after.rows.map((r) => r.status)).toEqual(['done', 'now'])
-    // A draft is not running, so its parts do not show.
+
     await migrator.query(`update api.records set status='draft' where id=$1`, [
       recordId,
     ])

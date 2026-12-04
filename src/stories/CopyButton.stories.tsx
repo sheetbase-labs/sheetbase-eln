@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { CopyButton } from '#/components/ui/copy-button'
 import { Muted } from '#/components/ui/layout'
 
-/**
- * Copy one value, and report what actually happened — a refused or unavailable
- * clipboard means no copy happened, and the toast says so rather than
- * confirming one.
- */
 const meta = {
   title: 'UI/CopyButton',
   component: CopyButton,
@@ -20,7 +15,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Icon-only: then the accessible name is the caller's job. */
 export const IconOnly: Story = {
   args: {
     children: undefined,
@@ -29,7 +23,6 @@ export const IconOnly: Story = {
   },
 }
 
-/** Beside the value it copies, which is the shape five screens use. */
 export const BesideAValue: Story = {
   render: () => (
     <div className="flex w-96 items-center gap-2 rounded-md border border-border bg-surface-muted py-1.5 pl-2.5 pr-1.5">
@@ -41,7 +34,6 @@ export const BesideAValue: Story = {
   ),
 }
 
-/** The messages are the surface's; the honesty rule is the component's. */
 export const CustomMessages: Story = {
   args: {
     value: 'https://app.sheetbase.co.uk/projects/prj-1',

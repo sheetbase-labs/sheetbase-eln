@@ -1,7 +1,3 @@
-/**
- * Real PostgreSQL: a subscription that cannot be signed is recorded once, so
- * the catch-up sweep stops re-trying the same events every minute.
- */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
@@ -52,8 +48,7 @@ afterAll(async () => {
 it('accounts for every event once, however many sweeps run', async () => {
   const first = await reconcileWebhookDeliveries(migratorUrl())
   expect(first).toBe(3)
-  // Nothing is left to re-process: the second sweep finds no event without a
-  // delivery record.
+
   expect(await reconcileWebhookDeliveries(migratorUrl())).toBe(0)
 
   const { rows } = await db.query<{
@@ -68,7 +63,7 @@ it('accounts for every event once, however many sweeps run', async () => {
   expect(by(NO_SECRET_HOOK)).toEqual([
     { subscription_id: NO_SECRET_HOOK, status: 'dead_letter', n: 3 },
   ])
-  // Teams needs no signing secret: its cards are delivered normally.
+
   await processRetries(migratorUrl())
   const teams = await db.query<{ status: string }>(
     `SELECT status FROM api.webhook_deliveries WHERE subscription_id = $1`,

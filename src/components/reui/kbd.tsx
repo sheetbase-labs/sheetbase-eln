@@ -1,17 +1,5 @@
 import { cn } from '#/lib/utils'
 
-/**
- * Stock shadcn `kbd` (`pnpm dlx shadcn@latest add kbd`, installed into a
- * scratch directory and placed here by hand; the registry item's own target is
- * `ui/kbd.tsx`, which in this repository is the deprecated kit).
- *
- * Edits to the copy: the `cn` import re-pointed at `#/lib/utils`, and the
- * palette-vocabulary classes restyled to the v3 tokens (`bg-muted` →
- * `bg-surface-muted`, `text-muted-foreground` → `text-fg-muted`). The
- * `[[data-slot=tooltip-content]_&]` classes are kept as published: no v3
- * tooltip content carries that attribute, so they are inert, and they cost
- * nothing until one does.
- */
 function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
   return (
     <kbd

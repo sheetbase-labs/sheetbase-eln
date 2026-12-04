@@ -1,9 +1,3 @@
-/**
- * Save state per change: which typed cells are still saving and which failed.
- * The table keeps its one calm save line; Show changes adds a small mark on
- * each changed cell and a Save column in the change list, and a failed change
- * can be retried from either.
- */
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { cellAddressKey } from '#/lib/sheet-cell-history'
@@ -33,8 +27,6 @@ export function useCellWriteMarks() {
     () => new Map(),
   )
 
-  // Each write gets a token, so an older write finishing late never clears
-  // the mark of a newer write to the same cell.
   const tokens = useRef(new Map<string, number>())
   const nextToken = useRef(0)
 
@@ -47,7 +39,6 @@ export function useCellWriteMarks() {
 
       for (const { key } of entries) tokens.current.set(key, token)
 
-      /** The cells this write still owns: no newer write has replaced it. */
       const owned = () =>
         entries.filter(({ key }) => tokens.current.get(key) === token)
 
@@ -103,7 +94,6 @@ export function useCellWriteMarks() {
     [],
   )
 
-  /** The unsaved or failed write on a cell, if it has one. */
   const writeFor = useCallback(
     (rowKey: string | undefined, columnId: string) =>
       rowKey === undefined

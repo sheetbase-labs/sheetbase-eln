@@ -1,9 +1,3 @@
-/**
- * Search by meaning and literature search as tools, for the in-app assistant
- * ("Ask the lab") and for MCP agents. Both read only. Meaning search runs
- * under the caller's own access; literature search sends a short phrase to an
- * open index and only when a workspace owner has turned it on.
- */
 import { z } from 'zod'
 
 import type { ProviderToolDef } from './ai-providers/types'
@@ -109,7 +103,6 @@ function invalid(error: z.ZodError): string {
   return `That request was not valid: ${first.path.join('.') || 'arguments'}: ${first.message}.`
 }
 
-/** What search providers from plugins find, in the shape the tool answers with. */
 async function pluginResults(
   query: string,
   context: { client: DataClient; workspaceId: string; actorUserId?: string },
@@ -188,7 +181,6 @@ export async function runSemanticSearch(
     }
   } catch (error) {
     if (error instanceof SemanticUnavailableError) {
-      // The lab's own search tools still answer when search by meaning is off.
       if (plugins.length > 0)
         return {
           text: JSON.stringify({

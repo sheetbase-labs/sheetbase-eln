@@ -1,9 +1,3 @@
-/**
- * The set-based project access (internal.viewable_project_ids) must give every
- * caller exactly the projects internal.can_view_project gives them one by one.
- * Row-level security reads the set; the function stays for single lookups.
- */
-// @requirement VAL-ACC-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -83,8 +77,7 @@ beforeAll(async () => {
     INSERT INTO api.workspace_group_memberships (workspace_id, group_id, user_id)
       VALUES ('${WS}', '${GROUP}', 'pa-grouped');
   `)
-  // Access is granted by rule rows; clear what project creation added so the
-  // fixtures are exactly what this test says they are.
+
   await migrator.query(
     `DELETE FROM api.project_access WHERE workspace_id = '${WS}'`,
   )

@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SignatureDialog } from '#/components/review/sign-dialogs'
 import type { RevisionWire } from '#/lib/notebook-data'
 
-/**
- * R5-NOTE-02 signing entry point — a thin wrapper over the shared
- * `ESignDialog`, so the meaning, confirmation and password fields below are
- * the real signing surface. `open` is controlled by the caller, hence the
- * small stateful wrapper; the trigger opens the dialog.
- */
 const revision: RevisionWire = {
   id: '0198d970-e266-4000-8000-000000000071',
   workspace_id: '0198d970-e266-4000-8000-00000000ffff',
@@ -70,29 +64,24 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The panel's trigger; clicking it opens the signing dialog. */
 export const Default: Story = {
   render: () => <Harness />,
 }
 
-/** Opened, with the meaning, confirmation phrase and password fields. */
 export const Open: Story = {
   render: () => <Harness initiallyOpen />,
 }
 
-/** A caller-requested meaning pre-selects that radio. */
 export const RequestedMeaning: Story = {
   args: { requestedMeaning: 'witnessed' },
   render: () => <Harness initiallyOpen />,
 }
 
-/** The write in flight: the dialog reports it rather than closing. */
 export const Signing: Story = {
   args: { signing: true, open: true },
   render: () => <Harness initiallyOpen />,
 }
 
-/** A refusal from the server is shown with the fields still filled. */
 export const Error: Story = {
   args: {
     open: true,

@@ -1,16 +1,3 @@
-/**
- * Pull request check on commit messages, authors, the PR title, body and
- * branch name. See `scripts/lib/commit-rules.mjs` for the rules.
- *
- * Usage:
- *   node scripts/check-commits.mjs [base-ref]        commits in base..HEAD
- *   node scripts/check-commits.mjs --message <file>  one message (commit-msg hook):
- *                                                    strips assistant credit from
- *                                                    the file, then checks the subject
- *
- * PR_TITLE, PR_BODY and PR_HEAD, when set, are checked too. PR_HEAD alone
- * (the pre-push hook) checks just the branch name.
- */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -37,7 +24,6 @@ if (process.argv[2] === '--message') {
 
   const subject = message.split('\n')[0] ?? ''
 
-  // Fixups are fine while working; CI fails them so they are folded in.
   if (!/^(fixup|squash|amend)! /.test(subject))
     problems.push(...checkSubject(subject))
 } else {

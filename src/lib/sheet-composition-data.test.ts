@@ -300,7 +300,6 @@ describe('fetchComposedSheetPaged', () => {
 
     expect(third.fetchedPages).toBe(1)
 
-    // Linear, never triangular: one fetch per page at the next offset.
     expect(offsets).toEqual([0, 2, 4])
     expect(third.snapshot.rows.map((row) => row.rowKey)).toEqual([
       'k0a',
@@ -345,9 +344,6 @@ describe('fetchComposedSheetPaged', () => {
   })
 
   it('restarts from offset 0 with a notice when the revision moves mid-paging', async () => {
-    // Offset 0 pins revision 7; the next window observes revision 8 (a
-    // concurrent Dataset/Record change). After the restart every window
-    // serves revision 8.
     const offsets: number[] = []
     let moved = false
 
@@ -389,8 +385,7 @@ describe('fetchComposedSheetPaged', () => {
     expect(loaded.notice).toMatch(/changed while loading/i)
     expect(loaded.pinnedRevision).toBe(8)
     expect(loaded.snapshot.revision).toBe(8)
-    // Coherent new-revision rows only: nothing from revision 7 survives, so
-    // offset drift can neither duplicate nor skip rows.
+
     expect(loaded.snapshot.rows.map((row) => row.rowKey)).toEqual([
       'new-a',
       'new-b',
@@ -438,7 +433,6 @@ describe('fetchComposedSheetPaged', () => {
       fetchPage,
     })
 
-    // The stale cached window is discarded, never merged across revisions.
     expect(loaded.restarted).toBe(true)
     expect(loaded.notice).toMatch(/changed while loading/i)
     expect(loaded.snapshot.rows.map((row) => row.rowKey)).toEqual([
@@ -473,7 +467,7 @@ describe('fetchComposedSheetPaged', () => {
 
     expect(loaded.restarted).toBe(true)
     expect(loaded.notice).toMatch(/changed while loading/i)
-    // One coherent window at the latest revision; bounded fetches, no loop.
+
     expect(loaded.snapshot.revision).toBe(loaded.pinnedRevision)
     expect(loaded.snapshot.rows.map((row) => row.rowKey)).toEqual([
       'r12-a',

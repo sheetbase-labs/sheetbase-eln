@@ -33,7 +33,6 @@ import { useExtensionPoints } from '#/lib/extensions/use-extension-points'
 import { PluginCalculatorPanel } from './plugin-calculator-panel'
 import type { UnitKind } from '#/lib/calculators/units'
 
-/** What "Insert into notebook" hands back: a metric block's payload. */
 export interface CalculatorInsert {
   label: string
   value: number
@@ -45,7 +44,6 @@ const TABS = ['molarity', 'dilution', 'convert', 'plugins'] as const
 
 type Tab = (typeof TABS)[number]
 
-/** The quantities the convert panel offers, including the two derived ones. */
 const CONVERT_KINDS = [
   'mass',
   'volume',
@@ -55,7 +53,6 @@ const CONVERT_KINDS = [
   'temperature',
 ] as const
 
-/** The temperature scales the convert panel offers. */
 const TEMPERATURE_UNITS: readonly TempUnit[] = ['C', 'F', 'K']
 
 interface Answer {
@@ -571,11 +568,6 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
   )
 }
 
-/**
- * The bench calculators: molarity, C1V1 dilution and unit conversion. Used from
- * the notebook insert menu (where the answer can go in as a measured value with
- * its workings) and from sheets (where it is copied into a cell).
- */
 export function BenchCalculatorDialog({
   open,
   onOpenChange,
@@ -594,7 +586,6 @@ export function BenchCalculatorDialog({
     plugins: null,
   })
 
-  // Calculators that installed plugins add, as one more tab.
   const pluginCalculators = useExtensionPoints().operations.filter(
     (item) => item.point === 'calculators',
   )

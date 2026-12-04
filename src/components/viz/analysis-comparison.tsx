@@ -1,7 +1,3 @@
-/**
- * Analysis Studio, comparison and survival: the controls that set them up and
- * the tables and survival plot that show what they found.
- */
 import { Select } from '#/components/ui/select'
 import { Input } from '#/components/ui/input'
 import { StatGrid } from '#/components/viz/stat-grid'
@@ -407,7 +403,6 @@ const W = 960
 const H = 340
 const PAD = { left: 52, right: 14, top: 12, bottom: 58 }
 
-/** Kaplan–Meier curves as step lines with a faint band, and tick marks for censoring. */
 export function SurvivalPlot({ result }: { result: SurvivalResult }) {
   const max = result.maxTime > 0 ? result.maxTime : 1
   const px = (x: number) => PAD.left + (x / max) * (W - PAD.left - PAD.right)

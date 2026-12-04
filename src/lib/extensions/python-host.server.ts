@@ -1,18 +1,7 @@
-/**
- * Builds the Python step that runs one function of a plugin.
- *
- * The plugin's files are carried inside the step, next to the host loader from
- * the Python SDK (`sdks/plugin-python`). Nothing is read from disk or from the
- * network in the runner: the loader serves `import` from those files and from
- * the Python standard library, and the runner container has no network. The
- * same `host.py` runs on an author's machine under `sheetbase-plugin run`, so
- * what they try is what runs here.
- */
 import hostSource from '../../../sdks/plugin-python/src/sheetbase_plugin/host.py?raw'
 import uiSource from '../../../sdks/plugin-python/src/sheetbase_plugin/ui.py?raw'
 import initSource from '../../../sdks/plugin-python/src/sheetbase_plugin/__init__.py?raw'
 
-/** The step source for a package: `parameters.kind` picks what is called: an operation, an analysis, a screen, a column, an action, a step or a rows function. */
 export function pluginStatement(files: Record<string, string>): string {
   const modules = Object.fromEntries([
     ['sheetbase_plugin/__init__.py', initSource],
@@ -25,7 +14,6 @@ export function pluginStatement(files: Record<string, string>): string {
       modules[path.slice('python/'.length)] = source
   }
 
-  // A JSON string is also a valid Python string literal.
   const literal = JSON.stringify(JSON.stringify(modules))
 
   return `import json as _json

@@ -1,4 +1,3 @@
-/** Using Sheetbase as an installed app on a phone or desktop. */
 export const pwa = {
   install: {
     title: 'Install Sheetbase',

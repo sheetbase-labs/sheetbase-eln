@@ -1,10 +1,3 @@
-/**
- * AUTO-04 database proof.
- *
- * Proposals are workspace-scoped, idempotent, risk-classified, revisioned,
- * and executed through the canonical operation RPC. Policy decisions and the
- * proposal timeline retain attribution and evaluation evidence.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -166,7 +159,7 @@ async function createPolicy(
 
 beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
-  // (certifications are inserted after the workspace exists)
+
   await migrator.query(
     `INSERT INTO internal.user (id,name,email,"emailVerified") VALUES
       ($1,'AUTO04 Owner','auto04-owner@sheetbase.test',true),
@@ -524,8 +517,7 @@ describe('AUTO-04 agent-authored operations', () => {
       ),
       '42501',
     )
-    // AUTO-04 governance: a reason is required, and the change is an
-    // e-signature (the caller must be certified).
+
     await expectDenied(
       steward.query(
         `SELECT api.create_agent_operation_policy(

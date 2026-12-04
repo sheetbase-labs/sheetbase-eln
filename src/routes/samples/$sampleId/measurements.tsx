@@ -22,13 +22,6 @@ import { samplePath } from '#/lib/navigation'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 
-/**
- * The sample Results tab is a read-only view of authoritative values: every
- * dataset row that links to the sample, grouped by measurement table (the same
- * panel every record shows), then the QC checks instruments ran on it and what
- * plates read. Values cannot be typed here; the standalone bench-reading
- * surface lives elsewhere (MOB-02).
- */
 export const Route = createFileRoute('/samples/$sampleId/measurements')({
   component: MeasurementsTab,
 })
@@ -41,7 +34,6 @@ function MeasurementsTab() {
     queryFn: () => fetchSampleMeasurements(notebookDataClient, sampleId),
   })
 
-  // Dataset values are in the results above; this table keeps instrument QC.
   const rows = (measurements.data ?? []).filter(
     (m) => m.provenance.kind === 'integration',
   )
@@ -212,12 +204,6 @@ function MeasurementsTab() {
   )
 }
 
-/**
- * A source cell that always links back to where the value came from: the
- * Dataset row/field that produced it, or the instrument whose run recorded the
- * QC result. A source without a resolvable destination is shown as plain text
- * rather than a dead link.
- */
 function MeasurementSource({
   measurement,
 }: {

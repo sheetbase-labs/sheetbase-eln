@@ -1,16 +1,3 @@
-/**
- * Phase 6 (bench): comments on a live notebook, with no review and no
- * collaboration room.
- *
- * Proves, against a freshly migrated sheetbase_test database:
- *  - a writer can start a thread on a notebook and on one of its blocks;
- *  - a reply, a resolve and a reopen work on those threads;
- *  - a block that belongs to another notebook, an unknown anchor kind, and an
- *    empty body are refused;
- *  - a viewer cannot comment, and nobody can comment on an archived notebook;
- *  - only workspace members survive as mentions, and each person named gets one
- *    comment_or_mention notification (never the author).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -204,8 +191,7 @@ describe('create_record_comment', () => {
         ORDER BY user_id`,
       [NOTEBOOK],
     )
-    // The author is never notified of their own comment; the outsider is not a
-    // member so was dropped before the event; the colleague is told once.
+
     expect(rows.map((r) => r.user_id)).toEqual([COLLEAGUE])
   })
 })

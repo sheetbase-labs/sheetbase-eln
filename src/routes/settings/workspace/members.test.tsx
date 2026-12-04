@@ -251,7 +251,6 @@ describe('SET-02 members status', () => {
     expect(await within(old).findByText('2 to read')).toBeTruthy()
     expect(await within(revoked).findByText('Revoked')).toBeTruthy()
     expect(await within(revoked).findByText('1 overdue')).toBeTruthy()
-    // "Groups" is also a column header now, so look in the page's actions.
 
     const actions = document.querySelector<HTMLElement>(
       '[data-settings-actions]',
@@ -273,7 +272,7 @@ describe('SET-02 members status', () => {
     renderMembers()
 
     const table = await screen.findByRole('table', { name: 'Members' })
-    // The header row plus the primitive's placeholder rows: never a bare header.
+
     expect(within(table).getAllByRole('row').length).toBeGreaterThan(2)
     expect(screen.queryByText('No members')).toBeNull()
 
@@ -330,12 +329,10 @@ describe('SET-02 members status', () => {
 
   it('confirms before suspending, so a dropdown choice cannot end access alone', async () => {
     const user = userEvent.setup()
-    // `workspace.admin` is owner-only in the capability map, so the row
-    // management menu is only offered to an owner.
+
     routeRef.role = 'owner'
     renderMembers()
 
-    // A row opens the member; the actions are in its dialog.
     await user.click(await screen.findByText('old'))
 
     const detail = await screen.findByRole('dialog')
@@ -361,8 +358,7 @@ describe('SET-02 members status', () => {
       await screen.findByRole('button', { name: 'Invite people' }),
     )
     const email = await screen.findByRole('textbox', { name: /Email address/ })
-    // The dialog opens on an empty address and Send is disabled; saying the
-    // address is wrong before anyone has used the field is a false complaint.
+
     expect(email.getAttribute('aria-invalid')).toBeNull()
     expect(email.hasAttribute('aria-describedby')).toBe(false)
     expect(screen.queryByText('Enter an email address.')).toBeNull()

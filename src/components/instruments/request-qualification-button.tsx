@@ -6,11 +6,6 @@ import { requestInstrumentQualification } from '#/lib/instrument-qualification-r
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/**
- * Ask the workspace owners to qualify the signed-in person on an instrument.
- * Pressing it again while a request is open is harmless, but the button says
- * the request is with the owners instead of inviting a second press.
- */
 export function RequestQualificationButton({
   instrumentId,
   instrumentName,
@@ -20,9 +15,9 @@ export function RequestQualificationButton({
 }: {
   instrumentId: string
   instrumentName: string
-  /** An open request from this person is already known to the caller. */
+
   alreadyRequested?: boolean
-  /** Called once the request is recorded, e.g. to refresh a request list. */
+
   onRequested?: () => void
   size?: 'sm' | 'md'
 }) {

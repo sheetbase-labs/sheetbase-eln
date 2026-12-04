@@ -601,7 +601,6 @@ describe('CORE-05 governed evolution and promotion', () => {
     expect(promotion.schemaVersionId).toBeTruthy()
     expect(promotion.approvalRequestId).toBeTruthy()
 
-    // The request forked a DRAFT version carrying the field, and asked for approval.
     const draft = await migrator!.query<{
       lifecycle: string
       revision: number
@@ -625,14 +624,12 @@ describe('CORE-05 governed evolution and promotion', () => {
       state: 'pending',
     })
 
-    // Nothing was written to the dataset: the request is pending, not applied.
     const rowsAfter = await migrator!.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM api.dataset_rows WHERE workspace_id = $1`,
       [WS],
     )
     expect(rowsAfter.rows[0]!.n).toBe(rowsBefore.rows[0]!.n)
 
-    // One open request per field: a second would fork a second draft.
     await expect(
       steward.query(
         `select api.request_column_promotion($1,$2,'dataset_schema',$3,null,'again','promo-req-2') result`,
@@ -640,7 +637,6 @@ describe('CORE-05 governed evolution and promotion', () => {
       ),
     ).rejects.toThrow()
 
-    // A second steward is needed: the requester cannot approve their own request.
     await migrator!.query(
       `insert into internal."user"(id,name,email,"emailVerified")
        values('core-05-evo-steward-b','Second Steward','steward-b@sheetbase.test',true)`,
@@ -651,8 +647,6 @@ describe('CORE-05 governed evolution and promotion', () => {
     )
     const approver = await actor('core-05-evo-steward-b')
 
-    // A return settles the promotion as returned, recording the approver's reason and
-    // leaving the column local — which is the point of a return.
     await approver.query(
       `select api.return_approval_request($1,'show the raw values first')`,
       [promotion.approvalRequestId],
@@ -683,12 +677,6 @@ describe('CORE-05 governed evolution and promotion', () => {
       localFields.find((field) => field.fieldId === LOCAL_FIELD)?.lifecycle,
     ).toBe('active')
 
-    // The field can be asked for again once the first request is settled, and applying
-    // is refused by the canonical materialization guard: a snapshot is sourced from the
-    // Sheet's dataset bindings, and a local-only Sheet has none. The promotion stays
-    // pending, so the caller can see it was not applied rather than believing it was.
-    // A second Definition, because the first request's draft version is still there:
-    // settling a promotion as returned does not discard the draft it forked.
     const secondSchema = (
       await steward.query(
         `select api.create_dataset_schema_definition($1,'promo_req_schema2','Promo retry',null,'[]'::jsonb) result`,
@@ -707,9 +695,7 @@ describe('CORE-05 governed evolution and promotion', () => {
     await approver.query(`select api.approve_approval_request($1,'go ahead')`, [
       second.approvalRequestId,
     ])
-    // The owner decided a local-only Sheet should create a new dataset: materialization
-    // sources a snapshot from dataset bindings and a local-only Sheet has none, so the
-    // apply writes the Sheet's own values as a new dataset instead.
+
     const applied = (
       await steward.query(`select api.apply_column_promotion($1,$2) result`, [
         second.promotionId,
@@ -719,8 +705,6 @@ describe('CORE-05 governed evolution and promotion', () => {
     expect(applied).toMatchObject({ state: 'applied', applied: true })
     expect(applied.datasetId).toBeTruthy()
 
-    // The Sheet's own value is in the new dataset, under the promoted field.
-    // dataset_row_values is typed, and the promoted field is text.
     const values = await migrator!.query<{ text_value: string | null }>(
       `SELECT v.text_value FROM api.dataset_row_values v
         JOIN api.dataset_rows r ON r.id = v.row_id
@@ -729,7 +713,6 @@ describe('CORE-05 governed evolution and promotion', () => {
     )
     expect(values.rows.map((row) => row.text_value)).toEqual(['kept-local'])
 
-    // And the column stopped being local.
     const afterApply = await migrator!.query<{
       state: Record<string, unknown>
     }>(`SELECT state FROM api.sheet_instances WHERE id = $1`, [created.id])

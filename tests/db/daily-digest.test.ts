@@ -1,6 +1,3 @@
-/**
- * WORK-03.4 — the daily digest enqueues once per day at the user's digest time.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

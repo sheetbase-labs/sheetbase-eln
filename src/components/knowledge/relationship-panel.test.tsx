@@ -1,9 +1,3 @@
-/**
- * KNOW-01 — RelationshipPanel component tests.
- *
- * Section rendering, honest row states and stable-ID destinations, with the
- * live query hook mocked at the module boundary.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,7 +12,6 @@ import {
   RelationshipPanel,
 } from './relationship-panel'
 
-// Stub the router Link as a plain anchor so no route tree is required.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- the panel renders its rows through the router's Link at import time; a plain anchor is what lets the suite assert destinations without a route tree, and every other router export stays real.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({

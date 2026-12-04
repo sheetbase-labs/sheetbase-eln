@@ -9,7 +9,6 @@ import type { BuiltInModel } from '#/lib/built-in-models'
 import type { FieldGroup } from '#/lib/model-subtypes'
 import { t } from '#/copy'
 
-/** A field's value as the record pages show it. */
 export function addedFieldDisplay(
   field: ModelFieldDefinition,
   raw: ModelFieldRecordValues['customFields'][string] | undefined,
@@ -28,7 +27,6 @@ export function addedFieldDisplay(
   return displayModelFieldValue(field, raw, people)
 }
 
-/** First-appearance order, with the model's default heading first. */
 export function groupAddedFields(
   fields: readonly ModelFieldDefinition[],
   defaultHeading: string,
@@ -51,7 +49,6 @@ export function addedFieldListQueryKey(modelKey: string) {
   return [...builtInModelQueryKeys.all, 'list-values', modelKey] as const
 }
 
-/** Preserve the built-in headings; subtype fields default to their type name. */
 export function addedFieldGroups(
   model: BuiltInModel,
   ownFields: readonly ModelFieldDefinition[],
@@ -75,7 +72,6 @@ export function addedFieldGroups(
   return groups.filter((group) => group.fields.length > 0)
 }
 
-/** Sort dates as written and numbers numerically; empty values sort last. */
 export function addedFieldSortValue(
   field: ModelFieldDefinition,
   customFields: ModelFieldRecordValues['customFields'] | null | undefined,

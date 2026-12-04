@@ -2,13 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Radio, RadioGroup } from '#/components/ui/radio-group'
 
-/**
- * The forward kit's radio pair. `RadioGroup` owns the value and the arrow-key
- * roving focus; `Radio` is the single control. A radio on its own is a shape
- * with no question, so every story below puts it inside the group.
- *
- * The legacy `UI/RadioGroup` story is the same-named Radix twin being removed.
- */
 const meta = {
   title: 'UI/Radio group',
   component: RadioGroup,
@@ -26,7 +19,6 @@ const option = (value: string, text: string, disabled?: boolean) => (
   </label>
 )
 
-/** Nothing chosen yet — the state a form opens in. */
 export const Default: Story = {
   render: () => (
     <RadioGroup aria-label="Rounding">
@@ -37,7 +29,6 @@ export const Default: Story = {
   ),
 }
 
-/** One chosen, showing the selected ring and fill. */
 export const Selected: Story = {
   render: () => (
     <RadioGroup defaultValue="raw" aria-label="Value to plot">
@@ -48,7 +39,6 @@ export const Selected: Story = {
   ),
 }
 
-/** One option is not available here, and says so rather than disappearing. */
 export const WithDisabledOption: Story = {
   render: () => (
     <RadioGroup defaultValue="4" aria-label="Replicates">

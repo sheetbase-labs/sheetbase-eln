@@ -1,11 +1,5 @@
 import type { DataClient } from './data-client'
 
-/**
- * The calls a test supplies to `dataClientTestDouble`, with the transport's own
- * argument list. A read hands back the fixture rows the test wrote; each caller
- * parses its own copy, so the double never needs the caller's row type, and a
- * write answers with the fixture row, if any, the test decided it would return.
- */
 type StubbedCalls = {
   list?: (...args: Parameters<DataClient['list']>) => Promise<readonly object[]>
   rpc?: (...args: Parameters<DataClient['rpc']>) => Promise<object | null>
@@ -15,12 +9,6 @@ type StubbedCalls = {
   ) => Promise<readonly object[]>
 }
 
-/**
- * A `DataClient` for tests. Every call a test supplies answers as that test
- * decided, and receives the arguments the caller passed; every call it did not
- * supply throws, so a test that reaches for an unstubbed call fails instead of
- * silently reading nothing.
- */
 export function dataClientTestDouble(calls: StubbedCalls = {}): DataClient {
   const unstubbed = (method: keyof DataClient) => () => {
     throw new Error(`DataClient.${method} is not stubbed by this test`)

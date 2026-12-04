@@ -1,17 +1,3 @@
-/**
- * Real bytes for the demo's files.
- *
- * The design seed records the files that EXP-0142 and its neighbours cite (the
- * plate reader workbook, the turbidity export, the pressure log, the protocol
- * and the certificate of analysis) as uploads that never arrived: every one
- * failed to download with "the storage object for this file is absent", and the
- * nightly backup counted them as missing. This writes content for each into the
- * app's own file storage and finalises the upload, so a download, a backup and
- * a restore all have something real to carry.
- *
- * The content is small and made up, but it agrees with the records it belongs
- * to (the same samples, runs and protocol).
- */
 import { createHash } from 'node:crypto'
 import { strToU8, zipSync } from 'fflate'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
@@ -26,7 +12,6 @@ type Db = Parameters<SeedStep['run']>[0]
 const PROCESS = '00000000-0000-4000-8000-000000000300'
 const GARETH = '00000000-0000-4000-8000-000000000310'
 
-/** Deterministic pseudo-random in [0, 1), so a reseed writes the same file. */
 function unit(seed: string, n: number): number {
   const h = createHash('sha256').update(`${seed}:${n}`).digest()
 
@@ -51,7 +36,6 @@ function pressureLog(): string {
 const xmlEscape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/** A minimal, valid workbook: three 8x12 plates of OD450 readings. */
 function plateWorkbook(): Uint8Array {
   const column = (c: number) => String.fromCharCode(65 + c)
 
@@ -72,7 +56,6 @@ function plateWorkbook(): Uint8Array {
       const label = String.fromCharCode(65 + r)
 
       const values = Array.from({ length: 12 }, (_, c) => {
-        // Standard curve down the first columns, samples after.
         const od =
           c < 2 ? 2.4 / 2 ** r : 0.1 + unit(`p${plate}`, r * 12 + c) * 1.9
 
@@ -131,7 +114,6 @@ async function textPdf(title: string, lines: string[]): Promise<Uint8Array> {
 
 type Make = () => Uint8Array | Promise<Uint8Array>
 
-/** What each seeded file contains, by the name it is shown under. */
 const CONTENT = {
   'PR-01_EXP-0142_plates1-3.xlsx': plateWorkbook,
   'pressure_logger_trains_A-C.csv': () => strToU8(pressureLog()),

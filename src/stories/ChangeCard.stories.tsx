@@ -3,10 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ChangeCard } from '#/components/review/revision-diff-review'
 import type { RevisionChange } from '#/lib/revision-diff'
 
-/**
- * The card a single revision change renders in — kind badge, area, identity
- * and the before/after values, with the active card carrying a ring.
- */
 function change(overrides: Partial<RevisionChange> = {}): RevisionChange {
   return {
     id: 'chg-1',
@@ -42,7 +38,6 @@ type Story = StoryObj<typeof meta>
 
 export const Modified: Story = {}
 
-/** The active card is the one the reviewer is currently reading. */
 export const Active: Story = { args: { active: true } }
 
 export const Added: Story = {
@@ -59,7 +54,6 @@ export const Removed: Story = {
   },
 }
 
-/** A moved block reports its positions instead of before/after values. */
 export const Moved: Story = {
   args: {
     change: change({
@@ -72,7 +66,6 @@ export const Moved: Story = {
   },
 }
 
-/** Units travel with the values they qualify. */
 export const Units: Story = {
   args: {
     change: change({
@@ -86,7 +79,6 @@ export const Units: Story = {
   },
 }
 
-/** Removing a value is shown as an exact absence, not a blank. */
 export const ClearedValue: Story = {
   args: { change: change({ before: 42.7, after: null }) },
 }

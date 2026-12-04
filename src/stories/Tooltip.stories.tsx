@@ -4,13 +4,6 @@ import { Button } from '#/components/ui/button'
 import { Kbd } from '#/components/ui/kbd'
 import { Tooltip, TooltipProvider } from '#/components/ui/tooltip'
 
-/**
- * A one-line explanation of an icon-only control. It appears on hover and on
- * focus, so a keyboard reader gets it too, and it never carries a second
- * interaction — anything clickable inside a tooltip is unreachable.
- *
- * The legacy `UI/Tooltip` story covers `src/components/ui/tooltip.tsx`.
- */
 const meta = {
   title: 'UI/Tooltip',
   component: Tooltip,
@@ -33,7 +26,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The common case: an icon-only control that needs its name in words. */
 export const OnAnIconButton: Story = {
   render: () => (
     <Tooltip content="Copy the table as TSV">
@@ -42,7 +34,6 @@ export const OnAnIconButton: Story = {
   ),
 }
 
-/** A hint with a key in it, for the control that has a shortcut. */
 export const WithAKeyHint: Story = {
   render: () => (
     <Tooltip
@@ -57,7 +48,6 @@ export const WithAKeyHint: Story = {
   ),
 }
 
-/** Disabled controls still explain why: the wrapper carries the hint. */
 export const OnADisabledControl: Story = {
   render: () => (
     <Tooltip content="Signing needs a saved version. Save first.">

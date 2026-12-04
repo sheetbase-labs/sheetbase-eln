@@ -6,13 +6,6 @@ import { extractJsonObject } from './ai-import-mapping'
 import type { MaterialisedChart } from './chart-spec'
 import { summaryStats } from './stats'
 
-/**
- * Facts for "Explain this". The numbers are worked out here, in code, from the
- * data the person is looking at: the model is only asked to put them into
- * words, so it never has to do arithmetic and cannot invent a value that was
- * not on the screen.
- */
-
 const MAX_SERIES = 6
 const MAX_OUTLIERS = 5
 
@@ -33,7 +26,6 @@ export interface SeriesPoint {
 
 export type Trend = 'rising' | 'falling' | 'flat'
 
-/** Least-squares direction of y against x (or against order when x is not a number). */
 export function trendOf(points: SeriesPoint[]): Trend | null {
   const pairs = points.flatMap((point, index): [number, number][] =>
     point.y === null ? [] : [[point.x ?? index, point.y]],
@@ -67,10 +59,8 @@ export function trendOf(points: SeriesPoint[]): Trend | null {
       : 'falling'
 }
 
-/** A point that is plotted: its y value is a number. */
 export type PlottedPoint = SeriesPoint & { y: number }
 
-/** Points beyond 1.5 × the interquartile range from the quartiles. */
 export function outliersOf(points: SeriesPoint[]): PlottedPoint[] {
   const ys = points.flatMap((point) => (point.y === null ? [] : [point.y]))
 
@@ -127,7 +117,6 @@ function seriesFacts(
   return lines
 }
 
-/** What a chart shows, in lines a model can restate. Null when nothing is plotted. */
 export function chartFacts(
   title: string,
   chart: MaterialisedChart,
@@ -172,7 +161,6 @@ export function chartFacts(
   return lines.join('\n')
 }
 
-/** What an analysis result says: method, key numbers and the assumption checks. */
 export function analysisFacts(result: AnalysisResult): string {
   const lines = [analysisMethodsText(result)]
 
@@ -198,14 +186,9 @@ export function analysisFacts(result: AnalysisResult): string {
   return lines.join('\n')
 }
 
-/** The instruction for an explain call: what to say, from which facts. */
 export function explainInstruction(subject: string, facts: string): string {
   return `Explain this ${subject} to the scientist looking at it. Mention the overall picture, any trend, any possible outliers and anything the data cannot tell them. Facts worked out from the data on the page:\n${facts}`
 }
-
-// ---------------------------------------------------------------------------
-// Chart suggestion by the real model.
-// ---------------------------------------------------------------------------
 
 export interface AiChartField {
   fieldId: string
@@ -242,7 +225,6 @@ export function chartSuggestionInstruction(
   ].join('\n')
 }
 
-/** The model's pick, kept only if its type and fields are real. */
 export function parseChartChoice(
   text: string,
   fields: AiChartField[],

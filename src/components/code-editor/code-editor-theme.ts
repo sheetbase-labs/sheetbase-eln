@@ -1,12 +1,6 @@
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import -- this module is itself loaded on demand by code-editor.tsx.
 import { EditorView } from '@codemirror/view'
 
-/**
- * The editor's look, from the Pipelines·System board's `.ye-*` frame: the same
- * tokens the rest of the app uses, so light and dark follow the theme. Colours
- * of the highlighted words are the board's (`key`, `str`, `cm`, `ref`, `sid`,
- * `kw`), named `cm-tok-*` here.
- */
 export const codeEditorTheme = EditorView.theme({
   '&': {
     color: 'var(--text)',
@@ -69,8 +63,7 @@ export const codeEditorTheme = EditorView.theme({
     textUnderlineOffset: '3px',
     textDecorationThickness: '1px',
   },
-  // The message under a line with a mistake (PipelinesSystem.dc.html .pls-emsg).
-  // Wide lines scroll sideways; the message stays as wide as what is on screen.
+
   '.cm-bad-msg': {
     display: 'flex',
     alignItems: 'center',
@@ -78,7 +71,7 @@ export const codeEditorTheme = EditorView.theme({
     left: 0,
     boxSizing: 'border-box',
     width: '100cqw',
-    // The board starts the message under the marker column, left of the code.
+
     marginLeft: '-58px',
     padding: '2px 10px 2px 40px',
     font: '400 12px/17px var(--font-sans)',
@@ -126,7 +119,7 @@ export const codeEditorTheme = EditorView.theme({
     whiteSpace: 'nowrap',
   },
   '.cm-foldPlaceholder:hover': { color: 'var(--text)' },
-  // The key suggestions (the board's .ye-hint).
+
   '.cm-tooltip': {
     border: '1px solid var(--border)',
     borderRadius: '8px',
@@ -173,7 +166,7 @@ export const codeEditorTheme = EditorView.theme({
     fontSize: '11px',
     color: 'var(--text-muted)',
   },
-  // Find and replace.
+
   '.cm-panels': {
     backgroundColor: 'var(--surface-muted)',
     color: 'var(--text)',

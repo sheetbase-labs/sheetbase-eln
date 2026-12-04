@@ -87,7 +87,7 @@ beforeAll(async () => {
     "insert into api.projects(id,workspace_id,key,title) values($1,$2,'REV02','Author signatures')",
     [projectId, workspaceId],
   )
-  // Explicit SET-02 authority, independent of workspace roles and assignment.
+
   await admin.query(
     `insert into api.project_access(workspace_id,project_id,user_id,can_view,can_edit,can_review,granted_by_user_id)
      values($1,$2,$3,true,true,false,$3),($1,$2,$4,true,false,true,$3),($1,$2,$5,true,false,false,$3)`,
@@ -238,7 +238,6 @@ describe('atomic controlled author submission', () => {
     ])
     try {
       await expect(submit(value, signingToken)).rejects.toMatchObject({
-        // View and an explicit witness request never grant author Edit.
         code: '42501',
       })
       expect(await state(value.recordId)).toEqual({
@@ -268,7 +267,7 @@ describe('atomic controlled author submission', () => {
       idempotencyKey: randomUUID(),
     }
     const result = (await submit(exploratory, null)).rows[0].result
-    // Model an unsigned pre-existing controlled row, not a credential or grant.
+
     const revision = await admin.query<{ id: string }>(
       `insert into api.revisions(record_id,workspace_id,structure_version,metadata_version,
         metadata_snapshot,block_snapshot,canonical_snapshot,integrity_algorithm,reason,created_by_user_id)

@@ -20,8 +20,6 @@ export function ChangeChip({ kind }: { kind: FieldChange['kind'] }) {
   )
 }
 
-/** One change row: "Added Thaw viability · Number, 1 dp · Release tests", or
- * "Changed Passage · Rule ≤ 40 → ≤ 30" with the old value struck through. */
 export function FieldChangeRow({ change }: { change: FieldChange }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-1.5 text-label leading-[20px]">

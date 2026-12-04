@@ -44,13 +44,6 @@ import type { Lookup } from './assistant-upkeep.server'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for datasets and measurement tables (see `assistant-datasets.ts`).
- * Each builder finds what the person named under their own access, checks
- * what it can, and returns a card saying exactly what will change. Nothing is
- * written here.
- */
-
 export type DatasetsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -237,7 +230,6 @@ async function fieldsOf(
   )
 }
 
-/** The dataset's columns, so a person can name one by its label. */
 async function datasetField(
   context: LabToolContext,
   data: DatasetRow,

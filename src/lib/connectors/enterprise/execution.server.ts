@@ -1,16 +1,3 @@
-/**
- * INT-03 — server-only execution boundary for enterprise connectors.
- *
- * All external network access (object storage, external databases) happens
- * inside server functions. The browser may request a connection test,
- * discovery, a preview or an import — it never receives decrypted secrets
- * and never touches the external system itself.
- *
- * The boundary resolves the signed-in session and the caller's workspace
- * role, mints a short-lived PostgREST token and exposes the governed RPC
- * surface through a server-side DataClient, so runs, capability checks,
- * idempotency and change events behave exactly as in the browser flows.
- */
 import { z } from 'zod'
 import type { DataClient } from '#/lib/data-client'
 import { env } from '#/env.server'
@@ -27,18 +14,12 @@ import { ConnectorExecutionError, boundedErrorMessage } from './errors'
 export interface ConnectorExecutionContext {
   userId: string
   workspaceId: string
-  /** Short-lived PostgREST token carrying the session identity. */
+
   token: string
-  /** Governed RPC/REST surface for runs, datasets and file metadata. */
+
   client: DataClient
 }
 
-/**
- * Create a server-side DataClient: the same surface the browser uses against
- * `/api/db`, but issued server-side with the minted session token. Every
- * write still goes through PostgREST RPCs so capability checks, idempotency
- * digests and change events fire identically.
- */
 export function createServerDataClient(token: string): DataClient {
   async function rpc<T>(
     name: string,
@@ -119,11 +100,6 @@ export function createServerDataClient(token: string): DataClient {
   }
 }
 
-/**
- * Resolve the signed-in executor. Server functions call this first; the role
- * comes from the verified session's workspace membership, never from
- * arguments a browser could craft.
- */
 export async function resolveConnectorExecutionContext(input: {
   userId: string
   sessionId: string
@@ -134,7 +110,6 @@ export async function resolveConnectorExecutionContext(input: {
     throw new ConnectorExecutionError('forbidden', 'No workspace selected.')
   }
 
-  // Running connector work needs the same right as writing a record.
   if (!hasCapability(input.role, 'record.create')) {
     throw new ConnectorExecutionError(
       'forbidden',

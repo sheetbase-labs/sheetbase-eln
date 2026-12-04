@@ -1,11 +1,3 @@
-/**
- * Pipeline connections: the https addresses pipeline web call steps may reach,
- * and the names of the secrets they sign with. Operations, API table,
- * assistant cards and events are declared in this folder.
- *
- * Secret values are the one thing kept off every surface: a person types one
- * into Settings, it is sealed, and only the run that calls ever sees it.
- */
 import { defineFeature } from '../define'
 import { PIPELINE_CONNECTION_LAB_TABLES } from './api-tables'
 import { CONNECTIONS_READ_TOOL } from './cards'

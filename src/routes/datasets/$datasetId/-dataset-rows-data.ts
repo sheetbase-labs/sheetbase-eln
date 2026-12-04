@@ -1,10 +1,3 @@
-/**
- * The dataset Rows screen's reads, and the values it derives from them.
- *
- * The screen itself decides what it shows; this module owns which snapshot is
- * being read, the paged row window, the schema fields and the flags, so the
- * route file stays a description of the screen rather than of its transport.
- */
 import type { QueryClient } from '@tanstack/react-query'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -19,14 +12,12 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useDatasetVersions } from '../$datasetId'
 import type { DatasetVersion } from '../$datasetId'
 
-/** A URL flag the grid reads: `?flagged` or `?flagged=true` means on. */
 const searchFlagSchema = z
   .union([z.literal(true), z.literal('true')])
   .transform((): true => true)
   .optional()
   .catch(undefined)
 
-/** The grid's URL search, decoded once: anything else reads as absent. */
 export const rowsSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   flagged: searchFlagSchema,
@@ -39,7 +30,6 @@ export const rowsSearchSchema = z.object({
 
 export type RowsSearch = z.output<typeof rowsSearchSchema>
 
-/** The rows of one dataset snapshot, as `query_dataset_version_rows` returns them. */
 export interface RowValuePayload {
   datasetVersionId: string
   datasetId: string
@@ -50,10 +40,8 @@ export interface RowValuePayload {
   rows: { rowId: string; revision: number; values: DatasetRowValues }[]
 }
 
-/** A row of the snapshot grid: the loader's own row shape. */
 export type RowGridRow = RowValuePayload['rows'][number]
 
-/** A schema field of the snapshot's version, as the fields table returns it. */
 export interface FieldWire {
   field_id: string
   key: string
@@ -62,16 +50,12 @@ export interface FieldWire {
   display_order: number
 }
 
-/** DSET-03.3 — rows page size. The server supports p_limit/p_offset, so the
- * grid asks for one window at a time and extends it through the visible
- * "Load more" control instead of stopping at a fixed first page. */
 const ROWS_PAGE_SIZE = 100
 
-/** What the screen reads and derives: one snapshot, its rows, fields and flags. */
 export function useDatasetRowsData(input: {
   datasetId: string
   search: RowsSearch
-  /** A value link reads one row live rather than a frozen snapshot. */
+
   liveValue: boolean
   queryClient: QueryClient
 }) {
@@ -79,8 +63,6 @@ export function useDatasetRowsData(input: {
 
   const versions = useDatasetVersions(datasetId)
 
-  // A snapshot is named by its id or by its label (S-14), so a pane can be
-  // pointed at the newer one by the label it shows.
   const version = snapshotVersion(versions.data, search.snapshot)
 
   const valueContext = useQuery({
@@ -109,8 +91,6 @@ export function useDatasetRowsData(input: {
     enabled: Boolean(version) && !liveValue,
   })
 
-  // A dataset nobody has snapshotted yet still has rows: read them live
-  // rather than showing an empty grid beside a row count.
   const liveRows =
     !liveValue && !search.snapshot && versions.isSuccess && !version
 
@@ -183,7 +163,6 @@ export function useDatasetRowsData(input: {
     [flags],
   )
 
-  // Columns whose values were flagged for a missing unit: the grid marks them.
   const unitless = useMemo(
     () =>
       new Set(
@@ -197,9 +176,6 @@ export function useDatasetRowsData(input: {
 
   const rows = rowsOf(liveValue, valueContext.data, windowQuery.data?.pages)
 
-  // The flagged filter reads only the rows loaded so far, so its count must
-  // too — otherwise "(12)" sits beside "Showing 9 of 162" as a contradiction.
-  // The count converges on the dataset total as "Load more" extends the window.
   const loadedFlaggedCount = countFlagged(rows, flaggedRowIds)
 
   const visible = visibleRows(rows, Boolean(search.flagged), flaggedRowIds, q)
@@ -255,7 +231,6 @@ export function useDatasetRowsData(input: {
   }
 }
 
-/** The snapshot a pane reads: the one its id or label names, else the newest. */
 function snapshotVersion(
   versions: DatasetVersion[] | undefined,
   snapshot: string | undefined,
@@ -265,7 +240,6 @@ function snapshotVersion(
   return versions?.find((v) => v.id === snapshot || v.label === snapshot)
 }
 
-/** The rows in view: one live row's values, or every loaded page of the window. */
 function rowsOf(
   liveValue: boolean,
   live: { rows: RowGridRow[] } | null | undefined,
@@ -276,7 +250,6 @@ function rowsOf(
   return pages?.flatMap((page) => page.rows) ?? []
 }
 
-/** How many of the loaded rows carry a flag: the flagged filter's own count. */
 function countFlagged(
   rows: RowGridRow[],
   flaggedRowIds: ReadonlySet<string>,
@@ -287,7 +260,6 @@ function countFlagged(
   )
 }
 
-/** What the inspector shows: the chosen column's row, or the first visible row. */
 function selectionOf(
   fields: FieldWire[],
   visible: RowGridRow[],
@@ -299,7 +271,6 @@ function selectionOf(
   const selectedField =
     fields.find((f) => f.field_id === search.field) ?? fields.at(0)
 
-  // A row number is the row's page position: the model stores none.
   const selectedPosition = selected ? visible.indexOf(selected) + 1 : null
 
   const selectedValue = selectedField
@@ -323,7 +294,6 @@ function selectionOf(
   }
 }
 
-/** The rows the grid shows: the flagged filter first, then the search text. */
 function visibleRows(
   rows: RowGridRow[],
   flaggedOnly: boolean,
@@ -342,19 +312,12 @@ function visibleRows(
   })
 }
 
-/** A cell's text, when the cell holds one; `null` for anything else. */
 function textValue(value: DatasetRowValues[string]): string | null {
   const text = z.string().safeParse(value)
 
   return text.success ? text.data : null
 }
 
-/**
- * Resolve the source sample for a repeat from the selected row: a `reference`
- * field value that is a Sample record id, or a text value matching a Sample
- * identifier. Returns `null` when nothing resolves; the action then explains
- * itself rather than guessing a source.
- */
 export function useRowSourceSample(
   row: RowGridRow | undefined,
   fields: FieldWire[],
@@ -417,6 +380,5 @@ export function useRowSourceSample(
   })
 }
 
-/** A UUID names a record; a sample identifier does not have to. */
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

@@ -3,10 +3,6 @@ import { paneKind } from '#/lib/workspace-state'
 import type { ShelfItem } from '#/lib/workspace-state'
 import { t } from '#/copy'
 
-/**
- * Records kept for later. Nothing on the shelf is open or editable; promoting
- * a card opens it as a pane beside the focused one.
- */
 export function Shelf({
   items,
   dropActive,

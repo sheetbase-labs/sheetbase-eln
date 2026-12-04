@@ -1,4 +1,3 @@
-/** The tools the model gets for analyses and charts: cards that propose, nothing else. */
 import { rpcFamily } from '#/lib/assistant-rpc-cards.server'
 
 import { defineAssistantServer } from '../define.server'

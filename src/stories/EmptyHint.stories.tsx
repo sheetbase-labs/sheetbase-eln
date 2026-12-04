@@ -2,10 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { EmptyHint } from '#/components/record/inspector-sections'
 
-/**
- * The one-line hint every inspector section falls back to when its list is
- * empty. Stories put it beside a heading so the muted tone is judgeable.
- */
 const meta = {
   title: 'Record/Inspector sections/Empty hint',
   component: EmptyHint,
@@ -28,7 +24,6 @@ export const InSection: Story = {
   ),
 }
 
-/** A long hint wraps without breaking the section rhythm. */
 export const LongHint: Story = {
   args: {
     children:

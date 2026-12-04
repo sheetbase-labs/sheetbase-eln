@@ -1,4 +1,3 @@
-/** Words on the record cards, read as `t('features.records.…')`. */
 export const copy = {
   cards: {
     create: {

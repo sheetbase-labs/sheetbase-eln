@@ -1,11 +1,3 @@
-/**
- * POST /api/plugins/publish-dataset: send a dataset's rows to another system
- * with a plugin publisher, as the signed-in person. The server reads the rows
- * (through the same row-level security as the rest of the app, so a dataset the
- * person can't open looks like a missing one) and hands them to the plugin;
- * the browser never carries them. An export receipt records what was sent.
- * Server-only.
- */
 import { z } from 'zod'
 
 import { loadDatasetFields, pagedRows } from '../export/routes'
@@ -63,7 +55,6 @@ export async function handleDatasetPublish(
     )
   const body = parsed.data
 
-  // Sending data out is more than reading it: a viewer can't.
   const [{ db }, { sql }] = await Promise.all([
     import('#/db/client.server'),
     import('drizzle-orm'),
@@ -126,7 +117,6 @@ export async function handleDatasetPublish(
 
   const all: Array<ExportRow['values']> = []
 
-  // The plugin reads columns by their names (the field keys), not by id.
   for await (const row of rows.rows)
     all.push(
       Object.fromEntries(

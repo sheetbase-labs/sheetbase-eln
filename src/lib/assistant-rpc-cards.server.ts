@@ -10,14 +10,6 @@ import type { RpcArgs } from './assistant-rpc-cards'
 import type { DataClient } from './data-client'
 import type { FeatureProposalOutcome } from '../features/define.server'
 
-/**
- * The server half of the RPC cards (see `assistant-rpc-cards.ts`): a card is
- * declared once with its tool, its words for the model, its arguments and a
- * `build` that finds what was named and says what will change. Nothing here
- * writes.
- */
-
-/** What a builder returns: the card's lines and the call its button runs. */
 export interface BuiltCard {
   target: string
   deepLink: string | null
@@ -35,7 +27,6 @@ export const NOTE =
 const cardTitle = z.string().min(1).max(120)
 const cardSummary = z.string().min(1).max(400)
 
-/** The arguments every card takes, then its own. */
 export function cardSchema<
   TFields extends Parameters<typeof z.strictObject>[0],
 >(fields: TFields) {
@@ -45,9 +36,9 @@ export function cardSchema<
 export interface RpcCard<TTool extends string = string> {
   tool: TTool
   covers: readonly string[]
-  /** The tool as the model sees it. */
+
   def: () => ProviderToolDef
-  /** Finds what was named and builds the card, or says what is missing. */
+
   propose: (
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the card's own schema before any field is read.
     args: unknown,
@@ -61,7 +52,7 @@ export function rpcCard<
 >(spec: {
   tool: TTool
   covers: readonly string[]
-  /** What the tool does, for the model. The note about the button is added. */
+
   description: string
   schema: TSchema
   build: (input: z.output<TSchema>, context: LabToolContext) => Promise<Built>
@@ -101,7 +92,6 @@ export function rpcCard<
   }
 }
 
-/** The proposal tools, builder and test of one family of cards. */
 export function rpcFamily(cards: ReadonlyArray<RpcCard>) {
   const byTool = new Map(cards.map((card) => [card.tool, card]))
 
@@ -122,10 +112,6 @@ export function rpcFamily(cards: ReadonlyArray<RpcCard>) {
     },
   }
 }
-
-// ---------------------------------------------------------------------------
-// Lookups by the words people use: a display ID (DS-0311) or a name.
-// ---------------------------------------------------------------------------
 
 export const isUuid = (text: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -208,7 +194,6 @@ export interface FoundTable {
   lifecycle: string
 }
 
-/** A measurement table (the columns a dataset is made of). */
 export async function findTable(
   client: DataClient,
   wanted: string,
@@ -240,7 +225,6 @@ export interface FoundLayout {
   revision: number
 }
 
-/** A sheet layout (what the app calls a sheet definition). */
 export async function findLayout(
   client: DataClient,
   wanted: string,
@@ -268,7 +252,6 @@ export interface FoundLayoutVersion {
   revision: number
 }
 
-/** A layout's versions, newest first. */
 export function layoutVersions(
   client: DataClient,
   definitionId: string,
@@ -287,7 +270,6 @@ export interface FoundRecord {
   project_id: string | null
 }
 
-/** A record by its ID (EXP-0004) or its name. */
 export async function findRecord(
   client: DataClient,
   wanted: string,
@@ -319,10 +301,6 @@ export interface FoundBlock {
   order: number
 }
 
-/**
- * A block of a notebook: the record it is in, the kind of block, and which
- * one of that kind (1 is the first). Several of one kind need a position.
- */
 export async function findBlock(
   client: DataClient,
   record: FoundRecord,
@@ -387,10 +365,6 @@ export async function findProjectId(
       same(row.display_id, wanted),
   )
 }
-
-// ---------------------------------------------------------------------------
-// A sheet's state, as far as these cards read it.
-// ---------------------------------------------------------------------------
 
 const stateSchema = z.looseObject({
   localFields: z

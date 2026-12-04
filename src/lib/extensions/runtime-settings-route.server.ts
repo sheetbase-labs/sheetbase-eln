@@ -1,9 +1,3 @@
-/**
- * GET/POST /api/plugins/runtime: how Settings → Plugins reads and changes a
- * plugin's Python packages, approved hosts and run limits. Owners and
- * administrators only, checked by the database as for every other plugin
- * change. Server-only.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
@@ -31,7 +25,7 @@ const bodySchema = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('set-limits'),
     extensionId: z.string().uuid(),
-    /** Only what differs from the defaults; an empty object restores them all. */
+
     limits: z.record(z.string(), z.unknown()),
   }),
   z.strictObject({
@@ -45,7 +39,7 @@ export interface PluginRuntimeRouteDeps {
   makeClient: (token: string) => DataClient
   store: RuntimeStore
   runner: EnvironmentRunner
-  /** Writes the audit event (`extension.settings.changed`). */
+
   audit: (event: {
     workspaceId: string
     actorUserId: string
@@ -172,7 +166,7 @@ export async function handlePluginRuntime(
   const asked = await ensureEnvironment(
     deps,
     context.workspaceId,
-    // Forget a failure so the runner is asked afresh.
+
     {
       ...row,
       environmentState:

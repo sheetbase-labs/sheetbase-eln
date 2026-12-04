@@ -29,14 +29,6 @@ import type { PlanStepResult } from '#/features/plans/plan'
 import { PlanCard } from './plan-card'
 import { UndoPanel } from './undo-panel'
 
-/**
- * A change the assistant suggests, as a card. Nothing has been written. Apply
- * runs the ordinary propose, approve and execute steps as the signed-in person,
- * so the version check and the audit trail are the same as any other change.
- * An everyday action, such as booking an instrument, instead runs the same RPC
- * the page would, as the person, when they press its button.
- */
-
 type CardState =
   | { phase: 'idle' }
   | { phase: 'applying' }
@@ -45,7 +37,6 @@ type CardState =
   | { phase: 'signature' }
   | { phase: 'failed'; reason: string }
 
-/** A card decided in an earlier visit, from the outcome saved with its chat. */
 function savedPhase(callId: string): CardState {
   const saved = cardOutcomeFor(callId)
 
@@ -59,7 +50,6 @@ function savedPhase(callId: string): CardState {
   return { phase: 'idle' }
 }
 
-/** Tells the assistant what became of the card, and which record it made. */
 async function noteOutcome(
   callId: string,
   title: string,
@@ -86,13 +76,10 @@ async function noteOutcome(
   await rememberOutcome(createDataClient(), callId, base)
 }
 
-/** Kept outside the component so a re-render or reopened panel remembers it. */
 const decided = new Map<string, CardState>()
 
-/** The set of changes each applied card made, so its Undo survives a re-render. */
 const undoSets = new Map<string, string>()
 
-/** Which copy keys an everyday action uses for its button and done words. */
 const ACTION_COPY = {
   'booking.create': 'book',
   'booking.move': 'move',
@@ -210,18 +197,15 @@ const ACTION_COPY = {
   string
 >
 
-/** The copy word of each everyday action, by kind. */
 const ACTION_WORDS: ReadonlyMap<string, string> = new Map(
   Object.entries(ACTION_COPY),
 )
 
-/** The copy key of each feature card's words (`src/features/<name>/assistant.ts`). */
 const FEATURE_CARD_WORDS: Readonly<Record<string, string>> = Object.assign(
   {},
   ...FEATURE_ASSISTANTS.map((feature) => feature.cardWords),
 )
 
-/** Button and done words for an everyday action: "Book", "Booked". */
 function actionWords(kind: AssistantActionKind | undefined) {
   const prefix = kind ? cardWordsKey(kind) : null
 
@@ -245,14 +229,9 @@ function actionWords(kind: AssistantActionKind | undefined) {
   }
 }
 
-/**
- * A card's button word, by a key put together at run time; the copy tests
- * check that every card's words are in the catalogue.
- */
 // SAFETY: `t` resolves any catalogue path at run time and falls back to the key when one is absent; the keys built here are the groups this card declares.
 const cardWord = t as (key: string) => string
 
-/** Where the card's words are in the copy catalogue. */
 function cardWordsKey(kind: AssistantActionKind): string {
   const own = FEATURE_CARD_WORDS[kind]
 
@@ -292,7 +271,6 @@ export function ProposalCard({
   )
 }
 
-/** Applies one step of a plan the way a card of its own would be applied. */
 async function applyPlanStep(
   built: AssistantProposal,
   workspaceId: string,
@@ -329,15 +307,12 @@ function SingleProposalCard({
     () => decided.get(callId) ?? savedPhase(callId),
   )
 
-  // One key per card, so a double press repeats the same request instead of
-  // making a second change. Call ids from a provider are not unique across chats.
   const [requestId] = useState(() => crypto.randomUUID())
-  // Where a pipeline the card just made lives, when the card makes one.
+
   const [opened, setOpened] = useState<string | null>(null)
-  // A one-time link the card made, such as a new invitation's.
+
   const [note, setNote] = useState<string | null>(null)
 
-  // The changes this card made, so they can be undone.
   const [undoSetId, setUndoSetId] = useState<string | null>(
     () => undoSets.get(callId) ?? null,
   )
@@ -363,8 +338,6 @@ function SingleProposalCard({
       const recording = isUndoableTool(proposal.tool)
       let openSet: string | null = null
 
-      // Only what the audit trail carries in full can be undone, so only those
-      // cards are recorded. The card runs the same whether or not this works.
       if (recording) {
         try {
           openSet = await beginChangeSet(client, {
@@ -460,7 +433,6 @@ function SingleProposalCard({
   )
 }
 
-/** The change list a card shows: what would change, before and after. */
 function ProposalChanges({ changes }: { changes: ProposalChange[] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -482,7 +454,6 @@ function ProposalChanges({ changes }: { changes: ProposalChange[] }) {
   )
 }
 
-/** What the card says once it is applied, failed or waiting on a signature. */
 function ProposalStatus({
   state,
   note,
@@ -524,7 +495,6 @@ function ProposalStatus({
   return null
 }
 
-/** The card's buttons, its done state, and the link to what it made. */
 function ProposalActions({
   state,
   words,

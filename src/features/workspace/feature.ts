@@ -1,10 +1,3 @@
-/**
- * Workspace set-up and the leftovers of areas already open: set-up, starter
- * tables, join domains, the regulated-lab switch, capabilities, category
- * vocabularies, search helpers, sheet cell conflicts, filing planner work
- * under a study and sample storage places, on the API, MCP, the assistant,
- * pipelines and webhooks.
- */
 import { WORKSPACE_LAB_TABLES } from './api-tables'
 import { WORKSPACE_READ_TOOL_NAMES } from './cards'
 import { WORKSPACE_EVENTS, WORKSPACE_EVENT_LABELS } from './events'

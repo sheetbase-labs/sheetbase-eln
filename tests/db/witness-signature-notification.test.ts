@@ -1,11 +1,3 @@
-/**
- * WORK-03.2 — signature_requested, derived from a witness request.
- *
- * api.request_signature_witness already emits a review_submission update whose payload
- * names the action and the witness, so the notification is derived from that event
- * rather than needing a new producer. This test drives the trigger with that exact
- * payload shape; the producer itself is the existing RPC.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

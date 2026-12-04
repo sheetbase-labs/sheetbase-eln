@@ -1,4 +1,3 @@
-// Protocols interaction suite: the list, search and the detail tabs.
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

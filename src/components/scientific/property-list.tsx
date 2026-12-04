@@ -10,11 +10,11 @@ export interface PropertyListProps {
 export interface PropertyProps {
   label: string
   children: React.ReactNode
-  /** Render the value in the mono/scientific font (identifiers, numbers). */
+
   mono?: boolean
-  /** Preserve long meaningful values by placing the value beneath its label. */
+
   stacked?: boolean
-  /** Let a long value wrap beside its label instead of ending in an ellipsis. */
+
   wrap?: boolean
 }
 
@@ -42,9 +42,6 @@ function Property({
   wrap = false,
 }: PropertyProps) {
   return (
-    // Labels share one column and values start on one edge beside them, so
-    // the eye runs down a single line of values instead of zigzagging from a
-    // label on the left to a value pushed to the far right.
     <div
       className={cn(
         'grid gap-x-3 gap-y-1',

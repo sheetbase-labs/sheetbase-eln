@@ -8,7 +8,6 @@ import { inheritedRows, isInherited } from './inherited-fields-data'
 import type { InheritedRow, InheritedGroup } from './inherited-fields-data'
 import { t } from '#/copy'
 
-/** An inherited field's name: muted, with a lock that says where it lives. */
 export function InheritedLabel({ row }: { row: InheritedRow }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-fg-muted">
@@ -27,7 +26,6 @@ export function InheritedLabel({ row }: { row: InheritedRow }) {
   )
 }
 
-/** A group heading row in an editor's plain table, across every column. */
 export function TableBand({
   label,
   count,
@@ -61,10 +59,6 @@ export function TableBand({
   )
 }
 
-/**
- * The same rows for an editor's plain table: `cells` gives one inherited
- * field's cells, and each band spans `colSpan` columns.
- */
 export function InheritedTableRows({
   groups,
   colSpan,

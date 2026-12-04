@@ -1,7 +1,3 @@
-/**
- * The dataset's header facts for the shared record page: its structure, how
- * many rows it holds, who owns it and when it last changed.
- */
 import type { DatasetListRow } from '#/components/datasets/datasets-data'
 import type { RecordFact } from '#/components/record-page/record-page'
 import { formatDate } from '#/lib/notebook-data'

@@ -1,7 +1,3 @@
-/**
- * Roles from sign-in groups (migration 0092): which identity-provider group
- * gives which role, and handing a workspace's roles over to its groups.
- */
 import type { DataClient } from './data-client'
 
 export const GROUP_ROLES = [
@@ -60,7 +56,6 @@ export function removeGroupMapping(c: DataClient, id: string): Promise<void> {
   return c.rpc<void>('remove_idp_group_mapping', { p_id: id })
 }
 
-/** Let groups decide everyone's role from their next sign-in. Returns how many people. */
 export function adoptGroupRoles(
   c: DataClient,
   workspaceId: string,

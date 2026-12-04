@@ -1,10 +1,3 @@
-/**
- * PIPE-02.1 — a run can wait for a person.
- *
- * The migration adds `waiting` to the run status and the prompt table that records
- * what was asked and who answered. The prompt is readable by the workspace that
- * owns the run; writes stay with the executor.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -114,7 +107,6 @@ describe('PIPE-02.1 waiting runs', () => {
     expect(rows[0]!.asked_user_ids).toEqual([MEMBER])
     expect(rows[0]!.answer).toBeNull()
 
-    // An answer without its author (or time) is not an answer.
     await expectDenied(
       migrator.query(
         `insert into api.pipeline_run_prompts(run_id,workspace_id,step_id,answer)
@@ -167,7 +159,6 @@ describe('PIPE-02.1 waiting runs', () => {
     expect(listed.rows[0]!.title).toBe('PIPE-02.1')
     expect(listed.rows[0]!.reason).toContain('Waiting')
 
-    // Somebody the prompt did not ask sees no such item.
     const outsider = await actor(OUTSIDER, OTHER_WS)
     const other = await outsider.query(
       `select kind from api.my_work_items where kind='run_waiting'`,
@@ -195,7 +186,6 @@ describe('PIPE-02.1 waiting runs', () => {
     )
     const promptId = prompt.rows[0]!.id
 
-    // Somebody the prompt did not ask cannot answer it.
     const outsider = await actor(OUTSIDER, OTHER_WS)
     await expectDenied(
       outsider.query(
@@ -212,7 +202,6 @@ describe('PIPE-02.1 waiting runs', () => {
     )
     expect(answered.rows[0]!.answered_by_user_id).toBe(MEMBER)
 
-    // The decision is in the run's history, under the answerer's name.
     const events = await migrator.query<{ payload: Record<string, unknown> }>(
       `select payload from api.change_events
         where entity_type='pipeline_run' and entity_uuid=$1
@@ -225,7 +214,6 @@ describe('PIPE-02.1 waiting runs', () => {
       answeredBy: MEMBER,
     })
 
-    // Answering twice is not a second decision.
     await expectDenied(
       member.query(
         `select api.answer_pipeline_run_prompt($1,'{"celsius":40}'::jsonb)`,
@@ -274,7 +262,6 @@ describe('reminding the people a waiting run asked', () => {
 
     const asker = await actor(ASKER, WS)
 
-    // Not waiting yet: there is nobody to remind.
     await expectDenied(
       asker.query(`select api.remind_pipeline_run($1, $2)`, [WS, REMIND_RUN]),
       'SB042',
@@ -294,7 +281,7 @@ describe('reminding the people a waiting run asked', () => {
       `select api.remind_pipeline_run($1, $2) as n`,
       [WS, REMIND_RUN],
     )
-    // The member is reminded; the asker, who is also asked, is not.
+
     expect(first.rows[0]!.n).toBe(1)
 
     const second = await asker.query<{ n: number }>(

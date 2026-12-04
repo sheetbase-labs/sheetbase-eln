@@ -19,13 +19,6 @@ import { StartFromFields } from './-new-experiment-start-from'
 
 export { FORM_READ_TIMEOUT_MS }
 
-/**
- * UI port (roadmap-4/ui-app3): New experiment. app-3's form asks for a
- * reviewer, planned end and a protocol to follow; the ELN models an experiment
- * as a record with a project and a title, so only those are asked for and the
- * rest are stated as gaps. Creation uses the canonical
- * `create_record_with_blocks` RPC, so the new notebook opens on its own data.
- */
 export const Route = createFileRoute('/experiments/new')({
   validateSearch: (
     // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack hands this hook the raw URL search object, which is unparsed by definition; `parseCreateContext` and the schemas below decode the keys this route owns.

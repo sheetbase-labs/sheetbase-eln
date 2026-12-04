@@ -135,33 +135,15 @@ import { handleMcpMessage } from './mcp/handler'
 import type { McpContext } from './mcp/handler'
 import { formatWeekday } from '#/lib/format-date'
 
-/** Each feature folder's assistant tools (`src/features/<name>/assistant.server.ts`). */
 const FEATURE_SERVERS: readonly FeatureAssistantServer[] =
   FEATURE_ASSISTANT_SERVERS
 
-/**
- * The assistant's tools: the MCP server's read tools, called in-process.
- *
- * There is one definition of each tool. This builds the same `McpContext` an
- * external agent would get, but for the signed-in person: their own
- * PostgREST client (so row-level security decides what is visible), read
- * scopes only, and no administration or webhook reads. Nothing here writes:
- * when the workspace lets agents draft, the model can also propose a change,
- * which becomes a card the person applies or dismisses. The workspace's "agents can read" switch also turns these
- * off.
- *
- * The domain guide ("skills") is served the same way an MCP client would read
- * it: the core model and the output rules are always in the instructions, and
- * the rest is one `sheetbase.guide` call away.
- */
 export const GUIDE_TOOL_NAME = 'sheetbase.guide'
 
-/** Longest tool result handed back to the model. */
 export const ASSISTANT_TOOL_RESULT_CHARS = 8_000
 
 const ALWAYS_IN_PROMPT = ['core-model', 'assistant-rules']
 
-/** Read scopes only: no writes, no administration, no webhook deliveries. */
 const ASSISTANT_SCOPES: Scope[] = VALID_SCOPES.filter(
   (scope) =>
     scope.endsWith(':read') &&
@@ -170,7 +152,7 @@ const ASSISTANT_SCOPES: Scope[] = VALID_SCOPES.filter(
 )
 
 // SAFETY: DOMAIN_RESOURCES is a non-empty literal list of guide topics, so the
-// names it maps to are a non-empty tuple at runtime; zod only needs one member.
+
 const guideSchema = z.strictObject({
   topic: z.enum(
     DOMAIN_RESOURCES.map((resource) => resource.name) as [string, ...string[]],
@@ -197,10 +179,6 @@ function workspaceDef(): ProviderToolDef {
   }
 }
 
-/**
- * The `tools/list` answer the MCP handler gives: one entry per available tool,
- * with the JSON Schema its arguments accept.
- */
 const toolsListSchema = z.object({
   tools: z.array(
     z.object({
@@ -214,7 +192,6 @@ const toolsListSchema = z.object({
   ),
 })
 
-/** The `tools/call` answer: text parts, and whether the tool reported a failure. */
 const toolCallResultSchema = z.object({
   content: z
     .array(z.object({ type: z.string(), text: z.string().optional() }))
@@ -222,7 +199,6 @@ const toolCallResultSchema = z.object({
   isError: z.boolean().optional(),
 })
 
-/** Drop the JSON Schema dialect marker; a tool's parameters carry keywords only. */
 function stripSchemaKeyword(
   schema: z.core.JSONSchema.BaseSchema,
 ): z.core.JSONSchema.BaseSchema {
@@ -239,11 +215,6 @@ function clip(text: string): string {
     : `${text.slice(0, ASSISTANT_TOOL_RESULT_CHARS)}\n…[cut: the result was too long. Ask for fewer rows or a narrower filter.]`
 }
 
-/**
- * How the in-app assistant talks to a scientist. These come after the shared
- * MCP rules and win where they differ: an external agent cites ids, a person
- * in the chat never sees one.
- */
 const CHAT_RULES = [
   'Remember how the lab works: when the person states a standing preference ("we always put blanks in column 12", "name experiments PROJECT-date-initials") or corrects a default you chose in a way that will apply next time, propose saving it as a preference (one card, one sentence) and carry on with the job; save for the whole lab only when they say it is for everyone. Saved preferences are listed below when there are any: use them when you plan, say which one you used, and never save a one-off detail, a result, a secret or anything about what you may do. When they say a preference has changed or should go, propose changing or forgetting it.',
   'You are talking to a scientist in the app, not to a program. Name things the way the app shows them: a name, or an identifier such as EXP-12 or INS-0003. Never show an id like a UUID in your answer and never ask the person for one. When they name something, find it yourself with search or a list, and ask which one only if several really fit, naming the choices.',
@@ -318,7 +289,6 @@ function instructionsFor(
     .join('\n\n')
 }
 
-/** What the lab and this person asked the assistant to remember; empty when none or unreadable. */
 async function savedPreferencesBlock(client: DataClient): Promise<string> {
   try {
     return preferencesPromptBlock(await listAiPreferences(client))
@@ -327,11 +297,6 @@ async function savedPreferencesBlock(client: DataClient): Promise<string> {
   }
 }
 
-/**
- * Search needs every word to match, so a long question finds nothing even when
- * the record is there. When a search comes back empty, try fewer words, then
- * match the name directly, which also finds a record made a moment ago.
- */
 async function widenEmptySearch(
   args: Record<string, z.core.util.JSONType>,
   first: string,
@@ -385,16 +350,15 @@ async function widenEmptySearch(
   return null
 }
 
-/** `null` when the workspace has switched agent reads off. */
 export async function createAssistantToolkit(deps: {
   client: DataClient
   actor: AiContextActor
   workspaceId: string
   flags: AiFeatureFlags
-  /** The person's clock, for the schedule. Falls back to UTC. */
+
   timeZone?: string
   now?: Date
-  /** Files dropped into this chat, for `sheetbase.attachment.read` and the cards built from them. */
+
   attachments?: ChatAttachment[]
 }): Promise<AssistantToolkit | null> {
   if (!deps.flags.mcp_read) return null
@@ -451,12 +415,10 @@ export async function createAssistantToolkit(deps: {
     ...FEATURE_SERVERS.flatMap((feature) => feature.readDefs?.() ?? []),
     ...semanticToolDefs(await literatureAllowed(deps.client, deps.workspaceId)),
   )
-  // Tools an administrator-installed extension adds. Reads run as the person;
-  // writes become cards, so they are offered only when agents may draft.
+
   const extensionTools = await loadExtensionToolset(deps.client)
   defs.push(...extensionTools.defs(deps.flags.mcp_draft))
 
-  // Proposals are cards the person applies; offered only when agents may draft.
   if (deps.flags.mcp_draft) {
     defs.push(
       ...proposalToolDefs(),
@@ -475,8 +437,6 @@ export async function createAssistantToolkit(deps: {
     )
   }
 
-  // A model provider rejects a request that names one tool twice, so a tool two
-  // areas both declare is offered once (the first declaration wins).
   const offered = new Set<string>()
 
   const unique = defs.filter((def) => {
@@ -499,7 +459,6 @@ export async function createAssistantToolkit(deps: {
     attachments: deps.attachments ?? [],
   }
 
-  // Tools sent on later steps because the model used or asked for them.
   const enabled = new Set<string>()
 
   return {
@@ -590,7 +549,6 @@ export async function createAssistantToolkit(deps: {
           : { text: clip(outcome.text), isError: false }
       }
 
-      // Each feature folder's tools (`src/features/<name>/assistant.server.ts`).
       for (const feature of FEATURE_SERVERS) {
         if (feature.runReadTool && feature.isReadTool?.(name)) {
           const result = await feature.runReadTool(name, args, labContext)

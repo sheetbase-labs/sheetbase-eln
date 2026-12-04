@@ -1,8 +1,3 @@
-/**
- * The plugin Logs view's table (migration plugin_run_logs): the app keeps each
- * run, administrators read them, nobody else can, nobody can write them from
- * the API, and each plugin keeps only its newest 200 runs from the last 14 days.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

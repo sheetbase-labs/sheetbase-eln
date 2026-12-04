@@ -29,7 +29,6 @@ import { useUserNames } from '#/lib/user-names'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { updateBlockPayload } from '#/lib/notebook-mutations'
 
-/** Both configured gates and their checked table versions can change the persisted result. */
 function gateInputsVersion(
   blocks: readonly NotebookBlock[],
   parts: readonly PartProgress[],
@@ -56,11 +55,6 @@ function gateInputsVersion(
   ].join('|')
 }
 
-/**
- * The gates of an experiment as the page shows them: the database's answer,
- * checked again against what the page holds, plus the dialogs to go on past a
- * gate and to change one.
- */
 export function useNotebookGates({
   recordId,
   blocks,
@@ -74,7 +68,7 @@ export function useNotebookGates({
   parts: readonly PartProgress[]
   canEdit: boolean
   enabled: boolean
-  /** A protocol: gates are shown as written, and hold nothing back. */
+
   describeOnly?: boolean
 }) {
   const queryClient = useQueryClient()
@@ -97,8 +91,6 @@ export function useNotebookGates({
     [names],
   )
 
-  // A gate added, changed or removed on the page: ask the database again.
-  // A table a plugin check reads: when it changes, the stored answer is stale.
   const gateVersionKey = gateInputsVersion(blocks, parts)
 
   const seen = React.useRef(gateVersionKey)
@@ -263,7 +255,6 @@ export function useNotebookGates({
     },
   })
 
-  // useRefreshGates refreshes gate and part queries after this mutation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const clearPart = useMutation({
     mutationFn: async () => {
@@ -316,7 +307,6 @@ export function useNotebookGates({
   return { state, dialogs }
 }
 
-/** Resolve the editable source separately from the live gate evaluation. */
 function EditingGateDialog({
   gate,
   blocks,

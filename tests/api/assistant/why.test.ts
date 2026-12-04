@@ -1,10 +1,3 @@
-/**
- * "Why" questions: "what is stopping EXP-12 being submitted", "why is DS-3
- * flagged", "what is holding up my work". The assistant answers each with one
- * read that gives what the record page shows, says dates the way the app does,
- * and a failed lookup tells the model how to put it right instead of reaching
- * the person.
- */
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +20,6 @@ afterAll(async () => {
   await world?.stop()
 })
 
-/** Reads one tool and hands its result back as the answer, so the test sees it. */
 function readsOnce(name: string, args: Record<string, unknown>) {
   world.script((request) =>
     request.step === 0
@@ -38,12 +30,7 @@ function readsOnce(name: string, args: Record<string, unknown>) {
 
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/
 
-/**
- * An unfinished protocol step, as pinning a protocol would leave it.
- */
 async function addStep(recordId: string, text: string) {
-  // Triggers insist the step came from a pinned protocol revision; this test
-  // only needs the row, so they are skipped for this one insert.
   await world.admin.query('begin')
   await world.admin.query('set local session_replication_role = replica')
   await world.admin.query(
@@ -58,7 +45,6 @@ async function addStep(recordId: string, text: string) {
   await world.admin.query('commit')
 }
 
-/** A dataset with one value its field's rule flags as out of range. */
 async function flaggedDataset(name: string) {
   const field = randomUUID()
   const row = randomUUID()

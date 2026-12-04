@@ -48,7 +48,6 @@ export function useSampleBalances(
   })
 }
 
-/** An explicit null override still disables the read, just as a supplied balance does. */
 export function useQuantityBalances(
   recordId: string,
   client: DataClient,
@@ -66,7 +65,6 @@ interface QuantitySample {
   quantityUnit: string | null
 }
 
-/** Keep the balance's authoritative unit, including when it arrives after mount. */
 export function useQuantityEntry(
   sample: QuantitySample,
   balances: SampleQuantityBalances | null,

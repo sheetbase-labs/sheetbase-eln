@@ -25,11 +25,6 @@ import { mergeDataGridI18n } from '#/components/reui/data-grid/data-grid-i18n'
 import type { DataGridI18nLabels } from '#/components/reui/data-grid/data-grid-i18n'
 import { Frame, FrameFooter, FramePanel } from '#/components/reui/frame'
 
-/**
- * ReUI `data-grid` (ADR-0055), installed from the pinned base-nova registry and
- * placed under `src/components/reui/data-grid/`. The rows are fixture text; no
- * record, dataset or route is read.
- */
 interface Row {
   id: string
   name: string
@@ -86,9 +81,9 @@ function FixtureGrid({
   rows?: Row[]
   withSelection?: boolean
   withPagination?: boolean
-  /** The virtual table under the grid's own scroll area, as `/protocols` composes it. */
+
   virtual?: boolean
-  /** A partial override of the grid's built-in strings. */
+
   labels?: Partial<DataGridI18nLabels>
 }) {
   const [sorting, setSorting] = useState<SortingState>([])
@@ -172,9 +167,6 @@ function FixtureGrid({
           tableClassNames={{ base: 'whitespace-nowrap' }}
         >
           {virtual ? (
-            // The composed shape `/protocols` ships: the grid's own scroll area
-            // holding the virtual table, which measures rows rather than
-            // rendering them all. Needs a bounded box to scroll within.
             <div className="h-[320px]">
               <DataGridScrollArea orientation="both">
                 <DataGridTableVirtual
@@ -199,11 +191,6 @@ function FixtureGrid({
   )
 }
 
-/**
- * A row set large enough that virtualisation is doing something: the table
- * measures the rows and mounts the window it needs, rather than 200 rows at
- * once. Scroll it to see rows enter and leave.
- */
 const MANY_ROWS: Row[] = Array.from({ length: 200 }, (_, i) => ({
   id: `SMP-${2300 + i}`,
   name: i % 7 === 0 ? 'Lentiviral vector, research grade' : `Material ${i + 1}`,
@@ -212,10 +199,6 @@ const MANY_ROWS: Row[] = Array.from({ length: 200 }, (_, i) => ({
   note: i % 11 === 0 ? 'Low stock' : 'In stock',
 }))
 
-/**
- * A caller may replace any of the grid's built-in strings; the partial is
- * merged over the defaults, and a more specific component prop still wins.
- */
 const LABELS: Partial<DataGridI18nLabels> = {
   tableLabel: 'Materials',
   empty: 'No materials registered in this project.',
@@ -233,29 +216,22 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The default state: rows, sorting by header, and the frame's footer. */
 export const Default: Story = {}
 
-/** Row selection, the state the protocols registry adopts. */
 export const WithSelection: Story = { args: { withSelection: true } }
 
-/** Pagination, for a grid whose data is a page rather than the whole set. */
 export const WithPagination: Story = { args: { withPagination: true } }
 
-/** No rows: the grid's own empty message, with the header intact. */
 export const Empty: Story = { args: { rows: [] } }
 
-/** The virtual table, as `/protocols` composes it, over 200 rows. */
 export const VirtualRows: Story = {
   args: { rows: MANY_ROWS, virtual: true },
 }
 
-/** The row-selection column over the virtual table, as the registry screen ships it. */
 export const VirtualRowsWithSelection: Story = {
   args: { rows: MANY_ROWS, virtual: true, withSelection: true },
 }
 
-/** The same grid reading a caller's own words for every built-in string. */
 export const CustomLabels: Story = {
   args: { rows: [], labels: LABELS },
 }

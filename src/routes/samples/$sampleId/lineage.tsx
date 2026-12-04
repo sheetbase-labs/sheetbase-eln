@@ -33,15 +33,6 @@ import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { useSampleRecord } from '../$sampleId'
 import { t } from '#/copy'
 
-/**
- * LAB-03 — the sample Lineage tab (SampleLineage). Reads the real relationship
- * graph (`record_links` plus reviews, decisions, signatures and change events)
- * through the RLS-filtered `fetchLineageGraph` boundary and renders it as the
- * design's indented tree, with the derivation relation each writer recorded.
- * "Where this lot went" summarises the custody ledger: what was used, what was
- * retained and what remains. Restricted or missing neighbours render as honest
- * text, never links.
- */
 export const Route = createFileRoute('/samples/$sampleId/lineage')({
   component: SampleLineage,
 })

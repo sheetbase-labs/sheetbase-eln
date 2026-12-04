@@ -1,13 +1,3 @@
-/**
- * Recording a push of the version file as an operation: one declaration gives
- * the token API entry, the MCP action and the SDK method (see
- * `docs/development/adding-an-operation.md`).
- *
- * The push itself is `sheetbase push` or the SDKs' `push_version_file`: they
- * read the file, then save the draft through the existing draft operations.
- * Recording says who pushed, when, and from which commit; it never changes the
- * draft's configuration or revision and never publishes.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

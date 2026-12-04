@@ -1,21 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Datasets and measurement tables from the assistant: build a measurement
- * table, change one, publish, discard, retire or bring it back; move a
- * dataset to a newer table; flag a value or clear a flag; set a column's unit
- * or what a dataset is for; keep a snapshot; plan rows; close a problem
- * bringing a file in. Reading measurement tables, open flags, import files and
- * intake problems is the lab list tool's job (`measurement_tables`,
- * `dataset_flags`, `import_files`, `intake_problems`).
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button runs the ordinary dataset and measurement
- * table calls as the signed-in person, so their own rights (schema editing,
- * publishing) still decide.
- */
-
 export const TABLE_CREATE_TOOL = 'sheetbase.measurement_table.create'
 export const TABLE_EDIT_TOOL = 'sheetbase.measurement_table.edit'
 export const TABLE_PUBLISH_TOOL = 'sheetbase.measurement_table.publish'
@@ -213,7 +197,6 @@ export const proposeIntakeResolveSchema = z.strictObject({
     ),
 })
 
-/** A column of a measurement table, in the shape the database takes. */
 export interface TableField {
   field_id: string | null
   key: string
@@ -231,7 +214,6 @@ export interface TableField {
   display_order?: number | null
 }
 
-/** What a dataset or measurement table card does when its button is pressed. */
 export type DatasetsAction =
   | {
       kind: 'measurement_table.create'
@@ -245,7 +227,7 @@ export type DatasetsAction =
   | {
       kind: 'measurement_table.edit'
       definitionId: string
-      /** The draft to change, or null to start one from the latest version. */
+
       draftVersionId: string | null
       expectedRevision: number | null
       fields: TableField[]
@@ -343,7 +325,6 @@ export interface DatasetsActionResult {
   openHref?: string
 }
 
-/** A key the database accepts, made from a label: lower case, digits and _. */
 export function keyFromLabel(
   label: string,
   taken: ReadonlySet<string>,

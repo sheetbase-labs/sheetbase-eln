@@ -7,7 +7,6 @@ export interface GateModeOption<M extends string> {
   hint: string
 }
 
-/** A labelled mode picker (block, warn or off) shared by the gate settings. */
 export function GateModeField<M extends string>({
   label,
   options,

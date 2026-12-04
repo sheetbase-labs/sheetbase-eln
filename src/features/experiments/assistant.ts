@@ -1,4 +1,3 @@
-/** Experiment, alias and label template cards in the browser: which actions are ours, how they run, their words. */
 import { isExperimentAction } from '#/lib/assistant-experiments'
 import type {
   ExperimentAction,
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isExperimentAction,
   async run(client, action) {
-    // Experiment jobs load only when a card's button is pressed.
     const { runExperimentAction } =
       await import('#/lib/assistant-experiments-run')
 

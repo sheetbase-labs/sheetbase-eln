@@ -1,11 +1,3 @@
-/**
- * Convert a Simple pipeline to Standard and duplicate a version as a new
- * pipeline. Declared once, so the public API, the SDKs, MCP
- * (`sheetbase.lab.act`), the assistant and pipeline actions all come from
- * these entries. Both send the events the tables already send: a conversion
- * is `pipeline.version.created` or `pipeline.version.updated` for the draft,
- * a duplicate is `pipeline.created` then `pipeline.version.created`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

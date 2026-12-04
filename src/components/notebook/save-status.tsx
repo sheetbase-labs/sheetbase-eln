@@ -1,11 +1,3 @@
-/**
- * ELN-007 — per-block autosave status indicator. Renders a truthful,
- * compact summary of the block's autosave state next to (or below) the
- * editor. Communicates by icon shape AND colour (DESIGN.md: never colour
- * alone) and stays unobtrusive when the block is clean.
- *
- * The indicator is presentational; `useAutosave` owns the state.
- */
 import { t } from '#/copy'
 import * as React from 'react'
 import { Icon } from '#/components/icons'
@@ -20,7 +12,7 @@ const META: Record<
     label: string
     icon: React.ReactNode
     className: string
-    /** `data-save-status` test hook + a11y attribute source. */
+
     testId: string
   }
 > = {
@@ -70,7 +62,7 @@ const META: Record<
 
 export interface SaveStatusProps {
   status: AutosaveStatus
-  /** Optional message override (e.g. the validation error). */
+
   message?: string | null
   className?: string
 }

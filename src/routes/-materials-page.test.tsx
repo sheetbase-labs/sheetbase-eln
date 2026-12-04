@@ -1,8 +1,3 @@
-/**
- * Materials registry — the inspector offers one replacement-lot action, the
- * toolbar's Sort menu reorders the lots the route fetched, and both write
- * dialogs state why they refuse a submission instead of returning silently.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -25,7 +20,6 @@ import type { Reagent } from '#/lib/reagent-data'
 import { MaterialsRoute } from './-materials-page'
 import type { MaterialTab } from './-materials-page'
 
-/** The materials route's search, as its `validateSearch` shapes it. */
 interface MaterialsSearch {
   q?: string
   tab?: MaterialTab
@@ -33,17 +27,14 @@ interface MaterialsSearch {
   new?: true
 }
 
-/** What the screen hands `navigate`: a path plus its search up-date. */
 interface NavigateCall {
   search?: MaterialsSearch | ((current: MaterialsSearch) => MaterialsSearch)
 }
 
-/** A navigate call whose search is the up-date function the tab move builds. */
 interface NavigateFunctionCall {
   search: (current: MaterialsSearch) => MaterialsSearch
 }
 
-/** The stub's search value; each case rewrites it before rendering. */
 interface SearchState {
   value: MaterialsSearch
 }
@@ -125,8 +116,6 @@ vi.mock('#/lib/notebook-data', () => ({
   },
 }))
 
-// The registry read and every write go through the domain library; mock only
-// those, so the tests observe what the screen asks the boundary to do.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Every read and write in this suite goes through this module; the double keeps its real mappers and scripted answers so the assertions see the arguments the screen passes the boundary.
 vi.mock('#/lib/reagent-data', async (importOriginal) => {
   const actual = await importOriginal<typeof ReagentData>()
@@ -144,14 +133,6 @@ vi.mock('#/lib/reagent-data', async (importOriginal) => {
   }
 })
 
-/**
- * jsdom has no layout: the grid's virtualiser measures a zero-height viewport
- * and would render no rows at all, so the order this test is about could not be
- * observed. The double returns the full row range — the same rows the browser
- * renders — and only the five methods the grid calls; the real virtualiser is
- * covered by `tests/browser/registry-grid.test.ts`, which asserts its own
- * `data-index` attribute. Same double as `protocols.test.tsx`.
- */
 // oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real virtualiser measures a zero-height viewport and renders no rows; the double returns the full range the browser renders, and its own behaviour is covered by tests/browser/registry-grid.test.ts.
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -239,7 +220,7 @@ afterEach(cleanup)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  // The inspector opens on a picked lot, never on its own.
+
   search.value = { selected: 'mat-1' }
   fixtures.reagents = [makeReagent()]
 })
@@ -299,7 +280,6 @@ describe('materials toolbar', () => {
         .getAllByText(/^MAT-\d+$/)
         .map((cell) => cell.textContent)
 
-    // Default ordering is soonest expiry first, not the order the page arrived in.
     expect(ids()).toEqual(['MAT-0002', 'MAT-0001'])
 
     await user.click(within(table).getByRole('button', { name: 'ID' }))
@@ -432,7 +412,7 @@ describe('registering a first lot', () => {
     renderRoute()
 
     expect(await screen.findByText('No lots in stock')).toBeTruthy()
-    // Receiving stock needs a lot to receive it into; Register does not.
+
     expect(screen.queryByRole('button', { name: 'Receive stock' })).toBeNull()
     await user.click(screen.getAllByRole('button', { name: 'Receive lot' })[0])
     const dialog = await screen.findByRole('dialog')

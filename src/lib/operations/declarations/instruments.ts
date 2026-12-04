@@ -1,9 +1,3 @@
-/**
- * Instrument, booking and run operations a pipeline step can run. Their API
- * entries are in `lab-api-instruments.ts`; the pipeline action is generated
- * from the declaration here. The workspace is the run's own, filled in by the
- * server, so a pipeline never names it.
- */
 import { t } from '#/copy'
 
 import { defineOperations, input } from '../descriptor'

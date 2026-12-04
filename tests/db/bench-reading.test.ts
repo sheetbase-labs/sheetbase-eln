@@ -1,14 +1,3 @@
-/**
- * MOB-02 — bench reading fills a canonical planned Dataset row.
- *
- * The phone form writes through `api.commit_dataset_row_batch` with a
- * `plannedKey`; this suite proves the contract that path depends on: the
- * matching planned row is filled (not duplicated), the measurement and the
- * dilution factor land as canonical Dataset values, an out-of-range value is
- * accepted and flagged by the DSET-01 system rule, a value that fails hard
- * validation writes nothing, and another workspace can neither commit nor be
- * hijacked. No behaviour is asserted here that the app adds client-side.
- */
 import { randomUUID } from 'node:crypto'
 
 import type { Client } from 'pg'
@@ -219,7 +208,6 @@ describe('bench reading fills a canonical planned row', () => {
     expect(Number(byField.get(FIELD_TITRE)?.numeric_value)).toBe(3.2)
     expect(Number(byField.get(FIELD_DILUTION)?.integer_value)).toBe(10)
 
-    // The fill did not create a second row for the same key.
     const duplicates = await migrator.query(
       `SELECT count(*)::int AS n FROM api.dataset_rows
         WHERE dataset_id = $1 AND planned_key = 'SMP-0001'`,
@@ -268,7 +256,7 @@ describe('bench reading fills a canonical planned row', () => {
     const result = await commit(member, {
       datasetId: DATASET_A,
       plannedKey: 'SMP-0004',
-      // A decimal field given a string fails the value-type rule.
+
       values: { [FIELD_TITRE]: 'not-a-number' },
     })
     expect(result.ok).toBe(false)
@@ -290,7 +278,6 @@ describe('bench reading fills a canonical planned row', () => {
       '42501',
     )
 
-    // A planned key in another workspace is invisible and untouched.
     const state = await rowState(PLANNED_B)
     expect(state.status).toBe('planned')
     expect(await storedValues(PLANNED_B)).toHaveLength(0)

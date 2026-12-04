@@ -42,10 +42,6 @@ function matchesPreference(
   )
 }
 
-/**
- * WORK-03.1 — SettingsNotifications: choose where each event reaches the
- * caller, quiet hours and the daily digest time. UI port: app-3's v3 kit.
- */
 interface NotificationDraft {
   rows: NotificationPreference[]
   quietStart: string | null
@@ -118,8 +114,7 @@ export function SettingsNotifications() {
         digestTime: next.digestTime,
       })
     },
-    // Wait for the re-read so the draft and the saved copy match again before
-    // the form counts as settled.
+
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({
@@ -131,8 +126,6 @@ export function SettingsNotifications() {
       ]),
   })
 
-  // Times are wall-clock values in the person's own zone; the delivery and
-  // digest queries read them there.
   const draft = useMemo<NotificationDraft>(
     () => ({ rows, quietStart, quietEnd, digestTime }),
     [rows, quietStart, quietEnd, digestTime],

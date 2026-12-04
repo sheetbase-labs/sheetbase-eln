@@ -1,11 +1,3 @@
-/**
- * The run histories the Pipelines boards show: "Run #22" of the full/empty
- * ratio pipeline stopped at its third step, "Run #61" of the Ambr 250 import
- * check waiting for Gareth to confirm units, and "Run #148" of the clarification
- * step yield. Earlier runs are plain succeeded rows so the run numbers (the
- * oldest run is #1) land where the design has them. Runs the engine seeded with
- * the wall clock are moved onto the design's clock first.
- */
 import { and, eq, sql } from 'drizzle-orm'
 
 import * as schema from '../schema'
@@ -61,7 +53,6 @@ async function history(
 }
 
 export async function seedDesignPipelineRuns(db: Db) {
-  // Run rows are evidence and refuse updates; the seed places its own history.
   await db.execute(
     sql`alter table api.pipeline_runs disable trigger prevent_pipeline_run_evidence_mutation`,
   )
@@ -76,8 +67,6 @@ export async function seedDesignPipelineRuns(db: Db) {
 }
 
 async function writeRuns(db: Db) {
-  // Engine-seeded runs carry the wall clock; put them just before the design's
-  // "now" in the order they were made.
   await db.execute(
     sql`with ranked as (
           select id, row_number() over (order by started_at) as n,
@@ -91,7 +80,6 @@ async function writeRuns(db: Db) {
           from ranked where r.id = ranked.id`,
   )
 
-  // PL-0014: 21 earlier runs, then the failed one (#22) with its steps.
   const full = await versionOf(db, 'PL-0014')
 
   if (full) {
@@ -188,7 +176,6 @@ async function writeRuns(db: Db) {
     }
   }
 
-  // PL-0007: 147 earlier runs, so the seeded run is #148.
   const yieldVersion = await versionOf(db, 'PL-0007')
 
   if (yieldVersion)
@@ -201,7 +188,6 @@ async function writeRuns(db: Db) {
       new Date(DESIGN_CLOCK.getTime() - 24 * 3_600_000),
     )
 
-  // PL-0003: 57 earlier runs plus the 3 seeded ones, then #61 waiting on Gareth.
   const ambr = await versionOf(db, 'PL-0003')
 
   if (ambr) {

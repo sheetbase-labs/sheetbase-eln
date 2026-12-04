@@ -3,13 +3,6 @@ import type { DataClient } from '#/lib/data-client'
 import { undoPreviewSchema, undoResultSchema, setRowSchema } from './undo'
 import type { ChangeSetRow, UndoPreview, UndoResult } from './undo'
 
-/**
- * The browser half of undo: open a change set around an assistant card or plan,
- * close it when the card has run, and later preview and undo it. Each call is an
- * ordinary RPC as the signed-in person.
- */
-
-/** Opens a window on the audit trail. Pass `setId` to carry on a plan that paused. */
 export async function beginChangeSet(
   client: DataClient,
   input: { title: string; kind: 'card' | 'plan'; setId?: string },
@@ -23,11 +16,6 @@ export async function beginChangeSet(
   return row.id
 }
 
-/**
- * Closes the window. `untracked` names the steps whose changes the audit trail
- * does not carry, so the preview can say they stay. Resolves to the set, or
- * null when nothing was changed and there is nothing to undo.
- */
 export async function finishChangeSet(
   client: DataClient,
   setId: string,

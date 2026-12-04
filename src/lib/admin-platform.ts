@@ -1,19 +1,3 @@
-/**
- * PLAT-04 — Platform Administration server functions.
- *
- * Server-only data for the admin surface: diagnostics, usage/storage counts,
- * run-health overview, attention indicators, connector diagnostics, and
- * deployment/version info. Every function loads the session and verifies
- * workspace membership; mutations additionally check capabilities.
- *
- * No raw DB access from the client — all data flows through these server
- * functions which use the application database connection with workspace
- * filtering. Secret values are never returned.
- *
- * Server-only modules (`*.server.*`) are imported *inside* the handlers rather
- * than at module scope: the settings routes import this module in the client
- * bundle, and the build refuses a client-reachable server-only import.
- */
 import { createServerFn } from '@tanstack/react-start'
 import { sql } from 'drizzle-orm'
 import type { Pool, PoolClient } from 'pg'
@@ -27,26 +11,13 @@ import { checkExtensionCompat } from '#/lib/extensions/compat'
 import { t } from '#/copy'
 import type { GoLiveStatus } from '#/lib/go-live.server'
 
-// Scheduler configuration: the same SHEETBASE_SCHEDULER_ENABLED switch the
-// schedulers read, so diagnostics report what they will actually do.
 function schedulerEnabled(): boolean {
   return process.env.SHEETBASE_SCHEDULER_ENABLED !== 'false'
 }
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export interface DiagnosticsResult {
-  /**
-   * R5-CONFIG-01 — when the live probes in this result were evaluated. The
-   * per-check "checked" timestamp for probes with no stored record.
-   */
   checkedAt: string
-  /**
-   * R5-CONFIG-01 — most recent real record per activity stream, so each check
-   * can show when it last actually ran instead of a fabricated cadence.
-   */
+
   lastPipelineRunAt: string | null
   lastConnectorRunAt: string | null
   lastWebhookDeliveryAt: string | null
@@ -87,9 +58,9 @@ export interface DiagnosticsResult {
     rowCap: number
     inputCap: number
   }
-  /** Sign-in, email and backup readiness for real use. */
+
   goLive: GoLiveStatus
-  /** Database migrations applied so far, so an update can be confirmed. */
+
   schema: { appliedCount: number; latestAppliedAt: string | null }
   config: {
     fileBackend: string
@@ -105,44 +76,24 @@ export interface CapacityWarning {
   level: 'info' | 'warning'
   message: string
   category: string
-  /** Corrective-action destination (an /admin section route). */
+
   link?: string
-  /** Operational runbook slug (a /docs/$name destination). */
+
   runbook?: string
 }
 
-/**
- * Configured workspace quota context for a usage/storage figure.
- *
- * Limits are reported only where they are actually configured. A null limit
- * means "no quota configured" — the UI must say so rather than invent a
- * theatre number, and atLimitBehaviour is null alongside it.
- */
 export interface QuotaContext {
-  /** Configured byte quota, or null when no quota is configured. */
   byteLimit: number | null
-  /**
-   * What happens at the limit (e.g. "uploads rejected"), or null when no
-   * limit is configured.
-   */
+
   atLimitBehaviour: string | null
 }
 
-/**
- * R5-CONFIG-01 — configured seat limit context. A null seatLimit means no
- * seat limit is configured, so the UI states that instead of showing a bar.
- */
 export interface SeatLimitContext {
   seatLimit: number | null
   atLimitBehaviour: string | null
 }
 
-/**
- * R5-CONFIG-01 — a real monthly usage point. Only measured quantities get a
- * trend: run counts come from `pipeline_runs`/`connector_runs.started_at`.
- */
 export interface UsageTrendPoint {
-  /** Calendar month, `YYYY-MM`. */
   month: string
   pipelineRuns: number
   connectorRuns: number
@@ -152,7 +103,6 @@ export interface UsageLimits {
   fileBytes: QuotaContext
   seats: SeatLimitContext
   enabledSchedules: {
-    /** Validated-scale guidance threshold, or null when not applicable. */
     validatedScaleThreshold: number | null
   }
 }
@@ -168,9 +118,9 @@ export interface UsageResult {
   pipelineDefinitions: number
   pipelineRuns: number
   connectorRuns: number
-  /** Real monthly run counts for the last six calendar months, oldest first. */
+
   trend: UsageTrendPoint[]
-  /** Limit context per figure; null limits mean "no quota configured". */
+
   limits: UsageLimits
   capacityWarnings: CapacityWarning[]
 }
@@ -191,7 +141,7 @@ export interface StorageOverviewResult {
   fileBytes: number
   datasetCount: number
   datasetVersionCount: number
-  /** Quota context; byteLimit null means no workspace quota is configured. */
+
   quota: QuotaContext
   largestFiles: StorageFileWire[]
   recentFiles: StorageFileWire[]
@@ -207,18 +157,17 @@ export interface RunHealthItem {
   error_message: string | null
   connectorId: string | null
   definitionVersionId: string | null
-  /** Webhook-only: the delivery's subscription id. */
+
   subscriptionId: string | null
-  /** Webhook-only: the subscription key for display. */
+
   label: string | null
 }
 
 export interface WebhookRunHealthSummary {
-  /** Dead-letter deliveries created in the last 24 hours. */
   deadLetter24h: number
-  /** Deliveries currently awaiting (re)delivery. */
+
   retryDebt: number
-  /** Endpoints auto-disabled after exhausting their failure threshold. */
+
   autoDisabled: number
 }
 
@@ -226,7 +175,7 @@ export interface RunHealthResult {
   running: RunHealthItem[]
   failed: RunHealthItem[]
   recentlySucceeded: RunHealthItem[]
-  /** Webhook delivery health folded in from EVENT-02 delivery state. */
+
   webhook: WebhookRunHealthSummary
   counts: {
     running: number
@@ -239,9 +188,9 @@ export interface AttentionItem {
   level: 'warning' | 'info'
   category: string
   message: string
-  /** Corrective-action destination (an /admin section route). */
+
   link?: string
-  /** Operational runbook slug (a /docs/$name destination) where one exists. */
+
   runbook?: string
 }
 
@@ -264,52 +213,37 @@ export interface ConnectorDiagnosticsResult {
   }>
 }
 
-// ---------------------------------------------------------------------------
-// Raw SQL row shapes
-//
-// The queries below select these columns; each shape names the columns its
-// handler reads so a renamed column fails the typecheck instead of rendering
-// "undefined".
-// ---------------------------------------------------------------------------
-
-/** One `api.pipeline_schedules` count row for the diagnostics panel. */
 type ScheduleStatsRow = {
   enabled_count: number
   last_sweep: string | null
 }
 
-/** One `api.pipeline_runs` count row for the diagnostics panel. */
 type PipelineRunStatsRow = {
   active_runs: number
   recent_failures: number
   recovered_stale: number
 }
 
-/** One `api.dataset_version_prunes` count row for the diagnostics panel. */
 type PruneStatsRow = {
   last_pruned: string | null
   pruned_24h: number
 }
 
-/** When each activity stream last recorded something, per the diagnostics query. */
 type ActivityStreamRow = {
   last_pipeline_run: string | null
   last_connector_run: string | null
   last_webhook_delivery: string | null
 }
 
-/** The newest applied Drizzle migration. */
 type AppliedMigrationRow = {
   created_at: string | null
 }
 
-/** How many Drizzle migrations are applied, and when the newest was. */
 type AppliedMigrationCountRow = {
   applied: number
   latest: string | null
 }
 
-/** The workspace's recorded counts, as `fetchUsageFn` reads them. */
 type UsageCountsRow = {
   members: number
   records: number
@@ -324,14 +258,12 @@ type UsageCountsRow = {
   enabled_schedules: number
 }
 
-/** One month of the run-count trend. */
 type UsageTrendRow = {
   month: string
   pipeline_runs: number
   connector_runs: number
 }
 
-/** Stored-file totals for the storage overview. */
 type StorageCountsRow = {
   file_count: number
   file_bytes: string
@@ -339,7 +271,6 @@ type StorageCountsRow = {
   dataset_version_count: number
 }
 
-/** One stored file, as the storage overview lists it. */
 type FileOverviewRow = {
   id: string
   display_name: string
@@ -351,7 +282,6 @@ type FileOverviewRow = {
   record_id: string | null
 }
 
-/** One pipeline, connector or webhook delivery, as run health lists it. */
 type RunHealthRow = {
   id: string
   kind: 'pipeline' | 'connector' | 'webhook'
@@ -366,14 +296,12 @@ type RunHealthRow = {
   label: string | null
 }
 
-/** Webhook delivery debt for the run-health summary. */
 type WebhookSummaryRow = {
   dead_letter_24h: number
   retry_debt: number
   auto_disabled: number
 }
 
-/** Every attention count in one row. */
 type AttentionCountsRow = {
   failed_pipeline_runs: number
   failed_connector_runs: number
@@ -391,30 +319,25 @@ type AttentionCountsRow = {
   disabled_extensions: number
 }
 
-/** One install's declared compatibility range, for the EXT-03 warning. */
 type ExtensionCompatRow = {
   key: string
   compatible_with: string | null
 }
 
-/** The schedule the update RPC returned. */
 type UpdatedScheduleRow = {
   id: string
   enabled: boolean
 }
 
-/** The failed connector run a retry reads its connector from. */
 type FailedRunRow = {
   connector_id: string
   retry_of_run_id: string | null
 }
 
-/** The retry run the start RPC returned. */
 type StartedRunRow = {
   id: string
 }
 
-/** One connector and its last run, as connector diagnostics lists it. */
 type ConnectorDiagnosticsRow = {
   id: string
   name: string
@@ -427,18 +350,12 @@ type ConnectorDiagnosticsRow = {
   recent_failure_count: number
 }
 
-/** One member's name and email, from `internal.user`. */
 type MemberNameRow = {
   user_id: string
   name: string | null
   email: string | null
 }
 
-// ---------------------------------------------------------------------------
-// Session / capability helpers
-// ---------------------------------------------------------------------------
-
-/** Context returned by loadAdminSession for read-only admin functions. */
 interface AdminSession {
   context: {
     user: { id: string; name: string; email: string }
@@ -447,13 +364,9 @@ interface AdminSession {
   }
 }
 
-/** Context returned by requireCapability for privileged admin functions. */
 interface ScopedAdminSession {
-  /** The signed-in person the claims were stamped for. */
   userId: string
-  /** A raw pg client with JWT claims stamped (SET ROLE authenticated +
-   * request.jwt.claims). Use .query() for all SQL so RLS and capability
-   * checks see the correct user/workspace. Release in a finally block. */
+
   client: PoolClient
   release: () => Promise<void>
 }
@@ -486,20 +399,6 @@ async function loadAdminSession(workspaceId: string): Promise<AdminSession> {
   return { context }
 }
 
-/**
- * Acquire a scoped DB connection with JWT claims stamped so that
- * `api.has_capability()`, RLS policies, and SECURITY DEFINER RPCs see the
- * correct authenticated user and workspace.
- *
- * This is the same pattern used by pipeline-scheduler.server.ts and
- * sheet-calculation.server.ts: SET LOCAL ROLE authenticated +
- * set_config('request.jwt.claims', ..., true) inside a transaction.
- *
- * @param pool Optional pg Pool override (for testing with a test database).
- *             When omitted, uses the application's default pool.
- *
- * Exported for direct testing.
- */
 export async function getScopedClient(
   workspaceId: string,
   userId: string,
@@ -543,13 +442,6 @@ export async function getScopedClient(
   }
 }
 
-/**
- * Require a workspace capability. Acquires a scoped DB connection with JWT
- * claims stamped so `api.has_capability()` sees the correct authenticated
- * user/workspace — the same canonical mechanism used by SECURITY DEFINER RPCs.
- *
- * The caller must call `session.release()` in a finally block.
- */
 export async function requireCapability(
   workspaceId: string,
   capability: string,
@@ -570,7 +462,6 @@ export async function requireCapability(
       )
     }
   } catch (err) {
-    // If the error is our permission_denied, re-throw; otherwise release
     if (err instanceof Error && err.message.startsWith('permission_denied')) {
       throw err
     }
@@ -582,12 +473,6 @@ export async function requireCapability(
   return scoped
 }
 
-/**
- * Require the caller's role to reach a settings area at the given level, as
- * the workspace has configured it (Roles and permissions). The same check
- * the database applies to the settings RPCs, so a page's gate and its data
- * can never disagree.
- */
 export async function requireSettingsArea(
   workspaceId: string,
   area: string,
@@ -604,16 +489,10 @@ export async function requireSettingsArea(
   return { userId }
 }
 
-// ---------------------------------------------------------------------------
-// Utilities
-// ---------------------------------------------------------------------------
-
-/** A count or byte figure the query returned as a number or a text cast. */
 function num(value: string | number | null | undefined): number {
   return Number(value ?? 0)
 }
 
-/** A nullable text column, kept as text. */
 function str(value: string | number | null | undefined): string | null {
   return value != null ? String(value) : null
 }
@@ -639,15 +518,6 @@ async function withTimeout<T>(
   }
 }
 
-// ---------------------------------------------------------------------------
-// fetchDiagnosticsFn
-// ---------------------------------------------------------------------------
-
-/**
- * The go-live checks, with the backup line taken from the workspace's own
- * scheduled backups when it has any (or they are switched on), since those are
- * what the schedule and the backups page actually run.
- */
 async function readGoLiveWithBackups(
   workspaceId: string,
 ): Promise<GoLiveStatus> {
@@ -702,8 +572,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<DiagnosticsResult> => {
     await requireSettingsArea(data.workspaceId, 'diagnostics')
 
-    // Static imports of `*.server.*` are denied in the client bundle, and this
-    // module is reached from the settings routes; read them here instead.
     const [{ env, getDeploymentConfig }, { DATASET_RETENTION_INTERVAL_MS }] =
       await Promise.all([
         import('#/env.server'),
@@ -711,13 +579,9 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
       ])
 
     const deployment = getDeploymentConfig()
-    // R5-CONFIG-01 — the timestamp the live probes below are evaluated at, so
-    // each probe-backed check can show when it was last checked.
+
     const checkedAt = new Date().toISOString()
 
-    // The database and PostgREST probes are independent and each times
-    // itself, so they run together: on a degraded system the page waits for
-    // the slower probe's 2 s bound, not for both in turn.
     const probeDatabase = async () => {
       const startedAt = Date.now()
       let ok = false
@@ -754,7 +618,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
       return { ok, latencyMs: Date.now() - startedAt }
     }
 
-    // Scheduler / pipeline run stats
     const [{ db }, [database, postgrest]] = await Promise.all([
       import('#/db/client.server'),
       Promise.all([probeDatabase(), probePostgrest()]),
@@ -781,8 +644,7 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
         JOIN api.dataset_versions v ON v.id = p.dataset_version_id
         WHERE v.workspace_id = ${data.workspaceId}::uuid
       `),
-      // R5-CONFIG-01 — the real "last ran" record per activity stream, so a
-      // check reports when its stream last actually did something.
+
       db.execute<ActivityStreamRow>(sql`
         SELECT
           (SELECT max(started_at)::text FROM api.pipeline_runs
@@ -799,7 +661,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
     const pruneRow = pruneRes.rows.at(0)
     const lastRunRow = lastRunRes.rows.at(0)
 
-    // Migration state
     let applied: string | null = null
 
     let migrationStatus: 'compatible' | 'incompatible' | 'not_checked' =
@@ -849,10 +710,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
           ? 'degraded'
           : 'ready'
 
-    // Scheduler state: report the actual env-driven enabled flag and use
-    // last_evaluated_at only as a best-effort signal, not a heartbeat.
-    // When there are no enabled schedules, last_evaluated_at may be NULL even
-    // if the scheduler is running perfectly — report status accordingly.
     const schedEnabled = schedulerEnabled()
     const schedLastSweep = str(schedRow?.last_sweep ?? null)
     const enabledScheduleCount = num(schedRow?.enabled_count ?? 0)
@@ -883,7 +740,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
         recoveredStaleCount: num(runRow?.recovered_stale ?? 0),
       },
       datasetRetention: {
-        // Same SHEETBASE_SCHEDULER_ENABLED gate as the pipeline scheduler.
         enabled: schedEnabled,
         lastPrunedAt: str(pruneRow?.last_pruned ?? null),
         intervalSeconds: DATASET_RETENTION_INTERVAL_MS / 1000,
@@ -909,10 +765,6 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// fetchUsageFn
-// ---------------------------------------------------------------------------
-
 export const fetchUsageFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
   .handler(async ({ data }): Promise<UsageResult> => {
@@ -934,8 +786,7 @@ export const fetchUsageFn = createServerFn({ method: 'POST' })
         (SELECT count(*) FROM api.connector_runs WHERE workspace_id = ${data.workspaceId}::uuid)::int AS connector_runs,
         (SELECT count(*) FROM api.pipeline_schedules WHERE workspace_id = ${data.workspaceId}::uuid AND enabled)::int AS enabled_schedules
       `),
-      // R5-CONFIG-01 — a trend only for what this deployment measures: run
-      // counts grouped from the real run records over six calendar months.
+
       db.execute<UsageTrendRow>(sql`
         SELECT to_char(m, 'YYYY-MM') AS month,
                (SELECT count(*) FROM api.pipeline_runs r
@@ -967,9 +818,6 @@ export const fetchUsageFn = createServerFn({ method: 'POST' })
       connectorRuns: num(r.connector_runs),
     }))
 
-    // Warnings come from configured limits where one exists; otherwise the
-    // figure is labelled observed usage and never shown as a quota. The
-    // schedule threshold is validated-scale guidance, not a quota.
     const capacityWarnings: CapacityWarning[] = []
 
     if (enabledSchedules > SCHEDULE_VALIDATED_SCALE) {
@@ -1051,10 +899,6 @@ export const fetchUsageFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// fetchStorageOverviewFn
-// ---------------------------------------------------------------------------
-
 export const fetchStorageOverviewFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
   .handler(async ({ data }): Promise<StorageOverviewResult> => {
@@ -1106,17 +950,12 @@ export const fetchStorageOverviewFn = createServerFn({ method: 'POST' })
       fileBytes: num(countRow?.file_bytes),
       datasetCount: num(countRow?.dataset_count),
       datasetVersionCount: num(countRow?.dataset_version_count),
-      // A null byteLimit (no configured quota) tells the UI to label figures
-      // as observed usage rather than against a limit.
+
       quota: (await workspacePlanLimits()).quota,
       largestFiles: mapFiles(largestRes.rows),
       recentFiles: mapFiles(recentRes.rows),
     }
   })
-
-// ---------------------------------------------------------------------------
-// fetchRunHealthFn
-// ---------------------------------------------------------------------------
 
 export const fetchRunHealthFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
@@ -1124,11 +963,6 @@ export const fetchRunHealthFn = createServerFn({ method: 'POST' })
     await requireSettingsArea(data.workspaceId, 'diagnostics')
     const { db } = await import('#/db/client.server')
 
-    // Webhook delivery health comes from EVENT-02 delivery state directly:
-    // dead_letter rows are the failed jobs of the webhook plane, and
-    // pending/retrying rows are its retry debt. Read here (any-member
-    // run-health surface) rather than through the integrations.manage-gated
-    // endpoint-health RPC — no secrets are involved.
     const [pipeRes, connRes, hookRes, hookSummaryRes] = await Promise.all([
       db.execute<RunHealthRow>(sql`
         SELECT id, 'pipeline' AS kind, status, started_at::text, finished_at::text,
@@ -1217,20 +1051,9 @@ export const fetchRunHealthFn = createServerFn({ method: 'POST' })
       },
     }
   })
-// ---------------------------------------------------------------------------
-// Pure attention builders (ADMIN-03) — exported for unit testing. The
-// handlers above/below supply counts from existing state; these functions
-// own the deterministic mapping to actionable items.
-// ---------------------------------------------------------------------------
 
-/** Validated-scale guidance for enabled pipeline schedules (not a quota). */
 export const SCHEDULE_VALIDATED_SCALE = 100
 
-/**
- * R5-CONFIG-01 — build a quota context from configuration. A null/absent limit
- * means "no quota configured": the UI must say so rather than invent a number,
- * and `atLimitBehaviour` is null alongside it.
- */
 export function resolveQuotaContext(
   byteLimit: number | null | undefined,
   atLimitBehaviour: string | null = null,
@@ -1240,7 +1063,6 @@ export function resolveQuotaContext(
     : { byteLimit, atLimitBehaviour }
 }
 
-/** R5-CONFIG-01 — build a seat-limit context from configuration. */
 export function resolveSeatLimit(
   seatLimit: number | null | undefined,
   atLimitBehaviour: string | null = null,
@@ -1250,12 +1072,6 @@ export function resolveSeatLimit(
     : { seatLimit, atLimitBehaviour }
 }
 
-/**
- * R5-CONFIG-01 — warning level for a measured figure against a configured
- * limit. Null when no limit is configured (or the limit is not positive), so an
- * unmeasured or unlimited figure never gets a bar or a threshold colour.
- * ≥90% is danger, ≥80% warning.
- */
 export function usageWarnLevel(
   used: number,
   limit: number | null | undefined,
@@ -1270,21 +1086,10 @@ export function usageWarnLevel(
   return null
 }
 
-/**
- * R5-CONFIG-01 — plan limits served with usage/storage figures, sourced from
- * deployment configuration (`SHEETBASE_WORKSPACE_STORAGE_QUOTA_BYTES`,
- * `SHEETBASE_WORKSPACE_SEAT_LIMIT`). Unset means no limit is configured, so the
- * context reports null and the UI states that instead of inventing a number.
- *
- * Read inside the server handlers: `env` is server-only, so it must not be
- * touched at module scope (the module is also imported by the client bundle).
- */
 export async function workspacePlanLimits(): Promise<{
   quota: QuotaContext
   seats: SeatLimitContext
 }> {
-  // Server-only: a static import would be denied in the client bundle, so the
-  // limits are read when the server handler asks for them.
   const { env } = await import('#/env.server')
 
   return {
@@ -1299,7 +1104,6 @@ export async function workspacePlanLimits(): Promise<{
   }
 }
 
-/** Aggregate counts feeding the attention model. */
 export interface AttentionCounts {
   failedPipelineRuns: number
   failedConnectorRuns: number
@@ -1317,11 +1121,6 @@ export interface AttentionCounts {
   disabledExtensions: number
 }
 
-/**
- * Map aggregate counts plus incompatible-extension keys to attention items.
- * Every item carries a corrective-action link; items with an operational
- * runbook carry its docs slug too.
- */
 export function buildAttentionItems(
   counts: AttentionCounts,
   incompatibleExtensionKeys: string[],
@@ -1510,12 +1309,6 @@ export function buildAttentionItems(
   return items
 }
 
-/**
- * Keys of extension installs whose declared `compatibleWith` range is
- * violated by the running app version. Unknown compatibility (no range,
- * unparsable version) never reports — warn loudly only on a declared
- * violation, per EXT-03.
- */
 export function findIncompatibleExtensionKeys(
   rows: ExtensionCompatRow[],
   appVersion: string,
@@ -1534,20 +1327,12 @@ export function findIncompatibleExtensionKeys(
   return incompatible
 }
 
-// ---------------------------------------------------------------------------
-// fetchAttentionFn
-// ---------------------------------------------------------------------------
-
 export const fetchAttentionFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
   .handler(async ({ data }): Promise<AttentionItem[]> => {
     await requireSettingsArea(data.workspaceId, 'diagnostics')
     const { db } = await import('#/db/client.server')
 
-    // Every warning below derives from existing state — no new tracking
-    // tables. Each carries a corrective-action link (an /admin section) and,
-    // where an operational runbook exists, a runbook slug (a /docs/$name
-    // destination from the docs allowlist).
     const [res, extRes] = await Promise.all([
       db.execute<AttentionCountsRow>(sql`
       SELECT
@@ -1592,9 +1377,6 @@ export const fetchAttentionFn = createServerFn({ method: 'POST' })
       disabledExtensions: num(row?.disabled_extensions),
     }
 
-    // Incompatible extensions (EXT-03): computed against the running app
-    // version via the shared compat check — unknown never warns.
-    // Server-only module: a static import would be denied in the client bundle.
     const { getDeploymentConfig } = await import('#/env.server')
     const appVersion = getDeploymentConfig().artifact.version
 
@@ -1605,10 +1387,6 @@ export const fetchAttentionFn = createServerFn({ method: 'POST' })
 
     return buildAttentionItems(counts, incompatibleKeys)
   })
-
-// ---------------------------------------------------------------------------
-// fetchConnectorDiagnosticsFn
-// ---------------------------------------------------------------------------
 
 export const fetchConnectorDiagnosticsFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
@@ -1688,10 +1466,6 @@ export const fetchConnectorDiagnosticsFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// togglePipelineScheduleFn — enable/disable a schedule (pipelines.manage)
-// ---------------------------------------------------------------------------
-
 export const togglePipelineScheduleFn = createServerFn({ method: 'POST' })
   .validator(
     (input: { workspaceId: string; scheduleId: string; enabled: boolean }) =>
@@ -1704,8 +1478,6 @@ export const togglePipelineScheduleFn = createServerFn({ method: 'POST' })
     )
 
     try {
-      // Call the canonical RPC exactly once. Project both fields from the
-      // single returned composite row to avoid double mutation.
       const { rows } = await session.client.query<UpdatedScheduleRow>(
         `SELECT id, enabled
          FROM api.update_pipeline_schedule(
@@ -1733,10 +1505,6 @@ export const togglePipelineScheduleFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// retryConnectorRunFn — retry a failed connector run (integrations.manage)
-// ---------------------------------------------------------------------------
-
 export const retryConnectorRunFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string; runId: string }) => input)
   .handler(async ({ data }) => {
@@ -1746,7 +1514,6 @@ export const retryConnectorRunFn = createServerFn({ method: 'POST' })
     )
 
     try {
-      // Look up the failed run to get its connector_id and retry lineage.
       const { rows: runRows } = await session.client.query<FailedRunRow>(
         `SELECT connector_id, retry_of_run_id
          FROM api.connector_runs
@@ -1764,7 +1531,6 @@ export const retryConnectorRunFn = createServerFn({ method: 'POST' })
 
       const connectorId = String(runRow.connector_id)
 
-      // Start a retry run through the canonical RPC.
       const { rows } = await session.client.query<StartedRunRow>(
         `SELECT (api.start_connector_run(
            $1::uuid,
@@ -1789,15 +1555,6 @@ export const retryConnectorRunFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// fetchMemberNamesFn — resolve user names/emails for workspace members
-// ---------------------------------------------------------------------------
-//
-// workspace_memberships (exposed via PostgREST) only contains user_id, not
-// name/email. internal.user is not readable by the authenticated role, so
-// we use the app's DB connection which has SELECT on internal.user. This is
-// safe: we only return name and email for users in the specified workspace,
-// never secrets.
 export const fetchMemberNamesFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
   .handler(async ({ data }) => {

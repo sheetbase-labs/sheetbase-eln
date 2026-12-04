@@ -1,14 +1,7 @@
-/**
- * Joining a workspace through an email domain. An admin lists the lab's
- * domains; anyone who signs in with a verified address on one is added to that
- * workspace. The database holds every rule (`api.set_join_domains`,
- * `api.my_join_offer`); these wrappers only shape the calls and the messages.
- */
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { t } from '#/copy'
 
-/** The roles a domain can add people as. */
 export const JOIN_ROLES = [
   'scientist',
   'analyst',
@@ -30,10 +23,6 @@ export interface JoinOffer {
   role: JoinRole
 }
 
-/**
- * Public mail domains, so the settings card never offers one. The database is
- * what refuses them; tests/db/app-database-parity.test.ts compares the two lists.
- */
 export const PUBLIC_EMAIL_DOMAINS: ReadonlySet<string> = new Set([
   'gmail.com',
   'googlemail.com',
@@ -72,7 +61,6 @@ export const joinDomainKeys = {
   offer: ['join-offer'] as const,
 }
 
-/** `dana@Acme-Bio.com` → `acme-bio.com`; empty when there is no domain. */
 export function emailDomainOf(email: string | null | undefined): string {
   const at = (email ?? '').lastIndexOf('@')
 
@@ -84,7 +72,6 @@ export function emailDomainOf(email: string | null | undefined): string {
         .toLowerCase()
 }
 
-/** What someone typed into the domain box: `@Acme-Bio.com` → `acme-bio.com`. */
 export function normaliseDomainInput(raw: string): string {
   return raw
     .trim()
@@ -134,7 +121,6 @@ export async function fetchJoinOffer(
   return Array.isArray(rows) ? (rows[0] ?? null) : rows
 }
 
-/** Joins the workspace the person's email domain opens and returns its id. */
 export async function joinMyDomainWorkspace(
   client: DataClient,
 ): Promise<string> {

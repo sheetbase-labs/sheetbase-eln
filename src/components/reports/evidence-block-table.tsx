@@ -6,11 +6,6 @@ import { t } from '#/copy'
 
 import { blockLabel } from './evidence-block-label'
 
-/**
- * The blocks of one submitted version, one row each, with the row that will be
- * frozen into the report chosen by a radio. The block is shown as the words it
- * held, because that is what the person is choosing between.
- */
 export function EvidenceBlockTable({
   blocks,
   loading,

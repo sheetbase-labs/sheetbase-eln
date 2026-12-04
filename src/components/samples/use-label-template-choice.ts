@@ -27,7 +27,6 @@ function remember(recordKind: string, id: string): void {
   }
 }
 
-/** Last choice, workspace default, first active template, then built-in look. */
 export function useLabelTemplateChoice(
   recordKind = 'sample',
   client: DataClient = notebookDataClient,

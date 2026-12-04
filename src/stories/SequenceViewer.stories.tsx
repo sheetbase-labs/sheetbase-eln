@@ -14,12 +14,6 @@ import { parseFasta } from '#/lib/sequence'
 import { holdRead, screenQueryClient } from './screen-stories'
 import { plasmid } from './sequence-fixtures'
 
-/**
- * Sequence viewing: the plasmid map, the linear map, the viewer that adds the
- * feature list and bases, and the panel that lists a record's sequence files.
- * The sequence is parsed from GenBank text, and the file reads are seeded, so
- * nothing is downloaded.
- */
 const FILE_ID = 'file-1'
 const RECORD_ID = 'record-1'
 
@@ -76,7 +70,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The plasmid map: the sequence as a ring with its features on it. */
 export const Circular: Story = {
   render: () => {
     const [selected, setSelected] = useState<number | null>(null)
@@ -92,7 +85,6 @@ export const Circular: Story = {
   },
 }
 
-/** A stretch of the sequence with a ruler. */
 export const Linear: Story = {
   render: () => {
     const [selected, setSelected] = useState<number | null>(2)
@@ -109,12 +101,10 @@ export const Linear: Story = {
   },
 }
 
-/** Map, feature list and bases of one parsed sequence. */
 export const Viewer: Story = {
   render: () => <SequenceViewer sequences={plasmid} />,
 }
 
-/** A FASTA record has bases and no features. */
 export const FastaOnly: Story = {
   render: () => (
     <SequenceViewer
@@ -125,19 +115,16 @@ export const FastaOnly: Story = {
   ),
 }
 
-/** A stored file, read and shown. */
 export const File: Story = {
   parameters: { client: loaded },
   render: () => <SequenceFileViewer fileRecordId={FILE_ID} />,
 }
 
-/** A stored file still being read. */
 export const FileLoading: Story = {
   parameters: { client: pending },
   render: () => <SequenceFileViewer fileRecordId="file-9" />,
 }
 
-/** A record's sequence files, with the first one open. */
 export const Panel: Story = {
   parameters: { client: loaded },
   render: () => (
@@ -145,7 +132,6 @@ export const Panel: Story = {
   ),
 }
 
-/** A record with no sequence files yet. */
 export const PanelEmpty: Story = {
   parameters: { client: empty },
   render: () => (
@@ -153,7 +139,6 @@ export const PanelEmpty: Story = {
   ),
 }
 
-/** The panel for someone who can only read. */
 export const PanelReadOnly: Story = {
   parameters: { client: loaded },
   render: () => (

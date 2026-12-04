@@ -8,11 +8,6 @@ import {
   FrameTitle,
 } from '#/components/reui/frame'
 
-/**
- * ReUI `frame` (ADR-0055), installed from the pinned base-nova registry and
- * placed at `src/components/reui/frame.tsx`. The stories render fixture text
- * only: no business data, no route.
- */
 const meta = {
   title: 'UI/Frame',
   component: Frame,
@@ -56,10 +51,8 @@ export const Default: Story = {
   ),
 }
 
-/** The non-default variant the adoption uses: a tighter frame around a grid. */
 export const Tight: Story = { args: { spacing: 'sm' } }
 
-/** Panels stacked flush, the variant a list of sections uses. */
 export const Stacked: Story = {
   args: { stacked: true },
   render: (args) => (

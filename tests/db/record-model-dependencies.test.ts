@@ -1,10 +1,3 @@
-/**
- * MDL-01 follow-up — `api.discover_model_dependencies` resolves a workspace
- * record model (ADR-0051), not only global `api.model_kinds`, so the MDL-02
- * Usage tab can report a workspace model's dependents. A workspace model is
- * treated as an `api.records` host with `record_kind = key`; another
- * workspace's key reads as not found and never leaks.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -99,7 +92,7 @@ describe('workspace model dependency discovery', () => {
                false, '{}'::jsonb, 'active', $2)`,
       [WS_A, MEMBER_A],
     )
-    // Privileged fixture setup, with the same immutable fields records use.
+
     await migrator.query(
       `INSERT INTO api.record_model_versions(workspace_id,model_id,version,revision,lifecycle,definition,published_at)
        SELECT $1,$2,1,1,'published',jsonb_build_object('fields',jsonb_agg(to_jsonb(d) || '{"options":[]}'::jsonb)),now()
@@ -111,15 +104,14 @@ describe('workspace model dependency discovery', () => {
          '{}'::text[], '{}'::jsonb, '{"passage":12}'::jsonb)`,
       [PROJECT_A],
     )
-    // The field usage is attributed to the model's identifier, so keep the
-    // model id reachable for the assertion below.
+
     expect(modelId).toBeTruthy()
 
     const dependencies = await discover(member, 'cell_bank')
     const kinds = dependencies.map((d) => d.kind)
     expect(kinds).toContain('model_field')
     expect(kinds).toContain('record')
-    // Record dependencies carry the stable identifier, e.g. CB-0001.
+
     expect(dependencies.some((d) => d.label.startsWith('CB-'))).toBe(true)
   })
 
@@ -133,7 +125,7 @@ describe('workspace model dependency discovery', () => {
     const { rows } = await member.query<{ result: { id: string } }>(
       `SELECT api.discover_model_dependencies('sample') AS result`,
     )
-    // The built-in registry path is unchanged: it resolves without raising.
+
     expect(rows[0]!.result.id).toBe('sample')
   })
 })

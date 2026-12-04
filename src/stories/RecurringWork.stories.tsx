@@ -17,12 +17,6 @@ import {
   screenRoutes,
 } from './screen-stories'
 
-/**
- * Work that repeats (`src/components/recurring/`): booking an instrument
- * every week, the Repeating list with what each repeat made and could not
- * make, and starting experiments from a template on a schedule or at time
- * points. Reads are seeded into the query cache, so no request leaves the page.
- */
 const WS = '0198d970-e266-4000-8000-000000000009'
 
 const INSTRUMENTS: ScheduleInstrument[] = [
@@ -40,7 +34,7 @@ const INSTRUMENTS: ScheduleInstrument[] = [
 
 const ZONE: DataClientStub = {
   // SAFETY: the dialog reads the workspace's time zone from this one list
-  // answer; the story's row is what it hands back.
+
   list: async <T,>() => [{ timezone: 'Europe/London' }] as T[],
 }
 
@@ -203,7 +197,6 @@ function withClient(
   )
 }
 
-/** A weekly repeat set up from the book dialog. */
 export const BookWeekly: Story = {
   render: () =>
     withClient(
@@ -234,7 +227,6 @@ export const BookWeekly: Story = {
   },
 }
 
-/** The bookings that repeat: what each made, the next one, and what clashed. */
 export const RepeatingBookings: Story = {
   render: () =>
     withClient(
@@ -260,7 +252,6 @@ export const RepeatingBookings: Story = {
   },
 }
 
-/** Experiments that start on a schedule, with a stability study at time points. */
 export const RepeatingExperiments: Story = {
   render: () =>
     withClient(
@@ -308,7 +299,6 @@ function ExperimentDialog() {
   )
 }
 
-/** Start experiments at fixed time points, as a stability study needs. */
 export const StartAtTimePoints: Story = {
   render: () => <ExperimentDialog />,
   play: async () => {
@@ -338,7 +328,6 @@ export const StartAtTimePoints: Story = {
   },
 }
 
-/** Start experiments on a regular schedule. */
 export const StartWeekly: Story = {
   render: () => <ExperimentDialog />,
   play: async () => {

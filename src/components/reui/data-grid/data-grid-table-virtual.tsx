@@ -1,48 +1,5 @@
 'use client'
-/**
- * ReUI `data-grid`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/data-grid
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source, placed by hand from a scratch install (a plain install
- * resolves the item's bare registry dependencies into the legacy Radix kit at
- * `#/components/ui`, which ADR-0055 decision 1 says is not extended). See
- * the component adoption record.
- *
- * Changes from the registry file, and nothing else:
- * - `cn` re-pointed from the `cn` package to `#/lib/utils`, the helper that
- *   teaches tailwind-merge the Sheetbase type scale.
- * - Restyled to the app-3 token vocabulary the v3 kit writes
- *   (`src/styles.css:683-707`), with row states on the v3 table's own
- *   `bg-row-hover` / `bg-selection` tokens.
- * - Imports wired to the v3 twins that exist (spinner).
- * - The registry's lint pragmas for a plugin this repository does not
- *   configure (`react-hooks/exhaustive-deps`) removed, as are two inert
- *   `no-explicit-any` pragmas.
- *
- * Strict-lint pass, 2026-11-10 (ADR-0057 - this directory is first-party source
- * now, so re-apply or upstream these deltas instead of taking the registry file
- * over them):
- * - Index reads whose declared element type denied an empty result became
- *   `.at()` (`centerRows`, `virtualItems`), and `row.id ?? index` lost a
- *   fallback `row.id` cannot need; the guards that remain now match the type.
- * - `readDataGridTableState` describes the state slice a leaner feature bundle
- *   can leave absent, as `data-grid.tsx` does, so the resize comparator no
- *   longer trusts the widened type.
- * - `typeof` feature probes replaced by the value check they stood in for
- *   (`onFetchMore !== undefined`, which also narrows the callback the effect
- *   calls); `Element.scrollTo` became an optional capability on the scroll
- *   target's own type, so a harness without it still scrolls through the
- *   offset.
- * - The `useVirtualizer` cast replaced by explicit type arguments; the two
- *   `memo` casts stay because `memo` erases the generic, each with a
- *   `SAFETY:` note.
- * - React Doctor suppressions, one local line each: the virtual layout owns one
- *   scroll contract, and the head memo's dependency list is deliberate.
- */
 
-// Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
 'use no memo'
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -104,19 +61,12 @@ type DataGridTableVirtualizerInstance = Virtualizer<
 
 type DataGridTableVirtualScrollAlignment = 'auto' | 'center' | 'start' | 'end'
 
-/**
- * What scrolling by offset needs from a box: the writable offset, and
- * `scrollTo` only where the DOM implements it. Every browser does, so the
- * optional member is the honest shape for a harness (jsdom) that does not -
- * it scrolls through the offset instead.
- */
 type DataGridTableScrollToTarget = {
   scrollTop: number
   scrollTo?: (options: ScrollToOptions) => void
 }
 
 interface DataGridTableColumnVirtualizerOptions {
-  /** Off unless explicitly true; a column window is opt-in. */
   enabled?: boolean
   overscan?: number
 }
@@ -129,13 +79,6 @@ type DataGridTableColumnScrollRequest = {
   scrollElement: HTMLElement
 }
 
-/**
- * The table state as the running feature bundle may actually carry it:
- * `DataGrid` widens whatever bundle a consumer built to `DataGridFeatures`, so
- * a slice that leaner bundle does not register is absent at runtime even though
- * the widened type declares it present. Same posture as `data-grid.tsx`'s own
- * partial state reader.
- */
 function readDataGridTableState<TData extends object>(
   table: DataGridTableInstance<TData>,
 ): Partial<DataGridTableInstance<TData>['state']> {
@@ -371,22 +314,17 @@ interface DataGridTableVirtualProps<TData extends object> {
   height?: number | string
   estimateSize?: number
   overscan?: number
-  /** Scroll animation used when revealing a controlled target row. */
+
   scrollBehavior?: ScrollBehavior
-  /** Alignment used when revealing a controlled target row. Defaults to auto. */
+
   scrollToRowAlign?: DataGridTableVirtualScrollAlignment
-  /** Index within the center (non-pinned) row section to reveal. */
+
   scrollToRowIndex?: number
-  /**
-   * Opt-in horizontal virtualization of the CENTER columns. Activates only
-   * under a fixed table layout with a single ungrouped header row; pinned
-   * columns stay mounted, and anything else falls back to full-column
-   * rendering. `scrollBehavior` is shared with controlled row scrolling.
-   */
+
   columnVirtualizerOptions?: DataGridTableColumnVirtualizerOptions
-  /** Alignment used when revealing a controlled target column. */
+
   scrollToColumnAlign?: DataGridTableVirtualScrollAlignment
-  /** Index within the center (non-pinned) visible leaf columns to reveal. */
+
   scrollToColumnIndex?: number
   footerContent?: ReactNode
   renderHeader?: boolean
@@ -444,9 +382,7 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData extends object>({
       }
       className={cn(
         'p-0',
-        // A column whose cells step aside in a narrow pane must step aside
-        // here too: one visible spacer cell keeps the whole column's width,
-        // which left an empty strip at the end of every row.
+
         isNarrowPaneColumn(column) && 'hide-in-narrow-pane',
         props.tableLayout?.cellBorder && 'border-e',
         props.tableLayout?.columnsPinnable &&
@@ -457,7 +393,6 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData extends object>({
   )
 }
 
-/** Whether a column's cells hide themselves when the pane is narrow. */
 function isNarrowPaneColumn<TData extends object>(
   column: Column<DataGridFeatures, TData, unknown>,
 ): boolean {
@@ -487,9 +422,6 @@ function DataGridTableVirtualUtilityRow<TData extends object>({
   const rightVisibleColumns = table.getEndVisibleLeafColumns()
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
-  // A column that steps aside in a narrow pane gets its own empty cell that
-  // steps aside with it. Counted into the span instead, it stayed in the
-  // table as an empty slot and left a blank strip at the end of every row.
   const narrowPaneColumns = centerVisibleColumns.filter(isNarrowPaneColumn)
 
   return (
@@ -576,16 +508,8 @@ function DataGridTableVirtualStatusRow<TData extends object>({
   )
 }
 
-/**
- * A scroll frame only shifts the window, so every surviving row's inputs are
- * identical and its last render is reused; the per-frame cost is the rows
- * entering the window, not all mounted rows. Cell-level state (selection,
- * focus, row checks) repaints through each cell's own Subscribe, and any real
- * data change rebuilds the row wrappers, so identity comparison is safe.
- */
 // SAFETY: `memo` keeps the component's props but drops its generic parameter,
-// so the cast restores the one signature `DataGridTableRenderedRow` already
-// has - the wrapper accepts exactly those props and no others.
+
 const MemoizedRenderedRow = memo(
   DataGridTableRenderedRow,
   (prev, next) =>
@@ -597,14 +521,10 @@ const MemoizedRenderedRow = memo(
     prev.centerWindow?.end === next.centerWindow?.end,
 ) as typeof DataGridTableRenderedRow
 
-/** How many placeholder rows a list shows before its first read lands. */
 const SKELETON_ROW_COUNT = 8
 
-/** Cell placeholder widths, cycled by column so the rows do not read as a grid of equal bars. */
 const SKELETON_WIDTHS = ['w-16', 'w-40', 'w-24', 'w-32', 'w-20', 'w-28']
 
-/** The rows of a list while its first read is outstanding: the same columns
- * the loaded rows will have, so nothing shifts when the data arrives. */
 function DataGridTableVirtualSkeletonRows<TData extends object>({
   table,
 }: {
@@ -664,8 +584,6 @@ function DataGridTableVirtualBody<TData extends object>({
   const totalRows = topRows.length + centerRows.length + bottomRows.length
 
   if (!totalRows) {
-    // Initial load must not flash the empty state as if the query returned
-    // nothing.
     if (isLoading) return <DataGridTableVirtualSkeletonRows table={table} />
 
     return <DataGridTableEmpty />
@@ -716,7 +634,6 @@ function DataGridTableVirtualBody<TData extends object>({
     }
 
     virtualItems.forEach((virtualRow) => {
-      // A virtual item can name a row the model has since shed; `.at` says so.
       const row = centerRows.at(virtualRow.index)
 
       if (!row) return
@@ -795,16 +712,8 @@ function DataGridTableVirtualBody<TData extends object>({
   return <>{renderedRows}</>
 }
 
-/**
- * Memoized virtual body: skip re-renders during active column resize.
- * Column widths update via CSS variables on the <table> element,
- * so the browser handles width changes without React re-renders.
- * A cell-selection drag gets the same treatment: painting goes through each
- * cell's own Subscribe, and the virtualizer re-renders itself from inside the
- * memo boundary, so parent-driven reconciliation during the drag is waste.
- */
 // SAFETY: as above - the cast restores the generic props signature `memo`
-// erases, and the wrapper accepts exactly the props the component declares.
+
 const MemoizedVirtualBody = memo(
   DataGridTableVirtualBody,
   (_prev, next) =>
@@ -838,12 +747,6 @@ function DataGridTableVirtual<TData extends object>({
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
   const centerVisibleColumns = table.getCenterVisibleLeafColumns()
 
-  // Column windows only where the geometry is provable: a fixed table
-  // layout (undefined defaults to fixed; the colgroup then owns every
-  // width, so colSpan spacers cannot drift) and a single ungrouped header
-  // row (a colSpan group or meta.headerColSpan cell cannot be windowed).
-  // Anything else falls back to full-column rendering silently, the same
-  // posture as row virtualization toward unsupported shapes.
   const columnVirtualizationActive =
     columnVirtualizerOptions?.enabled === true &&
     props.tableLayout?.width !== 'auto' &&
@@ -905,8 +808,6 @@ function DataGridTableVirtual<TData extends object>({
 
   const resolveItemKey = useCallback(
     (index: number) => {
-      // The virtualizer asks about the count it was given, which can outrun
-      // the rows after a data change; `.at` says so.
       const row = centerRows.at(index)
 
       if (!row) return index
@@ -937,7 +838,6 @@ function DataGridTableVirtual<TData extends object>({
     ...virtualizerOptionsRest,
   })
 
-  // Horizontal offsets invert in RTL; the virtualizer must be told.
   const isRtl = useMemo(
     () =>
       viewportElements.containerElement
@@ -967,9 +867,6 @@ function DataGridTableVirtual<TData extends object>({
     overscan: columnVirtualizerOptions?.overscan ?? 3,
   })
 
-  // Column sizes are exact reads of getSize(), never DOM-measured, so a
-  // resize commit or a visibility/order/pinning change must resync the
-  // virtualizer's cached sizes by hand.
   useEffect(() => {
     if (columnVirtualizationActive) columnVirtualizer.measure()
   }, [
@@ -985,9 +882,6 @@ function DataGridTableVirtual<TData extends object>({
     ? columnVirtualizer.getVirtualItems()
     : []
 
-  // The window is a contiguous inclusive [start, end] over the center
-  // columns; before the scroll element resolves the item list is empty and
-  // the grid renders full-width for that first frame.
   const centerColumnWindow =
     columnVirtualizationActive && virtualColumns.length > 0
       ? {
@@ -1025,18 +919,11 @@ function DataGridTableVirtual<TData extends object>({
     null,
   )
 
-  // Latch onFetchMore per row count: virtualItems gets a new identity every
-  // scroll frame, so without it the effect fires duplicate page requests
-  // before the consumer flips isFetchingMore, and loops at end-of-data when
-  // hasMore is never set.
   const fetchMoreFiredAtCountRef = useRef<number | null>(null)
 
   const lastColumnScrollRequestRef =
     useRef<DataGridTableColumnScrollRequest | null>(null)
 
-  // Controlled column reveal: same dedupe posture as the row request - the
-  // signature keeps ordinary renders from re-scrolling, and exact column
-  // sizes mean no post-measure follow-up pass is needed.
   useEffect(() => {
     if (
       !columnVirtualizationActive ||
@@ -1080,8 +967,6 @@ function DataGridTableVirtual<TData extends object>({
     viewportElements.scrollElement,
   ])
 
-  // Resolve after every commit so a stable getter can expose a replaced ref;
-  // the request signature prevents duplicate scrolling on ordinary renders.
   useEffect(() => {
     const previousRequest = lastScrollRequestRef.current
 
@@ -1225,17 +1110,11 @@ function DataGridTableVirtual<TData extends object>({
     virtualItems,
   ])
 
-  // The header re-renders only when its real inputs move: the table
-  // wrapper (any table state change recreates it), the layout props, and
-  // the column window. A scroll frame changes none of them, so the whole
-  // sortable-header subtree is reused instead of rebuilt per frame.
   const headerNode = useMemo(
     () =>
       renderHeader && (
         <DataGridTableHead>
           {mergedHeaderGroups.map((headerGroup, rowIndex) => {
-            // The fill strip is one cell spanning every head row, so only
-            // the first row renders it.
             const fillHeadCell =
               props.tableLayout?.columnsResizable && rowIndex === 0 ? (
                 <DataGridTableFillHeadCell
@@ -1338,9 +1217,7 @@ function DataGridTableVirtual<TData extends object>({
               height,
               overflow: 'auto',
               position: 'relative',
-              // Standalone mode: this node IS the scroll container, so it
-              // must stay at its parent's width (not the resizable table
-              // width) or horizontal scrolling becomes impossible.
+
               width: 'auto',
             }
       }

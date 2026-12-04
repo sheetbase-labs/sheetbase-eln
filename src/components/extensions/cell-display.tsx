@@ -42,10 +42,6 @@ function Sparkline({
   )
 }
 
-/**
- * Draws a declared cell display. A display is data from a plugin's manifest; this
- * is the only code that runs in a cell.
- */
 export function CellDisplayView({
   spec,
   value,

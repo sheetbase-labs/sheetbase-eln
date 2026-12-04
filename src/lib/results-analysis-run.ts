@@ -7,11 +7,6 @@ import { ANALYSIS_INPUT_ALIAS } from './results-analysis'
 import type { AnalysisAction, AnalysisActionResult } from './results-analysis'
 import { experimentPath } from './navigation'
 
-/**
- * Runs an analysis card's action as the person who pressed the button. The
- * code cell is run first so a failure leaves the notebook alone; then the cell
- * is added with its output, and the draft summary after it.
- */
 export async function runAnalysisAction(
   client: DataClient,
   action: AnalysisAction,

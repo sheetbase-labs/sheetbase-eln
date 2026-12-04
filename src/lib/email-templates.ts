@@ -1,19 +1,12 @@
-/**
- * WORK-03.4 — per-event email templates.
- *
- * Pure rendering so the outbox worker (and tests) can produce a subject and
- * body for each notification event without a transport.
- */
 import { NOTIFICATION_EVENT_LABELS } from './notification-preferences'
 import type { NotificationEventType } from './notification-preferences'
 
 export interface EmailContext {
-  /** The record or object the event is about. */
   recordIdentifier?: string | null
   recordTitle?: string | null
-  /** Who triggered it. */
+
   actorName?: string | null
-  /** Absolute link to the object, when known. */
+
   url?: string | null
 }
 

@@ -70,11 +70,6 @@ function MappingTable({
   )
 }
 
-/**
- * A committed import is a receipt, not a draft: what was imported, with which
- * parser and mapping, into which snapshot — read-only. The one thing it offers
- * is a corrected file, which opens a new import with the old settings.
- */
 export function ImportReceipt({
   importId,
   receipt,

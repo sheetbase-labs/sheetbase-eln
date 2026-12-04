@@ -5,17 +5,11 @@ import { Tooltip } from './tooltip'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * A list row's quick actions, set at the end of a cell and shown while the
- * pointer is over the row or focus is inside it. Where a pointer can't hover
- * (a phone) they stay out of the way and the row opens as usual.
- */
 export function RowHoverActions({
   children,
   actions,
   className,
 }: {
-  /** The cell's own content, which keeps its place. */
   children: React.ReactNode
   actions: React.ReactNode
   className?: string
@@ -45,11 +39,6 @@ export function RowHoverActions({
   )
 }
 
-/**
- * Whether the row around `ref` has a hovering pointer or focus inside it.
- * Hover counts only for a fine pointer, so a phone's tap never leaves a row's
- * actions showing.
- */
 function useRowActive(ref: React.RefObject<HTMLElement | null>) {
   const [active, setActive] = useState(false)
 
@@ -103,7 +92,6 @@ function useRowActive(ref: React.RefObject<HTMLElement | null>) {
   return active
 }
 
-/** One quiet icon button in a row's hover actions, named by its tooltip. */
 export function RowAction({
   icon,
   label,

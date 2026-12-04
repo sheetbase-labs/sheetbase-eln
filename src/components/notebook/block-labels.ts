@@ -1,6 +1,5 @@
 import { t } from '#/copy'
 
-/** What a kind of block is called, such as "Procedure step" or "Plate map". */
 export function blockTypeLabel(type: string): string {
   const labels = new Map(
     Object.entries({

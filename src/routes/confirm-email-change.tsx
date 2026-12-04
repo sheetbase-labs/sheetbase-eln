@@ -9,12 +9,6 @@ import { confirmEmailChangeFn } from '#/components/settings/settings-email-data'
 import type { EmailChangeConfirmResult } from '#/components/settings/settings-email-data'
 import { t } from '#/copy'
 
-/**
- * The link sent to a NEW email address. Opening it is the proof the person
- * controls that address, so it needs no sign-in: it changes the address and
- * ends the old sign-ins.
- */
-/** The link's search: the token it proves control of the address with. */
 const confirmSearch = z.object({
   token: z.string().min(1).optional().catch(undefined),
 })
@@ -24,7 +18,6 @@ export const Route = createFileRoute('/confirm-email-change')({
   component: ConfirmEmailChange,
 })
 
-/** The headline for what the link did, or that it is still being checked. */
 function surfaceTitle(result: EmailChangeConfirmResult | null): string {
   if (result === null) return t('account.email.title')
 
@@ -37,7 +30,6 @@ function surfaceTitle(result: EmailChangeConfirmResult | null): string {
   return t('account.email.invalidTitle')
 }
 
-/** Why the link was refused, in the words the person can act on. */
 function refusalBody(reason: string): string {
   if (reason === 'expired') return t('account.email.expiredBody')
 
@@ -46,7 +38,6 @@ function refusalBody(reason: string): string {
   return t('account.email.invalidBody')
 }
 
-/** What the link did, said under the headline. */
 function Outcome({ result }: { result: EmailChangeConfirmResult | null }) {
   if (result === null) {
     return (
@@ -105,7 +96,6 @@ function ConfirmEmailChange() {
     token ? null : { ok: false, reason: 'invalid_link' },
   )
 
-  // A link is single use, so confirm once however often the page renders.
   const started = useRef(false)
   useEffect(() => {
     if (!token || started.current) return

@@ -1,19 +1,8 @@
-/**
- * A large lab's worth of records, for checking that lists, counts and search
- * stay right (and fast) once a workspace outgrows the first page: about ten
- * thousand experiments and fifty thousand samples spread over a few years.
- *
- * Not part of any seed by default. `pnpm db:seed --design --scale` adds it to
- * the design workspace, and the database suite (`tests/db/list-scale.test.ts`)
- * runs it against a scratch database. Idempotent: the same identifiers are
- * written again as no-ops.
- */
 import type { Client } from 'pg'
 
 export const SCALE_EXPERIMENTS = 10_000
 export const SCALE_SAMPLES = 50_000
 
-/** The statuses the scale experiments cycle through, in this proportion. */
 export const SCALE_EXPERIMENT_STATUSES = [
   'draft',
   'planned',
@@ -38,9 +27,9 @@ const SAMPLE_TYPES = ['Plasmid', 'Filtrate', 'Cell pellet', 'Lysate', 'Buffer']
 
 export interface ScaleSeedInput {
   workspaceId: string
-  /** Experiments are spread over these projects. */
+
   projectIds: string[]
-  /** Records are created by these people in turn. */
+
   userIds: string[]
   experiments?: number
   samples?: number

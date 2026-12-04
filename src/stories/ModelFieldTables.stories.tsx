@@ -36,13 +36,6 @@ import {
   modelTypes,
 } from './model-fixtures'
 
-/**
- * How a model's fields are listed, edited and compared
- * (`src/components/models/`): the change rows of a draft, the inherited
- * fields a subtype shows above its own, the published Fields tab, the draft
- * editor and the in-place record edit dialog. Every read is seeded into the
- * query cache the screens use.
- */
 type VField = RecordModelVersionDefinition['fields'][number]
 
 function versionField(
@@ -183,8 +176,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-// --- Change rows ------------------------------------------------------------
-
 const changes: FieldChange[] = [
   {
     id: 'field:cell_bank:thaw_viability:added',
@@ -208,7 +199,6 @@ const changes: FieldChange[] = [
   },
 ]
 
-/** The changes a draft makes to what is published: added, changed (old struck through), removed. */
 export const ChangeList: Story = {
   render: () => (
     <div className="w-[560px] max-w-full p-6">
@@ -217,7 +207,6 @@ export const ChangeList: Story = {
   ),
 }
 
-/** A single change row. */
 export const ChangeRow: Story = {
   render: () => (
     <ul className="m-0 list-none p-6">
@@ -225,8 +214,6 @@ export const ChangeRow: Story = {
     </ul>
   ),
 }
-
-// --- Inherited fields -------------------------------------------------------
 
 const groups: InheritedGroup[] = [
   {
@@ -278,7 +265,6 @@ const inheritedColumns: RegistryColumn<InheritedRow>[] = [
   { id: 'required', header: 'Required', accessorFn: (row) => row.required },
 ]
 
-/** The inherited fields in a registry grid: a band per source model, each field locked. */
 export const InheritedInGrid: Story = {
   render: () => (
     <div className="h-[340px] w-[760px] max-w-full">
@@ -293,7 +279,6 @@ export const InheritedInGrid: Story = {
   ),
 }
 
-/** The same rows in an editor's plain table, with bands across every column. */
 export const InheritedInPlainTable: Story = {
   render: () => (
     <div className="w-[640px] max-w-full p-6">
@@ -319,9 +304,6 @@ export const InheritedInPlainTable: Story = {
   ),
 }
 
-// --- Screens ----------------------------------------------------------------
-
-/** The published Fields tab of a workspace model. */
 export const FieldsTab: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -332,7 +314,6 @@ export const FieldsTab: Story = {
   ),
 }
 
-/** The draft editor: changes against the published version, with the draft's fields. */
 export const DraftEditor: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -348,7 +329,6 @@ export const DraftEditor: Story = {
   ),
 }
 
-/** A role without schema rights sees the draft read-only. */
 export const DraftEditorReadOnly: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -364,7 +344,6 @@ export const DraftEditorReadOnly: Story = {
   ),
 }
 
-/** Editing a record's field values in place. */
 export const EditValuesDialog: Story = {
   render: () => (
     <QueryClientProvider client={client}>

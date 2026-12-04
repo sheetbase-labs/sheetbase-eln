@@ -1,9 +1,3 @@
-/**
- * Robots, the scheduler and code cells (migration automation_robots_scheduler_code_cells),
- * against a freshly migrated database: a worklist goes to a robot, waits for a
- * person, and its log withdraws the samples; a plan is accepted into bookings;
- * a code cell run is kept and reproduced.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -108,7 +102,7 @@ beforeAll(async () => {
   owner = await actor(OWNER, WS)
   viewer = await actor(VIEWER, WS)
   outsider = await actor(OUTSIDER, WS2)
-  // The booking rules still apply to what the scheduler books.
+
   await owner.query(
     `select * from api.set_instrument_qualification($1,$2,$3)`,
     [READER, OWNER, new Date(Date.now() + 365 * 86400_000).toISOString()],
@@ -151,7 +145,6 @@ describe('robot settings', () => {
     expect(Number(set.rows[0].min_transfer_ul)).toBe(0.5)
     expect(Number(set.rows[0].max_transfer_ul)).toBe(200)
 
-    // Leaving them out means no limit.
     const cleared = await owner.query(
       `select * from api.set_instrument_robot($1,'file','csv')`,
       [ROBOT],
@@ -172,7 +165,6 @@ describe('robot settings', () => {
       ),
     ).rejects.toThrow(/more than zero/)
 
-    // Put it back as the next tests expect it.
     await owner.query(
       `select * from api.set_instrument_robot($1,'opentrons')`,
       [ROBOT],
@@ -232,11 +224,10 @@ describe('a worklist on its way to a robot', () => {
       record_id: experiment.id,
     })
 
-    // Nothing can start before the robot has it.
     await expect(
       owner.query(`select * from api.start_instrument_job($1)`, [job.id]),
     ).rejects.toThrow(/not received/)
-    // And the same worklist cannot be sent twice.
+
     await expect(
       owner.query(`select * from api.queue_instrument_job($1,$2)`, [
         ROBOT,
@@ -254,7 +245,7 @@ describe('a worklist on its way to a robot', () => {
       `select * from api.agent_report_instrument_job($1,'staged','run-9','On the robot')`,
       [job.id],
     )
-    // A completed run cannot arrive before anyone started it on the robot, unless the robot reports it started.
+
     const started = (
       await owner.query(`select * from api.start_instrument_job($1)`, [job.id])
     ).rows[0]
@@ -358,7 +349,7 @@ describe('a worklist on its way to a robot', () => {
       )
     ).rows[0]
     expect(stopped.status).toBe('cancelled')
-    // A finished job stays finished.
+
     await expect(
       owner.query(
         `select * from api.agent_report_instrument_job($1,'running')`,
@@ -517,7 +508,6 @@ describe('the scheduler', () => {
     ).rows[0]
     expect(again.id).toBe(asked.id)
 
-    // The planner (a server worker) claims it and writes the answer.
     const claimed = (
       await migrator.query(`select * from internal.claim_schedule_proposal()`)
     ).rows[0]
@@ -701,7 +691,7 @@ describe('the scheduler', () => {
       `select * from api.set_part_plan($1,30,1440,'[]'::jsonb)`,
       [parts[1].part_id],
     )
-    // Someone else holds the reader first thing, and the owner is away on the first day.
+
     const start = new Date(Date.now() + 2 * 86400_000)
     const day = start.toISOString().slice(0, 10)
     await migrator.query(
@@ -738,7 +728,7 @@ describe('the scheduler', () => {
         i.partId === parts[0].part_id && i.kind === 'instrument',
     )
     expect(first.title).toContain(experiment.identifier)
-    // Not on the days the owner is away, and not while the reader is taken.
+
     const startsAt = new Date(first.startsAt).getTime()
     expect(startsAt).toBeGreaterThanOrEqual(
       new Date(`${day}T00:00:00Z`).getTime(),
@@ -748,7 +738,7 @@ describe('the scheduler', () => {
       first.plannedOn === day
     expect(clash).toBe(false)
     expect(row.conflict_count).toBe(0)
-    // The second part waits for the first and lands later.
+
     const second = row.items.find(
       (i: { partId: string }) => i.partId === parts[1].part_id,
     )
@@ -829,7 +819,7 @@ describe('code cells', () => {
         [experiment.id],
       )
       .catch((error: Error) => error)
-    // create_block may have another signature; the constraint is what this checks.
+
     const check = await migrator.query(
       `select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'chk_blocks_type'`,
     )

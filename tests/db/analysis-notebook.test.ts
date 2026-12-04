@@ -1,7 +1,3 @@
-/**
- * Putting a saved analysis into an experiment's notebook: one live block per
- * analysis, the same answer when asked twice, who may do it, and the event.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,9 +1,3 @@
-/**
- * Experiments, reviews, record aliases, formulas and label templates, on the
- * API, MCP, the assistant, pipelines and
- * webhooks. Actions fall into the built-in Experiments, Compliance and other
- * groups on the agent permissions page.
- */
 import { EXPERIMENT_LAB_TABLES } from './api-tables'
 import { EXPERIMENT_OPERATIONS } from './operations'
 import { defineFeature } from '../define'
@@ -22,6 +16,6 @@ export const feature = defineFeature({
     next_record_identifier:
       'Hands out the next identifier of a kind of record and uses it up; record creation calls it, so a caller asking for one would leave gaps in the numbering.',
   },
-  // A draft that was never submitted may be deleted behind a confirmation.
+
   agentMayDelete: ['delete_experiment_draft'],
 })

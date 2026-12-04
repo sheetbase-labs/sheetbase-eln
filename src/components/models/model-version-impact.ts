@@ -4,27 +4,13 @@ import type {
 } from '#/lib/dataset-schema-definition-rpc'
 import { stableJson } from '#/lib/dataset-schema-draft'
 
-/**
- * MDL-02 step 4 — the Versions tab read model. Pure so it can be tested
- * without a client. Field changes are diffed between a version and its
- * immediate predecessor; record impact counts the datasets (records) pinned to
- * each version from the canonical datasets read.
- *
- * The dataset schema registry stores no per-version migration outcome and no
- * reason-for-change, so this module never invents one: it classifies the
- * publish outcome from the pinning invariant (publishing forks a new version
- * and never rewrites existing datasets) and reports the concrete field-contract
- * difference as the closest truthful substitute for a stored reason.
- */
-
 export type VersionChangeKind = 'added' | 'removed' | 'changed'
 
 export interface FieldChange {
   kind: VersionChangeKind
   key: string
   label: string
-  /** Concrete property difference, e.g. "type text → decimal". Null when the
-   * change is purely an add/remove with nothing to describe. */
+
   detail: string | null
 }
 
@@ -84,7 +70,6 @@ function describeChange(
   return parts.length ? parts.join(' · ') : null
 }
 
-/** Diff a version's fields against its predecessor, matched by stable key. */
 export function diffVersionFields(
   current: CanonicalDatasetSchemaField[],
   previous: CanonicalDatasetSchemaField[],
@@ -144,15 +129,13 @@ export type RecordOutcome = 'draft' | 'new-records-only' | 'unchanged'
 export interface VersionRecordImpact {
   version: CanonicalDatasetSchemaVersion
   diff: VersionFieldDiff
-  /** Datasets (records) pinned to this version. */
+
   recordCount: number
-  /** Datasets pinned to strictly older versions; unchanged when this published. */
+
   olderRecordCount: number
   outcome: RecordOutcome
 }
 
-/** The registry marks a published version `active`/`retired`; only `draft` is
- * unpublished. */
 export function isPublishedVersion(
   version: CanonicalDatasetSchemaVersion,
 ): boolean {
@@ -174,10 +157,6 @@ export function classifyRecordOutcome(
   return 'unchanged'
 }
 
-/**
- * Build the per-version rows newest-first. `fieldsByVersion` is keyed by
- * version id; `datasets` carries the canonical `schema_version_id` pins.
- */
 export function buildVersionImpacts(
   versions: CanonicalDatasetSchemaVersion[],
   fieldsByVersion: Map<string, CanonicalDatasetSchemaField[]>,

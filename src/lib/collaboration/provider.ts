@@ -1,13 +1,3 @@
-/**
- * Browser side of Sheetbase's bundled co-editing server
- * (scripts/lib/collab-server.mjs). One provider joins one room: it keeps a Yjs
- * document and the people-here (awareness) state in step with the server over a
- * WebSocket, reconnecting on its own and giving up only when the server says
- * the person has no access.
- *
- * The room is a relay, never an authority. Scientific content is saved to
- * PostgreSQL by the ordinary notebook save path; see the server's header.
- */
 import * as awarenessProtocol from 'y-protocols/awareness'
 import { z } from 'zod'
 import * as syncProtocol from 'y-protocols/sync'
@@ -17,7 +7,6 @@ import * as Y from 'yjs'
 
 import type { CollaborationPresence } from '#/lib/collaboration/types'
 
-// Keep in step with scripts/lib/collab-server.mjs.
 export const MESSAGE_SYNC = 0
 export const MESSAGE_AWARENESS = 1
 export const MESSAGE_SEED = 2
@@ -37,13 +26,8 @@ export interface CollabIdentity {
 
 type Listener = () => void
 
-/**
- * The origin Yjs reports for a transaction: this provider, a peer's, or another
- * object the app passes. It is only ever compared by identity here.
- */
 type TransactionOrigin = Y.Transaction['origin']
 
-/** The access message the server sends on connect. */
 const collabAccessSchema = z.looseObject({
   userId: z.string(),
   name: z.string(),
@@ -51,10 +35,6 @@ const collabAccessSchema = z.looseObject({
   canWrite: z.boolean(),
 })
 
-/**
- * A stable colour for a person's caret and presence chip, as `#rrggbb` (the
- * caret extension rejects any other notation). Dark enough for white labels.
- */
 export function colorForUser(userId: string): string {
   let hash = 0
 
@@ -91,11 +71,11 @@ export class CollabProvider {
   readonly doc: Y.Doc
   readonly awareness: awarenessProtocol.Awareness
   status: CollabStatus = 'connecting'
-  /** True once the server's copy of the document has been merged in. */
+
   synced = false
-  /** Set by the server on connect; false until then and for read-only rooms. */
+
   canWrite = false
-  /** The verified person, set by the server on connect. */
+
   identity: CollabIdentity | null = null
 
   private ws: WebSocket | null = null
@@ -149,7 +129,6 @@ export class CollabProvider {
     this.connect()
   }
 
-  /** Subscribe to status / sync / identity changes. Returns the unsubscribe. */
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener)
 
@@ -157,7 +136,6 @@ export class CollabProvider {
   }
 
   private emit() {
-    // A snapshot: a listener may unsubscribe while it is being told.
     const listeners = [...this.listeners]
 
     for (const listener of listeners) listener()
@@ -202,7 +180,6 @@ export class CollabProvider {
           this.send(encoding.toUint8Array(encoder))
         }
 
-        // Step 2 is the server's reply to our step 1: its copy is now merged.
         if (syncType === syncProtocol.messageYjsSyncStep2 && !this.synced) {
           this.synced = true
           this.emit()
@@ -243,7 +220,6 @@ export class CollabProvider {
       syncProtocol.writeSyncStep1(encoder, this.doc)
       this.send(encoding.toUint8Array(encoder))
 
-      // The server forgot us when the last connection dropped; say who we are.
       if (this.awareness.getLocalState()) {
         const aware = encoding.createEncoder()
         encoding.writeVarUint(aware, MESSAGE_AWARENESS)
@@ -266,7 +242,6 @@ export class CollabProvider {
       for (const resolve of this.seedClaims.values()) resolve(false)
       this.seedClaims.clear()
 
-      // Everyone else's presence is stale until we are back.
       const others = [...this.awareness.getStates().keys()].filter(
         (id) => id !== this.doc.clientID,
       )
@@ -293,7 +268,6 @@ export class CollabProvider {
     }
   }
 
-  /** Merge fields into what other people see about me (block, mode, selection). */
   setPresence(patch: Partial<CollaborationPresence>) {
     this.presence = { ...this.presence, ...patch }
     this.publishPresence()
@@ -301,8 +275,7 @@ export class CollabProvider {
 
   private publishPresence() {
     if (!this.identity) return
-    // Merge, never replace: the editor keeps its own caret position in this
-    // same state, which a wholesale replace would wipe.
+
     this.awareness.setLocalState({
       ...this.awareness.getLocalState(),
       user: {
@@ -315,11 +288,6 @@ export class CollabProvider {
     })
   }
 
-  /**
-   * Ask for the right to put a block's saved content into the shared document.
-   * Exactly one client is told yes per block; everyone else waits for that
-   * client's content to arrive. Resolves false when not connected.
-   */
   claimSeed(blockId: string): Promise<boolean> {
     if (this.ws?.readyState !== WebSocket.OPEN || !this.canWrite) {
       return Promise.resolve(false)
@@ -342,7 +310,6 @@ export class CollabProvider {
     })
   }
 
-  /** Hand back a seed claim that was granted but will not be used. */
   releaseSeed(blockId: string) {
     const encoder = encoding.createEncoder()
     encoding.writeVarUint(encoder, MESSAGE_SEED)
@@ -357,7 +324,7 @@ export class CollabProvider {
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.doc.off('update', this.onDocUpdate)
     this.awareness.off('update', this.onAwarenessUpdate)
-    // Tell the room we left before the socket closes.
+
     awarenessProtocol.removeAwarenessStates(
       this.awareness,
       [this.doc.clientID],

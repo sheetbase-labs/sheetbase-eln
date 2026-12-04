@@ -1,10 +1,3 @@
-/**
- * CanonicalSheetWorkspace integration tests (GRID-02). Exercises the
- * composed-Sheet edit pipeline end to end — grid change simulation → pending
- * values → the explicit Write-back commit — against a recording data client,
- * so regressions in the workspace-level rejection contract are caught at the
- * integration layer, not only in `sheet-write-back` unit tests.
- */
 import {
   gridCell,
   instanceWire,
@@ -60,12 +53,6 @@ const ROW_A = '21000000-0000-4000-8000-000000000005'
 const ROW_B = '21000000-0000-4000-8000-000000000006'
 const RECORD = '21000000-0000-4000-8000-000000000007'
 
-/**
- * The shared fixture maps only column A to a Dataset write-back. Promote
- * column B (bound to the second Dataset binding) to a writable mapping too,
- * and unhide it, so a single range operation can span two authoritative
- * Dataset commit groups.
- */
 function twoWritableDatasetConfiguration() {
   const configuration = validSheetDefinitionConfiguration()
   const [columnA, columnB] = configuration.columns
@@ -94,10 +81,6 @@ function twoWritableDatasetConfiguration() {
   return configuration
 }
 
-/**
- * One composed row whose columns resolve to two different Datasets — a paste
- * across them spans two (dataset, expected revision) commit groups.
- */
 function twoDatasetWire() {
   const configuration = twoWritableDatasetConfiguration()
   const [columnA, columnB] = configuration.columns
@@ -151,9 +134,6 @@ function twoDatasetWire() {
 }
 
 async function composedSnapshot(): Promise<ComposedSheetSnapshot> {
-  // Build the snapshot through the real composition loader so the wire
-  // parsing, row keys and bound-column projection stay authoritative; only
-  // the transport is a stub.
   return fetchComposedSheetRows(
     INSTANCE,
     {},
@@ -165,8 +145,6 @@ async function composedInstance(): Promise<SheetInstance> {
   const snapshot = await composedSnapshot()
   const base = validSheetInstanceState()
 
-  // The composed row needs a local-state entry so the extra local column can
-  // render against it without inventing an unmatched row.
   return {
     id: INSTANCE,
     workspaceId: '21000000-0000-4000-8000-000000000009',
@@ -391,8 +369,7 @@ describe('CanonicalSheetWorkspace — GRID-02 mixed-authority regression', () =>
   it('rejects a paste spanning two Dataset bindings at Write-back before any RPC', async () => {
     const user = userEvent.setup()
     const instance = await composedInstance()
-    // The composed-sheet query runs through the shared recording client; the
-    // wire is served here and the recording is cleared before Write-back.
+
     rpcMock.mockResolvedValue(twoDatasetWire())
 
     await renderWorkspace(
@@ -402,8 +379,6 @@ describe('CanonicalSheetWorkspace — GRID-02 mixed-authority regression', () =>
       />,
     )
 
-    // The composed Sheet carries both a local column and the two
-    // Dataset-bound columns.
     const matrix = canonicalSheetGridMatrix({
       instance,
       composition: await composedSnapshot(),
@@ -415,9 +390,6 @@ describe('CanonicalSheetWorkspace — GRID-02 mixed-authority regression', () =>
       'Observation',
     ])
 
-    // A paste touching both governed columns: the typed bulk-write gate
-    // accepts both values (UUID-shaped record references, type-valid), so
-    // the change reaches the edit pipeline.
     const paste = [
       {
         rowIndex: 0,
@@ -450,10 +422,6 @@ describe('CanonicalSheetWorkspace — GRID-02 mixed-authority regression', () =>
     rpcMock.mockClear()
     await user.click(writeBack)
 
-    // The write-back plan spans two (dataset, expected revision) commit
-    // groups, so the mixed-authority rejection must fire before ANY RPC:
-    // no commit_dataset_row_batch, no mutate_sheet_instance_local_state,
-    // nothing at all.
     expect(rpcMock).not.toHaveBeenCalled()
     expect(rpcMock).not.toHaveBeenCalledWith(
       'commit_dataset_row_batch',
@@ -464,8 +432,6 @@ describe('CanonicalSheetWorkspace — GRID-02 mixed-authority regression', () =>
       expect.anything(),
     )
 
-    // The status says the operation was not attempted and nothing was
-    // written, and the pending values survive so the edit can be split.
     expect(screen.getByText(/nothing was written/i)).toBeTruthy()
     expect(writeBack.hasAttribute('disabled')).toBe(false)
   })
@@ -516,14 +482,12 @@ describe('CanonicalSheetEditor — GRID-05 incremental paging', () => {
     ])
 
     await user.click(loadMore)
-    // Once every row is in, the page line stands down: the header counts them.
+
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull(),
     )
     expect(screen.queryByText(/Showing all/)).toBeNull()
 
-    // Two pages cost exactly two window fetches: the second page fetched
-    // ONLY offset 200 instead of refetching pages 1..2.
     expect(rpcMock.mock.calls.map((call) => call[1])).toEqual([
       { p_instance_id: INSTANCE, p_limit: 200, p_offset: 0 },
       { p_instance_id: INSTANCE, p_limit: 200, p_offset: 200 },
@@ -559,8 +523,6 @@ describe('CanonicalSheetEditor — GRID-05 incremental paging', () => {
       expect(screen.getByText(/changed while loading/i)).toBeTruthy(),
     )
 
-    // Coherent new-revision rows only — the stale first window is discarded,
-    // never merged across revisions.
     await waitFor(() =>
       expect(screen.getByText('Showing all 2 rows.')).toBeTruthy(),
     )
@@ -620,9 +582,6 @@ describe('CanonicalSheetWorkspace — explain surface (ASSIST-01)', () => {
     await user.click(writeBack)
     expect(await screen.findByText(/nothing was written/i)).toBeTruthy()
 
-    // The rejection carries structured state, so Explain opens a grounded,
-    // read-only panel: what failed, why with a citation, and how to
-    // resolve — marked as assistance, with no mutation path.
     await user.click(await screen.findByRole('button', { name: 'Explain' }))
     expect(await screen.findByText(/Why write-back was rejected/)).toBeTruthy()
     expect(screen.getByText(/write back each part separately/)).toBeTruthy()
@@ -636,7 +595,6 @@ describe('CanonicalSheetWorkspace — explain surface (ASSIST-01)', () => {
 describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
   const CALC = '21000000-0000-4000-8000-00000000000c'
 
-  /** The composed fixture plus one active instance calculation column. */
   async function composedInstanceWithCalculation(): Promise<SheetInstance> {
     const instance = await composedInstance()
 
@@ -679,7 +637,7 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
   it('names each column source in the header group and marks calculated columns ƒx', async () => {
     const instance = await composedInstanceWithCalculation()
     rpcMock.mockResolvedValue(twoDatasetWire())
-    // Owner bands belong to the Details view.
+
     localStorage.setItem('sheetbase.sheet.details', 'on')
     onTestFinished(() => localStorage.removeItem('sheetbase.sheet.details'))
     await renderWorkspace(
@@ -700,8 +658,6 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
     const [columnA, columnB] = validSheetDefinitionConfiguration().columns
     const localField = validSheetInstanceState().localFields[0].fieldId
 
-    // Bound columns name their Dataset binding's parameter, plus the
-    // snapshot revision the composition read.
     expect(byId.get(columnA.id)).toMatchObject({
       source: 'bound',
       group: 'Results · rev 9',
@@ -713,7 +669,7 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
       group: 'Comparison · rev 8',
       sourceLabel: 'Comparison · rev 8',
     })
-    // Local and derived columns name their own source kind.
+
     expect(byId.get(localField)).toMatchObject({
       source: 'local',
       group: 'This experiment',
@@ -729,8 +685,6 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
     })
     expect(derived?.sourceLabel).toBeUndefined()
 
-    // The group header renders, and only the derived column carries the ƒx
-    // calculation mark.
     expect(
       screen.getAllByText('edits go back to the source').length > 0,
     ).toBeTruthy()
@@ -833,10 +787,6 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
 describe('CanonicalSheetEditor — cell conflict inspector (EXP-05.4)', () => {
   const CONFLICT = '21000000-0000-4000-8000-0000000000c1'
 
-  /**
-   * A local Sheet whose one column is a quantity field, so the conflict
-   * inspector can show the cell's label and its storage unit.
-   */
   function conflictInstance(): SheetInstance {
     const base = validSheetInstanceState()
     const field = base.localFields[0]
@@ -947,7 +897,6 @@ describe('CanonicalSheetEditor — cell conflict inspector (EXP-05.4)', () => {
       queryClient,
     )
 
-    // The Sheet-wide count is offered with a way to reach the first conflict.
     await waitFor(() =>
       expect(screen.getByText('1 open cell conflict')).toBeTruthy(),
     )
@@ -956,7 +905,6 @@ describe('CanonicalSheetEditor — cell conflict inspector (EXP-05.4)', () => {
     )
     expect(gridCell(0, 0).classList.contains('active-cell')).toBe(true)
 
-    // Selecting the conflicted cell is what puts it in the inspector.
     selectGridCell(0, 0)
     expect(
       await screen.findByRole('complementary', { name: 'Resolve conflict' }),
@@ -1015,7 +963,6 @@ describe('CanonicalSheetEditor — cell conflict inspector (EXP-05.4)', () => {
 })
 
 describe('CanonicalSheetWorkspace — stale cell write (GRID-04 parity)', () => {
-  /** A local-only Sheet whose first column accepts edits. */
   async function editableLocalInstance(): Promise<SheetInstance> {
     const base = await composedInstance()
     const state = validSheetInstanceState()
@@ -1113,8 +1060,6 @@ describe('CanonicalSheetWorkspace — stale cell write (GRID-04 parity)', () => 
     selectGridCell(0, 0)
     pasteGrid('nope')
     await waitFor(() =>
-      // The inspector renders its content in the desktop aside and in the
-      // mobile sheet, so the status line appears twice.
       expect(screen.getAllByText('the value is not a number')).not.toHaveLength(
         0,
       ),

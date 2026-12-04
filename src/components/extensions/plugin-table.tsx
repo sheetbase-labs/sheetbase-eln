@@ -1,8 +1,3 @@
-/**
- * The table a plugin screen asks for (`sheetbase.table`), drawn with the app's
- * own Table so it looks and behaves like every other table: the same rows,
- * headings, hover and light and dark. The screen only sends data.
- */
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { isFunction } from '@tanstack/react-table'

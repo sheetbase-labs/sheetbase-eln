@@ -1,9 +1,3 @@
-/**
- * REG-002 integration proof: sample controlled mutations (receive, consume,
- * transfer, edit, archive, restore), quantity/location integrity guards,
- * chain-of-custody event attribution, low-stock state and workspace
- * isolation. Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -140,7 +134,7 @@ describe('REG-002 receive / consume quantity integrity', () => {
         [sample.id, sample.metadata_version],
       ),
     ).rejects.toMatchObject({ code: 'SB006' })
-    // Quantity unchanged after the failed consume.
+
     const { rows } = await owner.query(
       `SELECT properties FROM api.records WHERE id = $1`,
       [sample.id],
@@ -244,7 +238,6 @@ describe('REG-002 edit / archive / restore', () => {
     )
     expect(archived[0].archived_at).not.toBeNull()
 
-    // Controlled mutations refuse to operate on archived samples.
     await expect(
       owner.query(
         `SELECT * FROM api.receive_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
@@ -272,8 +265,7 @@ describe('REG-002 edit / archive / restore', () => {
       quantityUnit: 'mL',
       storageLocation: 'Freezer A',
     })
-    // A caller tries to change quantity / unit / location through edit_sample
-    // instead of the audited receive / consume / transfer RPCs.
+
     const { rows } = await owner.query(
       `SELECT * FROM api.edit_sample(p_record_id => $1, p_expected_metadata_version => $2, p_properties => $3::jsonb)`,
       [
@@ -288,11 +280,11 @@ describe('REG-002 edit / archive / restore', () => {
       ],
     )
     const updated = rows[0]
-    // Controlled keys are ignored; the audited values are preserved.
+
     expect(Number(updated.properties.quantity)).toBe(2)
     expect(updated.properties.quantityUnit).toBe('mL')
     expect(updated.properties.storageLocation).toBe('Freezer A')
-    // Non-controlled identity keys still flow through edit.
+
     expect(updated.properties.barcode).toBe('BC-guard')
   })
 })
@@ -308,7 +300,7 @@ describe('REG-002 optimistic concurrency', () => {
       `SELECT * FROM api.receive_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
       [sample.id, sample.metadata_version],
     )
-    // Reuse the original (now stale) version.
+
     await expect(
       owner.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
@@ -345,7 +337,6 @@ describe('LAB-05.2 label print event', () => {
     )
     expect(events.rows.map((row) => row.operation)).toContain('print')
 
-    // Printing changes nothing about the sample itself.
     const after = await owner.query<{
       metadata_version: number
       properties: Record<string, unknown>
@@ -399,21 +390,20 @@ describe('REG-002 workspace isolation', () => {
       quantityUnit: 'mL',
       storageLocation: 'Freezer A',
     })
-    // Workspace B cannot see or consume A's sample (RLS hides the row; the
-    // RPC's SELECT ... FOR UPDATE finds nothing).
+
     await expect(
       ownerB.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
         [sample.id, 1],
       ),
     ).rejects.toMatchObject({ code: '42501' })
-    // B sees no events for A's sample.
+
     const { rows: bEvents } = await ownerB.query(
       `SELECT * FROM api.sample_events WHERE record_id = $1`,
       [sample.id],
     )
     expect(bEvents).toHaveLength(0)
-    // A still has its full quantity.
+
     const { rows: aRow } = await ownerA.query(
       `SELECT properties FROM api.records WHERE id = $1`,
       [sample.id],

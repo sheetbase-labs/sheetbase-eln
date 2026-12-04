@@ -25,12 +25,6 @@ async function applyToAll(
   return settled.filter((result) => result.status === 'rejected').length
 }
 
-/**
- * Which projects the person has ticked, and what may be done with them.
- * `archive_project`/`unarchive_project` admit a workspace owner or admin only,
- * so the selection exists only for a caller the server will accept. A refused
- * project leaves the rest applied and says so, and a clean run offers Undo.
- */
 export function useProjectSelection({
   meId,
   rows,

@@ -11,7 +11,6 @@ const panes = (page: Page) =>
     .getByRole('region', { name: 'Workspace', exact: true })
     .locator('[data-workspace-pane]')
 
-/** The Samples link in the sidebar, which can be dragged onto a pane edge. */
 const sidebarLink = (page: Page) =>
   page.locator('a[href="/samples"]:visible').first()
 
@@ -48,7 +47,6 @@ test('the page already open can be opened again beside itself', async ({
   await waitForHydration(page)
   await expect(panes(page)).toHaveCount(1)
 
-  // Drag it to the right, then below the first pane, then to the left.
   await dragOntoEdge(page, 'right')
   await expect(panes(page)).toHaveCount(2)
   await dragOntoEdge(page, 'bottom')
@@ -56,13 +54,11 @@ test('the page already open can be opened again beside itself', async ({
   await dragOntoEdge(page, 'left')
   await expect(panes(page)).toHaveCount(4)
 
-  // Alt-click opens it again beside, and Alt+Shift below.
   await sidebarLink(page).click({ modifiers: ['Alt'] })
   await expect(panes(page)).toHaveCount(5)
   await sidebarLink(page).click({ modifiers: ['Alt', 'Shift'] })
   await expect(panes(page)).toHaveCount(6)
 
-  // Every pane shows its own copy of the page.
   await expect(
     page.getByRole('heading', { name: 'Samples', exact: true }),
   ).toHaveCount(6)
@@ -90,8 +86,6 @@ test('no drop highlight shows where the drop would do nothing', async ({
   await open(page, '/samples')
   await waitForHydration(page)
 
-  // The middle of a pane only cites into the primary notebook. On a list page
-  // there is no notebook, so it must offer to open beside instead.
   const box = await panes(page).first().boundingBox()
 
   if (!box) throw new Error('no pane')
@@ -107,6 +101,6 @@ test('no drop highlight shows where the drop would do nothing', async ({
   await expect(page.locator('.mx-drop')).not.toContainText('Cite here')
   await expect(page.locator('.mx-drop')).toContainText('Open beside')
   await page.mouse.up()
-  // What the highlight promised is what the drop does.
+
   await expect(panes(page)).toHaveCount(2)
 })

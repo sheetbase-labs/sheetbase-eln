@@ -1,8 +1,3 @@
-/**
- * Show changes — `api.sheet_cell_history` lists what each cell held before
- * and after every write, newest first. It runs as the caller, so the sheet's
- * own read authority decides whether anything comes back.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -142,8 +137,7 @@ describe('sheet cell history', () => {
         fieldId: FIELD,
         source: 'sheet',
       },
-      // The first write after the sheet was made: what it held before is
-      // not kept, so the change says so instead of guessing.
+
       {
         before: null,
         after: '146',

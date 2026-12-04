@@ -35,7 +35,6 @@ const { fields, values, family } = fixture
 
 const queryClients = new Set<QueryClient>()
 
-// The real singleton DataClient captures fetch during module initialisation.
 const transport = vi.hoisted(() => {
   const fetch = vi.fn<typeof globalThis.fetch>()
 

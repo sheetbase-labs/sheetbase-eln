@@ -3,22 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Tabs } from '#/components/ui/tabs'
 
-/**
- * The tab family in `#/components/ui/tabs`: one contract, two modes, three
- * variants. This story belongs to the survivor of the reconciliation — the two
- * `SearchTabs`, the unused `RouteTabs`, `LinkTabs` and `SegmentLinks` were
- * deleted with it (the module comment says what each one was).
- *
- * The two modes are the two jobs:
- *
- * - **State** — the tabs change what is shown in place. A tablist: one tab
- *   stop, ArrowLeft/ArrowRight, Home/End, `aria-selected`, activation on focus.
- * - **URL** — each tab is its own URL. A nav of links: the current one carries
- *   `aria-current="page"` and no `aria-selected`, because a link is not a tab.
- *
- * The URL story is a real `Link` rendered without a router of its own; see the
- * note on that story for what Storybook can and cannot show.
- */
 const meta = {
   title: 'UI/Tab family',
   component: Tabs,
@@ -39,7 +23,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The list screens' section row: an underline strip with counts. */
 export const StateStrip: Story = {
   render: () => (
     <Strip>
@@ -58,17 +41,14 @@ export const StateStrip: Story = {
   ),
 }
 
-/** The toolbar control: a compact "one of N" segment. Click or arrow through it. */
 export const StateSegment: Story = {
   render: () => <SegmentDemo />,
 }
 
-/** The phone chip row. */
 export const StateChips: Story = {
   render: () => <ChipDemo />,
 }
 
-/** The same strip with labels long enough to force its rail to scroll. */
 export const OverflowAt390: Story = {
   render: () => (
     <div className="w-[390px] border border-border p-2">
@@ -87,17 +67,6 @@ export const OverflowAt390: Story = {
   ),
 }
 
-/**
- * URL mode: a list filtered by `?tab=`, where the key names the current tab.
- *
- * Rendered without a router: Storybook supplies its own routing context, and a
- * real `Link` needs the app's router to resolve a `params`-bearing path. The
- * strip is shown with `value` naming the current tab — the shape all ten list
- * screens use — so the link targets are the app's own paths and clicking does
- * nothing here. The router-decides flavour (one path per tab, no key) is
- * exercised where it is real: the record-detail layouts in the app, and
- * `tabs.test.tsx` asserts the options the strip hands the router for it.
- */
 export const UrlSearchParamTabs: Story = {
   render: () => (
     <Strip>

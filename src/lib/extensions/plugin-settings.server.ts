@@ -1,13 +1,3 @@
-/**
- * What an administrator set for a plugin's connection: the values a connector,
- * a publisher or a notification channel asked for in `settings` (an API address,
- * a token). Server-only.
- *
- * Secrets are sealed with the same key as other third-party credentials
- * (`connector-secrets.server.ts`) and are never returned to anyone: the page
- * learns only that one is set. A plugin receives the values for the call that
- * needs them and nothing else.
- */
 import { z } from 'zod'
 
 import { openSecret, sealSecret, secretKey } from '../connector-secrets.server'
@@ -22,7 +12,6 @@ export const SETTINGS_POINTS = [
 
 export type SettingsPoint = (typeof SETTINGS_POINTS)[number]
 
-/** An operation's settings are shared by name across the plugin, so they have one scope. */
 export const settingsScope = (point: SettingsPoint, itemId: string) =>
   point === 'operations' ? 'operations' : `${point}:${itemId}`
 
@@ -39,7 +28,7 @@ export interface SettingsStore {
     extensionId: string,
     scope?: string,
   ) => Promise<StoredSetting[]>
-  /** Sets the given values; a `null` removes the setting. */
+
   save: (
     workspaceId: string,
     extensionId: string,
@@ -111,7 +100,6 @@ export function databaseSettingsStore(): SettingsStore {
   }
 }
 
-/** The values for one declaration, secrets opened, for the call that needs them. */
 export async function openSettings(
   store: Pick<SettingsStore, 'list'>,
   workspaceId: string,
@@ -138,7 +126,6 @@ type Declared = {
   settings: readonly ExtensionConnectorSetting[]
 }
 
-/** What the page may show for a declaration: each setting and whether it is set. */
 export function describeSettings(
   declaration: Declared,
   stored: readonly StoredSetting[],
@@ -152,7 +139,7 @@ export function describeSettings(
       secret: setting.secret,
       required: setting.required,
       isSet: Boolean(row),
-      // A secret is never read back.
+
       value: row && !setting.secret ? row.value : null,
     }
   })

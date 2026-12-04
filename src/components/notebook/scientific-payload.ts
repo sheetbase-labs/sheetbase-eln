@@ -27,9 +27,6 @@ import {
 import type { AnalysisBlockDefinition } from '#/lib/analysis-definition'
 import type { AnalysisBlockPayload, FrozenAnalysis } from '#/lib/analysis-block'
 
-// Structural decoding shared by the reader and editor. Cross-field scientific
-// validation remains in the canonical block validators. Preserve extension
-// fields at every object level, especially immutable frozen evidence.
 const binding = z.looseObject({ fieldId: z.string() })
 
 const dataset = z.looseObject({
@@ -81,7 +78,7 @@ export const chartSpec: z.ZodType<ChartSpec> = z.looseObject({
     facet: binding.nullable(),
     facetRow: binding.nullish(),
     facetCol: binding.nullish(),
-    // Point-marker shape is a canonical ChartSpec wire key, retained for stored-payload compatibility.
+
     // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names
     shape: binding.nullish(),
     group: binding.nullish(),
@@ -134,7 +131,7 @@ export const chartSpec: z.ZodType<ChartSpec> = z.looseObject({
         visible: z.boolean().optional(),
         lineWidth: z.number().optional(),
         pointSize: z.number().optional(),
-        // Point-marker shape is a canonical ChartSpec wire key, retained for stored-payload compatibility.
+
         // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names
         shape: z.string().optional(),
       }),

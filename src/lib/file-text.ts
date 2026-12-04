@@ -2,28 +2,12 @@ import { unzipSync } from 'fflate'
 
 import { extractDocText, extractXlsText } from './legacy-office-text'
 
-/**
- * SRCH-01.3 — text extraction for uploaded files.
- *
- * Text formats (CSV, plain text, JSON) are decoded directly. PDFs go through
- * a text-layer parser and the Office formats (docx, xlsx, pptx) are unzipped
- * and their XML text runs collected. The text is stored on the file object
- * (with its original newlines) so search can name the matching line. Scanned
- * PDFs with no text layer yield no text and stay unsearchable by content.
- * OpenDocument files (odt, ods, odp) are read the same way from content.xml.
- * The older binary Word and Excel formats (.doc, .xls) are read from their
- * OLE2 container (see legacy-office-text.ts).
- * Spreadsheets contribute sheet names, text cells and numeric cell values.
- */
 export const TEXT_EXTRACT_MAX_BYTES = 2 * 1024 * 1024
 
-/** Largest binary document read into memory for extraction. */
 export const DOCUMENT_EXTRACT_MAX_BYTES = 32 * 1024 * 1024
 
-/** Cap on decompressed bytes read from an Office archive (zip-bomb guard). */
 const OFFICE_UNZIP_MAX_BYTES = 64 * 1024 * 1024
 
-/** `api.record_file_text` rejects text over 2,000,000 characters. */
 const EXTRACTED_TEXT_MAX_CHARS = 1_900_000
 
 const PDF_MEDIA_TYPE = 'application/pdf'
@@ -37,7 +21,6 @@ const XLSX_MEDIA_TYPE =
 const PPTX_MEDIA_TYPE =
   'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 
-/** Word 97-2003 and Excel 97-2003, read without a conversion service. */
 const DOC_MEDIA_TYPE = 'application/msword'
 const XLS_MEDIA_TYPE = 'application/vnd.ms-excel'
 
@@ -67,12 +50,10 @@ export function isTextExtractableMediaType(mediaType: string): boolean {
   return TEXT_EXTRACTABLE_MEDIA_TYPES.has(mediaType.trim().toLowerCase())
 }
 
-/** PDF, Office and OpenDocument files: formats that need a parser, not a decoder. */
 export function isDocumentExtractableMediaType(mediaType: string): boolean {
   return DOCUMENT_EXTRACTABLE_MEDIA_TYPES.has(mediaType.trim().toLowerCase())
 }
 
-/** Any media type this module can pull searchable text out of. */
 export function isSearchableMediaType(mediaType: string): boolean {
   return (
     isTextExtractableMediaType(mediaType) ||
@@ -80,11 +61,6 @@ export function isSearchableMediaType(mediaType: string): boolean {
   )
 }
 
-/**
- * Read a byte stream up to `maxBytes` and decode it as UTF-8. Bytes beyond the
- * cap are ignored rather than failing the upload. Invalid UTF-8 sequences are
- * replaced, never thrown.
- */
 export async function extractTextFromStream(
   stream: ReadableStream<Uint8Array>,
   maxBytes: number = TEXT_EXTRACT_MAX_BYTES,
@@ -188,12 +164,6 @@ function safeCodePoint(code: number): string | null {
   return String.fromCodePoint(code)
 }
 
-/**
- * Collect the text runs (`<w:t>`, `<a:t>`, `<t>`) of an OOXML part. Each
- * paragraph-like container (`<w:p>`, `<a:p>`, `<si>`, `<row>`) ends a line and
- * each tab or cell boundary becomes a space, so a search hit names a sensible
- * line.
- */
 function ooxmlText(xml: string, runTag: string): string {
   const tokens = new RegExp(
     `<${runTag}(?:\\s[^>]*)?>([^<]*)</${runTag}>|(</(?:w:p|a:p|si|row)>)|(<w:tab\\s*/>|<w:br\\s*/>|</c>)`,
@@ -203,8 +173,6 @@ function ooxmlText(xml: string, runTag: string): string {
   let out = ''
 
   for (const match of xml.matchAll(tokens)) {
-    // A capture group that did not take part is `undefined` at runtime, which
-    // the standard `RegExpExecArray` type does not say.
     const groups: readonly (string | undefined)[] = match
     const [, run, paragraphEnd] = groups
 
@@ -276,18 +244,12 @@ function officeParts(
   }
 }
 
-/** Sheet names of an xlsx workbook, in tab order. */
 function xlsxSheetNames(xml: string): string[] {
   return [...xml.matchAll(/<sheet\s[^>]*?\bname="([^"]*)"/g)].map((match) =>
     decodeXmlEntities(match[1]),
   )
 }
 
-/**
- * Cell values of one xlsx worksheet: numbers, formula strings and inline
- * strings, one line per row. Shared-string cells hold an index, and their
- * text comes from sharedStrings.xml, so they are skipped here.
- */
 function xlsxSheetText(xml: string): string {
   const rows: string[] = []
 
@@ -320,10 +282,9 @@ function xlsxSheetText(xml: string): string {
   return rows.join('\n')
 }
 
-/** Text of an OpenDocument content.xml: paragraphs, headings, cells and sheet names. */
 function odfText(xml: string): string {
   const withBreaks = xml
-    // A cell's paragraphs stay on the row's line.
+
     .replace(/<table:table-cell\b[^>]*>[\s\S]*?<\/table:table-cell>/g, (cell) =>
       cell.replace(/<\/text:p>/g, ' '),
     )
@@ -349,7 +310,6 @@ function extractOdfText(bytes: Uint8Array): string {
   return content ? odfText(new TextDecoder('utf-8').decode(content)) : ''
 }
 
-/** Text from an Office or OpenDocument archive. */
 export function extractOfficeText(
   bytes: Uint8Array,
   mediaType: string,
@@ -386,8 +346,6 @@ export function extractOfficeText(
       continue
     }
 
-    // xlsx worksheets hold numbers and inline strings; shared strings carry
-    // the rest.
     const text = name.startsWith('xl/worksheets/')
       ? xlsxSheetText(xml)
       : ooxmlText(xml, parts.runTag)
@@ -398,7 +356,6 @@ export function extractOfficeText(
   return sections.join('\n')
 }
 
-/** Text layer of a PDF, one line per text line, pages separated by a newline. */
 export async function extractPdfText(bytes: Uint8Array): Promise<string> {
   const { getDocumentProxy, extractText } = await import('unpdf')
   const pdf = await getDocumentProxy(bytes)
@@ -407,12 +364,6 @@ export async function extractPdfText(bytes: Uint8Array): Promise<string> {
   return text
 }
 
-/**
- * Extract searchable text from an uploaded file's byte stream, whatever its
- * format. Returns '' for unsupported types, files over the read cap and
- * documents with no text layer. Parser failures throw so the caller can log
- * them; the upload itself must not depend on extraction.
- */
 export async function extractDocumentText(
   stream: ReadableStream<Uint8Array>,
   mediaType: string,

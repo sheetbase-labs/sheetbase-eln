@@ -12,13 +12,6 @@ import type { PlaceChoice } from '#/lib/storage-positions'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import { BOX_ID, boxFixtures, positionCells } from './sample-fixtures'
 
-/**
- * Where a sample goes: the box picker, the compact field that opens it, the
- * typed-location input and the label-template choice
- * (`src/components/samples/`). They are one file because they are one
- * decision on the move, aliquot and receive forms. The box list and each box's
- * positions are seeded into the query cache, so nothing is fetched.
- */
 function seededClient(withBoxes: boolean) {
   return screenQueryClient({
     data: withBoxes
@@ -87,7 +80,6 @@ function Picker({
 const boxesClient = seededClient(true)
 const emptyClient = seededClient(false)
 
-/** The picker on the first box with room: free positions can be clicked. */
 export const PickerWithBoxes: Story = {
   render: () => (
     <QueryClientProvider client={boxesClient}>
@@ -96,7 +88,6 @@ export const PickerWithBoxes: Story = {
   ),
 }
 
-/** A position already chosen: the picker opens on its box with the cell selected. */
 export const PickerWithChoice: Story = {
   render: () => {
     const box = boxFixtures[0]
@@ -110,7 +101,6 @@ export const PickerWithChoice: Story = {
   },
 }
 
-/** No storage set up and an admin looking: typing a place, with a link to Settings. */
 export const PickerNoBoxesAdmin: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -119,7 +109,6 @@ export const PickerNoBoxesAdmin: Story = {
   ),
 }
 
-/** No storage set up for someone who cannot manage it: typing is the only way. */
 export const PickerNoBoxes: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -128,7 +117,6 @@ export const PickerNoBoxes: Story = {
   ),
 }
 
-/** The compact field with nothing chosen. */
 export const PlaceFieldEmpty: Story = {
   render: () => (
     <QueryClientProvider client={boxesClient}>
@@ -141,7 +129,6 @@ export const PlaceFieldEmpty: Story = {
   ),
 }
 
-/** The compact field showing a chosen position, with Change and Clear. */
 export const PlaceFieldChosen: Story = {
   render: () => (
     <QueryClientProvider client={boxesClient}>
@@ -158,7 +145,6 @@ export const PlaceFieldChosen: Story = {
   ),
 }
 
-/** A typed place, for a bench or shared instrument that is not in a box. */
 export const PlaceFieldTyped: Story = {
   render: () => (
     <QueryClientProvider client={boxesClient}>
@@ -184,7 +170,6 @@ function TypedLocation() {
   )
 }
 
-/** The location input offers the places the page already holds as suggestions. */
 export const LocationInputSuggestions: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -234,12 +219,10 @@ function ChosenTemplate() {
   )
 }
 
-/** Two or more templates: a select, with the chosen one's size in each option. */
 export const TemplatePicker: Story = {
   render: () => <ChosenTemplate />,
 }
 
-/** One template or none: the picker renders nothing, so the label keeps its look. */
 export const TemplatePickerSilent: Story = {
   render: () => (
     <div className="text-label text-fg-muted">

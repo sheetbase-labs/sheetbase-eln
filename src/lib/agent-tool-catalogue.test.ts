@@ -14,11 +14,9 @@ import { GATEWAY_TOOLS } from './ai-gateway'
 
 const WS = '20000000-0000-4000-8000-000000000001'
 
-/** Code-unit ordering: exactly the order `Array.prototype.sort` applies by default. */
 const byCodeUnit = (a: string, b: string): number =>
   a < b ? -1 : a > b ? 1 : 0
 
-/** Membership in a list of names, whatever literal type the owner declares. */
 function includesName(names: readonly string[], value: string): boolean {
   return names.includes(value)
 }
@@ -226,7 +224,6 @@ describe('agent tool catalogue', () => {
       expect(unavailableReason(name)?.length ?? 0, name).toBeGreaterThan(0)
     }
 
-    // Unavailable operations never leak into discovery.
     for (const name of names.filter(
       (entry) =>
         !['arbitrary_rpc', 'direct_table_write', 'ui_automation'].includes(

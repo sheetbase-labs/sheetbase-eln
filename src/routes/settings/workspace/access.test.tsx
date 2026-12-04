@@ -18,12 +18,6 @@ import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-/**
- * SET-02.3 — the access-request audit surface. Approvals must be attributable:
- * a decided request shows who decided it and when, a pending one the reader
- * cannot decide reads as waiting (never granted), and the decision travels
- * through the canonical RPC.
- */
 const decisionSchema = z.object({
   p_request_id: z.string(),
   p_approve: z.boolean(),

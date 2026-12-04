@@ -1,9 +1,3 @@
-/**
- * Room id construction and parsing. Room ids are derived deterministically
- * from canonical Sheetbase identities (workspace + object UUIDs); they are
- * the only bridge between co-editing rooms and PostgreSQL rows.
- */
-
 import type {
   CollaborationObjectKind,
   CollaborationRoomId,
@@ -11,14 +5,12 @@ import type {
 
 const ROOM_PREFIX = 'workspace'
 
-/** Every room kind, so a path segment can be resolved back to its kind. */
 const ROOM_KINDS = [
   'record',
   'sheet',
   'dataset',
 ] as const satisfies readonly CollaborationObjectKind[]
 
-/** Object path segment per room kind. */
 export const ROOM_KIND_SEGMENTS = {
   record: 'record',
   sheet: 'sheet',
@@ -50,7 +42,6 @@ export type ParsedRoomId =
     }
   | { ok: false }
 
-/** Parses `workspace:<ws>:record|sheet|dataset:<id>`; rejects everything else. */
 export function parseRoomId(room: string): ParsedRoomId {
   const parts = room.split(':')
 

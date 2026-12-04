@@ -1,8 +1,3 @@
-/**
- * New-experiment fields: `set_experiment_fields` records a reviewer and a
- * planned end on an experiment. Only a writer may set them, the reviewer must
- * be a workspace member, and the record must exist in the caller's workspace.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -106,8 +101,7 @@ describe('set_experiment_fields', () => {
 
   it('refuses a record outside the caller’s workspace', async () => {
     const owner = await actor(OWNER, WS)
-    // The record lives in another workspace, so the caller has no write
-    // capability there: the mutation is denied.
+
     await expect(
       setFields(owner, EXP_OTHER, null, '2026-12-01'),
     ).rejects.toMatchObject({ code: '42501' })

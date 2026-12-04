@@ -6,22 +6,13 @@ import type { LabToolContext } from './assistant-lab-tools.server'
 import type { ProposalChange } from './assistant-proposals'
 import type { RpcArgument, RpcCardAction } from './assistant-call-cards'
 
-/**
- * The server half of `assistant-call-cards.ts`. A feature lists its cards as
- * specs: the tool, what it is for, the arguments the model gives, and a
- * builder that finds what was named under the person's own access and says
- * what will change. Nothing is written here.
- */
-
 export interface CardBuilt {
-  /** What the card is about: "Plate reader (INS-0004)". */
   target: string
   changes: ProposalChange[]
   params: { readonly [name: string]: RpcArgument }
   openHref: string | null
 }
 
-/** The two lines every card opens with, which the model writes. */
 interface CardWords {
   title: string
   summary: string
@@ -33,10 +24,10 @@ export interface CardSpec<
 > {
   tool: TTool
   kind: TKind
-  /** What the model reads: when to use the tool. */
+
   description: string
   schema: z.ZodType
-  /** Reads the model's arguments, finds what they name, and says what changes. A string is the reason it cannot. */
+
   build: (
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the spec's own schema before any field is read.
     args: unknown,
@@ -44,7 +35,6 @@ export interface CardSpec<
   ) => Promise<(CardBuilt & CardWords) | string>
 }
 
-/** What a feature writes for one card: its schema, and a builder that gets the parsed arguments. */
 interface CardDraft<
   TTool extends string,
   TKind extends string,
@@ -60,7 +50,6 @@ interface CardDraft<
   ) => Promise<CardBuilt | string>
 }
 
-/** Ties each builder to its own schema: the arguments are parsed before it runs. */
 export function cardSpec<
   TTool extends string,
   TKind extends string,
@@ -88,7 +77,6 @@ export function cardSpec<
   }
 }
 
-/** A builder answers with a card, or with the reason it cannot make one. */
 const isMessage = (value: CardBuilt | string): value is string =>
   z.string().safeParse(value).success
 

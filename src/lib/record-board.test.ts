@@ -106,7 +106,7 @@ describe('moveBlock', () => {
       reason: 'review',
       sendsForReview: true,
     })
-    // Already in review: nothing to send, the reviewer decides.
+
     expect(moveBlock(lab, 'report', 'checking', named('shipped'))).toEqual({
       reason: 'review',
       sendsForReview: false,

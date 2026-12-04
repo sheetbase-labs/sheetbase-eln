@@ -51,12 +51,6 @@ function errorMessage(error: Error): string {
     : t('settings.sampleWorkflows.databaseRefused')
 }
 
-/**
- * Settings → Storage and labels → Workflows. The workflows a lab's samples move
- * through, set up without code: pick a workflow to edit its steps, or start a
- * new one. Who may change them is the workspace's choice for this section; the
- * database refuses a change from anyone else.
- */
 export function SampleWorkflowsPanel({
   workspaceId,
   canManage,
@@ -66,7 +60,7 @@ export function SampleWorkflowsPanel({
 }: {
   workspaceId: string
   canManage: boolean
-  /** The workflow being edited (its id, or `new`), kept in the address so a reload returns to it. */
+
   editing: string | null
   onEdit: (id: string | null) => void
   client?: DataClient
@@ -353,7 +347,7 @@ function EditorBody({
 
   const addStage = () => {
     const stage = blankStage()
-    // Slot it before a final step, and let the step it follows lead to it.
+
     const lastIndex = draft.stages.length - 1
     const insertAt = draft.stages[lastIndex]?.final ? lastIndex : lastIndex + 1
     const stages = [...draft.stages]
@@ -362,7 +356,6 @@ function EditorBody({
 
     if (after) stage.next = [after.key]
 
-    // The step before now leads to the new one instead of past it.
     if (insertAt > 0 && !stages[insertAt - 1].final) {
       const before = stages[insertAt - 1]
       stages[insertAt - 1] = {
@@ -816,7 +809,6 @@ function StageEditor({
   )
 }
 
-/** StageEditor is keyed by stage.key, so each stage owns its unsaved automation identities. */
 function WorkflowAutomations({
   initialActions,
   workspaceId,

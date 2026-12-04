@@ -1,11 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Pipelines and plugins on the external API: schedules and what they did,
- * runs waiting for a person, signed run records, and the plugins installed in
- * the workspace. Pipeline tables are read with `pipelines:read`, like the
- * runs; plugins with `admin:read`. Listed on the feature, which adds them to `LAB_TABLES`.
- */
 export const PIPELINE_LAB_TABLES = {
   pipeline_schedules: {
     summary:

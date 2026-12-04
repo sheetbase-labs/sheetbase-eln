@@ -1,10 +1,3 @@
-/**
- * EXP-03.2 — a draft experiment is private to its author (and workspace administrators).
- *
- * The read policies on api.records are permissive, so the rule is a RESTRICTIVE policy
- * that ANDs with them. Starting an experiment moves it out of draft, which is what
- * makes it visible to the rest of the team.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -20,7 +13,7 @@ const PROJECT = '00000000-0000-4000-8000-000000040001'
 const DRAFT = '00000000-0000-4000-8000-000000040002'
 const AUTHOR = 'exp032-author'
 const MEMBER = 'exp032-member'
-const ADMIN = 'exp032-admin' // a second workspace owner: workspace.admin is owner-only
+const ADMIN = 'exp032-admin'
 
 let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>

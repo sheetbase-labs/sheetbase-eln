@@ -1,8 +1,3 @@
-/**
- * Data contracts as the app reads them. A contract sits on a dataset schema or
- * a record model and holds rules; every check is kept as a run.
- */
-
 export const CONTRACT_RULE_KINDS = [
   'required',
   'unique',
@@ -15,7 +10,6 @@ export const CONTRACT_RULE_KINDS = [
 
 export type ContractRuleKind = (typeof CONTRACT_RULE_KINDS)[number]
 
-/** Rules about one field; the rest are about the whole dataset. */
 export const FIELD_RULE_KINDS: readonly ContractRuleKind[] = [
   'required',
   'unique',
@@ -40,7 +34,7 @@ export interface ContractRule {
   min?: number
   max?: number
   units?: string[]
-  /** Completeness: the lowest share of rows that must be filled in, 1 to 100. */
+
   threshold?: number
   maxAgeMinutes?: number
   note?: string
@@ -64,7 +58,6 @@ export interface DataContract {
   updatedAt: string
 }
 
-/** What a model is: a dataset schema (by id) or a record model (by key). */
 export type ContractTarget =
   { kind: 'dataset_schema'; id: string } | { kind: 'record_model'; key: string }
 
@@ -73,7 +66,6 @@ export interface ContractSample {
   value?: string
 }
 
-/** What one rule found in one check. No display text: the app words it. */
 export interface ContractRuleResult {
   ruleId: string
   kind: ContractRuleKind
@@ -107,7 +99,6 @@ export interface ContractRun {
   createdAt: string
 }
 
-/** What the gate before an import or pipeline commit says. */
 export interface ContractGateReport {
   ok: boolean
   checked: boolean
@@ -117,11 +108,10 @@ export interface ContractGateReport {
   contractId?: string
   contractName?: string
   rowsChecked?: number
-  /** Only the rules that found a problem. */
+
   results?: ContractRuleResult[]
 }
 
-/** One dataset's latest full check under its schema's contract. */
 export interface ContractDatasetStatus {
   contractId: string
   datasetId: string

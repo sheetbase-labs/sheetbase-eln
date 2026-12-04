@@ -1,14 +1,3 @@
-/**
- * Step timers (migration 0061): a countdown started from a step with a duration.
- *
- * Proves: a timer uses the step's own duration, or a length given; it is fixed
- * to an end time on the server; a step with no duration cannot be timed;
- * starting again replaces the running timer; only the person who started a
- * timer sees or stops it; stopping before the end cancels it and stopping
- * after dismisses it; the sweep writes one bell notification per ended timer,
- * once, and not for a timer that was stopped; a person outside the workspace
- * cannot time a step.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

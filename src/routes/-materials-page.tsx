@@ -1,12 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * UI port (roadmap-4/ui-app3): the materials registry, wired to real material
- * records. Receive lot writes through record_reagent_movement.
- *
- * The screen itself is a composition: `-materials-page-model` owns the tab
- * names and the list derivation, `-materials-page-data` the reads and writes,
- * and `-materials-page-panels` / `-materials-page-dialogs` the rendering.
- */
+
 import { useEffect } from 'react'
 
 import { Outlet, getRouteApi, useRouterState } from '@tanstack/react-router'
@@ -44,7 +37,6 @@ export type { MaterialTab } from './-materials-page-model'
 
 const Route = getRouteApi('/materials')
 
-/** The registry, or the lot page nested under it. */
 export function MaterialsRoute() {
   const isIndex = useRouterState({
     select: (state) => state.location.pathname === '/materials',
@@ -68,7 +60,6 @@ function MaterialsList() {
   const dialogs = useMaterialsDialogs()
   const { setRegisterOpen } = dialogs
 
-  // The top bar's New receives a lot from here, keeping the tab and selection.
   usePageCreate('materialLot', () => setRegisterOpen(true), reads.canWrite)
 
   const model = useMaterialsListModel({ reads, tab, search })
@@ -83,8 +74,6 @@ function MaterialsList() {
 
   const lotReads = useMaterialLotReads(model.sel)
 
-  // The shell's New menu arrives with `?new=true`: open the dialog, then drop
-  // the flag so a reload does not open it again.
   useEffect(() => {
     if (!search.new) return
     setRegisterOpen(true)
@@ -95,8 +84,6 @@ function MaterialsList() {
     })
   }, [search.new, navigate, setRegisterOpen])
 
-  // A link naming a lot on another tab moves to the tab that holds it, so the
-  // first row of the wrong list is never what the page selects.
   const { linkedTab } = model
 
   useEffect(() => {

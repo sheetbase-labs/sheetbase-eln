@@ -29,9 +29,6 @@ const toMinutes = (hhmm: string) => {
 
 const pct = (minutes: number) => `${(minutes / 1440) * 100}%`
 
-/** The last 7 days of runs, one row a day, each dot where in the day it
- * started. The hours a start may begin are shaded; a start that did not run
- * is a ring. Pick a dot to read the run beneath. */
 export function RunTimeline({
   runs,
   skips,

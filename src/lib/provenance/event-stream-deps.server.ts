@@ -9,10 +9,8 @@ import type {
 } from './event-stream-requests.server'
 import type { StreamPage } from './event-stream'
 
-/** A session, or a token with the admin:read scope (personal or service). */
 export const eventStreamDeps: EventStreamDeps = {
   async authenticate(headers) {
-    // The workspace the person has open, not just their first membership.
     const context = await getCurrentContext(headers)
 
     if (context) {

@@ -1,6 +1,3 @@
-/**
- * A finished count: what was found, and the one-click fix for each difference.
- */
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -58,7 +55,7 @@ function useRefresh(stocktakeId: string) {
       queryKey: stocktakeKeys.items(stocktakeId),
     })
     void queryClient.invalidateQueries({ queryKey: stocktakeKeys.list })
-    // A fix moves a sample or changes a lot, so lists that show them go stale.
+
     void queryClient.invalidateQueries({ queryKey: ['storage-positions'] })
     void queryClient.invalidateQueries({ queryKey: ['ui-port'] })
   }
@@ -91,7 +88,6 @@ function StatBox({
   )
 }
 
-/** The stocktake's item columns: identity, action, who fixed it and when. */
 function stocktakeColumns(
   scopePath: string,
   canWrite: boolean,
@@ -213,7 +209,6 @@ function stocktakeColumns(
   ]
 }
 
-/** When the stocktake ended, who finished it, and its note. */
 function StocktakeLine({
   called,
   when,
@@ -233,7 +228,6 @@ function StocktakeLine({
   )
 }
 
-/** The sentence that says how this stocktake ended. */
 function closingLine(
   called: boolean,
   when: string,
@@ -247,15 +241,12 @@ function closingLine(
   return t('library.stocktake.summary.finishedByUnknown', { when })
 }
 
-/** Whether this item still offers a refile. */
 function canRefile(item: StocktakeItem): boolean {
   return actionsFor(item).some((action) => action === 'refile')
 }
 
-/** The states a stocktake still has to act on. */
 const NON_CONFIRMED_STATES = new Set(['misplaced', 'unexpected', 'missing'])
 
-/** The counts of what the walk found, as the summary states them. */
 function SummaryStats({ summary }: { summary: StocktakeSummary }) {
   return (
     <div className="flex flex-wrap gap-y-3 rounded-lg border border-border bg-surface px-4 py-3">
@@ -286,7 +277,6 @@ function SummaryStats({ summary }: { summary: StocktakeSummary }) {
   )
 }
 
-/** What is still to fix, and the one action that refiles all of it. */
 function DifferencesSection({
   differences,
   summary,
@@ -334,7 +324,6 @@ function DifferencesSection({
   )
 }
 
-/** The items that were where they should be, behind a toggle. */
 function ConfirmedSection({
   confirmed,
   items,
@@ -381,7 +370,6 @@ function ConfirmedSection({
   )
 }
 
-/** Ask before a counted item is written off as lost. */
 function MarkLostDialog({
   item,
   onOpenChange,
@@ -417,7 +405,6 @@ function MarkLostDialog({
   )
 }
 
-/** Ask before every refilable item is refiled in one go. */
 function FixAllDialog({
   open,
   count,

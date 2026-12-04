@@ -9,11 +9,6 @@ import {
   createRepresentationHandle,
 } from '#/lib/representations'
 
-/**
- * VIEW-01 frame chrome. Handles are built with the real
- * `createRepresentationHandle`, so the Live/Snapshot badge and the source
- * line are the ones the product derives from the envelope.
- */
 const DATASET_ID = '0198d970-e266-4000-8000-000000000001'
 const VERSION_ID = '0198d970-e266-4000-8000-000000000010'
 
@@ -90,10 +85,8 @@ type Story = StoryObj<typeof meta>
 
 export const Live: Story = {}
 
-/** A pinned Dataset Version renders the Snapshot badge and the version line. */
 export const Snapshot: Story = { args: { handle: frozenHandle } }
 
-/** The sheet kind is the one representation that stays editable. */
 export const EditableSheet: Story = {
   args: { title: 'Observation worksheet', handle: sheetHandle },
 }
@@ -120,7 +113,6 @@ export const WithActions: Story = {
   },
 }
 
-/** Narrow column: the header truncates rather than wrapping the badges. */
 export const Narrow: Story = {
   render: (args) => (
     <div className="w-[320px]">

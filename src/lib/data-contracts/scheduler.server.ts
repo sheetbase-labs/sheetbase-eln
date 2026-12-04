@@ -1,14 +1,3 @@
-/**
- * Scheduled data-contract checks.
- *
- * Every few minutes this calls `internal.sweep_contract_checks`, which runs the
- * stored-data check of each active contract whose time has come and records the
- * run (and any breach or restore event) exactly like a manual "Check now".
- * Connects with the privileged app connection, like the other schedulers; never
- * started under test runners unless `SHEETBASE_SCHEDULER_ENABLED=true`, and a
- * failed sweep is logged and never takes the server down.
- */
-
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from '#/lib/logger'
@@ -50,8 +39,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 const startedGlobalKey = '__sheetbaseContractSweepStarted'
 
-/** The boot marker this module keeps on the process global, so a dev server that
- * re-imports it does not start a second sweep. */
 type ContractSweepGlobal = typeof globalThis & {
   __sheetbaseContractSweepStarted?: boolean
 }

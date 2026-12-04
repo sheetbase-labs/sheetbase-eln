@@ -51,7 +51,6 @@ const officeFileMetadata = z.object({
   byteSize: z.coerce.number().finite().nonnegative().catch(0),
 })
 
-/** "Open in Word" and its siblings: what downloading this kind is for. */
 function openLabel(kind: PreviewKind | null): string {
   switch (kind) {
     case 'document':
@@ -68,7 +67,6 @@ function openLabel(kind: PreviewKind | null): string {
   }
 }
 
-/** The preview of one stored version, in the shape its type calls for. */
 export function FilePreview({
   fileRecordId,
   version,
@@ -84,7 +82,7 @@ export function FilePreview({
   mediaType: string
   name: string
   expanded?: boolean
-  /** Called once the preview has loaded (or failed) and its height is final. */
+
   onSettled?: () => void
 }) {
   const query = useQuery({
@@ -110,8 +108,6 @@ export function FilePreview({
 
   if (query.isLoading) {
     return (
-      // Held at about the height a preview settles to, so a notebook opened
-      // at an anchor below it does not jump when the file finishes loading.
       <div
         role="status"
         className="flex min-h-80 items-start gap-2 text-sm text-fg-muted"
@@ -154,7 +150,6 @@ export function FilePreview({
   )
 }
 
-/** Persist a version choice, preserving its canonical metadata and refresh ownership. */
 function useFileVersionActions({
   payload,
   save,
@@ -244,7 +239,6 @@ function useFileVersionActions({
   return { busy, pinNewer, uploadNew }
 }
 
-/** Resolve preview/download metadata from the same canonical version choice. */
 function useOfficeFilePresentation(payload: NotebookBlock['payload']) {
   const metadata = officeFileMetadata.parse(payload)
   const versions = useFileVersions(metadata.fileRecordId)
@@ -264,7 +258,7 @@ function useOfficeFilePresentation(payload: NotebookBlock['payload']) {
       byteSize: shown?.byteSize ?? metadata.byteSize,
       kind: previewKindOf(mediaType, name),
       version: shown?.version ?? null,
-      // Unpinned blocks continue to follow latest for preview/download.
+
       addressed: pinned === null ? null : (shown?.version ?? pinned),
     },
   }
@@ -274,12 +268,6 @@ type OfficeFilePresentation = ReturnType<
   typeof useOfficeFilePresentation
 >['file']
 
-/**
- * What a file block shows under its name for a file that is not an image:
- * the version bar and, for the types we can open, the preview with an
- * Expand button. Pass `save` (and not `readOnly`) to let the block switch to
- * a newer version or take a new upload; without it the block only reports.
- */
 export function OfficeFileBlock({
   payload,
   save,
@@ -288,7 +276,7 @@ export function OfficeFileBlock({
 }: Pick<NotebookBlock, 'payload'> & {
   save?: SaveFn
   readOnly?: boolean
-  /** More buttons for the block's toolbar, such as "Make a sheet". */
+
   actions?: React.ReactNode
 }) {
   const { file, resolved, pinned } = useOfficeFilePresentation(payload)
@@ -296,9 +284,7 @@ export function OfficeFileBlock({
   const canChange = Boolean(save) && !readOnly
 
   const [open, setOpen] = React.useState(() => byteSize <= PREVIEW_AUTO_BYTES)
-  // When the workspace runs the browser editor, the block shows the file as
-  // Office itself draws it. The built-in preview stays for installs without
-  // it, for older versions the editor cannot show, and if it fails to answer.
+
   const editor = useOfficeEditorLive()
   const [viewerFailed, setViewerFailed] = React.useState(false)
 
@@ -321,9 +307,6 @@ export function OfficeFileBlock({
   const root = React.useRef<HTMLDivElement>(null)
   const [mountedAt] = React.useState(Date.now)
 
-  // A link such as a search result opens the notebook at this block, and the
-  // browser scrolls before the files above it have loaded. Once this one has
-  // settled, bring the block back to the top if that is where the link pointed.
   function keepAnchor() {
     if (Date.now() - mountedAt > 20_000) return
     const row = root.current?.closest('[id^="block-"]')
@@ -530,7 +513,6 @@ function OfficeFilePreviews({
   )
 }
 
-/** Loading, live editor, built-in preview and deliberately collapsed large file. */
 function InlineOfficeFilePreview({
   file,
   viewer,

@@ -1,8 +1,3 @@
-/**
- * Approving through the /api/db boundary with a personal token: a token holding
- * `reviews:write` approves as its owner, one without it is refused at the
- * boundary, a service credential cannot, and a regulated lab keeps it in the app.
- */
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
@@ -56,7 +51,6 @@ function decide(token: string, name: string, args: Record<string, unknown>) {
   )
 }
 
-/** A waiting request, made as the submitter. */
 async function waitingRequest(key: string): Promise<string> {
   await admin.query('BEGIN')
   try {

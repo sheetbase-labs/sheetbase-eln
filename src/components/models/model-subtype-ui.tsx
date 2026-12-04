@@ -42,7 +42,6 @@ import { modelName, subtypeKey, parentChoices } from './model-subtype-choices'
 
 const PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,7}$/
 
-/** "Subtype of Cell culture, a subtype of Experiment", linked. */
 export function SubtypeOf({ modelKey }: { modelKey: string }) {
   const types = useModelTypes().data ?? []
   const own = types.find((type) => type.key === modelKey)
@@ -68,7 +67,6 @@ export function SubtypeOf({ modelKey }: { modelKey: string }) {
   )
 }
 
-/** The direct subtypes of a model, linked, for its page header. */
 export function SubtypesList({ modelKey }: { modelKey: string }) {
   const types = useModelTypes().data ?? []
   const direct = types.filter((type) => type.parentKey === modelKey)
@@ -94,10 +92,6 @@ export function SubtypesList({ modelKey }: { modelKey: string }) {
   )
 }
 
-/**
- * The fields a subtype carries from the models above it, from the top of the
- * chain down, for its fields table to list read-only above its own.
- */
 interface InheritedFieldGroups {
   groups: InheritedGroup[]
   isLoading: boolean
@@ -148,10 +142,6 @@ export function useInheritedFieldGroups(
   return { groups, isLoading: inherited.isLoading }
 }
 
-/**
- * Make a subtype of any model. It starts with a draft v1 and opens it, so the
- * next step is adding the fields the subtype has on top of its parent's.
- */
 export function NewSubtypeDialog({
   open,
   onOpenChange,
@@ -322,11 +312,6 @@ export function NewSubtypeDialog({
   )
 }
 
-/**
- * Move a type under another model, or out to stand on its own. Its records
- * move with it and are checked against the new parent's fields; signed
- * records keep their type, so a move that would change one is refused.
- */
 export function BasedOnDialog({
   open,
   onOpenChange,
@@ -425,12 +410,6 @@ export function BasedOnDialog({
   )
 }
 
-/**
- * A subtype's Records tab: its objects with its own fields as columns. They
- * open on their own pages (an experiment on the experiment page), and new
- * ones are made where the model at the top of the chain makes them.
- */
-/** The objects given one type, for its Records tab and count. */
 export function useTypedObjects(modelKey: string) {
   const types = useModelTypes()
   const type = types.data?.find((item) => item.key === modelKey) ?? null

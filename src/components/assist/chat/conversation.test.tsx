@@ -10,7 +10,6 @@ import {
 const HEIGHT = 3000
 const VIEW = 800
 
-/** A list whose size and scroll position the test controls, like a browser. */
 function renderList() {
   vi.stubGlobal(
     'ResizeObserver',
@@ -80,27 +79,22 @@ describe('conversation following', () => {
   it('does not pin again on the echo of its own jump after the person scrolled up', async () => {
     const { list, scroller, scrollTop, setTop } = renderList()
 
-    // New text arrives and the list follows it to the end, queueing a scroll
-    // event that has not fired yet.
     await act(async () => {
       screen.getByTestId('content').append(document.createElement('p'))
       await Promise.resolve()
     })
     expect(scrollTop()).toBe(HEIGHT)
 
-    // The person's wheel releases the list before the browser moves it.
     await act(async () => {
       scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -800 }))
     })
     expect(list.getAttribute('data-following')).toBe('false')
 
-    // The echo of our jump arrives: the list is still at the end.
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))
     })
     expect(list.getAttribute('data-following')).toBe('false')
 
-    // Then the browser applies the wheel. The list must stay where it was put.
     setTop(HEIGHT - VIEW - 800)
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))
@@ -148,8 +142,6 @@ describe('conversation following', () => {
       scroller.dispatchEvent(new Event('scroll'))
     })
 
-    // The router restores the position it remembered, after the person has
-    // been reading for a while.
     vi.spyOn(performance, 'now').mockReturnValue(10_000)
     setTop(HEIGHT - VIEW)
     await act(async () => {
@@ -163,7 +155,6 @@ describe('conversation following', () => {
   it('does not pin again on the first frames of a scroll up, which are still near the end', async () => {
     const { list, scroller, scrollTop, setTop } = renderList()
 
-    // The list sits at the end, as it does while following.
     setTop(HEIGHT - VIEW)
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))
@@ -173,14 +164,12 @@ describe('conversation following', () => {
       scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -800 }))
     })
 
-    // A smooth wheel scroll moves a few pixels in its first frame...
     setTop(HEIGHT - VIEW - 10)
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))
     })
     expect(list.getAttribute('data-following')).toBe('false')
 
-    // ...and carries on. The list must not be pulled back to the end.
     setTop(HEIGHT - VIEW - 400)
     await act(async () => {
       scroller.dispatchEvent(new Event('scroll'))

@@ -48,9 +48,6 @@ import { canManageSettings } from '#/lib/settings-access'
 import { readReviewWorkflow } from '#/lib/use-signature-policy'
 import { workflowLabel } from '#/lib/reviews'
 
-/** The workspace's electronic-signature policy: which meanings are in use and
- * who still needs to certify. A person certifies their own signature under My
- * signature (`my-signature.tsx`). */
 export const Route = createFileRoute('/settings/workspace/signatures')({
   component: Signatures,
 })
@@ -86,8 +83,6 @@ function Signatures() {
     enabled: Boolean(workspaceId),
   })
 
-  // Clients and read-only viewers have nothing to sign, so they are never
-  // "missing" a certification.
   const signers = new Set(
     (members.data ?? [])
       .filter((m) => !m.suspendedAt && isSigningRole(m.role))
@@ -206,8 +201,6 @@ function PolicySection({
     policy.meanings,
   )
 
-  // What was last stored: it moves the moment a save succeeds, so the form is
-  // settled without waiting for the page to re-read.
   // react-doctor-disable-next-line react-doctor/no-derived-useState -- Starts from the stored policy, then follows each successful save; the page re-reading must not reset it mid-edit.
   const [stored, setStored] = useState(policy.meanings)
 
@@ -259,9 +252,6 @@ function PolicySection({
   )
 }
 
-/** How reviews run in this workspace. Off, whoever submits a record picks any
- * workflow and names their reviewers; on, every submission uses the workflow
- * chosen here and at least this many reviewers. The database enforces it. */
 function ReviewSection({
   settings,
   canManage,
@@ -301,8 +291,6 @@ function ReviewSection({
     [enabled, workflow, count, countValid],
   )
 
-  // What was last stored: it moves the moment a save succeeds, so the form is
-  // settled without waiting for the page to re-read.
   const [stored, setStored] = useState<ReviewDraft>({
     enabled: current.enabled,
     workflow: current.workflow,
@@ -393,9 +381,6 @@ function ReviewSection({
   )
 }
 
-/** The statement everyone certifies. Wording it afresh raises its version and
- * asks everyone to certify again; certifications already made keep the version
- * they agreed to. */
 function StatementSection({
   workspaceId,
   canManage,

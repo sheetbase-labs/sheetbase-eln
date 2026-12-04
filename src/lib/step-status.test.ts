@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { currentStep, instrumentNamedBy, stepProgress } from './step-status'
 
-/** The fields these tests put on a step block's payload. */
 interface StepPayload {
   text?: string
   completed?: boolean

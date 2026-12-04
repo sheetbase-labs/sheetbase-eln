@@ -16,7 +16,6 @@ function SlideImage({ image }: { image: PreviewSlide['images'][number] }) {
 
       node.src = url
 
-      // React 19 runs this ref teardown on image replacement and unmount.
       return () => URL.revokeObjectURL(url)
     },
     [image],
@@ -31,7 +30,6 @@ function SlideImage({ image }: { image: PreviewSlide['images'][number] }) {
   )
 }
 
-/** One slide at a time: title, picture(s) and the text. */
 export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
   const [index, setIndex] = useState(0)
   const slide = slides.at(Math.min(index, slides.length - 1))
@@ -74,7 +72,6 @@ export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
         {slide.images.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {slide.images.map((image, i) => (
-              // Duplicate image objects have no placement IDs; the image-dependent ref replaces/revokes each slot's URL.
               // react-doctor-disable-next-line react-doctor/no-array-index-as-key
               <SlideImage key={i} image={image} />
             ))}

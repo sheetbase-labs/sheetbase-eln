@@ -7,7 +7,6 @@ import {
 } from './object-resolver'
 import type { DataClient } from './data-client'
 
-/** A client whose tables answer from a map of `table` -> rows matching the query. */
 function client(
   tables: Partial<Record<string, (query: string) => readonly object[] | Error>>,
 ): DataClient {

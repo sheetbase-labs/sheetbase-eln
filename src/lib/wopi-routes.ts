@@ -1,14 +1,3 @@
-/**
- * WOPI host for the optional browser editor (Collabora Online). Collabora, not
- * the person's browser, calls these endpoints, so they authenticate with the
- * short-lived access token the app issued for one user and one file instead of
- * a session cookie. Every call turns that token back into the same PostgREST
- * identity the person would have, so row-level security, work permissions,
- * change events and audit attribution apply exactly as for an upload.
- *
- * Saving is `storeFileVersion`: each save becomes a new file version and its
- * text is re-extracted, so search follows the edit. Nothing is overwritten.
- */
 import type { z } from 'zod'
 
 import type { ObjectStorage } from '#/lib/file-storage'
@@ -20,13 +9,12 @@ import { mintPostgrestToken } from '#/lib/postgrest-token'
 import { postgrestSelect } from '#/lib/request-auth'
 
 export interface WopiDeps {
-  /** PGRST_JWT_SECRET: the key access tokens are derived from. */
   secret: string
-  /** Origin of this app, allowed to receive messages from the editor frame. */
+
   appOrigin: string
   storage?: ObjectStorage
   locks?: WopiLocks
-  /** Mints the PostgREST token for a verified WOPI identity. */
+
   mintToken?: (claims: WopiTokenClaims) => Promise<string>
 }
 
@@ -50,7 +38,6 @@ function json<Body extends z.core.util.JSONType>(
   body: Body,
   headers: HeadersInit = {},
 ) {
-  // The caller's headers win over the JSON default, as the object spread did.
   const responseHeaders = new Headers({ 'content-type': 'application/json' })
 
   new Headers(headers).forEach((value, key) => responseHeaders.set(key, value))
@@ -118,11 +105,6 @@ async function resolve(
   return { claims, pgToken, file }
 }
 
-/**
- * Whether the record the file was opened from still accepts edits. A token is
- * issued for an editable record, but the record can be signed or archived
- * while the editor stays open; a save then has to be refused.
- */
 async function hostStillEditable(
   claims: WopiTokenClaims,
   pgToken: string,
@@ -142,7 +124,6 @@ async function hostStillEditable(
   return Boolean(row && !row.locked_at && !row.archived_at)
 }
 
-/** `GET /api/wopi/files/{id}` — CheckFileInfo. */
 export async function handleCheckFileInfo(
   request: Request,
   fileRecordId: string,
@@ -174,7 +155,6 @@ export async function handleCheckFileInfo(
   })
 }
 
-/** `GET /api/wopi/files/{id}/contents` — GetFile. */
 export async function handleGetFile(
   request: Request,
   fileRecordId: string,
@@ -201,7 +181,6 @@ export async function handleGetFile(
   })
 }
 
-/** `POST /api/wopi/files/{id}/contents` — PutFile. */
 export async function handlePutFile(
   request: Request,
   fileRecordId: string,
@@ -246,7 +225,6 @@ export async function handlePutFile(
   )
 }
 
-/** `POST /api/wopi/files/{id}` — LOCK, GET_LOCK, REFRESH_LOCK, UNLOCK. */
 export async function handleLockOperation(
   request: Request,
   fileRecordId: string,

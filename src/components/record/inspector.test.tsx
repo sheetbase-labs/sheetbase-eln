@@ -62,7 +62,7 @@ describe('Inspector', () => {
   it('shows the first tab content by default and switches on click', async () => {
     const user = userEvent.setup()
     render(<Inspector recordType="Experiment" title="4°C hold" tabs={tabs} />)
-    expect(screen.getByText('EXP-1')).toBeTruthy() // Properties default
+    expect(screen.getByText('EXP-1')).toBeTruthy()
     await user.click(screen.getByRole('tab', { name: /Comments/ }))
     expect(screen.getByText('Comments body')).toBeTruthy()
   })
@@ -83,7 +83,7 @@ describe('Inspector', () => {
   it('renders the skeleton state and no tabs', () => {
     render(<Inspector title="4°C hold" tabs={tabs} state="skeleton" />)
     expect(screen.queryByRole('tab')).toBeNull()
-    // Skeletons are aria-hidden divs; assert at least one is present.
+
     expect(
       document.querySelectorAll('[aria-hidden="true"]').length,
     ).toBeGreaterThan(0)
@@ -112,9 +112,8 @@ describe('Inspector', () => {
       <Inspector recordType="Experiment" title="4°C hold" tabs={tabs} />,
     )
 
-    // The inspector root is a labelled region.
     expect(container.querySelector('[aria-label="Inspector"]')).toBeTruthy()
-    // The scroll region exists and the header is outside it (pinned).
+
     const scrollRegion = container.querySelector('.overflow-y-auto')
     expect(scrollRegion).toBeTruthy()
   })
@@ -169,13 +168,13 @@ describe('Inspector sections', () => {
   it('FileList names the file type, and trusts the name over a generic MIME', () => {
     const items: FileItem[] = [
       { id: '1', name: 'protocol.pdf', mediaType: 'application/pdf' },
-      // A stored octet-stream says nothing; the extension does.
+
       {
         id: '2',
         name: 'stability-run07.xlsx',
         mediaType: 'application/octet-stream',
       },
-      // With no type in the name, the media type decides.
+
       { id: '3', name: 'raw-payload', mediaType: 'image/x-unknown' },
     ]
 
@@ -199,7 +198,7 @@ describe('Inspector sections', () => {
     ]
 
     render(<CheckList items={items} />)
-    // Each state is exposed to screen readers as sr-only text.
+
     expect(screen.getAllByText('pass').length).toBeGreaterThan(0)
     expect(screen.getAllByText('warning').length).toBeGreaterThan(0)
     expect(screen.getAllByText('fail').length).toBeGreaterThan(0)

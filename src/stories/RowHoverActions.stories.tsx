@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { RowAction, RowHoverActions } from '#/components/ui/row-hover-actions'
 
-/** Hover the row: the date gives way to Open beside and Copy link. */
 function Demo() {
   return (
     <table className="w-[480px] bg-surface text-body">

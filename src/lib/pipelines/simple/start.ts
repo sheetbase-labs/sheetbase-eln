@@ -4,7 +4,6 @@ import type { PipelineScheduleWire } from '../types'
 
 type StoredStart = Pick<PipelineScheduleWire, 'kind' | 'spec'>
 
-/** What the scheduler reads from a start: a trigger event, or a cron line and its zone. */
 export type StartSpec = {
   eventType?: string
   datasetId?: string
@@ -15,17 +14,11 @@ export type StartSpec = {
   timeZone?: string
 }
 
-/** The schedule that makes a recipe start by itself. */
 export interface StartPlan {
   kind: 'event' | 'cron'
   spec: StartSpec
 }
 
-/**
- * What the recipe's When line asks the scheduler for: a snapshot of a dataset
- * (from an instrument, when one is named), a failed run, a decided review, or a
- * weekday at 9:00 in the given time zone. Nothing until the choices are made.
- */
 export function startPlan(
   recipe: PipelineRecipe,
   timeZone: string,
@@ -56,7 +49,6 @@ export function startPlan(
   }
 }
 
-/** Whether a stored schedule already starts the recipe the way its When line says. */
 export function startsRecipe(
   stored: StoredStart,
   recipe: PipelineRecipe,

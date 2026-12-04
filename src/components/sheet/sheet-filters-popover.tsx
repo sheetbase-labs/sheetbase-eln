@@ -1,7 +1,3 @@
-/**
- * The toolbar's Filters button: every filter on the sheet in one place. It
- * edits the same filters the column menus set, so the two always agree.
- */
 import { useRef, useState } from 'react'
 
 import { t } from '#/copy'
@@ -28,7 +24,6 @@ const OPERATORS: readonly FilterOperator[] = [
   'is-not-empty',
 ]
 
-/** A filter row while it is being written; the value is still typed text. */
 interface FilterDraft {
   key: number
   columnId: string
@@ -53,7 +48,6 @@ function draftText(value: SheetbaseGridFilter['value']): string {
   return value === undefined || value === null ? '' : String(value)
 }
 
-/** The stored value for typed text: numbers stay numbers in number columns. */
 function filterValue(
   column: SheetbaseGridColumn | undefined,
   text: string,
@@ -69,7 +63,6 @@ function filterValue(
   return text
 }
 
-/** Drafts that say enough to filter by, as the sheet stores them. */
 function completeFilters(
   drafts: readonly FilterDraft[],
   columns: readonly SheetbaseGridColumn[],
@@ -155,7 +148,7 @@ export function SheetFiltersButton({
   columns: readonly SheetbaseGridColumn[]
   filters: readonly SheetbaseGridFilter[]
   onChange: (filters: SheetbaseGridFilter[]) => void
-  /** Icon only, for a phone toolbar. */
+
   compact?: boolean
 }) {
   const [drafts, setDrafts] = useState<FilterDraft[]>([])
@@ -177,7 +170,6 @@ export function SheetFiltersButton({
     nextKey.current = shown.length
   }
 
-  // Filters on columns this view does not show are kept as they are.
   const hiddenFilters = filters.filter(
     (filter) => !columnIds.has(filter.columnId),
   )

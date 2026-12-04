@@ -49,7 +49,6 @@ const WIRE: CalendarBookingWire = {
   updated_by_user_id: 'u-1',
 }
 
-/** A client whose RPC writes are the given mock; the rest of the transport is real. */
 function clientWith(rpc: ReturnType<typeof vi.fn>): DataClient {
   return Object.assign(createDataClient(), { rpc })
 }
@@ -100,7 +99,7 @@ describe('EditBookingDialog', () => {
       expect.objectContaining({
         p_booking_id: 'b-1',
         p_title: 'ELISA plate 5 (moved)',
-        // 09:00 on 13 October in London (BST) is 08:00 UTC.
+
         p_starts_at: '2026-10-13T08:00:00.000Z',
         p_ends_at: '2026-10-13T10:00:00.000Z',
         p_timezone: 'Europe/London',

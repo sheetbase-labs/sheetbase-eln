@@ -112,7 +112,7 @@ it.each([false, true])(
     )
     fireEvent.click(screen.getByRole('button', { name: 'Run check' }))
     await waitFor(() => expect(requests).toHaveLength(1))
-    // Settle every microtask a parallel implementation could use to start its next request.
+
     await act(async () => {
       await Promise.resolve()
     })

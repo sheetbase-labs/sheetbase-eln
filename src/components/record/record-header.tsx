@@ -11,47 +11,31 @@ import { RecordHeaderIdentity } from './record-header-identity'
 import { RecordHeaderMeta } from './record-header-meta'
 import type { RecordHeaderContributor } from './record-header-meta'
 
-/** The contributor shape and the meta strip are `record-header-meta.tsx`'s. */
 export type { RecordHeaderContributor } from './record-header-meta'
 
-/**
- * Compact record header — the identity strip above a project, experiment,
- * protocol or dataset. Every field is optional so a record type only shows
- * what it actually provides (UI-004: "fields disappear cleanly").
- *
- * Layout (from the Experiment Notebook / Project Dashboard mockups):
- *   type · status … identifier
- *   Title                         ⭐  …  actions
- *   owner · updated · contributors · tags
- *
- * The three lines are three parts: `RecordHeaderIdentity` for the first, this
- * title row, and `RecordHeaderMeta` for the third.
- */
-
 export interface RecordHeaderProps {
-  /** Record kind, e.g. "Project", "Experiment", "Protocol". */
   recordType: string
   title: string
-  /** Stable identifier, e.g. "EXP-2025-0014". Omit to hide. */
+
   identifier?: string
-  /** Status badge node (StatusBadge once UI-005 ships it). */
+
   status?: React.ReactNode
-  /** Secondary state pill, e.g. "Phase 2". */
+
   phase?: React.ReactNode
-  /** Owner name and optional initials for the avatar. */
+
   owner?: { name: string; initials?: string }
-  /** Relative or absolute "updated" label. */
+
   updatedAt?: React.ReactNode
-  /** Contributors rendered as a stacked avatar group. */
+
   contributors?: RecordHeaderContributor[]
-  /** Tag badges. */
+
   tags?: React.ReactNode
-  /** Starred state + toggle. */
+
   starred?: boolean
   onToggleStar?: () => void
-  /** Action buttons/links rendered at the right edge. */
+
   actions?: React.ReactNode
-  /** Overflow menu node rendered after actions. */
+
   menu?: React.ReactNode
   className?: string
 }

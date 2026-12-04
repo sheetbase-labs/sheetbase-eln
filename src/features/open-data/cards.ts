@@ -2,13 +2,6 @@ import { z } from 'zod'
 
 import type { RpcCardAction } from '#/lib/assistant-admin-cards'
 
-/**
- * Ontology links and publishing from the assistant. Each is a card that says
- * what will change and does nothing until the person presses it. The button
- * calls the ordinary RPC as them. A repository's access token is never
- * handled here: it is set at the settings page.
- */
-
 export const ONTOLOGY_LINK_TOOL = 'sheetbase.ontology.link'
 export const ONTOLOGY_UNLINK_TOOL = 'sheetbase.ontology.unlink'
 export const PUBLICATION_TARGET_SAVE_TOOL = 'sheetbase.publication.save_target'
@@ -36,7 +29,6 @@ export type OpenDataProposeToolName =
   | typeof PUBLICATION_DISCARD_TOOL
   | typeof PUBLICATION_RETRY_TOOL
 
-/** The RPC each card runs. */
 export const OPEN_DATA_RPC = {
   'open_data.link_term': 'link_ontology_term',
   'open_data.unlink_term': 'unlink_ontology_term',

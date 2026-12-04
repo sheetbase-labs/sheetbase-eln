@@ -52,7 +52,7 @@ describe('isolated Python client', () => {
       rows: job.inputs.data,
       logs: ['Processed one row'],
       runtime,
-      // PIPE-04.1: the step declared no artefact key, so it returned no files.
+
       files: [],
       usage: {
         inputBytes: Buffer.byteLength(JSON.stringify(job)),
@@ -308,7 +308,7 @@ describe('a plugin call’s own limits', () => {
     expect(sent.limits).toEqual(limits)
     expect(sent.environment).toBe('pe-0123456789abcdef')
     expect(sent.network).toEqual(['eutils.ncbi.nlm.nih.gov'])
-    // Time: the plugin's own, plus the runner's overhead.
+
     await expect(
       executePythonTransform({ ...job, inputs: { data: rows } }),
     ).rejects.toThrow(/row limit/)

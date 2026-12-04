@@ -1,8 +1,3 @@
-/**
- * LAB-06 — record aliases ("also known as"): a workspace writer adds a
- * secondary code for a record; members read it; viewers cannot; another
- * workspace cannot; an alias already used by a different record is refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

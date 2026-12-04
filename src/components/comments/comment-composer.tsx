@@ -23,11 +23,6 @@ function placeholderFor(target: ComposerTarget): string {
   return t('notebook.commentPanel.addOnRevision')
 }
 
-/**
- * The panel's new-comment form: the mention-aware textarea, the send button
- * and the refusal it last reported. `draft` swaps the wording for a reviewer
- * whose comment is a private draft until the return decision is published.
- */
 export function CommentComposer({
   newBody,
   onChange,
@@ -43,7 +38,7 @@ export function CommentComposer({
   pending: boolean
   mentionCandidates: MentionCandidate[]
   draft: boolean
-  /** Which surface is being commented on, so the hint names it. */
+
   target: ComposerTarget
 }) {
   const placeholder = placeholderFor(target)

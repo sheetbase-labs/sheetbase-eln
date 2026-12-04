@@ -1,10 +1,5 @@
 import type { ShortcutDefinition } from './shortcuts'
 
-/**
- * The multiplex keyboard map (design board "Multiplex · System", section 11).
- * The workspace host attaches handlers; ⌘1–⌘9 are handled there directly and
- * listed once here.
- */
 export const PANE_SHORTCUTS: ShortcutDefinition[] = [
   {
     id: 'pane-focus',
@@ -99,7 +94,6 @@ export const PANE_SHORTCUTS: ShortcutDefinition[] = [
   },
 ]
 
-/** The supported catalogue. Routes attach handlers only in applicable states. */
 export const SCOPED_SHORTCUTS: ShortcutDefinition[] = [
   ...PANE_SHORTCUTS,
   {
@@ -200,7 +194,6 @@ export type PaneShortcutId = Exclude<
   'pane-focus'
 >
 
-/** Attach the workspace host's handlers to the pane catalogue. */
 export function paneShortcuts(
   handlers: Partial<
     Record<

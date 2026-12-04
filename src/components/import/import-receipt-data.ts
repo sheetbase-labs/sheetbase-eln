@@ -7,7 +7,6 @@ import type { ImportSearch } from './import-search'
 
 const retainedText = z.string().min(1).optional().catch(undefined)
 
-// Frozen receipts retain native numbers, including non-finite historical values.
 const retainedNumber = z
   .union([z.number(), z.nan(), z.literal(Infinity), z.literal(-Infinity)])
   .optional()
@@ -21,7 +20,6 @@ const OUTCOME_LABELS = Object.fromEntries([
   ['skipped', t('data.importReceipt.skipped')],
 ])
 
-/** A failed or preview row is not a receipt; the file remains open to mapping. */
 export function findCommittedReceipt(
   receipts: readonly DatasetImportRecord[] | undefined,
   fileId: string,
@@ -37,7 +35,6 @@ export function findCommittedReceipt(
   )
 }
 
-/** Corrected files reuse the frozen settings but must be checked again. */
 export function carriedOverSettings(
   receipt: DatasetImportRecord,
 ): ImportSearch {
@@ -69,7 +66,6 @@ export function carriedOverSettings(
   }
 }
 
-/** Read the retained receipt, not mutable parser or dataset catalogue facts. */
 export function receiptPresentation(receipt: DatasetImportRecord) {
   const parserName = retainedText.parse(receipt.parser_provenance.name)
   const parserVersion = retainedNumber.parse(receipt.parser_provenance.version)

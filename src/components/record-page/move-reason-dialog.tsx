@@ -12,18 +12,12 @@ import {
 } from '#/components/ui/dialog'
 import { t } from '#/copy'
 
-/**
- * Asks why a record is moving, for a move the workflow wants explained. The
- * reason is kept with the change in the record's history. Used by the status
- * menu on a record and by the board, so both ask in the same words.
- */
 export function MoveReasonDialog({
   statusLabel,
   busy,
   onCancel,
   onConfirm,
 }: {
-  /** The status the record is moving to; the dialog is open while this is set. */
   statusLabel: string | null
   busy: boolean
   onCancel: () => void

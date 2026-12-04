@@ -3,22 +3,15 @@ import { createDataClient } from '#/lib/data-client'
 import { requestSignatureStepUp } from '#/lib/signatures'
 import { z } from 'zod'
 
-/**
- * SIGN-003 — electronic signature certification. A person certifies their
- * signature per workspace; certifying again records the new statement version
- * and withdrawing revokes it. Writes go through the api RPCs so the user id and
- * membership are checked server-side.
- */
 export const SIGNATURE_STATEMENT_VERSION = 1
 
 export const SIGNATURE_STATEMENT =
   'I understand that my electronic signature in Sheetbase is the legally binding equivalent of my handwritten signature. I will not share my password, and I will report any suspected misuse to QA.'
 
-/** The statement a person certifies, with the version it carries. */
 export interface SignatureStatement {
   text: string
   version: number
-  /** The workspace worded it; false is the standard statement. */
+
   custom: boolean
 }
 
@@ -70,7 +63,7 @@ export interface WorkspaceCertification {
   verifiedEmail: string | null
   verificationRequested: boolean
   authMethod: string | null
-  /** The workspace's statement version at the time of the read. */
+
   currentStatementVersion?: number
 }
 
@@ -181,7 +174,6 @@ export async function requestIdentityVerification(
   await client.rpc('request_signature_identity_verification', {})
 }
 
-/** The signer confirms their own identity; only an unregulated lab allows it. */
 export async function selfVerifySignatureIdentity(
   client: DataClient,
   ownEmail: string,
@@ -214,7 +206,6 @@ export interface SignaturePolicy {
   reauth: 'every'
 }
 
-/** Defaults match app-3: Authored is always on; password at every signature. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The workspace settings row stores `signaturePolicy` as unvalidated JSON; this parses it with the schema below and falls back to all-on defaults.
 export function readSignaturePolicy(policy: unknown): SignaturePolicy {
   const parsed = z

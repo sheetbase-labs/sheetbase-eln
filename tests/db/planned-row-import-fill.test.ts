@@ -1,13 +1,3 @@
-/**
- * DSET-01.3 (remaining) — planned rows filled by import.
- *
- * A planned row carries a `planned_key` (sample/well). A later Dataset import
- * whose create row carries the same key, scoped to the same Dataset, fills the
- * active planned row: it becomes `recorded`, receives the values and no
- * duplicate row is created. A key that matches nothing still creates, and a
- * key aimed at a non-planned row, another Dataset or another workspace is never
- * hijacked. The planned-row value guard stays in force until the transition.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -73,7 +63,7 @@ beforeAll(async () => {
   await migrator.query(
     `UPDATE api.dataset_schema_versions SET lifecycle = 'active', published_at = now() WHERE id = '${SCHEMA_VERSION_A}'`,
   )
-  // Minimal schema in WS_B so a same-key planned row exists in another workspace.
+
   await migrator.query(
     `INSERT INTO api.dataset_schema_definitions (id, workspace_id, key, name, lifecycle) VALUES ('${SCHEMA_DEF_B}', '${WS_B}', 'fill_schema_b', 'Fill schema B', 'draft')`,
   )
@@ -242,7 +232,7 @@ describe('planned rows filled by import', () => {
       [planned.id],
     )
     expect(filled[0]!.status).toBe('recorded')
-    // Scheduled time is preserved as provenance of the requested repeat.
+
     expect(filled[0]!.scheduled_at).not.toBeNull()
     expect(Number(filled[0]!.revision)).toBe(2)
     expect(filled[0]!.planned_key).toBe('PLATE1:A1')
@@ -253,7 +243,6 @@ describe('planned rows filled by import', () => {
     )
     expect(Number(values[0]!.numeric_value)).toBe(12.5)
 
-    // The caller's provisional row id was never inserted; only the planned row exists.
     const { rows: extra } = await member.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM api.dataset_rows WHERE id = $1`,
       [newRowId],
@@ -366,7 +355,7 @@ describe('planned rows filled by import', () => {
       SCHEDULED,
       'SHARED-1',
     )
-    // Cross-workspace planned row with the identical key, written as migrator.
+
     const { rows: foreign } = await migrator.query<{ id: string }>(
       `INSERT INTO api.dataset_rows (dataset_id, workspace_id, status, scheduled_at, planned_key)
        VALUES ($1, $2, 'planned', now(), 'SHARED-1') RETURNING id`,
@@ -447,7 +436,6 @@ describe('planned rows filled by import', () => {
       '42501',
     )
 
-    // Outsider claims WS_A but has no membership there.
     const nonMember = await asUser(OUTSIDER_B, WS_A)
     await expectDenied(
       commit(

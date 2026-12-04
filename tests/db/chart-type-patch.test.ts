@@ -1,9 +1,3 @@
-/**
- * The chart editor clears the fields and options that mean nothing for a new
- * chart type (`chartTypePatch`), and the database trigger refuses a chart spec
- * that keeps them. They are two copies of one rule, so this switches a chart
- * to every type and checks the database accepts the result.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

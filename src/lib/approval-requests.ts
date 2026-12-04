@@ -1,24 +1,10 @@
-/**
- * MDL-03.1 — reusable approval requests (client boundary).
- *
- * `api.approval_requests` is generic: `object_kind` names the governed object
- * (Dataset Schema Version today; parsers, protocols and promotions later) and
- * `object_id` is its immutable identity. Every mutation is a server RPC; the
- * browser only reads requests through RLS. Types use the PostgREST snake_case
- * wire shape.
- */
 import type { DataClient } from './data-client'
 
 export type ApprovalRequestState =
   'pending' | 'approved' | 'returned' | 'withdrawn'
 
-/** Dataset Schema Version is the first governed object kind (MDL-03.2). */
 export const DATASET_SCHEMA_VERSION_KIND = 'dataset_schema_version'
 
-/**
- * A draft pipeline version: publishing it needs an admin's approval, and the
- * approval publishes it.
- */
 export const PIPELINE_DEFINITION_VERSION_KIND = 'pipeline_definition_version'
 
 export interface ApprovalRequest {
@@ -118,11 +104,6 @@ export function listApprovalRequests(
   )
 }
 
-/**
- * Asks an admin or owner to approve publishing a checked draft pipeline
- * version. The draft is locked while the request is open; approving it
- * publishes that exact revision.
- */
 export function requestPipelinePublish(
   client: DataClient,
   input: { workspaceId: string; versionId: string; reason: string },

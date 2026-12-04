@@ -1,17 +1,3 @@
-/**
- * Clients for the repositories a workspace can publish to. Each one does the
- * same two things:
- *
- *  - `createDraft` sends the package and the description as a draft the world
- *    cannot see yet, and reserves the DOI;
- *  - `publishDraft` makes the draft public, which registers the DOI for good.
- *
- * Zenodo (and its sandbox), InvenioRDM instances, Figshare and Dataverse are
- * supported. The calls follow each service's published REST API. Anything the
- * service refuses comes back as a `RepositoryError` carrying its own words so
- * the person can fix the cause (a missing licence, a token without the right
- * scope).
- */
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
@@ -74,7 +60,7 @@ export interface DepositMeta {
   creators: Array<{ name: string }>
   license: PublicationLicense
   keywords: string[]
-  /** YYYY-MM-DD */
+
   publicationDate: string
   contactEmail: string | null
   publisher: string
@@ -106,7 +92,7 @@ export type RepoFetch = (
 ) => Promise<{
   ok: boolean
   status: number
-  // Injected repository transports may return native values; consumers decode what they read.
+
   // oxlint-disable-next-line anti-slop/no-unknown-returns
   json: () => Promise<unknown>
   text: () => Promise<string>
@@ -116,7 +102,6 @@ export interface RepositoryDeps {
   fetch?: RepoFetch
 }
 
-// Legacy repository replies are unvalidated, including primitive/array JSON and native injected values.
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type Json = Record<string, unknown>
 
@@ -125,7 +110,7 @@ const repositoryString = z.string().min(1)
 const nativeFetch: RepoFetch = (url, init) =>
   fetch(url, {
     ...init,
-    // The transport passes the original byte view to fetch; it must retain native buffer refusals.
+
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     body: init?.body as BodyInit | undefined,
   })
@@ -133,11 +118,6 @@ const nativeFetch: RepoFetch = (url, init) =>
 const joinUrl = (base: string, path: string) =>
   `${base.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`
 
-/**
- * A repository can be a lab's own server on a private network, so private
- * addresses are allowed. What is never a repository: cloud metadata services
- * and addresses with credentials in them.
- */
 export function assertRepositoryUrl(url: string): void {
   let parsed: URL
 
@@ -181,7 +161,6 @@ async function call(
 
   if (!res.ok) {
     const detail =
-      // Unvalidated legacy error detail lookup deliberately preserves native optional-property reads.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       (body as { message?: unknown; errors?: unknown; status?: unknown } | null)
         ?.message ?? (body as { errors?: unknown } | null)?.errors // oxlint-disable-line anti-slop/require-safety-comment-for-type-assertion
@@ -200,12 +179,10 @@ async function call(
     )
   }
 
-  // Legacy transport compatibility, not validation: successful replies may be primitives or arrays.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   return (body ?? {}) as Json
 }
 
-// Decode just the consumed string, without imposing a schema on the remaining reply.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 const asString = (v: unknown): string | null =>
   repositoryString.safeParse(v).data ?? null
@@ -213,8 +190,6 @@ const asString = (v: unknown): string | null =>
 const bearer = (token: string) => ({
   authorization: `Bearer ${token}`,
 })
-
-// ---------------------------------------------------------------- Zenodo
 
 async function zenodoDraft(
   target: RepositoryTarget,
@@ -234,10 +209,9 @@ async function zenodoDraft(
     'Creating the Zenodo deposit',
   )
 
-  // Preserve Zenodo's historical native coercion of a returned identifier.
   // oxlint-disable-next-line typescript/no-base-to-string
   const id = String(created.id ?? '')
-  // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
+
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const bucket = asString((created.links as Json | undefined)?.bucket)
 
@@ -280,7 +254,6 @@ async function zenodoDraft(
   )
 
   const doi = asString(
-    // Unvalidated legacy nested reply; neither cast establishes a schema.
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     ((updated.metadata as Json | undefined)?.prereserve_doi as Json | undefined)
       ?.doi,
@@ -289,7 +262,6 @@ async function zenodoDraft(
   return {
     remoteId: id,
     draftUrl:
-      // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((updated.links as Json | undefined)?.html) ??
       joinUrl(target.baseUrl, `/deposit/${id}`),
@@ -313,7 +285,6 @@ async function zenodoPublish(
   )
 
   const doi =
-    // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     asString(done.doi) ?? asString((done.metadata as Json | undefined)?.doi)
 
@@ -323,7 +294,6 @@ async function zenodoPublish(
   return {
     doi,
     recordUrl:
-      // Unvalidated legacy nested reply; retain both ordered optional lookups.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.links as Json | undefined)?.record_html) ??
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
@@ -331,8 +301,6 @@ async function zenodoPublish(
       `https://doi.org/${doi}`,
   }
 }
-
-// ------------------------------------------------------------- InvenioRDM
 
 function personName(name: string) {
   const comma = name.indexOf(',')
@@ -430,13 +398,11 @@ async function invenioDraft(
     )
 
     doi = asString(
-      // Unvalidated legacy DOI reply; neither cast establishes a schema.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       ((reserved.pids as Json | undefined)?.doi as Json | undefined)
         ?.identifier,
     )
   } catch (error) {
-    // Some installs mint the DOI when the record is published instead.
     if (
       !(error instanceof RepositoryError) ||
       error.status === 401 ||
@@ -465,7 +431,6 @@ async function invenioPublish(
   )
 
   const doi = asString(
-    // Unvalidated legacy DOI reply; neither cast establishes a schema.
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     ((done.pids as Json | undefined)?.doi as Json | undefined)?.identifier,
   )
@@ -478,14 +443,11 @@ async function invenioPublish(
   return {
     doi,
     recordUrl:
-      // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.links as Json | undefined)?.self_html) ??
       joinUrl(target.baseUrl, `/records/${asString(done.id) ?? remoteId}`),
   }
 }
-
-// --------------------------------------------------------------- Figshare
 
 async function figshareDraft(
   target: RepositoryTarget,
@@ -583,7 +545,6 @@ async function figshareDraft(
     'Planning the upload',
   )
 
-  // The upload plan historically reaches native iteration without schema validation.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   for (const part of (plan.parts as
     | Array<{
@@ -653,7 +614,6 @@ async function fetchFigshareLicenses(
       res.status,
     )
 
-  // Preserve injected native licence objects and their getters; this is not schema validation.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const list = (await res.json()) as Array<{
     value: number
@@ -694,8 +654,6 @@ async function figsharePublish(
     recordUrl: asString(pub.url_public_html) ?? `https://doi.org/${doi}`,
   }
 }
-
-// -------------------------------------------------------------- Dataverse
 
 function dvField<T>(
   typeName: string,
@@ -796,7 +754,6 @@ async function dataverseDraft(
     'Creating the Dataverse dataset',
   )
 
-  // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const data = created.data as Json | undefined
   const persistentId = asString(data?.persistentId)
@@ -806,7 +763,7 @@ async function dataverseDraft(
   const form = new FormData()
   form.append(
     'file',
-    // Pass the original view, including offsets and native unusual-buffer failures.
+
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     new Blob([pkg.bytes as BlobPart], { type: 'application/zip' }),
     pkg.name,
@@ -862,14 +819,11 @@ async function dataversePublish(
   return {
     doi,
     recordUrl:
-      // Unvalidated legacy nested reply; retain primitive boxing and optional lookup.
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.data as Json | undefined)?.persistentUrl) ??
       `https://doi.org/${doi}`,
   }
 }
-
-// ----------------------------------------------------------------- facade
 
 export function createDraft(
   target: RepositoryTarget,

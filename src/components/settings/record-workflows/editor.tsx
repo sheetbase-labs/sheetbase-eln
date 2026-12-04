@@ -1,9 +1,3 @@
-/**
- * The workflow of one kind (or the workspace default): its statuses grouped by
- * category and its rules. Changes save as they are made, with Undo. A kind that
- * follows the default or the built-in statuses is shown as it is, with a way to
- * give it a workflow of its own.
- */
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -62,21 +56,12 @@ const WORDS: DraftWords = {
   newStatus: t('features.recordWorkflows.editor.addedStatusName'),
 }
 
-/**
- * The server words its own refusals as full sentences ("Say why review or
- * signatures are being turned off ..."). Anything else is a raw guard message
- * ("project is archived"), which never reaches the person.
- */
 const isSentence = (message: string): boolean =>
   /^[A-Z].*[.!?]$/.test(message.trim())
 
 const messageOf = (error: Error | string | null, fallback: string): string =>
   error instanceof Error && isSentence(error.message) ? error.message : fallback
 
-/**
- * Gives the draft's new statuses the keys the server made for them, so the
- * next save keeps them instead of making them again.
- */
 function adoptKeys(draft: WorkflowDraft, saved: RecordWorkflow): WorkflowDraft {
   const taken = new Set(draft.statuses.map((s) => s.key))
 
@@ -101,7 +86,6 @@ function adoptKeys(draft: WorkflowDraft, saved: RecordWorkflow): WorkflowDraft {
   }
 }
 
-/** Whether going from what is stored to `next` takes review or signatures away. */
 function loosens(
   saved: WorkflowDraft,
   next: WorkflowDraft,
@@ -116,23 +100,21 @@ function loosens(
 
 type Written = WorkflowWritten & Partial<RecordWorkflow>
 
-/** What the editor holds between saves. */
 interface Stored {
   draft: WorkflowDraft
   version: number
 }
 
 interface EditorProps {
-  /** The record kind; null edits the workspace default. */
   kind: string | null
   kindLabel: string
-  /** What the kind follows now; null for a workspace default that is not set. */
+
   workflow: RecordWorkflow | null
   counts: Record<string, number> | undefined
   canManage: boolean
   canAdmin: boolean
   regulatedLab: boolean
-  /** The kind has no workflow of its own and follows the default or the built-in one. */
+
   inheritsDefault: boolean
   hasDefault: boolean
 }
@@ -180,7 +162,6 @@ function useWorkflowEditor({
     void queryClient.invalidateQueries({ queryKey: ['record-workflows'] })
   }
 
-  /** Takes the server's answer as the new stored state. */
   const adopt = (written: Written, sent: WorkflowDraft) => {
     const next = written.statuses
       ? // SAFETY: a response with statuses is a whole workflow.
@@ -236,7 +217,6 @@ function useWorkflowEditor({
 
   const [busy, setBusy] = useState(false)
 
-  /** Runs a deliberate step; the dialog stays open and says why when it fails. */
   const run = async (job: () => Promise<void>) => {
     setBusy(true)
 
@@ -587,7 +567,6 @@ const emptyDraft: WorkflowDraft = {
   movedBy: 'editors',
 }
 
-/** Preview counts for a kind, as a lookup by status key. */
 export function useStatusCounts(kind: string | null, enabled: boolean) {
   const preview = useQuery({
     queryKey: workflowKeys.preview(kind, null),

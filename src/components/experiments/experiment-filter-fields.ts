@@ -10,7 +10,6 @@ import {
 import { t } from '#/copy'
 import { experimentStatusOptions } from './experiments-data'
 
-/** What the experiments list can be filtered by (see `EXPERIMENT_FILTER_COLUMNS`). */
 export function useExperimentFilterFields(): readonly SheetbaseField[] {
   const { project, owner } = useRecordFilterFields()
 

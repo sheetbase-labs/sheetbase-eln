@@ -1,14 +1,3 @@
-/**
- * An experiment opens in a pane without looping. Every state an experiment
- * can be in (an empty draft, a new one with parts, in review, approved,
- * archived) is opened every way a person opens one (as the page, beside the
- * list, beside the agent, below itself, and through a record peek) and each
- * must render its notebook, with no render loop and no pane error.
- *
- * It exists because a notebook that reported its unsaved-work state after
- * every render, to an owner that passed a new callback every render, crashed
- * the pane with React error 185 whenever it opened as a second pane.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -33,7 +22,7 @@ interface State {
   archived: boolean
   parts: boolean
   plate: boolean
-  /** Shown in the default experiments list, so it can be peeked from there. */
+
   listed: boolean
 }
 
@@ -91,7 +80,7 @@ const STATES: State[] = [
 ]
 
 let admin: Client
-/** This spec's own owner of the fixture workspace (see own-user.ts). */
+
 const OWNER = '7e570000-0000-4000-8000-000000000001'
 
 async function clean() {
@@ -115,9 +104,7 @@ test.beforeAll(async () => {
     name: 'Pane render owner',
     workspaceId: FIXTURE_WORKSPACE_ID,
   })
-  // The tests only open these experiments, so they run side by side and share
-  // one set of rows: the first worker in makes them, under a lock, and no
-  // worker removes them while another may still be reading them.
+
   await admin.query('SELECT pg_advisory_lock(735700001)')
   try {
     const present = await admin.query<{ n: number }>(
@@ -184,7 +171,6 @@ test.afterAll(async () => {
   await admin.end()
 })
 
-/** Everything that means a page crashed or kept rendering without end. */
 function watchForCrashes(page: Page): string[] {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
@@ -199,7 +185,6 @@ function watchForCrashes(page: Page): string[] {
 }
 
 async function openBeside(page: Page, href: string) {
-  // The workspace listens for the request once its first pane is on screen.
   await page.locator('[data-workspace-pane]').first().waitFor()
   await page.waitForTimeout(1000)
   await page.evaluate((target) => {
@@ -212,11 +197,10 @@ async function openBeside(page: Page, href: string) {
 }
 
 async function expectRendered(page: Page, problems: string[], state: State) {
-  // The experiment's section links are on screen in every state of every pane.
   await expect(
     page.getByRole('link', { name: 'Notebook', exact: true }).first(),
   ).toBeVisible({ timeout: 60_000 })
-  // Give a loop time to show itself: it fails within a second or two.
+
   await page.waitForTimeout(3000)
   await expect(page.locator('[data-pane-failed]')).toHaveCount(0)
   await expect(page.getByText('Something went wrong')).toHaveCount(0)
@@ -224,7 +208,6 @@ async function expectRendered(page: Page, problems: string[], state: State) {
 }
 
 test.beforeAll(async ({ browser }) => {
-  // Compile the sign-in and experiment routes once, outside the timed tests.
   test.setTimeout(180_000)
   const context = await browser.newContext()
   const page = await context.newPage()
@@ -299,7 +282,7 @@ for (const state of STATES) {
       const link = page.locator(`a[href*="${state.id}"]:visible`).first()
       await link.hover()
       await page.keyboard.press('Space')
-      // The peek's own button; the hovered row shows an Open beside of its own.
+
       await page.getByRole('button', { name: /Open beside Alt/ }).click()
       await expect(page.locator('[data-workspace-pane]')).toHaveCount(2, {
         timeout: 15_000,

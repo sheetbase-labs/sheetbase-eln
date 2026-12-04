@@ -13,9 +13,6 @@ import { useRecentViewTracking } from '#/lib/recents'
 import { SheetPageHeader } from './-sheet-page-header'
 import { useSheetPageModel } from './-sheet-page-model'
 
-/** UI port (roadmap-4/ui-app3): the working sheet renders inside app-3's shell
- * with its own header, replacing the legacy useShell wrapper. The canonical
- * sheet engine is unchanged. */
 const Route = getRouteApi('/sheets/$sheetId')
 
 export function ComposedSheetRoute() {
@@ -23,15 +20,11 @@ export function ComposedSheetRoute() {
   const { projectId: projectIdParam, commentId, paste } = Route.useSearch()
   const { context } = Route.useRouteContext()
 
-  // FIND-01: this page counts as a "view" for the Recent surface.
   useRecentViewTracking('sheet', sheetId)
 
   const { instance, instanceQuery, instanceProjectId, trail, readOnly } =
     useSheetPageModel({ sheetId, projectIdParam })
 
-  // COLLAB-01: presence awareness for the canonical Sheet Instance. The room
-  // carries presence only — thread anchoring on sheet rows waits for a
-  // canonical per-row identity (queued follow-up task).
   const collaborationEnabled = useCollaborationEnabled()
 
   const collaborationRoomId = collaborationEnabled

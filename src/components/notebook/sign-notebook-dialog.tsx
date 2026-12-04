@@ -39,14 +39,6 @@ import {
 import { ESignDialog } from './e-sign-dialog'
 import type { ESignSubmitInput } from './e-sign-dialog'
 
-/**
- * Whether this person still has a signature to give on the revision under the
- * record's signature policy. The header offers Sign only while this holds, so a
- * record the reviewer has already signed, or one they can't sign at all, doesn't
- * keep a button that leads nowhere. Certification and checks are left out on
- * purpose: those are things the dialog helps them fix, not reasons to hide it.
- * Stays true until everything it depends on has loaded.
- */
 function useSignatureTarget({
   revisionId,
   currentUserId,
@@ -145,12 +137,6 @@ export function useHasSignatureToGive({
   )
 }
 
-/**
- * R5-NOTE-02: the Notebook signature dialog now renders the shared
- * `ESignDialog` over the unchanged REV-03 contract. The step-up (`purpose:
- * 'sign'`) and the `sign_revision` write stay here, keyed to this revision's
- * digest; the dialog owns only the entered meaning, confirmation and password.
- */
 export function SignNotebookDialog({
   open,
   onOpenChange,
@@ -175,9 +161,6 @@ export function SignNotebookDialog({
     policy,
   } = useSignatureTarget({ revisionId, currentUserId, enabled: open })
 
-  // A signature needs a current certification (DEC-04 / ADR-0045). Read the
-  // signer's own attestation so the dialog can say so before a password attempt
-  // is refused by the server.
   const certificationsQuery = useQuery({
     queryKey: signatureCertificationQueryKeys.workspace(
       submission?.workspace_id ?? 'none',
@@ -197,9 +180,6 @@ export function SignNotebookDialog({
   const certificationCurrent = isCurrentStatement(certification)
   const integrityDigest = revisionQuery.data?.integrity_digest ?? null
 
-  // The sign target also requires the revision's checks to have passed for the
-  // signed digest (SB008). Read them so the dialog states the requirement
-  // before a password attempt is refused.
   const checksQuery = useQuery({
     queryKey: reviewCheckQueryKeys.resultsForRevision(revisionId),
     queryFn: () => fetchReviewCheckResults(notebookDataClient, revisionId),
@@ -323,7 +303,6 @@ export function SignNotebookDialog({
   )
 }
 
-/** Explain the first unmet signing prerequisite without changing eligibility. */
 function SignatureBlockedReason({
   certificationPending,
   checksQuery,

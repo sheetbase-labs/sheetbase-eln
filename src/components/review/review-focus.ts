@@ -1,4 +1,3 @@
-/** Focus a document location, scrolling only when the runtime supports it. */
 export function focusChange(target: HTMLElement | undefined) {
   if (!target) return
   target.focus()

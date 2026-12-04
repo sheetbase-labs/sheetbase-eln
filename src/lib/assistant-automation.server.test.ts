@@ -51,15 +51,13 @@ const PROPOSAL = {
   ],
 }
 
-/** Fixture rows keyed by the PostgREST resource the tool reads. */
 interface ResourceRows {
   [resource: string]: Array<Record<string, JsonValue>>
 }
 
-/** A data client for these tests: the reads the tool makes, and no others. */
 function asClient<Stub>(client: Stub): DataClient {
   // SAFETY: the call site supplies exactly the list method the tool reads,
-  // answering the fixture rows; no other method is called.
+
   return client as DataClient
 }
 

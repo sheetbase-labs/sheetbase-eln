@@ -1,10 +1,3 @@
-/**
- * Browser side of the service worker (`public/sw.js`): registers it so the app
- * opens offline, asks the browser not to evict the device store, and wires
- * background sync to the offline replay. Every call is a quiet no-op where the
- * browser lacks the feature.
- */
-
 export const OFFLINE_SYNC_EVENT = 'sheetbase:offline-sync'
 const SYNC_TAG = 'sheetbase-replay'
 
@@ -18,7 +11,6 @@ function canUseServiceWorker(): boolean {
   return typeof navigator !== 'undefined' && 'serviceWorker' in navigator
 }
 
-/** Ask the browser to keep this site's storage, so drafts are never evicted. */
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     const storage = navigator.storage
@@ -34,7 +26,6 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
 }
 
-/** Ask for a background sync so edits queued offline go out on reconnect. */
 export async function requestBackgroundSync(): Promise<boolean> {
   try {
     if (!canUseServiceWorker()) return false
@@ -50,7 +41,6 @@ export async function requestBackgroundSync(): Promise<boolean> {
   }
 }
 
-/** Tell the worker to drop cached pages (they hold one person's data). */
 export function clearOfflinePages(): void {
   try {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- DOM types require serviceWorker, but unsupported or insecure browser contexts omit this native capability.
@@ -62,7 +52,6 @@ export function clearOfflinePages(): void {
   }
 }
 
-/** Files the page already loaded, so the worker can keep them for offline. */
 function loadedAssetUrls(): string[] {
   return performance
     .getEntriesByType('resource')
@@ -72,11 +61,6 @@ function loadedAssetUrls(): string[] {
     .filter((path) => path.startsWith('/assets/'))
 }
 
-/**
- * Register the worker, keep what this page loaded, ask for persistent storage
- * and turn the worker's sync wake-up into a window event the replay listens
- * for. Returns a cleanup function.
- */
 export async function startOfflineSupport(): Promise<() => void> {
   if (!canUseServiceWorker()) return () => undefined
 

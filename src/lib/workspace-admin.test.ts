@@ -1,4 +1,3 @@
-/** ADMIN-001 pure unit tests for workspace administration helpers. */
 import { describe, expect, it } from 'vitest'
 
 import { DataClientError } from './data-client'

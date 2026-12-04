@@ -47,12 +47,6 @@ import {
 } from './cards'
 import type { PlateAssaysAction, PlateAssaysProposeToolName } from './cards'
 
-/**
- * The plate cards (see `cards.ts`). Each builder finds what the model named
- * by number or name under the signed-in person's own access and returns a card
- * that says what will change. Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -204,7 +198,6 @@ async function findWorklist(
   )
 }
 
-/** Samples by ID or exact name, so a layout can link them. */
 async function findSamples(
   client: DataClient,
   labels: readonly string[],

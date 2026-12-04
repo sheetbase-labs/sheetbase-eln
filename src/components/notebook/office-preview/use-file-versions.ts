@@ -4,9 +4,7 @@ import { z } from 'zod'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
-/** One stored version of a file, oldest first in the list. */
 export interface StoredFileVersion {
-  /** The server's version counter; what `?version=` on a download takes. */
   version: number
   displayName: string
   mediaType: string
@@ -54,7 +52,6 @@ export function useFileVersions(fileRecordId: string) {
   })
 }
 
-/** The version a block shows, and whether a newer one has been added since. */
 export function resolveBlockVersion(
   versions: readonly StoredFileVersion[],
   pinned: number | null,
@@ -78,7 +75,6 @@ const filePin = z.object({
   fileVersion: z.number().int().positive().optional(),
 })
 
-/** The pinned version a file block's payload carries, if any. */
 export function pinnedVersionOf(payload: NotebookBlock['payload']) {
   const parsed = filePin.safeParse(payload)
 

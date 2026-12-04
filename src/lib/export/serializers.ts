@@ -1,25 +1,6 @@
-/**
- * DATA-02 export serializers.
- *
- * Every serializer is deterministic: identical inputs produce byte-identical
- * outputs. Wall-clock timestamps are deliberately excluded from content —
- * export provenance lives in the `data_exports` receipt table instead.
- * Decimal values inherit the canonical Dataset contract's JSON number
- * encoding (IEEE double rounding applies beyond ~15 significant digits;
- * documented boundary).
- *
- * Streaming first: CSV/TSV/JSON/NDJSON render line-by-line so the HTTP
- * response never holds the whole document. XLSX and Parquet need bounded
- * materialisation (PARQUET_MAX_ROWS cap) and are documented as such.
- *
- * Formats: CSV / TSV (RFC 4180 quoting), JSON, NDJSON, XLSX (minimal OOXML,
- * inline strings, ISO date text) and Parquet via parquet-wasm.
- */
 import { ZipWriter } from './zip'
 import type { ExportField, ExportRow } from './delimited'
 
-// The dependency-free delimited helpers live in `./delimited` so client code
-// can build a CSV without pulling `node:zlib` (via `./zip`) into the browser.
 export { delimitedHeaderLine, delimitedRowLine, formatCell } from './delimited'
 
 export type { ExportField, ExportRow } from './delimited'
@@ -39,12 +20,7 @@ export function isExportFormat(value: unknown): value is ExportFormat {
   return EXPORT_FORMATS.some((format) => format === value)
 }
 
-/** Hard cap for formats that materialise column arrays (Parquet). */
 export const PARQUET_MAX_ROWS = 200_000
-
-// ---------------------------------------------------------------------------
-// Metadata envelope.
-// ---------------------------------------------------------------------------
 
 export interface ExportMetaInput {
   kind:
@@ -67,10 +43,6 @@ export interface ExportMetaInput {
   notes: string[]
 }
 
-/**
- * Build the `_meta` envelope embedded in JSON exports and the XLSX Metadata
- * sheet. Key order is fixed construction order, so output is deterministic.
- */
 export function buildExportMeta(input: ExportMetaInput) {
   return {
     kind: input.kind,
@@ -102,18 +74,9 @@ export const LIVE_STATE_NOTE =
 export const VERSION_STATE_NOTE =
   'Dataset Version export: immutable snapshot evidence pinned at snapshot time.'
 
-// ---------------------------------------------------------------------------
-// Value formatting.
-// ---------------------------------------------------------------------------
-
-/** Canonical row object used by JSON/NDJSON exports (keyed by field id). */
 export function rowJsonObject(row: ExportRow) {
   return { rowId: row.rowId, revision: row.revision, values: row.values }
 }
-
-// ---------------------------------------------------------------------------
-// XLSX (minimal OOXML: two worksheets, inline strings, no shared strings).
-// ---------------------------------------------------------------------------
 
 function xmlEscape(text: string): string {
   return text
@@ -141,18 +104,15 @@ interface XlsxCell {
   number?: number
 }
 
-// XLSX cells accept the same arbitrary JavaScript values as ExportRow.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 function xlsxCellFor(value: unknown): XlsxCell {
   if (value === null || value === undefined)
     return { kind: 'inline', inline: '' }
 
-  // Finite numbers remain numeric cells; non-finite numbers remain text.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'number' && Number.isFinite(value))
     return { kind: 'number', number: value }
 
-  // Bigints have always been converted to numeric XLSX cells.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'bigint')
     return { kind: 'number', number: Number(value) }
@@ -160,7 +120,6 @@ function xlsxCellFor(value: unknown): XlsxCell {
   if (value === true || value === false)
     return { kind: 'boolean', number: value ? 1 : 0 }
 
-  // Preserve JavaScript coercion for all other public input values.
   // oxlint-disable-next-line typescript/no-base-to-string
   return { kind: 'inline', inline: String(value) }
 }
@@ -187,11 +146,6 @@ function dataCell(ref: string, cell: XlsxCell): string {
   return `<c r="${ref}"><v>${cell.number}</v></c>`
 }
 
-/**
- * Build an XLSX file: sheet "data" holds the tabular export; sheet
- * "Metadata" carries schema/unit/provenance information so spreadsheet users
- * see units without opening a second file.
- */
 export async function xlsxDocument(
   fields: ExportField[],
   rows: Iterable<ExportRow>,
@@ -242,7 +196,6 @@ export async function xlsxDocument(
     ['xl/worksheets/sheet2.xml', worksheetXml(metaRows)],
   ]
 
-  // XLSX is a ZIP of OOXML parts; reuse the deterministic ZIP container.
   const writer = new ZipWriter()
 
   for (const [name, content] of parts) writer.add(name, content)

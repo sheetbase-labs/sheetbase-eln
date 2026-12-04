@@ -1,16 +1,3 @@
-/**
- * PIPE-02.2 — a `confirm` step pauses a run for a person.
- *
- * Proves against a real PostgreSQL surface that:
- *  - a confirm step commits the work so far, records a prompt and stops the
- *    run in `waiting` (never succeeded/failed);
- *  - answering resumes from the step with the pinned input versions, so live
- *    data changed while waiting cannot leak into the resumed run;
- *  - the author's skip and stop paths behave as configured;
- *  - the expiry job applies the configured no-answer outcome (stop and re-ask,
- *    apply the proposal attributed to the pipeline, or fail) and deletes the
- *    temporary prompt.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -314,8 +301,6 @@ async function answer(
 
 async function outputScaled(outputDatasetVersionId: string): Promise<number[]> {
   const { rows } = await migrator.query<{ numeric_value: string }>(
-    // A create output reuses its Dataset, so a Dataset Version also holds the
-    // rows of earlier runs; this run's rows are the ones no earlier version had.
     `select v.numeric_value
        from api.dataset_version_values v
        join api.dataset_schema_version_fields f on f.field_id = v.field_id
@@ -427,15 +412,13 @@ describe('PIPE-02.2 confirm steps', () => {
     expect(prompts.rows[0].asked_user_ids).toEqual([OWNER])
     expect(prompts.rows[0].answer).toBeNull()
     expect(prompts.rows[0].expires_at).not.toBeNull()
-    // The rows so far are committed for the person to decide on.
+
     expect(prompts.rows[0].form_schema.proposal.rows).toHaveLength(3)
   })
 
   it('resumes from the step with the pinned inputs, not changed live data', async () => {
     const runId = await runToWaiting(reaskVersionId, 11)
 
-    // Live data changes while the run waits: two extra rows are committed to
-    // the dataset, but the run pinned the earlier Snapshot.
     const owner = await ownerActor()
     await commitRows(
       owner,
@@ -467,7 +450,7 @@ describe('PIPE-02.2 confirm steps', () => {
     })
     expect(report.ok).toBe(true)
     expect(report.run?.status).toBe('succeeded')
-    // Three pinned rows, and the recorded answer reached the dependent step.
+
     expect(report.run?.result).toMatchObject({ rowCount: 3 })
     expect(
       await outputScaled(String(report.run?.result.outputDatasetVersionId)),
@@ -505,7 +488,7 @@ describe('PIPE-02.2 confirm steps', () => {
           wake: () => {},
         },
       )
-    // A decision that cannot apply is refused before anything is queued.
+
     expect(
       (await post(MEMBER, { runId, answer: { decision: 'confirm' } })).status,
     ).toBe(409)
@@ -517,9 +500,9 @@ describe('PIPE-02.2 confirm steps', () => {
       answer: { decision: 'confirm', values: { unit: 'g/L' } },
     })
     expect(queued.status).toBe(202)
-    // The request only queued the resumption: the run is still waiting.
+
     expect((await queued.json()).status).toBe('waiting')
-    // A second decision cannot queue another while one is pending.
+
     expect(
       (
         await post(OWNER, {
@@ -591,7 +574,7 @@ describe('PIPE-02.2 confirm steps', () => {
     expect(report.ok).toBe(true)
     expect(report.run?.status).toBe('succeeded')
     expect(report.run?.result).toMatchObject({ rowCount: 3 })
-    // set_units never ran: scaled is unshifted by the answer.
+
     expect(
       await outputScaled(String(report.run?.result.outputDatasetVersionId)),
     ).toEqual([24, 48, 96])

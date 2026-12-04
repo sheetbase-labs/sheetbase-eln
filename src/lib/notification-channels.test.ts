@@ -29,7 +29,7 @@ describe('channelBody', () => {
     const body = JSON.parse(channelBody('webhook', payload))
     expect(body.eventType).toBe('pipeline.run.completed')
     expect(body.runId).toBe('run-1')
-    // The generic channel sends the payload itself, not a card.
+
     expect(body['@type']).toBeUndefined()
   })
 
@@ -44,12 +44,11 @@ describe('channelBody', () => {
         { name: 'Rows', value: '12' },
       ]),
     )
-    // A card is not the event payload.
+
     expect(body.eventType).toBeUndefined()
   })
 
   it('falls back to the webhook body for a subscription with no type', () => {
-    // Every existing subscription has no type and must keep its behaviour.
     expect(channelBody(null, payload)).toBe(channelBody('webhook', payload))
     expect(channelBody(undefined, payload)).toBe(
       channelBody('webhook', payload),

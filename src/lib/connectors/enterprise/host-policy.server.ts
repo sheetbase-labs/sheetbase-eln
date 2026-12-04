@@ -1,28 +1,3 @@
-/**
- * INT-03 — connector destination host policy.
- *
- * Connector destinations are untrusted configuration, so every server-side
- * connection target is validated here before any socket is opened:
- *
- *  - malformed URLs/hosts are rejected;
- *  - only http(s) is allowed for endpoint URLs — `file://`, `unix:`, etc.
- *    are never valid connector transports;
- *  - credential-bearing URLs (userinfo) are rejected — credentials belong in
- *    sealed connector secrets, not in connection strings;
- *  - SSH-style scp syntax is not a URL and fails parsing.
- *
- * Sheetbase legitimately integrates with private/on-prem networks, so private
- * address ranges are allowed by default. The policy is explicit and
- * configurable rather than silently permissive:
- *
- *  - `CONNECTOR_HOST_ALLOWLIST` — optional comma-separated hostnames or
- *    `*.example.com` wildcards. When set, connector destinations must match
- *    (an empty allowlist would block everything, so unset = no allowlist).
- *  - `CONNECTOR_ALLOW_PRIVATE_HOSTS` — defaults to `true`; set to `false` to
- *    refuse loopback/private/link-local destinations on deployments that have
- *    a separate network-layer control (documented — this is policy only and
- *    must not be presented as network isolation).
- */
 const PRIVATE_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1'])
 
 function isPrivateIp(host: string): boolean {
@@ -113,10 +88,6 @@ function checkHost(host: string, what: string): void {
   }
 }
 
-/**
- * Validate an HTTP(S) endpoint URL used by an object-storage connector.
- * Returns the parsed URL only when every policy check passes.
- */
 export function validateConnectorEndpointUrl(raw: string): URL {
   let url: URL
 
@@ -147,10 +118,6 @@ export function validateConnectorEndpointUrl(raw: string): URL {
   return url
 }
 
-/**
- * Validate a bare host (plus optional port) used by database connectors —
- * there is no URL to parse, so the checks are explicit.
- */
 export function validateConnectorHost(host: string, port: number): void {
   if (
     !/^[._a-zA-Z0-9-]+(\.[._a-zA-Z0-9-]+)*$/.test(host) &&

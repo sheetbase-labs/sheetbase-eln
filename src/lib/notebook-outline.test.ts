@@ -12,7 +12,6 @@ import {
 
 let seq = 0
 
-/** One node of the rich-text document the outline walks; only these keys matter here. */
 interface OutlineTextNode {
   type: string
   attrs?: { level: number }
@@ -111,17 +110,17 @@ describe('notebookSectionSpans + collapse helpers (NOTE-02)', () => {
     const h2b = richTextBlock([{ level: 2 }], 5)
     const tail = richTextBlock([], 6)
     const spans = notebookSectionSpans([h2a, para, h3, sub, h2b, tail])
-    // First H2 owns everything until the second H2.
+
     expect(spans.get(`section-${h2a.id}-h0`)?.blockIds).toEqual([
       para.id,
       h3.id,
       sub.id,
     ])
-    // H3 owns only its own trailing paragraph block.
+
     expect(spans.get(`section-${h3.id}-h0`)?.blockIds).toEqual([sub.id])
-    // Last H2 owns the trailing block.
+
     expect(spans.get(`section-${h2b.id}-h0`)?.blockIds).toEqual([tail.id])
-    // Sub-heading section is empty (boundary at next block): not collapsible.
+
     expect(spans.get(`section-${h2b.id}-h0`)?.blockIds.length).toBe(1)
   })
 
@@ -130,7 +129,7 @@ describe('notebookSectionSpans + collapse helpers (NOTE-02)', () => {
     const single = richTextBlock([{ level: 2 }], 1, 1)
     const spans = notebookSectionSpans([single])
     expect(spans.get(`section-${single.id}-h0`)?.blockIds).toEqual([])
-    // …but it owns its own trailing content at the node level.
+
     expect(spans.get(`section-${single.id}-h0`)?.nodeRange).toEqual({
       blockId: single.id,
       from: 1,
@@ -203,8 +202,7 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
 
     const spans = notebookSectionSpans([block])
     const anchor = `section-b1-h0`
-    // No later blocks are owned; the same-block range covers exactly the
-    // two prose nodes after the heading.
+
     expect(spans.get(anchor)?.blockIds).toEqual([])
     expect(spans.get(anchor)?.nodeRange).toEqual({
       blockId: 'b1',
@@ -214,7 +212,7 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
     expect(collapsedSectionNodeIndexes(spans, new Set([anchor]))).toEqual(
       new Map([['b1', new Set([1, 2])]]),
     )
-    // The heading node itself is never inside the range.
+
     expect(
       collapsedSectionNodeIndexes(spans, new Set([anchor]))
         .get('b1')!
@@ -233,21 +231,19 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
     ])
 
     const spans = notebookSectionSpans([block])
-    // H2's same-block range ends at the next same-level heading.
+
     expect(spans.get(`section-b1-h0`)?.nodeRange).toEqual({
       blockId: 'b1',
       from: 1,
       to: 2,
     })
-    // Second H2's range runs to the end of the block.
+
     expect(spans.get(`section-b1-h2`)?.nodeRange).toEqual({
       blockId: 'b1',
       from: 3,
       to: 4,
     })
 
-    // Collapsing both yields the union; ranges are disjoint and never hide
-    // a heading node.
     const both = collapsedSectionNodeIndexes(
       spans,
       new Set([`section-b1-h0`, `section-b1-h2`]),
@@ -267,9 +263,7 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
     ])
 
     const spans = notebookSectionSpans([block])
-    // H2's same-block range runs past the H3 to the end of the block, so
-    // collapsing it hides the methods prose, the H3 heading node and the
-    // detail prose (indexes 1–3; the H2 heading at 0 stays visible).
+
     expect(spans.get(`section-b1-h0`)?.nodeRange).toEqual({
       blockId: 'b1',
       from: 1,
@@ -291,8 +285,7 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
     ])
 
     const spans = notebookSectionSpans([block])
-    // H3's own range stops at the end of the block and covers only its own
-    // prose — the H3 heading itself is never hidden by its own collapse.
+
     expect(spans.get(`section-b1-h2`)?.nodeRange).toEqual({
       blockId: 'b1',
       from: 3,
@@ -302,8 +295,6 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
       collapsedSectionNodeIndexes(spans, new Set([`section-b1-h2`])),
     ).toEqual(new Map([['b1', new Set([3])]]))
 
-    // Collapsing both H2 and H3 unions to the same hidden set as the H2
-    // alone — the H3 collapse adds nothing extra but stays independent.
     const both = collapsedSectionNodeIndexes(
       spans,
       new Set([`section-b1-h0`, `section-b1-h2`]),
@@ -325,7 +316,7 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
     ])
 
     const spans = notebookSectionSpans([block])
-    // First H2's range ends at the next H2, hiding everything in between.
+
     expect(spans.get(`section-b1-h0`)?.nodeRange).toEqual({
       blockId: 'b1',
       from: 1,
@@ -379,7 +370,6 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
   it('collapse unions across sections never overlap on the same block nodes', () => {
     seq = 0
 
-    // Three sibling headings each followed by one prose node in one block.
     const block = proseBlock('b1', 1, [
       heading(2, 'A'),
       paragraph('a'),
@@ -403,16 +393,15 @@ describe('NOTE-02 same-block collapse (remediation)', () => {
 describe('NOTE-02 review fixes', () => {
   it('multiple headings in one block never produce overlapping spans', () => {
     seq = 0
-    // One rich_text block containing H2a and H2b back to back.
+
     const block = richTextBlock([{ level: 2 }, { level: 2 }], 1)
     const body = richTextBlock([], 2)
     const spans = notebookSectionSpans([block, body])
-    // First heading is superseded by the second in the same block: empty
-    // block span (its in-block range is also empty — no nodes between them).
+
     expect(spans.get(`section-${block.id}-h0`)).toEqual({
       blockIds: [],
     })
-    // Second heading owns the following block.
+
     expect(spans.get(`section-${block.id}-h1`)?.blockIds).toEqual([body.id])
   })
 
@@ -420,7 +409,6 @@ describe('NOTE-02 review fixes', () => {
     seq = 0
     const h2a = richTextBlock([{ level: 2 }], 1)
 
-    // Block with a paragraph then an H2: belongs to the prior section.
     const boundary = {
       ...richTextBlock([{ level: 2 }], 2),
       payload: {
@@ -440,10 +428,9 @@ describe('NOTE-02 review fixes', () => {
 
     const tail = richTextBlock([], 3)
     const spans = notebookSectionSpans([h2a, boundary, tail])
-    // Block-granular: the boundary block (lead paragraph + heading) belongs
-    // to the NEW section — the prior section's span ends before it.
+
     expect(spans.get(`section-${h2a.id}-h0`)).toEqual({ blockIds: [] })
-    // New section's anchor is h1 (heading ordinal inside the payload).
+
     expect(spans.get(`section-${boundary.id}-h1`)?.blockIds).toEqual([tail.id])
   })
 })

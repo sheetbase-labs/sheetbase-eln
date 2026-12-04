@@ -1,16 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Studies and the planner from the assistant. Like every write, each is a
- * card: the model names things the way the lab does (a study by its ID or
- * title, a task by its name), the server finds them and sends back a card that
- * says what will change, and nothing happens until the person presses its
- * button, which calls the ordinary RPC as them.
- *
- * The tool names are on the gateway allowlist through the operation
- * declarations (`assistant: { tool }` in `declarations/planning.ts`).
- */
-
 export const STUDY_CREATE_TOOL = 'sheetbase.study.create'
 export const STUDY_EDIT_TOOL = 'sheetbase.study.edit'
 export const STUDY_ADD_EXPERIMENT_TOOL = 'sheetbase.study.add_experiment'
@@ -292,7 +281,6 @@ export const proposeStudyDeliverableEvidenceSchema = z.strictObject({
     ),
 })
 
-/** What a card does when its button is pressed. */
 export type StudiesAction =
   | {
       kind: 'study.create'

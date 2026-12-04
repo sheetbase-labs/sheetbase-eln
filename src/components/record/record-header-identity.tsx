@@ -1,10 +1,5 @@
 import * as React from 'react'
 
-/**
- * The identity strip above a record's title: what kind of record this is, its
- * stable identifier, and the status and phase pills that qualify it. Every
- * field is optional, so a record type only shows what it provides.
- */
 export function RecordHeaderIdentity({
   recordType,
   identifier,

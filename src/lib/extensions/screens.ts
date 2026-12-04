@@ -1,22 +1,3 @@
-/**
- * Plugin screens: a screen is a description of what to show, returned by the
- * plugin's Python and drawn by Sheetbase with its own components, so it looks
- * native, follows dark mode and the phone layout, and cannot run code in the
- * page.
- *
- * A screen function gets `{ context, state, event }` and returns
- * `{ view, state?, notice? }`. `event` is `null` on first draw, or
- * `{ action, values }` after a person presses a button or submits a form; the
- * `state` the plugin returns comes back on the next call. A notebook block keeps
- * that state with the block, a panel keeps it for as long as it is open.
- *
- * Everything here is validated before it reaches the page: unknown node kinds,
- * unknown settings, long text and deep trees are rejected, never ignored.
- * `sdks/plugin-python/src/sheetbase_plugin/ui.py` builds the same shapes;
- * `sdks/plugin-python/tests/screen_cases.json` keeps the two validators in step.
- *
- * Browser safe, no server imports.
- */
 import { z } from 'zod'
 
 import { isRecord } from './points'
@@ -104,11 +85,6 @@ export interface ScreenResult {
   notice?: ScreenNotice
 }
 
-/**
- * Technical bounds on a drawn screen, there to keep a runaway loop in a plugin
- * from freezing the page, not to limit what a plugin may show. A lab with a
- * real need for more says so and the number goes up.
- */
 export const SCREEN_LIMITS = {
   depth: 64,
   nodes: 100_000,
@@ -125,7 +101,6 @@ export const SCREEN_LIMITS = {
 const NAME_RE = /^[a-z][a-z0-9_]{0,47}$/
 const ACTION_RE = /^[a-z][a-z0-9_-]{0,47}$/
 
-/** Inside Sheetbase only: a path, never a full address or a script. */
 const INTERNAL_PATH_RE = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/
 
 const byteLength = (value: string) => new TextEncoder().encode(value).length
@@ -748,7 +723,6 @@ function parseChildren(
   return out
 }
 
-/** Names of the inputs and actions in a view, for checking an event against what was drawn. */
 export function screenActions(node: ScreenNode): Set<string> {
   const out = new Set<string>()
 
@@ -765,7 +739,6 @@ export function screenActions(node: ScreenNode): Set<string> {
   return out
 }
 
-/** Checks a screen function's answer. Returns the normalised result, or the problems. */
 export function parseScreenResult(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Plugin screen answers are untrusted: original keys, recursive nodes, strict notices and serialized state size are checked before returning a renderable result.
   value: unknown,
@@ -817,10 +790,6 @@ export function parseScreenResult(
   return { ok: true, result }
 }
 
-// ---------------------------------------------------------------------------
-// What a row action or a column's header action answers with.
-// ---------------------------------------------------------------------------
-
 export const ACTION_DOWNLOAD_TYPES = [
   'text/csv',
   'text/plain',
@@ -833,9 +802,9 @@ export const ACTION_DOWNLOAD_BYTES = 2 * 1024 * 1024
 
 export interface ActionResult {
   notice?: ScreenNotice
-  /** A small screen to show in a dialog, such as a summary of what the action found. */
+
   view?: ScreenNode
-  /** A file for the person's computer. */
+
   download?: { filename: string; mime: string; text: string }
 }
 
@@ -888,10 +857,6 @@ export function parseActionResult(
 
   return errors.length > 0 ? { ok: false, errors } : { ok: true, result }
 }
-
-// ---------------------------------------------------------------------------
-// SVG: the one part that carries markup, so it is cleaned on the way out too.
-// ---------------------------------------------------------------------------
 
 const SVG_ELEMENTS = new Set([
   'svg',
@@ -970,11 +935,6 @@ const SVG_ATTRIBUTES = new Set([
   'aria-label',
 ])
 
-/**
- * Keeps only SVG elements and attributes on an allow-list, so a picture drawn by
- * a plugin cannot carry a script, an event handler, a link or an external
- * image. A value that uses `url(` is allowed only as `url(#id)`.
- */
 export function sanitizeSvg(source: string): string | null {
   if (
     !z.string().safeParse(source).success ||
@@ -1000,7 +960,7 @@ export function sanitizeSvg(source: string): string | null {
       continue
     }
 
-    if (found[1] === undefined) continue // comment
+    if (found[1] === undefined) continue
     const closing = match[0].startsWith('</')
     const name = match[1].toLowerCase()
 

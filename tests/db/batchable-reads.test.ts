@@ -1,9 +1,3 @@
-/**
- * A read batch only ever carries reads (src/lib/batchable-reads.ts). The
- * functions on its list must be STABLE in the database: PostgREST runs a stable
- * function in a read-only transaction, so batching one can never reorder or
- * merge a change. Adding a function that writes to the list fails here.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

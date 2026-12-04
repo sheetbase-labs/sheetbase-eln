@@ -29,11 +29,6 @@ import { LastRuns } from './last-runs'
 
 const e = words('editor')
 
-/**
- * The Steps tab of a Simple pipeline: the recipe on the left, a dry run of the
- * draft on the latest snapshot on the right. The recipe is saved on the draft
- * version with the steps it compiles to, so nothing but steps ever runs.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the editor owns the recipe, its checks, save and the dialogs that share them.
 export function SimpleEditor({
   pipelineId,
@@ -42,7 +37,7 @@ export function SimpleEditor({
 }: {
   pipelineId: string
   workspaceId: string
-  /** A template or a blank recipe a new pipeline starts from, before anything is saved. */
+
   starting?: { recipe: PipelineRecipe; fromTemplate: string | null }
 }) {
   const definition = usePipelineDefinition(pipelineId)
@@ -122,8 +117,6 @@ export function SimpleEditor({
       }),
   })
 
-  // Tell the header what is unsaved, so its Publish saves the recipe first. The
-  // header calls the latest save through a ref, so only the flags re-announce.
   const { setSimple } = usePipelineEditor()
   const persistRef = useRef(persist)
 

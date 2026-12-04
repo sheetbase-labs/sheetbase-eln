@@ -1,41 +1,18 @@
-/**
- * SIGN-002 — Lock approved records, amendment workflow, complete history
- * timeline and machine-readable evidence export.
- *
- * The browser invokes `create_amendment`, `record_timeline` and
- * `export_revision_evidence` through the same-origin `/api/db/rpc` boundary
- * (AUTH-003). The three SECURITY DEFINER RPCs enforce workspace membership and
- * the lock/amendment guards server-side, so the UI can mirror them without
- * ever offering an action the database will refuse.
- *
- * Lock state (`locked_at` / `locked_by_revision_id`) is read from the
- * `records` REST resource alongside the rest of the record wire shape, so the
- * notebook, overview, review workspace and API all show one consistent lock
- * state.
- */
 import type { z } from 'zod'
 
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
 
-/** A JSON value as PostgreSQL stores it in a jsonb column. */
 type StoredJson = z.core.util.JSONType
 
-/** One stored row or snapshot, as the RPCs return it. */
 type StoredRow = Record<string, StoredJson>
 
-// ---------------------------------------------------------------------------
-// Wire shapes (snake_case, as returned by PostgREST / the RPCs).
-// ---------------------------------------------------------------------------
-
-/** Lock state read from a `records` row. */
 export interface RecordLockStateWire {
   id: string
   locked_at: string | null
   locked_by_revision_id: string | null
 }
 
-/** A single chronological entry returned by `api.record_timeline`. */
 export interface TimelineEventWire {
   type:
     | 'change_event'
@@ -46,19 +23,18 @@ export interface TimelineEventWire {
     | 'signature'
     | 'comment'
   id: string
-  /** Monotonic per-workspace change-event sequence, present for change_events. */
+
   seq: number | null
-  /** ISO-8601 UTC timestamp used to sort the timeline. */
+
   ts: string
-  /** Human-readable summary, e.g. "review approve" or "signature approve-for-record". */
+
   title: string
-  /** Actor user id (Better Auth), null for system/bootstrap events. */
+
   actorUserId: string | null
-  /** Type-specific detail (operation, state, decision, reason, digest, …). */
+
   [key: string]: StoredJson
 }
 
-/** The full evidence bundle returned by `api.export_revision_evidence`. */
 export interface EvidenceExportWire {
   formatVersion: number
   exportedAt: string
@@ -76,23 +52,18 @@ export interface EvidenceExportWire {
     created_at: string
     created_by_user_id: string
   }
-  /** Snake-case row dump from api.review_submissions, or null. */
+
   submission: StoredRow | null
-  /** Snake-case row dumps from api.review_decisions. */
+
   decisions: StoredRow[]
-  /** Snake-case row dumps from api.review_check_results. */
+
   checkResults: StoredRow[]
-  /** Snake-case row dumps from api.signatures. */
+
   signatures: StoredRow[]
-  /** Snake-case row dumps from api.comments. */
+
   comments: StoredRow[]
 }
 
-// ---------------------------------------------------------------------------
-// Domain shapes (camelCase, consumed by the workspace UI).
-// ---------------------------------------------------------------------------
-
-/** Result returned by the `create_amendment` RPC. */
 export interface CreateAmendmentResult {
   revisionId: string
   supersedesRevisionId: string | null
@@ -103,13 +74,9 @@ export interface CreateAmendmentResult {
 
 export interface CreateAmendmentInput {
   recordId: string
-  /** Optional human-readable reason for the amendment, recorded in the event. */
+
   note?: string
 }
-
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
 
 export const sign002QueryKeys = {
   lockState: (recordId: string) =>
@@ -121,11 +88,6 @@ export const sign002QueryKeys = {
 
 export const sign002DataClient: DataClient = notebookDataClient
 
-// ---------------------------------------------------------------------------
-// Fetch helpers.
-// ---------------------------------------------------------------------------
-
-/** Read the lock state for a record from the `records` REST resource. */
 export function fetchRecordLockState(
   client: DataClient,
   recordId: string,
@@ -138,7 +100,6 @@ export function fetchRecordLockState(
     .then((rows) => (rows.length > 0 ? rows[0] : null))
 }
 
-/** Fetch the chronological timeline for a record via the `record_timeline` RPC. */
 export function fetchRecordTimeline(
   client: DataClient,
   recordId: string,
@@ -147,10 +108,6 @@ export function fetchRecordTimeline(
     p_record_id: recordId,
   })
 }
-
-// ---------------------------------------------------------------------------
-// create_amendment RPC wrapper.
-// ---------------------------------------------------------------------------
 
 export function createAmendment(
   client: DataClient,
@@ -162,18 +119,12 @@ export function createAmendment(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Display helpers.
-// ---------------------------------------------------------------------------
-
-/** Whether a record wire shape is currently locked. */
 export function isRecordLocked(
   record: { locked_at: string | null } | null | undefined,
 ): boolean {
   return Boolean(record && record.locked_at)
 }
 
-/** Human-readable label for a timeline event type. */
 export const TIMELINE_TYPE_LABEL: Record<TimelineEventWire['type'], string> = {
   change_event: 'Change',
   revision: 'Revision',

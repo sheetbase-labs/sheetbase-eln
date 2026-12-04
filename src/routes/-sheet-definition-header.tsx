@@ -1,7 +1,3 @@
-/**
- * The sheet definition page's header: what the definition is, the version
- * being read, and the publish action when this version can become immutable.
- */
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'

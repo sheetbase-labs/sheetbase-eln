@@ -23,8 +23,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/** One linked term: its page in the ontology, its source and, for an editor,
- * the control that detaches it. */
 function LinkedTermRow({
   annotation,
   canEdit,
@@ -61,7 +59,6 @@ function LinkedTermRow({
   )
 }
 
-/** The term search: the box, the debounced lookup and its hits. */
 function OntologyTermSearch({
   onPick,
   onCancel,
@@ -149,11 +146,6 @@ function OntologyTermSearch({
   )
 }
 
-/**
- * Standard terms attached to a field or a vocabulary term. The search box only
- * appears when the workspace has turned ontology lookup on; existing links are
- * always listed. Each term links to its page in the ontology.
- */
 export function OntologyTerms({
   workspaceId,
   kind,

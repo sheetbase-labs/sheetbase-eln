@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ObjectHistoryTimeline } from '#/components/audit/object-history-timeline'
 import type { AuditEventWire } from '#/lib/audit-history'
 
-/**
- * GOV-03 object history timeline. Events are the authoritative
- * `api.change_events` rows, so these fixtures carry the same payload keys the
- * RPC returns and the timeline describes them itself (who / what / before →
- * after) — nothing here is pre-rendered prose.
- */
 function event(overrides: Partial<AuditEventWire> = {}): AuditEventWire {
   return {
     sequence: 1,
@@ -104,15 +98,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A rename, a block edit, a file and a signature, grouped by day. */
 export const Default: Story = {}
 
 export const Loading: Story = { args: { loading: true } }
 
-/** No events yet: the timeline says so rather than inventing history. */
 export const Empty: Story = { args: { events: [] } }
 
-/** Permission and read failures are distinct from an empty history. */
 export const PermissionDenied: Story = {
   args: {
     events: [],
@@ -120,12 +111,10 @@ export const PermissionDenied: Story = {
   },
 }
 
-/** More pages exist: the caller owns pagination, the timeline reports it. */
 export const LoadMore: Story = { args: { hasMore: true } }
 
 export const LoadingMore: Story = {
   args: { hasMore: true, loadingMore: true },
 }
 
-/** A bounded scroll region for embedding in a panel. */
 export const BoundedHeight: Story = { args: { maxHeight: '16rem' } }

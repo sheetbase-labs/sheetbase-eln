@@ -1,13 +1,3 @@
-/**
- * Instrument usage and recharge (migration 0100).
- *
- * A booking is the record of who had an instrument, for what and for how long.
- * Usage adds those bookings up: hours booked against the hours an instrument
- * is open, and what each person or project owes at the instrument's hourly
- * rate. The lines come from `api.report_usage_lines`, already clipped to the
- * period; everything here is arithmetic on them, so the screen and the emailed
- * report agree.
- */
 import type { DataClient } from '#/lib/data-client'
 import { csvEscape } from '#/lib/export/delimited'
 import { addMoney, weekdaysIn } from '#/lib/report-period'
@@ -84,7 +74,6 @@ export async function fetchUsageLines(
   return rows.map(toUsageLine)
 }
 
-/** What a booking is charged at its instrument's rate, or null with no rate. */
 export function lineCharge(line: UsageLine): number | null {
   if (line.ratePerHour === null || !line.currency) return null
 
@@ -93,11 +82,11 @@ export function lineCharge(line: UsageLine): number | null {
 
 export interface UsageGroup {
   key: string
-  /** The instrument, person or project the row is about. */
+
   id: string | null
   bookings: number
   hours: number
-  /** What was charged, per currency. Empty when nothing carries a rate. */
+
   charges: MoneyTotals
 }
 
@@ -113,7 +102,6 @@ function groupKey(line: UsageLine, by: UsageGrouping): string {
   return line.projectId ?? NONE
 }
 
-/** One row per instrument, person or project, most hours first. */
 export function groupUsage(
   lines: readonly UsageLine[],
   by: UsageGrouping,
@@ -150,18 +138,13 @@ export function groupUsage(
 export interface InstrumentUtilisation extends UsageGroup {
   name: string
   code: string | null
-  /** Hours the instrument was open in the period. */
+
   openHours: number
-  /** Booked share of the open hours, 0 to 1 (can pass 1 when booked out of hours). */
+
   utilisation: number
   people: number
 }
 
-/**
- * Booked hours against open hours for every instrument that was booked. An
- * instrument is open `openHoursPerDay` hours on each weekday of the period, so
- * 10 hours a day over a 5-day week is 50 hours.
- */
 export function utilisationByInstrument(
   lines: readonly UsageLine[],
   range: DateRange,
@@ -230,7 +213,6 @@ function money(value: number | null): string {
   return value === null ? '' : value.toFixed(2)
 }
 
-/** Every booking in the period, one row each, for a finance office to check. */
 export function bookingsCsv(
   lines: readonly UsageLine[],
   labels: UsageLabels,
@@ -253,11 +235,6 @@ export function bookingsCsv(
   ])
 }
 
-/**
- * The recharge: who owes what for which instrument. Each row is one person or
- * project on one instrument, with the hours, the rate and the charge, ready to
- * pass to whoever raises the invoices.
- */
 export function rechargeCsv(
   lines: readonly UsageLine[],
   by: 'person' | 'project',
@@ -325,8 +302,6 @@ export function rechargeCsv(
     ]),
   ])
 }
-
-// Rates -----------------------------------------------------------------------
 
 export interface InstrumentRate {
   instrumentId: string

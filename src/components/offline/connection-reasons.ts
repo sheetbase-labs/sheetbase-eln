@@ -1,6 +1,5 @@
 import { t } from '#/copy'
 
-/** The reasons surfaced for actions that cannot run offline. */
 export const CONNECTION_REQUIRED_REASONS = {
   submit: t('notebook.connectionRequired.submit'),
   sign: t('notebook.connectionRequired.sign'),

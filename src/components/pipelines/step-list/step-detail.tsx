@@ -44,7 +44,6 @@ import {
 import { WebCallStepBody } from '#/components/pipelines/step-kinds/web-call/web-call-body'
 import type { StepFacts } from './use-pipeline-editor'
 
-/** What the selected step is, written out for editing below its row. */
 export function StepDetail({
   config,
   index,
@@ -68,7 +67,6 @@ export function StepDetail({
   const { inputs, parameters } = config
   const before = previousDataStep(config.steps, index)
 
-  // The columns of the rows this step reads, as the last try or run showed them.
   const columns = before ? (facts[before.name]?.columns ?? []) : []
 
   const inputColumns = Object.fromEntries(
@@ -182,7 +180,6 @@ export function StepDetail({
   )
 }
 
-/** The step's name and its note, which the people reading the pipeline see and the run never reads. */
 function StepIdentity({
   step,
   others,
@@ -238,7 +235,6 @@ function StepIdentity({
   )
 }
 
-/** A no-code step: the form, the SQL it writes (read-only) and Edit as SQL…, one way. */
 function NoCodeBody({
   step,
   kind,

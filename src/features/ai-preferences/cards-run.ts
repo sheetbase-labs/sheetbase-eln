@@ -5,11 +5,6 @@ import type { AiPreferenceAction } from './cards'
 
 const PAGE = '/settings/account/ai-preferences'
 
-/**
- * Runs a preference card's action. Loaded only in the browser, when a button
- * is pressed, so it runs in the person's own session: they, not the
- * assistant, are the one saving.
- */
 export async function runAiPreferenceAction(
   client: DataClient,
   action: AiPreferenceAction,

@@ -4,8 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CollaborationAuthDeps } from './access.server'
 import { resolveRoomAccess } from './access.server'
 
-// Server modules validate environment at import time; seed the minimum
-// before any import is evaluated. Nothing here connects to a database.
 vi.hoisted(() => {
   process.env.DATABASE_URL ||= 'postgres://localhost:5432/sheetbase-test'
   process.env.FORMULA_DATABASE_URL ||= 'postgres://localhost:5432/formula-test'
@@ -27,7 +25,7 @@ function makeDeps(overrides: {
   suspended?: boolean
   objectLivesIn?: string
   workspaceStatus?: string | null
-  /** Lifecycle of the object when it lives in the expected workspace. */
+
   objectState?: ObjectState
 }): CollaborationAuthDeps {
   const membershipRole =
@@ -131,7 +129,6 @@ describe('collaboration room access resolution', () => {
 
     expect(missingObject.ok).toBe(false)
 
-    // Soft-deleted records must never satisfy the grant.
     const deleted = await resolveRoomAccess(
       new Headers(),
       ROOM,

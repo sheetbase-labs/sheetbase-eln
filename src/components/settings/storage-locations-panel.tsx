@@ -71,11 +71,6 @@ function plural(count: number, level: StorageLevel): string {
   return `${count} ${count === 1 ? LEVEL_META[level].label.toLowerCase() : LEVEL_META[level].plural}`
 }
 
-/**
- * Storage locations as a tree: sites down to boxes. Pick a location to rename
- * it, set its type and temperature, add what goes inside it, or archive it.
- * Everything is read-only when the person can view but not manage.
- */
 export function StorageLocationsPanel({
   workspaceId,
   canManage,
@@ -104,7 +99,6 @@ export function StorageLocationsPanel({
 
   const data = tree.data
 
-  // Sites and rooms start open so the freezers are in view; the rest on demand.
   const open = useMemo(() => {
     if (expanded) return expanded
 
@@ -873,11 +867,6 @@ function AddLocationDialog({
   )
 }
 
-/**
- * Samples whose place is typed text rather than a position don't count toward
- * any box. This says how many there are and files the ones whose text names
- * exactly one free position ("F-2, box 14, A1"), leaving the rest as typed.
- */
 function MatchSamples({
   client,
   workspaceId,
@@ -886,7 +875,7 @@ function MatchSamples({
 }: {
   client: DataClient
   workspaceId: string
-  /** Samples already filed in a position, across every box. */
+
   held: number
   onMatched: () => void
 }) {

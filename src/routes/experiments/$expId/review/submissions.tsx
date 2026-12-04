@@ -32,7 +32,6 @@ const STATE_LABEL = new Map<string, string>([
   ['changes_requested', t('projects.experimentsData.returned')],
 ])
 
-/** The table's columns, in the order the row cells are read. */
 const SUBMISSION_COLUMNS = [
   t('projects.experimentPage.submissions.submitted'),
   t('projects.experimentPage.submissions.by'),
@@ -40,8 +39,6 @@ const SUBMISSION_COLUMNS = [
   t('projects.experimentPage.submissions.outcome'),
 ]
 
-/** Every time this experiment was sent for review, newest first, and how each
- * one went. Each row opens its review. */
 function Submissions() {
   const { expId } = Route.useParams()
 

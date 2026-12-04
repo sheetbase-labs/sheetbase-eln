@@ -89,13 +89,6 @@ import { isStocktakeLevel, stocktakeReference } from './stocktake'
 import type { StocktakeLevel } from './stocktake'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for running the lab (see `assistant-labwork.ts`). Each builder finds
- * what the person named under their own access, checks what it can, and
- * returns a card saying exactly what will change. Nothing is written here.
- */
-
-/** A tree node's level, once the storage guard has accepted it. */
 function stocktakeLevel(
   level: Parameters<typeof isStocktakeLevel>[0],
 ): StocktakeLevel {
@@ -232,10 +225,6 @@ export function labworkProposalDefs(): ProviderToolDef[] {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// Lookups by the words people use.
-// ---------------------------------------------------------------------------
-
 const fail = (message: string): LabworkOutcome => ({ ok: false, message })
 
 function card(
@@ -306,7 +295,6 @@ interface ProjectRow {
   display_id: string | null
 }
 
-/** A project by name, key or its ID (PRJ-0008), the ways people name one. */
 export async function findProject(
   client: DataClient,
   text: string,

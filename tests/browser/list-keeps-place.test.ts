@@ -3,13 +3,8 @@ import type { Page } from 'playwright/test'
 
 import { open, signIn } from './journeys/helpers'
 
-/**
- * Going into a record from a long list and coming back puts the list where it
- * was left, not at the top.
- */
 test.setTimeout(90_000)
 
-/** The list's own scroller: the tallest scrolling element in the pane. */
 const scrollTopOfList = (page: Page) =>
   page.evaluate(() => {
     const scrollers = Array.from(document.querySelectorAll('.mx-pane *'))
@@ -31,7 +26,6 @@ for (const list of ['/experiments', '/samples']) {
       page.locator(`.mx-pane a[href^="${list}/"]:visible`).nth(8),
     ).toBeVisible()
 
-    // Scroll the way a person does: with the wheel, over the list.
     const box = await page.locator('.mx-pane').first().boundingBox()
 
     if (!box) throw new Error('no pane')
@@ -41,9 +35,6 @@ for (const list of ['/experiments', '/samples']) {
     const left = await scrollTopOfList(page)
     await page.waitForTimeout(500)
 
-    // Open a row that is on screen now, as a person would. The ninth link in
-    // the page can be one the wheel has just moved out of view, and clicking
-    // it would make Playwright scroll the list back up to reach it.
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await page.waitForURL((url) => url.pathname !== list)
     await page.goBack()

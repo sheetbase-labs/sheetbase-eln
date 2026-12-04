@@ -47,8 +47,6 @@ function outcomeOf(row: PreviewRow): PreviewOutcome {
   }
 }
 
-/** The draft rules held up against the last 7 days: every schedule tick and
- * snapshot, and what the rules would have done with each. Starts nothing. */
 export function TestStartsDialog({
   rules,
   schedules,

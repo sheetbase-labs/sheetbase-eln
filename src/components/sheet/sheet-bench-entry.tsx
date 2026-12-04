@@ -1,9 +1,3 @@
-/**
- * Bench entry: one run of the sheet at a time, as a strip of large fields
- * above the grid. It is the same table and the same values as the grid; the
- * mode only changes how a row is typed. Tab moves between fields, Enter saves
- * the row, Ctrl/⌘ ↓ and ↑ move to the next or previous run, Esc discards.
- */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
@@ -46,8 +40,6 @@ function cellText(
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 
-/** The run on the strip, as the board names it: its number in a chip, then its first
- * column's value ("9 · C-150"), with where it sits among the runs. */
 function BenchRunTitle({
   number,
   count,
@@ -82,16 +74,16 @@ export function SheetBenchEntry({
   onMove,
 }: {
   columns: readonly CanonicalSheetGridColumn[]
-  /** The grid's own columns, for how a value is shown. */
+
   gridColumns: readonly SheetbaseGridColumn[]
-  /** The run on the strip, counted from 0; `rowCount` is a new run. */
+
   rowIndex: number
   rowCount: number
   values: readonly SheetbaseGridCellValue[]
   canWrite: boolean
   saving: boolean
   onSave: (changes: SheetBenchChange[]) => void
-  /** Move the strip to another run, or to the new-run row at `rowCount`. */
+
   onMove: (rowIndex: number) => void
 }) {
   const baseId = useId()
@@ -105,7 +97,6 @@ export function SheetBenchEntry({
   const [draft, setDraft] = useState(initial)
   const firstInput = useRef<HTMLInputElement | null>(null)
 
-  // A different run, or fresh values after a save, replaces the draft.
   useEffect(() => {
     setDraft(initial)
   }, [initial, rowIndex])

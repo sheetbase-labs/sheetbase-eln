@@ -39,7 +39,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
 import { GhsPictogram } from './ghs-pictogram'
 
-/** The pictograms of a material in a row. Nothing renders when there are none. */
 export function HazardPictograms({
   pictograms,
   size = 24,
@@ -63,7 +62,6 @@ export function HazardPictograms({
   )
 }
 
-/** "Danger" or "Warning" in the tone the standard gives it. */
 export function SignalWordBadge({ word }: { word: SignalWord }) {
   return (
     <Status tone={word === 'danger' ? 'bad' : 'warn'}>
@@ -79,16 +77,11 @@ export function useMaterialSafety(recordId: string) {
   })
 }
 
-/** Where the safety data sheet opens. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- sheetHref builds the record’s sheet link and is imported beside the panel; it is part of this section’s contract.
 export function sheetHref(fileRecordId: string): string {
   return `/api/files/${encodeURIComponent(fileRecordId)}/download`
 }
 
-/**
- * The chemical safety of a material: pictograms, signal word, hazard statements and
- * the safety data sheet, with an Edit action for people who can change the lot.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the section renders its own read view and form states together; splitting them would duplicate the safety contract.
 export function MaterialSafetySection({
   recordId,
@@ -99,7 +92,7 @@ export function MaterialSafetySection({
 }: {
   recordId: string
   name: string
-  /** The project the lot lives in; a safety data sheet is stored there. */
+
   projectId: string | null
   canEdit: boolean
   className?: string
@@ -230,7 +223,7 @@ function SafetyEditDialog({
 
   const [search, setSearch] = useState('')
   const [allLots, setAllLots] = useState(true)
-  // undefined: keep what is attached. null: remove it. A pick replaces it.
+
   const [sheet, setSheet] = useState<PickedSheet | null | undefined>(undefined)
 
   const matches = useMemo(() => {

@@ -11,7 +11,6 @@ import { isSafeEntryName, readZip, ZipReadError } from './zip-read'
 const text = (value: string) => new TextEncoder().encode(value)
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
 
-/** The entities of a built crate's `@graph`, as the archive writes them. */
 const crateGraph = z.array(z.looseObject({ '@id': z.string() }))
 
 const doc = (line: string) => ({
@@ -215,8 +214,7 @@ describe('parseElnArchive', () => {
     expect(exp.blocks).toHaveLength(1)
     expect(exp.blocks[0].payload).toEqual(doc('Added buffer.'))
     expect(plan.warnings.join(' ')).toContain('non-text block')
-    // trace.csv and the dataset CSV are counted; the signature and audit
-    // sidecars are reported on their own line, not as attachments.
+
     expect(plan.warnings.join(' ')).toContain(
       '2 attached file(s) were not imported',
     )

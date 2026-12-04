@@ -1,10 +1,3 @@
-/**
- * SRCH-02 — the Search results page.
- *
- * A search that fails is reported as a failure, with a retry: it is never
- * rendered as a genuine miss with a did-you-mean. A new query is a new place in
- * the history, so the browser's Back button returns to the previous one.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -21,45 +14,35 @@ import { Route } from './search'
 import type * as router from '@tanstack/react-router'
 import { dropSharedReads } from '#/lib/data-client'
 
-/** The URL state `useSearch` hands the page. */
 type SearchState = ReturnType<typeof Route.useSearch>
 
-/** What the page hands `navigate`. */
 interface SearchNavigation {
   to?: string
   replace?: boolean
   search: (previous: SearchState) => SearchState
 }
 
-/** The router context the page reads: where it is, and where it sends people. */
 interface PageDouble {
   navigate: Mock<(options: SearchNavigation) => void>
   search: SearchState
 }
 
-/** One call the app made through the `/api/db` transport. */
 interface TransportCall {
   path: string
   method: string
   body: string | null
 }
 
-/** What the fake transport answers with, and what the app asked it for. */
 interface TransportState {
   calls: TransportCall[]
-  /** Rows per `/api/db` resource, in the app's own wire shape. */
+
   rows: Record<string, unknown[]>
-  /** Reply per RPC name, as PostgREST would return it. */
+
   rpc: Record<string, z.core.util.JSONType>
-  /** RPC names that answer 500 this many more times. */
+
   failOnce: Record<string, number>
 }
 
-/**
- * The two seams these cases fake. The data transport is faked at `/api/db`, so
- * the real client runs underneath. The router is a double because the page is a
- * file route bound to the generated route tree at build time.
- */
 const mocks = vi.hoisted(() => {
   const state: TransportState = {
     calls: [],
@@ -139,27 +122,23 @@ const mocks = vi.hoisted(() => {
 const page = mocks.page
 const transport = mocks.transport
 
-/** Every argument the page sent to one RPC, newest last. */
 function rpcCalls(name: string): Array<z.core.util.JSONType | null> {
   return transport.calls
     .filter((call) => call.path === `/api/db/rpc/${name}`)
     .map((call) => (call.body === null ? null : JSON.parse(call.body)))
 }
 
-// The file route's factory is bound to the generated route tree at build time.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- `createFileRoute` is bound to the generated route tree at build time, so this suite renders the route component directly and supplies the router context the shell would; the factory only stores the options it is given.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 
-  /** The options the file-route factory receives; the mock stores them. */
   type FileRouteOptions = Parameters<
     ReturnType<typeof router.createFileRoute>
   >[0]
 
   return {
     ...actual,
-    // The route object the module holds: `useSearch`/`useNavigate` read the
-    // state this test sets, so no router is mounted.
+
     createFileRoute: () => (options: FileRouteOptions) => ({
       options,
       useSearch: () => page.search,
@@ -175,7 +154,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-/** A search row in the wire shape the RPC returns. */
 const RECORD_ROW = {
   result_type: 'record',
   record_id: 'rec-1',
@@ -195,14 +173,8 @@ const RECORD_ROW = {
   total_count: 1,
 }
 
-/** The page resolves a result's project id to its name through this lookup. */
 const PROJECTS = [{ id: 'project-a', title: 'Process Development' }]
 
-/**
- * Mount the results page against a router search state the test owns, so a
- * test can move the URL (`page.search`) and re-render the page exactly as a
- * navigation does.
- */
 function mountSearch(search: SearchState = {}) {
   page.search = search
   const SearchPage = Route.options.component
@@ -232,8 +204,7 @@ function mountSearch(search: SearchState = {}) {
 
 afterEach(() => {
   cleanup()
-  // The client shares reads for a second: two cases wire different rows for
-  // the same table, so each must start from an empty cache.
+
   dropSharedReads()
   transport.calls.length = 0
   transport.rows = {}
@@ -409,8 +380,6 @@ describe('Search results page (SRCH-02)', () => {
       expect.objectContaining({ p_query: 'clarification' }),
     )
 
-    // A submitted query is a new URL; the page reads it rather than replaying
-    // what it already had on screen.
     setUrl({ q: 'EXP-0091' })
 
     expect(
@@ -431,8 +400,7 @@ describe('Search count and no-results state (QA3-search-1, QA3-search-2)', () =>
     transport.rpc = { search: [{ ...RECORD_ROW, total_count: '25' }] }
     transport.rows = { projects: PROJECTS }
     mountSearch({ q: 'plate' })
-    // The service's total is stated, with how many are on screen so far; the
-    // "All" facet states the whole of it.
+
     expect(await screen.findByText('1 of 25')).toBeTruthy()
     expect(screen.getAllByText('25')).toHaveLength(1)
   })
@@ -440,8 +408,7 @@ describe('Search count and no-results state (QA3-search-1, QA3-search-2)', () =>
   it('does not blame filters for a miss when only archived is on', async () => {
     transport.rpc = { search: [] }
     mountSearch({ q: 'zzz', archived: true })
-    // The scope is reversible from the panel, and no facet is set, so there is
-    // no "Clear filters" that would change nothing.
+
     expect(
       await screen.findByRole('button', { name: 'Search active work only' }),
     ).toBeTruthy()
@@ -467,7 +434,6 @@ describe('Search count and no-results state (QA3-search-1, QA3-search-2)', () =>
   })
 
   it('counts the types and projects from the server, not the rows loaded', async () => {
-    // One page holds a single row, but the server knows of 268 matches.
     transport.rpc = {
       search_facets: [
         {

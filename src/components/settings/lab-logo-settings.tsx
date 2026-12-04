@@ -12,14 +12,9 @@ import { t } from '#/copy'
 const MAX_BYTES = 1024 * 1024
 const ACCEPTED = ['image/png', 'image/jpeg']
 
-/**
- * The lab's logo (Workspace > General). It saves as soon as it's chosen, apart
- * from the page's Save button, and appears on printouts, PDF reports, client
- * portal pages and the sign-in page.
- */
 export function LabLogoSettings({ canEdit = true }: { canEdit?: boolean }) {
   const contextVersion = useLabLogoVersion()
-  // What this page just did shows at once; the shell catches up behind it.
+
   const [changed, setChanged] = useState<string | null | undefined>(undefined)
   const version = changed === undefined ? contextVersion : changed
   const input = useRef<HTMLInputElement>(null)
@@ -52,7 +47,7 @@ export function LabLogoSettings({ canEdit = true }: { canEdit?: boolean }) {
       }
 
       setChanged(method === 'PUT' ? String(Date.now()) : null)
-      // The pages that show the logo read its version from the shell.
+
       requestShellRefresh()
       toast(
         method === 'PUT'

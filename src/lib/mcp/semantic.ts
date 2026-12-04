@@ -16,7 +16,6 @@ export {
   runSemanticSearch,
 } from '../semantic-tools.server'
 
-/** The two read tools: search by meaning, and published papers when allowed. */
 export function semanticMcpTools() {
   return [
     {

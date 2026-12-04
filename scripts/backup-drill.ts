@@ -1,31 +1,3 @@
-/**
- * The off-site backup drill: proves that a workspace can be brought back from
- * its off-site copy alone, on a database with nothing in it, and measures how
- * long that takes and how old the copy was.
- *
- *   pnpm backup:drill                       # latest off-site backup of the oldest workspace
- *   pnpm backup:drill --run-backup          # take a fresh backup first
- *   pnpm backup:drill --workspace <uuid> --report drill.json
- *
- * What it does, in order, each step timed:
- *   1. finds the workspace's backup destination from its own settings and
- *      refuses one that sits in the same database (that is not off-site);
- *   2. downloads the newest good backup from the bucket and checks its size
- *      and SHA-256 against what the backup recorded;
- *   3. creates a new empty database and migrates it (stands in for a fresh host);
- *   4. restores the archive into it (rows and files) in one transaction;
- *   5. checks the restored rows against the archive's manifest and verifies the
- *      audit hash chain and signed revisions with `audit:verify`'s own check;
- *   6. drops the scratch database and prints a report.
- *
- * Needs `DATABASE_URL` (the live app database, read only for the backup row and
- * target), `MIGRATION_DATABASE_URL` (creates and migrates the scratch database)
- * (plus `DRILL_ADMIN_DATABASE_URL` if the app login may not create databases)
- * and `BETTER_AUTH_SECRET` (the key that opens the sealed bucket secret: key
- * custody is part of what is being proved). The live database is never written
- * to except by `--run-backup`, which makes an ordinary backup. Exits non-zero
- * when any check fails.
- */
 import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { once } from 'node:events'
@@ -134,8 +106,6 @@ async function main(): Promise<void> {
   const archivePath = join(workdir, 'backup.zip')
   const scratch = `sheetbase_drill_${randomBytes(4).toString('hex')}`
 
-  // Creating a database needs a role that may; the app's own login does in a
-  // Compose install. `DRILL_ADMIN_DATABASE_URL` names another if it does not.
   const admin = new Client({
     connectionString: process.env.DRILL_ADMIN_DATABASE_URL ?? env.DATABASE_URL,
   })
@@ -226,8 +196,6 @@ async function main(): Promise<void> {
 
     const restoredRows = report.tables.reduce((n, t) => n + t.rows, 0)
 
-    // What the archive held but a restore never writes (tables that depend on a
-    // secret: API keys, webhook secrets, invitations) is named in the report.
     const notRestored = (backup.rowCount ?? restoredRows) - restoredRows
 
     if (
@@ -238,7 +206,6 @@ async function main(): Promise<void> {
         `Restored ${restoredRows} rows but the backup recorded ${backup.rowCount}, and no table was skipped to explain it.`,
       )
 
-    // Count what is really in the new database, table by table.
     const recount = new Client({ connectionString: scratchUrl })
     await recount.connect()
 
@@ -286,11 +253,11 @@ async function main(): Promise<void> {
       workspaceId,
       backupId,
       backupStartedAt: backup.startedAt,
-      // How much work would have been lost: the copy's age when the drill began.
+
       recoveryPointSeconds: Math.round(
         (startedAt - new Date(backup.startedAt).getTime()) / 1000,
       ),
-      // How long the recovery took from the first download to a verified database.
+
       recoveryTimeSeconds: Math.round((Date.now() - startedAt) / 1000),
       archiveBytes: backup.byteSize,
       rows: restoredRows,

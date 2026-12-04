@@ -34,7 +34,6 @@ const editorStatus = z.object({
 
 const statusKey = ['office-editor', 'status'] as const
 
-/** Whether the workspace has switched the browser editor on. */
 export function useOfficeEditorEnabled(): boolean {
   const status = useQuery({
     queryKey: statusKey,
@@ -52,11 +51,6 @@ export function useOfficeEditorEnabled(): boolean {
   return status.data?.enabled === true
 }
 
-/**
- * Whether the editor is switched on and answering: 'pending' until the app has
- * asked, then 'on' or 'off'. A block that can show the real Office view waits
- * on this rather than drawing its own preview first.
- */
 export function useOfficeEditorLive(): 'pending' | 'on' | 'off' {
   const status = useQuery({
     queryKey: [...statusKey, 'live'],
@@ -104,7 +98,6 @@ async function startSession(
 
   const session = editorSession.parse(await res.json())
 
-  // CODE needs scripts and its origin, so never embed it on the app's own origin.
   if (session.editorOrigin === window.location.origin) {
     throw new Error(t('notebook.officeEditor.failed'))
   }
@@ -112,12 +105,6 @@ async function startSession(
   return session
 }
 
-/**
- * Edit button for an Office file in a notebook. Renders nothing unless the
- * workspace runs the optional browser editor and the file is one it opens.
- * The editor fills the window; closing it returns to the notebook, where the
- * file now has a newer version if anything was saved.
- */
 export function OfficeEditButton({
   fileRecordId,
   fileName,
@@ -153,9 +140,6 @@ export function OfficeEditButton({
   function close() {
     setSession(null)
 
-    // Collabora can finish its last save just after the window closes, so
-    // refresh the file and its versions now and again a moment later; the
-    // block then offers the newer version.
     const refresh = () => {
       void queryClient.invalidateQueries({
         queryKey: notebookQueryKeys.fileObject(fileRecordId),
@@ -203,8 +187,6 @@ export function OfficeEditButton({
   )
 }
 
-/** The editor in a frame: a form posts the access token into it, as the WOPI
- * protocol asks, so the token never appears in an address. */
 function EditorFrame({
   session,
   onClose,
@@ -220,8 +202,6 @@ function EditorFrame({
         : null
 
   return (
-    // React events from a dialog bubble to the notebook block that holds it;
-    // keep them here so the block does not react to focus inside the editor.
     <div
       className="flex h-full min-h-0 flex-1 flex-col"
       onFocus={(e) => e.stopPropagation()}
@@ -248,8 +228,6 @@ function EditorFrame({
   )
 }
 
-/** The editor's page in a frame, entered by a form post so the access token
- * never appears in an address. */
 function WopiFrame({
   session,
   className,
@@ -265,7 +243,6 @@ function WopiFrame({
     formRef.current?.submit()
   }, [session.actionUrl])
 
-  // The editor follows the app's light or dark theme.
   const dark =
     typeof document !== 'undefined' &&
     document.documentElement.dataset.theme === 'dark'
@@ -296,7 +273,7 @@ function WopiFrame({
         className={className}
         // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox -- CODE requires scripts, its own origin and welcome-form POSTs; startSession refuses an initial action on the app's origin before rendering or posting tokens. Redirect/production-header security is not established here.
         sandbox="allow-scripts allow-same-origin allow-forms"
-        // The named frame starts at about:blank; shorthand 'src' would not delegate to its POST destination.
+
         allow={`clipboard-read ${session.editorOrigin}; clipboard-write ${session.editorOrigin}`}
         onLoad={onLoad}
       />
@@ -304,12 +281,6 @@ function WopiFrame({
   )
 }
 
-/**
- * The real Office view of a file, in place in the block: Collabora draws the
- * document, sheet or slides exactly as the application would. Read-only; Edit
- * opens the full editor. The frame starts only when the block is near the
- * screen, so a long notebook does not open every document at once.
- */
 export function OfficeViewer({
   fileRecordId,
   version,
@@ -317,10 +288,10 @@ export function OfficeViewer({
   onUnavailable,
 }: {
   fileRecordId: string
-  /** Changes when the file does, so the view reloads after a new version. */
+
   version: number | null
   tall?: boolean
-  /** Called when the editor cannot show this file, so the caller can fall back. */
+
   onUnavailable?: () => void
 }) {
   const box = React.useRef<HTMLDivElement>(null)
@@ -366,8 +337,6 @@ export function OfficeViewer({
   }, [failed, onUnavailable])
 
   return (
-    // The frame takes focus without any React event; marking it keeps the
-    // notebook from swapping the block for its editor mid-click.
     <div
       ref={box}
       data-keep-preview

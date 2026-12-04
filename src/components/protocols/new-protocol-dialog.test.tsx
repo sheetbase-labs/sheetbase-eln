@@ -1,7 +1,3 @@
-/**
- * J-NBK-04: the Protocols list can start a protocol, which opens on its
- * working document so it can be written and submitted for review.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,

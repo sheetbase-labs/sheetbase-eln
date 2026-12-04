@@ -1,7 +1,3 @@
-/**
- * DSYS-05.4 — models and notebook templates get stable per-workspace
- * MDL-nnnn / TPL-nnnn display ids, assigned on insert and immutable afterwards.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

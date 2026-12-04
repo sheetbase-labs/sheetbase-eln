@@ -26,10 +26,6 @@ const COPY: Record<
   },
 }
 
-/**
- * The warning for an automated instrument that can't import yet, and the one step that
- * moves it forward. Without edit rights the next step is a person, not a button.
- */
 export function ParserFollowUpNotice({
   instrumentName,
   followUp,

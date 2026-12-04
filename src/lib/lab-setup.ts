@@ -1,16 +1,9 @@
-/**
- * The first admin's short setup: the lab's name, its time zone and which
- * starter measurement tables to keep. `api.complete_workspace_setup` does the
- * work and marks the workspace set up; the starter tables are real, editable
- * tables a scientist can import into straight away.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 import type { JsonValue } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
-/** The preferences row's setup skip: workspace id to whether it was skipped. */
 const preferencesSchema = z.object({
   labSetupSkipped: z.record(z.string(), z.boolean()).optional(),
 })
@@ -46,7 +39,6 @@ export async function completeWorkspaceSetup(
   })
 }
 
-/** Adds any starter tables the workspace doesn't have yet. */
 export async function installStarterTables(
   client: DataClient,
   workspaceId: string,
@@ -58,7 +50,6 @@ export async function installStarterTables(
   })
 }
 
-/** The zone the browser is in, when the database knows it; else London. */
 export function browserTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London'
@@ -67,7 +58,6 @@ export function browserTimeZone(): string {
   }
 }
 
-/** Every zone to offer, with the person's own and the workspace's first. */
 export function timeZoneChoices(first: readonly string[]): string[] {
   let all: string[] = []
 
@@ -99,11 +89,6 @@ export function rememberSetupSkipped(workspaceId: string): void {
   }
 }
 
-/**
- * Whether this person skipped setup for the workspace on any device. The skip
- * is kept in their own preferences row (`preferences.labSetupSkipped`), so a
- * second browser does not ask again; localStorage still answers instantly.
- */
 export async function fetchLabSetupSkipped(
   client: DataClient,
   workspaceId: string,
@@ -119,7 +104,6 @@ export async function fetchLabSetupSkipped(
   return skipped?.[workspaceId] === true
 }
 
-/** Record the skip for this person on every device. */
 export async function skipLabSetup(
   client: DataClient,
   workspaceId: string,

@@ -1,12 +1,3 @@
-/**
- * SCI-04 visualisation pipeline: filters, transforms, summaries, error
- * bars, sampling and point provenance. Pure TypeScript. Never mutates the
- * source Dataset.
- *
- * Transforms here are a bounded visualisation set. They are not a second
- * formula engine; the Sheet calculation engine remains the mechanism.
- */
-
 import { z } from 'zod'
 import { chartRowSchema } from './chart-spec'
 import {

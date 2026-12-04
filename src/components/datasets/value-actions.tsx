@@ -37,23 +37,6 @@ import {
   formatSelectedValue,
 } from './value-action-presentation'
 
-/**
- * DSET-01.5 — selected-value actions.
- *
- * The same actions wherever a Dataset value is selected (the Dataset rows
- * inspector and the experiment context that links to it):
- *
- * - Mark out of range: reason category plus an optional comment; the value
- *   stays as recorded and is excluded until the flag is cleared.
- * - Clear flag: clears the active flag (manual or rule-derived `system`).
- * - Request repeat: atomically derives a dilution sample and plans the rows
- *   that will hold the repeat.
- *
- * The caller owns permission gating (`canWrite`) and source-sample lookup; the
- * RPCs remain the authority and any refusal is surfaced as a toast, never an
- * unhandled render error.
- */
-
 export type RepeatSourceSample = Pick<NotebookRecord, 'id' | 'identifier'>
 
 export interface ValueActionsProps {
@@ -61,19 +44,16 @@ export interface ValueActionsProps {
   rowId: string
   fieldId: string
   fieldLabel: string
-  /** Display value; null/undefined renders an em dash. */
+
   value: unknown
-  /**
-   * Active flags on this value. A manual and a system flag can coexist on the
-   * same value, so each is shown and cleared separately.
-   */
+
   flags?: readonly DatasetValueFlag[]
-  /** Hide write actions from a non-writer (`record.create`). */
+
   canWrite: boolean
-  /** Source sample for a repeat; `null` disables the repeat action. */
+
   sourceSample?: RepeatSourceSample | null
   client?: DataClient
-  /** Called after a successful flag, clear or repeat so the caller refreshes. */
+
   onChanged?: () => void
   className?: string
 }
@@ -94,11 +74,6 @@ function flagSourceLabel(flag: DatasetValueFlag): string {
     : t('data.valueActions.setManually')
 }
 
-/**
- * Flag state plus the selected-value actions. Renders the flag state honestly
- * (kind, reason, comment, manual versus system source) and lets a writer clear
- * a system flag by hand, matching the design's override behaviour.
- */
 export function ValueActions({
   datasetId,
   rowId,
@@ -144,8 +119,6 @@ export function ValueActions({
     onError: errorToast(t('data.valueActions.couldClearFlag')),
   })
 
-  // A manual flag clears in one step; a system flag is an override, so the
-  // writer must record why they dismissed the rule.
   const requestClear = (flag: DatasetValueFlag) => {
     if (flag.source === 'system') setClearTarget(flag)
     else clear.mutate({ flagId: flag.id })
@@ -337,10 +310,6 @@ export interface MarkOutOfRangeDialogProps {
   onSubmit: (reason: string, comment: string | null) => void
 }
 
-/**
- * The reusable "Mark out of range" dialog. Reason category is required; the
- * comment is optional. The value is never edited here, which the notice says.
- */
 export function MarkOutOfRangeDialog({
   open,
   onOpenChange,
@@ -443,12 +412,6 @@ export interface ClearSystemFlagDialogProps {
   onSubmit: (reason: string) => void
 }
 
-/**
- * Clearing a rule-generated flag is a review decision, so it records why. The
- * reason is required by the database; the button stays disabled until one is
- * entered. The rule can only be dismissed, not deleted: the value itself is
- * untouched and a later change may flag it again.
- */
 export function ClearSystemFlagDialog({
   open,
   onOpenChange,

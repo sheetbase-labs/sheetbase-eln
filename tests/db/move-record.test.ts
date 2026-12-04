@@ -1,9 +1,3 @@
-/**
- * Moving records by workflow: a lab's own workflow lets a record move to any of
- * its statuses and enforces the rules (review, signature, reason, required
- * fields); built-in workflows keep today's moves exactly; signed records stay
- * locked; every move sends `record.status_changed`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -39,7 +33,6 @@ async function newRecord(kind: string, status = 'draft', fields = '{}') {
   return id
 }
 
-/** The call is refused, saying why. */
 async function expectDenied(promise: Promise<unknown>, why: RegExp) {
   await expect(promise).rejects.toThrow(why)
 }

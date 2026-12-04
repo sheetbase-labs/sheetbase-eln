@@ -3,12 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { EmptyState } from './empty-state'
 
-/**
- * The empty state's contract (DESIGN.md, Application states): it says what is
- * absent and offers one relevant next action. The action and the description
- * are the point of the component; the deprecated `body` alias was deleted once
- * the sweep landed and nothing but this test used it.
- */
 afterEach(cleanup)
 
 describe('EmptyState', () => {

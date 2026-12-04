@@ -1,14 +1,3 @@
-/**
- * Hypothesis tests that sit beside `stats.ts`: Student, Welch and paired
- * t-tests, Mann–Whitney, Tukey and Dunnett comparisons after a one-way
- * ANOVA, multiple-testing corrections, and Kaplan–Meier survival with the
- * log-rank test.
- *
- * Everything here is pure and deterministic. A test that is undefined for the
- * data at hand returns null rather than a made-up number, in the same way as
- * the rest of the analysis kernel.
- */
-
 import {
   logGamma,
   regularizedIncompleteBeta,
@@ -16,19 +5,10 @@ import {
   tTwoSidedP,
 } from './stats'
 
-// ---------------------------------------------------------------------------
-// Distributions
-// ---------------------------------------------------------------------------
-
-/** Standard normal density. */
 export function normalPdf(x: number): number {
   return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
 }
 
-/**
- * Standard normal CDF to double precision (Hart's rational approximation as
- * published by West, 2005).
- */
 export function normalCdf(x: number): number {
   if (Number.isNaN(x)) return Number.NaN
   const abs = Math.abs(x)
@@ -68,12 +48,10 @@ export function normalCdf(x: number): number {
   return x > 0 ? 1 - cum : cum
 }
 
-/** Two-sided p-value of a standard normal statistic. */
 export function normalTwoSidedP(z: number): number {
   return 2 * (1 - normalCdf(Math.abs(z)))
 }
 
-/** CDF of Student's t distribution. */
 export function tCdf(t: number, df: number): number {
   if (!Number.isFinite(t) || !(df > 0)) return Number.NaN
   const tail = 0.5 * tTwoSidedP(t, df)
@@ -81,7 +59,6 @@ export function tCdf(t: number, df: number): number {
   return t >= 0 ? 1 - tail : tail
 }
 
-/** Quantile of Student's t distribution (bisection on the CDF). */
 export function tQuantile(p: number, df: number): number {
   if (!(p > 0 && p < 1) || !(df > 0)) return Number.NaN
 
@@ -105,7 +82,6 @@ export function tQuantile(p: number, df: number): number {
   return (lo + hi) / 2
 }
 
-/** Regularized lower incomplete gamma P(a, x). */
 export function gammaP(a: number, x: number): number {
   if (!(a > 0) || !(x >= 0)) return Number.NaN
 
@@ -125,7 +101,6 @@ export function gammaP(a: number, x: number): number {
     return sum * Math.exp(-x + a * Math.log(x) - logGamma(a))
   }
 
-  // Continued fraction for Q(a, x), modified Lentz.
   const tiny = 1e-300
   let b = x + 1 - a
   let c = 1 / tiny
@@ -151,7 +126,6 @@ export function gammaP(a: number, x: number): number {
   return 1 - Math.exp(-x + a * Math.log(x) - logGamma(a)) * h
 }
 
-/** Upper-tail p-value of a χ² statistic with `df` degrees of freedom. */
 export function chiSquareUpperP(x: number, df: number): number {
   if (!Number.isFinite(x) || !(df > 0)) return Number.NaN
 
@@ -160,15 +134,10 @@ export function chiSquareUpperP(x: number, df: number): number {
   return Math.max(0, 1 - gammaP(df / 2, x / 2))
 }
 
-// ---------------------------------------------------------------------------
-// Multiple-testing corrections
-// ---------------------------------------------------------------------------
-
 export const P_ADJUSTMENTS = ['none', 'bonferroni', 'holm', 'bh'] as const
 
 export type PAdjustment = (typeof P_ADJUSTMENTS)[number]
 
-/** Adjust a family of p-values. Order of the input is preserved. */
 export function adjustPValues(p: number[], method: PAdjustment): number[] {
   const m = p.length
 
@@ -188,7 +157,6 @@ export function adjustPValues(p: number[], method: PAdjustment): number[] {
     return out
   }
 
-  // Benjamini–Hochberg
   let running = 1
 
   for (let rank = m - 1; rank >= 0; rank--) {
@@ -199,10 +167,6 @@ export function adjustPValues(p: number[], method: PAdjustment): number[] {
 
   return out
 }
-
-// ---------------------------------------------------------------------------
-// t-tests
-// ---------------------------------------------------------------------------
 
 export const T_TEST_KINDS = [
   'welch',
@@ -219,14 +183,14 @@ export interface TTestResult {
   n2: number | null
   mean1: number
   mean2: number | null
-  /** Mean difference (group 1 − group 2, paired differences, or mean − mu). */
+
   difference: number
   se: number
   t: number
   df: number
   p: number
   ci95: { lo: number; hi: number }
-  /** Cohen's d (pooled SD; SD of differences when paired). */
+
   effectSize: number | null
 }
 
@@ -254,7 +218,6 @@ function result(
   }
 }
 
-/** One-sample t-test of the mean against `mu`. Null when n < 2 or no spread. */
 export function oneSampleTTest(values: number[], mu = 0): TTestResult | null {
   const x = finite(values)
   const s = summaryStats(x)
@@ -273,7 +236,6 @@ export function oneSampleTTest(values: number[], mu = 0): TTestResult | null {
   })
 }
 
-/** Welch's unequal-variance two-sample t-test. */
 export function welchTTest(a: number[], b: number[]): TTestResult | null {
   const x = finite(a)
   const y = finite(b)
@@ -303,7 +265,6 @@ export function welchTTest(a: number[], b: number[]): TTestResult | null {
   })
 }
 
-/** Student's equal-variance two-sample t-test. */
 export function studentTTest(a: number[], b: number[]): TTestResult | null {
   const x = finite(a)
   const y = finite(b)
@@ -330,10 +291,6 @@ export function studentTTest(a: number[], b: number[]): TTestResult | null {
   })
 }
 
-/**
- * Paired t-test. The two arrays are matched by position; pairs where either
- * value is missing are dropped. Returns null if the arrays differ in length.
- */
 export function pairedTTest(a: number[], b: number[]): TTestResult | null {
   if (a.length !== b.length) return null
   const diffs: number[] = []
@@ -364,28 +321,22 @@ export function pairedTTest(a: number[], b: number[]): TTestResult | null {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Mann–Whitney U
-// ---------------------------------------------------------------------------
-
 export interface MannWhitneyResult {
   n1: number
   n2: number
   u1: number
   u2: number
-  /** The smaller of u1 and u2. */
+
   u: number
   p: number
   method: 'exact' | 'normal_approximation'
   median1: number
   median2: number
-  /** Rank-biserial correlation, in [−1, 1]. */
+
   effectSize: number
 }
 
-/** Number of ways to get U = u with sizes (n, m): DP table of counts. */
 function mannWhitneyCounts(n: number, m: number): number[] {
-  // c[i][j] is an array of counts over u for sizes (i, j).
   const table: number[][][] = []
 
   for (let i = 0; i <= n; i++) {
@@ -403,7 +354,6 @@ function mannWhitneyCounts(n: number, m: number): number[] {
       const viaJ = table[i][j - 1]
 
       for (let u = 0; u < size; u++) {
-        // Largest element is from sample 1: it beats all j of sample 2.
         const a = u - j >= 0 && u - j < viaI.length ? viaI[u - j] : 0
         const b = u < viaJ.length ? viaJ[u] : 0
         row[u] = a + b
@@ -416,7 +366,6 @@ function mannWhitneyCounts(n: number, m: number): number[] {
   return table[n][m]
 }
 
-/** Two-sided Mann–Whitney U test (exact for small untied samples). */
 export function mannWhitneyU(
   a: number[],
   b: number[],
@@ -498,10 +447,6 @@ export function mannWhitneyU(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Simpson integration helper
-// ---------------------------------------------------------------------------
-
 function simpson(f: (x: number) => number, a: number, b: number, n: number) {
   const steps = n % 2 === 0 ? n : n + 1
   const h = (b - a) / steps
@@ -512,7 +457,6 @@ function simpson(f: (x: number) => number, a: number, b: number, n: number) {
   return (sum * h) / 3
 }
 
-/** Density of s = χ_ν / √ν. */
 function scaledChiDensity(s: number, df: number): number {
   if (!(s > 0)) return 0
 
@@ -526,7 +470,6 @@ function scaledChiDensity(s: number, df: number): number {
   return Math.exp(logDensity)
 }
 
-/** Integrate `inner(s)` against the density of s = χ_ν / √ν. */
 function overScaledChi(inner: (s: number) => number, df: number): number {
   if (df > 2000) return inner(1)
   const spread = 8 / Math.sqrt(2 * df)
@@ -536,19 +479,13 @@ function overScaledChi(inner: (s: number) => number, df: number): number {
   return simpson((s) => scaledChiDensity(s, df) * inner(s), lo, hi, 240)
 }
 
-// ---------------------------------------------------------------------------
-// Studentised range (Tukey)
-// ---------------------------------------------------------------------------
-
 function rangeProbability(w: number, k: number): number {
-  // P(range of k standard normals < w)
   const f = (z: number) =>
     normalPdf(z) * Math.max(0, normalCdf(z) - normalCdf(z - w)) ** (k - 1)
 
   return k * simpson(f, -8, 8 + w, 240)
 }
 
-/** CDF of the studentised range with k groups and df error degrees of freedom. */
 export function studentizedRangeCdf(q: number, k: number, df: number): number {
   if (!(q > 0)) return 0
 
@@ -563,12 +500,10 @@ export function studentizedRangeCdf(q: number, k: number, df: number): number {
   )
 }
 
-/** Upper-tail probability of the studentised range (Tukey adjusted p). */
 export function studentizedRangeUpperP(q: number, k: number, df: number) {
   return Math.max(0, 1 - studentizedRangeCdf(q, k, df))
 }
 
-/** Critical studentised range value (e.g. 0.95 for a 5% familywise level). */
 export function studentizedRangeQuantile(
   prob: number,
   k: number,
@@ -591,17 +526,6 @@ export function studentizedRangeQuantile(
   return (lo + hi) / 2
 }
 
-// ---------------------------------------------------------------------------
-// Dunnett many-to-one
-// ---------------------------------------------------------------------------
-
-/**
- * P(max |T_i| < d) for Dunnett's many-to-one comparisons against a control,
- * allowing unequal group sizes. The correlation between comparisons has a
- * one-factor form (each shares the control mean), so the multivariate t
- * reduces to a two-dimensional integral over the control's normal deviate and
- * the pooled SD.
- */
 export function dunnettCdf(
   d: number,
   groupSizes: number[],
@@ -633,7 +557,6 @@ export function dunnettCdf(
   return Math.min(1, Math.max(0, overScaledChi(inner, df)))
 }
 
-/** Critical |t| for Dunnett's test at the given familywise coverage. */
 export function dunnettCritical(
   prob: number,
   groupSizes: number[],
@@ -657,10 +580,6 @@ export function dunnettCritical(
   return (lo + hi) / 2
 }
 
-// ---------------------------------------------------------------------------
-// Post-hoc comparisons after a one-way ANOVA
-// ---------------------------------------------------------------------------
-
 export const POST_HOC_METHODS = [
   'tukey',
   'dunnett',
@@ -673,10 +592,10 @@ export type PostHocMethod = (typeof POST_HOC_METHODS)[number]
 export interface PostHocComparison {
   group1: string
   group2: string
-  /** group1 mean − group2 mean. For Dunnett, group2 is always the control. */
+
   difference: number
   se: number
-  /** t statistic (Tukey reports q = |t|·√2 as well). */
+
   t: number
   q: number | null
   pAdjusted: number
@@ -693,12 +612,6 @@ export interface PostHocResult {
   comparisons: PostHocComparison[]
 }
 
-/**
- * Pairwise comparisons using the ANOVA's pooled within-group variance.
- * Tukey–Kramer handles unequal group sizes. Dunnett compares each group with
- * `control` only. Bonferroni and Holm run pooled-variance t-tests over all
- * pairs. Null when the ANOVA itself is undefined or `control` is unknown.
- */
 export function postHocComparisons(
   groups: Array<{ group: string; values: number[] }>,
   method: PostHocMethod,
@@ -826,14 +739,9 @@ export function postHocComparisons(
   return { method, alpha, msWithin, dfWithin, control, comparisons }
 }
 
-// ---------------------------------------------------------------------------
-// Kaplan–Meier survival and the log-rank test
-// ---------------------------------------------------------------------------
-
 export interface SurvivalObservation {
-  /** Time to event or to censoring; must be ≥ 0. */
   time: number
-  /** True when the event happened; false when the subject was censored. */
+
   event: boolean
   group: string
 }
@@ -844,9 +752,9 @@ export interface KaplanMeierStep {
   events: number
   censored: number
   survival: number
-  /** Greenwood standard error of the survival estimate. */
+
   se: number
-  /** 95% confidence band (log–log transform), clipped to [0, 1]. */
+
   lo: number
   hi: number
 }
@@ -933,13 +841,13 @@ export function kaplanMeier(
 
 export interface LogRankResult {
   groups: string[]
-  /** Observed and expected events per group. */
+
   observed: number[]
   expected: number[]
   chiSquare: number
   df: number
   p: number
-  /** Two groups only: hazard ratio of the second group vs the first (O/E method). */
+
   hazardRatio: { hr: number; lo: number; hi: number } | null
 }
 
@@ -967,7 +875,6 @@ function solveLinear(matrix: number[][], rhs: number[]): number[] | null {
   return a.map((row, i) => row[n] / row[i])
 }
 
-/** Log-rank test across two or more groups. Null if undefined. */
 export function logRankTest(
   observations: SurvivalObservation[],
 ): LogRankResult | null {
@@ -1059,5 +966,4 @@ export function logRankTest(
   }
 }
 
-/** Convenience: re-export for callers that only import from this module. */
 export { regularizedIncompleteBeta }

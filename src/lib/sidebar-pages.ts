@@ -1,11 +1,6 @@
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
 
-/**
- * Pages a lab took out of everyone's sidebar (Settings > Lab setup >
- * Sidebar, migration 0084). Hiding a page only changes the sidebar: the page
- * still opens from search, links and the command palette.
- */
 export const sidebarPagesQueryKey = (workspaceId: string) =>
   ['sidebar-pages', workspaceId] as const
 

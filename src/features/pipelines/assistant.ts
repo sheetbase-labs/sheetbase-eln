@@ -1,4 +1,3 @@
-/** Pipeline and plugin cards in the browser: which actions are ours, how they run, their words. */
 import { isPipelinesAction } from '#/lib/assistant-pipelines'
 import type {
   PipelinesAction,
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPipelinesAction,
   async run(client, action) {
-    // Pipeline and plugin jobs load only when a card's button is pressed.
     const { runPipelinesAction } = await import('#/lib/assistant-pipelines-run')
 
     return runPipelinesAction(client, action)

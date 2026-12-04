@@ -8,7 +8,6 @@ import type {
 const tableHref = (definitionId: string) => `/models/${definitionId}`
 const datasetHref = (datasetId: string) => `/datasets/${datasetId}`
 
-/** Runs a dataset or measurement table card's action. Loaded only in the browser, when a button is pressed. */
 export async function runDatasetsAction(
   client: DataClient,
   action: DatasetsAction,
@@ -39,8 +38,6 @@ export async function runDatasetsAction(
       )
 
       if (action.parentId && action.fields.length > 0) {
-        // A table that extends another starts with the parent's columns; its
-        // own come after them.
         const inherited = await client.list<TableField>(
           'dataset_schema_version_fields',
           `?schema_version_id=eq.${encodeURIComponent(created.schema_version_id)}&order=display_order.asc`,

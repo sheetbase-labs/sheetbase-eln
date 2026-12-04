@@ -14,7 +14,6 @@ const supportDecision = {
   typescript: languageSupport,
 }
 
-/** `sdks/support-matrix.json`, decoded at the file boundary. */
 const supportMatrix = z.object({
   contract: z.object({
     apiVersion: z.string(),
@@ -89,7 +88,6 @@ function rpcWrapperBlock(file: string, name: string): string {
   return source.slice(start, end)
 }
 
-/** The request body of one generated RPC operation. */
 const jsonRequestBody = z.object({
   requestBody: z.object({
     content: z.record(
@@ -204,7 +202,6 @@ const resourceFiles = {
   },
 } satisfies Partial<Record<string, { python: string; typescript: string }>>
 
-/** The SDK files that wrap a matrix resource, when it has a hand-written one. */
 function resourceFilesFor(resource: string) {
   for (const [name, files] of Object.entries(resourceFiles)) {
     if (name === resource) return files
@@ -213,10 +210,6 @@ function resourceFilesFor(resource: string) {
   return undefined
 }
 
-// The Python SDK's typed layer is generated from the contract
-// (`pnpm sdk:generate`, checked in CI). Operations without a hand-written
-// matrix decision are covered there and by both SDKs' generic table/RPC
-// methods, so a new public endpoint never needs a matrix row to ship.
 const generatedTables = readFileSync(
   'sdks/python/src/sheetbase/_generated/tables.py',
   'utf8',
@@ -333,7 +326,6 @@ describe('SDK-01 public-contract support matrix', () => {
     )
     expect(
       matrix.rpcs.every((entry) =>
-        // The lab actions are reached through the SDKs' generic RPC helper.
         entry.resource === 'lab'
           ? entry.python === 'generic'
           : entry.python === 'resource',
@@ -396,10 +388,6 @@ describe('SDK-01 public-contract support matrix', () => {
   })
 
   it('keeps record_links reads in the frozen public contract', () => {
-    // KNOW-03: relationship reads need no new endpoint — GET/HEAD
-    // /api/db/record_links is the existing public domain contract and both
-    // SDKs reach it through their generic table readers. Pin the frozen
-    // surface so silently dropping link reads fails here.
     const pathItem = z
       .object({
         get: z.object({ operationId: z.string().optional() }).optional(),

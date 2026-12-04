@@ -26,12 +26,6 @@ import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { z } from 'zod'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for planning and reporting (see `assistant-studies.ts`). Each builder
- * finds what the person named under their own access, checks what it can, and
- * returns a card saying exactly what will change. Nothing is written here.
- */
-
 export type StudiesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -91,7 +85,6 @@ export function studiesProposalDefs(): ProviderToolDef[] {
 
 const fail = (message: string): StudiesOutcome => ({ ok: false, message })
 
-/** A date the person gave, as noon UTC so it never slips a day. */
 const atNoon = (day: string) => `${day}T12:00:00Z`
 
 interface TaskRow {
@@ -126,7 +119,6 @@ async function findTask(
   )
 }
 
-/** The editable half of a planner-task change, named where the card is built. */
 type ProposalTaskEdit = Partial<
   Pick<
     z.infer<typeof proposeStudyTaskUpdateSchema>,

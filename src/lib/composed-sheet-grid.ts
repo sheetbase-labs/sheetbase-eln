@@ -28,8 +28,7 @@ export function composedSheetGridMatrix(
   }))
 
   const rows = snapshot.boundProjection?.rows ?? []
-  // GRID-05: column ids hoisted out of the per-row loop; a missing value
-  // entry reads as null instead of throwing (unmatched provenance shape).
+
   const columnIds = columns.map((column) => column.id)
 
   return {

@@ -1,10 +1,3 @@
-/**
- * EXP-04.1 — the notebook's template-version banner.
- *
- * Proves the banner states the pinned version and the newer published version
- * and links to the per-notebook update view; that it disappears when there is
- * nothing newer to take; and that it never applies anything by itself.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -93,7 +86,6 @@ const templateWire = {
   updated_by_user_id: null,
 }
 
-/** The real client decodes controlled HTTP responses; any write is still observed. */
 function bannerTransport(versions: TemplateVersionWire[]) {
   return vi.fn<typeof fetch>(async (input) => {
     const url = new URL(
@@ -154,11 +146,10 @@ describe('NotebookTemplateUpgradeBanner (EXP-04.1)', () => {
     const { transport } = renderBanner(V3, [
       versionWire(V3, 3, 'published'),
       versionWire(V4, 4, 'published'),
-      // A newer draft is not something to take.
+
       versionWire(V5, 5, 'draft'),
     ])
 
-    // The action is an anchor (styled as a button), never a form submit.
     const link = await waitFor(() => {
       const found = screen.getByRole('button', { name: /review v\s*4/i })
       expect(found.tagName).toBe('A')
@@ -173,7 +164,6 @@ describe('NotebookTemplateUpgradeBanner (EXP-04.1)', () => {
       'has a new version (v4). This notebook stays on v3 until you choose.',
     )
 
-    // Informational only: nothing is previewed, applied or written.
     expect(transport).not.toHaveBeenCalledWith(
       expect.stringContaining('/rpc/apply_notebook_template_upgrade'),
       expect.anything(),

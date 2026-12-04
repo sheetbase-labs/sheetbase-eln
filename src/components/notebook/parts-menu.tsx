@@ -42,7 +42,6 @@ import { partSignoffQueryKeys, setPartsSignOff } from '#/lib/part-signoff'
 import { useUserNames } from '#/lib/user-names'
 import { adminQueryKeys, fetchWorkspaceMembers } from '#/lib/workspace-admin'
 
-/** Refresh everything a change to the parts touches. */
 function useRefreshParts(recordId: string) {
   const queryClient = useQueryClient()
 
@@ -71,11 +70,6 @@ type Editing =
   | { kind: 'amend'; part: PartProgress }
   | null
 
-/**
- * Adding and changing parts: one menu, shown to whoever can edit the notebook.
- * Everything here is one database call, so the strip, the outline, the
- * assistant and the API all change parts the same way.
- */
 export function PartsMenu({
   recordId,
   expId,
@@ -89,13 +83,12 @@ export function PartsMenu({
   parts: readonly PartProgress[]
   shown: PartProgress
   workspaceId?: string
-  /** Change the rule that opens the shown part. */
+
   onEditGate?: () => void
 }) {
   const [editing, setEditing] = React.useState<Editing>(null)
   const refresh = useRefreshParts(recordId)
 
-  // useRefreshParts owns part, signoff, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const move = useMutation({
     mutationFn: (afterPartId: string | null) =>
@@ -104,7 +97,6 @@ export function PartsMenu({
     onError: () => toast.error(t('notebook.parts.couldNotChange')),
   })
 
-  // useRefreshParts owns part, signoff, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const done = useMutation({
     mutationFn: (value: boolean) =>
@@ -122,7 +114,6 @@ export function PartsMenu({
 
   const requiresSignOff = parts.some((part) => part.requiresSignOff)
 
-  // useRefreshParts owns part, signoff, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const signOff = useMutation({
     mutationFn: (required: boolean) =>
@@ -247,7 +238,6 @@ export function PartsMenu({
   )
 }
 
-/** A part edit owns its dialog and any navigation after the refreshed write. */
 function PartEditingDialog({
   editing,
   recordId,
@@ -328,7 +318,6 @@ function PartEditingDialog({
   }
 }
 
-/** Add a part, or rename, reschedule and reassign one. */
 export function PartFormDialog({
   recordId,
   workspaceId,
@@ -339,9 +328,9 @@ export function PartFormDialog({
 }: {
   recordId: string
   workspaceId?: string
-  /** The part being changed; absent when adding. */
+
   part?: PartProgress
-  /** The part a new one goes after. */
+
   after?: PartProgress | null
   onClose: () => void
   onSaved: (created: boolean) => void | Promise<void>
@@ -393,7 +382,6 @@ export function PartFormDialog({
       })
     },
     onSuccess: async (row) => {
-      // A new part can be given a person straight away.
       if (adding && assignee !== '') {
         await updateExperimentPart(notebookDataClient, {
           partId: row.id,
@@ -572,10 +560,6 @@ function DeletePartDialog({
   )
 }
 
-/**
- * Split an experiment that has no parts: one part for each section that starts
- * with a heading (or one part holding everything, to add the rest by hand).
- */
 export function SplitIntoPartsDialog({
   recordId,
   points,
@@ -587,7 +571,6 @@ export function SplitIntoPartsDialog({
 }) {
   const refresh = useRefreshParts(recordId)
 
-  // useRefreshParts owns part, signoff, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const split = useMutation({
     mutationFn: () =>
@@ -639,11 +622,6 @@ export function SplitIntoPartsDialog({
   )
 }
 
-/**
- * For an experiment with no parts: the way to split it. Each section that
- * starts with a heading becomes a part; with no headings it starts with one part
- * that holds everything, and the rest are added from there.
- */
 export function SplitIntoPartsAction({
   recordId,
   expId,
@@ -663,7 +641,6 @@ export function SplitIntoPartsAction({
   const navigate = useNavigate()
   const points = React.useMemo(() => splitPointsAtHeadings(blocks), [blocks])
 
-  // useRefreshParts owns part, signoff, block and record invalidation.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const start = useMutation({
     mutationFn: () =>

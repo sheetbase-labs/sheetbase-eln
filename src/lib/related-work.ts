@@ -1,19 +1,3 @@
-/**
- * FIND-03 — Contextual discovery & related work.
- *
- * A unified "related work" aggregator built ONLY on existing RLS-filtered
- * reads: outgoing `record_links`, incoming links (`target_record_id` plus the
- * per-kind `link_type` patterns from templates/material/samples), bidirectional
- * lineage links, sheet-instance provenance columns, dataset schema
- * relationships and the model they share. PostgreSQL/RLS stays
- * authoritative — there is no shadow knowledge graph here, just one bounded
- * fan-out over the same PostgREST boundary as the rest of the app, with
- * labels and destinations resolved through `navigation.ts`.
- *
- * Every item carries a transparent human reason (`Linked by EXP-12`,
- * `Used as template in EXP-31`, …). Unresolvable or
- * invisible objects are dropped, never surfaced as errors.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import type { DataClient } from './data-client'
@@ -38,41 +22,30 @@ import { fetchSheetInstance } from './sheet-instance-data'
 import { fetchTemplateUsage } from './templates'
 import { listByIds } from '#/lib/chunk-ids'
 
-// ---------------------------------------------------------------------------
-// Public shapes.
-// ---------------------------------------------------------------------------
-
-/** Canonical object classes related work can point at. */
 export type RelatedWorkKind =
   'record' | 'dataset' | 'sheet' | 'template' | 'project'
 
 export interface RelatedWorkItem {
   kind: RelatedWorkKind
   id: string
-  /** Record kind for `record` items (drives `recordDestination`); else null. */
+
   recordKind: string | null
   label: string
   identifier: string | null
-  /** Transparent human reason, e.g. `Linked by EXP-12`. */
+
   reason: string
-  /** Canonical destination resolved through `navigation.ts`. */
+
   destination: string
 }
 
-/** Hard cap on the rendered list — discovery stays a compact panel. */
 export const RELATED_WORK_LIMIT = 12
 
-/** Per-source bound so one chatty source cannot dominate the fan-out. */
 export const RELATED_WORK_SOURCE_LIMIT = 25
 
 export const relatedWorkQueryKeys = {
   related: (kind: string, id: string) => ['related-work', kind, id] as const,
 }
 
-/**
- * Map a global-search result class onto the related-work kind space. Files
- * are file records, so they resolve through the record surface.
- */
 export function searchResultToRelatedKind(
   resultType: string,
 ): RelatedWorkKind | null {
@@ -92,12 +65,6 @@ export function searchResultToRelatedKind(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Reason vocabulary — one place so the panel, tests and future surfaces
-// agree on the transparent labels.
-// ---------------------------------------------------------------------------
-
-/** Reason for an outgoing link from the seed to `identifier`. */
 export function outgoingLinkReason(
   linkType: string,
   identifier: string,
@@ -130,7 +97,6 @@ export function outgoingLinkReason(
   }
 }
 
-/** Reason for an incoming link from `identifier` to the seed. */
 export function incomingLinkReason(
   linkType: string,
   identifier: string,
@@ -152,16 +118,6 @@ export function incomingLinkReason(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Pure aggregation core — deterministic, capped, fully testable without I/O.
-// ---------------------------------------------------------------------------
-
-/**
- * One unresolved candidate. `rank` orders relation strength: 0 for direct
- * record links, 1 for usage/provenance, 2 for cohort membership. Within a
- * rank the output is alphabetical so the panel never flickers between
- * identical-strength candidates.
- */
 export interface RelatedWorkCandidate {
   kind: RelatedWorkKind
   id: string
@@ -172,7 +128,6 @@ export interface RelatedWorkCandidate {
   rank: number
 }
 
-/** Canonical destination for a related item (navigation.ts only). */
 export function relatedDestination(
   kind: RelatedWorkKind,
   id: string,
@@ -192,7 +147,6 @@ export function relatedDestination(
   }
 }
 
-/** Human type label for a related item (record kinds reuse the canonical map). */
 export function relatedKindLabel(
   kind: RelatedWorkKind,
   recordKind: string | null = null,
@@ -211,11 +165,6 @@ export function relatedKindLabel(
   }
 }
 
-/**
- * Assemble the final panel list: drop the seed itself and unlabelled
- * candidates, dedupe by kind+id keeping the strongest (lowest-rank) reason,
- * sort deterministically (rank, kind, label, id) and cap.
- */
 export function assembleRelatedWork(
   seedKind: RelatedWorkKind,
   seedId: string,
@@ -256,10 +205,6 @@ export function assembleRelatedWork(
       ),
     }))
 }
-
-// ---------------------------------------------------------------------------
-// Live fetch — one bounded fan-out over existing RLS-filtered readers.
-// ---------------------------------------------------------------------------
 
 interface IncomingLinkWire {
   id: string
@@ -302,7 +247,6 @@ interface TemplateLabelWire {
   lifecycle: string
 }
 
-/** Never let one source failure poison the whole panel. */
 async function quiet<T>(promise: Promise<T>, fallback: T): Promise<T> {
   try {
     return await promise
@@ -311,11 +255,6 @@ async function quiet<T>(promise: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-/**
- * Batch-resolve record ids to openable labels. Records that are gone,
- * archived, deleted or simply invisible under RLS come back absent and are
- * dropped by the caller — never rendered as stubs.
- */
 async function resolveRecordLabels(
   client: DataClient,
   ids: readonly string[],
@@ -351,7 +290,6 @@ async function resolveRecordLabels(
   return byId
 }
 
-/** Resolve a dataset target held only by name (links carry no dataset id). */
 async function resolveDatasetByName(
   client: DataClient,
   name: string,
@@ -373,12 +311,6 @@ async function resolveDatasetByName(
   return { id: row.id, name: row.name }
 }
 
-/**
- * Fetch related work for any canonical object. Every read goes through the
- * same PostgREST boundary (and RLS) as the rest of the app; anything the
- * caller cannot see is absent and therefore dropped. Never throws — an
- * unresolvable seed yields an empty list so the panel stays silent.
- */
 export async function fetchRelatedWork(
   kind: RelatedWorkKind,
   id: string,
@@ -389,7 +321,6 @@ export async function fetchRelatedWork(
   try {
     const items = await fetchRelatedFor(kind, id, client)
 
-    // An object is never related work for itself, however it was reached.
     return items.filter((item) => !(item.kind === kind && item.id === id))
   } catch {
     return []
@@ -415,8 +346,6 @@ function fetchRelatedFor(
   }
 }
 
-// --- Record seeds ----------------------------------------------------------
-
 async function fetchRelatedForRecord(
   client: DataClient,
   recordId: string,
@@ -440,11 +369,9 @@ async function fetchRelatedForRecord(
         ),
         [],
       ),
-      // Bidirectional lineage links (source or target in set) — the same
-      // rows as above viewed both ways; `assembleRelatedWork` dedupes to
-      // the strongest reason per object.
+
       quiet(fetchLineageLinks(client, [recordId]), []),
-      // Reagent-style links address the target by identifier, not id.
+
       seed.identifier
         ? quiet(
             client.list<IncomingLinkWire>(
@@ -463,8 +390,6 @@ async function fetchRelatedForRecord(
       ),
     ])
 
-  // Outgoing record targets resolve by id; dataset targets carry only a
-  // name and resolve separately below.
   const outRecords: { id: string; recordKind: string; reason: string }[] = []
   const outDatasets: { name: string; reason: string }[] = []
 
@@ -507,8 +432,6 @@ async function fetchRelatedForRecord(
     }
   }
 
-  // Incoming sources always carry a source record id; first-seen link type
-  // wins so the direct incoming query outranks the by-identifier fallback.
   const incomingLinkType = new Map<string, string>()
 
   const noteIncoming = (sourceId: string, linkType: string) => {
@@ -601,8 +524,6 @@ async function fetchRelatedForRecord(
   return assembleRelatedWork('record', recordId, candidates)
 }
 
-// --- Dataset seeds ---------------------------------------------------------
-
 async function fetchRelatedForDataset(
   client: DataClient,
   datasetId: string,
@@ -631,8 +552,6 @@ async function fetchRelatedForDataset(
 
   if (!seed || seed.lifecycle !== 'active') return []
 
-  // Schema-mediated sibling datasets: dataset → schema version → schema →
-  // relationships → sibling schemas → sibling datasets (all existing reads).
   const siblingCandidates: RelatedWorkCandidate[] = []
 
   if (seed.schema_version_id) {
@@ -731,8 +650,6 @@ async function fetchRelatedForDataset(
   return assembleRelatedWork('dataset', datasetId, candidates)
 }
 
-// --- Sheet seeds -----------------------------------------------------------
-
 async function fetchRelatedForSheet(
   client: DataClient,
   sheetId: string,
@@ -775,7 +692,6 @@ async function fetchRelatedForSheet(
     }
   }
 
-  // Shared model membership: sheets instantiated from the same definition.
   if (seed.sourceDefinitionVersionId) {
     const siblings = await quiet(
       client.list<SheetProvenanceWire>(
@@ -800,8 +716,6 @@ async function fetchRelatedForSheet(
 
   return assembleRelatedWork('sheet', sheetId, candidates)
 }
-
-// --- Template seeds --------------------------------------------------------
 
 async function fetchRelatedForTemplate(
   client: DataClient,
@@ -909,8 +823,6 @@ async function fetchRelatedForTemplate(
   return assembleRelatedWork('template', templateId, candidates)
 }
 
-// --- Project seeds ---------------------------------------------------------
-
 async function fetchRelatedForProject(
   client: DataClient,
   projectId: string,
@@ -939,11 +851,6 @@ async function fetchRelatedForProject(
   return assembleRelatedWork('project', projectId, candidates)
 }
 
-// ---------------------------------------------------------------------------
-// Hook — the same declarative shape as the notebook queries.
-// ---------------------------------------------------------------------------
-
-/** Reactive related-work list for panels; silent while the id is absent. */
 export function useRelatedWork(
   kind: RelatedWorkKind,
   id: string | null,

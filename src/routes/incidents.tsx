@@ -4,10 +4,6 @@ import { IncidentLog } from '#/components/incidents/incident-log'
 import { hasCapability } from '#/lib/capability'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/**
- * Incidents: every record of the record models ticked as an incident log
- * (migration 0081). There is no fixed incident type; a lab chooses what it logs.
- */
 export const Route = createFileRoute('/incidents')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

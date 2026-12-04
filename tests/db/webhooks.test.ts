@@ -1,10 +1,3 @@
-/**
- * API-06 — Webhooks integration test.
- *
- * Tests webhook subscription CRUD, delivery record creation, replay,
- * auto-disablement, and capability enforcement against a freshly migrated
- * database.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -29,7 +22,6 @@ beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
   db = drizzle(migratorUrl(), { schema })
 
-  // Create users and workspace.
   await db.insert(schema.user).values([
     {
       id: OWNER_A,
@@ -63,7 +55,6 @@ beforeAll(async () => {
     { workspaceId: WS_A, userId: VIEWER_A, role: 'viewer' },
   ])
 
-  // Create an API credential for api_client tests.
   await db.insert(schema.apiCredentials).values({
     id: CRED_A,
     workspaceId: WS_A,
@@ -137,7 +128,7 @@ describe('API-06 Webhooks', () => {
       expect(sub.failure_threshold).toBe(10)
       expect(sub.consecutive_failures).toBe(0)
       expect(sub.created_by_user_id).toBe(OWNER_A)
-      // Signing secret is returned exactly once.
+
       expect(rows[0].result.signing_secret).toMatch(/^[0-9a-f]{32,}$/)
     })
 
@@ -218,7 +209,7 @@ describe('API-06 Webhooks', () => {
 
     it('resets consecutive_failures when re-enabling', async () => {
       const c = await asOwner()
-      // Create a subscription, then manually set it to disabled with failures.
+
       const { rows: created } = await c.query(
         `SELECT api.create_webhook_subscription($1, $2, $3) AS result`,
         [WS_A, 'reenable-test', 'https://example.com/re'],
@@ -290,7 +281,7 @@ describe('API-06 Webhooks', () => {
         [WS_A, subId],
       )
       expect(rows[0].result.ok).toBe(true)
-      // The new signing secret is returned exactly once.
+
       expect(rows[0].result.signing_secret).toMatch(/^[0-9a-f]{32,}$/)
     })
   })
@@ -322,14 +313,13 @@ describe('API-06 Webhooks', () => {
   describe('replay_webhook_delivery', () => {
     it('creates a new pending delivery from an existing one', async () => {
       const c = await asOwner()
-      // Create a subscription.
+
       const { rows: subs } = await c.query(
         `SELECT api.create_webhook_subscription($1, $2, $3) AS result`,
         [WS_A, 'replay-test', 'https://example.com/replay'],
       )
       const subId = subs[0].result.subscription.id
 
-      // Insert a delivery record directly as migrator.
       const changeEventId = '00000000-0000-4000-8000-0000000000e1'
       const deliveryId = '00000000-0000-4000-8000-0000000000d1'
       const body = JSON.stringify({ eventType: 'record.created' })
@@ -359,7 +349,7 @@ describe('API-06 Webhooks', () => {
       expect(rows[0].event_type).toBe('record.created')
       expect(rows[0].body).toBe(body)
       expect(rows[0].replay_of_delivery_id).toBe(deliveryId)
-      expect(rows[0].id).not.toBe(deliveryId) // new row
+      expect(rows[0].id).not.toBe(deliveryId)
     })
 
     it('rejects replay from a viewer', async () => {
@@ -416,7 +406,6 @@ describe('API-06 Webhooks', () => {
         [deliveryId, WS_A, subId, changeEventId, JSON.stringify({}), body],
       )
 
-      // Replay should succeed — replay rows are exempt from the unique constraint.
       const { rows } = await c.query(
         `SELECT * FROM api.replay_webhook_delivery($1, $2)`,
         [WS_A, deliveryId],
@@ -445,7 +434,6 @@ describe('API-06 Webhooks', () => {
         [deliveryId, WS_A, subId, changeEventId, JSON.stringify({}), '{}'],
       )
 
-      // A second initial delivery for the same (subscription, change_event) should fail.
       await expect(
         migrator.query(
           `INSERT INTO api.webhook_deliveries
@@ -469,13 +457,12 @@ describe('API-06 Webhooks', () => {
           'https://example.com/ad',
           JSON.stringify([]),
           'Auto disable test',
-          5, // max_retries
+          5,
           3, // failure_threshold
         ],
       )
       const subId = subs[0].result.subscription.id
 
-      // Create a delivery and fail it 3 times.
       const deliveryId = '00000000-0000-4000-8000-0000000000a1'
       await migrator.query(
         `INSERT INTO api.webhook_deliveries
@@ -491,7 +478,6 @@ describe('API-06 Webhooks', () => {
         ],
       )
 
-      // Fail 3 times — should auto-disable.
       for (let i = 0; i < 3; i++) {
         await migrator.query(
           `SELECT api.record_webhook_delivery_result($1, $2, $3, $4, $5, $6, $7, NULL)`,
@@ -507,7 +493,7 @@ describe('API-06 Webhooks', () => {
       )
       expect(statusRows[0].status).toBe('disabled')
       expect(statusRows[0].consecutive_failures).toBe(3)
-      // attempt is incremented on each failure.
+
       expect(statusRows[0].attempt).toBe(3)
     })
   })
@@ -527,9 +513,7 @@ describe('API-06 Webhooks', () => {
       )
       expect(secrets).toHaveLength(1)
       expect(secrets[0].secret_name).toBe('signing_secret')
-      // The RPC stores the raw secret as plaintext; the app server encrypts
-      // it on first read using the sealed-secret pattern (sealSecret/openSecret).
-      // The generated secret is a 64-char hex string (two UUIDs concatenated).
+
       expect(secrets[0].ciphertext.toString('utf8')).toMatch(/^[0-9a-f]{64}$/)
     })
   })
@@ -918,7 +902,7 @@ describe('API-06 Webhooks', () => {
         ],
       )
       const subId = subs[0].result.subscription.id
-      // A recent attempt consumes the whole per-minute budget.
+
       await migrator.query(
         `INSERT INTO api.webhook_deliveries
           (id, workspace_id, subscription_id, change_event_id, event_type,
@@ -926,7 +910,7 @@ describe('API-06 Webhooks', () => {
          VALUES ('00000000-0000-4000-8000-0000000000b4', $1, $2, '00000000-0000-4000-8000-0000000000b5', 'record.created', '{}', '{}', 'sha256=x', 'delivered', now())`,
         [WS_A, subId],
       )
-      // A due retry candidate whose own last attempt is old.
+
       const candidateId = '00000000-0000-4000-8000-0000000000b6'
       await migrator.query(
         `INSERT INTO api.webhook_deliveries

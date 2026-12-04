@@ -11,51 +11,34 @@ import { useWakeLock } from '#/lib/pwa/wake-lock'
 import { SCAN_FORMATS, loadCodeDecoder } from './code-decoder'
 import { rich, t } from '#/copy'
 
-/**
- * Camera scanning for the Scan surface (LAB-05.4 / MOB-02). Mount it where a
- * page needs a code read from the device camera; it reports every code it reads
- * through `onScan` and always offers the typed-ID path. The browser's
- * `BarcodeDetector` is used where available; where it is not, the shipped jsQR
- * fallback reads QR codes from the video frame. jsQR cannot read Data Matrix or
- * 1D Code 128 labels, so the component says which labels must be typed instead
- * — see `./code-decoder` for the decoder resolution.
- */
 export type CameraScannerState =
-  /** Camera off; waiting for the person to start it. */
   | 'idle'
   | 'starting'
-  /** Camera on and reading frames. */
   | 'scanning'
-  /** The browser/device exposes no camera capture at all. */
   | 'no-camera-api'
-  /** No decoder for the label formats is available. */
   | 'unsupported'
   | 'denied'
   | 'unavailable'
   | 'error'
 
-/** Where a reported code came from. */
 export type ScanSource = 'camera' | 'typed'
 
 export interface CameraScannerProps {
-  /** Receives a raw identifier read from the camera or typed by the person. */
   onScan: (code: string, source: ScanSource) => void
-  /** Controlled value of the typed-ID fallback. */
+
   value: string
   onValueChange: (value: string) => void
-  /** Disables the typed submit while the caller is resolving a code. */
+
   busy?: boolean
-  /** Formats requested from the decoder. */
+
   formats?: readonly string[]
-  /** Milliseconds between camera frames. */
+
   intervalMs?: number
-  /** Rendered between the viewfinder and the typed-ID fallback — the caller's
-   * result panel, matching the PhoneScan surface. */
+
   children?: ReactNode
   className?: string
 }
 
-/** The viewfinder, and the button that starts (or retries) the camera. */
 function CameraViewfinder({
   state,
   video,
@@ -119,7 +102,6 @@ function CameraViewfinder({
   )
 }
 
-/** The typed-ID fallback for a label the camera cannot read. */
 function TypedCodeForm({
   value,
   onValueChange,
@@ -183,19 +165,16 @@ const STATE_MESSAGE: Partial<Record<CameraScannerState, string>> = {
   error: t('library.scan.cameraScanner.theCameraCouldntBeStarted'),
 }
 
-/** Human names for the label formats, keyed by the format the decoder reports. */
 interface FormatLabels {
   [format: string]: string
 }
 
-/** Human names for the label formats, used in the coverage message. */
 const FORMAT_LABEL: FormatLabels = {
   qr_code: t('library.scan.cameraScanner.qrCodes'),
   data_matrix: t('library.scan.cameraScanner.dataMatrix'),
   code_128: t('library.scan.cameraScanner.code128'),
 }
 
-/** "QR codes", "Data Matrix or Code 128" — for prose about the formats. */
 function formatList(formats: readonly string[]): string {
   const labels = formats.map((format) => FORMAT_LABEL[format] ?? format)
 
@@ -204,10 +183,8 @@ function formatList(formats: readonly string[]): string {
   return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`
 }
 
-/** The `name` a rejected `getUserMedia` promise carries, when it carries one. */
 const failureNameSchema = z.object({ name: z.string() })
 
-/** Which honest failure state a rejected `getUserMedia` maps to. */
 function cameraFailureState(failureName: string): CameraScannerState {
   if (failureName === 'NotAllowedError' || failureName === 'SecurityError')
     return 'denied'
@@ -237,14 +214,10 @@ export function CameraScanner({
   const [state, setState] = useState<CameraScannerState>('idle')
   const [lastScan, setLastScan] = useState<string | null>(null)
 
-  // Formats the active decoder can read; `null` until a session loads one, or
-  // when the decoder reads everything requested.
   const [decoderFormats, setDecoderFormats] = useState<
     readonly string[] | null
   >(null)
 
-  // Bumped by "Start camera"; the session effect is keyed on it so the state
-  // changes a session makes never restart or cancel the scanning loop.
   const [session, setSession] = useState(0)
 
   const latest = useRef({ onScan, onValueChange, formats })
@@ -305,17 +278,12 @@ export function CameraScanner({
 
       if (!element) return
       element.srcObject = stream
-      // Autoplay can be refused on some browsers; the label is still readable
-      // in the browsers we target, so a play() failure is not a camera failure.
+
       await element.play().catch(() => undefined)
       setState('scanning')
 
-      // Re-report only when the code in frame changes, so holding a label
-      // steady does not resolve it several times a second.
       let reported: string | null = null
 
-      // `stopped` is set by the unmount cleanup below; the rule's control-flow
-      // analysis cannot see that assignment, so it falsely narrows it to false.
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       while (!stopped.current) {
         const codes = await decoder.detect(element).catch(() => [])
@@ -346,11 +314,8 @@ export function CameraScanner({
 
   const scanning = state === 'scanning'
 
-  // Keep the screen on while the camera is reading, so it does not dim mid-scan.
   useWakeLock(scanning)
 
-  // Formats the active decoder cannot read, so the message can name them. The
-  // shipped jsQR fallback reads QR only, unlike the native detector.
   const readableFormats = new Set(decoderFormats ?? [])
 
   const limitedFormats = decoderFormats

@@ -1,12 +1,3 @@
-/**
- * LAB-01 step 2 integration proof: `api.sample_reservations` holds sample
- * volume for a planned experiment and reduces the free balance
- * (`current - reserved`), so `api.withdraw_sample` refuses a withdrawal into
- * reserved volume. Cancelling a reservation releases the held volume. The
- * used/reserved/free read model (`api.sample_quantity_balances`) is computed
- * from the canonical sample_events ledger plus the active reservations, and
- * every read/write stays workspace-scoped with viewers denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -220,8 +211,6 @@ describe('LAB-01 reservations — used / reserved / free', () => {
       unit: 'mL',
     })
 
-    // A withdrawal above the free balance (into reserved volume) is refused
-    // and reports the free amount, not the current quantity.
     let error: { code?: string; message?: string } | undefined
     try {
       await withdraw(
@@ -238,12 +227,10 @@ describe('LAB-01 reservations — used / reserved / free', () => {
     expect(error?.message).toContain('available 6')
     expect(error?.message).toContain('reserved 4')
 
-    // Nothing was consumed; the reservation still holds.
     const afterRefusal = await balance(owner, sample.id)
     expect(afterRefusal.current).toBe(10)
     expect(afterRefusal.used).toBe(0)
 
-    // A withdrawal exactly to the free balance succeeds.
     const result = await withdraw(
       owner,
       sample.id,
@@ -276,7 +263,6 @@ describe('LAB-01 reservations — used / reserved / free', () => {
 
     expect((await balance(owner, sample.id)).free).toBe(6)
 
-    // Cancelling releases the held volume.
     const { rows } = await owner.query(
       `SELECT * FROM api.cancel_sample_reservation(
          p_reservation_id => $1, p_notes => 'no longer needed'
@@ -296,7 +282,6 @@ describe('LAB-01 reservations — used / reserved / free', () => {
       unit: 'mL',
     })
 
-    // The previously refused withdrawal now fits.
     const result = await withdraw(
       owner,
       sample.id,
@@ -358,7 +343,6 @@ describe('LAB-01 reservations — isolation and viewer denial', () => {
       ),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Members (including viewers) can read the reservations and the balance.
     const { rows } = await viewer.query(
       `SELECT id, state FROM api.sample_reservations WHERE sample_record_id = $1`,
       [sample.id],
@@ -383,12 +367,10 @@ describe('LAB-01 reservations — isolation and viewer denial', () => {
       unit: 'mL',
     })
 
-    // B cannot reserve A's sample, even with a B experiment.
     await expect(
       reserve(ownerB, sampleA.id, expB.id, 1, { unit: 'mL' }),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // B cannot cancel A's reservation.
     await expect(
       ownerB.query(
         `SELECT api.cancel_sample_reservation(p_reservation_id => $1)`,
@@ -396,7 +378,6 @@ describe('LAB-01 reservations — isolation and viewer denial', () => {
       ),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // B cannot read A's reservations or balance.
     const { rows } = await ownerB.query(
       `SELECT id FROM api.sample_reservations WHERE sample_record_id = $1`,
       [sampleA.id],

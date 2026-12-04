@@ -1,14 +1,3 @@
-/**
- * An assay setup that remembers itself: which columns are the controls, how the
- * wells are normalised, what counts as a hit, which curve is fitted and how good
- * a plate has to be. It is kept on the plate design (the assay design plates
- * already point at), so the second plate of an assay is read, analysed and shown
- * the way the first one was, with nothing typed again.
- *
- * Reads go straight to the table under row-level security. Saving goes through
- * `save_plate_design_assay_setup`, which keeps the rules (who may write, what the
- * setup may hold) and sends `plate_design.assay_setup_saved`.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -27,9 +16,9 @@ export const assayDesignKeys = {
 
 export interface AssaySetup {
   config: PlateAssayConfig
-  /** Columns that hold the negative control, as the person writes them ("1", "11-12"). */
+
   negativeColumns: string
-  /** Columns that hold the positive control. */
+
   positiveColumns: string
 }
 
@@ -51,7 +40,6 @@ const setupWire = z.object({
   positiveColumns: z.string().catch(''),
 })
 
-/** A stored setup read back, or null when the design has none (or it is unreadable). */
 export function readAssaySetup<Value>(raw: Value): AssaySetup | null {
   const parsed = setupWire.safeParse(raw)
 
@@ -64,7 +52,6 @@ export function readAssaySetup<Value>(raw: Value): AssaySetup | null {
   }
 }
 
-/** The designs a plate can follow, with the setup each one remembers. */
 export async function fetchAssayDesigns(
   client: DataClient,
 ): Promise<AssayDesign[]> {
@@ -80,7 +67,6 @@ export async function fetchAssayDesigns(
   }))
 }
 
-/** Remember a setup on a design, and point a plate run at it when one is named. */
 export async function saveAssaySetup(
   client: DataClient,
   input: { designId: string; setup: AssaySetup; runId?: string | null },
@@ -96,7 +82,6 @@ export async function saveAssaySetup(
   })
 }
 
-/** Make a design for an assay that has none yet, and remember the setup on it. */
 export async function createAssayDesign(
   client: DataClient,
   input: {
@@ -122,7 +107,6 @@ export async function createAssayDesign(
   return design.id
 }
 
-/** Column numbers in the shortest way a person would write them: "1, 3, 11-12". */
 export function writeColumnList(columns: readonly number[]): string {
   const sorted = [...new Set(columns)].sort((a, b) => a - b)
   const parts: string[] = []
@@ -138,17 +122,11 @@ export function writeColumnList(columns: readonly number[]): string {
   return parts.join(', ')
 }
 
-/** The columns that hold each control, as the person writes them. */
 export interface ControlColumnLists {
   negative: string
   positive: string
 }
 
-/**
- * The control columns a run's layout already has: a column counts when every
- * well in it is that control. A run read with a layout rather than control
- * columns still gives the next plate its control columns this way.
- */
 export function controlColumnsOfWells(
   wells: readonly AssayWell[],
 ): ControlColumnLists {
@@ -172,7 +150,6 @@ export function controlColumnsOfWells(
   }
 }
 
-/** Whether two configs analyse a plate the same way. */
 export function sameAssayConfig(
   a: PlateAssayConfig,
   b: PlateAssayConfig,
@@ -183,7 +160,6 @@ export function sameAssayConfig(
   )
 }
 
-/** What the dialog asks to be remembered once the run is saved. */
 export type RememberRequest =
   | { kind: 'design'; designId: string; name: string }
   | { kind: 'new'; name: string }
@@ -191,28 +167,22 @@ export type RememberRequest =
 
 export interface AssayChoiceInput {
   designs: readonly AssayDesign[]
-  /** The design the person picked, or null while they have not. */
+
   chosen: string | null
-  /** The design the experiment's last plate followed, or ''. */
+
   lastDesignId: string
   negativeEdit: string | null
   positiveEdit: string | null
   rememberChoice: boolean | null
   newName: string
-  /** Control columns worked out from the plate itself, used when nothing else gives them. */
+
   guess: { negative: string; positive: string } | null
-  /** How the person chose to read this plate, over what the design remembers. */
+
   methodEdit?: AssayMethod | null
-  /** The dilution the person typed, over what the design remembers. */
+
   dilutionEdit?: number | null
 }
 
-/**
- * What the chosen design gives a plate, and what it offers to remember: its
- * controls and settings, whether this plate's can be kept for the next one, and
- * the request that does it. An experiment that already has plates starts on the
- * design its last plate followed.
- */
 export function resolveAssayChoice(input: AssayChoiceInput) {
   const designId = input.chosen ?? input.lastDesignId
   const design = input.designs.find((d) => d.id === designId) ?? null
@@ -236,8 +206,6 @@ export function resolveAssayChoice(input: AssayChoiceInput) {
   const settingsChanged =
     method !== remembered.method || dilutionFactor !== remembered.dilutionFactor
 
-  // A plate read by a standard curve has no control columns, but it still has a
-  // setup worth remembering: how it is read and how far it is diluted.
   const hasControls =
     negative.trim() !== '' || positive.trim() !== '' || method === 'quantify'
 
@@ -247,7 +215,6 @@ export function resolveAssayChoice(input: AssayChoiceInput) {
       settingsChanged
     : false
 
-  /** A design with no setup yet, or with different controls, can take this plate's. */
   const canRememberOnDesign =
     design !== null && hasControls && (setup === null || controlsChanged)
 
@@ -270,7 +237,7 @@ export function resolveAssayChoice(input: AssayChoiceInput) {
     dilutionFactor,
     negative,
     positive,
-    /** The columns were worked out from the plate, not typed or remembered. */
+
     guessed,
     hasControls,
     takenFromLastPlate:

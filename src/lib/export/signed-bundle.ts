@@ -1,21 +1,3 @@
-/**
- * Signed export bundle for one submitted revision.
- *
- * It holds everything in the evidence package plus the proof that nothing has
- * changed since it left Sheetbase:
- *
- *   manifest.json   sha256 of every other file, and the stamped signatures
- *   manifest.sig    Ed25519 signature over manifest.json (raw bytes)
- *   public-key.pem  the workspace's export key, with its fingerprint in the manifest
- *   signed/<id>.json  the exact bytes a time-stamping authority was shown
- *   signed/<id>.tsr   the authority's RFC 3161 answer
- *   verify.mjs, verify.sh, VERIFY.md   how to check it without Sheetbase
- *
- * What the checks prove: the files are the ones Sheetbase exported (signature
- * plus a key fingerprint you compare with the lab's), and, for stamped
- * signatures, that the signature record existed unchanged at the time the
- * authority states. They do not make the science correct.
- */
 import { addEvidenceEntries, checksumLines } from './evidence-package'
 import type { EvidencePackageInput } from './evidence-package'
 import { VERIFY_MJS, VERIFY_SH } from './bundle-verify-script'
@@ -40,7 +22,7 @@ export interface SignedBundleInput {
   timestamps: BundleTimestamp[]
   publicKeyPem: string
   fingerprint: string
-  /** Signs the manifest bytes with the workspace key. */
+
   sign: (manifest: Uint8Array) => Uint8Array
   generatedAt: string
 }

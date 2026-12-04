@@ -42,12 +42,6 @@ import {
 } from './cards'
 import type { WorkspaceSettingsProposeToolName } from './cards'
 
-/**
- * The workspace settings cards (see `cards.ts`). Each builder reads the
- * current setting under the signed-in person's own access and returns a card
- * that shows it before and after. Nothing is written here.
- */
-
 export function isWorkspaceSettingsProposalTool(
   name: string,
 ): name is WorkspaceSettingsProposeToolName {
@@ -150,7 +144,6 @@ async function settingsRow(
   ).at(0)
 }
 
-/** Lines that changed, in the card's before and after. */
 function diff(
   rows: ReadonlyArray<
     readonly [
@@ -499,7 +492,6 @@ export async function buildWorkspaceSettingsProposal(
         level: string
       }>('settings_access', '?select=area,role,level')
 
-      // The scientist column also holds the plain member role.
       const roles = [
         ...new Set(
           input.roles.flatMap((role) =>

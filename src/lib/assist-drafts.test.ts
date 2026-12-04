@@ -1,11 +1,3 @@
-/**
- * ASSIST-02 tests. Builders are deterministic and grounded: text drafts
- * cite envelope/citation sources and validate as ordinary rich_text,
- * mapping suggestions extend the exact-match kernel with confidence +
- * reason, chart proposals always pass the canonical validators, and stub
- * phrasing stays marked assistance-only. Accept routes through the
- * canonical block insert; discard is a pure UI callback (panel test).
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AiContextEnvelope } from './ai-context'
@@ -107,7 +99,7 @@ describe('buildTextDraftProposal', () => {
     expect(proposal?.kind).toBe('notebook_text')
     expect(proposal?.citations.length).toBeGreaterThan(0)
     expect(proposal?.draftText).toContain('EXP-1')
-    // No new block types: the draft is ordinary rich_text and validates.
+
     expect(proposal?.block.type).toBe('rich_text')
     expect(
       validateBlock({
@@ -197,8 +189,7 @@ describe('suggestMappingProposal', () => {
     expect(proposal.suggestions[0]?.mapping).toMatchObject({
       kind: 'field',
     })
-    // 'sample_id' exact-matches the target key, so it stays exact; a
-    // separator-variant header exercises the close path instead.
+
     const close = suggestMappingProposal(['sampleid'], fields)
     expect(close.suggestions[0]?.confidence).toBe('close')
     expect(close.suggestions[0]?.reason).toContain('separators or case')
@@ -254,7 +245,7 @@ describe('proposeChartSpec', () => {
   it('returns null when no valid spec can be grounded', () => {
     expect(proposeChartSpec({ datasetId: 'not-a-uuid', fields: [] })).toBeNull()
     expect(proposeChartSpec({ datasetId: DATASET_ID, fields: [] })).toBeNull()
-    // Non-UUID field ids cannot bind (validateChartSpec rejects them).
+
     expect(
       proposeChartSpec({
         datasetId: DATASET_ID,
@@ -344,7 +335,6 @@ describe('summariseNotebookBlocks', () => {
       'Result: 7.4',
     ])
 
-    // A local summary satisfies the minimal context input.
     const proposal = buildTextDraftProposal({
       recordTitle: 'EXP-1',
       envelope: summary.context,
@@ -379,7 +369,7 @@ describe('summariseNotebookBlocks', () => {
       'Truncation',
     ])
     expect(summary.context.objects[0]?.truncated).toBe(true)
-    // Non-text bodies never become key points.
+
     expect(summary.keyPoints).toEqual(['Objective'])
   })
 

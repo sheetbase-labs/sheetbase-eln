@@ -10,7 +10,6 @@ import {
 } from './status-vocabularies'
 import type { StatusVocabulary } from './status-vocabularies'
 
-/** A status key looked up the way a caller with a string reads it. */
 const statusDefinition = (vocabulary: StatusVocabulary, status: string) =>
   vocabulary[status]
 
@@ -93,15 +92,15 @@ describe('StatusBadge', () => {
     expect(experimentStatusVocabulary['in-progress']).toBeDefined()
     expect(reviewStatusVocabulary['pending']).toBeDefined()
     expect(sampleStatusVocabulary['quarantined']).toBeDefined()
-    // The same key can mean different things across domains.
+
     expect(experimentStatusVocabulary['approved'].label).toBe('Approved')
     expect(reviewStatusVocabulary['approved'].label).toBe('Approved')
-    // Sample has statuses experiment does not.
+
     expect(
       statusDefinition(experimentStatusVocabulary, 'frozen'),
     ).toBeUndefined()
     expect(sampleStatusVocabulary['frozen']).toBeDefined()
-    // LAB-02: disposed is a terminal sample state and renders, not raw text.
+
     expect(sampleStatusVocabulary['disposed'].label).toBe('Disposed')
   })
 

@@ -1,9 +1,3 @@
-/**
- * Series of experiments (migration 0104): members keep their own page, review
- * and lock; the series orders them, plans their days and adds them up; the
- * change feed hears about members joining and leaving.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -65,7 +59,6 @@ async function members(who: Client, series: string) {
 }
 
 async function addSteps(recordId: string, texts: string[], done: number) {
-  // The steps are copied into the experiment when its protocol is pinned.
   const protocol = crypto.randomUUID()
   await migrator.query(
     `insert into api.records(id,workspace_id,kind,identifier,title,status,created_by_user_id)
@@ -308,7 +301,6 @@ describe('members of a series', () => {
       next: { record_id: second, due_on: '2026-11-09' },
     })
 
-    // A member already in review is waiting on someone else, so it is not next.
     await migrator.query(
       `update api.records set status='in_review' where id=$1`,
       [second],
@@ -351,7 +343,6 @@ describe('members of a series', () => {
   })
 
   it('leaves out a member the caller cannot read', async () => {
-    // A draft experiment is private to its author and the workspace admins.
     const series = await experiment(priya, 'Privacy')
     const mine = await experiment(priya, 'Mine')
     const theirs = await experiment(owner, 'Owner draft')
@@ -447,7 +438,7 @@ describe('who may change a series', () => {
       (await owner.query(`select 1 from api.record_series($1)`, [two]))
         .rowCount,
     ).toBe(0)
-    // Free to join another series now.
+
     const other = await experiment(owner, 'Other series')
     await owner.query(`select api.add_series_member($1,$2)`, [other, two])
   })

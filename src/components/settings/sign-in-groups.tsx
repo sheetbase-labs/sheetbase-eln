@@ -28,12 +28,6 @@ import { t } from '#/copy'
 
 const client = createDataClient()
 
-/**
- * Members and roles → "Sign-in groups". When people sign in through the lab's
- * identity provider, the groups they belong to there decide their role here.
- * The highest role among a person's groups wins; anyone in none of the listed
- * groups becomes a viewer.
- */
 export function SignInGroupsSection({
   workspaceId,
   canManage,

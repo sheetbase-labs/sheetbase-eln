@@ -24,12 +24,6 @@ import type {
   InstrumentSetupProposeToolName,
 } from './cards'
 
-/**
- * The instrument set-up cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access and returns a card that
- * says exactly what will change. Nothing is written here.
- */
-
 const S = instrumentSetupSchemas
 const C = INSTRUMENT_SETUP_CARDS
 
@@ -67,7 +61,6 @@ const contains = (text: string, part: string) => text.includes(part)
 
 const norm = (text: string) => text.trim().toLowerCase()
 
-/** One row of a table, by the words the person used for it. */
 async function findRow<TRow>(
   context: LabToolContext,
   table: string,
@@ -90,7 +83,6 @@ const some = <T>(
 ): value is Exclude<T, null | undefined> =>
   value !== null && value !== undefined
 
-/** Only the arguments the person actually gave, so the database keeps the rest. */
 function given(params: Readonly<Record<string, RpcArgument | undefined>>) {
   const out: Record<string, RpcArgument> = {}
 
@@ -239,7 +231,6 @@ async function findConnector(
 
 const failed = (message: string) => message
 
-/** Resolves an instrument, or hands its message back as the card's answer. */
 async function withInstrument(
   context: LabToolContext,
   text: string,
@@ -886,7 +877,6 @@ interface ParserInput {
   instrument?: string
 }
 
-/** A new parser, or a new version of one: the same call with different extras. */
 async function newParser(
   context: LabToolContext,
   input: ParserInput,
@@ -950,7 +940,6 @@ export const buildInstrumentSetupProposal = (
     context,
   )
 
-// Referenced so a card added to the table without a builder fails typecheck here.
 export const BUILT_KINDS: readonly InstrumentSetupKind[] = specs.map(
   (spec) => spec.kind,
 )

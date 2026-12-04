@@ -1,12 +1,5 @@
 import type { Client } from 'pg'
 
-/**
- * Publishing a pipeline version needs an admin's approval: the caller asks,
- * then an owner or admin approves, and the approval publishes the version.
- * Tests that only need a published version go through this. The acting client
- * must be an owner or admin; in a workspace with a single owner or admin that
- * person may approve their own request.
- */
 export async function publishPipelineVersion(
   client: Client,
   workspaceId: string,

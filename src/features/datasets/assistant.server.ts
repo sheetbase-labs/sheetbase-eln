@@ -1,4 +1,3 @@
-/** Dataset and measurement table cards for the model: each proposes, and changes nothing. */
 import {
   buildDatasetsProposal,
   datasetsProposalDefs,

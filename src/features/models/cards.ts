@@ -1,18 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Record types and their fields from the assistant. Like every write, each is
- * a card: the model names a record type by its name or key and a field by its
- * label, the server finds them and sends back a card that says what will
- * change, and nothing happens until the person presses its button, which
- * calls the ordinary RPC as them. The database still decides whether the
- * person may edit the schema.
- *
- * Tool names are on the gateway allowlist through the operation declarations
- * (`assistant: { tool }` in `features/schema/operations.ts`) and, for the
- * calls that have no operation yet, `agent-tool-catalogue.ts`.
- */
-
 export const MODEL_REGISTRY_CREATE_TOOL = 'sheetbase.model.registry_create'
 export const MODEL_REQUEST_CREATE_TOOL = 'sheetbase.model.request_create'
 export const MODEL_STARTER_CREATE_TOOL = 'sheetbase.model.starter_create'
@@ -404,7 +391,6 @@ export const proposeRegistryRemoveParentSchema = z.strictObject({
 
 type Json = string | number | boolean | null
 
-/** What a card does when its button is pressed. */
 export type ModelsAction =
   | {
       kind: 'model.registry_create'
@@ -523,7 +509,6 @@ export type ModelsAction =
     }
   | { kind: 'registry.remove_parent'; entryId: string; parentId: string }
 
-/** A field as the starter model functions read it. */
 export interface ModelStarterField {
   field_name: string
   label: string

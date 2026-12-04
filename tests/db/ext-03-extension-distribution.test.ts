@@ -1,11 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-/**
- * EXT-03 database proof: trusted install/update acknowledgement, the
- * compatibleWith grammar (TS ↔ SQL parity), the completed lifecycle
- * (update resets to installed + revokes credentials; remove revokes then
- * deletes and audits), and extension history correlation through the
- * canonical `api.audit_events` RPC — all against real Postgres.
- */
+
 import { Client } from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 
@@ -147,8 +141,6 @@ describe('EXT-03 trusted distribution', () => {
     const extension = await install(owner, { key: 'dist-https' })
     expect(extension.status).toBe('installed')
 
-    // Pre-EXT-03 callers pass six arguments; the defaulted acknowledgement
-    // keeps them working for trusted sources.
     const manifest = manifestFixture()
     const legacy = (
       await owner.query(
@@ -281,7 +273,7 @@ describe('EXT-03 lifecycle completion', () => {
       )
     ).rows[0] as Row
     expect(updated.version).toBe('1.1.0')
-    // New code never auto-runs: back to installed, credential binding gone.
+
     expect(updated.status).toBe('installed')
     expect(updated.credential_id).toBeNull()
 
@@ -349,8 +341,6 @@ describe('EXT-03 lifecycle completion', () => {
     const owner = await actor(OWNER, WS)
     const extension = await install(owner, { key: 'dist-remove' })
 
-    // Bind a credential through the ordinary credential path so removal has
-    // real authority to revoke.
     const credential = (
       await migrator.query(
         `insert into internal.api_credentials(workspace_id,name,display_prefix,secret_hash,scopes,created_by_user_id)
@@ -395,7 +385,6 @@ describe('EXT-03 lifecycle completion', () => {
     ).rows.map((row: { operation: string }) => row.operation)
     expect(operations).toEqual(['create', 'update', 'delete'])
 
-    // Removal without dependents is unconditional; missing rows fail closed.
     await expect(
       owner.query(`select api.remove_extension($1,$2)`, [WS, extension.id]),
     ).rejects.toMatchObject({ code: 'SB036' })
@@ -409,8 +398,7 @@ describe('EXT-03 lifecycle completion', () => {
 describe('EXT-03 extension history correlation', () => {
   it('reads lifecycle plus attributed events through api.audit_events', async () => {
     const owner = await actor(OWNER, WS)
-    // api.audit_events needs human-session claims (GOV-03), unlike the
-    // extension lifecycle RPCs.
+
     await owner.query(`select set_config('request.jwt.claims',$1,false)`, [
       JSON.stringify({
         role: 'authenticated',
@@ -420,9 +408,7 @@ describe('EXT-03 extension history correlation', () => {
       }),
     ])
     const extension = await install(owner, { key: 'dist-history' })
-    // A durable extension-attributed write stamps the audit identity into
-    // its canonical payload; the object correlation must find it. The event
-    // must name a real Record: the GOV-03 read guard resolves the entity.
+
     await migrator.query(
       `insert into api.records(id,workspace_id,kind,identifier,title,created_by_user_id)
        values ('11111111-0000-4000-8000-000000000001',$1,'experiment','EXT-03-REC','Extension record',$2)`,

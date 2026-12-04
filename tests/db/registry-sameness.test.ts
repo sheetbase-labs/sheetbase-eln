@@ -1,9 +1,3 @@
-/**
- * Same-thing rules from plugins (migration registry_sameness_rules): the app
- * works out a key, the database keeps it, warns about repeats, and forgets a
- * key when the entry's fields change.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

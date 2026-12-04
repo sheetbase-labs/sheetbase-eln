@@ -1,8 +1,3 @@
-/**
- * Reading and drawing structures with OpenChemLib. It is a large library, so it
- * is loaded on first use and only where a drawing is shown or edited; the
- * notebook itself never imports it up front.
- */
 import type * as OclModule from 'openchemlib'
 import type { Molecule, Reaction } from 'openchemlib'
 
@@ -12,7 +7,6 @@ export type Ocl = typeof OclModule
 
 let loading: Promise<Ocl> | null = null
 
-/** The chemistry library, loaded once. */
 export function loadOcl(): Promise<Ocl> {
   loading ??= import('openchemlib').then(
     // SAFETY: openchemlib ships a CommonJS build, so the dynamic import may put its exports under `default`; the ES module namespace is used when it does not.
@@ -24,10 +18,10 @@ export function loadOcl(): Promise<Ocl> {
 
 export interface MoleculeFacts {
   formula: string
-  /** Average molecular weight in g/mol. */
+
   mw: number
   smiles: string
-  /** Canonical code: the same molecule always gives the same one. */
+
   code: string
 }
 
@@ -43,10 +37,6 @@ export function parseMolfile(ocl: Ocl, molfile: string): Molecule | null {
   }
 }
 
-/**
- * A reaction is kept in the library's own encoding: unlike an RXN file it keeps
- * the reagents drawn over the arrow.
- */
 export function parseReaction(ocl: Ocl, drawing: string): Reaction | null {
   if (!drawing.trim()) return null
 
@@ -87,7 +77,6 @@ export function moleculeFacts(ocl: Ocl, molfile: string): MoleculeFacts | null {
   return molecule ? factsOf(molecule) : null
 }
 
-/** The drawn molecules in a section; one that holds several pieces is split. */
 function listOf(count: number, at: (i: number) => Molecule): Molecule[] {
   return Array.from({ length: count }, (_, i) => at(i))
     .flatMap((m) => {
@@ -98,7 +87,6 @@ function listOf(count: number, at: (i: number) => Molecule): Molecule[] {
     .filter((m) => m.getAllAtoms() > 0)
 }
 
-/** The molecules left of the arrow, over it, and right of it. */
 export function reactionParts(reaction: Reaction) {
   return {
     reactants: listOf(reaction.getReactants(), (i) => reaction.getReactant(i)),
@@ -107,7 +95,6 @@ export function reactionParts(reaction: Reaction) {
   }
 }
 
-/** What the table needs from a drawn reaction, in the order it is drawn. */
 export function drawnComponents(ocl: Ocl, drawing: string): DrawnComponent[] {
   const reaction = parseReaction(ocl, drawing)
 
@@ -136,16 +123,11 @@ export function drawnComponents(ocl: Ocl, drawing: string): DrawnComponent[] {
   ]
 }
 
-/** The reaction as reaction SMILES, kept with the block so it can be found. */
 export function reactionSmiles(ocl: Ocl, drawing: string): string {
   const reaction = parseReaction(ocl, drawing)
 
   return reaction ? reaction.toSmiles() : ''
 }
-
-// ---------------------------------------------------------------------------
-// Pictures. Black becomes the text colour so a drawing reads in the dark theme.
-// ---------------------------------------------------------------------------
 
 const INK = /rgb\(0,\s*0,\s*0\)/g
 
@@ -154,7 +136,6 @@ function inkToText(svg: string): string {
 }
 
 interface Picture {
-  /** The SVG element's markup, sized by its own width and height. */
   markup: string
   width: number
   height: number
@@ -175,7 +156,6 @@ function pictureOf(molecule: Molecule, height: number): Picture {
   return { markup, width, height: h }
 }
 
-/** One structure as an SVG, or null when nothing is drawn. */
 export function structureSvg(
   ocl: Ocl,
   molfile: string,
@@ -189,7 +169,6 @@ export function structureSvg(
 const GAP = 16
 const ARROW_MIN = 90
 
-/** Places a nested picture at x, y. */
 function place(picture: Picture, x: number, y: number): string {
   return picture.markup.replace(
     /<svg /,
@@ -197,10 +176,6 @@ function place(picture: Picture, x: number, y: number): string {
   )
 }
 
-/**
- * A reaction scheme as one SVG: reactants joined with +, an arrow with the
- * reagents over it, then the products.
- */
 export function schemeSvg(ocl: Ocl, drawing: string): string | null {
   const reaction = parseReaction(ocl, drawing)
 
@@ -220,7 +195,7 @@ export function schemeSvg(ocl: Ocl, drawing: string): string | null {
   const reagentWidth = over.reduce((sum, p) => sum + p.width + GAP, 0)
   const arrowLength = Math.max(ARROW_MIN, reagentWidth)
   const overHeight = Math.max(0, ...over.map((p) => p.height))
-  // The arrow sits on the middle of the row; reagents stand on it.
+
   const above = Math.max(rowHeight / 2, overHeight ? overHeight + 8 : 0)
   const mid = above + 4
   const height = above + rowHeight / 2 + 8

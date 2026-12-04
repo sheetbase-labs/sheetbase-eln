@@ -33,11 +33,6 @@ import {
 import { t } from '#/copy'
 import { modelFieldValueText } from '#/lib/model-fields'
 
-/**
- * UI port (roadmap-4/ui-app3): the Rules tab authors `api.model_rules`. Rules
- * key by a record model (built-in kind or workspace model, ADR-0051) and are
- * enforced by the canonical write and submit paths.
- */
 export const Route = createFileRoute('/models/$modelId/rules')({
   component: ModelRules,
 })
@@ -88,9 +83,6 @@ function ModelRules() {
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''
 
-  // Rules apply to record models, not dataset schemas: a dataset schema's
-  // fields live in `dataset_schema_version_fields`, which `model_rules` does
-  // not read. Tell the truth rather than offer a form that cannot save.
   if (isUuid(modelId)) {
     return (
       <div className="px-4 py-6 md:px-6">

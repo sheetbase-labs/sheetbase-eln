@@ -13,16 +13,6 @@ import { QuantityFields } from '#/components/samples/quantity-fields'
 import type { SampleQuantityBalances } from '#/lib/samples'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * LAB-01 step 3 — the withdraw / reserve dialogs and their keypad
- * (`src/components/samples/withdraw-dialog.tsx`).
- *
- * The dialogs own their reads only when the caller does not pass the data, so
- * these stories pass the workspace's experiments and the authoritative balance
- * as props: that is the state the Usage tab renders, and it keeps every read
- * static. The plays type the overdraw the server would refuse so the inline
- * refusal is shown, not just the empty form.
- */
 const SAMPLE = {
   id: '0198d970-e266-4000-8000-0000000005a1',
   identifier: 'SMP-2231',
@@ -60,7 +50,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The dialog as the Usage tab opens it: 1,600 mL free of 15,000 mL registered. */
 export const Withdraw: Story = {
   render: () => (
     <WithdrawDialog
@@ -75,7 +64,6 @@ export const Withdraw: Story = {
   ),
 }
 
-/** An amount above the free balance is refused in the dialog before any write. */
 export const WithdrawOverFree: Story = {
   render: () => (
     <WithdrawDialog
@@ -94,7 +82,6 @@ export const WithdrawOverFree: Story = {
   },
 }
 
-/** A valid amount states what will remain; choosing a purpose enables the action. */
 export const WithdrawReady: Story = {
   render: () => (
     <WithdrawDialog
@@ -117,7 +104,6 @@ export const WithdrawReady: Story = {
   },
 }
 
-/** No active experiments: the picker says so rather than offering a dead end. */
 export const WithdrawNoExperiments: Story = {
   render: () => (
     <WithdrawDialog
@@ -132,7 +118,6 @@ export const WithdrawNoExperiments: Story = {
   ),
 }
 
-/** The reserve dialog uses the same balance and gate, with free rather than left. */
 export const Reserve: Story = {
   render: () => (
     <ReserveDialog
@@ -165,7 +150,6 @@ export const ReserveOverFree: Story = {
   },
 }
 
-/** The numeric keypad the dialogs show in place of the keyboard on narrow screens. */
 export const Keypad: Story = {
   render: () => (
     <div className="w-[260px]">

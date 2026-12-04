@@ -15,7 +15,6 @@ import { usePipelineEditor } from '#/components/pipelines/step-list/use-pipeline
 import { FileDiff } from './file-diff'
 import { VersionFileStacked } from './version-file-sidebar'
 
-/** The one-line note for a suggested key. */
 function hintNote(key: string) {
   // SAFETY: every key `hintsAt` offers has a plain note under hints.keys in the copy; the one literal stands for them all.
   return t(
@@ -23,12 +22,6 @@ function hintNote(key: string) {
   )
 }
 
-/**
- * The version file as the editor: the text on the board's line-numbered
- * frame, mistakes marked on their lines with the message and fix under them.
- * The text is the working copy; the version it says is what Try, Save and
- * Publish use.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the toolbar, the editor and the file's problems share the working text.
 export function VersionFileEditor() {
   const editor = usePipelineEditor()
@@ -64,8 +57,6 @@ export function VersionFileEditor() {
     [fileCheck, fileText, setFileText],
   )
 
-  // The header (everything before `steps:`) folds to one row until the caret
-  // or a mistake is in it.
   const fold =
     facts.headerLines >= 3 && !problems.some((p) => p.line <= facts.headerLines)
       ? {
@@ -80,7 +71,6 @@ export function VersionFileEditor() {
         }
       : undefined
 
-  // The outline asks for a line through the editor model.
   useEffect(() => {
     editor.fileJump.current = (line, column) => area.current?.jump(line, column)
 

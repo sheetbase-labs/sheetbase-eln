@@ -5,11 +5,6 @@ import { CodeEditor } from './code-editor'
 import type { CodeEditorHandle, CodeProblem } from './code-editor'
 import { jsonProblem, jsonTokens } from '#/lib/code-json'
 
-/**
- * The shared code editor set up for JSON: keys, strings and numbers coloured,
- * brackets and quotes closed as they are typed, and a mistake marked on its
- * line with what to do about it. The owner keeps the text.
- */
 export function JsonEditor({
   value,
   onChange,
@@ -25,7 +20,7 @@ export function JsonEditor({
   value: string
   onChange?: (text: string) => void
   ariaLabel: string
-  /** `object` also marks JSON that is not written between { and }. */
+
   accepts?: 'object' | 'any'
   rows?: number
   readOnly?: boolean

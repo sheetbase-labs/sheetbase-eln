@@ -1,7 +1,3 @@
-/**
- * Make a solution from lots: a buffer, medium or any other prep that uses up
- * ingredient lots and becomes a lot of its own (migration 0064).
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -49,7 +45,7 @@ function useDebounced<T>(value: T, delay: number): T {
 
 interface Ingredient {
   lot: Reagent
-  /** Typed text, so a half-typed number is not rewritten under the cursor. */
+
   quantity: string
 }
 
@@ -57,7 +53,6 @@ function amount(value: number, unit: string | null): string {
   return `${value.toLocaleString('en-GB', { maximumFractionDigits: 3 })}${unit ? ` ${unit}` : ''}`
 }
 
-/** Name, ID and lot in one line, so two lots of one material can be told apart. */
 function lotLabel(lot: Reagent): string {
   return [
     lot.title,
@@ -76,7 +71,7 @@ export function MakeSolutionDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** A lot to start the ingredient list with. */
+
   initialLot?: Reagent | null
   onMade?: (solution: PreparedSolution) => void
 }) {
@@ -490,7 +485,7 @@ function IngredientSearch({
                 <button
                   type="button"
                   className="flex w-full flex-col items-start px-2 py-1 text-left hover:bg-surface-hover"
-                  // Picking must land before the field loses focus and closes the list.
+
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     onPick(lot)

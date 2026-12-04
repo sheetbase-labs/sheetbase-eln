@@ -1,4 +1,3 @@
-/** Unit conversion for the model: it answers in the reply and changes nothing. */
 import {
   isUnitsReadTool,
   runUnitsReadTool,

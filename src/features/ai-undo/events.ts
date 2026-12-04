@@ -1,4 +1,3 @@
-/** Webhook, live feed and pipeline events for undoing what the assistant changed. */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
 import { WEBHOOK_SSE_PIPELINE } from '../define'

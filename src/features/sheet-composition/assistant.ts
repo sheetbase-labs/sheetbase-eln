@@ -1,4 +1,3 @@
-/** The sheet cards in the browser. */
 import { defineAssistant } from '../define'
 import { isSheetCompositionAction } from './cards'
 import type {

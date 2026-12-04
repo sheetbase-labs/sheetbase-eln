@@ -12,12 +12,6 @@ import type {
 } from './cards'
 import { RECORD_MOVE_TOOL } from './operations'
 
-/**
- * The move card (see `cards.ts`). The builder finds the record under the
- * person's own access, reads the workflow its kind follows, and returns a card
- * that says what changes. Nothing is written here.
- */
-
 export type MoveRecordOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

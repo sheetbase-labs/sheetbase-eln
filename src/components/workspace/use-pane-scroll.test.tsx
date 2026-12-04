@@ -1,7 +1,3 @@
-/**
- * A list keeps its place when you come back to it, even when its rows take a
- * few seconds to arrive.
- */
 import { act, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -24,7 +20,6 @@ function Pane({ pageKey }: { pageKey: string }) {
   )
 }
 
-/** jsdom lays nothing out: give the scroller a height, and rows when asked. */
 function sized(el: HTMLElement, rows: () => boolean) {
   Object.defineProperty(el, 'clientHeight', { value: 500, configurable: true })
   Object.defineProperty(el, 'scrollHeight', {
@@ -53,7 +48,6 @@ it('puts a list back where it was left when its rows arrive late', async () => {
 
   sized(again, () => rowsBack)
 
-  // The rows take four seconds to come back, longer than the hold itself.
   await act(async () => {
     vi.advanceTimersByTime(4000)
   })

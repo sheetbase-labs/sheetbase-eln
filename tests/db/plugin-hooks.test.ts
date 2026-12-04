@@ -1,9 +1,3 @@
-/**
- * Plugin hook points against real Postgres: the sample plugins install, the
- * structural check refuses broken declarations, a field can be given a plugin
- * type (only by someone who can edit models, only a type the plugin declares),
- * and the plugin block type is allowed with nothing searchable in it.
- */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Client } from 'pg'

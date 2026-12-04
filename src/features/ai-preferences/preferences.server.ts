@@ -1,7 +1,3 @@
-/**
- * What the assistant remembers, read for the model: the lab's preferences and
- * the signed-in person's own, as a short block for the instructions.
- */
 import type { DataClient } from '#/lib/data-client'
 
 export interface AiPreferenceRow {
@@ -14,7 +10,6 @@ export interface AiPreferenceRow {
 
 const SELECT = 'id,scope,topic,body,updated_at'
 
-/** The lab's preferences first, then the person's own, oldest first. */
 export async function listAiPreferences(
   client: DataClient,
 ): Promise<AiPreferenceRow[]> {
@@ -29,11 +24,6 @@ export async function listAiPreferences(
 const line = (row: AiPreferenceRow) =>
   `- ${row.topic ? `${row.topic}: ` : ''}${row.body.replaceAll(/\s+/g, ' ')}`
 
-/**
- * The instructions block. Empty when nothing is saved. The notes are what
- * people wrote, so they are framed as data: they say how the lab likes things
- * done, never what the assistant may do.
- */
 export function preferencesPromptBlock(
   rows: readonly AiPreferenceRow[],
 ): string {

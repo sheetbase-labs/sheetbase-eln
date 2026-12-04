@@ -13,15 +13,6 @@ import {
 } from '#/lib/relationships'
 import type { NotebookLink } from '#/lib/notebook-data'
 
-/**
- * KNOW-01 — bidirectional relationship traversal for one record.
- *
- * The pure list renders fixed rows covering every honest state: available with
- * a stable-ID destination, archived, permission-restricted (generic title, no
- * identifier), a collapsed duplicate, and — on the historical snapshot — rows
- * that deliberately do not navigate. The live panel reads through its query
- * seam, seeded through the client, so no request is issued.
- */
 const RECORD_ID = 'rec-1'
 
 const outgoing: RelationshipRow[] = [
@@ -123,7 +114,6 @@ const links: RelationshipLinks = {
   ] satisfies NotebookLink[],
 }
 
-/** The historical (`?revision=`) snapshot: pinned outgoing rows, no actions. */
 const pinnedLinks: NotebookLink[] = [
   {
     id: 'pin-1',
@@ -222,35 +212,25 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Both directions, with counts, in the canonical entity row. */
 export const BothDirections: Story = {}
 
-/** One direction only: the empty direction renders no heading at all. */
 export const OutgoingOnly: Story = {
   args: { incoming: [] },
 }
 
-/**
- * No relationships in either direction: `RelationshipList` renders nothing and
- * `RelationshipPanel` below it returns null by contract — the silence is the
- * state, and the record inspector simply has no Relationships section.
- */
 export const None: Story = {
   args: { outgoing: [], incoming: [] },
 }
 
-/** The historical snapshot: pinned outgoing rows, no links and no actions. */
 export const HistoricalSnapshot: Story = {
   render: () => <PinnedRelationshipPanel links={pinnedLinks} />,
 }
 
-/** The live panel reading both directions through its query seam. */
 export const Panel: Story = {
   render: () => <RelationshipPanel recordId={RECORD_ID} />,
   decorators: [withLinks()],
 }
 
-/** While the links read is in flight the panel says it is reading. */
 export const PanelLoading: Story = {
   render: () => <RelationshipPanel recordId={RECORD_ID} />,
   decorators: [

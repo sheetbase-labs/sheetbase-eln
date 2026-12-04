@@ -2,13 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { CapabilityGap, RoadmapChip } from '#/components/ui/capability-gap'
 
-/**
- * The honest state for an area whose capability is not built in this deployment
- * yet. It is not an error and not an empty state: nothing is missing from
- * anyone's records, the area simply is not switched on. It says what the area
- * will do, what to use today instead, and — for admins only — the roadmap item
- * that tracks it.
- */
 const meta = {
   title: 'UI/Capability gap',
   component: CapabilityGap,
@@ -37,7 +30,6 @@ const INSTEAD = [
   },
 ]
 
-/** The page form, with the alternatives it can offer today. */
 export const Page: Story = {
   args: {
     title: 'Study scheduling',
@@ -47,7 +39,6 @@ export const Page: Story = {
   },
 }
 
-/** The inline form, for a panel or inspector that has one thing missing. */
 export const Inline: Story = {
   args: {
     title: 'Plate maps',
@@ -63,7 +54,6 @@ export const Inline: Story = {
   },
 }
 
-/** An admin sees the roadmap item; a client never does. */
 export const AdminWithRoadmap: Story = {
   args: {
     title: 'Study scheduling',
@@ -75,7 +65,6 @@ export const AdminWithRoadmap: Story = {
   },
 }
 
-/** With no alternative destination, the gap still explains itself. */
 export const NoAlternatives: Story = {
   args: {
     title: 'Automated review assignment',
@@ -84,7 +73,6 @@ export const NoAlternatives: Story = {
   },
 }
 
-/** The roadmap chip on its own, for a footnote or a release note. */
 export const Chip: Story = {
   render: () => (
     <div className="flex flex-col gap-2">

@@ -1,4 +1,3 @@
-/** Agent permissions, assistant checks and lab watchers. */
 export const agents = {
   permissions: {
     title: 'Agent permissions',

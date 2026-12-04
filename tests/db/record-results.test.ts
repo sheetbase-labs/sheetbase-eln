@@ -1,8 +1,3 @@
-/**
- * Every result on a record: `api.record_results` returns each dataset row whose
- * link column holds the record, with its measurement table, dataset, live or
- * snapshot, and every value. Only datasets the person may see are included.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -42,7 +37,6 @@ async function sampleRecord(identifier: string) {
   ).rows[0].id as string
 }
 
-/** A measurement table with a sample link column and a number column, and a dataset on it. */
 async function measurementDataset(tableName: string) {
   const key = `res_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
 

@@ -1,9 +1,3 @@
-/**
- * Tables of this area that API tokens (and so MCP and the docs) can read.
- * Read with `lab:read`. Personal ones hold one person's own rows (follows,
- * favourites, what they have seen and opened, their notification settings),
- * so a service credential, which has no person, reads none.
- */
 import type { LabTable } from '#/lib/lab-api-surface'
 
 export const PROJECTS_LAB_TABLES = {

@@ -8,14 +8,6 @@ import {
 import type { RelationshipRow } from './relationships'
 import { fetchReagentUsage } from './reagent-data'
 
-/**
- * What a record page shows under "Related" and "Used in", for the assistant.
- *
- * It reads through the same functions the pages use (`relationships.ts`,
- * `reagent-data.ts`), so the assistant and the screen cannot disagree about
- * what a record is linked to or where a material is used.
- */
-
 export interface LinkedItem {
   id: string | null
   title: string
@@ -53,7 +45,6 @@ async function quiet<T>(job: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-/** Links out of and into one record, as the record page's relationships panel lists them. */
 export async function readRecordLinks(
   client: DataClient,
   recordId: string,
@@ -84,7 +75,6 @@ export async function readRecordLinks(
   }
 }
 
-/** Where a material or reagent is used: the experiments, samples and protocols that link to it, as its page lists them. */
 export async function readUsedIn(
   client: DataClient,
   identifier: string,

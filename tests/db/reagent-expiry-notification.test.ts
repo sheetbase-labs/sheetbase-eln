@@ -1,11 +1,3 @@
-/**
- * WORK-03.2 — material_expiring, the last of the eight design event types.
- *
- * Nothing emitted an event for a lot approaching expiry, so
- * internal.emit_reagent_expiry_events supplies the producer: one event per reagent lot
- * inside the warning window, idempotent per lot, which the notification trigger turns
- * into the design's "Material lot expiring in 7 days" for the lot's creator.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -48,8 +40,6 @@ beforeAll(async () => {
           'expiry', to_char(current_date + 400, 'YYYY-MM-DD')), $5)`,
     [SOON, LATER, WS, PROJECT, OWNER],
   )
-  // The sweep writes a system event with no actor, exactly as the scheduler does -
-  // no claims are set here on purpose.
 })
 
 afterAll(async () => {

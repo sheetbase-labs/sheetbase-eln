@@ -1,8 +1,7 @@
-/** A block of the file: where it starts and ends, 1-based and inclusive. */
 export interface FileBlock {
   from: number
   to: number
-  /** What it holds: entries in a list or a map, or names on one line. */
+
   count: number
 }
 
@@ -11,24 +10,18 @@ export interface FileFacts {
   parameters?: FileBlock
   include?: FileBlock & { names: string[] }
   starts?: FileBlock
-  /** Secret names the steps are sent with, in file order. */
+
   secrets: string[]
-  /** Lines before `steps:` (the header the editor can fold), 0 when there is no `steps:`. */
+
   headerLines: number
-  /** The top-level keys in that header, in file order. */
+
   headerKeys: string[]
 }
 
 const TOP = /^([a-z_]+):(.*)$/
 
-/** Every indentation of a line's leading spaces. */
 const indentOf = (line: string) => line.length - line.trimStart().length
 
-/**
- * What the file says beyond the forms: several outputs, parameters, includes,
- * start rules, secret names. Read from the text so it still answers while the
- * file does not yet validate.
- */
 export function readFileFacts(text: string): FileFacts {
   const lines = text.split('\n')
   const tops: Array<{ key: string; line: number; rest: string }> = []
@@ -47,7 +40,6 @@ export function readFileFacts(text: string): FileFacts {
     const next = tops.at(at + 1)
     let to = (next ? next.line : lines.length + 1) - 1
 
-    // Trailing blank and comment lines belong to nothing.
     while (
       to > top.line &&
       (lines[to - 1].trim() === '' || lines[to - 1].trim().startsWith('#'))

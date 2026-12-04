@@ -1,8 +1,3 @@
-/**
- * What plugin hooks left on a record: summaries, holds and sign-off steps.
- * Read through the person's own access (row-level security); a sign-off is
- * pressed by a person and checked by the database.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
@@ -28,9 +23,9 @@ export interface PluginFlag {
   independent: boolean
   raised_by_user_id: string | null
   raised_at: string
-  /** How many people have signed so far (sign-offs only). */
+
   signed: number
-  /** True when the signed-in person has already pressed it. */
+
   signedByMe: boolean
 }
 

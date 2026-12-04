@@ -1,21 +1,3 @@
-/**
- * INT-01 — connector run executor.
- *
- * Wraps a unit of integration work in the one governed execution model:
- * start (with trigger + digest) → stage logs → complete with a result payload
- * or fail with a bounded error code. The callback decides *what* happens; this
- * module guarantees *how it is recorded*, including the failure path.
- *
- * Retries are a new run attempt linked via `retryOfRunId`; successful work is
- * deduplicated upstream by the connector run's request digest.
- *
- * PLAT-02: this module is imported by client code (browser-executed
- * instrument ingestion), so server observability (metrics + structured logs)
- * is injected via `observability` by the server execution layer rather than
- * imported here. Run visibility itself is always durable in
- * `api.connector_runs` / `api.connector_run_logs` regardless of where the
- * executor runs.
- */
 import type { DataClient } from '../data-client'
 import type { ConnectorType } from '#/lib/metrics'
 import type { ConnectorRunLogWire, ConnectorRunWire } from './types'
@@ -32,21 +14,12 @@ export interface ConnectorRunReport<T> {
   value?: T
   errorCode?: string
   errorMessage?: string
-  /** True when the server resolved the digest to an existing finished run. */
+
   alreadyCompleted?: boolean
 }
 
-/**
- * Provenance payload attached to the finished run. Return the durable facts a
- * reader needs to trace what the execution produced.
- */
 export type RunResultBuilder<T> = (value: T) => ConnectorRunWire['result']
 
-/**
- * PLAT-02 — server-injected observability hooks. Implemented by
- * `observability.server.ts` (metrics + structured logs); a no-op default
- * keeps client-executed runs working without a server environment.
- */
 export interface ConnectorRunObservability {
   onStarted: (run: ConnectorRunWire, connectorType: ConnectorType) => void
   onSucceeded: (
@@ -60,7 +33,7 @@ export interface ConnectorRunObservability {
     errorCode: string,
     durationMs: number,
   ) => void
-  /** The RPC auto-reconciled a stale `running` attempt before this start. */
+
   onStaleReconciled: (
     run: ConnectorRunWire,
     connectorType: ConnectorType,
@@ -70,22 +43,18 @@ export interface ConnectorRunObservability {
 export interface ExecuteConnectorRunOptions<T> {
   workspaceId: string
   connectorId: string
-  /** Bounded metrics label; unknown connector types fold to 'other'. */
+
   connectorType?: ConnectorType
   triggerKind?: 'manual' | 'scheduled' | 'event'
   requestDigest?: string | null
   retryOfRunId?: string | null
-  /**
-   * INT-03 provisional logical source identity — passed instead of (not in
-   * addition to) a known request digest when the content identity can only
-   * be established by source work that must happen inside the run.
-   */
+
   selectorDigest?: string | null
-  /** Logs an info line right after the run starts. */
+
   startedMessage?: string
-  /** Builds the result jsonb recorded on successful completion. */
+
   buildResult?: RunResultBuilder<T>
-  /** Server-injected metrics/logs; no-op in the browser. */
+
   observability?: ConnectorRunObservability
 }
 
@@ -105,11 +74,6 @@ export class ConnectorStepError extends Error {
   }
 }
 
-/**
- * Run `work` inside the framework. Any thrown error — `ConnectorStepError` for
- * expected failure codes or anything unexpected — fails the run on the server
- * before being rethrown as a report instead of crashing the caller.
- */
 export async function executeConnectorRun<T>(
   client: DataClient,
   options: ExecuteConnectorRunOptions<T>,
@@ -135,7 +99,6 @@ export async function executeConnectorRun<T>(
     })
 
     if (run.status !== 'running') {
-      // Digest deduplication returned an already-finished run.
       return {
         status: run.status === 'succeeded' ? 'succeeded' : 'failed',
         run,
@@ -145,9 +108,6 @@ export async function executeConnectorRun<T>(
       }
     }
 
-    // PLAT-02 — the RPC auto-reconciled a stale `running` run for this
-    // digest/selector: it failed the dead attempt with the bounded
-    // `stale_run_reconciled` code and linked this attempt as its retry.
     if (run.attempt > 1 && !options.retryOfRunId) {
       observability?.onStaleReconciled(run, connectorType)
     }

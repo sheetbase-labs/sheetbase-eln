@@ -1,7 +1,3 @@
-/**
- * Reading the plate reader's file for a new run: its text fills the plate, its
- * name guesses the run's name, and its grid offers the control columns.
- */
 import { useRef } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 
@@ -27,12 +23,9 @@ export function useRunFile(input: {
       setData(text)
       setFormatChoice('auto')
 
-      // A reader's grid has no roles: offer the first and last columns as the
-      // controls when they read like two groups far apart.
       onGuess(suggestControlColumns(parsePlateTable(text).readout))
     },
     onName: (guess) => {
-      // Keep a name the person typed; follow the file while it is a guess.
       const previous = guessedName.current
 
       guessedName.current = guess

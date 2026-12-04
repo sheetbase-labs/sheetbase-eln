@@ -1,10 +1,3 @@
-/**
- * Company SAML sign-in against a real database, through Better Auth's real
- * HTTP handler. The identity provider is played by samlify with a certificate
- * made for the test, so the whole path is exercised: starting a sign-in,
- * a signed response coming back, accounts being created or taken over, groups
- * deciding roles, and the things that must be refused.
- */
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -161,7 +154,6 @@ function post(path: string, body: unknown, cookie?: string) {
   )
 }
 
-/** Start a sign-in; returns what the identity provider would receive. */
 async function start() {
   const res = await post('/api/auth/sign-in/sso', {
     providerId: 'saml',
@@ -343,7 +335,7 @@ describe('signing in', () => {
       id: 'saml-existing',
       name: 'Existing',
       email: 'grace@lab.test',
-      // What directory sync leaves behind: the provider vouched for the address.
+
       emailVerified: true,
     })
     const flow = await start()

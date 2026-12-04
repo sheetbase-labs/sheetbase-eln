@@ -23,7 +23,6 @@ import type { PlateAssaysAction } from './cards'
 
 const storedLayout = z.record(z.string(), z.json())
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runPlateAssaysAction(
   client: DataClient,
   action: PlateAssaysAction,
@@ -40,7 +39,6 @@ export async function runPlateAssaysAction(
         recordId: action.experimentId,
       })
 
-      // The notebook shows the run without anyone asking, as the dialog does.
       if (action.experimentId) {
         await addPlateRunToExperiment(client, {
           runId: run.id,
@@ -94,7 +92,7 @@ export async function runPlateAssaysAction(
         format: action.format,
         rows: action.rows,
         cols: action.cols,
-        // Stored as JSONB, so it has to be plain JSON.
+
         layout: storedLayout.parse(action.layout),
       })
 
@@ -120,7 +118,6 @@ export async function runPlateAssaysAction(
 
       if (!worklist) throw new Error('That worklist could not be found.')
 
-      // No robot log: every transfer is taken as done, as the dialog does.
       await completePlateWorklist(client, {
         worklistId: worklist.id,
         reconciled: worklist.transfers.map((transfer) => ({

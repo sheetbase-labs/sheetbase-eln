@@ -1,21 +1,14 @@
-/**
- * Reconstruct a read-only grid from frozen Sheet Instance state.
- * Does not call live composition; it only reads localFields / localValues.
- */
 import { z } from 'zod'
 
 import { formatMagnitude } from './format-numbers'
 import { composedRowKeySchema } from './sheet-instance'
 
-/** One value as a `jsonb` column holds it. */
 const jsonValue = z.json()
 
 type FrozenJson = z.output<typeof jsonValue>
 
-/** A stored JSON object: what a frozen instance state is. */
 const jsonObject = z.record(z.string(), jsonValue)
 
-/** A frozen Sheet Instance state, as the evidence stores it. */
 export type FrozenSheetState = z.output<typeof jsonObject>
 
 export type FrozenSheetGridColumn = {
@@ -26,7 +19,7 @@ export type FrozenSheetGridColumn = {
 export type FrozenSheetGrid = {
   columns: FrozenSheetGridColumn[]
   rows: string[][]
-  /** Only explicit submitted composed identities permit cell comments. */
+
   rowKeys: string[] | null
 }
 
@@ -40,7 +33,6 @@ const stringValue = z.string()
 const booleanValue = z.boolean()
 const numberValue = z.number()
 
-/** One local field of a frozen state; an entry of any other shape is not one. */
 const localFieldSchema = z.object({
   fieldId: z.string(),
   key: z.string().optional(),
@@ -69,7 +61,6 @@ const stringListSchema = z
     }),
   )
 
-/** A stored JSON object, or nothing when the value is of any other shape. */
 function asRecord(value: FrozenJson | undefined): FrozenSheetState | null {
   const parsed = jsonObject.safeParse(value)
 
@@ -86,7 +77,6 @@ export function formatFrozenCell(value: unknown): string {
 
   const number = numberValue.safeParse(value)
 
-  // A titre of 730000000000 reads as 7.3 × 10¹¹, the way the live sheet shows it.
   if (number.success)
     return Number.isFinite(number.data)
       ? (formatMagnitude(number.data) ?? String(number.data))
@@ -106,7 +96,6 @@ export function formatFrozenCell(value: unknown): string {
   return ''
 }
 
-/** The header a column shows: its declared label, else its key, else a stand-in. */
 function columnLabel(
   label: FrozenJson | undefined,
   key: FrozenJson | undefined,

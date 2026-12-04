@@ -100,11 +100,6 @@ function useModelUpgrade({
   return { position, newer, target, preview, apply, open, setOpen, setChosen }
 }
 
-/**
- * Offers the move to a newer published version of the dataset's model, and
- * shows what the move changes before anything is written. Renders nothing when
- * the dataset is already on the newest version or the viewer cannot edit.
- */
 export function DatasetModelUpgrade({
   datasetId,
   canEdit,

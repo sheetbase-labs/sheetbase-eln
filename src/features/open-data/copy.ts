@@ -1,4 +1,3 @@
-/** Words on the ontology and publishing cards, read as `t('features.openData.…')`. */
 export const copy = {
   cards: {
     linkTerm: { apply: 'Link term', applying: 'Linking…', applied: 'Linked' },

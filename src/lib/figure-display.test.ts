@@ -13,7 +13,6 @@ import {
 } from './figure-display'
 import type { ChartSpec } from './chart-spec'
 
-/** A live chart spec whose display the figure controls edit. */
 const spec = {
   specVersion: 1,
   type: 'line',

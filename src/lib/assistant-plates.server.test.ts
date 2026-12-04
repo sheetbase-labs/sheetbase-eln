@@ -134,7 +134,6 @@ describe('plates assistant cards', () => {
       ? built.proposal.changes.find((c) => c.label === 'Transfers')
       : null
 
-    // Blank wells are left out: three wells get a transfer.
     expect(transfers?.after).toMatch(/^3 from/)
   })
 
@@ -188,7 +187,6 @@ describe('plates assistant cards', () => {
       ? built.proposal.changes.find((c) => c.label === 'Check')
       : null
 
-    // The 0.2 µL transfer is below what the robot can pipette, and says so.
     expect(check?.after).toMatch(/1 issue/)
 
     const notARobot = await buildPlatesProposal(

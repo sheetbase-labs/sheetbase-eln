@@ -1,22 +1,3 @@
-/**
- * DATA-007 — Dataset Explorer data layer.
- *
- * Thin, typed wrappers over the scientific-table and dataset-schema surfaces
- * the Dataset Explorer reads. Every call goes through the same `/api/db`
- * boundary and RLS as the rest of the application; PostgreSQL remains
- * authoritative (decision 0019/0034).
- *
- * The explorer browses real scientific-table metadata: it lists the tables a
- * caller can see (`scientific_table_metadata` with no id), pages their rows
- * directly from the generated physical resources, and reads lineage from the
- * formula definition/dependency tables. Cross-sheet typed queries go through
- * `query_dataset`; the explorer exposes that path for schema-bound datasets.
- *
- * Saved views preserve a `DatasetViewSpec` (filters, sorting, grouping, field
- * selection, density) in local storage. The store treats persisted state as
- * untrusted browser input and re-validates it against the active dataset's
- * columns and the safe limits below, as the registry view sanitiser does.
- */
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -47,21 +28,12 @@ import {
   modelFieldValidationSchema,
 } from './model-fields'
 
-// --- Safe limits ----------------------------------------------------------
-//
-// The explorer confines interactive query construction to these limits so a
-// browser session never builds an unbounded cross-sheet query. The
-// `query_dataset` RPC enforces a hard 5000-row ceiling server-side; these
-// limits are the UI-side guardrails that keep the request shape reasonable
-// before it reaches the RPC.
-
 export const DATASET_MAX_FILTERS = 8
 export const DATASET_MAX_TRANSFORMATIONS = 4
 export const DATASET_MAX_PAGE_SIZE = 100
 export const DATASET_PAGE_SIZES = [25, 50, 100] as const
 export const DATASET_DEFAULT_PAGE_SIZE = 50
 
-/** Hard server-side ceiling from `query_dataset`; surfaced honestly. */
 export const DATASET_QUERY_HARD_LIMIT = 5000
 
 export const datasetExplorerDataClient = createDataClient()
@@ -69,7 +41,7 @@ export const datasetExplorerDataClient = createDataClient()
 export const datasetExplorerQueryKeys = {
   summaries: (includeArchived = false) =>
     ['dataset-explorer-summaries', includeArchived] as const,
-  /** NAV-02: lifecycle of one Dataset by stable ID, regardless of archive state. */
+
   lifecycle: (datasetId: string) =>
     ['dataset-explorer-dataset-lifecycle', datasetId] as const,
   rows: (datasetId: string, queryId: string) =>
@@ -92,7 +64,7 @@ export const datasetExplorerQueryKeys = {
 
 export interface CanonicalDatasetWire extends ScientificTableWire {
   workspace_id?: string
-  /** Stable per-workspace display id, e.g. DS-0298. */
+
   display_id?: string | null
   schema_version_id?: string
   description?: string | null
@@ -125,14 +97,6 @@ interface DatasetVersionFieldWire {
   display_order: number
 }
 
-// --- Dataset listing ------------------------------------------------------
-
-/**
- * NAV-02: read one Dataset's lifecycle by stable ID, regardless of archive
- * state. Deep links (Sheet provenance) carry only the stable UUID — the
- * explorer uses this to flip itself to the archived view instead of
- * silently selecting a different active Dataset.
- */
 export async function fetchDatasetLifecycleById(
   client: DataClient = datasetExplorerDataClient,
   datasetId: string,
@@ -145,33 +109,21 @@ export async function fetchDatasetLifecycleById(
 }
 
 export interface DatasetDeepLinkSelectionInput {
-  /** Dataset summaries currently listed (already lifecycle-filtered). */
   datasets: ReadonlyArray<{ id: string }>
-  /** Stable Dataset ID requested by the deep link, if any. */
+
   requestedDatasetId: string | null
-  /**
-   * Lifecycle of the requested Dataset as resolved by
-   * `fetchDatasetLifecycleById`. `undefined` while the lookup has not run
-   * or is still in flight; `null` when the Dataset does not exist.
-   */
+
   requestedLifecycle: 'active' | 'archived' | 'retired' | null | undefined
-  /** Whether the summaries list has loaded for the current filter. */
+
   summariesLoaded: boolean
 }
 
 export interface DatasetDeepLinkSelection {
-  /** Dataset to select; `null` when nothing can honestly be selected. */
   selectedDatasetId: string | null
-  /** Switch the explorer URL to `archived: true` for the requested Dataset. */
+
   flipToArchived: boolean
 }
 
-/**
- * NAV-02: archive-aware deep-link selection. A deep link carries only the
- * stable Dataset ID; the destination must select that exact Dataset —
- * flipping to the archived view when it is archived/retired — and never
- * fall back to a different active Dataset behind the caller's back.
- */
 export function resolveDatasetDeepLinkSelection({
   datasets,
   requestedDatasetId,
@@ -194,12 +146,10 @@ export function resolveDatasetDeepLinkSelection({
   }
 
   if (requestedLifecycle === undefined) {
-    // Lifecycle lookup still in flight: hold the requested selection.
     return { selectedDatasetId: null, flipToArchived: false }
   }
 
   if (requestedLifecycle === null) {
-    // The requested Dataset does not exist: fall back to the list default.
     return {
       selectedDatasetId: datasets.at(0)?.id ?? null,
       flipToArchived: false,
@@ -207,22 +157,15 @@ export function resolveDatasetDeepLinkSelection({
   }
 
   if (requestedLifecycle !== 'active') {
-    // Archived/retired: keep selecting the requested Dataset, but in the
-    // archived view where the list actually contains it.
     return { selectedDatasetId: null, flipToArchived: true }
   }
 
-  // Active but absent from the list (e.g. raced creation): fall back.
   return {
     selectedDatasetId: datasets.at(0)?.id ?? null,
     flipToArchived: false,
   }
 }
 
-/**
- * The proxy refuses query values over 500 characters, so a long `in.(...)`
- * list has to go out in several requests.
- */
 function inChunks(ids: string[], size = 10): string[][] {
   const out: string[][] = []
 
@@ -232,7 +175,6 @@ function inChunks(ids: string[], size = 10): string[][] {
   return out
 }
 
-/** List canonical Datasets and the active fields pinned to each version. */
 export async function fetchDatasetSummaries(
   client: DataClient = datasetExplorerDataClient,
   options: { includeArchived?: boolean } = {},
@@ -335,14 +277,12 @@ export async function fetchDatasetSummaries(
   })
 }
 
-// --- Paged canonical Dataset row query ------------------------------------
-
 export interface DatasetRowQuery {
   pageIndex: number
   pageSize: number
-  /** Sort descriptors; mapped to PostgREST `order`. */
+
   sorting: Array<{ id: string; desc: boolean }>
-  /** Field-name → predicate value filters (eq semantics). */
+
   filters: RegistryFilterValue[]
 }
 
@@ -357,15 +297,10 @@ interface DatasetRowRpcQuery {
 
 export interface DatasetRowPage {
   rows: ScientificRowWire[]
-  /** Authoritative server total for the current filter, never page-inferred. */
+
   totalCount: number
 }
 
-/**
- * Build the PostgREST query string for a dataset row query. Filters map to
- * `<field>=eq.<value>` predicates; sorting maps to `order=<field>.<dir>`.
- * The default order keeps insertion order stable when no sort is set.
- */
 export function buildDatasetRowQuery(
   query: DatasetRowQuery,
   columns: readonly ScientificColumnWire[],
@@ -413,7 +348,6 @@ export function buildDatasetRowQuery(
   return `?${parts.join('&')}`
 }
 
-/** Fetch one canonical page. No generated physical resource is consulted. */
 export async function fetchDatasetRowPage(
   client: DataClient,
   table: CanonicalDatasetWire,
@@ -468,7 +402,6 @@ export async function fetchDatasetRowPage(
   }
 }
 
-/** Determine the next offset page from the authoritative first-page count. */
 export function getNextDatasetPageParam(
   lastPage: DatasetRowPage,
   pages: DatasetRowPage[],
@@ -482,17 +415,11 @@ export function getNextDatasetPageParam(
     : pages.length
 }
 
-// --- Schema + relationships ----------------------------------------------
-
 export interface DatasetSchemaDetail {
   schema: DatasetSchemaWire | null
   fields: DatasetSchemaFieldWire[]
 }
 
-/**
- * Resolve the bound dataset schema + fields for a table. Returns empty
- * fields and a null schema for legacy unbound sheets.
- */
 export async function fetchDatasetSchemaDetail(
   client: DataClient,
   table: ScientificTableWire,
@@ -501,8 +428,6 @@ export async function fetchDatasetSchemaDetail(
 
   if (!schemaId) return { schema: null, fields: [] }
 
-  // Fields and schema are independent — fetch in parallel to avoid
-  // a sequential waterfall that adds a full round-trip of latency.
   const [fields, schemas] = await Promise.all([
     fetchDatasetSchemaFields(client, schemaId),
     client.list<DatasetSchemaWire>(
@@ -514,14 +439,12 @@ export async function fetchDatasetSchemaDetail(
   return { schema: schemas[0] ?? null, fields }
 }
 
-/** Relationships across the workspace, filtered to the bound schema. */
 export async function fetchDatasetRelationshipsFor(
   client: DataClient,
   schemaId: string | null,
 ): Promise<DatasetSchemaRelationshipWire[]> {
   if (!schemaId) return []
-  // Filter server-side via PostgREST `or` so we transfer only the
-  // relationships that touch this schema, not the entire workspace set.
+
   const filter = `or=(source_schema_id.eq.${encodeURIComponent(schemaId)},target_schema_id.eq.${encodeURIComponent(schemaId)})`
 
   return client.list<DatasetSchemaRelationshipWire>(
@@ -530,18 +453,11 @@ export async function fetchDatasetRelationshipsFor(
   )
 }
 
-// --- Lineage + transformations -------------------------------------------
-
 export interface DatasetLineage {
   formulas: FormulaDefinitionWire[]
   dependencies: FormulaDependencyWire[]
 }
 
-/**
- * Read the formula definitions and cross-sheet dependencies that describe
- * how the dataset's calculated columns are derived. These are the
- * transformations the Lineage tab and inspector surface.
- */
 export async function fetchDatasetLineage(
   client: DataClient,
   datasetId: string,
@@ -554,13 +470,11 @@ export async function fetchDatasetLineage(
   return { formulas, dependencies }
 }
 
-// --- Saved views ----------------------------------------------------------
-
 export type DatasetDensity = 'comfortable' | 'compact'
 
 export interface DatasetViewSpec {
   query: DatasetRowQuery
-  /** Column field names that are hidden; everything else is visible. */
+
   hiddenFields: string[]
   density: DatasetDensity
 }
@@ -592,7 +506,7 @@ const savedViewScalarSchema = z.union([
   z.string(),
   z.number(),
   z.boolean(),
-  // JSON.parse can overflow a numeric exponent. Retain the former number check.
+
   z.literal(Infinity),
   z.literal(-Infinity),
 ])
@@ -623,11 +537,6 @@ function isDatasetSavedView(value: unknown): value is DatasetSavedView {
   return savedViewSchema.safeParse(value).success
 }
 
-/**
- * Re-validate a persisted view against the active dataset's columns and the
- * safe limits. Stale or hand-edited local storage cannot introduce fields,
- * sorts or filters the dataset does not expose, or blow past the limits.
- */
 export function sanitizeDatasetView(
   view: DatasetSavedView,
   columns: ScientificColumnWire[],
@@ -732,15 +641,6 @@ export function createDatasetSavedViewStore({
   }
 }
 
-// --- Chart preview spec ---------------------------------------------------
-
-/**
- * Build a default `ChartSpec` (SCI-004 model) from a dataset's columns so the
- * explorer can show a chart preview without a saved analysis. Picks the first
- * numeric column as y and the first categorical/date/text column as x; falls
- * back to a row-index x when no suitable x column exists. Returns null when
- * the dataset has no numeric column to plot.
- */
 export function buildDefaultChartSpec(
   table: ScientificTableWire,
 ): ChartSpec | null {
@@ -750,9 +650,6 @@ export function buildDefaultChartSpec(
 
   if (numericColumns.length === 0) return null
 
-  // For scatter/line charts both axes must be numeric. Pick the first two
-  // numeric columns as X and Y so points actually render. Fall back to a
-  // category/date/text column for X only when there is a single numeric column.
   const x =
     numericColumns.length >= 2
       ? numericColumns[0]
@@ -809,11 +706,6 @@ export function buildDefaultChartSpec(
 
 const transformationParamsSchema = z.object({})
 
-/**
- * Validate that a transformation list stays within the safe limits and uses
- * only the supported kinds. Surfaced as a recoverable error so the explorer
- * can reject an invalid spec without mutating source data.
- */
 export function validateTransformations(
   transformations: readonly {
     kind: string
@@ -841,17 +733,14 @@ export function validateTransformations(
   return errors.length > 0 ? { ok: false, errors } : { ok: true }
 }
 
-// --- Snapshot summaries and comparison (DSET-03.1/03.2) -------------------
-
 export interface DatasetVersionChange {
   added: number
   removed: number
   changed: number
-  /** DSET-03.2 — individual value-flag additions, removals and changes. */
+
   flags: number
 }
 
-/** DSET-03.2 — one flag-level change on a compared row. */
 export interface DatasetVersionFlagDelta {
   fieldId: string
   kind: string
@@ -862,25 +751,18 @@ export interface DatasetVersionFlagDelta {
 }
 
 export interface DatasetVersionRetentionPolicy {
-  /** Workspace retention period for snapshots cited by a signed record. */
   citedYears: number
-  /** Workspace retention period for uncited snapshots after archive. */
+
   uncitedYears: number
 }
 
 export interface DatasetVersionRetention {
   reason: string
   keptUntil: string | null
-  /** DSET-03.1 — the workspace policy the reason is computed from. */
+
   policy?: DatasetVersionRetentionPolicy
 }
 
-/**
- * DSET-03.1 — what produced a snapshot. `pipeline_run` carries the run that
- * recorded the version as an output, `import` the import whose commit froze it
- * (`label` is the file it read, or null for a connector's own run); otherwise
- * the snapshot was saved by hand (`manual`) or through the API (`api`).
- */
 export interface DatasetVersionSource {
   kind: 'pipeline_run' | 'import' | 'manual' | 'api'
   runId: string | null
@@ -909,7 +791,6 @@ export interface DatasetVersionCitedAnalysis {
   recordId: string
 }
 
-/** DSET-03.1 — the signed records, analyses and pipeline runs citing a snapshot. */
 export interface DatasetVersionCitations {
   signedRevisions: DatasetVersionCitedRevision[]
   pipelineRuns: DatasetVersionCitedRun[]
@@ -925,9 +806,9 @@ export interface DatasetVersionSummary {
   createdByName: string | null
   sourceDatasetRevision: number
   rowCount: number
-  /** DSET-03.1 — deterministic sha256 over the frozen rows/values/flags. */
+
   contentHash: string
-  /** Set when the retention job removed this snapshot's rows. */
+
   rowsRemovedAt: string | null
   change: DatasetVersionChange | null
   retention: DatasetVersionRetention
@@ -944,13 +825,6 @@ export async function listDatasetVersionSummaries(
   })
 }
 
-/**
- * DSET-04.3 — keep a snapshot's rows from retention. The RPC requires a
- * trimmed reason (1–500 characters) and is writer-gated server-side; the
- * reason is stored beside the snapshot and pushes removal out by the
- * workspace's uncited retention period. A signed citation still takes
- * precedence.
- */
 export async function keepDatasetVersion(
   client: DataClient,
   versionId: string,

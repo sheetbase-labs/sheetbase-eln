@@ -1,10 +1,3 @@
-/**
- * SCI-004 API contract proof. Chart block CRUD, the freeze/unfreeze/bind
- * lifecycle, dataset reference integrity, stale-calculation guards and
- * durable-event parity all travel through the same-origin /api/db PostgREST
- * proxy to a running PostgREST instance. The admin connection is used only for
- * fixture setup and change-event verification.
- */
 import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { Client } from 'pg'
@@ -144,7 +137,7 @@ function chartPayload(
 
 beforeAll(async () => {
   if (!SECRET) throw new Error('PGRST_JWT_SECRET is required for API tests.')
-  // Fixture setup uses the migration owner, never the request-role connection.
+
   admin = new Client({
     connectionString:
       process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL,
@@ -334,7 +327,6 @@ describe('SCI-004 chart blocks REST contract', () => {
     expect(rows[0].type).toBe('chart')
     expect(rows[0].payload.title).toBe('Stability curve')
 
-    // Update the title through update_block_payload (ordinary CRUD RPC).
     const updateRes = await rpc('update_block_payload', USER_A, WS_A, {
       p_block_id: chart.id,
       p_payload: chartPayload(table.id, cols, { title: 'Renamed curve' }),
@@ -362,7 +354,6 @@ describe('SCI-004 chart blocks REST contract', () => {
   })
 
   it('rejects a cross-workspace dataset reference', async () => {
-    // Build a dataset in workspace B and try to reference it from a chart in A.
     const builtB = await buildDataset(USER_B, WS_B)
     const crossRes = await rpc('update_block_payload', USER_A, WS_A, {
       p_block_id: chart.id,
@@ -446,9 +437,7 @@ describe('SCI-004 chart blocks REST contract', () => {
     })
     expect(staleRes.status).toBeGreaterThanOrEqual(400)
     const body = await staleRes.json()
-    // The proxy maps SB001 (PostgREST PG-protocol hint) to the stable
-    // `stale_version` category; assert the surfaced category instead of the
-    // internal code so the contract survives PostgREST hint formatting.
+
     expect(body.error.category).toBe('stale_version')
   })
 
@@ -523,9 +512,6 @@ describe('SCI-004 chart blocks REST contract', () => {
     })
     expect(directInsert.status).toBe(403)
 
-    // Submission binds frozen evidence transactionally (SCI-03), before its
-    // snapshot/digest is captured. Read the resulting live version, not the
-    // pre-submission fixture, and verify both sides of the evidence boundary.
     const boundRead = await proxy(`blocks?id=eq.${chart.id}`, USER_A, WS_A)
     expect(boundRead.status).toBe(200)
     ;[chart] = await boundRead.json()

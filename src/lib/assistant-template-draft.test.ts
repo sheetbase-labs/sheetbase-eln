@@ -49,8 +49,6 @@ describe('buildTemplateConfiguration', () => {
       1, 2, 3, 4, 5,
     ])
 
-    // Steps are checklist items (a template cannot carry procedure steps),
-    // timed when they have a length, grouped while they follow each other.
     const lists = config.placements.flatMap((placement) =>
       placement.kind === 'narrative' && placement.blockType === 'checklist'
         ? [placement.payload]

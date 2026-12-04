@@ -5,17 +5,6 @@ import { RelatedWorkPanel } from '#/components/related-work/related-work-panel'
 import { relatedWorkQueryKeys } from '#/lib/related-work'
 import type { RelatedWorkItem } from '#/lib/related-work'
 
-/**
- * FIND-03 panel. The panel's own reads are network-bound, so these stories
- * seed the query cache with `staleTime: Infinity` and show the two states a
- * static fixture can produce honestly: resolved items, and the panel's
- * documented silence when there is nothing to show.
- *
- * The silence covers more than the empty case: the panel renders null for an
- * empty result, for a read still in flight and for a failed read alike, so
- * mounts never need an empty-state branch. Only the populated state is a
- * visible surface, and it is the one covered here.
- */
 const KIND = 'record'
 const ID = 'rec-1'
 
@@ -72,14 +61,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Resolved items, each with its transparent reason and destination. */
 export const Default: Story = {}
 
-/** An empty result renders nothing at all — mounts need no empty branch. */
 export const SilentWhenEmpty: Story = { decorators: [withClient([])] }
 
-/** The same silence covers a read that has not returned yet: the panel adds
- * nothing to the page until it has something true to say. */
 export const SilentWhileUnresolved: Story = {
   decorators: [
     (Story) => (

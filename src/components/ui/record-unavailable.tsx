@@ -7,12 +7,6 @@ import { NotFoundNotice } from '#/components/ui/not-found-notice'
 import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 import { useReportMissing } from '#/components/workspace/workspace-navigation'
 
-/**
- * The body of a record page whose record isn't there: nothing while the read
- * is in flight, a retry when the read failed, and otherwise the shared
- * not-found notice with a way back to the list. Every record page uses it, so
- * a missing record never leaves a heading over an empty page.
- */
 export function RecordUnavailable({
   query,
   what,
@@ -24,7 +18,7 @@ export function RecordUnavailable({
     error: unknown
     refetch: () => void
   }
-  /** Lower-case noun, e.g. "sample". */
+
   what: string
   back: { to: LinkProps['to']; label: string }
 }) {

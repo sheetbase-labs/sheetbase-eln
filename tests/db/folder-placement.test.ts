@@ -1,11 +1,3 @@
-/**
- * PROJ-04.1 — folder placement for every object kind.
- *
- * Records keep `records.folder_id`; sheets, datasets, analyses and pipelines are
- * placed in `api.folder_items`, one folder per object. A move refuses a
- * cross-project home for an object that has a project, and refuses another
- * workspace's folder or object.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -53,7 +45,7 @@ beforeAll(async () => {
       ($1,$3,$4,'F-A','Alpha folder'),($2,$3,$5,'F-B','Beta folder')`,
     [FOLDER_A, FOLDER_B, WS, PROJECT_A, PROJECT_B],
   )
-  // A sheet in project A and a dataset in project B.
+
   await setActorJwt(migrator, OWNER, WS)
   sheetId = (
     await migrator.query<{ id: string }>(
@@ -143,7 +135,7 @@ describe('PROJ-04.1 folder placement', () => {
       'SB119',
     )
     expect(await placed(owner, FOLDER_A)).toHaveLength(1)
-    // Its own project's folder accepts it.
+
     await move(owner, [{ kind: 'dataset', id: DATASET }], FOLDER_B)
     expect(await placed(owner, FOLDER_B)).toEqual([
       { object_kind: 'dataset', name: 'Beta dataset' },

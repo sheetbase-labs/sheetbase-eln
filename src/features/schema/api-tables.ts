@@ -1,12 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Models, sheets and templates on the external API: the parts of record
- * types, sheet definitions and templates that are not on the core tables, and
- * the history kept as sheets and notebooks change. Read only; changes go
- * through the actions in `operations/declarations/schema.ts`. Spread into
- * `LAB_TABLES`.
- */
 export const SCHEMA_LAB_TABLES = {
   model_kinds: {
     summary:

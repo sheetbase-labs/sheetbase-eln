@@ -55,34 +55,31 @@ import { useEffect, useImperativeHandle, useRef } from 'react'
 import { cn } from '#/lib/utils'
 import { codeEditorTheme } from './code-editor-theme'
 
-/** A stretch of the text to colour: `kind` picks the `cm-tok-<kind>` class. */
 export interface CodeToken {
   from: number
   to: number
   kind: string
 }
 
-/** A mistake in the text: marked on its line, with the message under it. */
 export interface CodeProblem {
   line: number
-  /** 1-based column the marked stretch starts at. */
+
   column: number
   length: number
-  /** The bold start of the message, such as "Line 5". */
+
   title: string
   message: string
   fix?: { label: string; run: () => void }
 }
 
 export interface CodeSuggestions {
-  /** How many characters before the caret the suggestion replaces. */
   prefixLength: number
   options: { label: string; insert: string; note?: string }[]
 }
 
 export interface CodeEditorHandle {
   focus: () => void
-  /** Put the caret at a 1-based line and column and scroll it into view. */
+
   jump: (line: number, column?: number) => void
 }
 
@@ -92,27 +89,27 @@ export interface CodeEditorProps {
   ref?: React.Ref<CodeEditorHandle>
   ariaLabel: string
   readOnly?: boolean
-  /** Colours for the text; called on every change, so keep it cheap. */
+
   highlight?: (text: string) => CodeToken[]
   problems?: CodeProblem[]
-  /** Suggestions for the caret's line as it is typed. */
+
   suggest?: (
     text: string,
     line: number,
     column: number,
   ) => CodeSuggestions | null
-  /** Lines at the top that stay folded to one row until the caret goes in. */
+
   fold?: { lines: number; label: string; ariaLabel: string }
-  /** A line that starts a block: the next line is indented further. */
+
   indentAfter?: RegExp
   lineNumbers?: boolean
-  /** Long lines wrap instead of scrolling sideways. */
+
   wrap?: boolean
   onSave?: () => void
   onBlur?: () => void
-  /** The longest text it takes; typing or pasting past it is refused. */
+
   maxLength?: number
-  /** Shown under the suggestions list. */
+
   suggestFooter?: string
   minHeight?: string
   maxHeight?: string
@@ -172,13 +169,11 @@ class PillWidget extends WidgetType {
     return wrap
   }
 
-  // The fix button takes its own clicks.
   ignoreEvent() {
     return true
   }
 }
 
-/** The board keeps a narrow column between the numbers and the text. */
 class SpacerMarker extends GutterMarker {
   toDOM() {
     const spacer = document.createElement('span')
@@ -190,7 +185,6 @@ class SpacerMarker extends GutterMarker {
   }
 }
 
-/** A line with a mistake has its number in the warning colour. */
 class BadNumber extends GutterMarker {
   elementClass = 'cm-bad-number'
 }
@@ -258,7 +252,6 @@ const problemGutter = [
   }),
 ]
 
-/** The text from the first change to the last, so a swap keeps the caret. */
 function changeBetween(from: string, to: string) {
   let start = 0
 
@@ -279,7 +272,6 @@ function changeBetween(from: string, to: string) {
   return { from: start, to: endFrom, insert: to.slice(start, endTo) }
 }
 
-/** Whether the first line is a folded block. */
 function startsFolded(state: EditorState) {
   let folded = false
 
@@ -306,13 +298,6 @@ function tokenDecorations(tokens: CodeToken[]) {
   )
 }
 
-/**
- * A code editor on CodeMirror 6, dressed in the board's frame: line numbers,
- * the line with the caret tinted, a mistake marked on its line with the message
- * and fix under it, suggestions as a list, a header that folds, find (Ctrl+F),
- * real selection, copy, paste and undo. The owner keeps the text: it is passed
- * in as `value` and every edit comes back through `onChange`.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function, react-doctor/no-giant-component -- one place builds the editor and keeps it in step with its props.
 export function CodeEditorView({
   value,
@@ -339,7 +324,6 @@ export function CodeEditorView({
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
 
-  // What the editor calls back is read at the moment it is needed.
   const live = useRef({
     onChange,
     onBlur,
@@ -455,7 +439,6 @@ export function CodeEditorView({
           codeEditorTheme,
           start.numbered
             ? lineNumbers({
-                // The folded header is one row: it carries no number.
                 formatNumber: (n, state) =>
                   n === 1 && startsFolded(state) ? '' : String(n),
               })
@@ -471,8 +454,7 @@ export function CodeEditorView({
           EditorState.tabSize.of(2),
           EditorState.readOnly.of(!!start.readOnly),
           EditorView.editable.of(!start.readOnly),
-          // A read-only box still takes the keyboard (select all, find) and
-          // opens no phone keyboard.
+
           start.readOnly
             ? EditorView.contentAttributes.of({ tabindex: '0' })
             : [],
@@ -517,7 +499,7 @@ export function CodeEditorView({
               },
               {
                 key: 'Escape',
-                // Escape then Tab leaves the editor, as in a plain field.
+
                 run: (target) => {
                   target.setTabFocusMode(2000)
 
@@ -563,7 +545,6 @@ export function CodeEditorView({
             )
               live.current.onChange?.(update.state.doc.toString())
 
-            // The caret going into the folded header opens it.
             if (update.selectionSet && !update.docChanged) {
               const head = update.state.selection.main.head
               const folded = foldedRanges(update.state)
@@ -590,8 +571,6 @@ export function CodeEditorView({
     }
   }, [])
 
-  // The text is the owner's: a change that did not come from typing is put in
-  // as one edit, so undo and the caret behave.
   useEffect(() => {
     const target = view.current
 
@@ -604,7 +583,7 @@ export function CodeEditorView({
       changes: changeBetween(now, value),
       annotations: [
         fromOutside.of(true),
-        // The first text to arrive is where history starts.
+
         Transaction.addToHistory.of(now !== ''),
       ],
     })
@@ -614,7 +593,6 @@ export function CodeEditorView({
     view.current?.dispatch({ effects: setProblems.of(problems ?? []) })
   }, [problems, value])
 
-  // The header folds to a row until the caret or a mistake is in it.
   const foldLines = fold?.lines ?? 0
   const foldLabel = fold?.label
 
@@ -670,7 +648,7 @@ export function CodeEditorView({
         display: 'flex',
         border: '1px solid var(--border)',
         borderRadius: 8,
-        // The suggestion list's footer line, set from the owner's copy.
+
         // SAFETY: a CSS custom property is not in React's style type; the one name is checked here.
         ...(suggestFooter
           ? ({

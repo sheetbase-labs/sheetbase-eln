@@ -73,19 +73,16 @@ const inputSchema = z.discriminatedUnion('purpose', [
 export interface SignatureStepUpDeps {
   database: typeof db
   authentication: typeof auth
-  /** Explicit local test seam; production resolves its TLS-enforced SMTP transport. */
+
   transport?: EmailTransport
 }
 
 const realDeps: SignatureStepUpDeps = { database: db, authentication: auth }
 
-/** What the demo takes in place of a password; the typed name is the proof. */
 const DEMO_PLACEHOLDER = 'demo-signature'
 
-/** The demo only substitutes the placeholder password into a JSON object body. */
 const demoRequestBody = z.looseObject({})
 
-/** Demo purposes. Credentials are never enrolled or recovered in a demo. */
 const DEMO_PURPOSES = new Set([
   'sign',
   'sign-part',
@@ -95,16 +92,8 @@ const DEMO_PURPOSES = new Set([
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
-/**
- * The jsonb argument bundle `internal.signature_submission_arguments` builds and
- * the grant row stores unchanged; the database owns its contents.
- */
 type SignatureSubmissionArguments = z.core.util.JSONType
 
-/**
- * What one step-up reply carries: a refusal message (optionally with a code)
- * or the confirmation a completed grant returns.
- */
 interface StepUpReplyBody {
   message?: string
   code?: string
@@ -125,7 +114,6 @@ const reply = (status: number, body: StepUpReplyBody) => {
   })
 }
 
-/** Password evidence is minted only here, after Better Auth verification. */
 export async function handleSignatureStepUp(
   request: Request,
   deps = realDeps,
@@ -137,9 +125,6 @@ export async function handleSignatureStepUp(
     return reply(403, { message: 'Same-origin request required.' })
   }
 
-  // The demo has no sign-in and no passwords. Only there, signing is confirmed
-  // by the typed name instead, and the signature says so. Everywhere else the
-  // flag is off and this is the password path it always was.
   const demo = isDevAuthFreeEnabled() && deps === realDeps
   let input: z.infer<typeof inputSchema>
 
@@ -161,15 +146,10 @@ export async function handleSignatureStepUp(
     })
   }
 
-  // Never use the demo/auth-free session resolver for regulated signing; the
-  // demo's own "Demo signature" is the one, clearly marked, exception.
   const current = demo
     ? await getDevSession(request.headers)
     : await deps.authentication.api.getSession({ headers: request.headers })
 
-  // R5-SHELL-05: a distinct code separates "the session behind this attempt
-  // has ended" from a refused password (also 401 below) so the signing surface
-  // can send the person back to sign in instead of leaving a dead retry.
   if (!current)
     return reply(401, { code: 'session_expired', message: 'Sign in again.' })
   const userId = current.user.id
@@ -207,7 +187,7 @@ export async function handleSignatureStepUp(
         role: 'authenticated',
       }),
     ])
-    // Serializes password verification across all user sessions and workspaces.
+
     await client.query(
       `INSERT INTO internal.signature_password_attempts(user_id)
       VALUES($1) ON CONFLICT DO NOTHING`,
@@ -252,7 +232,7 @@ export async function handleSignatureStepUp(
         input.workspaceId,
         userId,
         sessionId,
-        // A demo signer may hold either; a real one only a password credential.
+
         demo ? ['password', 'demo'] : ['password'],
       ],
     )
@@ -397,8 +377,6 @@ export async function handleSignatureStepUp(
         input.purpose === 'enroll-request' ||
         input.purpose === 'recover-request'
       ) {
-        // Every reissue attempt invalidates the previous secret, even when
-        // configuration or transport initialization fails before delivery.
         await client.query(
           `UPDATE internal.signature_grants SET consumed_at=clock_timestamp()
           WHERE user_id=$1 AND purpose IN ('enroll','recover') AND consumed_at IS NULL`,
@@ -422,7 +400,6 @@ export async function handleSignatureStepUp(
           })
         }
 
-        // Reissue invalidation commits before delivery; a failed send never resurrects an old secret.
         const secret = randomBytes(32).toString('base64url')
         const tokenHash = hash(secret)
 
@@ -501,7 +478,6 @@ export async function handleSignatureStepUp(
       await audit(`${purpose}-authorization-spent`)
       await commit()
 
-      // Credential failure is outside the committed grant transaction and cannot restore it.
       try {
         if (recovering)
           await recoverSigningPassword(
@@ -538,7 +514,6 @@ export async function handleSignatureStepUp(
           body: { password: input.password },
         })
       } catch {
-        // Commit the denial; throwing here would roll back the durable counter.
         const denied = await client.query<{ locked: boolean }>(
           `UPDATE internal.signature_password_attempts
           SET failures=failures+1,locked_until=CASE WHEN failures+1>=3 THEN clock_timestamp()+interval '15 minutes' ELSE NULL END
@@ -619,7 +594,6 @@ export async function handleSignatureStepUp(
   } catch (error) {
     if (transaction) await client.query('ROLLBACK')
 
-    // A part that cannot be signed says why, in the words the database used.
     if (
       input.purpose === 'sign-part' &&
       error instanceof Error &&

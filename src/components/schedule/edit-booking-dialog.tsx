@@ -20,12 +20,6 @@ import { instantInZone } from './booking-time'
 import { toScheduleBooking } from './schedule-data'
 import type { BookableSample, ScheduleBooking } from './schedule-data'
 
-/**
- * Change a booking: what it is for, when, and its notes. The instrument stays
- * (moving a run to another instrument is a new booking), the time is read in
- * the booking's own zone, and the server decides clashes and stale edits —
- * its reason is shown as it is.
- */
 export function EditBookingDialog({
   booking,
   sampleOptions = [],
@@ -35,9 +29,9 @@ export function EditBookingDialog({
   onClose,
 }: {
   booking: ScheduleBooking
-  /** Samples that can be named on the booking (the experiment's, plus its own). */
+
   sampleOptions?: BookableSample[]
-  /** The samples the booking names now; these start ticked. */
+
   currentSampleIds?: string[]
   client?: DataClient
   onSaved: (booking: ScheduleBooking) => void
@@ -90,7 +84,7 @@ export function EditBookingDialog({
         timezone: booking.timezone,
         notes: notes.trim() || null,
         expectedMetadataVersion: booking.metadataVersion,
-        // Only send the samples when the person had a choice to make.
+
         samples: sampleOptions.length
           ? sampleOptions
               .filter((sample) => ticked.has(sample.id))

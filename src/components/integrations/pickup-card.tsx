@@ -1,8 +1,3 @@
-/**
- * INT-02 — folder pickup settings for an instrument connector: where files
- * sent by the watched-folder agent are kept and committed. Bound to
- * `updateConnector({ config })`; the endpoint reads `config.pickup`.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -53,7 +48,6 @@ export function PickupCard({
   const [saved, setSaved] = useState(false)
   const configured = Boolean(pickupFormValues(connector.config).schemaVersionId)
 
-  // Only projects this person can add to: the agent writes as them.
   const projects = useWritableProjects(canManage)
 
   const schemas = useQuery({

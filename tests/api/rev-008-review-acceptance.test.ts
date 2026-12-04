@@ -1,21 +1,3 @@
-/**
- * REV-008 review acceptance proof.
- *
- * Exercises the complete review lifecycle end-to-end through the ordinary
- * /api/db PostgREST proxy (the same surface the UI uses) against the live
- * Sheetbase database, plus direct database assertions for the SB-code-level
- * mutation-rejection contract that the proxy normalises away:
- *
- *   build Virus Stability experiment → submit R1 → make live draft changes →
- *   verify R1 evidence is frozen → submit R2 → diff text / table-cell /
- *   formula → anchored comment + resolve → run reviewer checks → approve →
- *   sign (approve-for-record) → lock → reconstruct timeline + evidence →
- *   verify prohibited mutations fail through REST and the database.
- *
- * Scientific content is created through canonical Dataset and Sheet RPCs.
- * Calculations use the existing safe worker and trusted result finalizer.
- * Only this suite's dedicated workspace is cleaned up; other data is retained.
- */
 import { createHmac } from 'node:crypto'
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/node-postgres'
@@ -54,7 +36,6 @@ let admin: Client
 let signingDatabase: ReturnType<typeof drizzle<typeof dbSchema>>
 let authentication: ReturnType<typeof createAuth>
 
-// Shared fixture state, populated by beforeAll through ordinary RPCs.
 let sample: { id: string }
 let protocol: { id: string; structure_version: number }
 let experiment: { id: string; structure_version: number; identifier: string }
@@ -73,9 +54,6 @@ let r2: { revisionId: string; submissionId: string; digest: string }
 let commentId: string
 let signatureId: string
 
-// ---------------------------------------------------------------------------
-// Proxy helpers — the same handleProxyRequest + JWT minting the app uses.
-// ---------------------------------------------------------------------------
 function proxy(
   path: string,
   userId: string,
@@ -275,9 +253,6 @@ function richTextDoc(text: string) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Fixture + lifecycle bootstrap.
-// ---------------------------------------------------------------------------
 beforeAll(async () => {
   if (!SECRET) throw new Error('PGRST_JWT_SECRET is required for API tests.')
   admin = new Client({
@@ -286,7 +261,6 @@ beforeAll(async () => {
   })
   await admin.connect()
 
-  // Identities + workspace + project (no authenticated creation RPC exists).
   await admin.query(
     `INSERT INTO internal."user"(id,name,email,"emailVerified") VALUES
       ($1,$2,'rev-008-owner@test.invalid',true),
@@ -310,7 +284,7 @@ beforeAll(async () => {
   )
   signingDatabase = drizzle(process.env.DATABASE_URL!, { schema: dbSchema })
   authentication = createAuth(signingDatabase)
-  // Test-only credential provisioning, not product enrolment acceptance.
+
   await authentication.api.setPassword({
     headers: reviewerSessionHeaders(),
     body: { newPassword: REVIEWER_PASSWORD },
@@ -327,8 +301,6 @@ beforeAll(async () => {
     [WS, PROJECT, OWNER, REVIEWER],
   )
 
-  // Custom scientific metadata belongs to active workspace model fields,
-  // not the protected legacy properties document.
   for (const [model, key, type] of [
     ['sample', 'construct', 'text'],
     ['sample', 'batch', 'text'],
@@ -348,7 +320,6 @@ beforeAll(async () => {
     expect(definition.status, await definition.clone().text()).toBe(200)
   }
 
-  // --- Build the Virus Stability notebook through ordinary RPCs. ---
   sample = await createRecord(
     OWNER,
     OWNER_SESSION,
@@ -393,7 +364,6 @@ beforeAll(async () => {
     { conditions: '4 °C', window_days: 28 },
   )
 
-  // Rich-text conclusion block.
   const textJson = await insertBlock(
     OWNER,
     OWNER_SESSION,
@@ -408,7 +378,6 @@ beforeAll(async () => {
   richBlock = textJson.block
   experiment.structure_version = textJson.structure_version
 
-  // Link the protocol + sample into the experiment.
   const linkRes = await asOwner('create_record_link', {
     p_source_record_id: experiment.id,
     p_target_kind: 'protocol_template',
@@ -426,8 +395,6 @@ beforeAll(async () => {
   })
   expect(link2.status).toBe(200)
 
-  // Canonical Dataset-backed Sheet. Scientific values and source quantities
-  // are governed fields; no retired generated-table writes are used.
   cols = {
     time: crypto.randomUUID(),
     titer: crypto.randomUUID(),
@@ -506,7 +473,6 @@ beforeAll(async () => {
   expect(datasetRes.status, await datasetRes.clone().text()).toBe(201)
   ;[dataset] = await datasetRes.json()
 
-  // Four 4 °C timepoint rows.
   const r1Rows = [
     [0, 7.2, '4 °C'],
     [7, 7.0, '4 °C'],
@@ -627,7 +593,6 @@ beforeAll(async () => {
   experiment.structure_version = sheetJson.structure_version
   sheetBlockId = sheetJson.block.id
 
-  // --- Submit R1 (the fixed revision). ---
   const preview1 = await asOwner('preview_submission_digest', {
     p_record_id: experiment.id,
   })
@@ -655,7 +620,6 @@ beforeAll(async () => {
   expect(submit1Body.idempotent).toBe(false)
   expect(submit1Body.submission.state).toBe('submitted')
 
-  // Capture R1's frozen canonical snapshot via the proxy.
   const r1RevRes = await proxy(
     `revisions?id=eq.${r1.revisionId}&limit=1`,
     OWNER,
@@ -665,8 +629,6 @@ beforeAll(async () => {
   const r1RevRows = await r1RevRes.json()
   r1.snapshot = r1RevRows[0].canonical_snapshot
 
-  // --- Make live draft changes (must not mutate R1). ---
-  // 1. Update the rich-text conclusion.
   const updateRes = await asOwner('update_block_payload', {
     p_block_id: richBlock.id,
     p_payload: richTextDoc(
@@ -677,7 +639,6 @@ beforeAll(async () => {
   })
   expect(updateRes.status).toBe(200)
 
-  // Amend one scientific value and append a timepoint through typed HTTP RPCs.
   const [day28] = await getRows(28)
   const patchRes = await commitRows([
     {
@@ -697,8 +658,6 @@ beforeAll(async () => {
   ])
   expect(addRowRes.status, await addRowRes.clone().text()).toBe(200)
 
-  // Persist a canonical Instance calculation, then execute the existing trusted
-  // worker implementation rather than inventing a fixture-only result cache.
   const formulaId = '6d000000-0000-4000-8000-0000000008f1'
   const calculationRes = await asOwner('mutate_sheet_instance_calculations', {
     p_instance_id: sheetInstance.id,
@@ -722,8 +681,7 @@ beforeAll(async () => {
           dependencies: [{ kind: 'column', id: cols.titer }],
           expression: {
             language: 'sheetbase-formula-v1',
-            // ROUND is not supported by the safe worker. These one-decimal
-            // inputs have the same values under scalar identity arithmetic.
+
             source: '=A1 * 1.000',
           },
         },
@@ -781,7 +739,6 @@ beforeAll(async () => {
     throw error
   }
 
-  // --- Submit R2 (the amended revision). ---
   const preview2 = await asOwner('preview_submission_digest', {
     p_record_id: experiment.id,
   })
@@ -816,12 +773,8 @@ afterAll(async () => {
   }
 })
 
-// ---------------------------------------------------------------------------
-// Acceptance proofs.
-// ---------------------------------------------------------------------------
 describe('REV-008 review acceptance', () => {
   it('freezes the submitted R1 evidence against later live draft changes', async () => {
-    // Re-fetch R1 after all draft mutations + R2 submission.
     const res = await proxy(
       `revisions?id=eq.${r1.revisionId}&limit=1`,
       OWNER,
@@ -834,9 +787,9 @@ describe('REV-008 review acceptance', () => {
     expect(refetched.canonical_snapshot).toEqual(r1.snapshot)
 
     const envelope = await canonicalRevision(refetched)
-    // R1 has no calculation (the calculation was added after submission).
+
     expect(envelope.sheetEvidence?.[0].composedGrid?.calculations).toEqual([])
-    // R1 carries the original rich-text + four-row table.
+
     expect(envelope.blocks.length).toBeGreaterThanOrEqual(1)
     expect(envelope.sheetEvidence?.[0].composedGrid?.rows).toHaveLength(4)
   })
@@ -860,14 +813,11 @@ describe('REV-008 review acceptance', () => {
       await canonicalRevision(r2Row),
     )
 
-    // Metadata title modified.
     const textChange = diff.changes.find(
       (c) => c.area === 'text' && c.kind === 'modified',
     )
     expect(textChange).toBeDefined()
 
-    // Scientific-table cell modified (the day-28 log titer). This exercises
-    // the field_name column-key resolution in revision-diff.
     const tableSummary = diff.tableSummaries.find(
       (s) => s.tableId === sheetBlockId,
     )
@@ -881,7 +831,6 @@ describe('REV-008 review acceptance', () => {
     expect(cellChange!.before).toBe(5.9)
     expect(cellChange!.after).toBe(5.7)
 
-    // Formula added (present in R2, absent from R1).
     const formulaChange = diff.changes.find(
       (c) => c.area === 'formulas' && c.kind === 'added',
     )
@@ -889,7 +838,6 @@ describe('REV-008 review acceptance', () => {
   })
 
   it('creates and resolves an anchored review comment against frozen R2 evidence', async () => {
-    // Anchor a comment to the rich-text block present in the R2 snapshot.
     const createRes = await asReviewer('create_comment', {
       p_revision_id: r2.revisionId,
       p_target_kind: 'block',
@@ -901,7 +849,6 @@ describe('REV-008 review acceptance', () => {
     commentId = created.commentId ?? created.id
     expect(commentId).toBeDefined()
 
-    // The comment is anchored to the immutable revision.
     const listRes = await proxy(
       `comments?revision_id=eq.${r2.revisionId}&limit=5`,
       OWNER,
@@ -913,7 +860,6 @@ describe('REV-008 review acceptance', () => {
     expect(comments[0].target_kind).toBe('block')
     expect(comments[0].state).toBe('open')
 
-    // Resolve the thread as the reviewer.
     const resolveRes = await asReviewer('resolve_comment_thread', {
       p_comment_id: commentId,
     })
@@ -940,7 +886,7 @@ describe('REV-008 review acceptance', () => {
     const result = await runRes.json()
     expect(result.overallStatus).toBe('pass')
     expect(result.blockingFailureCount).toBe(0)
-    // The supported formula with a current result passes both formula checks.
+
     const formulaSupported = result.results.find(
       (r: any) => r.key === 'formula-supported',
     )
@@ -950,7 +896,6 @@ describe('REV-008 review acceptance', () => {
     )
     expect(formulaStale.status).toBe('pass')
 
-    // The check result is pinned to the frozen R2 digest.
     const checkRes = await proxy(
       `review_check_results?revision_id=eq.${r2.revisionId}&limit=1`,
       OWNER,
@@ -1067,7 +1012,6 @@ describe('REV-008 review acceptance', () => {
     expect(body.signatureMeaning).toBe('reviewed-and-approved')
     expect(body.assuranceLevel).toBe('standard')
 
-    // The signature is pinned to the frozen R2 digest.
     const sigRes = await proxy(
       `signatures?id=eq.${signatureId}&limit=1`,
       OWNER,
@@ -1079,7 +1023,6 @@ describe('REV-008 review acceptance', () => {
     expect(sig.signer_session_id).toBe(REVIEWER_SESSION)
     expect(sig.auth_method).toBe('password')
 
-    // The owning record is now locked to R2.
     const recRes = await proxy(
       `records?id=eq.${experiment.id}&limit=1`,
       OWNER,
@@ -1095,15 +1038,14 @@ describe('REV-008 review acceptance', () => {
     expect(res.status).toBe(200)
     const timeline = await res.json()
     const types = timeline.map((e: any) => e.type)
-    // Two revisions, two submissions, a decision, a check run, a signature,
-    // and the lock change event are all present in the reconstructed history.
+
     expect(types.filter((t: string) => t === 'revision').length).toBe(2)
     expect(types.filter((t: string) => t === 'submission').length).toBe(2)
     expect(types).toContain('decision')
     expect(types).toContain('check')
     expect(types).toContain('signature')
     expect(types).toContain('change_event')
-    // The lock event is recorded.
+
     const lockEvent = timeline.find(
       (e: any) =>
         e.type === 'change_event' &&
@@ -1122,10 +1064,10 @@ describe('REV-008 review acceptance', () => {
     expect(evidence.canonicalSnapshot.formatVersion).toBe(1)
     expect(evidence.revision.integrityDigest).toBe(r2.digest)
     expect(evidence.revision.supersededByRevisionId).toBeNull()
-    // The package includes the immutable composed values and trusted results.
+
     expect(evidence.sheetEvidence[0].composedGrid.calculations).toHaveLength(1)
     expect(evidence.sheetEvidence[0].composedGrid.rows).toHaveLength(5)
-    // Review artefacts are reconstructable from the bundle.
+
     expect(evidence.submission.state).toBe('approved')
     expect(evidence.decisions.length).toBe(1)
     expect(evidence.checkResults.length).toBe(1)
@@ -1137,8 +1079,6 @@ describe('REV-008 review acceptance', () => {
   })
 
   it('rejects live mutations of the locked record through the REST proxy', async () => {
-    // Read the *current* structure/block versions so the lock (not a stale
-    // version) is what rejects each mutation.
     const recBefore = await proxy(
       `records?id=eq.${experiment.id}&limit=1`,
       OWNER,
@@ -1154,7 +1094,6 @@ describe('REV-008 review acceptance', () => {
     const blockRow = (await blockBefore.json())[0]
     const currentBlockVersion = blockRow.version
 
-    // Block insert via RPC — the BEFORE INSERT lock trigger raises SB011.
     const insertRes = await asOwner('insert_block', {
       p_record_id: experiment.id,
       p_type: 'rich_text',
@@ -1164,8 +1103,6 @@ describe('REV-008 review acceptance', () => {
     })
     expect(insertRes.status).toBeGreaterThanOrEqual(400)
 
-    // Block payload update via RPC — the locked record's blocks are invisible
-    // to UPDATE under RLS, so the RPC cannot find the row and rejects.
     const updateRes = await asOwner('update_block_payload', {
       p_block_id: richBlock.id,
       p_payload: richTextDoc('tampered').doc,
@@ -1174,9 +1111,6 @@ describe('REV-008 review acceptance', () => {
     })
     expect(updateRes.status).toBeGreaterThanOrEqual(400)
 
-    // Direct REST PATCH on the locked record's title: the records_update RLS
-    // policy requires locked_at IS NULL, so 0 rows match and the title is
-    // preserved (no error — RLS hides the row rather than raising).
     const patchRec = await proxy(
       `records?id=eq.${experiment.id}`,
       OWNER,
@@ -1195,9 +1129,6 @@ describe('REV-008 review acceptance', () => {
       expect(Array.isArray(patchBody) ? patchBody.length : 0).toBe(0)
     }
 
-    // ADR0021/0023: shared live Dataset/Instance evolution remains permitted.
-    // The signed Notebook must continue to show the immutable captured values,
-    // expressions and trusted calculation results, not this later live state.
     const original = await asOwner('revision_evidence_package', {
       p_revision_id: r2.revisionId,
     })
@@ -1255,7 +1186,6 @@ describe('REV-008 review acceptance', () => {
       ),
     ).toEqual(expect.arrayContaining([7.2, 7, 6.6, 5.7, 5.4]))
 
-    // The persisted title is unchanged.
     const recRes = await proxy(
       `records?id=eq.${experiment.id}&limit=1`,
       OWNER,
@@ -1263,12 +1193,11 @@ describe('REV-008 review acceptance', () => {
     )
     const rec = (await recRes.json())[0]
     expect(rec.title).toBe('Virus Stability at 4 °C')
-    // The live Dataset really changed; preservation above is not vacuous.
+
     expect(Number((await getRows(0))[0][cols.titer])).toBe(0)
   })
 
   it('rejects audit-evidence mutations (signatures / decisions / revisions) through the REST proxy', async () => {
-    // Signatures are write-once: no UPDATE/DELETE grant.
     const sigPatch = await proxy(
       `signatures?id=eq.${signatureId}`,
       OWNER,
@@ -1291,7 +1220,6 @@ describe('REV-008 review acceptance', () => {
     )
     expect(sigDelete.status).toBeGreaterThanOrEqual(400)
 
-    // Revisions are immutable: no UPDATE/DELETE grant.
     const revPatch = await proxy(
       `revisions?id=eq.${r2.revisionId}`,
       OWNER,
@@ -1308,7 +1236,6 @@ describe('REV-008 review acceptance', () => {
     const revBody = await revPatch.json()
     expect(revBody.error.category).toBe('permission_denied')
 
-    // Re-running the R2 submission digest confirms the revision is unchanged.
     const refetch = await proxy(
       `revisions?id=eq.${r2.revisionId}&limit=1`,
       OWNER,
@@ -1319,11 +1246,6 @@ describe('REV-008 review acceptance', () => {
   })
 
   it('rejects prohibited mutations at the database boundary with SB011 / permission codes', async () => {
-    // A direct authenticated-role connection (the role PostgREST switches to)
-    // proves the lock is enforced beneath the REST surface, with the exact
-    // SQLSTATE the trigger raises (the proxy normalises these away). Uses
-    // session-level claim injection so every statement on the connection sees
-    // the same workspace/session context, matching the sign-002 pattern.
     const auth = new Client({
       connectionString: process.env.DATABASE_URL,
     })
@@ -1339,8 +1261,6 @@ describe('REV-008 review acceptance', () => {
         }),
       ])
 
-      // Block INSERT on a locked record → SB011 (the BEFORE INSERT lock
-      // trigger fires before the RLS WITH CHECK is evaluated).
       await expect(
         auth.query(
           `INSERT INTO api.blocks (record_id, type, payload, payload_schema_version, "order", version)
@@ -1349,7 +1269,6 @@ describe('REV-008 review acceptance', () => {
         ),
       ).rejects.toMatchObject({ code: 'SB011' })
 
-      // Submit on a locked record → SB011 (amendment is the only path).
       const preview = await auth.query(
         `SELECT api.preview_submission_digest($1) AS result`,
         [experiment.id],
@@ -1363,7 +1282,6 @@ describe('REV-008 review acceptance', () => {
         ),
       ).rejects.toMatchObject({ code: 'SB011' })
 
-      // Direct signature UPDATE is denied by RLS → 42501.
       await expect(
         auth.query(
           `UPDATE api.signatures SET confirmation_phrase = 'forged' WHERE id = $1`,

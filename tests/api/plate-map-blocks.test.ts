@@ -1,9 +1,3 @@
-/**
- * SCI-005 API contract proof. Plate-map CRUD, payload validation, sample
- * references, workspace isolation and durable-event parity travel through the
- * same-origin /api/db PostgREST proxy. The admin connection is used only for
- * fixture setup and change-event verification.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

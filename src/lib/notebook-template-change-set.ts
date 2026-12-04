@@ -4,29 +4,16 @@ import type {
 } from './notebook-template'
 import type { Parameter } from './parameter'
 
-/**
- * R5-CONFIG-04: the change set of one Notebook Template Version against the
- * version before it, read from the stored definitions.
- *
- * The comparison is deliberately the one `api.preview_notebook_template_upgrade`
- * already performs per record: placements are identified by their `id`, and a
- * sheet placement's pin is its `definitionVersionId`. This screen diffs the two
- * published definitions directly (the upgrade path needs a record to preview),
- * so the change set the reader sees and the update preview agree on what
- * "added", "changed" and "removed" mean.
- */
-
 export type TemplateChangeTag = 'added' | 'removed' | 'changed'
 
 export type TemplateChangeKind = 'placement' | 'parameter'
 
 export interface TemplateChangeSetEntry {
-  /** The placement id or parameter id the change is keyed on. */
   id: string
   kind: TemplateChangeKind
   tag: TemplateChangeTag
   label: string
-  /** The field that changed; absent for added and removed entries. */
+
   field?: string
   before?: string
   after?: string
@@ -151,11 +138,6 @@ function changedFields(
   return entries
 }
 
-/**
- * Every added, removed and changed placement and parameter between two stored
- * definitions. An undefined `previous` is the first version, so everything in
- * `next` is added.
- */
 export function changeSetFromVersions(
   previous: NotebookTemplateConfiguration | undefined,
   next: NotebookTemplateConfiguration,

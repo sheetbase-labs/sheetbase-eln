@@ -1,9 +1,3 @@
-/**
- * A plate run at a glance: how the plate did against its own controls, the
- * plate coloured by what the person wants to see, the samples that are hits and
- * the fitted potencies. The notebook block, the experiment's Data tab and the
- * plate run dialog's preview all show a run this way.
- */
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
@@ -31,14 +25,12 @@ import { PLATE_RUN_BLOCK_VIEWS } from '#/lib/blocks/validators'
 import { fmt, mapModel, qcTone, qualityLabel } from './plates-shared'
 import type { MapView } from './plates-shared'
 
-/** How many hits and potencies the summary lists before sending the reader to the run. */
 const LISTED = 6
 
 function isView(value: string): value is MapView {
   return PLATE_RUN_BLOCK_VIEWS.some((view) => view === value)
 }
 
-/** One headline number: what it is, its value and, when it has one, a verdict. */
 export function Stat({
   label,
   value,
@@ -74,12 +66,10 @@ export function Stat({
   )
 }
 
-/** The four headline numbers of an analysed plate. */
 export function PlateStats({ analysis }: { analysis: PlateAnalysis }) {
   const qc = analysis.qc
   const quantify = analysis.quantify ?? null
 
-  // A plate read by a standard curve is judged by the curve, not by controls.
   if (quantify) {
     const read = quantify.samples.filter((s) => s.result !== null).length
     const r2 = quantify.curve?.r2 ?? null
@@ -148,7 +138,6 @@ export function PlateStats({ analysis }: { analysis: PlateAnalysis }) {
   )
 }
 
-/** The plate, coloured by one of four views, with the view picker above it. */
 export function PlateMapPanel({
   format,
   wells,
@@ -185,7 +174,6 @@ export function PlateMapPanel({
             }}
           >
             {PLATE_RUN_BLOCK_VIEWS.flatMap((option) =>
-              // Quantified readings have no hits and no controls to normalise to.
               analysis?.quantify &&
               (option === 'hits' || option === 'normalised')
                 ? []
@@ -282,7 +270,6 @@ function curveColumns(): RegistryColumn<SampleCurve>[] {
   ]
 }
 
-/** The samples that hit, most first, and the fitted potencies. */
 export function PlateFindings({
   analysis,
   openHref,
@@ -301,7 +288,6 @@ export function PlateFindings({
   const hitCols = useMemo(
     () =>
       hitColumns().filter(
-        // A screen has one well per sample and no doses: no column of blanks.
         (column) =>
           column.id !== 'dose' || shown.some((s) => s.concentration !== null),
       ),
@@ -367,7 +353,6 @@ export function PlateFindings({
   )
 }
 
-/** A run's name line: reference, name, format, when it was read and its quality. */
 export function PlateRunHeading({ run }: { run: PlateRunRow }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -394,11 +379,6 @@ export function PlateRunHeading({ run }: { run: PlateRunRow }) {
   )
 }
 
-/**
- * Everything a run says, in one block: heading, headline numbers, the plate and
- * what it found. A run that has not been analysed shows the plate by its
- * readings and says so.
- */
 export function PlateRunSummary({
   run,
   view,
@@ -411,7 +391,6 @@ export function PlateRunSummary({
   const analysis = run.results
   const quantify = analysis?.quantify ?? null
 
-  // A quantified plate has no hits to colour: its readings are the picture.
   const shownView =
     quantify && (view === 'hits' || view === 'normalised') ? 'raw' : view
 

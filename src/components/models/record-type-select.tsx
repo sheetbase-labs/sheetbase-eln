@@ -3,16 +3,6 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useModelTypes } from '#/components/models/model-subtype-data'
 import { BUILT_IN_MODELS } from '#/lib/built-in-models'
 
-/**
- * Choose the record type a link column points at.
- *
- * Built-in types whose records live in the records table (experiments, samples,
- * materials, protocols) come first, then the record types this workspace
- * defined, so a column can link to a cell bank or a construct the same way it
- * links to a sample. Projects and instruments have their own tables, so a
- * column cannot hold them. A key already on the column stays selectable even
- * if its type has since been retired, so opening the editor never drops it.
- */
 export function RecordTypeSelect({
   value,
   onValueChange,

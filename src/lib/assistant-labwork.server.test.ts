@@ -17,19 +17,16 @@ import type { LabworkOutcome } from './assistant-labwork.server'
 const WS = '33333333-3333-4333-8333-333333333333'
 const base = { title: 'T', summary: 'S' }
 
-/** Fixture rows per resource, or a function that answers the query with rows. */
 type Rows = Partial<
   Record<string, readonly object[] | ((query: string) => readonly object[])>
 >
 
-/** A duplicate the registry's own search would find, as the RPC answers it. */
 interface RegistryDuplicate {
   identifier: string
   title: string
   match: string
 }
 
-/** A record past its retention time, as the retention RPC answers it. */
 interface RetentionDueRecord {
   identifier: string
   title: string
@@ -300,7 +297,6 @@ describe('registry, workflows and rules', () => {
       },
     })
 
-    // The same circle written from another start and strand is the same entry.
     const rc = seq
       .split('')
       .reverse()

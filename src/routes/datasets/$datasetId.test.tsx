@@ -1,9 +1,3 @@
-/**
- * R5-SURF-01 — the dataset detail's search-param tabs. `?view=` selects the
- * Imports, Used by and History panels (linkable and reloadable), and the tab
- * nav offers each as a real link. With no tab the index route shows the
- * Overview screen, which the Overview tab links to.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -14,7 +8,6 @@ import { Route as DetailRoute } from './$datasetId'
 import { Route as IndexRoute } from './$datasetId/index'
 
 const fixtures = vi.hoisted(() => {
-  /** A nullable text fixture field, kept wide for the cases that set one. */
   const nullableText = (value: string | null): string | null => value
 
   const routerState: RouterStateFixture = {
@@ -49,7 +42,6 @@ const fixtures = vi.hoisted(() => {
 
 const dataClient = vi.hoisted(() => ({ rpc: vi.fn(), list: vi.fn() }))
 
-/** The router state this route reads, as the test sets it per case. */
 interface RouterStateFixture {
   search: { view?: string }
   pathname: string
@@ -57,7 +49,6 @@ interface RouterStateFixture {
   context: { context: { user: { id: string; name: string } } }
 }
 
-/** The props this route hands to a link. */
 interface MockLinkProps {
   to?: string
   search?: Record<string, string | number | boolean | undefined>
@@ -147,25 +138,21 @@ vi.mock('#/components/datasets/dataset-history-tab', () => ({
 }))
 
 // SAFETY: `$datasetId.tsx` declares `component` in its route options, so the
-// layout the module exports is the detail component this test renders.
+
 const DetailLayout = DetailRoute.options.component as React.ComponentType
 
 // SAFETY: `$datasetId/index.tsx` declares `component` in its route options, so
-// the index module exports the overview component this test renders.
+
 const DetailIndex = IndexRoute.options.component as React.ComponentType
 
-/** A route search object as these cases build it: text values only. */
 type DetailSearchInput = Record<string, string | number | boolean | undefined>
 
 // SAFETY: the detail route's parser reads only `view` from the search object,
-// and these cases supply text values for it; the assertion narrows the
-// framework's route-option wrapper to the plain parser function it holds.
+
 const validateSearch = DetailRoute.options.validateSearch as (
   search: DetailSearchInput,
 ) => { view?: string }
 
-// Every client a test makes, so `afterEach` can clear it: a client left alone
-// keeps a batched notification timer that can fire after this file's DOM is gone.
 const clients: QueryClient[] = []
 
 function renderRoute(component: React.ComponentType) {
@@ -194,7 +181,6 @@ afterEach(async () => {
 
   for (const client of clients.splice(0)) client.clear()
 
-  // Let React Query's batched notifications run while the DOM still exists.
   await new Promise((resolve) => setTimeout(resolve, 0))
 
   vi.clearAllMocks()
@@ -297,12 +283,11 @@ describe('dataset detail tab search parameter', () => {
     )
 
     renderRoute(DetailIndex)
-    // The index is the Overview the tab links to: the first rows of the
-    // dataset and its checks, not a redirect to Snapshots.
+
     expect(await screen.findByText('S-0042')).toBeTruthy()
     expect(screen.getByText('Titre')).toBeTruthy()
     expect(screen.getByText('1 of 31')).toBeTruthy()
-    // The Data tab is the way to every row; the overview does not repeat it.
+
     expect(screen.queryByText('Open all rows')).toBeNull()
     expect(screen.getByText('Checks')).toBeTruthy()
     expect(screen.getByText('None open')).toBeTruthy()

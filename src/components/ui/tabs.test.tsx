@@ -1,18 +1,3 @@
-/**
- * The tab contract (see the module comment in `tabs.tsx`).
- *
- * One component, two modes, and the announcement each mode owes:
- *
- * - `mode="state"` is a tablist: one tab stop, ArrowLeft/ArrowRight and
- *   ArrowUp/ArrowDown, Home/End, `aria-selected`, and activation that follows
- *   focus.
- * - `mode="url"` is a nav of links: Tab reaches each one, the current tab
- *   carries `aria-current="page"`, and nothing announces itself as a tab that
- *   cannot be arrowed to.
- *
- * `Link` is mocked because the real one needs a router above it; the assertions
- * are on the props and attributes the strip gives it.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -26,7 +11,6 @@ afterEach(() => {
   cleanup()
 })
 
-/** The props the strip hands each link, recorded for the assertions below. */
 interface RecordedLinkProps {
   className?: string
   'aria-current'?: 'page'
@@ -117,8 +101,6 @@ describe('Tabs — state mode is a tablist', () => {
     expect(selected()).toEqual(['false', 'true', 'false'])
     expect(tabIndexes()).toEqual(['-1', '0', '-1'])
 
-    // Ends: End jumps to the last tab, ArrowRight wraps to the first, Home
-    // returns.
     await user.keyboard('{End}')
     expect(document.activeElement).toBe(tabs()[2])
     await user.keyboard('{ArrowRight}')
@@ -161,7 +143,6 @@ describe('Tabs — state mode is a tablist', () => {
     await user.click(tabs()[1])
     expect(onValueChange).toHaveBeenCalledWith('analyse')
 
-    // The current tab is not re-committed.
     onValueChange.mockClear()
     rerender(<StateStrip onValueChange={onValueChange} value="analyse" />)
     await user.click(tabs()[1])
@@ -210,8 +191,6 @@ describe('Tabs — url mode is a nav of links', () => {
     expect(screen.queryAllByRole('tab')).toEqual([])
     expect(nav.contains(links[0])).toBe(true)
 
-    // A link that also repeats the full URL is the one the router marks
-    // active, so the router and the key cannot disagree about which is current.
     expect(lastLinks.props.map((props) => props.activeOptions)).toEqual([
       { exact: true, includeSearch: true },
       { exact: true, includeSearch: true },
@@ -230,8 +209,6 @@ describe('Tabs — url mode is a nav of links', () => {
       />,
     )
 
-    // Every link stays in the page for a wide screen; on a phone the CSS hides
-    // the tucked ones, and the current tab is never one of them.
     const hiddenOnPhone = screen
       .getAllByRole('link')
       .filter((link) => link.className.includes('max-md:hidden'))
@@ -259,10 +236,6 @@ describe('Tabs — url mode is a nav of links', () => {
   it('styles the current tab from aria-current, so it beats the resting tokens', () => {
     render(<Tabs mode="url" label="Dataset lists" value="mine" items={items} />)
 
-    // An unprefixed `border-fg` loses to the item's own `border-transparent`
-    // (Tailwind orders same-property utilities, not the class attribute), and
-    // the strip showed no current tab on the experiment page. The variant
-    // always wins, and it follows whichever tab the router or key marks.
     for (const link of screen.getAllByRole('link')) {
       const classes = link.className.split(/\s+/)
       expect(classes).toContain('aria-[current=page]:border-fg')
@@ -296,8 +269,7 @@ describe('Tabs — url mode is a nav of links', () => {
       />,
     )
     expect(screen.queryAllByRole('tab')).toEqual([])
-    // No key: the strip does not claim a current tab, and a search parameter
-    // (a filter, say) must not unhighlight the section you are standing in.
+
     expect(
       screen
         .getAllByRole('link')

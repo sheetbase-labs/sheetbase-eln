@@ -1,4 +1,3 @@
-/** The tools the model gets for record types and their fields: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildModelsProposal,

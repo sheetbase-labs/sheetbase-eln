@@ -1,8 +1,3 @@
-/**
- * Start rules, read where a start is judged: the scheduler's sweep and the
- * inbound webhook. The judging itself is pure and lives in `start-rules.ts`;
- * this reads what it needs from the database.
- */
 import type { QueryResultRow } from 'pg'
 import { z } from 'zod'
 
@@ -16,14 +11,8 @@ interface Queryable {
   ) => Promise<{ rows: T[] }>
 }
 
-/** A run that has not moved for this long is not counted as going. */
 const STALE_THRESHOLD_SECONDS = 900
 
-/**
- * The pipeline's start rules, and whether any were set. A pipeline with no
- * rules behaves as it did before they existed (a schedule skips only over its
- * own overlap, an event never waits).
- */
 export async function loadStartRules(
   conn: Queryable,
   definitionId: string,
@@ -42,10 +31,6 @@ export async function loadStartRules(
   return { rules: parseStartRules(raw), set }
 }
 
-/**
- * Is any run of this pipeline going, whichever start began it? A run waiting
- * for a person counts as going. Returns that run, or null.
- */
 export async function runGoing(
   conn: Queryable,
   definitionId: string,

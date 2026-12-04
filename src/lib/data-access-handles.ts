@@ -1,12 +1,5 @@
 import { isUuid } from '#/lib/field-value-validation'
 
-/**
- * The technical handles of a page, in the words a data steward uses: the
- * model key, the API route and the Postgres name. Names come from one place
- * so the panel, the Fields tables and the snippets never disagree.
- */
-
-/** A model or field key as Postgres spells it: snake_case, no dots or dashes. */
 export function pgIdentifier(key: string): string {
   const snake = key
     .trim()
@@ -18,16 +11,11 @@ export function pgIdentifier(key: string): string {
   return /^[0-9]/.test(snake) ? `m_${snake}` : snake
 }
 
-/**
- * What the database says the reporting names are. Absent until it loads (and
- * for an unmapped model), when the plain spelling below stands in.
- */
 export interface ReportingNames {
   viewName: (modelKey: string) => string | undefined
   columnName: (modelKey: string, fieldKey: string) => string | undefined
 }
 
-/** The views the database creates for built-in models, before it answers. */
 const BUILT_IN_VIEWS = new Map<string, string>([
   ['experiment', 'experiments'],
   ['sample', 'samples'],
@@ -41,7 +29,6 @@ const BUILT_IN_VIEWS = new Map<string, string>([
   ['instrument', 'instruments'],
 ])
 
-/** The reporting view a model's objects are read from, schema-qualified. */
 export function reportingViewName(
   modelKey: string,
   names?: ReportingNames,
@@ -54,7 +41,6 @@ export function reportingViewName(
   return view.includes('.') ? view : `data.${view}`
 }
 
-/** The column a field's values are read from in a reporting view. */
 export function reportingColumnName(
   modelKey: string | null,
   fieldKey: string,
@@ -70,19 +56,19 @@ export type DataAccessScope = 'list' | 'record' | 'model' | 'dataset'
 
 export interface DataAccessHandle {
   scope: DataAccessScope
-  /** What the page is, in a scientist's word: "Experiments", "Experiment". */
+
   label: string
-  /** The model key, when the page has one. */
+
   modelKey: string | null
-  /** The id or display ID a record page is addressed by. */
+
   recordRef: string | null
-  /** The REST resource under `/api/db`, e.g. `records`. */
+
   resource: string
-  /** PostgREST filters that scope the resource to this page. */
+
   filters: string[]
-  /** What the SQL reads: a reporting view, or a real table. */
+
   relation: string
-  /** Where-clauses scoping the relation to this page. */
+
   where: string[]
 }
 
@@ -92,9 +78,9 @@ interface Surface {
   singular: string
   modelKey: string
   resource: string
-  /** Rows of this model share a table: the kind filter. */
+
   kindFilter?: string
-  /** The column a display ID lives in. */
+
   refColumn: string
   relation?: string
 }
@@ -166,7 +152,6 @@ function sqlLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`
 }
 
-/** Search params a list page keeps its filters in, as PostgREST filters. */
 function filtersFromSearch(search: URLSearchParams): string[] {
   const out: string[] = []
 
@@ -189,7 +174,6 @@ function filtersFromSearch(search: URLSearchParams): string[] {
   return out
 }
 
-/** Reporting views name the display ID `display_id` and carry no project id. */
 const VIEW_COLUMNS = new Map<string, string | null>([
   ['identifier', 'display_id'],
   ['project_id', null],
@@ -229,10 +213,6 @@ function splitHref(href: string) {
   }
 }
 
-/**
- * The handles for an app address, or null when the page has none (settings,
- * help, search...). Lists carry the filters in their address.
- */
 export function resolveDataAccessHandle(
   href: string,
   names?: ReportingNames,
@@ -301,7 +281,7 @@ export function resolveDataAccessHandle(
   const surface = SURFACES.find((entry) => entry.segment === segment)
 
   if (!surface || id === 'new') return null
-  // Datasets are read from their table; every model has a reporting view.
+
   const view = surface.modelKey !== 'dataset'
 
   const relation = view
@@ -357,10 +337,6 @@ export function apiRoute(handle: DataAccessHandle): string {
   return `/api/db/${handle.resource}${query}`
 }
 
-/**
- * The Python SDK call for a handle, or null where the SDK has no matching
- * method (other resources, or filters its list calls cannot express).
- */
 function sdkCall(
   handle: DataAccessHandle,
 ): { call: string; scope: string } | null {
@@ -473,7 +449,6 @@ export function dataAccessSnippets(
   ]
 }
 
-/** A measurement table is a real table: its rows are read from it directly. */
 export function scientificTableHandle(table: {
   name: string
   resource_name: string

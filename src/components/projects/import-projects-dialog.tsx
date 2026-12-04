@@ -21,12 +21,6 @@ import { createProject } from './project-data'
 import { parseProjectImport } from './project-import'
 import type { ProjectImportRow } from './project-import'
 
-/**
- * Adds projects from a CSV file. Each line is made with the same call the New
- * project form makes, so an import is exactly as if the lines had been created
- * one by one (the same events, the same permissions). Lines that cannot be
- * matched are listed with the reason and skipped.
- */
 export function ImportProjectsDialog({
   open,
   onOpenChange,

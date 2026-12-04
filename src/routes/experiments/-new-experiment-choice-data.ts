@@ -27,12 +27,11 @@ import {
 } from './-new-experiment-form-data'
 import type { ProjectOption } from './-new-experiment-sources'
 
-/** The project the form will create in, and what its picker says about it. */
 export interface ProjectChoice {
   canCreateIn: (project: ProjectOption) => boolean
   effectiveProjectId: string
   effectiveProject: ProjectOption | undefined
-  /** A hand-off project that cannot take the experiment was replaced. */
+
   projectReplaced: boolean
   projectError: string | undefined
   projectPlaceholder: string | undefined
@@ -40,12 +39,6 @@ export interface ProjectChoice {
   projectOptions: PickerOption[]
 }
 
-/**
- * The project picker's model. Two independent reasons a project cannot take a
- * new experiment: the account cannot edit it, or the project is archived
- * (`archive_project` refuses every write under it — `internal.project_is_archived`).
- * Both are shown but neither is ever the default.
- */
 export function projectChoice({
   rows,
   writableProjectIds,
@@ -74,8 +67,6 @@ export function projectChoice({
   const effectiveProjectId = usableProjectId(rows, canCreateIn, chosenProject)
   const effectiveProject = rows.find((p) => p.id === effectiveProjectId)
 
-  // A hand-off project that cannot take the experiment is replaced by the first
-  // one that can; say so rather than creating it somewhere unannounced.
   const handedProject = handedProjectId
     ? rows.find((project) => project.id === handedProjectId)
     : undefined
@@ -103,7 +94,6 @@ export function projectChoice({
   }
 }
 
-/** Where the experiment starts from, and what its pickers say. */
 export interface StartFromChoice {
   effectiveProtocolVersionId: string
   protocolId: string
@@ -120,10 +110,6 @@ export interface StartFromChoice {
   needsAcknowledgement: boolean
 }
 
-/**
- * The start-from options' model: the protocol version a handed-over link
- * selects, the template's asked parameters, and the picker copy that follows.
- */
 export function startFromChoice({
   startFrom,
   protocolVersionId,
@@ -203,10 +189,7 @@ export function startFromChoice({
       touched && !templateVersion
         ? t('projects.newExperiment.chooseTemplate')
         : undefined,
-    // Starting from a protocol pins its version, and the server only starts an
-    // experiment whose version the operator has acknowledged: ask for that
-    // here, before anything is created, instead of leaving a draft behind a
-    // refusal.
+
     needsAcknowledgement:
       startNow &&
       startFrom === 'protocol' &&

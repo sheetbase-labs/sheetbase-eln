@@ -5,19 +5,6 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * Chip: the pill family, one rendering for the three jobs the app gave it —
- *
- * - `remove`: a filter value with an x beside it, under a list toolbar;
- * - `toggle`: a pressed filter or search scope (`aria-pressed`);
- * - `nav`: a section in a phone-only nav (`aria-current="page"`), rendered as
- *   a router Link through `render` or as a button for in-page state.
- *
- * The selected state is one token pair everywhere (`border-selection-border`
- * on `bg-selection`). ReUI's Toggle Group and Button Group are a different job
- * — a group of controls, not a chip — and are not used for this (ADR-0055
- * decision 4; the scan's row 8).
- */
 const chipVariants = cva(
   'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-border text-fg no-underline hover:no-underline [&_svg]:text-fg-muted',
   {
@@ -35,7 +22,6 @@ const chipVariants = cva(
       },
     },
     compoundVariants: [
-      // The two phone nav rails: settings is 32px, the client portal 36px.
       { variant: 'nav', size: 'sm', class: 'h-8 px-3 text-label max-md:h-9' },
       {
         variant: 'nav',
@@ -48,18 +34,17 @@ const chipVariants = cva(
 )
 
 type ChipProps = Omit<VariantProps<typeof chipVariants>, 'selected'> & {
-  /** `toggle`: the pressed state, which is `aria-pressed` and the selection. */
   pressed?: boolean
-  /** `nav`: the section this chip is, which is `aria-current="page"` and the selection. */
+
   current?: boolean
   icon?: IconName
-  /** A count after the label (a filter's matches). */
+
   count?: number
-  /** `remove`: the x button's accessible name, e.g. "Remove filter: stage is Discovery". */
+
   removeLabel?: string
   onRemove?: () => void
   className?: string
-  /** Render as a router Link or as a button for in-page state. */
+
   render?: React.ReactElement
   children?: React.ReactNode
 }

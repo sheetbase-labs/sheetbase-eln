@@ -5,7 +5,6 @@ const nativeFieldsSchema = z.record(z.string(), z.unknown())
 
 const nativeObjectSchema = z.custom<z.infer<typeof nativeFieldsSchema>>(
   (value) =>
-    // Accept only native non-null, nonarray containers without copying identity or reading inherited/accessor values. This is not full document validation.
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof value === 'object' && value !== null && !Array.isArray(value),
 )
@@ -81,7 +80,6 @@ const emptyRichTextSchema = z.unknown().transform((payload) => {
   )
 })
 
-/** Whether a rich-text payload holds no text at all: only empty paragraphs. */
 export function isEmptyRichText(
   payload: z.input<typeof emptyRichTextSchema>,
 ): boolean {

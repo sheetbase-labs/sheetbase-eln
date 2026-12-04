@@ -14,7 +14,6 @@ const analysisBlockRow = z.object({
 
 type AnalysisBlockRow = z.infer<typeof analysisBlockRow>
 
-/** The analysis blocks of an experiment's notebook, in the order they appear. */
 export function useNotebookAnalysisBlocks(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment', 'result-analysis-blocks', expId],
@@ -35,18 +34,12 @@ function titleOf(row: AnalysisBlockRow): string {
   return row.payload.title || t('projects.expResults.notebookAnalyses.untitled')
 }
 
-/**
- * The statistics the notebook holds, drawn from the blocks themselves. A block
- * runs its saved analysis when it is shown, so a figure or number here is the
- * notebook's own and follows it: change the analysis or its data and this tab
- * changes with the notebook, with nothing copied across.
- */
 export function NotebookAnalysesSection({
   expId,
   alreadyShown = [],
 }: {
   expId: string
-  /** Titles of analyses the page draws itself, so each figure appears once. */
+
   alreadyShown?: readonly string[]
 }) {
   const blocks = useNotebookAnalysisBlocks(expId)
@@ -96,7 +89,6 @@ export function NotebookAnalysesSection({
   )
 }
 
-/** The notebook's analyses above a results workspace, in a strip that scrolls on its own. */
 export function NotebookAnalysesStrip({
   expId,
   alreadyShown = [],

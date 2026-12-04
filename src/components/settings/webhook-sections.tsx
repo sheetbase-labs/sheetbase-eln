@@ -101,8 +101,6 @@ const outgoingColumns: RegistryColumn<OutgoingRow>[] = [
   },
 ]
 
-/** The workspace's outgoing webhooks: where each one sends, what it sends and
- * how its last delivery went. Only people who manage integrations see it. */
 export function OutgoingWebhooks({ workspaceId }: { workspaceId: string }) {
   const subscriptions = useQuery({
     queryKey: webhookAdminKeys.subscriptions(workspaceId),
@@ -187,8 +185,6 @@ const incomingColumns: RegistryColumn<IncomingWebhookWire>[] = [
   },
 ]
 
-/** Read-only list of pipelines that start from an incoming webhook; they are
- * set up on the pipeline's Triggers tab. */
 export function IncomingWebhooks({ workspaceId }: { workspaceId: string }) {
   const incoming = useQuery({
     queryKey: ['admin-001', 'incoming-webhooks', workspaceId],

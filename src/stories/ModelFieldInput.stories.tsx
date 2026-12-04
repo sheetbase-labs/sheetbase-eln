@@ -4,11 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
 import type { ModelFieldDefinition } from '#/lib/model-fields'
 
-/**
- * Model-field editor. The control follows the field's logical type, so each
- * story defines one field; `value`/`onChange` are controlled and the wrapper
- * keeps them in state so typing works in the canvas.
- */
 function field(
   overrides: Partial<ModelFieldDefinition> = {},
 ): ModelFieldDefinition {
@@ -73,7 +68,6 @@ export const Text: Story = {
   render: () => <Harness definition={field()} initial="42.7" />,
 }
 
-/** A numeric field states its unit beside the control. */
 export const NumberWithUnit: Story = {
   render: () => (
     <Harness
@@ -87,7 +81,6 @@ export const NumberWithUnit: Story = {
   ),
 }
 
-/** Booleans are a labelled checkbox, not a select. */
 export const Boolean: Story = {
   render: () => (
     <Harness
@@ -97,7 +90,6 @@ export const Boolean: Story = {
   ),
 }
 
-/** Categories offer only active options. */
 export const Category: Story = {
   render: () => (
     <Harness
@@ -126,7 +118,6 @@ export const Category: Story = {
   ),
 }
 
-/** A retired option the record already holds stays selectable. */
 export const RetiredCategory: Story = {
   render: () => (
     <Harness
@@ -148,19 +139,16 @@ export const RetiredCategory: Story = {
   ),
 }
 
-/** A nullable empty value is allowed and shown as unset. */
 export const EmptyNullable: Story = {
   render: () => <Harness definition={field({ nullable: true })} initial="" />,
 }
 
-/** Without a label the control sits in its own cell (table rows). */
 export const WithoutLabel: Story = {
   render: () => (
     <Harness definition={field()} initial="42.7" showLabel={false} />
   ),
 }
 
-/** A required field states the constraint in its hint. */
 export const RequiredConstraint: Story = {
   render: () => (
     <Harness

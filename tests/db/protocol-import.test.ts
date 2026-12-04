@@ -1,7 +1,3 @@
-/**
- * Importing a protocol written elsewhere: one draft protocol with its steps,
- * reagents and source, the events, and who may do it.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -86,12 +82,12 @@ describe('import_protocol', () => {
     )
 
     expect(blocks.rows.map((b) => b.type)).toEqual([
-      'rich_text', // source line and two paragraphs
-      'rich_text', // reagents
-      'rich_text', // section heading: Prepare
+      'rich_text',
+      'rich_text',
+      'rich_text',
       'procedure_step',
       'procedure_step',
-      'rich_text', // section heading: Read
+      'rich_text',
       'procedure_step',
     ])
 

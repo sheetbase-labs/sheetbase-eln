@@ -1,9 +1,3 @@
-/**
- * VIEW-01 — representation contract tests. Each kind proves source
- * resolution, frozen-pin behaviour, read-only flags, and dispatcher parity
- * with the direct kind materialiser calls on fixtures. The framework adds no
- * computation of its own: parity is exact (`toEqual`), not approximate.
- */
 import { assert, describe, expect, it } from 'vitest'
 
 import { ANALYSIS_DEFINITION_VERSION, runAnalysis } from './analysis-definition'
@@ -382,8 +376,6 @@ describe('analysis representation', () => {
   })
 
   it('frozen reconstruction executes the verbatim snapshot, not live config', () => {
-    // The live handle carries a *different* definition (ungrouped); frozen
-    // evidence must still execute the frozen definition snapshot (grouped).
     const liveDiverged = createRepresentationHandle({
       source: { datasetId: DATASET_ID, versionId: VERSION_ID },
       config: {
@@ -413,7 +405,7 @@ describe('analysis representation', () => {
     if (out.kind !== 'analysis' || !out.outcome.ok)
       throw new Error('unreachable')
     assert(out.outcome.result.kind === 'descriptive')
-    // Grouped snapshot yields one row per condition.
+
     expect(out.outcome.result.rows.map((r) => r.group).sort()).toEqual([
       'a',
       'b',
@@ -509,8 +501,7 @@ describe('plateMapToRepresentationHandle', () => {
     expect(handle.readOnly).toBe(true)
     expect(handle.provenance.frozen).toBe(false)
     expect(handle.title).toBe('qPCR plate')
-    // Rows are never part of the handle: materialisation re-validates the
-    // spec and ignores caller-supplied rows.
+
     const out = materialiseRepresentation(handle, { columns: [], rows: ROWS })
     expect(out).toEqual({
       kind: 'plate_map',
@@ -528,7 +519,7 @@ describe('plateMapToRepresentationHandle', () => {
 
     expect(isFrozenRepresentation(handle)).toBe(true)
     expect(pinnedVersionId(handle)).toBeNull()
-    // The pinned spec reconstructs through the frozen path with no payload.
+
     expect(reconstructFrozenRepresentation(handle, null)).toEqual({
       kind: 'plate_map',
       errors: [],

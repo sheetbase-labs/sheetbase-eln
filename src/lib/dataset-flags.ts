@@ -1,11 +1,3 @@
-/**
- * DSET-01.2 — excluding flagged values.
- *
- * A rejected/flagged value stays as recorded but is left out of analyses,
- * charts, criteria and pipeline inputs by default. This module reads the
- * dataset's active flags and gives consumers a small, tested predicate so each
- * surface excludes (and can report) the same values.
- */
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -15,22 +7,10 @@ import { CHART_ROW_ID_KEY } from './visualisation-pipeline'
 export type DatasetValueFlagKind =
   'out_of_range' | 'missing_unit' | 'above_curve' | 'high_cv'
 
-/**
- * DSET-01 step 1 — who owns a flag. `manual` is set by a person through
- * `flag_dataset_value`; `system` is derived from a Schema field rule during
- * validation. Validation only ever writes/clears its own `system` flags.
- */
 export type DatasetValueFlagSource = 'manual' | 'system'
 
-/** DSET-01.1 — the system rules that can produce a flag. */
 export type DatasetSystemRule = 'out_of_range' | 'missing_unit' | 'high_cv'
 
-/**
- * DSET-01.1 — what a rule saw when it produced a system flag. `evaluatedValue`
- * is the value the rule judged and `threshold` holds its parameters (the
- * min/max, `requiresUnit`, or the CV limit and group statistics). Both are
- * opaque JSON so a preview can render them without a parallel rule model.
- */
 export interface DatasetSystemFlagProvenance {
   rule: DatasetSystemRule
   evaluatedValue: unknown
@@ -38,7 +18,6 @@ export interface DatasetSystemFlagProvenance {
   evaluatedAt: string | null
 }
 
-/** Wire shape of `api.dataset_value_flags` (snake_case via PostgREST). */
 export interface DatasetValueFlagWire {
   id: string
   dataset_id: string
@@ -63,12 +42,9 @@ export interface DatasetValueFlag {
   rowId: string
   fieldId: string
   kind: DatasetValueFlagKind
-  /**
-   * Optional on the domain type so older in-memory fixtures stay valid; the
-   * database and `DatasetValueFlagWire` always carry it.
-   */
+
   source?: DatasetValueFlagSource
-  /** Present only on a `system` flag. */
+
   systemRule?: DatasetSystemRule | null
   reason: string
   comment: string | null
@@ -76,7 +52,7 @@ export interface DatasetValueFlag {
   threshold?: unknown
   evaluatedAt?: string | null
   setAt: string
-  /** Set when a person cleared the flag, with the reason they gave. */
+
   clearedReason?: string | null
 }
 
@@ -101,10 +77,6 @@ export function toDatasetValueFlag(
   }
 }
 
-/**
- * DSET-01.1 — a system flag's provenance, or null for a manual flag. Callers
- * render this to show that a rule, not a person, set the flag and on what.
- */
 export function systemFlagProvenance(
   flag: DatasetValueFlag,
 ): DatasetSystemFlagProvenance | null {
@@ -135,25 +107,16 @@ export async function fetchActiveDatasetFlags(
   return rows.map((row) => toDatasetValueFlag(row))
 }
 
-// ---------------------------------------------------------------------------
-// DSET-01.1 — manual flag set/clear
-// ---------------------------------------------------------------------------
-
 export interface FlagDatasetValueInput {
   datasetId: string
   rowId: string
   fieldId: string
-  /** Defaults to `out_of_range`. */
+
   kind?: DatasetValueFlagKind
   reason: string
   comment?: string | null
 }
 
-/**
- * Set or update the active `manual` flag on a value. The value is never
- * edited; it stays as recorded and is excluded until the flag is cleared.
- * The RPC is writer-gated and requires a non-empty reason.
- */
 export async function flagDatasetValue(
   client: DataClient = notebookDataClient,
   input: FlagDatasetValueInput,
@@ -170,14 +133,6 @@ export async function flagDatasetValue(
   return toDatasetValueFlag(wire)
 }
 
-/**
- * Clear an active flag by id. Works for both `manual` and `system` flags so a
- * person can override a rule-derived flag; the RPC is writer-gated.
- *
- * A `system` flag requires a reason: the RPC records it with the actor and the
- * override stands until the value is changed. A manual flag clears as before
- * and the reason stays optional.
- */
 export async function clearDatasetValueFlag(
   client: DataClient = notebookDataClient,
   flagId: string,
@@ -191,12 +146,10 @@ export async function clearDatasetValueFlag(
   return toDatasetValueFlag(wire)
 }
 
-/** Stable key for a flagged value. */
 export function flagKey(rowId: string, fieldId: string): string {
   return `${rowId}:${fieldId}`
 }
 
-/** Index of flagged values, for O(1) lookups while transforming rows. */
 export function buildFlagIndex(
   flags: readonly DatasetValueFlag[],
 ): Map<string, DatasetValueFlag> {
@@ -215,10 +168,6 @@ export function isValueFlagged(
   return index.has(flagKey(rowId, fieldId))
 }
 
-/**
- * Keep rows whose used fields are not flagged. Rows without a stable row id
- * are kept (they cannot be matched to a flag).
- */
 export function filterRowsByFlags<Row extends Record<string, unknown>>(
   rows: readonly Row[],
   flags: readonly DatasetValueFlag[],
@@ -244,25 +193,19 @@ export interface ExcludedValue {
   flag: DatasetValueFlag
 }
 
-/** Rows that survived exclusion, and the values that were dropped. */
 export interface ExcludedRows<Row> {
   rows: Row[]
   excluded: ExcludedValue[]
 }
 
 export interface ExclusionSummary {
-  /** Distinct flagged values dropped. */
   valueCount: number
-  /** Distinct rows with at least one dropped value. */
+
   rowCount: number
-  /** Flag kinds present, codepoint-sorted and unique. */
+
   kinds: DatasetValueFlagKind[]
 }
 
-/**
- * DSET-01.2 — count what exclusion dropped so a surface can report "3 values
- * on 2 rows excluded" instead of silently shrinking its input set.
- */
 export function summariseExcludedValues(
   excluded: readonly ExcludedValue[],
 ): ExclusionSummary {
@@ -283,10 +226,6 @@ export function summariseExcludedValues(
   }
 }
 
-/**
- * Drops rows whose identifying value is flagged, reporting which values were
- * excluded so a surface can say how many were left out.
- */
 export function excludeFlaggedValues<T>(
   rows: readonly T[],
   index: ReadonlyMap<string, DatasetValueFlag>,
@@ -307,23 +246,18 @@ export function excludeFlaggedValues<T>(
   return { rows: kept, excluded }
 }
 
-// ---------------------------------------------------------------------------
-// DSET-01.4 — request repeat
-// ---------------------------------------------------------------------------
-
 export interface RequestRepeatInput {
-  /** Source sample record the dilution is derived from. */
   sourceRecordId: string
-  /** Dataset the planned repeat rows are added to. */
+
   datasetId: string
   scheduledAt?: string | null
-  /** How many planned rows to create (1–96). */
+
   plannedRowCount?: number
-  /** Optional coordinates of the flagged measurement being repeated. */
+
   sourceRowId?: string | null
   sourceFieldId?: string | null
   title?: string | null
-  /** Derived-sample properties (quantity, quantityUnit, storageLocation, …). */
+
   properties?: Record<string, z.core.util.JSONType>
 }
 
@@ -335,12 +269,6 @@ export interface RequestRepeatResult {
   idempotent: boolean
 }
 
-/**
- * DSET-01.4 — atomically derive a dilution sample (LAB-01) and plan the
- * Dataset rows that will hold the repeat measurement, linked to the source
- * sample. The RPC is writer-gated and rejects a duplicate request for the same
- * measurement and schedule.
- */
 export async function requestRepeat(
   client: DataClient = notebookDataClient,
   input: RequestRepeatInput,

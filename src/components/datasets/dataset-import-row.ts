@@ -26,7 +26,6 @@ export interface DatasetImportRow {
 
 const retainedText = z.string().min(1).nullable().catch(null)
 
-// Receipts can contain native numeric values as well as JSON numbers.
 const retainedNumber = z
   .union([z.number(), z.nan(), z.literal(Infinity), z.literal(-Infinity)])
   .nullable()
@@ -44,7 +43,6 @@ const RESULT_BY_STATUS = new Map<string, DatasetImportRow['result']>([
   ['preview', { tone: 'draft', label: t('data.datasetImportsTab.preview') }],
 ])
 
-/** Read only frozen receipt facts, never the mutable parser catalogue. */
 export function toDatasetImportRow(
   receipt: DatasetImportRecord,
 ): DatasetImportRow {

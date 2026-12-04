@@ -10,7 +10,7 @@ afterEach(() => cleanup())
 const wells: PlateWell[] = [
   { row: 0, col: 0, value: 0.1, label: 'A1 positive control' },
   { row: 0, col: 1, value: 0.9 },
-  { row: 1, col: 0, value: null }, // missing
+  { row: 1, col: 0, value: null },
   { row: 1, col: 1 }, // missing (no value)
 ]
 
@@ -51,7 +51,7 @@ describe('PlateMap', () => {
     )
 
     expect(selected).toBeTruthy()
-    // The selected gridcell's button should be the A2 well (index 1).
+
     expect(selected?.querySelector('button')?.getAttribute('aria-label')).toBe(
       'A2',
     )

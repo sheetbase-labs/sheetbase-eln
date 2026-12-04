@@ -1,7 +1,3 @@
-/**
- * PROJ-02: moving a milestone's due date records a reason and history; hiding
- * a milestone from the client requires a reason. A viewer is denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

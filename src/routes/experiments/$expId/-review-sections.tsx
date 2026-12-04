@@ -2,19 +2,13 @@ import { SectionTabs } from './-section-tabs'
 import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
 
-/**
- * The strip under an experiment's Review tab. On the list pages it links the
- * sections (Submissions, Signatures, History, Versions); once a submission is
- * open it shows that submission's own panels, Diff, Comments and Checks, as a
- * plain underline strip.
- */
 export function ReviewSections({
   expId,
   revisionId,
   view,
 }: {
   expId: string
-  /** The submitted version being read, when one is open. */
+
   revisionId?: string
   view?: 'diff' | 'comments' | 'checks'
 }) {

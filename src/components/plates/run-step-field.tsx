@@ -1,7 +1,3 @@
-/**
- * Which protocol step a plate run is for. The run lands in that step of the
- * notebook and the step reads in progress.
- */
 import { Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
@@ -13,7 +9,7 @@ export function RunStepField({
   onChange,
 }: {
   steps: readonly PlateStepRow[]
-  /** The chosen step's block id; empty for no step. */
+
   value: string
   onChange: (blockId: string) => void
 }) {

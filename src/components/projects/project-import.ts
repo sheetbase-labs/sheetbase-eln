@@ -5,13 +5,11 @@ import type { ProjectDetailsInput } from './project-data'
 
 type Option = { id: string; label: string }
 
-/** One line of a project import, ready to create or refused with a reason. */
 export type ProjectImportRow = {
-  /** The line in the file, counting the header as line 1. */
   line: number
   title: string
   input: ProjectDetailsInput | null
-  /** Why the line cannot be imported; null when it can. */
+
   problem: string | null
 }
 
@@ -30,7 +28,6 @@ const COLUMN_NAMES = {
 
 type ColumnKey = (typeof COLUMN_NAMES)[keyof typeof COLUMN_NAMES]
 
-/** What a project import read: its lines, or that no Name column was found. */
 export type ProjectImportResult = {
   rows: ProjectImportRow[]
   missingName: boolean
@@ -48,7 +45,6 @@ function same(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
-/** A client matches by its code, its name or the whole "CODE · Name" label. */
 function findOption(options: readonly Option[], text: string): Option | null {
   return (
     options.find(
@@ -59,11 +55,6 @@ function findOption(options: readonly Option[], text: string): Option | null {
   )
 }
 
-/**
- * Reads a CSV of projects. The first line names the columns (Name is the only
- * one required); clients and leads are matched to the ones the workspace has,
- * and a line that cannot be matched says so instead of being guessed at.
- */
 export function parseProjectImport(
   text: string,
   clients: readonly Option[],

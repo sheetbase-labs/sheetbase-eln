@@ -1,6 +1,3 @@
-/**
- * WORK-04 — calendar bookings get a stable per-workspace CAL-nnnn id.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -16,8 +13,7 @@ beforeAll(async () => {
   await migrator.query(
     `INSERT INTO api.workspaces (id, slug, name) VALUES ('${WS}', 'calid-ws', 'CAL id WS')`,
   )
-  // ADR-0054: the resource is derived from the registered instrument, so its id
-  // IS the instrument id and bookings name the instrument.
+
   await migrator.query(
     `INSERT INTO api.instruments (id, workspace_id, name, instrument_type) VALUES ('${RESOURCE}', '${WS}', 'Plate reader PR-01', 'qpcr')`,
   )

@@ -19,7 +19,6 @@ import type { DataClient } from './data-client'
 import { recordDeviationReason } from './protocol-deviations'
 import type { NotebookAction, NotebookActionResult } from './assistant-notebook'
 
-/** Runs a notebook card's action. Loaded only in the browser, when a button is pressed. */
 export async function runNotebookAction(
   client: DataClient,
   action: NotebookAction,

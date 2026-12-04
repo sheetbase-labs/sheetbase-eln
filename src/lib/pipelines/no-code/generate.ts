@@ -17,7 +17,6 @@ export type Generated =
 
 const bad = (reason: string): Generated => ({ ok: false, reason })
 
-/** A column or table name as SQL, refused when it could end the identifier or the statement. */
 function ident(name: string): string | null {
   const text = name.trim()
 
@@ -26,8 +25,6 @@ function ident(name: string): string | null {
   return `"${text}"`
 }
 
-/** A typed value as SQL: a number when it is one, otherwise quoted text. */
-/** Whether text holds a control character. */
 function hasControl(text: string): boolean {
   for (let index = 0; index < text.length; index++)
     if (text.charCodeAt(index) < 32) return true
@@ -35,7 +32,6 @@ function hasControl(text: string): boolean {
   return false
 }
 
-/** Text that could end a statement, open a comment or a quote, or carry a control character. */
 function unsafeText(text: string, extra: string[]): boolean {
   return (
     hasControl(text) ||
@@ -70,7 +66,6 @@ const COMPARE = {
   gte: '>=',
 } as const
 
-/** One condition as a SQL test on `alias.column` (or the bare column). */
 function conditionSql(condition: Condition, prefix = ''): string | null {
   const column = ident(condition.column)
 
@@ -224,7 +219,6 @@ function calculateSql(form: CalculateForm): Generated {
 
     if (!term.op) return bad(t('data.noCode.finishFormula'))
 
-    // Division by zero gives an empty value instead of stopping the run.
     expression +=
       term.op === '/' ? ` / NULLIF(${operand}, 0)` : ` ${term.op} ${operand}`
   }
@@ -284,7 +278,6 @@ function rangesSql(form: CheckRangesForm): Generated {
   }
 }
 
-/** The SQL a form writes, or why it cannot be written yet. The result passes the statement checks. */
 export function noCodeStatement(kind: NoCodeKind, form: NoCodeForm): Generated {
   let made: Generated
 

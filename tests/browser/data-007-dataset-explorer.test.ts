@@ -1,39 +1,3 @@
-/**
- * DATA-007 browser acceptance, on the dataset surfaces the app ships today.
- *
- * This spec was written against a Dataset Explorer canvas at /datasets — a
- * `Dataset Explorer` heading, a `Select dataset` picker, Data/Schema/
- * Relationships/Lineage tabs and a named saved view. That canvas is gone:
- * /datasets is the registry (the design-reference screen `DatasetsList`, see
- * tests/visual/design-states.ts) and a dataset's record page carries Overview,
- * Data, Snapshots, Compare, Imports, Used by and History. The record page's
- * Data tab is the design's `DatasetExplorer` screen — design-states.ts renders
- * that screen from /datasets/DS-0298/rows — so the exploration intent (the
- * schema's columns, the dataset's rows, the snapshot they were frozen in, and a
- * view that survives a reload) is asserted here on the shipped surface.
- *
- * Retired with the canvas, because no route or component renders them:
- * - the `Dataset Explorer` heading, the `Select dataset` picker and the
- *   Data/Schema/Relationships/Lineage tab group. The Dataset Explorer now
- *   exists only as a data layer (src/lib/dataset-explorer-data.ts): its
- *   relationships and lineage reads have no screen, and
- *   `fetchDatasetRelationshipsFor` is called from src/lib/related-work.ts only.
- * - a Schema tab: src/components/datasets/dataset-detail-tabs.ts records the
- *   ruling — column identity is already the grid headers and the Model Fields
- *   tab, so a Columns tab would be a second, thinner view of the same facts.
- * - named saved views (`Saved view name` / `Save current view`):
- *   `createDatasetSavedViewStore` survives in the data layer, localStorage
- *   backed and without a component caller. The shipped view is the URL state
- *   (?q, flagged, snapshot, row, field), and the second test asserts it
- *   survives a reload.
- *
- * The fixture is the design seed's DS-0298 — the dataset the DatasetExplorer
- * reference screen renders — and its expectations are read from the same RPCs
- * the UI reads, so nothing is hard-coded against seed content. The spec writes
- * nothing: no workspace, user or snapshot fixture, and therefore no cleanup
- * that would have to work around the append-only audit chain or the frozen
- * dataset-version guards.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -42,7 +6,7 @@ import { signInAsDesignUser } from '../visual/sign-in'
 
 config({ path: ['.env.local', '.env'] })
 
-const DATASET = '00000000-0000-4000-8000-000000000380' // DS-0298
+const DATASET = '00000000-0000-4000-8000-000000000380'
 const DISPLAY_ID = 'DS-0298'
 const NAME = 'Ambr 250 daily readings, AMB-25-118'
 const USER = '00000000-0000-4000-8000-000000000310'
@@ -80,7 +44,6 @@ interface RowsWire {
   rows: RowWire[]
 }
 
-/** A header reads as its label, with a unit warning when the field has none. */
 function headerPattern(label: string): RegExp {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp('^' + escaped + '( \\(unit\\?\\))?$')
@@ -98,18 +61,12 @@ let fields: FieldWire[] = []
 let rows: RowWire[] = []
 let totalCount = 0
 
-/** What the grid renders for a value: text, or an em dash for a null. */
 function cellText(value: unknown): string {
   if (value == null) return '—'
 
-  // A time with no seconds shows as hours and minutes.
   return String(value).replace(/^(\d{2}:\d{2}):00$/, '$1')
 }
 
-/**
- * Read the dataset through the same RPCs the browser reads, as the same user,
- * so every expectation below is derived from the database that is under test.
- */
 test.beforeAll(async () => {
   admin = new Client({ connectionString: process.env.DATABASE_URL })
   await admin.connect()
@@ -133,7 +90,6 @@ test.beforeAll(async () => {
   }
   summary = row
 
-  // The Data tab reads the newest snapshot: dataset_version_list's first row.
   const versions = await admin.query<{ result: DatasetVersionWire[] }>(
     `select api.dataset_version_list($1) result`,
     [DATASET],
@@ -180,7 +136,6 @@ test.describe('DATA-007 dataset surfaces', () => {
       timeout: 15_000,
     })
 
-    // The registry's own list tabs and its column contract.
     const lists = page.getByRole('navigation', { name: 'Dataset lists' })
     await expect(lists.getByRole('link', { name: /^All/ })).toBeVisible()
     await expect(lists.getByRole('link', { name: /^Mine/ })).toBeVisible()
@@ -188,7 +143,7 @@ test.describe('DATA-007 dataset surfaces', () => {
     await expect(lists.getByRole('link', { name: /^Locked/ })).toBeVisible()
 
     const table = page.getByRole('table', { name: 'Datasets' })
-    // The list may gain or lose columns; the identity ones stay, in order.
+
     const headers = await table.getByRole('columnheader').allTextContents()
     expect(headers.slice(0, 5)).toEqual([
       'ID',
@@ -198,7 +153,6 @@ test.describe('DATA-007 dataset surfaces', () => {
       'Rows',
     ])
 
-    // The dataset is a real row: identity, model, size, validation state.
     const row = table.getByRole('row').filter({ hasText: DISPLAY_ID })
     await expect(row).toHaveCount(1)
     await expect(row.getByRole('cell', { name: DISPLAY_ID })).toBeVisible()
@@ -212,7 +166,6 @@ test.describe('DATA-007 dataset surfaces', () => {
       row.getByRole('cell', { name: String(summary.row_count), exact: true }),
     ).toBeVisible()
 
-    // Search reads ID, name and model: one match narrows the list to it.
     const allRows = await table.getByRole('row').count()
     expect(allRows).toBeGreaterThan(2)
     const search = page.getByLabel('Search datasets')
@@ -220,7 +173,6 @@ test.describe('DATA-007 dataset surfaces', () => {
     await expect(table.getByRole('row')).toHaveCount(2)
     await expect(row).toBeVisible()
 
-    // A miss is an honest empty state, not a silent empty table.
     await search.fill('no-dataset-matches-this')
     await expect(page.getByRole('status')).toContainText(
       'No datasets match “no-dataset-matches-this”',
@@ -228,8 +180,6 @@ test.describe('DATA-007 dataset surfaces', () => {
     await search.fill('')
     await expect(table.getByRole('row')).toHaveCount(allRows)
 
-    // The row action opens the dataset's record page, whose sections are the
-    // registry's promise about what a dataset contains.
     await row.getByRole('link', { name: NAME, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/datasets/${DATASET}$`))
     await expect(
@@ -259,22 +209,19 @@ test.describe('DATA-007 dataset surfaces', () => {
       page.getByRole('heading', { name: NAME, level: 1 }),
     ).toBeVisible({ timeout: 15_000 })
 
-    // The grid reads one frozen snapshot and names it.
     await expect(
       page.getByText(`Snapshot ${snapshot.label} · read-only`),
     ).toBeVisible()
 
-    // The schema's columns are the grid's headers, in display order.
     const grid = page
       .getByRole('table')
       .filter({ has: page.getByRole('columnheader', { name: 'Row' }) })
     await expect(grid.getByRole('columnheader')).toHaveText([
       'Row',
-      // A field with no unit says so in its header.
+
       ...fields.map((field) => headerPattern(field.label)),
     ])
 
-    // The first row carries the values the snapshot froze.
     const first = rows[0]
     const firstRowCells = grid.getByRole('row').nth(1).getByRole('cell')
     for (const [index, field] of fields.entries()) {
@@ -286,14 +233,12 @@ test.describe('DATA-007 dataset surfaces', () => {
       page.getByText(`Showing ${rows.length} of ${totalCount} rows`),
     ).toBeVisible()
 
-    // Selecting a row inspects it without leaving the grid.
     const details = page.getByLabel('Row details')
     await expect(details).toContainText('Row 1')
     await expect(details).toContainText(
       cellText(first.values[fields[0].field_id]),
     )
 
-    // Row search reads the loaded window; the count follows it exactly.
     const query = cellText(first.values[fields[0].field_id])
     const matching = rows.filter((candidate) =>
       Object.values(candidate.values).some((value) =>
@@ -306,7 +251,6 @@ test.describe('DATA-007 dataset surfaces', () => {
       page.getByText(`Showing ${matching} of ${totalCount} rows`),
     ).toBeVisible()
 
-    // The view is the URL: a reload keeps the search and the selection.
     await expect(page).toHaveURL((url) => url.searchParams.get('q') === query)
     await page.reload()
     await expect(page.getByLabel('Search rows')).toHaveValue(query)

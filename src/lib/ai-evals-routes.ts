@@ -1,7 +1,3 @@
-/**
- * Start a run of the assistant checks. Session only, and only for someone who
- * manages the AI settings (api.can_run_ai_evals).
- */
 import { z } from 'zod'
 
 import {
@@ -11,7 +7,6 @@ import {
 } from './request-auth'
 import type { SessionAuthDeps } from './request-auth'
 
-/** The optional body a manual run carries. */
 const runBodySchema = z.object({ toolsOnly: z.json() })
 
 export async function handleAiEvalRun(

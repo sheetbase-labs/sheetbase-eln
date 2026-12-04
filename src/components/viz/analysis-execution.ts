@@ -8,7 +8,6 @@ import {
 import type { ResolvedDataset } from '#/lib/chart-data'
 import type { DefinitionDraft } from './analysis-draft'
 
-/** Run only complete, untruncated examined inputs; preserve the kernel's refusal. */
 export function useAnalysisExecution({
   draft,
   selectedDatasetId,

@@ -1,9 +1,3 @@
-/**
- * R5-CONFIG-03 — the Model editor's draft algebra.
- *
- * Field ordering, validation, and the three-way reconciliation the
- * editor performs after the server refuses a stale save.
- */
 import { describe, expect, it } from 'vitest'
 
 import { DataClientError } from './data-client'

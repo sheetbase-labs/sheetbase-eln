@@ -1,8 +1,3 @@
-/**
- * Registries (shared) — the toolbar renders a Sort/Filter/Fields control only
- * when the route supplies the handler that applies the choice, so a registry
- * never shows a menu that cannot change anything.
- */
 import {
   cleanup,
   fireEvent,
@@ -30,8 +25,6 @@ describe('registry list search box', () => {
     )
     const field = screen.getByLabelText<HTMLInputElement>('Search samples')
 
-    // A scanner (or a paste) lands the whole string before the router has
-    // echoed the first key back as `q`.
     fireEvent.change(field, { target: { value: 'S' } })
     fireEvent.change(field, { target: { value: 'SM' } })
     fireEvent.change(field, { target: { value: 'SMP-2248' } })

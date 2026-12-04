@@ -63,8 +63,6 @@ describe('migration runner', () => {
     })
     await client.connect()
 
-    // The disposable fixture gets a failing migration appended in a later
-    // test; the repository journal and SQL stay byte-for-byte unchanged.
     fixture = await mkdtemp(join(tmpdir(), 'sheetbase-migrate-'))
     await cp('drizzle', join(fixture, 'drizzle'), { recursive: true })
   })
@@ -95,7 +93,7 @@ describe('migration runner', () => {
         created_at: String(entry.when),
       })
     }
-    // A second run is a no-op.
+
     expect(
       (await run(process.execPath, ['scripts/migrate-once.mjs'])).code,
     ).toBe(0)
@@ -115,8 +113,7 @@ describe('migration runner', () => {
     expect(result.output).toContain(
       'Migrations require the migrator role and database owner',
     )
-    // The child exits after closing its socket; PostgreSQL may still be
-    // processing that disconnect when the parent observes process exit.
+
     await expect
       .poll(
         async () =>
@@ -136,7 +133,7 @@ describe('migration runner', () => {
         'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
       )
     ).rows[0].n
-    // A deliberately failing migration exists only in the disposable fixture.
+
     await writeFile(
       join(fixture, 'drizzle/29990101000000_runner_failure_probe.sql'),
       'CREATE TABLE internal.runner_rollback_probe(id integer);--> statement-breakpoint\nSELECT 1 / 0;',
@@ -219,8 +216,7 @@ describe('migration runner', () => {
     const legacyClient = new Client({ connectionString: url })
     try {
       await legacyClient.connect()
-      // What a live install looks like: every numbered migration recorded
-      // under the ledger Drizzle wrote, nothing timestamped yet.
+
       await legacyClient.query(
         "SELECT set_config('sheetbase.sheet_instance_write','rpc-v1',false)",
       )
@@ -228,7 +224,7 @@ describe('migration runner', () => {
         /^\d{4}_/.test(m.tag),
       )
       await migrate(drizzle(legacyClient), { migrationsFolder: 'drizzle' })
-      // The fixture holds only the numbered history plus what this test adds.
+
       for (const name of await readdir(join(fixture, 'drizzle'))) {
         if (/^\d{14}_/.test(name)) await rm(join(fixture, 'drizzle', name))
       }
@@ -239,7 +235,6 @@ describe('migration runner', () => {
       ).rows[0].n
       expect(before).toBe(numbered.length)
 
-      // Nothing to apply: the runner reports success and records nothing.
       expect(
         (
           await run(process.execPath, [resolve('scripts/migrate-once.mjs')], {
@@ -256,8 +251,6 @@ describe('migration runner', () => {
         ).rows[0].n,
       ).toBe(before)
 
-      // Two timestamped migrations land; the later one is applied first,
-      // then the earlier one arrives from another branch and still runs.
       const later = join(fixture, 'drizzle/29990101000100_probe_later.sql')
       const earlier = join(fixture, 'drizzle/29990101000050_probe_earlier.sql')
       await writeFile(later, 'CREATE TABLE internal.probe_later(id integer);')

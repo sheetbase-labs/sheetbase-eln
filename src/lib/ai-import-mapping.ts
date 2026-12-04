@@ -2,15 +2,6 @@ import { z } from 'zod'
 
 import type { ImportTargetField } from './import-mapping'
 
-/**
- * AI help for the import map step: which file column feeds which field, and a
- * guess at each column's unit and kind of value. The model only ever sees
- * column names, a few example values and the target field list. Whatever it
- * returns is checked against that list before the person sees it: an unknown
- * field, a repeated field or a unit on a non-numeric field is dropped, so a
- * bad answer can only make the suggestion smaller, never wrong.
- */
-
 export const AI_MAPPING_MAX_COLUMNS = 80
 export const AI_MAPPING_MAX_EXAMPLES = 4
 
@@ -24,7 +15,7 @@ export interface AiMappingColumn {
 export interface AiMappingSuggestion {
   header: string
   fieldId: string
-  /** Unit the file already uses, only for number fields and only when seen. */
+
   sourceUnit: string | null
   kind: AiColumnKind | null
   reason: string
@@ -52,7 +43,6 @@ function isNumeric(field: ImportTargetField): boolean {
   return field.logicalType === 'integer' || field.logicalType === 'decimal'
 }
 
-/** The instruction half of the prompt; the columns and fields follow as data. */
 export function buildMappingInstruction(
   columns: AiMappingColumn[],
   fields: ImportTargetField[],
@@ -86,10 +76,6 @@ export function buildMappingInstruction(
   ].join('\n')
 }
 
-/**
- * The first JSON value in a model reply: parsed, but still unvalidated, so
- * `answerSchema` is what decides its shape.
- */
 export type ModelReplyJson =
   | null
   | boolean
@@ -98,7 +84,6 @@ export type ModelReplyJson =
   | ModelReplyJson[]
   | { [key: string]: ModelReplyJson }
 
-/** Pull the first JSON object out of a model reply, fences or chatter and all. */
 export function extractJsonObject(text: string): ModelReplyJson {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
@@ -112,11 +97,6 @@ export function extractJsonObject(text: string): ModelReplyJson {
   }
 }
 
-/**
- * Check the model's answer against the real columns and fields. Returns only
- * suggestions that are safe to show: known header, known field, each field
- * once, a unit only where a unit means something.
- */
 export function parseMappingAnswer(
   text: string,
   headers: string[],
@@ -154,7 +134,6 @@ export function parseMappingAnswer(
   return out
 }
 
-/** What applying the suggestions changes, given what is mapped now. */
 export function changesFromSuggestions(
   suggestions: AiMappingSuggestion[],
   current: Record<string, string>,

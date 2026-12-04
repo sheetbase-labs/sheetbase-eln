@@ -22,13 +22,6 @@ import { now } from '#/lib/clock'
 import { formatListDate } from '#/lib/list-date'
 import { t } from '#/copy'
 
-/**
- * R5-SURF-02 — the project's Experiments tab.
- *
- * Scope is `api.records.project_id` with `kind = 'experiment'`, filtered at the
- * `/api/db` boundary (see `project-lists.ts` for the recorded scope decision),
- * and paged so a project with more experiments than one page says so.
- */
 export const Route = createFileRoute('/projects/$projectId/experiments')({
   validateSearch: (search): { page?: number } => {
     const page = parseProjectPage(search.page)

@@ -1,4 +1,3 @@
-/** Original SHELL-03 bindings against the migrated, seeded app; no route mocks. */
 import { randomUUID } from 'node:crypto'
 import { config } from 'dotenv'
 import { Client } from 'pg'
@@ -19,12 +18,6 @@ let admin: Client
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
 
-/**
- * The PostgREST authenticator's own connection string, pointed at the database
- * DATABASE_URL already names. `.env.local` gives PGRST_DB_URI the Compose-only
- * host `postgres` (docs/development/testing.md), which the machine running the
- * tests cannot resolve; the seeds combine the two the same way.
- */
 function actorConnectionString(): string {
   const pgrst = new URL(process.env.PGRST_DB_URI ?? '')
   if (!pgrst.username)
@@ -57,7 +50,7 @@ test.beforeAll(async () => {
        values($1,$2,$3,'experiment',$4,'SHELL-03 keyboard fixture','draft',$5)`,
       [id, workspace, sheet.projectId, `EXP-SHELL03-${id}`, user],
     )
-  // Submitting a revision needs a valid session behind the claims below.
+
   await admin.query(
     `insert into internal.session(id,token,"userId","expiresAt")
      values($1,$1,$2,now()+interval '12 hours')
@@ -156,10 +149,6 @@ test.beforeEach(async ({ page }) => {
 test('global bindings, Windows modifiers, input suppression and overlay focus', async ({
   page,
 }) => {
-  // `mod` resolves from the platform the browser reports, and this suite runs
-  // on Macs as well as on Linux, so the test pins the platform whose modifiers
-  // it asserts (the same Windows ones the page is opened with) instead of
-  // inheriting whatever the machine reports.
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'platform', { value: 'Win32' }),
   )
@@ -171,7 +160,7 @@ test('global bindings, Windows modifiers, input suppression and overlay focus', 
     exact: true,
   })
   const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
-  // A real click waits for hydration rather than firing at inert SSR chrome.
+
   await trigger.click()
   await expect(shortcuts).toBeVisible()
   await page.keyboard.press('Escape')
@@ -234,12 +223,6 @@ test('global bindings, Windows modifiers, input suppression and overlay focus', 
 test('Inbox arrows, J/K, X selection, filter and Enter open actual items', async ({
   page,
 }) => {
-  // Needs action is the tab the person is working through, so its membership
-  // shrinks as RM-116 records what they have seen — persisted state that
-  // earlier runs (and the other specs) already wrote back to the seed. The
-  // Following tab is part of the same list with the same bindings, and its two
-  // rows come from the seeded follows, so the bindings are asserted against a
-  // list whose length the run cannot exhaust.
   await page.goto('/inbox?tab=following')
   const rows = page
     .getByRole('list', { name: 'Inbox items' })
@@ -247,9 +230,9 @@ test('Inbox arrows, J/K, X selection, filter and Enter open actual items', async
   await expect.poll(() => rows.count()).toBeGreaterThan(1)
   const first = rows.nth(0)
   const second = rows.nth(1)
-  // Click empty page space (the heading's own line is covered by its subtitle).
+
   await page.locator('#main').click({ position: { x: 4, y: 4 } })
-  // X selects; Space is the peek key now.
+
   await page.keyboard.press('x')
   await expect(first.getByRole('button')).toHaveAttribute(
     'aria-pressed',
@@ -343,8 +326,6 @@ test('actual sheet Enter edits, Escape cancels, Tab advances and Ctrl+Enter pers
 test('Notebook slash inserts a real block and Ctrl+Alt+M opens selected cell comments', async ({
   page,
 }) => {
-  // The Comment binding is `alt+mod+m`, so Ctrl+Alt+M is the Windows
-  // rendering of it; pin the platform rather than depend on the host.
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'platform', { value: 'Win32' }),
   )
@@ -353,8 +334,7 @@ test('Notebook slash inserts a real block and Ctrl+Alt+M opens selected cell com
   await expect(grid).toBeVisible()
   await grid.focus()
   await page.keyboard.press('Control+Home')
-  // The selection is reported to the sheet a moment after the key lands, so
-  // press again until the panel opens rather than guess how long that takes.
+
   await expect(async () => {
     await page.keyboard.press('Control+Alt+m')
     await expect(
@@ -369,7 +349,7 @@ test('Notebook slash inserts a real block and Ctrl+Alt+M opens selected cell com
     .screenshot({
       path: '.amp/in/artifacts/shell03-sheet-comment-inspector.png',
     })
-  // Ordinary typing must not invoke global C or Notebook slash bindings.
+
   const comment = page.getByRole('textbox', { name: 'New comment body' })
   await comment.focus()
   await page.keyboard.type('c/?')
@@ -395,12 +375,10 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
 }) => {
   await page.goto(`/review/${revision}`)
   await waitForHydration(page)
-  // The review opens on the document with its changes marked; N and P step
-  // through the changed places, starting at the first.
+
   const active = page.locator('[data-revision-change-id][aria-current="step"]')
   let first = ''
-  // The page can finish loading its review data after the first key, so the
-  // whole step is retried as one until it holds.
+
   await expect(async () => {
     await page.keyboard.press('n')
     first =
@@ -416,7 +394,7 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
       timeout: 3_000,
     })
   }).toPass({ timeout: 20_000 })
-  // A comment on the whole record from the menu, then R replies to it.
+
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await page
     .getByRole('menuitem', { name: 'Comment on the whole record' })
@@ -428,10 +406,7 @@ test('Review N/P navigate real changes and R focuses an actual comment reply', a
   await expect(
     page.getByText('SHELL-03 reply fixture', { exact: true }),
   ).toBeVisible()
-  // The panel lists the new thread once its comments read comes back, and the
-  // reply binding has no thread to open a reply on until that card is on
-  // screen, so wait for the card (its Reply control) rather than for the body
-  // text alone.
+
   await expect(
     page.getByRole('button', { name: 'Reply to thread' }).first(),
   ).toBeVisible()
@@ -457,8 +432,7 @@ test('Mac platform uses Meta for the palette and real selected-cell comments', a
   await expect(grid).toBeVisible()
   await grid.focus()
   await page.keyboard.press('Control+Home')
-  // The selection is reported to the sheet a moment after the key lands, so
-  // press again until the panel opens rather than guess how long that takes.
+
   await expect(async () => {
     await page.keyboard.press('Meta+Alt+m')
     await expect(

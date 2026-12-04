@@ -1,8 +1,3 @@
-/**
- * AUTO — a pipeline input may name the Dataset Schema it expects. The Inputs
- * editor and the TypeScript contract allow `schemaId`; the database validator
- * must too, and must still refuse a value that is not a schema id.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

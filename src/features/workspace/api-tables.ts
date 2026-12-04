@@ -1,7 +1,3 @@
-/**
- * Tables of this area that API tokens (and so MCP and the docs) can read,
- * with `lab:read`. Row security is the app's own: you see what you can see.
- */
 import type { LabTable } from '#/lib/lab-api-surface'
 
 export const WORKSPACE_LAB_TABLES = {

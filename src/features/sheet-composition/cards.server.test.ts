@@ -76,7 +76,6 @@ describe('the sheet cards', () => {
   })
 
   it('moves a sheet to the newest published layout, and only when there is one', async () => {
-    // The sheet's own version is asked for by id; the layout's versions by definition.
     const tables = (latest: number): LabToolContext => {
       const rows = (id: string, version: number) => ({
         id,

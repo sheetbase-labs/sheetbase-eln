@@ -22,11 +22,6 @@ import {
 } from '#/lib/workspace-general'
 import type { CreateAmendmentResult } from '#/lib/sign-002'
 
-/**
- * The one amend dialog: the notebook header and the review page both open it.
- * An amendment unlocks signed work, so it states why before it starts; the
- * reason is recorded with the amendment in the audit trail.
- */
 export function AmendNotebookDialog({
   open,
   onOpenChange,
@@ -40,8 +35,6 @@ export function AmendNotebookDialog({
 }) {
   const [note, setNote] = useState('')
 
-  // A reason is mandatory only where the workspace asks for one; until that is
-  // known the dialog asks, as it always has.
   const general = useQuery({
     queryKey: workspaceGeneralQueryKey,
     queryFn: () => fetchWorkspaceGeneral(),
@@ -58,8 +51,7 @@ export function AmendNotebookDialog({
       }),
     onSuccess: async (result) => {
       setNote('')
-      // The caller refreshes what the amendment changed before the dialog
-      // closes, so a failed refresh is still visible here.
+
       await onAmended(result)
       onOpenChange(false)
     },

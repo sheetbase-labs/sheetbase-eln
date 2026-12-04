@@ -23,9 +23,9 @@ const actionContextSchema = z.object({
   parameters: pipelineJsonObjectSchema,
   previous: z.array(pythonInputValueSchema),
   output: pipelineJsonObjectSchema,
-  /** Every output of the run, the first one first; `output` is the first. */
+
   outputs: z.array(pipelineJsonObjectSchema).optional(),
-  /** Per action: the result of the data step before it, when it is not `previous`. */
+
   previousFor: z.record(z.string(), z.array(pythonInputValueSchema)).optional(),
 })
 
@@ -45,7 +45,6 @@ const argumentContainerSchema = z.union([
   ),
 ])
 
-// Check depth before the recursive JSON decoder can exhaust the JavaScript stack.
 const actionArgumentSchema = z.preprocess((value) => {
   const pending = [{ value, depth: 0, key: '' }]
 
@@ -82,7 +81,6 @@ const actionArgumentSchema = z.preprocess((value) => {
   return value
 }, pipelineJsonValueSchema)
 
-/** Explicit references preserve JSON value types; ordinary strings remain literal. */
 export function resolvePipelineActionValue(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Notification payloads and action arguments cross the JSON boundary here and are decoded immediately.
   value: unknown,
@@ -192,13 +190,6 @@ function sqlValue(field: PipelineActionArgument, value: PythonInputValue) {
   return field.type === 'jsonb' ? JSON.stringify(decoded.data) : decoded.data
 }
 
-/**
- * PIPE-03.1 — the operation a proposal carries for an action.
- *
- * Only kinds the proposal contract can validate and execute are buildable here; an
- * operation with no `proposalKind` cannot be proposed at all, which validation refuses
- * before the run starts.
- */
 function proposalOperation(
   proposalKind: string,
   resolved: z.infer<typeof pythonInputRowSchema>,
@@ -232,8 +223,6 @@ function proposalOperation(
     } satisfies Extract<AgentOperation, { kind: 'notebook_block.insert' }>
   }
 
-  // The money proposals leave out whatever the pipeline left empty, so the proposal
-  // says only what the pipeline means to change.
   const optionalText = z.string().optional()
   const optionalNumber = z.number().optional()
 
@@ -279,7 +268,6 @@ function proposalOperation(
   throw new Error(`No proposal form is implemented for ${proposalKind}.`)
 }
 
-/** Writes the proposal for a `propose` action, in place of calling its RPC. */
 async function proposePipelineAction(
   conn: ExecConnection,
   run: { workspaceId: string; runId: string },
@@ -339,7 +327,6 @@ async function proposePipelineAction(
   return result.data
 }
 
-/** Caller owns the transaction: any thrown action failure must roll back all run work. */
 export async function executePipelineActions(
   conn: ExecConnection,
   run: { workspaceId: string; runId: string },
@@ -370,12 +357,10 @@ export async function executePipelineActions(
   )
     throw new Error('Pipeline action identity does not match its workspace.')
   const actorUserId = identity.rows[0].user_id
-  // Some canonical RPCs are invoker functions. A claims-only superuser call
-  // would bypass their RLS; execute the catalogue as the authenticated role.
+
   await conn.query('SET LOCAL ROLE authenticated')
 
   try {
-    // One action for one set of arguments: the RPC call, or a proposal of it.
     const runOnce = async (
       action: PipelineAction,
       scope: z.infer<typeof pythonInputRowSchema>,
@@ -385,8 +370,6 @@ export async function executePipelineActions(
         resolvePipelineActionValue(action.arguments, scope),
       )
 
-      // An action an extension added: the extension runs it, signed or in the
-      // isolated Python runner, and its answer is the step's result.
       const extensionName = parsePluginName(action.operation)
 
       if (extensionName) {
@@ -458,8 +441,6 @@ export async function executePipelineActions(
         named.push(`${field.name} => $${values.length}::${field.type}`)
       }
 
-      // Function/argument/type identifiers originate only in the fixed catalogue;
-      // every authored or referenced value remains a bound SQL parameter.
       const response = await conn.query<{ result: unknown }>(
         `SELECT to_jsonb(api.${definition.rpc}(${named.join(', ')})) AS result`,
         values,
@@ -502,8 +483,6 @@ export async function executePipelineActions(
         continue
       }
 
-      // Bulk import: the same action for each row. A failing row throws, and the caller
-      // rolls back every row, so an import is all or nothing.
       const rows = resolvePipelineActionValue(action.forEach, scope)
 
       if (!Array.isArray(rows) || !rows.every(isObject))
@@ -525,7 +504,6 @@ export async function executePipelineActions(
       results[action.name] = each
     }
   } finally {
-    // ROLLBACK TO the caller savepoint also restores the role after SQL errors.
     await conn.query('SET ROLE NONE').catch(() => {})
   }
 

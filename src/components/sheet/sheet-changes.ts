@@ -1,8 +1,3 @@
-/**
- * Show changes for a sheet: reads the recorded changes, places them on the
- * grid's cells and turns them into the rows the change list and the cell
- * history draw. Off by default; remembered per device when switched on.
- */
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -48,7 +43,6 @@ function writeShowChanges(on: boolean): void {
   }
 }
 
-/** A value as the grid shows it, through the column's own display text. */
 export function cellDisplayText(
   value: SheetbaseGridCellValue | undefined,
   column: SheetbaseGridColumn | undefined,
@@ -65,7 +59,6 @@ export function cellDisplayText(
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 
-/** Where each dataset cell sits on the grid, from the composition's provenance. */
 function datasetCells(
   rows: readonly ProjectedBoundRow[] | undefined,
 ): Map<string, GridCellAddress> {
@@ -118,7 +111,6 @@ export function useSheetChanges({
     writeShowChanges(next)
   }, [])
 
-  // Keyed by revision: every write to the sheet reads the history again.
   const history = useQuery({
     queryKey: ['sheet-cell-history', instanceId, revision],
     queryFn: () => fetchSheetCellHistory(instanceId),
@@ -182,8 +174,6 @@ export function useSheetChanges({
     })
   }, [placed, position, gridColumns, matrix, nameById])
 
-  // The board counts both: changes in the header, the cells they touched in
-  // the list ("3 changes today", "Today · 3 cells").
   const today = useMemo(() => {
     const now = new Date()
     const changes = placed.filter((change) => changedToday(change, now))
@@ -196,7 +186,6 @@ export function useSheetChanges({
 
   const before = useMemo(() => valuesBeforeToday(placed, new Date()), [placed])
 
-  /** The struck-through value for a cell changed today, if it has one. */
   const cellBefore = useCallback(
     (rowIndex: number, columnId: string): string | undefined => {
       const rowKey = matrix.rowKeys[rowIndex]
@@ -211,8 +200,6 @@ export function useSheetChanges({
 
       const now = cellDisplayText(matrix.data[rowIndex]?.[columnIndex], column)
 
-      // A first entry has nothing to strike through: the design marks only
-      // values that replaced another one.
       return was === '' || was === now ? undefined : was
     },
     [before, matrix, position, gridColumns],
@@ -245,7 +232,6 @@ export function useSheetChanges({
     }
   }, [selected, selectedKey, matrix, gridColumns, rows])
 
-  /** Grid coordinates of a change, to select its cell from the list. */
   const cellPosition = useCallback(
     (cellKey: string) => {
       const change = placed.find(

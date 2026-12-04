@@ -71,7 +71,6 @@ function requireMatch(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message)
 }
 
-/** One inventory reconciliation. Safe to repeat or invoke after a version notification. */
 export async function syncDatasetSnapshots(options: {
   baseUrl: string
   credential: string
@@ -140,7 +139,6 @@ export async function syncDatasetSnapshots(options: {
       }
 
       if (existingManifest !== undefined) {
-        // A marker alone is insufficient: detect local corruption before skipping transfer.
         const manifest = manifestSchema.parse(JSON.parse(existingManifest))
 
         const metadataJson = await readFile(
@@ -306,12 +304,9 @@ export async function syncDatasetSnapshots(options: {
           await output.close()
         }
 
-        // Publish only a complete verified directory on the same filesystem.
         await rename(staging, destination)
         counts.published += 1
       } catch (error) {
-        // Retention preserves version identities. Report this explicit server
-        // outcome without letting an old pruned version block all later ones.
         if (
           error instanceof ValidationError &&
           /^\[validation_error\] Dataset Version rows were removed by retention(?: \(request_id=[^)]+\))?$/.test(

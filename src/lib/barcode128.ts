@@ -1,8 +1,3 @@
-/**
- * Code 128 (subset B) for label printing: printable ASCII only, which covers
- * every identifier Sheetbase issues. The patterns are the standard table, one
- * string of bars (1) and spaces (0) per symbol value, then the stop pattern.
- */
 const PATTERNS = [
   '11011001100',
   '11001101100',
@@ -113,7 +108,6 @@ const PATTERNS = [
   '11000111010',
 ] as const
 
-/** The stop symbol is followed by one last two-module bar. */
 const TERMINATION_BAR = '11'
 const START_B = 104
 const STOP = 106
@@ -122,7 +116,6 @@ export function isCode128Text(text: string): boolean {
   return text.length > 0 && /^[\x20-\x7e]+$/.test(text)
 }
 
-/** The modules of the barcode, left to right: 1 is a bar, 0 a space. */
 export function encodeCode128(text: string): string {
   if (!isCode128Text(text)) {
     throw new Error('Code 128 labels carry printable ASCII only.')

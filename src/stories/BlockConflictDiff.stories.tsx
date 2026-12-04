@@ -8,11 +8,6 @@ import type {
 } from '#/lib/offline/replay'
 import { offlineEditSchema } from '#/lib/offline/store'
 
-/**
- * What differs between the version someone else saved and the one made
- * offline, as one flowing text. Words only in the saved version are struck
- * through; words only in the offline version are highlighted.
- */
 const storedEdit = offlineEditSchema.parse({
   id: 'e1',
   sequence: 1,
@@ -58,7 +53,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Both sides changed the paragraph: removed and added words read in place. */
 export const Changed: Story = {
   args: {
     port: port(
@@ -67,7 +61,6 @@ export const Changed: Story = {
   },
 }
 
-/** The saved version could not be read, so the diff says so. */
 export const SavedVersionUnavailable: Story = {
   args: { port: port(null) },
 }

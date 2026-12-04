@@ -1,8 +1,3 @@
-/**
- * Webhook, live feed and pipeline events for the workspace set-up, join
- * domains and the regulated-lab switch. Each is a `workspace_settings` change
- * told apart by its `effect`.
- */
 import { WEBHOOK_SSE_PIPELINE } from '../define'
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
@@ -48,7 +43,6 @@ export const WORKSPACE_EVENTS: readonly EventCatalogueEntry[] = Object.freeze([
   ),
 ])
 
-/** What the event pickers call each event. */
 export const WORKSPACE_EVENT_LABELS: Readonly<Record<string, string>> =
   Object.freeze({
     'workspace.setup.completed': 'The workspace is set up',

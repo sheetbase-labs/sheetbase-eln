@@ -1,10 +1,3 @@
-/**
- * `sheetbase.plugin.search`: asks every switched-on search provider from a
- * plugin what it finds for the words, as the person. It is the way a plugin
- * operation (or an agent) reaches another plugin's search, such as `sub:` and
- * `sim:` structure search from the chemistry plugin, without the by-meaning
- * search mixed in.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'

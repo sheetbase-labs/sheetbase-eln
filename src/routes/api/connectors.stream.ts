@@ -1,10 +1,3 @@
-/**
- * Live readings from an instrument.
- *
- * POST /api/connectors/stream with a JSON batch of readings and a personal API
- * token as `Authorization: Bearer`. See src/lib/connectors/stream.server.ts and
- * scripts/instrument-agent.mjs.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { db } from '#/db/client.server'

@@ -31,7 +31,6 @@ import { t } from '#/copy'
 import { RepeatFields } from './repeat-fields'
 import { recurringQueryKeys, useStartableTemplates } from './recurring-data'
 
-/** Days written as "0, 7, 14, 30" → [0, 7, 14, 30], or `null` when they aren't. */
 function parseTimePoints(text: string): number[] | null {
   const parts = text.split(/[\s,;]+/).filter(Boolean)
 
@@ -48,17 +47,11 @@ function parseTimePoints(text: string): number[] | null {
 
 const LEAD_DAYS = [0, 1, 2, 3, 7] as const
 
-/** How the schedule is stated: a repeating rule, or fixed time points. */
 const MODES = ['regular', 'points'] as const
 
 const tomorrow = () =>
   new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
 
-/**
- * Start experiments from a template on a schedule: every week, every month, or
- * at fixed time points for a stability study. Each experiment is a real one,
- * made from the template's latest published version on its day.
- */
 export function RepeatExperimentDialog({
   workspaceId,
 }: {

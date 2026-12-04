@@ -1,4 +1,3 @@
-/** Real PostgreSQL recovery/ownership. Only the outbound HTTP boundary is fake. */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -47,8 +46,7 @@ beforeEach(async () => {
   await stop?.()
   stop = undefined
   await db.query('delete from api.webhook_deliveries')
-  // Change events are append-only. Deactivate subscriptions between cases,
-  // and give the next case a creation boundary after previous test events.
+
   await db.query(
     `update api.webhook_subscriptions set status='active', created_at=now(), event_types='[]'`,
   )
@@ -88,7 +86,7 @@ it('drains more than 500 events, repairs partial fan-out, and reconciles older r
   )
   const old = await event('2 days')
   await processChangeEvent(old, migratorUrl())
-  // A partial delivery for just one of two subscriptions must not hide the event.
+
   await db.query(
     'delete from api.webhook_deliveries where subscription_id=$1',
     [SUB2],
@@ -110,7 +108,7 @@ it('drains more than 500 events, repairs partial fan-out, and reconciles older r
     values($1,$2,'signing_secret',$3)`,
     [third, WS2, Buffer.from('third-test-secret')],
   )
-  // Sequence is per workspace. Two events straddle the page at sequence 599.
+
   await db.query(
     `insert into api.change_events
     (workspace_id,sequence,entity_type,entity_uuid,operation,payload)
@@ -155,7 +153,7 @@ it('stops re-reading events no subscription wants once a sweep has settled them'
   expect(await reconcileWebhookDeliveries(migratorUrl(), settled)).toBe(2)
   expect(settled.size).toBe(2)
   expect(await reconcileWebhookDeliveries(migratorUrl(), settled)).toBe(0)
-  // Without the memory, a sweep still looks at them (the repair path).
+
   expect(await reconcileWebhookDeliveries(migratorUrl())).toBe(2)
   expect(await count()).toBe(0)
 })

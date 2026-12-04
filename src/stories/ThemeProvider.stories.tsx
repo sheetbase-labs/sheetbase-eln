@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ThemeProvider, useTheme } from '#/components/theme-provider'
 import { Button } from '#/components/ui/button'
 
-/**
- * Appearance is per user (System, Light or Dark). The provider shares the
- * preference with the shell and, when signed in, adopts the server value once
- * on a device that has not chosen for itself. Signed out here, so nothing is
- * read or written beyond this browser.
- */
 function Picker() {
   const { theme, setTheme } = useTheme()
 

@@ -27,7 +27,6 @@ import { setDevSwitch, useDevSwitch } from './dev-switch'
 import { grade, usePerf } from './perf'
 import type { PerfReadout } from './perf'
 
-// Developer tooling, kept out of the copy catalogue (docs/development/copy.md).
 const text = {
   title: 'Dev tools',
   flags: 'Feature flags',
@@ -56,13 +55,6 @@ const gradeClass = {
   none: 'text-muted-foreground',
 } as const
 
-/**
- * The toolbar that lives inside the app, after the internal one Linear
- * describes: switch feature flags, watch performance, slow or break the
- * network, and run developer actions. Shown in development builds, and in
- * production only to owners and admins who switch it on with Ctrl+Alt+D.
- * Everything it does is local to this browser.
- */
 export function DevToolbar({
   role,
   queryClient,
@@ -75,7 +67,6 @@ export function DevToolbar({
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 
-  // Automated browsers keep clear of the bar unless it was switched on.
   const automated = mounted && navigator.webdriver === true
   const enabled = stored === '1' || (dev && stored === null && !automated)
 
@@ -171,10 +162,6 @@ function Divider() {
   return <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
 }
 
-/**
- * A bar button that opens a panel above it. The panel is fixed, not absolute:
- * the bar scrolls sideways on a narrow screen and would clip it.
- */
 function BarPopover({
   label,
   badge,
@@ -313,7 +300,6 @@ function Metric({
 const seconds = (ms: number | null) =>
   ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`
 
-/** The numbers that sit in the bar itself. */
 function Readout({ perf, inFlight }: { perf: PerfReadout; inFlight: number }) {
   return (
     <span className="flex items-center gap-3">

@@ -1,12 +1,3 @@
-/**
- * Changing your email address.
- *
- * Sign-in works by an emailed link, so an address that cannot be changed locks
- * a person out when theirs does. A change is asked for (by the person, or by a
- * workspace administrator for them), a link goes to the NEW address, and the
- * address only changes when that link is opened. The link is a one-hour token;
- * only its hash is kept, in Better Auth's verification table.
- */
 import { createHash, randomBytes } from 'node:crypto'
 
 import type { Pool } from 'pg'
@@ -16,7 +7,6 @@ const IDENTIFIER_PREFIX = 'email-change:'
 const LIFETIME_MS = 60 * 60 * 1000
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** What `createEmailChange` stores in the verification row's `value`. */
 const PENDING_CHANGE = z.object({ userId: z.string(), email: z.string() })
 
 export type EmailChangeRefusal =
@@ -33,15 +23,10 @@ export function normaliseAddress(value: string): string {
   return value.trim().toLowerCase()
 }
 
-/** The link a person opens on the new address. */
 export function emailChangeLink(origin: string, token: string): string {
   return `${origin.replace(/\/$/, '')}/confirm-email-change?token=${encodeURIComponent(token)}`
 }
 
-/**
- * Start a change for `userId`. Returns the token to put in the link, or the
- * reason the change cannot be asked for. A newer request replaces an older one.
- */
 export async function createEmailChange(
   pool: Pick<Pool, 'query'>,
   input: { userId: string; newEmail: string; requestedBy: string },
@@ -98,10 +83,6 @@ export async function createEmailChange(
   return { ok: true, token, oldEmail, newEmail }
 }
 
-/**
- * Open the link: the address changes, the old sign-ins end (whoever holds the
- * new address now controls the account), and the link cannot be used again.
- */
 export async function confirmEmailChange(
   pool: Pick<Pool, 'connect'>,
   token: string,

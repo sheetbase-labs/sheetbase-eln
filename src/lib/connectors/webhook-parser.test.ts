@@ -136,7 +136,6 @@ describe('calling a webhook parser', () => {
   }
 
   it('signs the timestamp and the file with the parser’s key', () => {
-    // The same value is pinned in sdks/python/tests/test_parsers.py.
     expect(
       signParserRequest('k', '1700000000', new TextEncoder().encode('hello')),
     ).toBe(

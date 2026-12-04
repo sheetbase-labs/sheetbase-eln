@@ -22,13 +22,6 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { formatFileSize } from '#/lib/format-numbers'
 import { t } from '#/copy'
 
-/**
- * Where "Share to Sheetbase" (a phone's share sheet) and "Open with Sheetbase"
- * (an installed desktop app) land. The service worker has already parked any
- * shared files; the person picks the experiment and they go in as its files,
- * with shared text or a link as a note in its notebook.
- */
-/** What the share sheet handed over: the title, text and link it sent. */
 interface SharedContent {
   title?: string
   text?: string
@@ -70,7 +63,6 @@ function noteText(shared: SharedContent) {
     .join('\n')
 }
 
-/** A file shared in, with the identity its row is keyed by. */
 interface SharedFile {
   id: string
   file: File

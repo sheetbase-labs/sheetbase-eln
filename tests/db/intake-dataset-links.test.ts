@@ -1,10 +1,3 @@
-/**
- * A dataset made by instrument intake lands where scientists work: it gets the
- * project and owner the intake knew, the instrument run is recorded on its
- * import receipt, and it is linked to the one open experiment that already uses
- * the samples the file names. More than one candidate experiment links to none.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -64,7 +57,6 @@ async function run(name: string): Promise<string> {
   return rows[0].id
 }
 
-/** A bare dataset and the import receipt a connector run would have left. */
 async function intakeDataset(connectorRunId: string, ownerless = true) {
   const { rows } = await migrator.query(
     `insert into api.datasets(workspace_id,schema_version_id,name,lifecycle,revision,intended_use,created_by_user_id)

@@ -1,13 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Putting a plate run in an experiment, from the assistant. The model names the
- * run and the experiment the way people do, the server finds both and sends a
- * card, and nothing changes until the person presses the button. The button
- * attaches the run and adds a plate run block to the experiment's notebook, as
- * the person.
- */
-
 export const PLATE_ADD_TOOL = 'sheetbase.plate.add_to_experiment'
 
 export const PLATE_REMEMBER_TOOL = 'sheetbase.plate.remember_setup'
@@ -88,13 +80,12 @@ export const proposePlateRememberSchema = z.strictObject({
     ),
 })
 
-/** What the card does when its button is pressed. */
 export type PlateExperimentAction =
   | {
       kind: 'plate.add_to_experiment'
       runId: string
       recordId: string
-      /** The protocol step to put the run in; null puts it at the end of the notebook. */
+
       stepBlockId?: string | null
     }
   | {
@@ -105,7 +96,7 @@ export type PlateExperimentAction =
   | {
       kind: 'plate.remember_setup'
       runId: string
-      /** The design to remember the setup on; null makes a new assay named `designName`. */
+
       designId: string | null
       designName: string
       workspaceId: string

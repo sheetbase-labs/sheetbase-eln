@@ -1,7 +1,3 @@
-/**
- * WORK-03.3 — the caller's notifications (api.my_notifications), with a
- * mark-all-read action. Read-only from the caller's own rows.
- */
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
 import { objectPath, recordDestination, recordPath } from './navigation'
@@ -13,7 +9,7 @@ export interface NotificationItem {
   body: string | null
   recordId: string | null
   projectId: string | null
-  /** A page to open when the notification is not about a record. */
+
   link?: string | null
   createdAt: string
   readAt: string | null
@@ -70,7 +66,6 @@ export async function markNotificationsRead(
   return client.rpc<number>('mark_notifications_read', { p_ids: ids })
 }
 
-/** Notification types that are about a review of a record. */
 const REVIEW_EVENTS: ReadonlySet<string> = new Set([
   'review_requested',
   'review_returned_or_signed',
@@ -81,16 +76,11 @@ export function isReviewNotification(item: NotificationItem): boolean {
   return REVIEW_EVENTS.has(item.eventType) && item.recordId !== null
 }
 
-/** The newest review submission of a record, as the bell needs it. */
 export interface LatestReview {
   revisionId: string
   state: string
 }
 
-/**
- * The newest review submission for each record the review notifications are
- * about, so the bell can open the review itself and not only the record.
- */
 export async function fetchLatestReviews(
   items: readonly NotificationItem[],
   client: DataClient = notebookDataClient,
@@ -119,7 +109,6 @@ export async function fetchLatestReviews(
     `?record_id=in.(${recordIds.map(encodeURIComponent).join(',')})&select=record_id,revision_id,state&order=submitted_at.desc`,
   )
 
-  // Newest first: keep the first row seen for each record.
   for (const row of rows) {
     if (!latest.has(row.record_id)) {
       latest.set(row.record_id, {
@@ -132,18 +121,12 @@ export async function fetchLatestReviews(
   return latest
 }
 
-/** What a notification's record is called, so the bell can name it. */
 export interface NotificationRecord {
   kind: string
   identifier: string | null
   title: string
 }
 
-/**
- * The record each notification is about. A notification's own title says what
- * happened ("Review returned or signed"); this says to what, and decides which
- * page owns it (a material lot, a sample and a dataset are not notebooks).
- */
 export async function fetchNotificationRecords(
   items: readonly NotificationItem[],
   client: DataClient = notebookDataClient,
@@ -176,7 +159,6 @@ export async function fetchNotificationRecords(
   return found
 }
 
-/** The record a notification is about, as one line: `EXP-0131 · Day 7 pull`. */
 export function notificationRecordLabel(
   item: NotificationItem,
   records: ReadonlyMap<string, NotificationRecord> = new Map(),
@@ -188,12 +170,6 @@ export function notificationRecordLabel(
     : undefined
 }
 
-/**
- * Where a notification opens. It follows the Inbox's rules: a review request
- * or a signature request opens the review for its revision, a review that came
- * back opens the notebook where the changes are made, and anything else opens
- * the record it is about.
- */
 export function notificationDestination(
   item: NotificationItem,
   latestReviews: ReadonlyMap<string, LatestReview> = new Map(),

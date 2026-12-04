@@ -1,36 +1,12 @@
-/**
- * REUSE-01: reusable-structure discovery helpers.
- *
- * Both catalogue systems (protocol-record templates and versioned
- * CORE-06 definitions/templates) are filtered and previewed from stable
- * metadata that already exists — record tags/status/owner/kind for
- * protocol templates, lifecycle + configuration for versioned objects.
- * Nothing here infers purpose from free text: the purpose facet options
- * are exactly the tag vocabulary already in use on the listed templates.
- *
- * Reuse never implies shared mutable state: these helpers are read-only
- * summaries over catalogue entries. Instantiation still pins immutable
- * snapshots (protocol records) or explicit versions (CORE-06).
- */
 import type { NotebookRecord } from './notebook-data'
 import type { NotebookTemplateConfiguration } from './notebook-template'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
-
-// ---------------------------------------------------------------------------
-// Purpose facet — derived from the tag vocabulary already in use
-// ---------------------------------------------------------------------------
 
 export interface PurposeFacetOption {
   tag: string
   count: number
 }
 
-/**
- * Derive purpose facet options from the tags present on the listed
- * templates, most-used first. Tags are author-assigned stable metadata,
- * so the facet vocabulary is whatever the workspace already uses —
- * no free-text inference.
- */
 export function derivePurposeFacets(
   templates: ReadonlyArray<Pick<NotebookRecord, 'tags'>>,
 ): PurposeFacetOption[] {
@@ -47,7 +23,6 @@ export function derivePurposeFacets(
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
 }
 
-/** A template matches the purpose facet when no purpose is selected or it carries the tag. */
 export function matchesPurposeFacet(
   tags: ReadonlyArray<string>,
   purpose: string,
@@ -56,10 +31,6 @@ export function matchesPurposeFacet(
 
   return tags.includes(purpose)
 }
-
-// ---------------------------------------------------------------------------
-// Protocol template lifecycle — status plus archived state
-// ---------------------------------------------------------------------------
 
 export const PROTOCOL_LIFECYCLE_STATES = [
   'draft',
@@ -78,11 +49,6 @@ export const PROTOCOL_LIFECYCLE_LABEL: Record<ProtocolLifecycleState, string> =
     archived: 'Archived',
   }
 
-/**
- * Effective lifecycle state: an archived template reads as archived
- * whatever its status was, matching the "archived cannot be instantiated"
- * rule in `isInstantiable`.
- */
 export function protocolLifecycleState(
   template: Pick<NotebookRecord, 'status' | 'archivedAt'>,
 ): ProtocolLifecycleState {
@@ -104,11 +70,6 @@ export function matchesProtocolLifecycle(
   return protocolLifecycleState(template) === filter
 }
 
-// ---------------------------------------------------------------------------
-// Versioned lifecycle badges — one mapping shared by notebook templates,
-// sheet definitions, and the Configure catalogue lists
-// ---------------------------------------------------------------------------
-
 export type ReuseBadgeVariant =
   | 'default'
   | 'secondary'
@@ -119,7 +80,6 @@ export type ReuseBadgeVariant =
   | 'info'
   | 'violet'
 
-/** Version lifecycles: published is ready, draft is neutral, retired warns. */
 export function versionLifecycleBadgeVariant(
   lifecycle: string,
 ): ReuseBadgeVariant {
@@ -130,7 +90,6 @@ export function versionLifecycleBadgeVariant(
   return 'outline'
 }
 
-/** Parent lifecycles: active is ready, retired warns. */
 export function parentLifecycleBadgeVariant(
   lifecycle: string,
 ): ReuseBadgeVariant {
@@ -141,15 +100,11 @@ export function parentLifecycleBadgeVariant(
   return 'outline'
 }
 
-// ---------------------------------------------------------------------------
-// Notebook template requirement previews — parameters + placements
-// ---------------------------------------------------------------------------
-
 export interface NotebookTemplateRequiredParameter {
   id: string
   key: string
   label: string
-  /** Human-readable kind, e.g. "scalar · integer" or "record · sample". */
+
   detail: string
   hasDefault: boolean
 }
@@ -158,7 +113,7 @@ export interface NotebookTemplateRequirementSummary {
   parameterCount: number
   requiredCount: number
   optionalCount: number
-  /** Required parameters in configuration order: what instantiation must collect. */
+
   requiredParameters: NotebookTemplateRequiredParameter[]
   placements: {
     total: number
@@ -166,11 +121,10 @@ export interface NotebookTemplateRequirementSummary {
     sheet: number
     placeholder: number
   }
-  /** Template parameter ids wired into sheet placements via parameterMappings. */
+
   mappedTemplateParameterIds: string[]
 }
 
-/** What a template parameter's declared type accepts, for a preview label. */
 export interface ParameterTypeSummary {
   kind: string
   valueType?: string
@@ -192,13 +146,6 @@ export function parameterKindDetail(type: ParameterTypeSummary): string {
   return type.kind
 }
 
-/**
- * Summarise what instantiating a notebook template version needs, reusing
- * the configuration validation contract: `parameters` (required vs
- * optional, as `buildParameterInputs` does, which throws for a missing
- * required value) and `placements` (including `parameterMappings` wiring
- * validated by the configuration schema).
- */
 export function summarizeNotebookTemplateRequirements(
   configuration: NotebookTemplateConfiguration,
 ): NotebookTemplateRequirementSummary {
@@ -247,7 +194,6 @@ function pluralise(count: number, singular: string, plural?: string): string {
   return `${count} ${count === 1 ? singular : (plural ?? `${singular}s`)}`
 }
 
-/** One-line catalogue preview, e.g. "2 required · 1 optional · 3 placements". */
 export function notebookTemplateNeedsLine(
   summary: Pick<
     NotebookTemplateRequirementSummary,
@@ -290,9 +236,6 @@ export function matchesNotebookTemplateNeeds(
 
   return summary.requiredCount > 0
 }
-// ---------------------------------------------------------------------------
-// Sheet definition requirement previews — parameters, bindings, rowIdentity
-// ---------------------------------------------------------------------------
 
 export interface SheetDefinitionRequirementSummary {
   parameterCount: number
@@ -304,12 +247,6 @@ export interface SheetDefinitionRequirementSummary {
   writeBackRuleCount: number
 }
 
-/**
- * Summarise what reusing a sheet definition version involves, from the
- * same configuration the extraction preview (`previewSheetDefinitionExtraction`)
- * and consumer upgrade preview surface: parameters to resolve, dataset
- * bindings to supply, and the row-identity strategy the instance inherits.
- */
 export function summarizeSheetDefinitionRequirements(
   configuration: SheetDefinitionConfiguration,
 ): SheetDefinitionRequirementSummary {
@@ -326,7 +263,6 @@ export function summarizeSheetDefinitionRequirements(
   }
 }
 
-/** One-line catalogue preview, e.g. "1 required · 2 bindings · identity: source". */
 export function sheetDefinitionNeedsLine(
   summary: SheetDefinitionRequirementSummary,
 ): string {
@@ -339,16 +275,7 @@ export function sheetDefinitionNeedsLine(
 
   return `${parameterPart} · ${pluralise(summary.bindingCount, 'binding')} · identity: ${summary.rowIdentityKind}`
 }
-// ---------------------------------------------------------------------------
-// Protocol template requirement previews — blocks + usage + readiness
-// ---------------------------------------------------------------------------
 
-/**
- * Catalogue-card preview for protocol templates: block/usage counts plus
- * what instantiation needs (a title and a target project — the inputs the
- * inspector's use-template form collects) and whether the template is
- * currently instantiable.
- */
 export function protocolTemplateNeedsLine(options: {
   blockCount: number | undefined
   usageCount: number

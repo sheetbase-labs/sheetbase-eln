@@ -61,7 +61,6 @@ import type {
 } from '#/lib/pipelines/types'
 import type { PipelineDraftProposal } from '#/lib/ai-pipeline-draft'
 
-/** What a trial or a run said about one step: the rows it gave and their columns. */
 export interface StepFacts {
   rows?: number
   columns?: string[]
@@ -73,7 +72,6 @@ const stepFactsSchema = z.object({
   columns: z.array(z.string()).optional(),
 })
 
-/** The empty configuration a first draft starts from. */
 const EMPTY_CONFIG: PipelineConfig = {
   configVersion: PIPELINE_CONFIG_VERSION,
   mode: 'standard',
@@ -83,7 +81,6 @@ const EMPTY_CONFIG: PipelineConfig = {
   output: { mode: 'none', datasetLabel: '' },
 }
 
-/** The remark after the version number in the file: which version it is a draft of. */
 function fileVersionNote(
   source: { lifecycle: string; version: number } | undefined,
   current: { version: number } | undefined,
@@ -97,7 +94,6 @@ function fileVersionNote(
     : undefined
 }
 
-/** The runner's Python pin is supplied when a version is saved; it is not an edit. */
 function withoutPin(config: PipelineConfig): PipelineConfig {
   const { pythonRuntime: _pin, ...rest } = config
 
@@ -106,17 +102,14 @@ function withoutPin(config: PipelineConfig): PipelineConfig {
 
 export type Selection = 'starts' | 'inputs' | 'output' | `step:${string}`
 
-/** What a Simple pipeline's editor tells the header about its recipe. */
 export interface SimpleDraft {
-  /** The recipe has edits that are not saved. */
   dirty: boolean
-  /** The recipe is finished and compiles to a configuration the contract accepts. */
+
   complete: boolean
-  /** Saves the recipe on the draft and returns the draft version's id. */
+
   save: () => Promise<string | undefined>
 }
 
-/** The step-list editor's state: the draft being edited, its checks, and what it can do. */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the model owns the draft, its checks, save, publish, try and the run facts together; they share one working copy.
 export function usePipelineEditorModel(
   pipelineId: string,
@@ -140,7 +133,6 @@ export function usePipelineEditorModel(
     [source],
   )
 
-  // The working copy: the saved draft (or the published version) plus edits.
   const [working, setWorking] = useState<{
     key: string
     config: PipelineConfig
@@ -152,8 +144,6 @@ export function usePipelineEditorModel(
     if (stored) setWorking({ key: sourceKey, config: stored })
   }, [sourceKey, stored])
 
-  // Advanced mode edits the version file: its text is the working copy, and the
-  // version it says (when it says one) is what the rest of the editor sees.
   const advanced = stored?.mode === 'advanced'
 
   const pipelineNames = [
@@ -175,7 +165,7 @@ export function usePipelineEditorModel(
             ),
           })
         : '',
-    // The names are the definition's own; they only change with it.
+
     // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the names are the definition's own and change only with it.
     [stored, advanced, definition.data, source, current, startRules.data],
   )
@@ -209,7 +199,6 @@ export function usePipelineEditorModel(
 
   const fileConfig = fileCheck?.config ?? stored
 
-  // The file's `starts:` block sets the pipeline's start rules, which a version does not hold.
   const rulesToSave =
     fileCheck?.startRules &&
     JSON.stringify(fileCheck.startRules) !==
@@ -244,9 +233,6 @@ export function usePipelineEditorModel(
     [config, stored, rulesToSave],
   )
 
-  // The runner pins the immutable Python image a saved version was written
-  // against, so the editor supplies it: the one installed now, or the pin the
-  // version already has when the runner cannot be reached.
   const usesPython = Boolean(config?.steps.some((s) => s.kind === 'python'))
 
   const pythonRuntime = usesPython
@@ -354,12 +340,8 @@ export function usePipelineEditorModel(
       ),
   })
 
-  // A Simple pipeline keeps its recipe in its own editor; that editor tells the
-  // header what is unsaved and how to save it, so Publish can save first too.
   const [simple, setSimple] = useState<SimpleDraft | null>(null)
 
-  // Convert to Advanced: what is on screen becomes a new draft written as the
-  // version file. A pipeline only ever moves to a more expressive mode.
   const convertToAdvanced = useMutation({
     mutationFn: async () => {
       if (!built || advanced)
@@ -378,12 +360,10 @@ export function usePipelineEditorModel(
       ),
   })
 
-  // The version file's editor registers how to move the caret, for the outline to call.
   const fileJump = useRef<((line: number, column?: number) => void) | null>(
     null,
   )
 
-  // Asking to publish saves what is on screen first, then asks about that draft.
   const ensureDraft = async () => {
     if (simple) {
       if (!simple.complete)
@@ -411,7 +391,6 @@ export function usePipelineEditorModel(
     return versionId
   }
 
-  // Try the draft: run what is on screen, unsaved, and show the result.
   const [trialDialog, setTrialDialog] = useState(false)
   const [trialDetails, setTrialDetails] = useState<RunDetails | null>(null)
   const [trialAt, setTrialAt] = useState<Date | null>(null)
@@ -488,7 +467,6 @@ export function usePipelineEditorModel(
     configuration: built ? configForWire(built) : {},
   }
 
-  // What each step did in the trial, and in the latest run, by step name.
   const latestRun = runs.data?.at(0)
   const latestRunId = latestRun?.id
 
@@ -528,7 +506,6 @@ export function usePipelineEditorModel(
     return { run: byName, trial }
   }, [latestRun, latestLogs.data, trialResult])
 
-  // Where the latest run got to, by step name; a step the run did not have is new.
   const latestPrompts = useQuery({
     queryKey: pipelineDataQueryKeys.runPrompts(latestRunId ?? ''),
     queryFn: () =>
@@ -564,8 +541,6 @@ export function usePipelineEditorModel(
     ? runNumbers(runs.data ?? []).get(latestRun.id)
     : undefined
 
-  // An AI draft goes into the draft version only after the person applies it,
-  // and only if the shared contract accepts it. Publishing stays a person's step.
   const applyAiDraft = async (proposal: PipelineDraftProposal) => {
     if (!config) return
     const d = proposal.config
@@ -593,7 +568,6 @@ export function usePipelineEditorModel(
     const drafted = configFromView(view)
     const taken = new Set(drafted.steps.map((s) => s.name))
 
-    // The drafted steps replace the data steps; the existing actions and notifications stay.
     const effects: PipelineStep[] = config.steps.filter(
       (s) => (s.kind === 'action' || s.kind === 'notify') && !taken.has(s.name),
     )

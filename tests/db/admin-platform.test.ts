@@ -1,16 +1,3 @@
-/**
- * PLAT-04 — admin-platform server function tests.
- *
- * Tests capability enforcement, workspace isolation, and data correctness
- * for the admin platform diagnostics/usage/storage/run-health/attention/
- * connector-diagnostics queries and the schedule toggle / connector retry
- * operations.
- *
- * These tests exercise the SQL layer directly (api.has_capability,
- * api.update_pipeline_schedule, api.start_connector_run) because the
- * server functions use createServerFn which requires HTTP request context.
- * The SQL calls mirror exactly what admin-platform.ts does.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -68,10 +55,6 @@ afterAll(async () => {
   await migrator?.end()
   await testPool?.end()
 })
-
-// ---------------------------------------------------------------------------
-// Capability enforcement — mirrors what requireCapability() in admin-platform.ts does
-// ---------------------------------------------------------------------------
 
 describe('PLAT-04 capability enforcement', () => {
   it('owner has workspace.admin, integrations.manage, pipelines.manage', async () => {
@@ -152,15 +135,11 @@ describe('PLAT-04 capability enforcement', () => {
         api.has_capability($1, 'integrations.manage') AS integrations_manage`,
       [WS_A],
     )
-    // The current workspace is WS_B, so capabilities for WS_A must fail
+
     expect(rows[0].workspace_admin).toBe(false)
     expect(rows[0].integrations_manage).toBe(false)
   })
 })
-
-// ---------------------------------------------------------------------------
-// Admin data queries — workspace isolation
-// ---------------------------------------------------------------------------
 
 describe('PLAT-04 admin data workspace isolation', () => {
   it('usage query only counts workspace A members, not workspace B', async () => {
@@ -170,25 +149,23 @@ describe('PLAT-04 admin data workspace isolation', () => {
         (SELECT count(*) FROM api.workspace_memberships WHERE workspace_id = $2::uuid)::int AS members_b`,
       [WS_A, WS_B],
     )
-    expect(rows[0].members_a).toBe(5) // owner, admin, steward, member, viewer
-    expect(rows[0].members_b).toBe(1) // other_owner
+    expect(rows[0].members_a).toBe(5)
+    expect(rows[0].members_b).toBe(1)
   })
 
   it('connector diagnostics query is workspace-scoped', async () => {
-    // Create a connector in WS_A
     const ownerA = await actor(OWNER, WS_A)
     await ownerA.query(
       `SELECT api.register_connector($1, 'test-key', 'Test Connector', 'custom', 'inbound', '{}'::jsonb, NULL)`,
       [WS_A],
     )
-    // Query connectors in WS_A
+
     const { rows: wsARows } = await migrator.query(
       `SELECT count(*)::int AS cnt FROM api.connectors WHERE workspace_id = $1::uuid`,
       [WS_A],
     )
     expect(wsARows[0].cnt).toBe(1)
 
-    // Query connectors in WS_B
     const { rows: wsBRows } = await migrator.query(
       `SELECT count(*)::int AS cnt FROM api.connectors WHERE workspace_id = $1::uuid`,
       [WS_B],
@@ -197,14 +174,10 @@ describe('PLAT-04 admin data workspace isolation', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Pipeline schedule toggle — capability checked
-// ---------------------------------------------------------------------------
-
 describe('PLAT-04 pipeline schedule toggle', () => {
   it('member cannot toggle schedule (pipelines.manage required)', async () => {
     const member = await actor(MEMBER, WS_A)
-    // First create a pipeline definition and schedule as owner
+
     const owner = await actor(OWNER, WS_A)
     const { rows: defRows } = await owner.query(
       `SELECT (api.create_pipeline_definition($1, 'sched_test', 'Schedule Test', NULL)).id AS id`,
@@ -217,7 +190,6 @@ describe('PLAT-04 pipeline schedule toggle', () => {
     )
     const scheduleId = schedRows[0].id
 
-    // Member attempts to disable the schedule — should fail
     await expect(
       member.query(
         `SELECT api.update_pipeline_schedule($1, $2, NULL, NULL, false)`,
@@ -239,7 +211,6 @@ describe('PLAT-04 pipeline schedule toggle', () => {
     )
     const scheduleId = schedRows[0].id
 
-    // Steward attempts to disable the schedule — should succeed
     const steward = await actor(STEWARD, WS_A)
     const { rows } = await steward.query(
       `SELECT (api.update_pipeline_schedule($1, $2, NULL, NULL, false)).enabled AS enabled`,
@@ -261,14 +232,12 @@ describe('PLAT-04 pipeline schedule toggle', () => {
     )
     const scheduleId = schedRows[0].id
 
-    // Owner disables
     const { rows: disabled } = await owner.query(
       `SELECT (api.update_pipeline_schedule($1, $2, NULL, NULL, false)).enabled AS enabled`,
       [WS_A, scheduleId],
     )
     expect(disabled[0].enabled).toBe(false)
 
-    // Owner re-enables
     const { rows: enabled } = await owner.query(
       `SELECT (api.update_pipeline_schedule($1, $2, NULL, NULL, true)).enabled AS enabled`,
       [WS_A, scheduleId],
@@ -277,13 +246,8 @@ describe('PLAT-04 pipeline schedule toggle', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Connector run retry — capability checked
-// ---------------------------------------------------------------------------
-
 describe('PLAT-04 connector run retry', () => {
   it('member cannot start connector run (integrations.manage required)', async () => {
-    // The register_connector RPC requires integrations.manage
     const member = await actor(MEMBER, WS_A)
     await expect(
       member.query(
@@ -302,7 +266,6 @@ describe('PLAT-04 connector run retry', () => {
     expect(rows[0].id).toBeTruthy()
     const connectorId = rows[0].id
 
-    // Start a run
     const { rows: runRows } = await steward.query(
       `SELECT (api.start_connector_run($1, $2, 'manual', NULL, NULL, NULL)).id AS id`,
       [WS_A, connectorId],
@@ -311,14 +274,8 @@ describe('PLAT-04 connector run retry', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Attention indicators — deterministic conditions
-// ---------------------------------------------------------------------------
-
 describe('PLAT-04 attention indicators', () => {
   it('counts failed pipeline runs in the last 24 hours', async () => {
-    // Query the attention SQL directly — it should return 0 or more
-    // for the test workspace which has no pipeline runs
     const { rows: attnRows } = await migrator.query(
       `SELECT
         (SELECT count(*)::int FROM api.pipeline_runs
@@ -338,7 +295,6 @@ describe('PLAT-04 attention indicators', () => {
   })
 
   it('counts disabled connectors', async () => {
-    // Create and pause a connector as steward
     const steward = await actor(STEWARD, WS_A)
     const { rows } = await steward.query(
       `SELECT (api.register_connector($1, 'attn-connector', 'Attention Connector', 'custom', 'inbound', '{}'::jsonb, NULL)).id AS id`,
@@ -350,7 +306,6 @@ describe('PLAT-04 attention indicators', () => {
       [WS_A, connectorId],
     )
 
-    // Query disabled connectors
     const { rows: disabledRows } = await migrator.query(
       `SELECT count(*)::int AS cnt FROM api.connectors WHERE workspace_id = $1::uuid AND status = 'paused'`,
       [WS_A],
@@ -358,10 +313,6 @@ describe('PLAT-04 attention indicators', () => {
     expect(disabledRows[0].cnt).toBeGreaterThanOrEqual(1)
   })
 })
-
-// ---------------------------------------------------------------------------
-// Storage overview — separate largest and recent queries
-// ---------------------------------------------------------------------------
 
 describe('PLAT-04 storage overview', () => {
   it('largest files query orders by byte_size DESC', async () => {
@@ -373,7 +324,7 @@ describe('PLAT-04 storage overview', () => {
        LIMIT 10`,
       [WS_A],
     )
-    // No files in test workspace — just verify the query works
+
     expect(Array.isArray(largest)).toBe(true)
   })
 
@@ -386,14 +337,10 @@ describe('PLAT-04 storage overview', () => {
        LIMIT 10`,
       [WS_A],
     )
-    // No files in test workspace — just verify the query works
+
     expect(Array.isArray(recent)).toBe(true)
   })
 })
-
-// ---------------------------------------------------------------------------
-// Migration state
-// ---------------------------------------------------------------------------
 
 describe('PLAT-04 migration state', () => {
   it('can read the latest migration from drizzle journal', async () => {
@@ -402,30 +349,16 @@ describe('PLAT-04 migration state', () => {
        FROM drizzle.__drizzle_migrations
        ORDER BY created_at DESC LIMIT 1`,
     )
-    // There should be at least one migration
+
     expect(rows.length).toBeGreaterThanOrEqual(1)
     expect(rows[0].created_at).toBeTruthy()
   })
 })
 
-// ---------------------------------------------------------------------------
-// getScopedClient — request-scoped DB execution with JWT claims
-// ---------------------------------------------------------------------------
-//
-// These tests import and exercise the actual getScopedClient helper from
-// admin-platform.ts, proving that:
-//   1. JWT claims are correctly stamped on the connection
-//   2. api.has_capability() resolves correctly through the scoped client
-//   3. owner/steward succeed, member/viewer are denied
-//   4. wrong workspace is denied
-//   5. the scoped connection can execute canonical RPCs
-//
 import { Pool } from 'pg'
 import { getScopedClient } from '#/lib/admin-platform'
 import { roleUrl } from './helpers'
 
-// Pool connected to the test database as the authenticator role, so
-// SET ROLE authenticated works inside getScopedClient's transaction.
 const testPool = new Pool({ connectionString: roleUrl('authenticator') })
 
 describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
@@ -482,7 +415,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
   })
 
   it('wrong workspace: has_capability returns false', async () => {
-    // OWNER is a member of WS_A, not WS_B
     const session = await getScopedClient(WS_B, OWNER, testPool)
     try {
       const { rows } = await session.client.query(
@@ -496,7 +428,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
   })
 
   it('scoped client can execute canonical RPC (update_pipeline_schedule)', async () => {
-    // Create a definition + schedule as owner via a scoped client
     const ownerSession = await getScopedClient(WS_A, OWNER, testPool)
     let scheduleId: string
     try {
@@ -513,8 +444,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
       await ownerSession.release()
     }
 
-    // Toggle the schedule through a scoped client — proves the RPC works
-    // with JWT claims stamped.
     const toggleSession = await getScopedClient(WS_A, OWNER, testPool)
     try {
       const { rows } = await toggleSession.client.query(
@@ -530,7 +459,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
   })
 
   it('one toggle produces exactly one change event (no double invocation)', async () => {
-    // Create a definition + schedule as owner
     const setupSession = await getScopedClient(WS_A, OWNER, testPool)
     let scheduleId: string
     try {
@@ -547,7 +475,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
       await setupSession.release()
     }
 
-    // Count change events before toggle (create_pipeline_schedule emits one)
     const beforeSession = await getScopedClient(WS_A, OWNER, testPool)
     let countBefore: number
     try {
@@ -563,7 +490,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
       await beforeSession.release()
     }
 
-    // Toggle once via the scoped client — calling the RPC exactly once
     const toggleSession = await getScopedClient(WS_A, OWNER, testPool)
     try {
       await toggleSession.client.query(
@@ -575,7 +501,6 @@ describe('PLAT-04 getScopedClient — request-scoped DB execution', () => {
       await toggleSession.release()
     }
 
-    // Count change events after toggle — should be exactly +1
     const afterSession = await getScopedClient(WS_A, OWNER, testPool)
     try {
       const { rows } = await afterSession.client.query(

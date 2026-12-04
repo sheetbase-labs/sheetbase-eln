@@ -1,25 +1,11 @@
-/**
- * ADMIN-001 — workspace permissions and administration domain model.
- *
- * Wire mappers, typed wrappers around the workspace administration RPCs
- * (migration 0054), and error-code mapping. PostgreSQL and RLS remain the
- * authoritative access-control boundary; these helpers drive the UI,
- * normalise wire shapes and map RPC error codes to actionable messages.
- *
- * The settings, invitations, sessions, project access and audit export paths
- * are owner-only at the database level. The UI gates on the current user's
- * role but does not assume enforcement — every mutation is a controlled RPC.
- */
 import type { DataClient } from './data-client'
 import { formatAgo, formatDate as formatDateOnly } from './format-date'
 import { DataClientError } from './data-client'
 import type { AuditEventWire } from './audit-history'
 
-/** A JSON value stored in a workspace setting. */
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/** One stored workspace setting object, as the RPCs carry it. */
 export type JsonObject = Record<string, JsonValue>
 
 export type WorkspaceRole =
@@ -31,7 +17,6 @@ export type WorkspaceRole =
   | 'analyst'
   | 'reviewer'
   | 'viewer'
-  /** ADR-0049: an external client viewer, scoped to one client's portal. */
   | 'client_viewer'
 
 export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired'
@@ -40,10 +25,8 @@ export type RegistrationMode = 'open' | 'invitation_only'
 
 export type ProjectAccessLevel = 'owner' | 'editor' | 'viewer'
 
-/** What an invitation can grant on a project: the levels a member can hold. */
 export type InvitedProjectLevel = 'owner' | 'editor' | 'reviewer' | 'viewer'
 
-/** A project an invitation adds the person to once it is accepted. */
 export interface InvitationProjectGrant {
   project_id: string
   access_level: InvitedProjectLevel
@@ -90,11 +73,11 @@ export interface WorkspaceSettingsWire {
   signature_policy: JsonObject
   audit_retention_days: number
   integration_settings: JsonObject
-  /** Absent on older fixtures; the database default is `warn`. */
+
   instrument_gate_mode?: InstrumentGateMode
-  /** Absent on older fixtures; the database default is `block`. */
+
   submit_readiness_mode?: InstrumentGateMode
-  /** Absent on older fixtures; the database default is off. */
+
   regulated_lab?: boolean
   created_by_user_id: string
   created_at: string
@@ -130,7 +113,7 @@ export interface WorkspaceMember {
   clientId?: string | null
   suspendedAt: string | null
   username?: string | null
-  /** 'idp' when the person's sign-in groups decide their role. */
+
   roleSource?: string
   createdAt: string
   updatedAt: string
@@ -162,11 +145,10 @@ export interface WorkspaceSettings {
   signaturePolicy: JsonObject
   auditRetentionDays: number
   integrationSettings: JsonObject
-  /** What happens when an instrument that is overdue, retired or not
-   * qualified for the person takes new data. */
+
   instrumentGateMode: InstrumentGateMode
   submitReadinessMode: InstrumentGateMode
-  /** Whether the lab runs by regulated-lab rules. */
+
   regulatedLab: boolean
   createdByUserId: string
   createdAt: string
@@ -369,7 +351,7 @@ export async function createInvitation(
     role: WorkspaceRole
     expiresAfterDays: number
     clientId?: string | null
-    /** Projects the person joins on accepting, at the level named. */
+
     projectGrants?: InvitationProjectGrant[]
   },
 ): Promise<{ invitation: WorkspaceInvitation; token: string }> {
@@ -388,11 +370,6 @@ export async function createInvitation(
   return { invitation: toWorkspaceInvitation(result), token: result.token }
 }
 
-/**
- * Replace a pending invitation's link with a new one. Only the token's hash is
- * stored, so an old link cannot be shown again, but it can be replaced; the old
- * link stops working.
- */
 export async function reissueInvitation(
   c: DataClient,
   input: {
@@ -413,7 +390,6 @@ export async function reissueInvitation(
   return { invitation: toWorkspaceInvitation(result), token: result.token }
 }
 
-/** The link an inviter sends: it carries the one-time token to the accept route. */
 export function invitationLink(origin: string, token: string): string {
   return `${origin}/accept-invitation?token=${encodeURIComponent(token)}`
 }
@@ -583,7 +559,7 @@ export async function exportAuditLog(
 export const WORKSPACE_ROLE_LABELS: Record<WorkspaceRole, string> = {
   owner: 'Owner',
   admin: 'Admin',
-  // Member was the same role as Scientist; the database folds it in.
+
   member: 'Scientist',
   steward: 'Data steward',
   scientist: 'Scientist',
@@ -593,7 +569,6 @@ export const WORKSPACE_ROLE_LABELS: Record<WorkspaceRole, string> = {
   client_viewer: 'Client viewer',
 }
 
-/** Invitation and member-role copy. Viewer is read-only (GOV-01). */
 export const WORKSPACE_ROLE_DESCRIPTIONS: Record<WorkspaceRole, string> = {
   owner: 'Full workspace administration, including invitations and security.',
   admin: 'Administers configuration and membership except owner-only security.',
@@ -613,7 +588,6 @@ export const WORKSPACE_ROLE_DESCRIPTIONS: Record<WorkspaceRole, string> = {
     'External client. Sees only approved records explicitly shared to their client portal; never drafts, comments, raw data or files.',
 }
 
-/** The roles a person can be given, in the order they are offered. */
 export const ASSIGNABLE_WORKSPACE_ROLES: readonly WorkspaceRole[] = [
   'owner',
   'admin',

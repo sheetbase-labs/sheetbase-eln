@@ -1,8 +1,3 @@
-/**
- * What the assistant can list about agents: the agents themselves, what each
- * action is set to, the signed policy history and the operation policies.
- * Requests and checks are on `sheetbase.lab.list`.
- */
 import { z } from 'zod'
 
 import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'

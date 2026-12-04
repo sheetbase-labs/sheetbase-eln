@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Diff, Source } from '#/components/ui/source'
 
-/**
- * Two marks a sheet needs: where a column's values come from (`Source`), and
- * what one value was before an edit (`Diff`). Both are inline marks sized to sit
- * inside a table cell, not controls.
- */
 const meta = {
   title: 'UI/Source',
   component: Source,
@@ -19,7 +14,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The four kinds, on the header line they annotate. */
 export const Kinds: Story = {
   render: () => (
     <div className="flex flex-col gap-2">
@@ -31,10 +25,6 @@ export const Kinds: Story = {
   ),
 }
 
-/**
- * In place: a column header carries its source under the label, which is how a
- * reader knows a number was computed rather than read.
- */
 export const InAHeader: Story = {
   render: () => (
     <table className="num w-[420px] text-body">
@@ -60,7 +50,6 @@ export const InAHeader: Story = {
   ),
 }
 
-/** An edit: what the value was, then what it is. */
 export const DiffPair: Story = {
   render: () => (
     <div className="flex flex-col gap-2 text-body">
@@ -74,7 +63,6 @@ export const DiffPair: Story = {
   ),
 }
 
-/** An added value has no before, so only the insertion is drawn. */
 export const AddedValue: Story = {
   render: () => (
     <p className="text-body">

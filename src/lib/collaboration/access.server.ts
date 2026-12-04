@@ -1,13 +1,3 @@
-/**
- * Server-side collaboration access resolution (COLLAB). The single gate in
- * front of the bundled co-editing server: every connection is resolved
- * against the Better Auth session and current canonical object
- * authority/lifecycle. Client-supplied identity is never trusted.
- *
- * Deps are injectable so tests exercise the real decision logic against
- * stubbed stores (same pattern as request-auth.ts).
- */
-
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -35,35 +25,31 @@ export type RoomAccessResolution =
       userId: string
       userInfo: CollaborationUserInfo
       permissions: CollaborationAccessResult & { ok: true }
-      /** Lifecycle state of the object behind the room. */
+
       objectState: 'writable' | 'read_only'
     }
   | { ok: false; status: number; code: string; message: string }
 
 export interface CollaborationAuthDeps {
   getSession: typeof getAppSession
-  /** Active membership of the user in the given workspace, or null. */
+
   getMembership: (
     userId: string,
     workspaceId: string,
   ) => Promise<{ role: string; suspendedAt: Date | null } | null>
-  /**
-   * Current canonical authority intersected with lifecycle. No read access
-   * means denied; lack of Edit or archived/locked state means read_only.
-   */
+
   objectState: (
     kind: 'record' | 'sheet' | 'dataset',
     workspaceId: string,
     objectId: string,
     userId: string,
   ) => Promise<'writable' | 'read_only' | 'denied'>
-  /** Stored profile image for a user, if any (never scientific content). */
+
   getUserAvatar: (userId: string) => Promise<string | null>
-  /** Workspace lifecycle status, or null when it does not exist. */
+
   getWorkspaceStatus: (workspaceId: string) => Promise<string | null>
 }
 
-/** Real production deps: session + direct drizzle lookups. */
 export const realCollaborationAuthDeps: CollaborationAuthDeps = {
   getSession: getAppSession,
   getMembership: async (userId, workspaceId) => {
@@ -88,7 +74,6 @@ export const realCollaborationAuthDeps: CollaborationAuthDeps = {
   getUserAvatar: lookupAvatar,
 }
 
-/** Shared by room grants, room resolution and mention eligibility. */
 export async function collaborationObjectState(
   kind: 'record' | 'sheet' | 'dataset',
   workspaceId: string,
@@ -111,18 +96,10 @@ export async function collaborationObjectState(
   }
 }
 
-/**
- * Live co-editing ships with Sheetbase, so it is on unless an operator turns it
- * off (a host that cannot hold WebSocket connections open, for instance).
- */
 export function isCollaborationEnabled(): boolean {
   return env.SHEETBASE_COLLABORATION !== 'off'
 }
 
-/**
- * Full room-access pipeline for one connection to the co-editing server.
- * Denials carry the same status/code envelope as the /api/db boundary.
- */
 export async function resolveRoomAccess(
   headers: Headers,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The room id arrives on a live-editing connection request; it is decoded against the room-id parser immediately below.
@@ -182,7 +159,6 @@ export async function resolveRoomAccess(
     }
   }
 
-  // Re-evaluate current authority on every grant; never cache this decision.
   const state = await deps.objectState(
     parsed.kind,
     parsed.workspaceId,
@@ -219,8 +195,6 @@ export async function resolveRoomAccess(
     }
   }
 
-  // Final grant = role capability x object lifecycle. Archived/locked
-  // objects force read-only scopes even for full writers.
   const permissions =
     state === 'read_only'
       ? roomPermissionsForRole('viewer', 'read_only')
@@ -232,7 +206,7 @@ export async function resolveRoomAccess(
     userInfo: {
       id: session.user.id,
       name: session.user.name,
-      // GitHub avatars only; never scientific content.
+
       avatar: await deps.getUserAvatar(session.user.id),
     },
     objectState: state,
@@ -240,7 +214,6 @@ export async function resolveRoomAccess(
   }
 }
 
-/** Resolves the stored profile image for a user, if any. */
 async function lookupAvatar(userId: string): Promise<string | null> {
   const row = await db.query.user.findFirst({
     where: eq(schema.user.id, userId),

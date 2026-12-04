@@ -1,4 +1,3 @@
-/** Licences offered when publishing, with the page that states each one. */
 export interface PublicationLicense {
   id: string
   name: string

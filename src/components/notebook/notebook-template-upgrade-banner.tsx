@@ -1,16 +1,3 @@
-/**
- * EXP-04.1 — the notebook's template-version banner.
- *
- * A Notebook pinned to a Notebook Template Version keeps that pin until its
- * owner chooses otherwise (REUSE-03). When a newer published version exists,
- * the working surface states which version the notebook is on and offers the
- * per-notebook update view; when the pin is current, or the lineage cannot be
- * resolved, it renders nothing.
- *
- * This banner is informational only — it never previews, applies or writes
- * anything. Adoption stays an explicit choice in
- * `/templates/$templateId/update` (SHEET-04.4).
- */
 import { rich, t } from '#/copy'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -32,12 +19,10 @@ export function NotebookTemplateUpgradeBanner({
   client = notebookTemplateDataClient,
 }: {
   recordId: string
-  /** `records.source_notebook_template_version_id`, null when unpinned. */
+
   pinnedVersionId: string | null | undefined
   client?: DataClient
 }) {
-  // Query keys match the inspector's pin label so the pin, template and
-  // lineage reads are shared rather than fetched twice.
   const version = useQuery({
     queryKey: ['notebook-template-version', pinnedVersionId],
     enabled: Boolean(pinnedVersionId),
@@ -58,8 +43,6 @@ export function NotebookTemplateUpgradeBanner({
     queryFn: () => fetchNotebookTemplateVersions(templateId!, client),
   })
 
-  // REUSE-03: the stored pin against the published lineage. Silent unless a
-  // newer published version exists.
   const availability = notebookTemplateUpgradeAvailability(
     version.data
       ? { id: version.data.id, version: version.data.version }

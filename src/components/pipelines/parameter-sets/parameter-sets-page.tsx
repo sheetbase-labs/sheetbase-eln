@@ -68,7 +68,6 @@ const blank: Draft = {
   parameters: [],
 }
 
-/** The parameter sets of the workspace: made once, included by name in a version file. */
 export function ParameterSetsPage({
   workspaceId,
   canManage,

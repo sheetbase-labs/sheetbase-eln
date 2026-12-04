@@ -1,8 +1,3 @@
-/**
- * The dataset Overview's own sections: the first rows, so the page shows what
- * the dataset holds without opening the grid, and its checks (value flags,
- * limits, units and the last import).
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { DatasetIssueActions } from '#/components/datasets/dataset-inspector'
@@ -32,7 +27,6 @@ import {
 } from '#/lib/workspace-general'
 import { t } from '#/copy'
 
-/** How many rows and columns the Overview previews. */
 const PREVIEW_ROWS = 5
 const PREVIEW_COLUMNS = 6
 
@@ -83,15 +77,10 @@ function useDatasetPreview(datasetId: string) {
   return { page, fields }
 }
 
-/** Text and links read from the left; numbers, dates and times from the right. */
 function readsLeft(logicalType: string): boolean {
   return logicalType === 'text' || logicalType === 'reference'
 }
 
-/**
- * The first few rows and columns, with the way to all of them. Cells read the
- * way the grid shows them: linked records by their ID, people by name.
- */
 export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   const { page, fields } = useDatasetPreview(dataset.uuid)
   const rows = page.data?.rows ?? []
@@ -107,7 +96,6 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
 
   const labels = useRecordLinkLabels(linkIds).data ?? {}
 
-  // The workspace's number format applies here as it does in the grid.
   const general = useQuery({
     queryKey: workspaceGeneralQueryKey,
     queryFn: () => fetchWorkspaceGeneral(),
@@ -182,7 +170,6 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
-/** Value flags, limits, units and the last import, in one place. */
 export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
   const imports = useQuery({
     queryKey: importQueryKeys.imports(dataset.uuid),
@@ -213,7 +200,6 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
     ],
   ]
 
-  // The Imports tab lists them; with none there is nothing to say.
   if (lastRow)
     items.push([
       t('data.datasetOverview.lastImport'),

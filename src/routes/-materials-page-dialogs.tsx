@@ -1,7 +1,3 @@
-/**
- * The materials registry's write surfaces: the forms that collect a lot, a
- * receipt and a replacement, and the dialogs that host them.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 
@@ -44,7 +40,6 @@ import { soleProjectId } from '#/lib/sole-project'
 import { todayISO } from './-materials-page-model'
 import type { RegisterLotInput } from './-materials-page-data'
 
-/** Registers a lot, its properties and any subtype fields in one form. */
 export function RegisterLotForm({
   busy,
   projects,
@@ -251,7 +246,6 @@ export function RegisterLotForm({
   )
 }
 
-/** A replacement lot: its own number, expiry, quantity and why. */
 export function ReplacementForm({
   busy,
   unit,
@@ -284,7 +278,6 @@ export function ReplacementForm({
         e.preventDefault()
         const n = Number(quantity)
 
-        // A refused submission states why: the form never returns silently.
         const lotProblem = lot.trim()
           ? null
           : t('library.materials.page.enterTheReplacementLot')
@@ -380,7 +373,6 @@ export function ReplacementForm({
   )
 }
 
-/** Receives stock into the open lot. */
 export function ReceiveForm({
   busy,
   onSubmit,
@@ -400,9 +392,6 @@ export function ReceiveForm({
         e.preventDefault()
         const n = Number(quantity)
 
-        // A refused submission states why: the form never returns silently. The
-        // browser empties a number field that holds letters, so an empty value
-        // is the same refusal as a zero.
         if (quantity.trim() === '' || !Number.isFinite(n) || n <= 0) {
           setQuantityError(
             t('library.materials.page.enterTheQuantityReceivedGreater'),
@@ -443,13 +432,8 @@ export function ReceiveForm({
   )
 }
 
-/** The choice that registers a lot nobody has stocked before. */
 const NEW_LOT = 'new'
 
-/**
- * Receiving a lot is one dialog: choose a new lot, or a lot already in stock,
- * and the form that follows is the one for that choice.
- */
 function ReceiveLotDialog({
   open,
   onOpenChange,
@@ -479,7 +463,6 @@ function ReceiveLotDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <ReceiveLotContent
-          // A fresh choice each time the dialog opens.
           key={initialLot}
           initialLot={initialLot}
           lots={lots}
@@ -581,8 +564,6 @@ function ReceiveLotContent({
   )
 }
 
-/** Every dialog the list opens: reorder, receive, solution, register,
- * replacement and quarantine. */
 export function MaterialsDialogs({
   sel,
   lots,
@@ -610,12 +591,12 @@ export function MaterialsDialogs({
   onQuarantine,
 }: {
   sel: MaterialListRow | undefined
-  /** The lots stock can be received into. */
+
   lots: MaterialListRow[]
   projects: Map<string, string>
   reorderOpen: boolean
   onReorderOpenChange: (open: boolean) => void
-  /** Opened from a lot's inspector: that lot is chosen already. */
+
   receiveOpen: boolean
   receiveBusy: boolean
   onReceive: (input: {
@@ -625,7 +606,7 @@ export function MaterialsDialogs({
   }) => void
   solutionOpen: boolean
   onSolutionOpenChange: (open: boolean) => void
-  /** Opened from the page's Receive lot: a new lot is chosen already. */
+
   registerOpen: boolean
   onReceiveLotOpenChange: (open: boolean) => void
   registerBusy: boolean

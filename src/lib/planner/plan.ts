@@ -1,12 +1,3 @@
-/**
- * The experiment planner: a goal in plain words becomes one reviewable plan.
- * The model only sees the protocols, instruments and samples the lab really
- * has, named by short keys (t1, i1, s1) so a long id is never copied wrongly;
- * its answer is checked against them, the plate is laid out here (not by the
- * model), and what cannot be matched is left out and listed as a warning. The
- * result is a draft a person reads and applies; applying makes everything in
- * one step (`api.apply_experiment_plan`).
- */
 import { z } from 'zod'
 
 import { extractJsonObject } from '../ai-import-mapping'
@@ -58,7 +49,7 @@ export interface PlanPart {
   dayOffset: number
   handsOnMinutes: number
   waitAfterMinutes: number
-  /** Opens when the part before it is done: a gate that warns or blocks. */
+
   gate?: 'warn' | 'block'
   needs: PlanPartNeed[]
 }
@@ -84,7 +75,7 @@ export interface ExperimentPlan {
     title: string
     templateRecordId?: string | null
     templateLabel?: string
-    /** A notebook template version (TPL-0004) the experiment's notebook starts from. */
+
     notebookTemplateVersionId?: string | null
   }
   parts: PlanPart[]
@@ -222,13 +213,11 @@ function clean(value: string | null | undefined, max: number): string {
   return (value ?? '').trim().replace(/\s+/g, ' ').slice(0, max)
 }
 
-/** A laid-out round: the wells it fills and the worklist that moves liquid for them. */
 export interface ConditionLayout {
   wells: PlanWell[]
   transfers: PlanTransfer[]
 }
 
-/** Lay out a plate from named groups of conditions, labelled as the model named them. */
 export function layoutConditions(
   conditions: ReadonlyArray<{ label: string; count: number }>,
   options: {
@@ -292,7 +281,6 @@ export function layoutConditions(
   }
 }
 
-/** A stable seed from the goal, so the same plan lays out the same way. */
 function seedOf(text: string): number {
   let hash = 2166136261
 
@@ -302,10 +290,6 @@ function seedOf(text: string): number {
   return hash >>> 0
 }
 
-/**
- * Turn the model's answer into a plan, keeping only what checks out. Returns
- * null when nothing usable came back.
- */
 export function parsePlanAnswer(
   text: string,
   goal: string,
@@ -500,13 +484,11 @@ export function parsePlanAnswer(
   return plan
 }
 
-/** A plan's plate split into the wells that hold samples and the ones that hold controls. */
 export interface PlateCounts {
   samples: number
   controls: number
 }
 
-/** How many wells a plan's plate uses for samples and for controls. */
 export function plateCounts(plan: ExperimentPlan): PlateCounts {
   const wells = plan.plate?.wells ?? []
 

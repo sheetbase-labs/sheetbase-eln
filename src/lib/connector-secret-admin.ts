@@ -1,12 +1,3 @@
-/**
- * INT-01/INT-03 — client-callable server functions for sealed connector
- * secrets (steward-gated).
- *
- * Lives in a non-`.server` module so client components can import the
- * server-function references; every server-only dependency (crypto, DB,
- * sealed-secret helpers) is loaded lazily inside the handlers. Plaintext
- * values are set/rotated once and never returned to any caller.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 export interface ConnectorSecretEntry {

@@ -1,7 +1,3 @@
-/**
- * One plate run: the plate coloured by what you want to see, how it did
- * against its own controls, which samples are hits, and the fitted curves.
- */
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -76,7 +72,6 @@ const client = notebookDataClient
 
 type DetailTab = 'hits' | 'curves' | 'qc' | 'results' | 'standards'
 
-/** The option a control reported, when it is one of the options it offers. */
 function optionOf<Option extends string>(
   options: readonly Option[],
   value: string,
@@ -126,7 +121,6 @@ export function RunDetail({
   const data = run.data ?? null
   const analysis = data?.results ?? null
 
-  // A quantified plate has no controls to normalise to: show its readings.
   const view: MapView =
     pickedView ?? (analysis?.quantify ? 'raw' : 'normalised')
 
@@ -190,7 +184,6 @@ export function RunDetail({
     )
   }
 
-  // Hits come first: they are what the table is read for.
   const samples = (analysis?.samples ?? [])
     .filter((s) => !onlyHits || s.hit)
     .sort((a, b) => Number(b.hit) - Number(a.hit))
@@ -264,7 +257,6 @@ export function RunDetail({
   )
 }
 
-/** The sample rows of the hits tab; the numbers are formatted per column. */
 function sampleColumnsFor(): RegistryColumn<SampleGroupResult>[] {
   return [
     {
@@ -330,7 +322,6 @@ function sampleColumnsFor(): RegistryColumn<SampleGroupResult>[] {
   ]
 }
 
-/** The fitted-curve rows; the potency column is named for the effect direction. */
 function curveColumnsFor(
   effectDirection: PlateAssayConfig['effectDirection'] | undefined,
 ): RegistryColumn<SampleCurve>[] {
@@ -402,7 +393,6 @@ function curveColumnsFor(
 
 const SAMPLE_COLUMNS = sampleColumnsFor()
 
-/** A column nothing in the table fills (a screen has no doses and one well per sample). */
 function emptySampleColumn(id: string, samples: SampleGroupResult[]): boolean {
   switch (id) {
     case 'dose':
@@ -416,7 +406,6 @@ function emptySampleColumn(id: string, samples: SampleGroupResult[]): boolean {
   }
 }
 
-/** The run's title bar: what it is, its quality, and what can be done to it. */
 function RunHeader({
   run,
   reference,
@@ -486,7 +475,6 @@ function RunHeader({
   )
 }
 
-/** The plate map, the view that colours it, and the quality card beside it. */
 function PlatePanel({
   run,
   map,
@@ -562,7 +550,6 @@ function PlatePanel({
   )
 }
 
-/** The tabs an analysed run offers: a standard curve has its own. */
 function runTabItems(analysis: PlateAnalysis, curveCount: number) {
   const quantify = analysis.quantify ?? null
 
@@ -595,7 +582,6 @@ function runTabItems(analysis: PlateAnalysis, curveCount: number) {
   ]
 }
 
-/** The button that gives a quantified run's results to its samples, when there is something to give. */
 function publishAction(
   runId: string,
   quantify: NonNullable<PlateAnalysis['quantify']>,
@@ -606,7 +592,6 @@ function publishAction(
   ) : undefined
 }
 
-/** The analysed run's three tabs: hits, fitted curves and quality control. */
 function RunTabs({
   run,
   analysis,
@@ -692,7 +677,6 @@ function RunTabs({
   )
 }
 
-/** Every tested sample, with the control that narrows the list to the hits. */
 function HitsTab({
   analysis,
   samples,
@@ -750,7 +734,6 @@ function HitsTab({
   )
 }
 
-/** The fitted dose-response curves, and the samples that could not be fitted. */
 function CurvesTab({
   analysis,
   curves,
@@ -802,7 +785,6 @@ function CurvesTab({
   )
 }
 
-/** Confirmation before a run is archived; archiving keeps every result. */
 function ArchiveDialog({
   reference,
   open,
@@ -846,7 +828,6 @@ function QcCard({ run }: { run: PlateRunRow }) {
 
   const curve = a.quantify?.curve ?? null
 
-  // A plate read by a standard curve has standards and blanks, not controls.
   const rows: Array<[string, typeof qc.positive]> = a.quantify
     ? [[t('plates.qc.blank'), qc.blank]]
     : [
@@ -1032,7 +1013,6 @@ function SettingsDialog({
 
       const analysed = await analyseAndSavePlateRun(client, updated)
 
-      // The run is saved either way; a setup that could not be kept is said.
       let rememberedOn: string | null = null
       let failed = false
 

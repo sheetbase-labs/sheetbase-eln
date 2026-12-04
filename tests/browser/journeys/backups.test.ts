@@ -1,13 +1,3 @@
-/**
- * Journey BACKUP-OFFSITE: an admin sends backups off-site from Settings, the
- * whole flow with its state at each step: the same-database warning, saving
- * and testing a bucket (sealed secret, nothing left behind), a backup that
- * lands in the bucket and downloads byte for byte, a failing bucket that
- * raises one alert and not a second, and the target removed again.
- *
- * The bucket is a small S3-compatible server run by the test; the app talks to
- * it exactly as it would to R2, B2 or MinIO.
- */
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
@@ -32,7 +22,7 @@ const SECRET = 'e2e-secret-key-never-shown'
 interface FakeBucket {
   url: string
   objects: Map<string, Buffer>
-  /** While true every write is refused, like a key that lost its permission. */
+
   refuseWrites: boolean
   close: () => Promise<void>
 }
@@ -115,11 +105,9 @@ test('an admin sends backups off-site and hears when one fails', async ({
     await signInAs(page, owner)
     await open(page, '/settings/workspace/backups')
 
-    // 1. Out of the box a copy sits with the data, and the page says so.
     await expect(page.getByText(/would be lost with it/)).toBeVisible()
     await expect(page.getByText('Off-site copy', { exact: true })).toBeVisible()
 
-    // 2. Saving a bucket tests it: write, read back, delete.
     await page
       .getByRole('textbox', { name: 'Bucket', exact: true })
       .fill('e2e-backups')
@@ -148,13 +136,12 @@ test('an admin sends backups off-site and hears when one fails', async ({
 
     expect(stored.rows[0].secret_sealed).not.toContain(SECRET)
     expect(stored.rows[0].last_test_error).toBeNull()
-    // The key is never sent back to the page.
+
     await expect(
       page.getByRole('textbox', { name: /^Secret access key/ }),
     ).toHaveValue('')
     await expect(page.locator('body')).not.toContainText(SECRET)
 
-    // 3. A backup now goes to the bucket and is recorded as done.
     await page.getByRole('button', { name: 'Back up now' }).click()
     await expect(page.getByText('Backup finished')).toBeVisible()
 
@@ -181,7 +168,6 @@ test('an admin sends backups off-site and hears when one fails', async ({
       done.rows[0].sha256,
     )
 
-    // 4. The page downloads the very same bytes back out of the bucket.
     const download = await page.request.get(
       `/api/export/workspace-backup/${done.rows[0].id}`,
       {
@@ -200,7 +186,6 @@ test('an admin sends backups off-site and hears when one fails', async ({
         .digest('hex'),
     ).toBe(done.rows[0].sha256)
 
-    // 5. The bucket starts refusing the key: the backup fails, once, loudly.
     bucket.refuseWrites = true
 
     const failedRuns = () =>
@@ -250,17 +235,15 @@ test('an admin sends backups off-site and hears when one fails', async ({
     )
 
     expect(Number(failed.rows[0].failed)).toBe(2)
-    // One announcement for the same problem, though it failed twice.
+
     expect(Number(failed.rows[0].events)).toBe(1)
 
-    // The alert reaches the bell, with a way to the page.
     await reload(page)
     await page.getByRole('button', { name: /^Notifications/ }).click()
     await expect(page.getByText('A backup failed').first()).toBeVisible()
     await expect(page.getByText(/refused these keys/).first()).toBeVisible()
     await page.keyboard.press('Escape')
 
-    // 6. Mending the bucket and testing again shows it working.
     bucket.refuseWrites = false
     await page.getByRole('button', { name: 'Test again' }).click()
     await expect(
@@ -278,7 +261,6 @@ test('an admin sends backups off-site and hears when one fails', async ({
 
     expect(clear.rows[0].last_alert_kind).toBeNull()
 
-    // 7. Removing the target puts copies back with the data, and says so.
     await page.getByRole('button', { name: 'Remove' }).click()
     await expect(page.getByText('Off-site copy removed')).toBeVisible()
     await expect(page.getByText(/would be lost with it/)).toBeVisible()

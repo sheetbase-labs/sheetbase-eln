@@ -41,17 +41,6 @@ import type {
 } from '#/lib/pipelines/types'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The Starts and runs tab (`src/components/pipelines/starts/`): the starts
- * composer, what it reads as, the next starts, what the starts heard, the week
- * of runs with a run picked, the right-hand column and the 7-day test.
- *
- * Below those, the add/edit start dialog and one trigger's history, plus the cards that
- * say how a version starts and what it does when it ends: the incoming webhook,
- * what a run keeps, the ELN actions it takes and who hears about it. Reads are
- * seeded by query key; the webhook card's endpoint is a `fetch`, so its state
- * is seeded too and no story turns it on or off.
- */
 const meta = {
   title: 'Pipelines/Starts and runs',
   parameters: {
@@ -289,7 +278,6 @@ export const EditTrigger: Story = {
   ),
 }
 
-/** The runs a trigger started and the times it chose not to run. */
 export const TriggerHistory: Story = {
   decorators: [withClient],
   render: () => (
@@ -513,7 +501,6 @@ function GroupsStory() {
   )
 }
 
-/** The three blocks of the composer on their own, and the parts they are made of. */
 export const ComposerGroups: Story = {
   decorators: [withClient],
   render: () => <GroupsStory />,

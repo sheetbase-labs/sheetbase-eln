@@ -1,8 +1,3 @@
-/**
- * Plugin screens: the points that are whole pages, widgets and report sections,
- * the two ways existing points take a UI bundle (a cell renderer, a field
- * input), the frame that serves a bundle, and the SDK inside it.
- */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
@@ -241,7 +236,7 @@ describe('the frame for a bundle', () => {
     expect(html).toContain('<script type="module">')
     expect(html).toContain('<style>body{color:red}</style>')
     expect(html).not.toContain('src="a.js"')
-    expect(html.match(/<\/script>/g)).toHaveLength(2) // the SDK's and the bundle's
+    expect(html.match(/<\/script>/g)).toHaveLength(2)
   })
 
   it('leaves a string in the bundle that looks like an attribute alone', () => {
@@ -263,21 +258,19 @@ describe('the frame for a bundle', () => {
     expect(PLUGIN_FRAME_CSP).toMatch(/worker-src blob:/)
     expect(PLUGIN_FRAME_CSP).toMatch(/connect-src data: blob:(;|$)/)
     expect(PLUGIN_FRAME_CSP).not.toMatch(/https?:|\*/)
-    // The frame is still an opaque origin: no cookies, storage or parent access.
+
     expect(PLUGIN_FRAME_CSP).toContain('sandbox allow-scripts')
     expect(PLUGIN_FRAME_CSP).not.toContain('allow-same-origin')
   })
 })
 
 describe('the SDK inside the frame', () => {
-  /** A table cell the frame is asked to render, and one it answers with. */
   interface SdkCell {
     key: number
     value?: string
     text?: string
   }
 
-  /** A message the SDK posts up to the app; it stamps `sb` on each one. */
   type FrameMessage =
     | {
         sb?: number
@@ -291,13 +284,11 @@ describe('the SDK inside the frame', () => {
     | { sb?: number; type: 'navigate'; path: string }
     | { sb?: number; type: 'resize'; height: number }
 
-  /** A message the app sends down to the frame. */
   type FrameInput =
     | { type: 'result'; id: string; ok: true; output: unknown }
     | { type: 'result'; id: string; ok: false; error: string }
     | { type: 'render'; id: string; cells: SdkCell[] }
 
-  /** The SDK surface the frame's bundle uses (`sdks/plugin-ui/sheetbase-ui.js`). */
   interface SheetbaseSdk {
     fetch: (
       url: string,
@@ -313,7 +304,6 @@ describe('the SDK inside the frame', () => {
     postMessage: (message: FrameMessage) => void
   }
 
-  /** The frame's stand-in window: what the bundle attaches itself to. */
   interface FrameWindow {
     parent: ParentWindow
     addEventListener: (
@@ -332,14 +322,12 @@ describe('the SDK inside the frame', () => {
     sheetbase?: SheetbaseSdk
   }
 
-  /** The SDK the bundle attached, which it does before the run returns. */
   function sdkOf(window: FrameWindow): SheetbaseSdk {
     if (!window.sheetbase) throw new Error('The bundle attached no SDK.')
 
     return window.sheetbase
   }
 
-  /** Runs the SDK against a stand-in window and returns it with what it posted up. */
   function load() {
     const posted: FrameMessage[] = []
 

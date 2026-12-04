@@ -8,14 +8,7 @@ import {
 import { Kbd } from '#/components/ui/kbd'
 import type { ShortcutDefinition } from '#/lib/shortcuts'
 
-/**
- * The single keydown listener the whole app shares (SHELL-03). Shortcuts match
- * in the active scope, sequences like `g h` buffer for a short time, and keys
- * are ignored while a text field has focus unless the definition says
- * otherwise. Click the frame, then press the keys.
- */
 function Playground() {
-  // Each firing keeps its own id so the list keys stay stable as it rolls.
   const [fired, setFired] = useState<Array<{ id: number; name: string }>>([])
 
   const record = (name: string) =>
@@ -96,7 +89,6 @@ function Registered() {
   )
 }
 
-/** A screen registers its own shortcuts while it is mounted. */
 export const RouteRegistered: Story = {
   render: () => (
     <ShortcutProvider definitions={[]}>

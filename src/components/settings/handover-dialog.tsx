@@ -32,11 +32,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/**
- * Hand a person's open work to a colleague: pick who takes over, tick what
- * moves, and the database reports what moved and what had to stay. Used by a
- * lead for someone who is leaving and by a person for their own work.
- */
 export function HandoverDialog({
   workspaceId,
   userId,
@@ -49,7 +44,7 @@ export function HandoverDialog({
   userId: string
   name: string
   self?: boolean
-  /** Active members who can do work, other than the person handing over. */
+
   candidates: { id: string; label: string }[]
   onClose: () => void
 }) {
@@ -63,7 +58,6 @@ export function HandoverDialog({
     queryFn: () => fetchHandoverPreview(dataClient, { workspaceId, userId }),
   })
 
-  // Everything open starts ticked: handing over is usually all of it.
   const ticked = useRef(false)
   useEffect(() => {
     if (!preview.data || ticked.current) return
@@ -84,7 +78,7 @@ export function HandoverDialog({
       void queryClient.invalidateQueries({
         queryKey: handoverKeys.preview(workspaceId, userId),
       })
-      // Records, tasks and reviews changed hands: lists and the Inbox reread.
+
       void queryClient.invalidateQueries()
     },
   })
@@ -241,10 +235,6 @@ function HandoverReceipt({
   )
 }
 
-/**
- * A line for the suspend and remove prompts: the person still has open work,
- * with a way to hand it over before they go. Says nothing when nothing is open.
- */
 export function OpenWorkNotice({
   workspaceId,
   userId,

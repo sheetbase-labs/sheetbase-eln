@@ -1,10 +1,3 @@
-/**
- * LAB-04.2 — register a replacement lot.
- *
- * A replacement is a sibling lot for the same material: it inherits the supplier,
- * catalogue number and storage, takes a new lot number, expiry and quantity, and is
- * linked to the lot it replaces so the inspector can state whether one exists.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -25,7 +25,6 @@ function numberFormatFor(locale: string) {
   return format
 }
 
-/** Catalogue sections contain messages; `other` identifies a plural leaf. */
 export function isMessage(
   value: Message | CatalogueTree | null | undefined,
 ): value is Message {
@@ -41,7 +40,6 @@ export function isPlural(message: Message): message is PluralMessage {
   return typeof message === 'object'
 }
 
-/** Picks the plural form for `count`. An exact `zero` wins when present. */
 export function selectPlural(
   locale: string,
   message: PluralMessage,
@@ -60,7 +58,6 @@ export function formatValue(locale: string, value: CopyValue): string {
     : value
 }
 
-/** Replaces `{name}` with its value. Unknown placeholders are left as is. */
 export function interpolate(
   locale: string,
   text: string,
@@ -124,12 +121,6 @@ const PSEUDO = new Map(
   }),
 )
 
-/**
- * The stretched test language: accents every letter, pads the text by about
- * a third and brackets it, keeping placeholders and tags intact. Text on
- * screen that is not stretched did not come from the catalogue, and a layout
- * that breaks under it will break for longer languages.
- */
 export function pseudo(text: string): string {
   let letters = 0
 

@@ -1,17 +1,3 @@
-/**
- * PLAT-05 — bound Sheet load and Notebook load benchmarks.
- *
- * Runs in a dedicated throwaway workspace (`SHEET_WS`): Sheet Instances are
- * intentionally non-deletable (archival guard), so the FIXTURE workspace must
- * stay fully disposable. The throwaway workspace accumulates one instance per
- * run — an accepted, documented side effect of a private bench workspace.
- *
- *  - Sheet: creates a Definition + Instance bound to a canonical Dataset and
- *    measures `query_sheet_instance_rows` (grid hydration) at page 100/200.
- *  - Notebook: seeds records with 50/200/500 rich-text blocks and measures the
- *    blocks read that dominates a notebook body load, plus the request count
- *    of the notebook screen data path.
- */
 import type { Client } from 'pg'
 
 import {
@@ -56,8 +42,7 @@ async function setup(): Promise<Ctx> {
   const env = assertPerfEnvironment()
   const admin = await adminClient(env.migrationDatabaseUrl)
   const actor = await actorClient(env.pgrstDatabaseUrl, SHEET_USER, SHEET_WS)
-  // Idempotent workspace/user/membership (the workspace is permanent because
-  // Sheet Instances are archival; the seed never touches it).
+
   await admin.query(
     `insert into internal."user"(id,name,email,"emailVerified") values($1,'Sheet bench','sheet-bench@test.invalid',true)
      on conflict (id) do nothing`,
@@ -73,7 +58,7 @@ async function setup(): Promise<Ctx> {
      on conflict do nothing`,
     [SHEET_WS, SHEET_USER],
   )
-  // Bound Dataset: one schema with a reference sample field + 10k rows.
+
   const schemaId = uuidFor(PREFIX.dataset, 1)
   const versionId = uuidFor(PREFIX.dataset, 2)
   await admin.query(
@@ -122,7 +107,6 @@ async function setup(): Promise<Ctx> {
     [datasetId, SHEET_WS, versionId, SHEET_USER],
   )
 
-  // Records for reference targets (kind 'sample' per the relationship model).
   const recordCount = (
     await admin.query<{ n: string }>(
       `select count(*)::text n from api.records where workspace_id=$1`,
@@ -141,8 +125,6 @@ async function setup(): Promise<Ctx> {
     )
   }
 
-  // Deterministic rows + reference values. Both are idempotent (ON CONFLICT
-  // on stable PKs), so a rerun converges without duplicating.
   await admin.query(
     `insert into api.dataset_rows(id,dataset_id,workspace_id)
      select ($1||lpad(i::text,12,'0'))::uuid, $2, $3
@@ -161,7 +143,6 @@ async function setup(): Promise<Ctx> {
   return { admin, actor, env, schemaVersionId: versionId, datasetId }
 }
 
-/** Minimal single-binding Sheet Definition config (root column = sample). */
 function sheetConfig(schemaVersionId: string, sampleFieldId: string) {
   const parameterId = uuidFor(PREFIX.def, 100)
   const bindingId = uuidFor(PREFIX.def, 200)
@@ -298,7 +279,7 @@ async function benchmarkSheet(
   scenarios: ScenarioReport[],
 ): Promise<void> {
   const instanceId = await setupSheet(ctx)
-  // Warm the hydration path once.
+
   await ctx.actor.query(`select api.query_sheet_instance_rows($1,200,0)`, [
     instanceId,
   ])
@@ -434,8 +415,6 @@ export async function runSheetNotebookBenchmarks(): Promise<ScenarioReport[]> {
 
     return scenarios
   } finally {
-    // Notebook records/blocks/projects are deletable; the Sheet Instance is
-    // archival by design and stays in the throwaway workspace.
     await ctx.admin
       .query(`delete from api.records where workspace_id=$1`, [SHEET_WS])
       .catch(() => {})

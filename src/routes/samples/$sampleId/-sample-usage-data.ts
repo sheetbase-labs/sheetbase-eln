@@ -22,10 +22,6 @@ import { useUserNames } from '#/lib/user-names'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { t } from '#/copy'
 
-/**
- * One row of the merged usage table: a withdrawal event or a live reservation,
- * reduced to the cells the table shows.
- */
 export interface UsageEntry {
   id: string
   experimentId: string | null
@@ -38,11 +34,6 @@ export interface UsageEntry {
   cancel?: () => void
 }
 
-/**
- * The Usage tab's data: the balances, the withdrawal events and live
- * reservations merged into one row list, and the experiments that name the
- * sample from their side of the link.
- */
 export function useSampleUsage(sampleId: string) {
   const queryClient = useQueryClient()
 
@@ -65,9 +56,6 @@ export function useSampleUsage(sampleId: string) {
     (event) => event.operation === 'consume',
   )
 
-  // QA-121: the list and its count are live usage — consumptions plus the
-  // reservations that still hold volume. A cancelled reservation holds none, so
-  // it belongs in the record's history, not in this list or its count.
   const reservationRows = (reservations.data ?? []).filter(
     (reservation) => reservation.state !== 'cancelled',
   )
@@ -131,7 +119,6 @@ export function useSampleUsage(sampleId: string) {
   }
 }
 
-/** The experiments this sample's usage names, either side of the link. */
 function usageExperimentIds(
   withdrawalEvents: SampleEvent[],
   reservations: SampleReservation[],
@@ -161,11 +148,6 @@ async function fetchUsageExperiments(experimentIds: string[]) {
   return new Map(rows.map((row) => [row.id, row]))
 }
 
-/**
- * The experiments that name this sample, from their side of the link: an
- * experiment that lists the sample as used appears here, whether or not any
- * volume has been withdrawn for it.
- */
 function fetchLinkedExperiments(sampleId: string) {
   return notebookDataClient
     .list<{ source_record_id: string }>(
@@ -193,10 +175,6 @@ function fetchLinkedExperiments(sampleId: string) {
     })
 }
 
-/**
- * One row shape for a withdrawal and a reservation: the design shows both in
- * one table, so the grid renders the merged list rather than two bodies.
- */
 function sampleUsageRows({
   withdrawalEvents,
   reservationRows,

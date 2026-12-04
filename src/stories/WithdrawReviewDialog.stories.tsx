@@ -7,11 +7,6 @@ import { WithdrawReviewDialog } from '#/components/notebook/withdraw-review-dial
 
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Taking a notebook back out of review from the notebook itself. Confirming
- * would read the revision and write a decision, which a story never sends. The
- * dialog is portalled, so the story owns the trigger and opens it.
- */
 const client = screenQueryClient()
 
 const submission = {
@@ -59,5 +54,4 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Open: the optional note and the two choices. */
 export const Open: Story = { render: () => <Harness /> }

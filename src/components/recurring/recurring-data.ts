@@ -15,11 +15,11 @@ import { dateTimeFormat } from '#/lib/intl-cache'
 
 export interface RepeatRow {
   schedule: RepeatSchedule
-  /** How many bookings or experiments it has made so far. */
+
   made: number
-  /** The next one still to come (a booking, or an experiment's due day). */
+
   next: string | null
-  /** What could not be made, soonest first. */
+
   notMade: RepeatOccurrence[]
 }
 
@@ -28,7 +28,6 @@ export const recurringQueryKeys = {
     ['recurring', 'list', workspaceId, kind] as const,
 }
 
-/** A schedule's own day, so "next" never depends on the viewer's zone. */
 function dayIn(timeZone: string, at: Date): string {
   return dateTimeFormat('en-CA', {
     timeZone,
@@ -38,7 +37,6 @@ function dayIn(timeZone: string, at: Date): string {
   }).format(at)
 }
 
-/** The repeats of one kind with what each has made and could not make. */
 export async function fetchRepeatRows(
   client: DataClient,
   kind: RepeatKind,
@@ -80,7 +78,6 @@ export async function fetchRepeatRows(
     }
   })
 
-  // What is still running first, then what has finished.
   const rank = { active: 0, paused: 1, ended: 2 } as const
 
   return rows.sort((a, b) => rank[a.schedule.status] - rank[b.schedule.status])
@@ -104,7 +101,6 @@ export interface StartableTemplate {
   name: string
 }
 
-/** Notebook templates that have a published version, which is what a repeat starts from. */
 export function useStartableTemplates(enabled = true) {
   return useQuery({
     queryKey: ['recurring', 'templates'],

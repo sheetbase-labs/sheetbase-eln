@@ -1,7 +1,3 @@
-/**
- * Journeys LAB-J04 to LAB-J19, the ones the first lab spec left out: aliquots,
- * readings, receiving reagent stock, editing a sample and the lab-ops checks.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -22,7 +18,6 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-/** Register a 10-unit sample in a project and land on it. */
 async function registerSample(page: Page, name: string): Promise<void> {
   await open(page, '/samples?new=true')
   const dialog = page.getByRole('dialog')
@@ -64,7 +59,6 @@ test('LAB-J09 a reagent lot is received and the stock rises', async ({
     await page.getByRole('row').nth(1).getByRole('link').first().innerText()
   ).trim()
 
-  // One Receive lot action: choose the lot in the dialog, give the quantity.
   await page.getByRole('button', { name: 'Receive lot' }).click()
   const dialog = page.getByRole('dialog', { name: 'Receive lot' })
   await pickRecord(

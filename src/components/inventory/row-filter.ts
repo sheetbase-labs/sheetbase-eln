@@ -14,22 +14,11 @@ import {
 import { useClientFilter } from './use-list-filter'
 import type { ClientFilter } from './use-list-filter'
 
-/**
- * A filter that follows the rows. Every value a row holds becomes a field,
- * typed by what the rows hold: a number, a date, a yes/no, a short list to pick
- * from, or text. A key that names a project or a person gets the lookup picker,
- * and a record's model fields (`customFields`) are added the same way. Nothing
- * is listed per page: a new column on the rows is a new filter.
- *
- * `options` only names what the keys cannot say for themselves, and must keep
- * one identity (a module-level constant).
- */
 export interface RowFilterOptions {
-  /** Display names for keys whose own name reads badly. */
   labels?: Readonly<Record<string, string>>
-  /** How a key's values read in its picker (a status code as its name). */
+
   valueLabels?: Readonly<Record<string, (value: string) => string>>
-  /** Keys that are plumbing, not data a person would filter by. */
+
   hide?: readonly string[]
 }
 
@@ -54,12 +43,10 @@ const PROJECT_KEY = /^project_?id$/i
 const OWNER_KEY =
   /^(created_?by(_?user)?_?id|owner(_?user)?_?id|lead_?user_?id|user_?id)$/i
 
-/** Keys that name a row's identity or bookkeeping, never something to filter. */
 const BOOKKEEPING_KEY = /(^|_)(uuid|etag)$|^(metadata|structure)_?version$/i
 const ID_KEY = /(^id$|_id$|[a-z]Id$)/
 const CUSTOM_KEYS = new Set(['customFields', 'custom_fields'])
 
-/** "storage_temp" and "storageTemp" both read "Storage temp". */
 function readable(key: string): string {
   const spaced = key
     .replaceAll(/([a-z\d])([A-Z])/g, '$1 $2')
@@ -95,7 +82,6 @@ function customOf(row: object): Readonly<Record<string, unknown>> | undefined {
   return undefined
 }
 
-/** A row's values under the ids `useRowFilter` offers. */
 function rowRecord(row: object): FilterRecord {
   const own: [string, FilterCell][] = Object.entries(row).map(
     ([key, value]) => [key, filterCell(value)],
@@ -104,7 +90,6 @@ function rowRecord(row: object): FilterRecord {
   return { ...Object.fromEntries(own), ...customValueRecord(customOf(row)) }
 }
 
-/** The fields the rows offer: one per value they hold, plus model fields. */
 function rowFields(
   rows: readonly object[],
   options: RowFilterOptions | undefined,
@@ -135,7 +120,6 @@ function rowFields(
     return field ? [field] : []
   })
 
-  // Two keys can read alike (`updated` and `updatedAt`): the first one stays.
   const named = new Set<string>()
 
   const unique = fields.filter((field) => {
@@ -148,11 +132,6 @@ function rowFields(
   return [...unique, ...customValueFields(rows.map(customOf))]
 }
 
-/**
- * The list's filter and the rows it leaves, from the rows themselves. `rows`
- * are what the tab and search left; `all` (default: the same) is what the
- * fields learn their types and words from.
- */
 export function useRowFilter<T extends object>(
   rows: readonly T[],
   all: readonly T[] = rows,

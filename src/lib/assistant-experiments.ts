@@ -1,12 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Experiments, record aliases and label templates from the
- * assistant, as cards. The model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button, which calls the ordinary RPC as them.
- */
-
 export const EXPERIMENT_START_TOOL = 'sheetbase.experiment.start'
 export const EXPERIMENT_STATUS_TOOL = 'sheetbase.experiment.set_status'
 export const EXPERIMENT_OUTCOME_TOOL = 'sheetbase.experiment.set_outcome'
@@ -113,7 +106,7 @@ export type ExperimentAction =
   | {
       kind: 'experiments.status'
       recordId: string
-      /** One of the three words, or a status key of the lab's own workflow. */
+
       status: string
       reason: string
     }

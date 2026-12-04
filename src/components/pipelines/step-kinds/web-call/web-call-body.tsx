@@ -13,7 +13,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { WEB_CALL_METHODS } from '#/lib/pipelines/web-call'
 import type { PipelineWebCall } from '#/lib/pipelines/web-call'
 
-/** A place a web call may go, as the editor lists it. */
 export interface WebConnection {
   id: string
   key: string
@@ -52,7 +51,6 @@ function Row({
   )
 }
 
-/** The JSON object a POST sends, written as text until it parses. */
 function BodyField({
   body,
   onChange,
@@ -82,7 +80,6 @@ function BodyField({
             .record(z.string(), z.json())
             .safeParse(JSON.parse(next))
 
-          // Until it parses the saved body stays as it was.
           if (parsed.success) onChange(parsed.data)
         } catch {
           // Not valid yet; the editor marks where.
@@ -92,11 +89,6 @@ function BodyField({
   )
 }
 
-/**
- * The open form of a web call step: which connection, what to ask, which
- * stored secret signs it, and where the rows are in the answer. Laid out like
- * the board's other open steps (`.pb-calc`, `.frow`).
- */
 export function WebCallStepBody({
   call,
   onChange,
@@ -123,7 +115,6 @@ export function WebCallStepBody({
           id={`${id}-c`}
           value={call.connection}
           onChange={(event) =>
-            // A secret belongs to one connection, so it is cleared on a move.
             onChange({
               ...call,
               connection: event.target.value,
@@ -172,7 +163,6 @@ export function WebCallStepBody({
             value={call.method}
             onChange={(method) => {
               if (method === 'GET') {
-                // A GET sends no body.
                 const { body: _dropped, ...rest } = call
                 onChange({ ...rest, method })
               } else if (method === 'POST') patch({ method })

@@ -23,7 +23,7 @@ const OTHER_OWNER = 'data-access-other-owner'
 let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
 const clients: Client[] = []
-/** SQL login connections; a login allows only a few, so each test closes its own. */
+
 let loginClients: Client[] = []
 
 interface Version {

@@ -1,4 +1,3 @@
-/** The form that records stock taken from a lot: a quantity and, optionally, why. */
 import { useState } from 'react'
 
 import { Textarea } from '#/components/inventory/list'

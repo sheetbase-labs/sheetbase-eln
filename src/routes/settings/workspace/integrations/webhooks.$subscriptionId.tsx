@@ -32,9 +32,6 @@ import type {
 } from '#/lib/webhook-admin'
 import { t } from '#/copy'
 
-/** Settings → Integrations → one outgoing webhook: whether it is delivering,
- * every delivery and what the receiving service answered, with Retry now and
- * Pause for the people who manage integrations. */
 export const Route = createFileRoute(
   '/settings/workspace/integrations/webhooks/$subscriptionId',
 )({
@@ -52,7 +49,6 @@ export const Route = createFileRoute(
 
 const PAGE_SIZE = 50
 
-/** What the receiving service answered, in words. */
 function responseText(d: WebhookDeliveryWire): string {
   if (d.responseStatus != null) {
     const reason = RESPONSE_REASONS.get(d.responseStatus)
@@ -93,7 +89,6 @@ const RESPONSE_REASONS = new Map([
   [504, t('settings.integrationsWebhooks.Subscriptionid.gatewayTimeout')],
 ])
 
-/** The "What to check" paragraph, from the latest failure. */
 function whatToCheck(
   health: WebhookEndpointHealthWire | undefined,
   latest: WebhookDeliveryWire | undefined,

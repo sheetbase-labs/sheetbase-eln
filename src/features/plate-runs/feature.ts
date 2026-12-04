@@ -1,8 +1,3 @@
-/**
- * Plate runs in experiments: a run belongs to an experiment, shows in its
- * notebook as a live block, and is on the API, MCP, the assistant, pipelines and
- * webhooks like everything else the lab does.
- */
 import { PLATE_RUN_OPERATIONS } from './operations'
 import { defineFeature } from '../define'
 

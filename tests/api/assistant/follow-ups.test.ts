@@ -1,8 +1,3 @@
-/**
- * A chat that goes on after a card was applied: the assistant must be told what
- * the card came to, and must be able to open what it made, by the ID the app
- * shows, and read the notebook text inside it.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { startWorld } from './world'
@@ -51,7 +46,6 @@ describe('follow-up questions about earlier results', () => {
       status: 'applied',
     })
 
-    // The next question: the assistant opens it by name, then by the ID the app shows.
     world.script((request) => {
       if (request.step === 0) {
         return {

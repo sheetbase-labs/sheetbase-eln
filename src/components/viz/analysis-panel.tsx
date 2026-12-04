@@ -49,21 +49,6 @@ export { AnalysisResultTable } from './analysis-results'
 
 export type { AnalysisPanelProps } from './analysis-session'
 
-/**
- * SCI-02 — reusable analysis definitions in the Analysis Studio;
- * R5-STUDIO-01 — every result states its method and its assumption checks.
- *
- * Define, run, save and reload grouped descriptive statistics and polynomial
- * regressions over stable dataset references. Execution is pure TypeScript
- * (`runAnalysis`) so results are deterministic and traceable to explicit
- * inputs; saved definitions record the source revisions captured at save
- * time and surface a stale-source badge when their inputs have evolved.
- *
- * The result panel always names the method (`AnalysisMethodSummary`) and
- * lists its checks (`AssumptionCheckList`), including a failed one, which is
- * shown as it stands.
- */
-
 export function AnalysisPanel(props: AnalysisPanelProps) {
   const model = useAnalysisSession(props)
 
@@ -248,10 +233,6 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Saved definitions
-// ---------------------------------------------------------------------------
-
 function SavedDefinitionsList({
   definitions,
   loading,
@@ -327,11 +308,6 @@ function SavedDefinitionsList({
   )
 }
 
-/**
- * Cite a saved statistic in an experiment's notebook: an `analysis` block that
- * names the saved definition, frozen on the dataset version it ran against. The
- * experiment the studio was opened from is the first choice.
- */
 function CiteDefinitionDialog({
   client = notebookDataClient,
   definitionId,
@@ -387,8 +363,6 @@ function CiteDefinitionDialog({
     },
     onSuccess: (experiment) => onCited(experiment),
     onSettled: (_result, _error, experiment) => {
-      // Insertion may have succeeded even if freezing was refused. Refresh the
-      // structure, its blocks and their activity in either outcome.
       void queryClient.invalidateQueries({
         queryKey: notebookQueryKeys.record(experiment.id),
       })

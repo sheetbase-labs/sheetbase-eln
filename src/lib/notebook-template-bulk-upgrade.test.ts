@@ -27,7 +27,6 @@ function client(
 ) {
   const applied: string[] = []
 
-  /** The record an RPC call names, decoded from the JSON body the transport sent. */
   const rpcBody = (init?: RequestInit) =>
     z
       .object({ p_record_id: z.string() })

@@ -8,13 +8,6 @@ import {
   PopoverTrigger,
 } from '#/components/ui/popover'
 
-/**
- * A small panel anchored to its trigger, dismissed by Esc or an outside click.
- * It is for a setting you change in place; a decision that needs a footer and a
- * title is a Dialog, and a list of commands is a DropdownMenu.
- *
- * The legacy `UI/Popover` story covers `src/components/ui/popover.tsx`.
- */
 const meta = {
   title: 'UI/Popover',
   component: Popover,
@@ -26,7 +19,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Aligned to the end of its trigger, the default for a toolbar control. */
 export const Default: Story = {
   render: () => (
     <Popover defaultOpen>
@@ -51,7 +43,6 @@ export const Default: Story = {
   ),
 }
 
-/** Opened below and aligned to the start, for a control at the left of a row. */
 export const SideAndAlign: Story = {
   render: () => (
     <Popover defaultOpen>
@@ -70,7 +61,6 @@ export const SideAndAlign: Story = {
   ),
 }
 
-/** Closed, as the toolbar renders it until the control is used. */
 export const ClosedByDefault: Story = {
   render: () => (
     <Popover>

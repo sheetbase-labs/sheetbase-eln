@@ -5,11 +5,6 @@ import { PreSignSummary } from '#/components/review/pre-sign-summary'
 
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Shown above the signing form: what changed since the last version, and
- * anything worth a second look. It is advisory; the AI summary needs the
- * workspace's assistant, so a story shows the review as computed.
- */
 const client = screenQueryClient()
 
 const meta = {
@@ -31,7 +26,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A revision with changes and three warnings. */
 export const WithWarnings: Story = {
   args: {
     input: {
@@ -72,7 +66,6 @@ export const WithWarnings: Story = {
   },
 }
 
-/** Changes and nothing to flag. */
 export const NoWarnings: Story = {
   args: {
     input: {
@@ -86,7 +79,6 @@ export const NoWarnings: Story = {
   },
 }
 
-/** A first version has nothing to compare against. */
 export const FirstVersion: Story = {
   args: {
     input: {

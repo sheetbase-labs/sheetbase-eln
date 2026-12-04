@@ -1,8 +1,3 @@
-/**
- * Add an Allotrope converter for an instrument's files: pick the instrument
- * software, and its files are converted to the vendor-neutral document and
- * kept with the run.
- */
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
@@ -25,7 +20,7 @@ export function ConverterPicker({
 }: {
   instrumentId: string
   canManage: boolean
-  /** The new parser's key, once it exists. */
+
   onAdded: (key: string) => void | Promise<void>
 }) {
   const [open, setOpen] = useState(false)

@@ -16,12 +16,6 @@ const ShortcutsDialog = lazy(() =>
   })),
 )
 
-/**
- * Mount an overlay's code only once it is first opened. The search palette and
- * the shortcuts dialog are closed on almost every page view, so keeping them
- * out of the first load costs nothing a person can see: the code arrives with
- * the keystroke that opens them, and stays mounted after.
- */
 function useEverOpen(open: boolean | undefined): boolean {
   const [everOpen, setEverOpen] = useState(Boolean(open))
 

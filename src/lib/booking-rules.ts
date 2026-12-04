@@ -1,10 +1,3 @@
-/**
- * Booking rules (migration 0078): the training a person needs before they can
- * book an instrument, the longest booking and the furthest ahead. The database
- * is the authority and refuses a booking that breaks a rule; this module reads
- * the rules so the instrument page can show them and the booking dialog can say
- * what stands in the way before someone tries.
- */
 import type { DataClient } from '#/lib/data-client'
 
 export const bookingRuleKeys = {
@@ -36,7 +29,6 @@ export function hasAnyRule(rules: BookingRules): boolean {
   )
 }
 
-/** "90 minutes", "2 hours", "1 hour 30 minutes". */
 export function describeMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
@@ -140,7 +132,6 @@ export interface TrainingGap {
   title: string
 }
 
-/** The required procedures the caller has not been trained on. */
 export async function fetchTrainingGaps(
   client: DataClient,
   instrumentId: string,

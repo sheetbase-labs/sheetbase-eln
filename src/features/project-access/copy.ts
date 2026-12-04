@@ -1,4 +1,3 @@
-/** Words on the project access cards, read as `t('features.projectAccess.…')`. */
 export const copy = {
   cards: {
     setMember: {

@@ -1,10 +1,3 @@
-/**
- * The verifier scripts that travel inside a signed export bundle. They use
- * only Node's standard library (verify.mjs) or openssl and sha256sum
- * (verify.sh), so a bundle can be checked years later on a machine that has
- * never heard of Sheetbase.
- */
-
 export const VERIFY_MJS = `#!/usr/bin/env node
 // Checks a Sheetbase signed export bundle. Needs Node 18 or newer, no packages.
 //

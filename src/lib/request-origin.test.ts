@@ -17,7 +17,6 @@ describe('isSameOriginRequest', () => {
   })
 
   it('accepts the public origin behind a proxy that terminates TLS', () => {
-    // The server sees http://app.example internally; the browser sends https.
     expect(
       isSameOriginRequest(
         post('http://app.example/api/x', {

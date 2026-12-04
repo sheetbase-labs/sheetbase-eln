@@ -1,7 +1,3 @@
-/**
- * Journey EXP-05: a lab lead publishes a new template version and moves the
- * notebooks made from the old one onto it in one pass.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -56,7 +52,7 @@ test('EXP-05 notebooks made from a template are moved to its new version togethe
   await publish.getByLabel(/Reason for change/).fill('First release')
   await publish.getByRole('button', { name: 'Publish v1' }).click()
   await expect(page.getByText('Published').first()).toBeVisible()
-  // Two notebooks start on v1.
+
   for (const title of [uniqueName('Run A'), uniqueName('Run B')]) {
     await open(page, `/templates/${templateId}`)
     await waitForHydration(page)
@@ -69,10 +65,10 @@ test('EXP-05 notebooks made from a template are moved to its new version togethe
     await start.getByRole('button', { name: /^(Start|Create)/ }).click()
     await expect(page).toHaveURL(/\/experiments\//, { timeout: 20_000 })
   }
-  // A new version: edit, add a section, save, publish.
+
   await open(page, `/templates/${templateId}`)
   await waitForHydration(page)
-  // The template is edited in place as a notebook; a change makes a draft.
+
   await page.getByRole('textbox', { name: 'Text content' }).first().click()
   await page.keyboard.type('Record any deviations from the plan.')
   await page.getByRole('button', { name: /^Save as draft v2/ }).click()

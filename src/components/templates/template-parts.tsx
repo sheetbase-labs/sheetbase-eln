@@ -19,11 +19,6 @@ export type TemplatePart = NonNullable<
   NotebookTemplateConfiguration['parts']
 >[number]
 
-/**
- * The days a template splits an experiment into. Reading shows them; editing
- * adds, reorders and removes them, and the Sections table says which part each
- * section belongs to.
- */
 export function TemplatePartsSection({
   parts,
   placements,
@@ -37,7 +32,7 @@ export function TemplatePartsSection({
   placements: readonly NotebookTemplatePlacement[]
   editable: boolean
   disabled?: boolean
-  /** Whether each part needs a signature (the lab's default when the template says nothing). */
+
   signOff?: boolean
   onSignOffChange?: (on: boolean) => void
   onChange: (parts: TemplatePart[]) => void

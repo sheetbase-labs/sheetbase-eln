@@ -1,8 +1,3 @@
-/**
- * A standard curve on a log-concentration axis: the fitted curve, the standards
- * as filled points and each sample read off it as an open point. Drawn as SVG so
- * it needs no chart library.
- */
 import { t } from '#/copy'
 import { curveValue } from '#/lib/curve-fit'
 import { formatQuantity } from '#/lib/format-quantity'

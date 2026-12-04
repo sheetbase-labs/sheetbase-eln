@@ -36,47 +36,16 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/**
- * Chart types whose plot measures the y field: bins, boxes, densities and
- * summary statistics. When one of these has nothing to draw, that field held
- * no numeric values — it is not the x/y mapping problem the cartesian wording
- * describes.
- */
 const MEASURED_FIELD_TYPES: readonly ChartType[] = [
   ...DISTRIBUTION_CHART_TYPES,
   'summary',
 ]
 
-/**
- * SCI-004 — Chart renderer inside `ChartFrame` (decision 0029).
- *
- * Every chart kind the ELN specifies is rendered by `sheetbase-explorer`'s
- * `FigureSvg` from the materialised rows, so marks, series, axes, units and the
- * grid come from the package and its v3 tokens: point/line types, bar
- * (grouped/stacked), summary, box, histogram, violin and heatmap. The overlay
- * in `PackageFigurePlot` adds the marks the figure model cannot
- * carry: reference bands, an identity line, annotations, error bars and the
- * reference lines the package does not draw itself.
- *
- * Accessibility:
- *  - `ChartFrame` owns the figure semantics (role=figure, labelled title,
- *    sr-only `alt` description).
- *  - The plot carries an accessible label that summarises the plotted series.
- *  - The tabular alternative (`ChartTableAlternative`, `HeatmapTableAlternative`)
- *    renders the exact rows the chart plots, so the data is reachable without
- *    the visual.
- *  - Series are distinguishable by colour AND symbol so non-colour
- *    perception still works (DESIGN.md "non-colour distinctions").
- */
-
-/** A selected plot element: one point/bar/bin/violin of one series. */
-// Chart export reads the package's serializer through this registry, so it
-// does not import the package itself (see src/lib/chart-svg-serializer.ts).
 registerChartSvgSerializer(serializeChartSvg)
 
 export interface ChartSelection {
   seriesIdentifier: string
-  /** Index within the series points (bin index for histograms, 0 for violins). */
+
   index: number
 }
 
@@ -93,23 +62,23 @@ export interface ChartRendererProps {
   materialised: MaterialisedChart
   frozen: FrozenChart | null
   loading?: boolean
-  /** Permission error message; when set the frame renders an error state. */
+
   error?: string | null
   className?: string
   actions?: React.ReactNode
-  /** When true, suppress the visual title (parent renders it). */
+
   hideTitle?: boolean
-  /** Plot height in pixels. Ignored when `fillPlot` is set. */
+
   plotHeight?: number
-  /** Fill the parent height instead of a fixed pixel plot. */
+
   fillPlot?: boolean
-  /** Hide the built-in table when the surrounding page already shows these rows. */
+
   showTableAlternative?: boolean
-  /** Faceted small multiples; when set the plot area renders a panel grid. */
+
   facets?: FacetedChart[]
-  /** Total distinct facet values before the MAX_FACETS cap (honest truncation). */
+
   facetTotal?: number
-  /** Interactive selection state shared by the plot and the data table. */
+
   selection?: ChartSelection | null
   onSelectionChange?: (selection: ChartSelection | null) => void
   expanded?: boolean
@@ -375,10 +344,6 @@ function MeasuredPlotHeight({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Plot
-// ---------------------------------------------------------------------------
-
 function ChartPlot({
   spec,
   materialised,
@@ -430,9 +395,6 @@ function ChartPlot({
     )
   }
 
-  // Every kind — including histogram and violin — is drawn by the package's
-  // v3 figure: point/line, bar (grouped/stacked), summary, box, histogram,
-  // violin and heatmap.
   return (
     <PackageFigurePlot
       spec={spec}
@@ -443,14 +405,6 @@ function ChartPlot({
   )
 }
 
-/**
- * The package's v3 figure, rendered by `FigureSvg`, with a transparent hit
- * layer over the model's marks so the shared selection model still follows a
- * click or the arrow keys (the package figure itself is static). An overlay
- * carries the marks the figure model has no primitive for: shaded reference
- * bands, an identity line, annotations, error bars and the reference lines the
- * package does not draw itself.
- */
 function PackageFigurePlot({
   spec,
   materialised,
@@ -544,8 +498,7 @@ function PackageFigureSvg({
   const xScale = spec?.display.axes.x.scale ?? 'linear'
   const yScale = spec?.display.axes.y.scale ?? 'linear'
   const plot = figure.plot
-  // A band x axis (bar/box/heatmap) has no numeric scale; its categories sit at
-  // band centres.
+
   const bandX = (figure.x.bands?.length ?? 0) > 0
 
   const yPx = (value: number) => {
@@ -561,13 +514,10 @@ function PackageFigureSvg({
 
   const references = spec?.overlays.references ?? []
   const annotations = spec?.display.annotations ?? []
-  // Bar categories are numeric (so x guides are meaningful); box and heatmap
-  // categories are labels, and a heatmap has no numeric y either.
+
   const numericX = type !== 'heatmap' && type !== 'box'
   const numericY = type !== 'heatmap'
 
-  // The package figure draws reference lines itself on numeric axes (x and y)
-  // and on bar/box (y only); only the remainder needs an overlay.
   const packageRefLines: 'both' | 'y' | 'none' =
     type === 'heatmap' ? 'none' : bandX ? 'y' : 'both'
 
@@ -580,7 +530,6 @@ function PackageFigureSvg({
   )
 
   return (
-    // One root SVG keeps package and ELN overlay marks together in figure exports.
     <svg
       className="h-full w-full"
       viewBox={`0 0 ${width} ${height}`}
@@ -725,13 +674,6 @@ function PackageFigureSvg({
   )
 }
 
-/**
- * Transparent, clickable hit targets over the package figure's marks, so the
- * shared selection model follows a click. One target per mark: a point circle,
- * a bar/bin/box/violin rectangle or a heatmap cell. The target also carries a
- * `<title>`, giving the mark a tooltip and an accessible name the package's
- * shapes lack.
- */
 function plotHitTargets(
   figure: FigureModel,
   materialised: MaterialisedChart,
@@ -760,8 +702,6 @@ function plotHitTargets(
     })
   })
 
-  // Histogram bars carry a bin label ("0–10") as their category, not a point
-  // x, so map the label back to the per-series bin index the selection uses.
   const binIndexByLabel = new Map(
     (figure.bins ?? []).map((bin) => [bin.label, bin.index]),
   )
@@ -934,10 +874,6 @@ function handlePlotKeyDown(
   selectionProps.onSelect({ seriesIdentifier: series.identifier, index: next })
 }
 
-// ---------------------------------------------------------------------------
-// Legend + tabular alternative + state messages
-// ---------------------------------------------------------------------------
-
 function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -963,7 +899,6 @@ function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   )
 }
 
-/** The figure sets its own palette, so a table inside it reads against the plot, not the page. */
 const chartHeadClass = 'bg-transparent text-muted-foreground'
 
 function ChartTableAlternative({
@@ -1026,12 +961,6 @@ function ChartTableAlternative({
   )
 }
 
-/**
- * Accessible alternative for a package-rendered heatmap: the ELN's aggregated
- * grid as a semantic table. The visual is now the package's SVG, so the cell
- * values live here, and each cell is still selectable so the shared selection
- * model stays in sync with the figure.
- */
 function HeatmapTableAlternative({
   heatmap,
   valueLabel,
@@ -1170,10 +1099,6 @@ function ChartStateMessage({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Descriptions for screen readers
-// ---------------------------------------------------------------------------
-
 function describeSeries(materialised: MaterialisedChart): string {
   const parts = materialised.series.map((s) =>
     t('data.chartRenderer.seriesPoints', {
@@ -1188,11 +1113,6 @@ function describeSeries(materialised: MaterialisedChart): string {
   })
 }
 
-/**
- * A distribution chart measures the y field directly, so its empty state is
- * that field carrying no numeric values — never a missing x/y mapping or a
- * filter that removed rows, which is what the cartesian wording claims.
- */
 function describeNoNumericValues(materialised: MaterialisedChart): string {
   const dropped = materialised.droppedPoints
 
@@ -1205,7 +1125,6 @@ function describeNoNumericValues(materialised: MaterialisedChart): string {
   })
 }
 
-/** Why a chart with an `ok` state still has no series to draw. */
 function describeNoSeries(
   spec: ChartSpec | null,
   materialised: MaterialisedChart,

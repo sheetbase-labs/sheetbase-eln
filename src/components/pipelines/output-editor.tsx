@@ -32,13 +32,6 @@ const MODE_HELP: Record<OutputMode, string> = {
   append: t('data.outputEditor.everyRunAddsResult'),
 }
 
-/**
- * Where a pipeline's result goes. A scientist picks a mode in plain words, then
- * the dataset (or the schema a new one is built from), and sees the columns the
- * result must produce. A result column that is named differently from the
- * schema field it feeds is matched here, with the columns of the last run
- * offered as suggestions, instead of in configuration JSON.
- */
 export function OutputEditor({
   value,
   onChange,
@@ -47,9 +40,9 @@ export function OutputEditor({
 }: {
   value: OutputDraft
   onChange: (patch: Partial<OutputDraft>) => void
-  /** Column names of the newest successful run, to suggest and to check against. */
+
   resultColumns: string[]
-  /** Contract errors for `output.*`, keyed by the part after `output.`. */
+
   fieldErrors: Record<string, string>
 }) {
   const targets = usePipelineOutputTargets()

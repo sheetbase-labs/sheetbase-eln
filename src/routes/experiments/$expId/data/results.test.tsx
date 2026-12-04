@@ -1,9 +1,3 @@
-/**
- * The experiment Results tab: the result datasets are located at the data
- * boundary (one display-id filter on `dataset_list_summary`), not by fetching
- * the registry and filtering it in the browser, and each section is named for
- * what it lists.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import * as React from 'react'
@@ -11,15 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Route } from './results'
 
-/** The route options the file-route factory stores; this suite reads `component`. */
 interface FileRouteOptions {
   component?: React.ComponentType
 }
 
 const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -45,7 +36,6 @@ vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   notebookDataClient: dataClient,
 }))
 
-/** The experiment links out to two datasets, one analysis and a protocol. */
 const LINKS = [
   {
     id: 'l-1',
@@ -151,7 +141,6 @@ describe('experiment results', () => {
     expect(await screen.findByText('Ambr 250 harvest')).toBeTruthy()
     expect(screen.getByText('Capillary isoelectric focusing')).toBeTruthy()
 
-    // The registry is never fetched whole and filtered in the browser.
     const datasetReads = dataClient.list.mock.calls.filter(
       ([resource]) => resource === 'rpc/dataset_list_summary',
     )

@@ -1,10 +1,3 @@
-/**
- * A backup before an upgrade changes the database. `scripts/upgrade.mjs` runs
- * this ahead of the migrations: if the build carries migrations the database
- * has not seen, every workspace gets a backup first, and the upgrade stops if
- * one cannot be made. A first install (nothing to protect) and an upgrade with
- * nothing to apply go straight through.
- */
 import type { Pool } from 'pg'
 
 import { logger } from '#/lib/logger'
@@ -22,10 +15,6 @@ export type UpgradeBackupOutcome =
   | { status: 'backed_up'; workspaces: number }
   | { status: 'failed'; workspaceId: string; error: string }
 
-/**
- * How many of the journal's migrations the database has not applied yet, or
- * null when it has never been migrated (a first install).
- */
 export async function pendingMigrationCount(
   pool: Pick<Pool, 'query'>,
   journal: MigrationJournal,
@@ -57,8 +46,6 @@ export async function backupBeforeUpgrade(
 
   if (pending === 0) return { status: 'not_needed', reason: 'up_to_date' }
 
-  // A build from before in-app backups has nothing to back up with; the
-  // migrations that add them run in this same upgrade.
   const tables = await deps.pool.query(
     `SELECT to_regclass('internal.workspace_backups') IS NOT NULL AS present`,
   )

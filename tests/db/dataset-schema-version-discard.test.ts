@@ -1,7 +1,3 @@
-/**
- * MDL-02: a draft Dataset Schema Version can be discarded by a schema editor;
- * a published version cannot, and a viewer is denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,12 +1,3 @@
-/**
- * API-03: OpenAPI 3.1 description of the **external** API that exists today,
- * usable with either credential kind (workspace service credential or
- * personal API token acting as its creating member). Paths are generated from
- * the API-07 allowlist
- * (`EXTERNAL_TABLE_ACCESS` / `EXTERNAL_RPC_SCOPES`). RPC request and result
- * schemas come from `RPC_CONTRACTS`. Human-session attestation RPCs are
- * listed here so tests can prove they are absent from the spec.
- */
 import {
   EXTERNAL_RPC_SCOPES,
   EXTERNAL_TABLE_ACCESS,
@@ -41,35 +32,28 @@ export const HUMAN_SESSION_ONLY_RPCS = [
   'create_amendment',
 ] as const
 
-// Schema authoring is on the API behind schema:write and schema:publish:
-// record types, sheet definitions, templates and measurement tables.
 const SCHEMA_AUTHORING_RPCS: readonly string[] = []
 
-/** One media type a request or response carries. */
 interface OpenApiMediaType {
   schema?: JsonSchema
   example?: unknown
 }
 
-/** One header the spec documents on a response. */
 interface OpenApiHeader {
   description?: string
   schema?: JsonSchema
 }
 
-/** One response: what it says, and the headers and body it carries. */
 interface OpenApiResponse {
   description: string
   headers?: Record<string, OpenApiHeader>
   content?: Record<string, OpenApiMediaType>
 }
 
-/** Every answer an operation gives, keyed by status code. */
 interface OpenApiResponses {
   [status: string]: OpenApiResponse
 }
 
-/** One parameter an operation takes, or a `$ref` to a shared one. */
 interface OpenApiParameter {
   $ref?: string
   name?: string
@@ -81,18 +65,15 @@ interface OpenApiParameter {
   description?: string
 }
 
-/** The reusable parameters the spec's operations point at. */
 interface OpenApiComponentParameters {
   [name: string]: OpenApiParameter
 }
 
-/** The body an operation accepts. */
 interface OpenApiRequestBody {
   required?: boolean
   content: Record<string, OpenApiMediaType>
 }
 
-/** One operation in the spec. */
 interface OpenApiOperation {
   tags?: string[]
   summary?: string
@@ -105,9 +86,7 @@ interface OpenApiOperation {
   'x-sheetbase-scopes'?: string[]
 }
 
-/** The operations one path answers, by HTTP method. */
 interface OpenApiPathItem {
-  /** A method the spec does not offer reads as absent. */
   [method: string]: OpenApiOperation | undefined
   get?: OpenApiOperation
   head?: OpenApiOperation
@@ -115,17 +94,14 @@ interface OpenApiPathItem {
   patch?: OpenApiOperation
 }
 
-/** Every path the spec describes, by its URL. */
 interface OpenApiPaths {
   [path: string]: OpenApiPathItem
 }
 
-/** The scopes an operation needs, as the spec's own extension key. */
 interface ScopeExtension {
   'x-sheetbase-scopes': string[]
 }
 
-/** One security scheme the spec offers. */
 interface OpenApiSecurityScheme {
   type: string
   scheme?: string

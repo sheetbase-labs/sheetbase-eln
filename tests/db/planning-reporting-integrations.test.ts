@@ -1,11 +1,3 @@
-/**
- * Planning and reporting integrations (migration 20261109113000).
- *
- * Proves the database's own copies of the pipeline action catalogue and the
- * trigger list know everything the application declares, that analysis views
- * and definitions can be saved and deleted through functions (as their owner
- * only), and that a generated report's event does not carry the document.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

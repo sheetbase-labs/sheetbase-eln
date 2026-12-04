@@ -1,13 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-/**
- * COMP-05: the ELN drives the `@sheetbase-labs/*` packages from its own v3
- * tokens. Nothing is forked — the packages' variables are pointed at the ELN
- * variables by the host mapping in `src/styles.css` — so this test pins the
- * mapping and the import order that makes it win. See
- * docs/development/sheetbase-components.md.
- */
 const styles = readFileSync('src/styles.css', 'utf8')
 
 const MAPPING_MARKER = 'Sheetbase components host mapping (COMP-05).'
@@ -22,9 +15,7 @@ function mappingBlock(): string {
   }
 
   const end = styles.indexOf('@theme inline', start)
-  // The marker sits inside the mapping's own comment, so slice from the
-  // comment's opening. Comments are prose, not declarations: `--border:
-  // var(--border)` appears in the explanation of why that binding is invalid.
+
   const commentStart = styles.lastIndexOf('/*', start)
 
   const block = styles.slice(
@@ -35,7 +26,6 @@ function mappingBlock(): string {
   return block.replace(/\/\*[\s\S]*?\*\//g, '')
 }
 
-/** Package variable → the ELN token (or host alias) it must resolve to. */
 const EXPECTED_BINDINGS = {
   '--font-sans': '--sb-host-font-sans',
   '--font-mono': '--sb-host-font-mono',
@@ -106,9 +96,6 @@ describe('sheetbase components stylesheet consumption (COMP-05)', () => {
   })
 
   it('reads ELN values the package scope reshapes through host aliases', () => {
-    // `--muted` and `--accent` are rebound on the scope (package meaning:
-    // text colour, interaction colour), so their ELN values are captured on
-    // :root where the scope cannot shadow them.
     expect(styles).toMatch(/--sb-host-muted-surface:\s*var\(--muted\)/)
     expect(styles).toMatch(/--sb-host-hover-surface:\s*var\(--accent\)/)
     expect(styles).toMatch(/--sb-host-font-sans:\s*var\(--font-sans\)/)

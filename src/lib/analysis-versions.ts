@@ -1,7 +1,3 @@
-/**
- * Analysis version history: earlier saves of an analysis, read from the copy
- * the database keeps each time a save replaces a version.
- */
 import type { ChartSpec } from './chart-spec'
 import type { DataClient } from './data-client'
 
@@ -21,7 +17,6 @@ export function listAnalysisVersions(
   )
 }
 
-/** One line on what a save changed in the charts, for the Versions list. */
 export function describeAnalysisChange(
   before: readonly ChartSpec[] | null,
   after: readonly ChartSpec[],

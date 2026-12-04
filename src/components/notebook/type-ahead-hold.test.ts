@@ -34,7 +34,6 @@ describe('holdTypeAhead', () => {
     typeInto(root, 'insertText', 'c')
     typeInto(root, 'deleteContentBackward')
 
-    // jsdom does not compute `isContentEditable`, so state it.
     const field = document.getElementById('field')!
     Object.defineProperty(field, 'isContentEditable', { value: true })
     field.focus()

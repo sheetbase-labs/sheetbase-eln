@@ -15,11 +15,6 @@ import { undoToast } from '#/lib/undo-toast'
 import { archiveDataset, restoreDataset } from '#/lib/dataset-product'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/**
- * Archive a dataset made by mistake, or restore an archived one. The revision
- * is read when the action is confirmed, so a stale page cannot archive over a
- * newer import; the server still refuses a dataset others depend on.
- */
 export function DatasetArchive({
   datasetId,
   name,
@@ -36,10 +31,7 @@ export function DatasetArchive({
   canEdit: boolean
   onDone?: (archived: boolean) => void
   client?: typeof notebookDataClient
-  /**
-   * Controlled mode: the caller opens the dialog from its own menu, so no
-   * button is rendered here.
-   */
+
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {

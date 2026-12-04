@@ -1,15 +1,3 @@
-/**
- * R5-HOME-01 — the quiet Home is reachable by a real workspace.
- *
- * The pace ladder is decided by three real authorities: the caller's
- * actionable Inbox work items (`api.my_work_items`), Datasets with unresolved
- * issues (`api.dataset_list_summary`), and unread notifications
- * (`api.my_notifications`). This suite builds a real workspace that is
- * genuinely calm — a person with their own project, record and recents, and
- * nothing waiting — and then makes one and two things wait, so quiet,
- * near-quiet and busy are all reachable from real state rather than mocked
- * counts.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -66,7 +54,6 @@ async function actor() {
   return client
 }
 
-/** The three counts the Home read model issues, read as the person. */
 async function waitingCounts(client: Client): Promise<HomeWaitingCounts> {
   const inbox = await client.query<{ n: string }>(
     `select count(*)::int as n from api.my_work_items
@@ -97,7 +84,7 @@ async function notify(): Promise<void> {
 describe('quiet Home reachability', () => {
   it('is quiet for a real workspace that has work of its own and nothing waiting', async () => {
     const client = await actor()
-    // The person has recents, so Home is past first-run and must decide its pace.
+
     await client.query('select api.record_recent_view($1,$2)', [
       'record',
       RECORD,

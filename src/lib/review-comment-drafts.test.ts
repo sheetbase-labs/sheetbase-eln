@@ -1,10 +1,3 @@
-/**
- * REV-01.3 — private reviewer comment drafts.
- *
- * Proves a draft is held outside the database (so it is not visible to the
- * author as a sent comment), that returning takes the decision first and then
- * publishes every draft together, and that a refused return publishes nothing.
- */
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,7 +37,6 @@ function fakeStorage(): DraftStorage & { values: Map<string, string> } {
   }
 }
 
-/** The `return_revision_with_comments` arguments the client sends. */
 interface ReturnWithCommentsArgs {
   p_submission_id: string
   p_note: string | null
@@ -53,7 +45,6 @@ interface ReturnWithCommentsArgs {
   p_comments: { body: string }[]
 }
 
-/** What the fake RPC answers: one return, or a single created comment. */
 type FakeRpcReply =
   | {
       decision: {
@@ -139,7 +130,7 @@ describe('draft persistence', () => {
 
     saveDrafts(storage, 'rev-1', 'reviewer-a', [draft])
     expect(loadDrafts(storage, 'rev-1', 'reviewer-a')).toEqual([draft])
-    // A different reviewer or revision must never see these drafts.
+
     expect(loadDrafts(storage, 'rev-1', 'reviewer-b')).toEqual([])
     expect(loadDrafts(storage, 'rev-2', 'reviewer-a')).toEqual([])
     clearDrafts(storage, 'rev-1', 'reviewer-a')
@@ -166,7 +157,6 @@ describe('returnWithDraftComments', () => {
       body: 'add the per-flask values',
     })
 
-    // Drafting alone never touches the database: nothing is a sent comment yet.
     expect(rpc).not.toHaveBeenCalled()
 
     const result = await returnWithDraftComments(client, {
@@ -179,9 +169,6 @@ describe('returnWithDraftComments', () => {
       },
     })
 
-    // One transaction: the return and its comments cannot come apart, so a
-    // refused return cannot leak a draft and a returned review cannot be
-    // missing its comments.
     expect(rpc.mock.calls.map(([name]) => name)).toEqual([
       'return_revision_with_comments',
     ])
@@ -274,7 +261,6 @@ describe('useReviewCommentDrafts', () => {
     })
     expect(reviewer.result.current.count).toBe(1)
 
-    // The author (or any other reviewer) never sees this reviewer's drafts.
     const author = renderHook(() =>
       useReviewCommentDrafts({
         revisionId: 'rev-1',

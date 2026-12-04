@@ -1,8 +1,3 @@
-/**
- * Protocols registry — the toolbar's Sort menu reorders the list the route
- * fetched. The keys are ones these records carry: they have no effective date,
- * so "Effective" is not offered.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -13,17 +8,14 @@ import type * as router from '@tanstack/react-router'
 import type { NotebookRecord } from '#/lib/notebook-data'
 import { Route } from './protocols'
 
-/** What each test wants the protocols read to return. */
 interface ProtocolFixtures {
   protocols: NotebookRecord[]
 }
 
 const fixtures = vi.hoisted<ProtocolFixtures>(() => ({ protocols: [] }))
 
-/** The options the file-route factory receives; the mock only stores them. */
 type FileRouteOptions = Parameters<ReturnType<typeof router.createFileRoute>>[0]
 
-/** The address bar's search values for the rendered route. */
 const search = vi.hoisted<{ value: { q?: string } }>(() => ({
   value: {},
 }))
@@ -52,7 +44,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-/** One stored record, in the snake_case shape the database returns. */
 function wireOf(record: NotebookRecord) {
   return {
     id: record.id,
@@ -77,8 +68,6 @@ function wireOf(record: NotebookRecord) {
   }
 }
 
-// The one boundary this suite fakes: the same-origin `/api/db` transport. It
-// is installed before the modules that capture `fetch` are imported.
 vi.hoisted(() => {
   const transport: typeof fetch = async (input, _init) => {
     const url = new URL(
@@ -182,22 +171,14 @@ describe('protocols toolbar', () => {
         .getAllByText(/^PRT-\d+$/)
         .map((cell) => cell.textContent)
 
-    // Most recently updated first, not the identifier order the page arrived in.
     expect(ids()).toEqual(['PRT-0002', 'PRT-0001'])
 
-    // A header click and the toolbar's Sort menu write the same choice.
     await user.click(within(table).getByRole('button', { name: /^Protocol/ }))
 
     expect(ids()).toEqual(['PRT-0001', 'PRT-0002'])
     expect(screen.getByRole('button', { name: 'Sort: Protocol' })).toBeTruthy()
   })
 
-  /**
-   * The grid's own empty state is a single line inside a full-height frame that
-   * leaves the screen's empty state — the one that offers the next action —
-   * below the fold. A search with no matches must therefore render the screen's
-   * EmptyState and no grid at all.
-   */
   it('renders the empty state, not the grid, when nothing matches', async () => {
     fixtures.protocols = []
     search.value = { q: 'zzzz' }

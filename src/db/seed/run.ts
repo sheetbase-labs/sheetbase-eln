@@ -1,17 +1,3 @@
-/**
- * Seed runner. See docs/development/seeds.md.
- *
- * Usage:
- *   pnpm db:seed        minimal fixtures only (safe for tests to assume absent)
- *   pnpm db:seed --first-run  only the auth-free user and an empty workspace
- *   pnpm db:seed --demo fixtures plus the Virus Stability demonstration data
- *   pnpm db:seed --design --scale  the design data plus about 10,000
- *                       experiments and 50,000 samples (see ./scale.ts)
- *
- * Every step must be idempotent: upsert on a natural or stable key so reruns
- * converge instead of duplicating. Steps are added here as schema lands
- * (identity/workspace/project steps arrive with API-003).
- */
 import { config } from 'dotenv'
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
@@ -42,9 +28,6 @@ export const DEV_USER = resolveDevUserIdentity(
   },
 )
 
-// OPS-002 storage demonstration fixtures. These stable IDs make preview
-// reseeds converge while keeping the storage map useful for visual review.
-
 export interface SeedStep {
   name: string
   run: (db: ReturnType<typeof createDb>) => Promise<void>
@@ -54,12 +37,6 @@ function createDb(databaseUrl: string) {
   return drizzle(databaseUrl, { schema })
 }
 
-/**
- * Minimal fixtures: the stable initial user, workspace and project from
- * src/db/seed/identities.ts. Integration tests may assume these exist after
- * `pnpm db:seed`, but tests must still create their own isolated data rather
- * than mutating fixture rows.
- */
 export const fixtureSteps: Array<SeedStep> = [
   {
     name: 'fixture user',
@@ -123,12 +100,10 @@ export const fixtureSteps: Array<SeedStep> = [
           workspaceId: FIXTURE_WORKSPACE_ID,
           key: FIXTURE_PROJECT_KEY,
           title: 'Fixture Project',
-          // The native owner-rule trigger needs the declared lead at creation
-          // so the fixture user can actually work in their own project.
+
           leadUserId: FIXTURE_USER_ID,
         })
-        // A live workspace may already own the historical fixture UUID. Do
-        // not mutate or move that row when running an additive seed.
+
         .onConflictDoNothing()
     },
   },
@@ -169,12 +144,6 @@ export const fixtureSteps: Array<SeedStep> = [
     },
   },
   {
-    // The auth-free surface presents `DEV_SESSION_ID` on every request
-    // (`getDevSession`), but nothing signs in to create the row Better Auth
-    // would have written. RPCs that gate on a live session — submission,
-    // signing — look the id up here, so without this row the whole dev
-    // environment can read but never submit. A real row with a real expiry,
-    // refreshed on every seed.
     name: 'auth-free development session',
     run: async (db) => {
       const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
@@ -194,13 +163,6 @@ export const fixtureSteps: Array<SeedStep> = [
   },
 ]
 
-/**
- * First run: what a hosted open demo starts from (`pnpm db:seed --first-run`).
- * Only the auth-free person and their session, and the same empty personal
- * workspace a real sign-up gets (`bootstrapWorkspaceForUser`): no project, no
- * records, setup not done. Lab setup opens on first visit and is the one place
- * that adds sample data, and only when asked.
- */
 export const firstRunSteps: Array<SeedStep> = [
   ...fixtureSteps.filter(
     (step) =>
@@ -226,22 +188,12 @@ export const firstRunSteps: Array<SeedStep> = [
   },
 ]
 
-/**
- * Demonstration data: the Virus Stability example. Richer and slower than
- * fixtures; for humans exploring the product, never for test assertions.
- */
 export const demoSteps: Array<SeedStep> = buildDemoSteps({
   workspaceId: FIXTURE_WORKSPACE_ID,
   userId: FIXTURE_USER_ID,
   devUserId: DEV_USER.id,
 })
 
-/**
- * What `--design` adds after the design seed for the auth-free development
- * person. The dev session defaults to the fixture workspace, which only carries
- * minimal fixtures, so it joins the design Process Development workspace as its
- * lead and makes it the active one: the dev surface shows the full data set.
- */
 export function designDevSessionSteps(
   devUserId: string = DEV_USER.id,
 ): Array<SeedStep> {
@@ -250,9 +202,7 @@ export function designDevSessionSteps(
       name: 'design dev session workspace',
       run: async (db: ReturnType<typeof createDb>) => {
         const workspaceId = DESIGN_WORKSPACE_IDS.processDevelopment
-        // The same standing a person gets from the Demo choice: owner,
-        // and the lead's project access, without which every project's
-        // experiments read as not found.
+
         await joinDesignAsLead(db, devUserId)
         await db
           .insert(schema.userPreferences)
@@ -264,10 +214,6 @@ export function designDevSessionSteps(
       },
     },
     {
-      // The design steps use the fixture owner as the signing-identity
-      // verifier, and that leaves it as an Admin in the design
-      // workspace. Nobody there should see a test account in Members
-      // or Signatures, so drop it unless it is the dev session itself.
       name: 'design fixture owner not a member',
       run: async (db: ReturnType<typeof createDb>) => {
         if (devUserId === FIXTURE_USER_ID) return
@@ -360,7 +306,6 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  // Rejection reasons can be any value; narrow Error before logging and exiting.
   // oxlint-disable-next-line anti-slop/no-unknown-parameters
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error)

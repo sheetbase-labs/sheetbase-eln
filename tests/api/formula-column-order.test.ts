@@ -74,8 +74,7 @@ describe('formula write E2E: column ordering fix', () => {
          VALUES ($1,$2,'sheet','{}',1,$3)`,
         [blockId, recordId, userId],
       )
-      // The legacy public creation RPC is deliberately closed. Bootstrap
-      // this persistence fixture as its migration owner without reopening it.
+
       const sheet = (
         await admin.query<{
           result: Awaited<ReturnType<typeof createScientificTableAsMigrator>>
@@ -96,7 +95,7 @@ describe('formula write E2E: column ordering fix', () => {
       ).rows[0].result
       resource = sheet.table.resource_name
       expect(resource).toMatch(/^sheet_[a-z2-7]{26}$/)
-      // Reverse UUID order so an accidental ORDER BY id cannot pass.
+
       const columns = [...sheet.columns].sort((a, b) =>
         b.id.localeCompare(a.id),
       )
@@ -116,8 +115,7 @@ describe('formula write E2E: column ordering fix', () => {
       const [firstId, secondId] = [randomUUID(), randomUUID()].sort((a, b) =>
         b.localeCompare(a),
       )
-      // Row 1 is the earliest timestamp, not the smallest UUID or the first
-      // inserted row. Row 2's values expose a reference to the target row.
+
       const secondRow = (
         await admin.query<{ id: string; version: number }>(
           `INSERT INTO api.${resource}
@@ -171,9 +169,6 @@ describe('formula write E2E: column ordering fix', () => {
       )
       expect(result).toMatchObject({ status: 'supported', version: 1 })
 
-      // The real service login has no JWT. Its validated artifact cannot be
-      // replayed after rule revocation or suspension, even before row/version
-      // checks. Never add request claims to make the trusted path pass.
       if (!validatedWrite) throw new Error('Canonical writer did not run.')
       const artifact = validatedWrite
       await admin.query(
@@ -229,9 +224,6 @@ describe('formula write E2E: column ordering fix', () => {
           .rows,
       ).toEqual([])
 
-      // Read the durable artifact through authenticated PostgREST, not a
-      // captured write argument. Both references must bind to row 1 even
-      // though the formula itself belongs to row 2.
       const token = await mintPostgrestToken(secret, {
         userId,
         workspaceId,

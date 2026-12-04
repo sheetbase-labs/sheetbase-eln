@@ -1,24 +1,3 @@
-/**
- * COMP-07 — bridge from the ELN's canonical `ChartSpec` + `MaterialisedChart`
- * (ADR-0029) to `@sheetbase-labs/sheetbase-explorer`'s v3 figure model.
- *
- * The package's `FigureSvg` expresses the v3 figure vocabulary: markers and
- * polylines over a numeric x/y mapping, bar marks (grouped/stacked/normalised),
- * box marks (five-number summary + Tukey whiskers) and heatmap cells on a
- * category grid, plus reference lines and axes. This module is the single place
- * that translates the ELN's already-materialised rows (filters, transformations,
- * sampling, frozen snapshots) into that shape, so `chart-renderer.tsx` never
- * hand-rolls scales or colours.
- *
- * Every ELN chart kind maps to a v3 figure primitive (see COMP-07's report):
- * point/line, bar (grouped/stacked/normalised), summary, box, histogram (the
- * 0.4.0 bin primitive), violin (the 0.4.0 density primitive) and heatmap.
- *
- * Options the package's v3 figure ignores (so the ELN reports rather than fakes
- * them): per-series colours / palette (series tokens are chosen by index),
- * number formatting (the figure formats its own ticks), and axis reverse.
- * `display.gridlines` IS honoured by clearing the figure model's gridlines.
- */
 import { buildFigure, FIGURE_LAYOUT } from '@sheetbase-labs/sheetbase-explorer'
 import type {
   ChartKind as PackageChartKind,
@@ -40,18 +19,14 @@ import type {
   ReferenceOverlay,
 } from './chart-spec'
 
-/** Columns the synthesised package dataset uses; never surfaced to readers. */
 export const PACKAGE_X_COLUMN = '__x'
 export const PACKAGE_Y_COLUMN = '__y'
 export const PACKAGE_SERIES_COLUMN = '__series'
 
-/** Box-plot category (the ELN's series label); a band axis. */
 export const PACKAGE_CATEGORY_COLUMN = '__category'
 
-/** Heatmap cell value (the ELN's already-aggregated cell value). */
 export const PACKAGE_VALUE_COLUMN = '__value'
 
-/** Point/line types: a numeric x/y mapping drawn as markers/polylines. */
 const POINT_LINE: Partial<Record<ChartType, true>> = {
   line: true,
   scatter: true,
@@ -60,7 +35,6 @@ const POINT_LINE: Partial<Record<ChartType, true>> = {
   strip: true,
 }
 
-/** Bar-shaped types: categorical x, numeric y, one bar per series. */
 const BAR: Partial<Record<ChartType, true>> = {
   bar: true,
   grouped_bar: true,
@@ -71,16 +45,9 @@ const BAR: Partial<Record<ChartType, true>> = {
 const BOX: Partial<Record<ChartType, true>> = { box: true }
 const HEATMAP: Partial<Record<ChartType, true>> = { heatmap: true }
 
-/** Distribution kinds with their own v3 primitives (0.4.0). */
 const HISTOGRAM: Partial<Record<ChartType, true>> = { histogram: true }
 const VIOLIN: Partial<Record<ChartType, true>> = { violin: true }
 
-/**
- * Chart types the package's v3 figure draws. `bar` covers the ELN's `bar`,
- * `grouped_bar`, `stacked_bar` and `summary` (a bar chart of a statistic);
- * `box`, `histogram`, `violin` and `heatmap` map to the package's box, bin,
- * density and heatmap primitives.
- */
 export const PACKAGE_FIGURE_TYPES: readonly ChartType[] = CHART_TYPES.filter(
   (type) =>
     POINT_LINE[type] === true ||
@@ -91,22 +58,12 @@ export const PACKAGE_FIGURE_TYPES: readonly ChartType[] = CHART_TYPES.filter(
     HEATMAP[type] === true,
 )
 
-/**
- * Chart types the package's v3 figure genuinely has no primitive for. Empty at
- * 0.4.0: the histogram bin and violin density primitives complete the set.
- */
 export const PACKAGE_UNSUPPORTED_TYPES: readonly ChartType[] = []
 
 export function supportsPackageFigure(type: ChartType): boolean {
   return PACKAGE_FIGURE_TYPES.includes(type)
 }
 
-/**
- * Package kind handed to `buildFigure`. `line` makes the builder emit a
- * polyline for every series; the caller forces it for point/line types and
- * clears the polylines a scatter-style type must not connect (see
- * `applyRenderSemantics`).
- */
 export function packageFigureKind(type: ChartType): PackageChartKind {
   if (BAR[type]) return 'bar'
 
@@ -128,7 +85,6 @@ export function packageFigureKind(type: ChartType): PackageChartKind {
   return 'scatter'
 }
 
-/** Grouped vs stacked bars, honouring both the type and `typeParams.bar`. */
 export function packageBarLayout(
   spec: ChartSpec,
 ): NonNullable<PackageChartSpec['barLayout']> {
@@ -139,13 +95,11 @@ export function packageBarLayout(
   return 'grouped'
 }
 
-/** The three cell shapes a numeric cell may arrive as. */
 const NUMBER_CELL = z.number()
 const TEXT_CELL = z.string()
 const FLAG_CELL = z.boolean()
 const SERIES_TEXT = z.coerce.string()
 
-/** A cell's number, or null when it holds none (numeric text counts). */
 function numeric<Cell>(cell: Cell): number | null {
   const number = NUMBER_CELL.safeParse(cell)
 
@@ -166,7 +120,6 @@ function numeric<Cell>(cell: Cell): number | null {
   return null
 }
 
-/** A series key as its label text; an absent key reads as the em dash. */
 function seriesLabel<Value>(value: Value): string {
   return value === undefined || value === null ? '—' : SERIES_TEXT.parse(value)
 }
@@ -179,25 +132,6 @@ function columnMeta(
   return { key, kind, nullable: false, uniqueCount }
 }
 
-/**
- * Dataset of the materialised chart, in the shape each package primitive reads:
- *  - point/line and bar/summary: one row per plotted point (`__x`, `__y`,
- *    `__series`). Bars dedupe to the first value per (series, category), which
- *    is exactly what the ELN's own bar renderer showed.
- *  - box: one row per raw observation (`__category`, `__y`) taken from the
- *    materialised rows, so the package recomputes the same Tukey summary the
- *    ELN's materialiser produced (identical quantile + 1.5×IQR rules). The
- *    category carries the ELN's resolved series label.
- *  - histogram: one row per raw observation (`__x`, `__series`) so the package
- *    bins the same values the ELN materialiser binned, honouring `binWidth`
- *    over `bins` and grouping by series identifier.
- *  - violin: one row per raw observation (`__category`, `__y`, `__series`) so
- *    the package's KDE groups the same values the ELN materialiser grouped; the
- *    category carries the resolved series label (the band label) while the
- *    identifier keeps the series identity (colour + selection).
- *  - heatmap: one row per non-empty aggregated cell (`__x`, `__y`, `__value`)
- *    from the ELN's materialised grid, in the grid's own label order.
- */
 export function buildPackageDataset(
   spec: ChartSpec,
   materialised: MaterialisedChart,
@@ -241,8 +175,6 @@ function buildSeriesDataset(
     }
   }
 
-  // Bars order their category bands by first appearance, so sort the rows by
-  // category — the ELN's own bar renderer always plotted categories ascending.
   if (dedupe) {
     rows.sort(
       (a, b) => Number(a[PACKAGE_X_COLUMN]) - Number(b[PACKAGE_X_COLUMN]),
@@ -288,8 +220,6 @@ function buildBoxDataset(
     else valuesByKey.set(key, [value])
   }
 
-  // Iterate the materialised series so the boxes keep the ELN's series order
-  // and labels; the category bands then follow first appearance.
   const rows: Record<string, z.core.util.JSONType>[] = []
 
   for (const series of materialised.series) {
@@ -366,8 +296,6 @@ function buildViolinDataset(
   const yFieldId = spec.fields.y.fieldId
   const seriesFieldId = spec.fields.series?.fieldId ?? null
 
-  // The package band label is the category value, so carry the ELN's resolved
-  // series label; the identifier stays the grouping key for colour + selection.
   const labelByIdentifier = new Map(
     materialised.series.map((s) => [s.identifier, s.label]),
   )
@@ -421,8 +349,6 @@ function buildHeatmapDataset(materialised: MaterialisedChart): PackageDataset {
       heatmap.cells.map((cell) => [`${cell.x},${cell.y}`, cell]),
     )
 
-    // Iterate the grid in its own label order so the package's first-seen
-    // band order matches the ELN's sorted labels.
     for (let y = 0; y < yLabels.length; y++) {
       for (let x = 0; x < heatmap.xLabels.length; x++) {
         const cell = cellByPosition.get(`${x},${y}`)
@@ -461,7 +387,6 @@ function buildHeatmapDataset(materialised: MaterialisedChart): PackageDataset {
   }
 }
 
-/** Reference lines the package can draw. Bands and identity lines become nulls. */
 export function toPackageReferenceLines(
   overlays: ReferenceOverlay[] | undefined,
 ): NonNullable<PackageChartSpec['refLines']> | undefined {
@@ -488,11 +413,6 @@ export function toPackageReferenceLines(
   return lines.length ? lines : undefined
 }
 
-/**
- * Package spec for a figure. Colours are left to the package's v3 series
- * tokens (`series-a/b/c`); the ELN palette is not copied into the figure, so
- * no literal colour reaches the DOM.
- */
 export function buildPackageChartSpec(
   spec: ChartSpec,
   materialised: MaterialisedChart,
@@ -503,14 +423,13 @@ export function buildPackageChartSpec(
   const isBar = kind === 'bar'
   const isHistogram = kind === 'histogram'
   const isViolin = kind === 'violin'
-  // A categorical x axis (box, violin) has no numeric domain or scale.
+
   const bandX = isHeatmap || isBox || isViolin
   const grouped = isBar || isHistogram || POINT_LINE[spec.type] === true
 
   return {
     kind,
-    // Histogram bins the y-field values, so its numeric x is the value column;
-    // violin's x is the series band and its y the observed values.
+
     x: isHistogram
       ? PACKAGE_X_COLUMN
       : isBox || isViolin
@@ -536,18 +455,15 @@ export function buildPackageChartSpec(
     barGap: 0.1,
     barRadius: 2,
     barLayout: isBar ? packageBarLayout(spec) : 'grouped',
-    // Bin count is ignored when an explicit width is given (the package's
-    // `binEdges` rule, matching the ELN materialiser's `binWidth` precedence).
+
     histogramBins: spec.typeParams.histogram?.bins ?? 10,
     histogramBinWidth: spec.typeParams.histogram?.binWidth,
-    // The ELN histogram spec has no density option; counts are always shown.
+
     histogramDensity: false,
-    // No ELN bandwidth knob: the package's Silverman automatic matches the
-    // ELN's own `gaussianKde`.
+
     violinBandwidth: undefined,
     palette: [],
-    // A histogram's measured values ride the numeric x axis, so its axis title
-    // is the y-field label/unit and the count axis keeps the package default.
+
     xLabel: isHistogram ? materialised.yLabel : materialised.xLabel,
     yLabel: isHistogram ? undefined : materialised.yLabel,
     xUnit: isHistogram ? materialised.yUnit : materialised.xUnit,
@@ -569,14 +485,6 @@ export interface PackageFigureOptions {
   showYAxisTitle?: boolean
 }
 
-/**
- * Build the v3 figure for any package-rendered chart, then apply the ELN's
- * render semantics: a scatter draws markers only, a line keeps its connecting
- * polyline, and a fitted (or otherwise `renderAs: 'line'`) series inside a
- * scatter keeps a connecting line without markers — the package's own `Chart`
- * cannot mix line and marker series, so the per-series intent is applied to
- * the returned model instead. `FigureSvg` renders it.
- */
 export function buildPackageFigure(
   spec: ChartSpec,
   materialised: MaterialisedChart,
@@ -590,15 +498,12 @@ export function buildPackageFigure(
 
   const packageSpec = buildPackageChartSpec(spec, materialised)
 
-  // Build point/line types with `line` so every series carries polyline
-  // geometry; the per-series render semantics below drop or keep it.
   if (pointLine) packageSpec.kind = 'line'
 
   const figure = buildFigure(dataset, packageSpec, {
     width: options.width ?? FIGURE_LAYOUT.width,
     height: options.height ?? FIGURE_LAYOUT.height,
-    // Box and violin categories are self-labelling, so the design omits the
-    // x-axis title for both.
+
     showXAxisTitle:
       options.showXAxisTitle ?? (spec.type !== 'box' && spec.type !== 'violin'),
     showYAxisTitle: options.showYAxisTitle ?? true,
@@ -616,14 +521,6 @@ export function buildPackageFigure(
   return { ...model, ariaLabel: pointLineAriaLabel(spec, materialised) }
 }
 
-/**
- * The plot's accessible name. `buildFigure` names the figure after the kind it
- * was built with, and the point/line family is built as `line` (so every series
- * carries the polyline geometry the semantics above keep or drop) — which would
- * announce a scatter, scatter-with-line, connected-scatter or strip chart as a
- * line chart. The name is built from the type the reader chose instead, over
- * the axes the figure draws, with their units.
- */
 function pointLineAriaLabel(
   spec: ChartSpec,
   materialised: MaterialisedChart,
@@ -665,12 +562,6 @@ function applyRenderSemantics(
   return { ...figure, series: modelSeries }
 }
 
-/**
- * Apply the ELN display options the package's figure model carries. The package
- * ignores `showGrid` when it draws the figure (it renders `figure.gridlines`
- * verbatim), so clearing the model's gridlines is how `display.gridlines=false`
- * is honoured without hand-rolling geometry.
- */
 function applyDisplayOptions(
   figure: FigureModel,
   spec: ChartSpec,
@@ -682,12 +573,6 @@ function applyDisplayOptions(
   return figure
 }
 
-/**
- * Map a data value to the figure's pixel coordinate on a numeric axis.
- * `FigureSvg` exposes no scale, so the axis kind comes from the spec. Used by
- * the renderer's overlay for the marks the package's figure model has no
- * primitive for — reference bands, identity lines, annotations and error bars.
- */
 export function figureValueToPx(
   figure: FigureModel,
   axis: 'x' | 'y',
@@ -713,12 +598,6 @@ export function figureValueToPx(
   return p0 + ((value - v0) / (v1 - v0 || 1)) * (p1 - p0)
 }
 
-/**
- * Map a category value to the pixel coordinate of its band on a band axis
- * (bar/box/heatmap). Categories are evenly spaced, so a numeric category maps
- * linearly across the band centres — matching the ELN's own categorical
- * renderers. Falls back to the numeric axis mapping when there is no band axis.
- */
 export function figureCategoryToPx(figure: FigureModel, value: number): number {
   const bands = figure.x.bands
 

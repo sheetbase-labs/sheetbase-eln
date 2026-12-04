@@ -1,7 +1,3 @@
-/**
- * Reagent ordering screens: the Orders list on the Materials page and the
- * dialogs that move an order along (request, mark ordered, receive, cancel).
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { Link, useRouteContext } from '@tanstack/react-router'
@@ -83,7 +79,6 @@ export function useReagentOrders() {
   })
 }
 
-/** What each order cost; empty for anyone who may not read prices. */
 export function useReagentOrderPrices(enabled: boolean) {
   return useQuery({
     queryKey: reagentOrderQueryKeys.prices,
@@ -125,10 +120,6 @@ function useRefreshOrders() {
 function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
-
-// ---------------------------------------------------------------------------
-// Request
-// ---------------------------------------------------------------------------
 
 export interface ReorderMaterial {
   uuid: string
@@ -260,13 +251,8 @@ export function RequestReorderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Mark ordered
-// ---------------------------------------------------------------------------
-
 const OTHER_SUPPLIER = '__other__'
 
-/** The price and currency fields shared by placing an order and editing its price. */
 function PriceFields({
   price,
   currency,
@@ -320,7 +306,6 @@ function PriceFields({
   )
 }
 
-/** A price typed in a form: empty means none, otherwise zero or more. */
 function parsePrice(text: string): number | null | 'invalid' {
   if (text.trim() === '') return null
   const value = Number(text)
@@ -349,8 +334,6 @@ function MarkOrderedDialog({
 
   const hasList = list.suppliers.length > 0
 
-  // With a supplier list the order starts on the supplier whose name matches
-  // what the material says; without one it is a plain name.
   const matching = hasList
     ? list.suppliers.find(
         (s) =>
@@ -525,11 +508,6 @@ function MarkOrderedDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Price
-// ---------------------------------------------------------------------------
-
-/** Enter, change or remove what an order cost. */
 export function OrderPriceDialog({
   order,
   current,
@@ -642,10 +620,6 @@ export function OrderPriceDialog({
     </Dialog>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Receive
-// ---------------------------------------------------------------------------
 
 function ReceiveOrderDialog({
   order,
@@ -793,10 +767,6 @@ function ReceiveOrderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Cancel
-// ---------------------------------------------------------------------------
-
 function CancelOrderDialog({
   order,
   onClose,
@@ -863,13 +833,8 @@ function CancelOrderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// The Orders list
-// ---------------------------------------------------------------------------
-
 type OrderFilter = 'open' | ReagentOrderStatus | 'all'
 
-/** Whether a tab's key names one of the order filters. */
 function isOrderFilter(value: string): value is OrderFilter {
   return FILTERS.some((filter) => filter === value)
 }

@@ -18,13 +18,6 @@ import type { DataClient } from '#/lib/data-client'
 import { describePlace, fetchSamplePosition } from '#/lib/storage-positions'
 import type { PlaceChoice } from '#/lib/storage-positions'
 
-/**
- * Move a sample, or put it in storage for the first time: where it is now, and
- * a free position in a box to put it in. A place that isn't in the storage
- * setup can still be typed. A move to where the sample already is would change
- * nothing, so it is held with the reason rather than sent for the server to
- * refuse.
- */
 export function MoveSampleDialog({
   open,
   onOpenChange,
@@ -40,7 +33,7 @@ export function MoveSampleDialog({
   sample: { id: string; identifier: string; storageLocation: string | null }
   busy: boolean
   onSubmit: (choice: PlaceChoice) => void
-  /** Supplied when the page already holds the typed places; else they are fetched. */
+
   locations?: readonly string[]
   canManageStorage?: boolean
   client?: DataClient

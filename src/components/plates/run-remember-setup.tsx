@@ -1,8 +1,3 @@
-/**
- * Remembering a run's settings for the next plate of the assay, from the run's
- * Analysis settings: on the design the run follows, or as a new assay when it
- * follows none.
- */
 import { useState } from 'react'
 import { useRouteContext } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -45,8 +40,6 @@ export function useRememberFromRun({
   const [choice, setChoice] = useState<boolean | null>(null)
   const [name, setName] = useState('')
 
-  // A design with nothing remembered yet is offered the settings; one that
-  // already has a setup keeps it unless the person asks to replace it.
   const onDesign = design !== null && (choice ?? design.setup === null)
   const asNew = run.design_id === null && name.trim() !== ''
 

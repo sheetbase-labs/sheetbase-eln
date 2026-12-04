@@ -1,13 +1,3 @@
-/**
- * AUTO-03 — pipeline_output notebook block preview: references a Pipeline
- * run and links to its produced Dataset Version.
- *
- * PIPE-03 — when the block is linked to a proposal (`proposalId`) the block
- * renders that proposal in place. The preview is a read-only rendering (it is
- * used in the reader, print and submit views, and cannot tell a signed
- * notebook from a draft), so it shows Compare and a route to the decision
- * surface and never posts a decision itself.
- */
 import { t } from '#/copy'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/icons'
@@ -109,7 +99,6 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
   )
 }
 
-/** Reader/print/submit never acquire proposal decision controls. */
 function LinkedProposalPreview({
   proposalId,
   runId,

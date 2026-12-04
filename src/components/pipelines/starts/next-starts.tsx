@@ -16,8 +16,6 @@ import type { StartRules } from '#/lib/pipelines/start-rules'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 import { scheduleSpecLabel } from '#/routes/pipelines/-schedule-labels'
 
-/** The next timed starts across every enabled schedule, as the rules would
- * treat them: one outside the hours is shown, and shown as skipped. */
 export function NextStarts({
   schedules,
   rules,

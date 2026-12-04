@@ -1,7 +1,3 @@
-/**
- * Role-configurable settings access: defaults, owner override, the server
- * gates on the settings RPCs, and who may change the mapping.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

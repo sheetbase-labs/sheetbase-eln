@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import type { DataClient } from './data-client'
 
-/** A controlled version uses the immutable revisions.id as its identity. */
 export const protocolVersionSchema = z.object({
   id: z.uuid(),
   workspace_id: z.uuid(),
@@ -25,7 +24,7 @@ export const protocolAcknowledgementSchema = z.object({
   protocol_version_id: z.uuid(),
   user_id: z.string(),
   acknowledged_at: z.iso.datetime({ offset: true }),
-  /** Set when someone else recorded the training, e.g. given in person. */
+
   recorded_by_user_id: z.string().nullish(),
   notes: z.string().nullish(),
 })
@@ -64,28 +63,17 @@ export async function fetchProtocolAcknowledgements(
   return z.array(protocolAcknowledgementSchema).parse(rows)
 }
 
-/** The server stamps the human actor and time; no client-supplied user/date. */
 export async function acknowledgeProtocolVersion(
   client: DataClient,
   protocolVersionId: string,
 ): Promise<ProtocolAcknowledgement> {
   const row = await client.rpc<unknown>('acknowledge_protocol_version', {
-    // The database function takes p_version_id (former migration 0328), not
-    // p_protocol_version_id: naming it wrong makes PostgREST answer 404.
     p_version_id: z.uuid().parse(protocolVersionId),
   })
 
   return protocolAcknowledgementSchema.parse(row)
 }
 
-/**
- * LAB-07 / GOV-01 — whether the acting identity may acknowledge at all.
- * `api.acknowledge_protocol_version` gates on `api.is_workspace_writer`
- * (former migration 0335), the same capability the protocol start guard enforces. The
- * surface asks that exact question so it never offers a control the server
- * would refuse; the RPC's disclosure-avoiding refusal wording is left intact
- * for the paths that still reach it.
- */
 export async function fetchProtocolAcknowledgeWriter(
   client: DataClient,
   workspaceId: string,
@@ -114,7 +102,6 @@ export async function createProtocolVersion(
   return protocolVersionSchema.parse(row)
 }
 
-/** Approval is separate and uses the existing approval_requests RPCs. */
 export async function setProtocolVersionStatus(
   client: DataClient,
   input: {
@@ -134,7 +121,6 @@ export async function setProtocolVersionStatus(
   return protocolVersionSchema.parse(row)
 }
 
-/** Where one person stands on a protocol, read from their acknowledgements. */
 export const protocolTrainingStatusSchema = z.object({
   protocol_record_id: z.uuid(),
   user_id: z.string(),
@@ -175,7 +161,6 @@ export async function fetchProtocolTrainingStatus(
   return z.array(protocolTrainingStatusSchema).parse(rows)
 }
 
-/** Put a member on the protocol's roster, optionally by a date. */
 export async function assignProtocolTraining(
   client: DataClient,
   input: {
@@ -203,7 +188,6 @@ export async function unassignProtocolTraining(
   })
 }
 
-/** Training given in person: the acknowledgement is theirs, the trainer is named. */
 export async function recordProtocolTrained(
   client: DataClient,
   input: { versionId: string; userId: string; notes?: string },

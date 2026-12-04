@@ -1,18 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-/**
- * SET-03.1 — the caller's own display name.
- *
- * Better Auth's HTTP `update-user` endpoint only knows about sessions it minted,
- * so an auth-free development deployment (fixed identity, no cookie) answered
- * 401 and the profile form reported "Unauthorized" without saving anything.
- * This runs on the server instead: the change goes through Better Auth wherever
- * sign-in is configured, and otherwise writes the same `internal.user` row the
- * shell, the members list and signing capture read.
- */
-
-/** `update_workspace_name` and the surrounding RPCs allow 1–120 characters. */
 const MAX_NAME_LENGTH = 120
 
 export const updateProfileNameFn = createServerFn({ method: 'POST' })
@@ -28,8 +16,6 @@ export const updateProfileNameFn = createServerFn({ method: 'POST' })
       )
     }
 
-    // Loaded inside the handler: `#/lib/auth` reads server-only env and the DB
-    // client, and a static import would pull it into the browser bundle.
     const [
       { getRequestHeaders },
       { getCurrentContext },
@@ -50,8 +36,6 @@ export const updateProfileNameFn = createServerFn({ method: 'POST' })
     }
 
     if (isDevAuthFreeEnabled()) {
-      // No Better Auth session exists to carry the write, so apply the same
-      // update Better Auth would make to the row its identity is read from.
       const { eq } = await import('drizzle-orm')
       const { db } = await import('#/db/client.server')
       const { user } = await import('#/db/schema')

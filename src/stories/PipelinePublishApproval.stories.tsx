@@ -11,13 +11,6 @@ import type { ApprovalRequest } from '#/lib/approval-requests'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 import { screenRoutes } from './screen-stories'
 
-/**
- * Asking an admin to approve a pipeline version (`src/components/pipelines/activity/`).
- *
- * The publish button asks, waits and sends an approver to the request; the
- * request card shows who asked, the text diff and what this person can do; the
- * feed lists what happened. All are prop-driven, so these are their real inputs.
- */
 const meta = {
   title: 'Pipelines/Publish approval',
   parameters: {
@@ -121,7 +114,6 @@ function approval(seen: {
 const who = (id: string | null | undefined) =>
   id === 'u-2' ? 'Priya Shah' : 'Gareth'
 
-/** A draft nobody has asked about: the button opens the reason dialog. */
 export const ButtonReady: Story = {
   render: () => (
     <PublishButton
@@ -138,7 +130,6 @@ export const ButtonReady: Story = {
   ),
 }
 
-/** The asker sees that the request is waiting. */
 export const ButtonWaiting: Story = {
   render: () => (
     <PublishButton
@@ -155,7 +146,6 @@ export const ButtonWaiting: Story = {
   ),
 }
 
-/** An approver is sent to the request. */
 export const ButtonReview: Story = {
   render: () => (
     <PublishButton
@@ -172,7 +162,6 @@ export const ButtonReview: Story = {
   ),
 }
 
-/** What an admin reads: who asked, why, the diff, and the decision. */
 export const RequestForApprover: Story = {
   render: () => (
     <PublishRequestCard
@@ -187,7 +176,6 @@ export const RequestForApprover: Story = {
   ),
 }
 
-/** The diff on its own, against the published version. */
 export const Diff: Story = {
   render: () => <VersionDiffView draft={draft} published={published} />,
 }
@@ -219,7 +207,6 @@ const events: ActivityEvent[] = [
   },
 ]
 
-/** Drafts, requests and publishing, newest first. */
 export const Feed: Story = {
   render: () => <ActivityFeed events={events} actorLabel={who} />,
 }

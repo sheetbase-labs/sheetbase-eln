@@ -49,10 +49,8 @@ type EvidenceRevision = NonNullable<
   Awaited<ReturnType<typeof fetchRevisionRow>>
 >
 
-/** One block of a frozen revision, as the grid shows it. */
 type FrozenBlock = EvidenceRevision['block_snapshot'][number]
 
-/** One line of a block's content: its text, or the keys it holds. */
 function textSummary(payload: FrozenBlock['payload']): string {
   const text = payload.text ?? payload.title ?? payload.value
   const decoded = z.string().safeParse(text)
@@ -90,7 +88,6 @@ const frozenBlockColumns: RegistryColumn<FrozenBlock>[] = [
   },
 ]
 
-/** What this revision is, how it stands, and what can be done with it. */
 function EvidenceHeader({
   identifier,
   title,
@@ -192,7 +189,6 @@ function EvidenceHeader({
   )
 }
 
-/** The frozen blocks, as the desktop table and the phone list. */
 function FrozenRevisionContent({
   blocks,
   signed,
@@ -277,7 +273,6 @@ function FrozenRevisionContent({
   )
 }
 
-/** The integrity, signature and amendment facts folded into the inspector. */
 function EvidenceInspectorPanel({
   recordId,
   revisionId,
@@ -340,7 +335,6 @@ function EvidenceInspectorPanel({
   )
 }
 
-/** The amendment dialog: a reason, then the new draft opens. */
 function AmendmentDialog({
   open,
   onOpenChange,
@@ -412,8 +406,6 @@ export function EvidencePage() {
 
   const record = recordQuery.data
 
-  // Whether anyone has signed this revision decides what the page may call
-  // it: submitted evidence is frozen, but only a signature makes it signed.
   const signatureRows = useQuery({
     queryKey: signatureQueryKeys.forRecord(recordId),
     queryFn: () => fetchSignaturesForRecord(notebookDataClient, recordId),
@@ -522,9 +514,6 @@ export function EvidencePage() {
   const blocks = [...revision.block_snapshot].sort((a, b) => a.order - b.order)
   const digest = revision.integrity_digest ?? '—'
 
-  // The package endpoint answers 404 for a revision the caller cannot read and
-  // 500 for a build failure. Fetch it here so a refusal is a message beside the
-  // button instead of a raw error page replacing the evidence.
   async function exportFile(path: string, fallbackName: string) {
     setExporting(true)
 

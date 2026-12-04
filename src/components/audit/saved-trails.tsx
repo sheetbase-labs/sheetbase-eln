@@ -5,8 +5,6 @@ import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import { listTrailEvidence } from '#/lib/trail-evidence'
 import { t } from '#/copy'
 
-/** The trails people saved against this record: the pages they looked at,
- * in order, kept as part of its evidence. Nothing shows when there are none. */
 export function SavedTrails({ recordId }: { recordId: string }) {
   const trails = useQuery({
     queryKey: ['ui-port', 'trail-evidence', recordId],

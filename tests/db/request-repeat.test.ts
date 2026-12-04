@@ -1,12 +1,3 @@
-/**
- * DSET-01.4 — request repeat.
- *
- * One atomic SECURITY DEFINER RPC derives a dilution sample (LAB-01's existing
- * sample + record_links lineage model) and plans the Dataset rows that will
- * hold the repeat measurement (DSET-01.3). Covers success, lineage, the
- * no-values/scheduled state of the planned rows, rollback atomicity, duplicate
- * rejection and workspace/viewer denial.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -72,7 +63,7 @@ beforeAll(async () => {
   await migrator.query(
     `UPDATE api.dataset_schema_versions SET lifecycle = 'active', published_at = now() WHERE id = '${SCHEMA_VERSION}'`,
   )
-  // Dataset A uses the rich schema; Dataset B is a minimal cross-workspace target.
+
   await migrator.query(
     `INSERT INTO api.datasets (id, workspace_id, schema_version_id, name, primary_project_id, created_by_user_id) VALUES
       ('${DATASET_A}', '${WS_A}', '${SCHEMA_VERSION}', 'Repeat A dataset', '${PROJECT_A}', '${MEMBER}')`,
@@ -84,7 +75,7 @@ beforeAll(async () => {
     `INSERT INTO api.records (id, workspace_id, project_id, kind, identifier, title, status, properties, created_by_user_id) VALUES
       ('${SOURCE_SAMPLE}', '${WS_A}', '${PROJECT_A}', 'sample', 'SMP-REPEAT-0001', 'Source plasma', 'available', '{"quantity":5,"quantityUnit":"mL","storageLocation":"Freezer A"}'::jsonb, '${MEMBER}')`,
   )
-  // Minimal schema/dataset in WS_B to prove cross-workspace refusal.
+
   await migrator.query(
     `INSERT INTO api.dataset_schema_definitions (id, workspace_id, key, name, lifecycle) VALUES ('00000000-0000-4000-8000-00000000e0b4', '${WS_B}', 'repeat_schema_b', 'Repeat schema B', 'draft')`,
   )
@@ -170,7 +161,6 @@ describe('api.request_repeat', () => {
     expect(Number(result.sample.properties.quantity)).toBe(1)
     expect(result.plannedRowIds).toHaveLength(2)
 
-    // Lineage uses the existing record_links model: source sample -> derived.
     const { rows: links } = await member.query<{
       target_record_id: string
       target_kind: string
@@ -189,7 +179,6 @@ describe('api.request_repeat', () => {
     expect(links[0]!.link_metadata.sourceDatasetId).toBe(DATASET_A)
     expect(links[0]!.link_metadata.sourceRowId).toBe(ROW_A)
 
-    // The derived sample gets a creation event; the source is untouched.
     const { rows: events } = await member.query<{ operation: string }>(
       `SELECT operation FROM api.sample_events WHERE record_id = $1`,
       [result.sample.id],
@@ -201,7 +190,6 @@ describe('api.request_repeat', () => {
     )
     expect(sourceEvents).toHaveLength(0)
 
-    // Planned rows: status planned, scheduled time, and no values.
     const { rows: planned } = await member.query<{
       id: string
       status: string
@@ -396,11 +384,9 @@ describe('api.request_repeat', () => {
   })
 
   it('denies a non-member and another workspace', async () => {
-    // Outsider claims WS_A but has no membership there.
     const nonMember = await asUser(OUTSIDER, WS_A)
     await expectDenied(requestRepeat(nonMember), '42501')
 
-    // Outsider in WS_B cannot repeat a WS_A sample into a WS_A dataset.
     const otherWorkspace = await asUser(OUTSIDER, WS_B)
     await expectDenied(requestRepeat(otherWorkspace), '42501')
   })

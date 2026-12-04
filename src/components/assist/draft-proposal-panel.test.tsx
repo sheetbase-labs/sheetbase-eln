@@ -1,9 +1,3 @@
-/**
- * DraftProposalPanel tests (ASSIST-02). Every proposal renders
- * preview-before-commit: a marked-generated banner, the preview, source
- * citations, and Accept/Discard. The panel never mutates — Accept and
- * Discard only call the host callbacks, and Discard leaves zero state.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -124,7 +118,7 @@ describe('DraftProposalPanel', () => {
       />,
     )
     expect(screen.getByText(/Draft preview/)).toBeTruthy()
-    // Title and preview both name the draft; both must render.
+
     expect(
       screen.getAllByText(/Draft summary for/).length,
     ).toBeGreaterThanOrEqual(2)

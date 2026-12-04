@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { PluginRecordList } from '#/components/plugins/plugin-record-panel'
 import type { PluginFlag } from '#/lib/plugin-record-data'
 
-/** What plugins added to a record: a sign-off step, a hold and a summary. */
 const step: PluginFlag = {
   id: 'f1',
   extension_key: 'lab-rules',
@@ -66,5 +65,4 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** The person who made the change is not offered the button. */
 export const MadeTheChange: Story = { args: { myUserId: 'maker' } }

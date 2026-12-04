@@ -1,4 +1,3 @@
-/** One read for the model: the rows of a measurement table across datasets. */
 import {
   isMeasurementResultsReadTool,
   measurementResultsReadDefs,

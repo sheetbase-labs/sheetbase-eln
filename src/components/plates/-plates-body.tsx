@@ -1,8 +1,3 @@
-/**
- * What the Plates page shows under its tabs: the run list, the potency panel,
- * the quality panel, or the worklists — each with its own loading, failure and
- * empty state.
- */
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 
@@ -96,7 +91,6 @@ export function PlatesBody({
   )
 }
 
-/** The runs table, with its loading, failure and empty states. */
 function PlateRunsTab({
   runs,
   visibleRuns,
@@ -151,7 +145,6 @@ function PlateRunsTab({
   )
 }
 
-/** The worklists table, with its loading, failure and empty states. */
 function PlateWorklistsTab({
   worklists,
   visibleWorklists,

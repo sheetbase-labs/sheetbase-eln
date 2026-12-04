@@ -1,8 +1,3 @@
-/**
- * Out of office (migration 0091): who is away, and who covers the reviews
- * waiting on them. The database applies the cover; this module reads the
- * absences, sets and cancels one, and works out how each reads in a list.
- */
 import type { DataClient } from './data-client'
 import { now } from './clock'
 
@@ -33,7 +28,6 @@ export const absenceKeys = {
   all: (workspaceId: string) => ['absences', workspaceId] as const,
 }
 
-/** Today as a calendar day (`2026-11-06`), on the app's clock. */
 export function today(): string {
   return now().toISOString().slice(0, 10)
 }
@@ -58,7 +52,6 @@ export function absenceState(
   return absence.startsOn > on ? 'coming' : 'away'
 }
 
-/** Absences not cancelled and not yet over, soonest first. */
 export async function fetchAbsences(
   c: DataClient,
   workspaceId: string,
@@ -71,7 +64,6 @@ export async function fetchAbsences(
   return rows.map(toAbsence)
 }
 
-/** The absence a person is on, or has set for later, if any. */
 export function absenceOf(
   absences: readonly Absence[],
   userId: string,

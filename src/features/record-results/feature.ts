@@ -1,8 +1,3 @@
-/**
- * Results on a record: every dataset row that links to a record, grouped by
- * measurement table, on the record's own page and on the API, MCP, the
- * assistant and in pipelines. Reading only, so it sends no events.
- */
 import {
   RECORD_RESULTS_OPERATIONS,
   RECORD_RESULTS_READ_TOOL,

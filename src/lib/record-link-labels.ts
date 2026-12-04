@@ -1,10 +1,3 @@
-/**
- * The records a measurement table column links to, by id.
- *
- * A link column stores the record's UUID. People read the record's identifier
- * (SMP-2231), so every screen that shows a link column looks the ids up here,
- * in small batches: the data proxy refuses a query value past 500 characters.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { z } from 'zod'
@@ -20,14 +13,12 @@ export interface RecordLinkLabel {
   title: string
 }
 
-/** Ids per read: 12 UUIDs plus commas stay well under the proxy's limit. */
 const IDS_PER_READ = 12
 
 export type RecordLinkLabels = Readonly<
   Record<string, RecordLinkLabel | undefined>
 >
 
-/** The page kind a link opens: the record's own page, else the record page. */
 export function recordLinkObjectKind(kind: string): ObjectKind {
   return isLinkableObjectKind(kind) ? kind : 'record'
 }
@@ -60,7 +51,6 @@ export async function fetchRecordLinkLabels(
 
 const idSchema = z.string().min(1)
 
-/** The ids a column's cells hold, in any order, without blanks or repeats. */
 export function linkedRecordIds(values: readonly unknown[]): string[] {
   const ids = new Set<string>()
 
@@ -75,7 +65,6 @@ export function linkedRecordIds(values: readonly unknown[]): string[] {
   return [...ids]
 }
 
-/** Labels for the records a screen's link cells hold. */
 export function useRecordLinkLabels(ids: readonly string[]) {
   const key = [...ids].sort()
 

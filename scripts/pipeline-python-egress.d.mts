@@ -1,7 +1,3 @@
-/**
- * The allow-listing egress proxy is plain JavaScript (it runs inside the Python
- * runner's own process), so its shape is declared here for the tests.
- */
 import type { Server } from 'node:http'
 
 export declare function hostAllowed(allowed: string[], host: string): boolean

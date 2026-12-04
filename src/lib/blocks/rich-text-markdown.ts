@@ -1,10 +1,3 @@
-/**
- * A rich-text block and Markdown, both ways. A project's description is kept
- * as Markdown (so the API, the assistant and a webhook read plain text) and
- * written in the notebook's own editor, which holds a rich-text document.
- * Only what that editor can make is handled: paragraphs, two heading levels,
- * bullet and numbered lists, and bold, italic, code, sub/superscript and links.
- */
 import type {
   RichTextDocument,
   RichTextHeadingNode,
@@ -104,7 +97,6 @@ interface OpenList {
   item: RichTextListItemNode | null
 }
 
-/** Markdown to the notebook's rich-text document. */
 export function markdownToRichText(markdown: string): RichTextDocument {
   const content: RichTextDocument['content'] = []
   let paragraph: string[] = []
@@ -250,7 +242,6 @@ function block(node: RichTextDocument['content'][number]): string {
   return list(node, 0).join('\n')
 }
 
-/** The notebook's rich-text document as Markdown; an empty document is ''. */
 export function richTextToMarkdown(doc: RichTextDocument): string {
   return doc.content
     .map(block)

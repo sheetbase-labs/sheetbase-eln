@@ -1,8 +1,3 @@
-/**
- * The shared record page on a stored sample of the design seed: one main
- * action with the rest under ⋯, Follow in the pane header, History at the far
- * end of the tabs, and the label, links and activity in the side panel.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'

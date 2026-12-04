@@ -17,13 +17,6 @@ import {
 } from '#/components/ui/command'
 import { Icon } from '#/components/icons'
 
-/**
- * The forward kit's Command (src/components/ui/command.tsx): the one
- * grouped, keyboard-driven list. It is what the search palette, the record
- * pickers and the notebook's add-block menu compose, and it replaced the
- * legacy cmdk palette (`src/components/ui/command.tsx`) which this change
- * deleted.
- */
 const meta = {
   title: 'UI/Command',
   component: Command,
@@ -92,7 +85,6 @@ export const Loading: Story = {
   ),
 }
 
-/** The picker form: a CommandPopover on a trigger button. */
 export const Picker: Story = {
   render: (args) => {
     const [open, setOpen] = useState(true)
@@ -112,7 +104,6 @@ export const Picker: Story = {
   },
 }
 
-/** The modal form: a CommandDialog. */
 export const Dialog: Story = {
   render: (args) => {
     const [open, setOpen] = useState(true)

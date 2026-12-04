@@ -1,10 +1,3 @@
-/**
- * Quality control in the Inbox and in gates (migration qc_inbox_and_gates): a
- * series that is out of range with a breach nobody has looked at shows in the
- * Inbox of the person who tracks it and of the instrument's owner, and holds a
- * gate that waits on quality control.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -135,7 +128,7 @@ describe('the Inbox', () => {
     await point(maker, b.id, 109)
 
     const mine = await inbox(maker)
-    // One item for the instrument, naming both series and the rule.
+
     expect(mine).toHaveLength(1)
     expect(mine[0]).toMatchObject({
       title: 'Plate reader 9',
@@ -164,7 +157,7 @@ describe('the Inbox', () => {
     expect((await inbox(maker)).some((i) => i.reason.includes('Gain'))).toBe(
       false,
     )
-    // The old breach is still open but the series recovered; acknowledging it is harmless.
+
     await maker.query(`select api.acknowledge_qc_point($1)`, [bad.id])
 
     const t = await newSeries(maker, 'Noise')

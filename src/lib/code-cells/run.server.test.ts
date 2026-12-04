@@ -78,8 +78,6 @@ describe('code cell Python input handoff', () => {
   )
 })
 
-// The real module opens the database; a session check against the fake deps is
-// all these tests need.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- request-auth opens the database connection at import; the handler under test takes its session deps as an argument, so only the module wiring is replaced.
 vi.mock('../request-auth', () => ({
   realSessionAuthDeps: {},
@@ -111,11 +109,9 @@ const BLOCK = '22222222-2222-4222-8222-222222222222'
 const VERSION = '33333333-3333-4333-8333-333333333333'
 const RUN = '44444444-4444-4444-8444-444444444444'
 
-/** A JSON value a cell's request or response carries. */
 type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/** One fixture row: the JSON a dataset or Python response returns. */
 type FixtureRow = Record<string, JsonValue>
 
 const dataset = {

@@ -1,26 +1,3 @@
-/**
- * POST /api/plugins/data: the data and search points, called from the app's own
- * screens as the signed-in person.
- *
- * - `import`: read a file with a plugin importer into a table;
- * - `connector`: pull data in with a plugin connector;
- * - `export`: write rows as a file with a plugin exporter;
- * - `publish`: send rows to another system with a plugin publisher;
- * - `preview`: show what is inside a file with a plugin preview;
- * - `check`: run a plugin check on a table;
- * - `sameness-key`: work out the key a registry model's same-thing rule gives;
- * - `instrument-parse`: read an instrument's file into a table with a plugin
- *   instrument parser;
- * - `barcode`: draw a code with a plugin barcode format; `barcode-parse` turns
- *   the text a scanner read into the value it stands for;
- * - `label`: the lines a plugin label layout prints for a record;
- * - `gate-check`: run a plugin check on a table of an experiment for a gate,
- *   reading the table here and storing the answer for the gate to read.
- *
- * Same sign-in, workspace and rate limit as `/api/plugins/run`; the plugin
- * runtime does the rest (see `data-runtime.server.ts`). Searching, same-thing
- * rules and event reactions are called by the server itself, not from here.
- */
 import { z } from 'zod'
 
 import { defaultGateCheckDeps, runGateCheck } from './gate-check.server'
@@ -162,7 +139,6 @@ export async function handleExtensionData(
     const text = await request.text()
     size = text.length
 
-    // The most any plugin here takes; the plugin's own limit is checked once we know which.
     if (size > (await largestDataLimitBytes(deps.runtime, member.workspaceId)))
       return refuse(413, 'That is too much data to send to a plugin.')
     raw = JSON.parse(text)

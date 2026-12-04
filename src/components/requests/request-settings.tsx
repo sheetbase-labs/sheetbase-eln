@@ -1,7 +1,3 @@
-/**
- * The Requests box on a model: tick it and people can ask for this kind of work
- * from the Requests page. Choose who handles the requests.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

@@ -14,7 +14,6 @@ import type { DataClient } from './data-client'
 const WS = '33333333-3333-4333-8333-333333333333'
 const base = { title: 'T', summary: 'S' }
 
-/** One fixture row: the JSON a workspace read returns. */
 type FixtureValue =
   | string
   | number
@@ -29,7 +28,6 @@ type Rows = Partial<
   Record<string, FixtureRow[] | ((query: string) => FixtureRow[])>
 >
 
-/** What `context` hands a proposal builder, plus the reads it made. */
 interface FixtureContext {
   ctx: LabToolContext
   calls: string[]

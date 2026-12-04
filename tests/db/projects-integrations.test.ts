@@ -57,7 +57,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** Like a personal token: the person's sub and no browser session. */
 async function token(userId: string) {
   const client = await asRole('authenticator')
   clients.push(client)
@@ -218,7 +217,6 @@ describe('steward views', () => {
     )
     const audit = names.rows.find((row) => row.view_key === 'audit_log')!
     const columns = await migrator.query<{ column_name: string }>(
-      // information_schema hides columns the reader has no rights on.
       `SELECT attname AS column_name FROM pg_attribute
         WHERE attrelid = format('data.%I', $1::text)::regclass AND attnum > 0 AND NOT attisdropped`,
       [audit.view_name],

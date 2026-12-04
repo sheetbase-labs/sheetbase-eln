@@ -3,20 +3,18 @@ import type { BlockPayloadFields } from '#/lib/blocks/validators'
 import type { NotebookTemplateConfiguration } from '#/lib/notebook-template'
 import { t } from '#/copy'
 
-/** What a template will make, cut to a readable length. */
 export interface TemplateOutline {
   lines: OutlineLine[]
-  /** How many lines the cut left out. */
+
   more: number
 }
 
-/** One line of what a template will put in the new notebook. */
 export interface OutlineLine {
   id: string
-  /** `part` heads a day; `item` is a block, sheet or section under it. */
+
   kind: 'part' | 'item'
   label: string
-  /** The kind of block, for the small mark after the label. */
+
   note?: string
 }
 
@@ -44,10 +42,6 @@ function narrativeLabel(
   return text.length > 70 ? `${text.slice(0, 69)}…` : text
 }
 
-/**
- * What a published template makes: its days (parts), then its sections, steps
- * and sheets in order. Long templates are cut with a count of what is left.
- */
 export function templateOutline(
   configuration: NotebookTemplateConfiguration | null | undefined,
 ): TemplateOutline {
@@ -63,7 +57,6 @@ export function templateOutline(
   const itemOf = (placement: (typeof placements)[number]): OutlineLine => {
     const line = rawItemOf(placement)
 
-    // A mark that only repeats the label says nothing.
     return line.note?.toLowerCase() === line.label.toLowerCase()
       ? { ...line, note: undefined }
       : line

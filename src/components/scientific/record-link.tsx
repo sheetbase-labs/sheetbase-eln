@@ -7,49 +7,24 @@ import { Row } from '#/components/ui/row'
 import type { RowDensity } from '#/components/ui/row'
 import { cn } from '#/lib/utils'
 
-/**
- * RecordLink — a relationship to another record (used in inspectors, lists
- * and "linked records" sections). It is a real link when the target exists
- * and the viewer can reach it, and an honest, non-interactive row when it
- * does not.
- *
- * States (UI-005, extended by KNOW-01 with `archived`): available, archived,
- * missing (target not found), deleted (soft-deleted), permission-restricted
- * (viewer lacks access). Each non-available state explains itself in text
- * and never renders a link. Auxiliary actions (open, unlink, etc.) are
- * preserved and stay keyboard-operable.
- *
- * This is the single implementation of the entity row (JH-1): the chrome is
- * the v3 `Row`, and the five states are this component's own mapping onto it.
- * `LinkedRecordList`, the competing twin that could not express an unavailable
- * state, is gone; a list of records is `RowList` of `RecordLink`s.
- */
-
 export type RecordLinkState =
   'available' | 'archived' | 'missing' | 'deleted' | 'permission-restricted'
 
 export interface RecordLinkProps {
-  /** Internal path. Required for `available`; ignored for other states. */
   to?: string
-  /** Record kind, e.g. "Sample", "Protocol". */
+
   type: string
   title: string
   meta?: string
   icon?: IconName
   state?: RecordLinkState
-  /** Auxiliary actions rendered at the right edge (buttons/links). */
+
   actions?: React.ReactNode
-  /**
-   * Row scale. `card` is the record row that stands on its own; `list` is the
-   * compact row inside an inspector list (and is what a `RowList` imposes).
-   */
+
   density?: RowDensity
-  /** Hover detail for the row — e.g. when and by whom the link was made. */
+
   detail?: string
-  /**
-   * Say the kind in the line under the title instead of above it, for a list
-   * of mixed kinds in a side panel where a label over every row reads as noise.
-   */
+
   typeInMeta?: boolean
   className?: string
 }
@@ -92,7 +67,6 @@ const stateMeta: Record<
   },
 }
 
-/** The line under the title: the reason, with the kind before it when asked. */
 function rowMeta(
   type: string,
   meta: string | undefined,

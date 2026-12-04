@@ -1,9 +1,3 @@
-/**
- * SCI-02 — saved-analysis-definition data layer tests. Verifies the
- * create/update/save/delete wrappers against a mocked DataClient and the
- * definition-specific source-revision capture over canonical Dataset
- * sources, mirroring the analysis_definitions persistence contract.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {

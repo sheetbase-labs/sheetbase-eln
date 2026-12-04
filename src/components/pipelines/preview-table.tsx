@@ -23,16 +23,12 @@ function cellText(value: PreviewCell | undefined): string {
 
 type PreviewRow = { key: string; values: ResultPreview['rows'][number] }
 
-/**
- * The first rows a transform produced, as a table, with a line saying how many
- * there were. Shared by a finished run's result and by "Try draft".
- */
 export function PreviewTable({
   preview,
   keptAll = false,
 }: {
   preview: ResultPreview
-  /** True when the full result is stored elsewhere, so a long one is not lost. */
+
   keptAll?: boolean
 }) {
   const rows = useMemo(() => {

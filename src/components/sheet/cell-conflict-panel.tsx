@@ -1,17 +1,3 @@
-/**
- * EXP-05.4 — the conflict surface (`canvas/NbConflict.dc.html`).
- *
- * When offline replay finds that the same cell changed on this device and
- * elsewhere, `api.sheet_cell_conflicts` keeps both sides — values, authors and
- * times — and the person chooses one (or types their own). The panel is the
- * place that choice is made: it shows the two attributable edits, asks for the
- * value and a reason, and settles the conflict through
- * `api.resolve_cell_conflict`, which records the decision and the decider.
- *
- * A conflict never looks settled before it is: the decision is only rendered
- * once the row (or the RPC's returned row) reports a resolution with its
- * resolver, time and reason.
- */
 import { rich, t } from '#/copy'
 import { useMemo, useState } from 'react'
 
@@ -38,22 +24,21 @@ export type { CellConflictRow, CellConflictState } from './cell-conflict-data'
 type SelectedSide = 'remote' | 'local' | 'other'
 
 export interface CellConflictPanelProps {
-  /** The conflict to settle. */
   conflict: CellConflictRow
-  /** The signed-in user, so their own edit reads "You". */
+
   currentUserId?: string | null
-  /** Describes the cell, e.g. `row 6, Capsid titre`. */
+
   cellLabel?: string
-  /** The value both edits replaced, when the caller knows it. */
+
   previousValue?: unknown
-  /** Measurement unit appended to the values, when the column has one. */
+
   unit?: string
   client?: DataClient
-  /** Called with the resolved row; the host refreshes lists from here. */
+
   onResolved?: (conflict: CellConflictRow) => void
-  /** Optional secondary action (canvas: "Ask Priya"); hidden when omitted. */
+
   onAsk?: () => void
-  /** Label for the secondary action, e.g. the other editor's name. */
+
   askLabel?: string
   className?: string
 }
@@ -73,8 +58,6 @@ export function CellConflictPanel({
   const [conflict, setConflict] = useState(initialConflict)
 
   const authorIds = useMemo(() => {
-    // `useUserNames` de-duplicates; this only drops the signed-in user, whose
-    // own edits read "You" instead of their name.
     return [
       conflict.remote_author_user_id,
       conflict.local_author_user_id,
@@ -84,8 +67,6 @@ export function CellConflictPanel({
 
   const { userLabel } = useUserNames(authorIds)
 
-  // The database guarantees a resolved row carries its resolver, time and
-  // reason; treat anything less as still open so it cannot look settled.
   const isResolved =
     conflict.state === 'resolved' &&
     conflict.resolved_by_user_id !== null &&
@@ -327,7 +308,6 @@ function OpenConflict({
   )
 }
 
-/** The settled state: the decision, who made it, when and why — no controls. */
 function ResolvedConflict({
   conflict,
   currentUserId,

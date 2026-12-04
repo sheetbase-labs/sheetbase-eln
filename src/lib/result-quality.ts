@@ -1,13 +1,3 @@
-/**
- * Result quality: result limits (migration 0080), the incident log (0081),
- * legal holds (0082) and retention rules (0083). Each is optional per lab.
- *
- * Limits belong to a number field on a record model. A value inside the limits
- * and the alert band passes, inside the limits but outside the band is an
- * alert, and outside the limits is out of specification. The database works
- * the verdict out when it is read (`record_spec_results`), and the same rule is
- * written here for forms that judge a value before it is saved.
- */
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -41,16 +31,11 @@ export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
-// Which parts of the lab switched on -----------------------------------------
-
-/** Whether this lab has turned on result limits and on retention. */
 export interface QualityOptions {
   specLimits: boolean
   retention: boolean
 }
 
-/** Whether this lab has turned on result limits and on retention. Nothing is
- * shown while the settings load. */
 export function useQualityOptions(
   workspaceId: string | undefined,
 ): QualityOptions {
@@ -65,8 +50,6 @@ export function useQualityOptions(
     retention: general.data?.retentionEnabled ?? false,
   }
 }
-
-// Result limits ----------------------------------------------------------------
 
 export type SpecVerdict = 'pass' | 'alert' | 'fail'
 
@@ -84,7 +67,6 @@ export const NO_LIMITS: SpecLimits = {
   alertUpper: null,
 }
 
-/** The verdict for one value; the same rule the database applies. */
 export function specVerdict(
   value: number | null | undefined,
   limits: SpecLimits,
@@ -109,7 +91,6 @@ export function specVerdict(
   return 'pass'
 }
 
-/** The limits as a short phrase: "90 to 100", "at least 90", "at most 100". */
 export function describeLimits(limits: SpecLimits): string {
   const { lowerLimit: lo, upperLimit: hi } = limits
 
@@ -126,7 +107,6 @@ export function describeLimits(limits: SpecLimits): string {
   return ''
 }
 
-/** Why a set of limits cannot be saved, or null when it can. */
 export function limitsProblem(limits: SpecLimits): string | null {
   const {
     lowerLimit: lo,
@@ -152,7 +132,6 @@ export function limitsProblem(limits: SpecLimits): string | null {
   return null
 }
 
-/** Read a typed number; an empty box means no limit. */
 export function parseLimit(text: string): number | null {
   const trimmed = text.trim()
 
@@ -237,7 +216,6 @@ const toResult = (row: ResultWire): SpecResult => ({
   verdict: row.verdict,
 })
 
-/** The verdicts for one record's limited fields. */
 export async function fetchRecordResults(
   client: DataClient,
   recordId: string,
@@ -250,7 +228,6 @@ export async function fetchRecordResults(
   return rows.map(toResult)
 }
 
-/** Every result of a model's live records, for its list. */
 export async function fetchKindResults(
   client: DataClient,
   kind: string,
@@ -263,7 +240,6 @@ export async function fetchKindResults(
   return rows.map(toResult)
 }
 
-/** The worst verdict among some results: fail beats alert beats pass. */
 export function worstVerdict(
   results: readonly { verdict: SpecVerdict }[],
 ): SpecVerdict | null {
@@ -273,8 +249,6 @@ export function worstVerdict(
 
   return results.length ? 'pass' : null
 }
-
-// Incident log -----------------------------------------------------------------
 
 export interface IncidentModel {
   key: string
@@ -288,7 +262,7 @@ export interface IncidentEntry {
   title: string
   kind: string
   status: string
-  // The record's stored custom-field JSON; the record owner owns its shape and this log only summarises it.
+
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   custom_fields: Record<string, unknown> | null
   created_at: string
@@ -355,7 +329,6 @@ export interface StarterModel {
   fields: StarterModelField[]
 }
 
-/** The ready-made incident model. It is an ordinary model once set up. */
 export const STARTER_INCIDENT_MODEL: StarterModel = {
   key: 'incident',
   name: 'Incident',
@@ -426,13 +399,11 @@ export async function createStarterModel(
   })
 }
 
-/** A stored value the incident log reads as text. */
 const readableScalars = z.union([
   z.number().transform((value) => String(value)),
   z.string().transform(readableText),
 ])
 
-/** Keys become words, dates stay dates. */
 function readableText(text: string): string {
   const trimmed = text.trim()
 
@@ -447,7 +418,6 @@ function readableText(text: string): string {
   return trimmed
 }
 
-/** A stored value as a person reads it: keys become words, dates stay dates. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Incident custom fields are stored JSON; this formatter is where they become the words on the row.
 export function readableValue(raw: unknown): string {
   const parsed = readableScalars.safeParse(raw)
@@ -455,7 +425,6 @@ export function readableValue(raw: unknown): string {
   return parsed.success ? parsed.data : ''
 }
 
-/** The first few things filled in on an incident, as one line. */
 export function incidentSummary(entry: IncidentEntry): string {
   return Object.values(entry.custom_fields ?? {})
     .map(readableValue)
@@ -463,8 +432,6 @@ export function incidentSummary(entry: IncidentEntry): string {
     .slice(0, 3)
     .join(' · ')
 }
-
-// Legal holds and retention -------------------------------------------------
 
 export interface LegalHold {
   id: string
@@ -585,23 +552,18 @@ export async function applyRetention(client: DataClient): Promise<number> {
   return Number(await client.rpc<number>('apply_retention', {}))
 }
 
-/** A keep time as words: "2 years", "18 months". */
 export function keepTimeLabel(months: number): string {
   return months % 12 === 0
     ? t('quality.retention.rules.years', { count: months / 12 })
     : t('quality.retention.rules.monthsCount', { count: months })
 }
 
-/** Everything the record page needs from the quality settings: the verdict of
- * each limited field, those fields' limits, and whether a hold freezes it. */
 export interface RecordQuality {
   results: SpecResult[]
   limitsByField: Map<string, FieldLimits>
   onHold: boolean
 }
 
-/** Everything the record page needs from the quality settings: the verdict of
- * each limited field, those fields' limits, and whether a hold freezes it. */
 export function useRecordQuality(
   workspaceId: string | undefined,
   modelKey: string,

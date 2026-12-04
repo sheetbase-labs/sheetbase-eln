@@ -1,10 +1,3 @@
-/**
- * EXP-05.5 — sign-out retention.
- *
- * The device store is EXP-05.1's; these tests use an in-memory fake that
- * keeps per-user drafts exactly as the real store does, and records the
- * discard path so we can prove sign-out never reaches it.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -66,14 +59,14 @@ function createDeviceStore() {
 
   return {
     port,
-    /** Every byte the device currently holds, for a before/after comparison. */
+
     device: () =>
       JSON.stringify(
         [...entries.entries()].sort(([left], [right]) =>
           left < right ? -1 : left > right ? 1 : 0,
         ),
       ),
-    /** The store's explicit discard path — signing out must never call it. */
+
     discard: (userId: string, recordId: string) => {
       discarded.push(scopeKey(userId, recordId))
       entries.delete(scopeKey(userId, recordId))
@@ -104,7 +97,7 @@ describe('EXP-05.5 sign-out retention', () => {
       retained: 2,
       signedOutAt: '2026-10-10T09:00:00.000Z',
     })
-    // Sign-out never discards: the store is byte-for-byte unchanged.
+
     expect(device.device()).toBe(before)
     expect(device.discarded).toEqual([])
     expect(retention.read()).toEqual(marker)
@@ -187,7 +180,6 @@ describe('EXP-05.5 sign-out retention', () => {
   )
 
   it('wires the port straight onto the real device store', async () => {
-    // The one-line-per-method wiring EXP-05.1 leaves us, exercised end to end.
     const store = createOfflineEditStore(createInMemoryStorage())
 
     const port: RetainedDraftStore<OfflineEdit> = {
@@ -207,7 +199,6 @@ describe('EXP-05.5 sign-out retention', () => {
 
     await retainDraftsOnSignOut(port, createRetentionStorage(), ALICE)
 
-    // Still on the device, and only its owner can read it back.
     expect(await restoreDraftsForUser(port, ALICE)).toHaveLength(1)
     expect(await restoreDraftsForUser(port, BOB)).toEqual([])
   })

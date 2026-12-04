@@ -1,17 +1,3 @@
-/**
- * Data contracts (migration 20261107090735).
- *
- * Proves, against a freshly migrated database:
- *  - only people who may edit schemas can make or change a contract;
- *  - bad rules are refused with a reason;
- *  - a full check finds each kind of problem, records a run and sets the
- *    contract's Pass / Warning / Fail standing;
- *  - an import that breaks a block rule is refused before anything is written,
- *    and one that only breaks a warn rule is kept and flagged;
- *  - breached and restored events are announced once per change of standing;
- *  - a batch of records is checked without writing anything;
- *  - a contract round-trips through ODCS.
- */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -318,7 +304,7 @@ describe('checking stored data', () => {
       status: 'skipped',
       reason: 'field_missing',
     })
-    // Only warn rules failed (the block rule points at a field that is gone).
+
     expect(result.runs[0].status).toBe('warning')
     expect(result.status).toBe('warning')
     expect((await contract()).next_check_at).toBeNull()
@@ -391,8 +377,7 @@ describe('checking stored data', () => {
       `update api.dataset_row_values set numeric_value=50 where row_id=$1`,
       [row],
     )
-    // Other datasets under the contract still hold the standing at Fail until
-    // they are re-checked, so check them all.
+
     await check()
     const restored = (await events('restored')).length
     expect(restored).toBeGreaterThanOrEqual(restoredBefore)

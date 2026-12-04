@@ -59,36 +59,22 @@ import { getDisplayTimeZone } from '#/lib/display-time-zone'
 import { pageSuggestions } from './assistant-page'
 import type { AssistantPage } from './assistant-page'
 
-/**
- * The assistant as a chat: streamed answers, the whole conversation sent with
- * each question, sources under every answer. Loaded only when the panel opens,
- * so the chat library stays out of the initial bundle.
- *
- * The conversation lives in a small store keyed by workspace rather than in the
- * component, so closing the panel (or navigating) does not lose it. "New chat"
- * clears it.
- */
-
 const chats = new Map<string, Chat<AssistantUIMessage>>()
 
-/** What the next request should carry. */
 interface NextRequest {
   workspaceId: string
   objectRefs: Array<{ kind: string; id: string }>
   page: AssistantPage | null
 }
 
-/** Set on every render of the open panel. */
 const next: NextRequest = { workspaceId: '', objectRefs: [], page: null }
 
-/** The person's own clock: their saved zone, else the browser's. */
 function viewerTimeZone(): string | undefined {
   return (
     getDisplayTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   )
 }
 
-/** Where the panel chat keeps its files (`./chat/attachments`). */
 const filesKeyFor = (workspaceId: string) => `assistant:${workspaceId}`
 
 function chatFor(workspaceId: string): Chat<AssistantUIMessage> {
@@ -106,8 +92,7 @@ function chatFor(workspaceId: string): Chat<AssistantUIMessage> {
             objectRefs: next.objectRefs,
             messages: toChatTurns(messages),
             timeZone: viewerTimeZone(),
-            // Every file in the chat, so a follow-up still sees them; a
-            // picture's pixels go once, with the question it came with.
+
             attachments: filesForRequest(filesKeyFor(workspaceId)),
             panes: openPanesForRequest(),
           }
@@ -135,17 +120,15 @@ export default function AssistantChat({
   workspaceId: string | null
   role: string | null
   context: AssistantPageContext | null
-  /** The page by name, for list pages such as the Schedule. */
+
   page?: AssistantPage | null
-  /** A question to send as soon as the assistant is ready. */
+
   initialPrompt?: string | null
   onInitialPromptSent?: () => void
 }) {
   const settingsQuery = useQuery({
     queryKey: ['ai-settings', workspaceId],
     queryFn: async () => {
-      // Loaded on open, not at module scope: a top-level server-function
-      // import would make every shell test carry it.
       const { getAiSettingsFn } = await import('#/lib/ai-settings-actions')
 
       return getAiSettingsFn({ data: { workspaceId: workspaceId ?? '' } })
@@ -280,7 +263,6 @@ function ChatBody({
 
   const send = useCallback(
     (text: string) => {
-      // A file with no words is a question too: what is in it.
       const question =
         text.trim() ||
         (unsentFiles.length > 0
@@ -310,14 +292,10 @@ function ChatBody({
     ],
   )
 
-  // A card that fails to apply is told to the assistant, which explains and
-  // offers a fixed card without the person asking again.
   useFailureFeed(
     useCallback((text: string) => void sendMessage({ text }), [sendMessage]),
   )
 
-  // A question handed over by whoever opened the panel ("Ask the lab about
-  // this") goes out once, as soon as the assistant can take it.
   const sentPrompt = useRef<string | null>(null)
   useEffect(() => {
     if (!initialPrompt) {
@@ -326,7 +304,6 @@ function ChatBody({
       return
     }
 
-    // React may run this twice in development; the question goes out once.
     if (!ready || busy || sentPrompt.current === initialPrompt) return
     sentPrompt.current = initialPrompt
     send(initialPrompt)
@@ -439,7 +416,6 @@ function ChatBody({
   )
 }
 
-/** Tool calls already carried out on screen, so a re-render never re-opens them. */
 const carriedOut = new Set<string>()
 
 function openOnce(
@@ -459,7 +435,6 @@ type AnswerBlock =
   | { type: 'proposal'; callId: string; proposal: AssistantProposal }
   | { type: 'steps'; calls: StepCall[] }
 
-/** An answer's parts as blocks: text, cards, and each run of lookups together. */
 function answerBlocks(message: AssistantUIMessage): AnswerBlock[] {
   const blocks: AnswerBlock[] = []
 
@@ -503,7 +478,6 @@ export function ChatMessage({
   const [copied, setCopied] = useState(false)
   const text = messageText(message)
 
-  // Carry out finished "open in panes" calls once the answer has rendered.
   useEffect(() => {
     for (const part of message.parts) {
       if (
@@ -529,7 +503,6 @@ export function ChatMessage({
 
   const hasLookups = message.parts.some((part) => part.type === 'dynamic-tool')
 
-  // Nothing yet: the "thinking" row stands in until the first words arrive.
   if (text.trim() === '' && !hasLookups) return null
 
   const meta = message.metadata
@@ -590,7 +563,6 @@ export function ChatMessage({
   )
 }
 
-/** The panel's own header: what it is grounded in, and the New chat action. */
 function ChatHeader({
   kind,
   page,
@@ -621,7 +593,6 @@ function ChatHeader({
   )
 }
 
-/** What the assistant is grounded in for this panel. */
 function ContextLabel({
   kind,
   page,
@@ -636,7 +607,6 @@ function ContextLabel({
   return t('notebook.assistantPanel.noStableObjectOn')
 }
 
-/** The empty conversation: what the assistant can see, and what to ask. */
 function EmptyChat({
   hasContext,
   kind,
@@ -681,7 +651,6 @@ function EmptyChat({
   )
 }
 
-/** The empty chat's line about what the assistant can already see. */
 function EmptyHint({
   hasContext,
   kind,
@@ -699,7 +668,6 @@ function EmptyHint({
     : t('notebook.assistantPanel.emptyNoContext')
 }
 
-/** The three-dot row shown before the answer's first words arrive. */
 export function ThinkingRow() {
   return (
     <div
@@ -712,7 +680,6 @@ export function ThinkingRow() {
   )
 }
 
-/** An answer's sources, its model note and the copy action. */
 function AnswerFooter({
   sources,
   hasLookups,
@@ -754,7 +721,6 @@ function AnswerFooter({
   )
 }
 
-/** The objects an answer leaned on, or the note that it leaned on none. */
 function SourceList({
   sources,
   hasLookups,

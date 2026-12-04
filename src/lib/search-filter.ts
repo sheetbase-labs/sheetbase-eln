@@ -13,26 +13,15 @@ import {
   parseModelFieldId,
 } from '#/lib/search-model-fields'
 
-/**
- * The filter tree behind the results page and the palette. One tree describes
- * the "Add filter" rows, the chips above the results, what a typed
- * `type:sample -project:"AAV8"` becomes, and what a saved search keeps.
- *
- * In the URL the tree travels as compact JSON (`filter`), without the node ids
- * the builder invents; the server takes the same tree as `p_filter`.
- */
-
 export const SEARCH_SORTS = ['relevance', 'updated', 'created'] as const
 
 export type SearchSort = (typeof SEARCH_SORTS)[number]
 
-// Router input is untrusted and can be any JavaScript value.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function parseSearchSort(value: unknown): SearchSort | undefined {
   return value === 'updated' || value === 'created' ? value : undefined
 }
 
-/** The server compiles at most this deep, with at most this many conditions. */
 export const FILTER_MAX_DEPTH = 4
 export const FILTER_MAX_CONDITIONS = 50
 
@@ -68,11 +57,6 @@ function hasValue(value: ConditionNode['value']): boolean {
   return true
 }
 
-/**
- * The tree with only the conditions someone has finished: a value picked, or
- * an operator that takes none. Undefined when nothing is finished yet, so a
- * half-built filter is not counted as matching nothing.
- */
 export function completeFilter(node: GroupNode): GroupNode | undefined {
   const children = node.children
     .map((child): FilterNode | undefined => {
@@ -109,10 +93,6 @@ function compact(node: FilterNode): Compact | null {
   return k.length ? { g: node.combinator, k } : null
 }
 
-/**
- * The `filter` URL value for a tree, or undefined when it has no conditions.
- * The router writes it as JSON, so the link carries the compact tree as is.
- */
 export function encodeFilter(
   node: FilterNode | null | undefined,
 ): FilterParam | undefined {
@@ -121,8 +101,6 @@ export function encodeFilter(
   return compact(node) ?? undefined
 }
 
-// Only check the container: reading or reconstructing its properties here would
-// change getter order and the condition budget in the recursive decoder.
 const compactObject = z.custom<Record<string, ConditionNode['value']>>(
   (value) =>
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
@@ -133,7 +111,6 @@ type MutableCondition = {
   -readonly [K in keyof ConditionNode]: ConditionNode[K]
 }
 
-// This recursive decoder is the boundary for untrusted compact URL nodes.
 function expand(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters
   raw: unknown,
@@ -146,12 +123,10 @@ function expand(
   if (!parsed.success) return undefined
   const body = parsed.data
 
-  // Keep the native property reads, including stateful getters, in their original order.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof body.g === 'string') {
     if (depth >= FILTER_MAX_DEPTH) return undefined
 
-    // includes checks the second getter read without changing native semantics.
     // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     if (!COMBINATORS.includes(body.g as Combinator)) return undefined
 
@@ -167,14 +142,13 @@ function expand(
     return {
       type: 'group',
       id: `n${path}`,
-      // The third read retains the original getter semantics.
+
       // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       combinator: body.g as Combinator,
       children,
     }
   }
 
-  // Preserve repeated native reads of field and operator getters.
   // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof body.f !== 'string' || typeof body.o !== 'string') return undefined
   const operator = normaliseOperator(body.o)
@@ -194,11 +168,6 @@ function expand(
   return condition
 }
 
-/**
- * The tree for a `filter` URL value. A link someone hand-edited, or one from a
- * newer version, decodes to nothing rather than breaking the page.
- */
-// The public URL boundary accepts parsed values as well as JSON text.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function decodeFilter(raw: unknown): GroupNode | undefined {
   let parsed: unknown = raw
@@ -217,20 +186,16 @@ export function decodeFilter(raw: unknown): GroupNode | undefined {
 
   if (!node || countConditions(node) === 0) return undefined
 
-  // A bare condition is a one-row AND.
   return node.type === 'group'
     ? node
     : { type: 'group', id: 'n', combinator: 'AND', children: [node] }
 }
 
-/** The URL value as it round-trips: what a router should hold for `filter`. */
-// Router input is untrusted until decodeFilter has inspected it.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function normaliseFilterParam(raw: unknown): FilterParam | undefined {
   return encodeFilter(decodeFilter(raw))
 }
 
-/** `a` AND `b`, dropping whichever is empty. */
 export function andFilters(
   a: GroupNode | null | undefined,
   b: GroupNode | null | undefined,
@@ -250,12 +215,6 @@ export function andFilters(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Fields. The names the server accepts in `p_filter`; `fields.<key>` reaches
-// the per-type values a result row carries.
-// ---------------------------------------------------------------------------
-
-/** Record kinds, which a person calls the "type" of a record. */
 const RECORD_KINDS = new Set([
   'experiment',
   'protocol_template',
@@ -266,12 +225,6 @@ const RECORD_KINDS = new Set([
   'study',
 ])
 
-/**
- * People say `type:sample` for a sample, which is a kind of record, and
- * `type:dataset` for a dataset, which is its own object class. The server keeps
- * the two apart (`kind` and `type`), so a `type` condition is routed to
- * whichever it names before it is sent.
- */
 function routeType(condition: ConditionNode): FilterNode {
   const values = Array.isArray(condition.value)
     ? condition.value
@@ -333,11 +286,6 @@ function routeType(condition: ConditionNode): FilterNode {
     : matched
 }
 
-/**
- * A model field (`model:sample:concentration`) is that kind of thing AND its
- * value, so a Sample field never matches a Material with a field of the same
- * name.
- */
 const ORDERING_OPERATORS = new Set<FilterOperator>([
   'gt',
   'gte',
@@ -346,12 +294,6 @@ const ORDERING_OPERATORS = new Set<FilterOperator>([
   'between',
 ])
 
-/**
- * The builder's value box holds text, but the index keeps numbers as JSON
- * numbers and orders them apart from strings: "Passage > 10" sent as the
- * string "10" matched every passage. Numeric text becomes a number for the
- * ordering operators.
- */
 function numericValue(value: ConditionNode['value']): ConditionNode['value'] {
   if (Array.isArray(value)) return value.map(numericValue)
 
@@ -429,7 +371,6 @@ function toWire(node: FilterNode): WireNode {
   }
 }
 
-/** `p_filter` for the search RPC: the tree without ids, or undefined when empty. */
 export function filterToRpc(
   node: FilterNode | null | undefined,
 ): WireNode | undefined {
@@ -438,7 +379,6 @@ export function filterToRpc(
   return toWire(routeNode(node))
 }
 
-/** The tree without the node (and everything under it) with this id. */
 export function withoutNode(
   node: GroupNode,
   id: string,

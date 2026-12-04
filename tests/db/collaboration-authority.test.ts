@@ -33,7 +33,7 @@ beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!)
   url.pathname = `/${testDatabaseName()}`
   vi.stubEnv('DATABASE_URL', url.toString())
-  // Import the actual server modules against this worker's disposable DB.
+
   access = await import('#/lib/collaboration/access.server')
   database = await import('#/db/client.server')
   for (const user of [OWNER, EDITOR, READER, VIEWER, FORBIDDEN, OUTSIDER]) {
@@ -78,8 +78,7 @@ beforeAll(async () => {
       ($2,$3,$4,'experiment','COL-2','Private draft','draft',$5)`,
     [RECORD, DRAFT, WS, PROJECT, OWNER],
   )
-  // Trusted fixture setup, as in the Sheet/search DB suites. The normal
-  // guard still validates state and identity; authority reads are untouched.
+
   await migrator.query(
     `select set_config('sheetbase.sheet_instance_write','rpc-v1',false)`,
   )
@@ -132,7 +131,7 @@ afterAll(async () => {
 async function grant(userId: string, roomId = room()) {
   return access.resolveRoomAccess(new Headers(), roomId, {
     ...access.realCollaborationAuthDeps,
-    // Only the HTTP identity boundary is substituted, never authority predicates.
+
     getSession: async () => ({
       user: { id: userId, name: userId, email: `${userId}@test.invalid` },
       session: { id: `session-${userId}` },

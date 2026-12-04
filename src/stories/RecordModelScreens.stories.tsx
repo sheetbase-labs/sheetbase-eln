@@ -20,19 +20,6 @@ import type { TimelineEventWire } from '#/lib/sign-002'
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 import type { ReadSeed, UnseededRead } from './screen-stories'
 
-/**
- * The three screens of a workspace-defined model's records
- * (`src/components/models/`): the list, the generated create form and the
- * record page. They are one file because they are one flow over one model — the
- * same fields, records and projects — and because the reads they share are the
- * states a reader wants to compare: the loaded screen, the honestly empty one,
- * the read that never settles, and the model or record that is not visible.
- *
- * `record-model-record.tsx` reads the record's timeline and who links to it;
- * `record-model-records.tsx` reads the model's fields as its columns. Nothing
- * here reaches the server: `holdRead` keeps a screen's own read in the cache in
- * the state the story names.
- */
 const MODEL_KEY = 'cell_bank'
 const MODEL_ID = '10000000-0000-4000-8000-000000000001'
 const WORKSPACE_ID = '90000000-0000-4000-8000-000000000001'
@@ -53,12 +40,6 @@ const model: WorkspaceRecordModel = {
   updated_at: '2026-09-25T08:30:00.000Z',
 }
 
-/**
- * The model's active fields in display order — the list's columns, the form's
- * inputs and the record page's details. `viability` was added to the model on 1
- * September, after the oldest record below was created, which is the record
- * page's "added later" banner.
- */
 const fields: ModelFieldDefinition[] = [
   {
     id: '40000000-0000-4000-8000-000000000001',
@@ -184,7 +165,7 @@ const records: ModelRecord[] = [
     title: 'CHO-K1 MCB lot 3',
     kind: MODEL_KEY,
     status: 'draft',
-    // No viability: the model gained that field after this record was created.
+
     custom_fields: { cell_line: 'cho_k1', passage: 12, sterility: true },
     properties: null,
     tags: [],
@@ -263,8 +244,6 @@ const usedBy: RecordModelUsedBy[] = [
     },
   },
   {
-    // A link whose source record is not readable in this workspace: the page
-    // says so rather than printing an empty name.
     linkType: 'referenced_by',
     createdAt: '2026-09-28T14:20:00.000Z',
     source: null,
@@ -322,12 +301,6 @@ const timeline: TimelineEventWire[] = [
   },
 ]
 
-/**
- * Two rules on the model: one that blocks a record without a release reading,
- * and one that merely flags a high passage. The create form evaluates them
- * against its own (still empty) values, so the block is on screen before
- * anything is typed.
- */
 const rules: ModelRule[] = [
   {
     id: '70000000-0000-4000-8000-000000000001',
@@ -356,23 +329,18 @@ const rules: ModelRule[] = [
   },
 ]
 
-// --- The reads each screen performs -----------------------------------------
-
-/** What the records list reads: the model, its fields (the columns) and rows. */
 const listReads = [
   recordModelQueryKeys.model(MODEL_KEY),
   recordModelQueryKeys.fields(MODEL_KEY),
   recordModelQueryKeys.records(MODEL_KEY),
 ]
 
-/** The create form reads the model, its fields, its rules and the projects. */
 const newRecordReads = [
   ...listReads,
   recordModelDetailQueryKeys.rules(MODEL_KEY),
   recordModelDetailQueryKeys.projects,
 ]
 
-/** The record page reads the record, its inbound links and its timeline. */
 const recordReads = [
   recordModelQueryKeys.model(MODEL_KEY),
   recordModelQueryKeys.fields(MODEL_KEY),
@@ -381,7 +349,6 @@ const recordReads = [
   recordModelDetailQueryKeys.timeline(RECORD_ID),
 ]
 
-/** Success reads, plus held reads: one group per mode a story holds. */
 function provider(
   seeds: ReadSeed[] = [],
   held: { keys: readonly (readonly unknown[])[]; read: UnseededRead }[] = [],
@@ -417,11 +384,6 @@ function projectSeeds(modelProjects: RecordModelProject[]): ReadSeed[] {
   return [{ key: recordModelDetailQueryKeys.projects, value: modelProjects }]
 }
 
-/**
- * What a model this caller cannot see answers: RLS filters the row out, so the
- * model reads as absent and its fields and records read as empty rather than
- * being left to run.
- */
 const invisibleModelSeeds: ReadSeed[] = [
   { key: recordModelQueryKeys.fields(MODEL_KEY), value: [] },
   { key: recordModelQueryKeys.records(MODEL_KEY), value: [] },
@@ -441,14 +403,6 @@ const recordSeeds: ReadSeed[] = [
   { key: recordModelDetailQueryKeys.timeline(RECORD_ID), value: timeline },
 ]
 
-// --- Routes -----------------------------------------------------------------
-
-/**
- * Every path these three screens link to, plus the path the stories render on.
- * The story's own route comes first: `screenRoutes` takes the path the story
- * renders on and then the paths it links to, and the framework injects the
- * story into the tree's first route.
- */
 const ROUTES = screenRoutes('/models/$modelId/records', [
   '/models/$modelId/records/new',
   '/models/$modelId/records/$recordId',
@@ -462,8 +416,7 @@ const meta = {
     tanstack: {
       router: {
         route: ROUTES,
-        // The story's own path. The tree above carries every path these
-        // screens link to, so each story's links resolve wherever it renders.
+
         path: '/models/$modelId/records',
         params: { modelId: MODEL_KEY },
       },
@@ -482,15 +435,11 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// --- Records list -----------------------------------------------------------
-
-/** Columns are the model's fields; values come from the records themselves. */
 export const Records: Story = {
   decorators: [provider(listSeeds)],
   render: () => <RecordModelRecords modelKey={MODEL_KEY} />,
 }
 
-/** A model that has been defined but has no records yet. */
 export const RecordsEmpty: Story = {
   decorators: [
     provider([
@@ -502,34 +451,22 @@ export const RecordsEmpty: Story = {
   render: () => <RecordModelRecords modelKey={MODEL_KEY} />,
 }
 
-/** The rows read never settles: the table says it is loading. */
 export const RecordsLoading: Story = {
   decorators: [provider([], [{ keys: listReads, read: 'pending' }])],
   render: () => <RecordModelRecords modelKey={MODEL_KEY} />,
 }
 
-/**
- * A model the caller cannot see — another workspace's model, or one RLS hides.
- * The read returns no row, and a refused read takes the same branch: this screen
- * has one not-found state, not a separate error one.
- */
 export const RecordsModelNotVisible: Story = {
   decorators: [
     provider([
       { key: recordModelQueryKeys.model(MODEL_KEY), value: null },
-      // RLS hides the model's fields and records with it, so those reads answer
-      // with empty lists rather than running.
+
       ...invisibleModelSeeds,
     ]),
   ],
   render: () => <RecordModelRecords modelKey={MODEL_KEY} />,
 }
 
-/**
- * The model is visible but its records read is refused. The screen reads the
- * refusal as an empty list (`data ?? []`), so it says "No records yet" rather
- * than reporting the refusal.
- */
 export const RecordsReadRefused: Story = {
   decorators: [
     provider(
@@ -540,13 +477,6 @@ export const RecordsReadRefused: Story = {
   render: () => <RecordModelRecords modelKey={MODEL_KEY} />,
 }
 
-// --- Create form ------------------------------------------------------------
-
-/**
- * The form is generated from the model's fields. It opens pristine: required
- * values are empty, so Create is disabled and the ID it will ask for is shown
- * from the highest identifier already visible.
- */
 export const NewRecord: Story = {
   decorators: [
     provider([...listSeeds, ...projectSeeds(projects), ...rulesSeed([])]),
@@ -554,7 +484,6 @@ export const NewRecord: Story = {
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/** More than one project: the form asks which one the record belongs to. */
 export const NewRecordProjectPicker: Story = {
   decorators: [
     provider([
@@ -566,16 +495,11 @@ export const NewRecordProjectPicker: Story = {
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/**
- * A workspace with no project yet. Every record is filed under one, so the form
- * says that and offers the way to fix it instead of disabling Create silently.
- */
 export const NewRecordNoProject: Story = {
   decorators: [provider([...listSeeds, ...projectSeeds([]), ...rulesSeed([])])],
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/** A model whose fields are all retired: there is nothing to fill in yet. */
 export const NewRecordNoFields: Story = {
   decorators: [
     provider([
@@ -589,13 +513,11 @@ export const NewRecordNoFields: Story = {
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/** Nothing has been read yet: the form waits rather than rendering empty. */
 export const NewRecordLoading: Story = {
   decorators: [provider([], [{ keys: newRecordReads, read: 'pending' }])],
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/** A model this caller cannot see cannot be created into either. */
 export const NewRecordModelNotVisible: Story = {
   decorators: [
     provider([
@@ -608,10 +530,6 @@ export const NewRecordModelNotVisible: Story = {
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-/**
- * The model's own rules, evaluated against the form's current values: the block
- * is shown before anything is saved, and Create stays disabled while it applies.
- */
 export const NewRecordBlockedByRules: Story = {
   decorators: [
     provider([...listSeeds, ...projectSeeds(projects), ...rulesSeed(rules)]),
@@ -619,15 +537,11 @@ export const NewRecordBlockedByRules: Story = {
   render: () => <RecordModelNew modelKey={MODEL_KEY} />,
 }
 
-// --- Record page ------------------------------------------------------------
-
-/** The model's fields as a details list, who links to the record, its history. */
 export const Record: Story = {
   decorators: [provider(recordSeeds)],
   render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
 }
 
-/** Read but untouched: no inbound links, no history, and the page says so. */
 export const RecordNoHistory: Story = {
   decorators: [
     provider([
@@ -641,25 +555,18 @@ export const RecordNoHistory: Story = {
   render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
 }
 
-/**
- * Nothing has been read yet. The details and the history say they are loading;
- * the Used by list, which does not read the loading flag, shows its own empty
- * message.
- */
 export const RecordLoading: Story = {
   decorators: [provider([], [{ keys: recordReads, read: 'pending' }])],
   render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
 }
 
-/** A record that is not visible in this workspace, or has been removed. */
 export const RecordNotFound: Story = {
   decorators: [
     provider([
       ...modelSeeds,
       ...fieldSeeds,
       { key: recordModelDetailQueryKeys.record(RECORD_ID), value: null },
-      // A record this caller cannot read has no links and no history to read
-      // either.
+
       { key: recordModelDetailQueryKeys.usedBy(RECORD_ID), value: [] },
       { key: recordModelDetailQueryKeys.timeline(RECORD_ID), value: [] },
     ]),
@@ -667,10 +574,6 @@ export const RecordNotFound: Story = {
   render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
 }
 
-/**
- * The record loaded but its history refused: the details and the used-by list
- * stand, and the history section reports its own failure.
- */
 export const RecordHistoryFailed: Story = {
   decorators: [
     provider(

@@ -1,7 +1,3 @@
-/**
- * Hand a link to the phone's own share sheet (messages, mail, AirDrop, another
- * app) where there is one, and copy it where there is not.
- */
 export interface SharePayload {
   title: string
   url: string
@@ -29,7 +25,6 @@ export async function shareLink(
 
       return 'shared'
     } catch (error) {
-      // Closing the share sheet is a choice, not a failure.
       if (error instanceof DOMException && error.name === 'AbortError')
         return 'cancelled'
     }

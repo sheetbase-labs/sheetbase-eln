@@ -1,13 +1,5 @@
-/**
- * Writes the Parquet files of the open tables. Unlike the one-off Parquet
- * export (src/lib/export/parquet.ts, which keeps dates as text) the lake keeps
- * real column types, so DuckDB, Polars and Spark see numbers, dates and
- * timestamps, and returns what the table catalogue needs to know about each
- * file: its footer size and the smallest and largest value in each column.
- */
 import type * as arrowTypes from 'apache-arrow'
 
-/** The column types the lake uses; each is a DuckLake type name. */
 export type LakeType =
   'int64' | 'float64' | 'varchar' | 'boolean' | 'date' | 'timestamptz'
 
@@ -17,10 +9,9 @@ export interface LakeColumn {
 }
 
 export interface LakeColumnStats {
-  /** Cells with a value. */
   valueCount: number
   nullCount: number
-  /** Text form DuckLake keeps; null when it is not worth bounding. */
+
   min: string | null
   max: string | null
   containsNaN: boolean | null
@@ -29,22 +20,19 @@ export interface LakeColumnStats {
 export interface LakeParquetFile {
   bytes: Uint8Array
   recordCount: number
-  /** Length of the Parquet footer metadata, which DuckLake records. */
+
   footerSize: number
   stats: LakeColumnStats[]
 }
 
-/** Rows written to one Parquet file. Larger tables are split across files. */
 export const LAKE_FILE_ROWS = 250_000
 
-/** One cell of a table: what a JSON row or the database hands over. */
 export type LakeCell = string | number | bigint | boolean | Date | null
 
 type Arrow = typeof arrowTypes
 
 const CELL_KINDS = new Set(['string', 'number', 'bigint', 'boolean'])
 
-/** A raw cell as its table holds it; anything that is not a value reads as absent. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A raw row arrives as whatever JSON or the database put there; this is where the lake decodes one cell.
 function lakeCell(value: unknown): LakeCell {
   if (value === null || value === undefined) return null
@@ -61,7 +49,6 @@ function toBigInt(value: LakeCell): bigint | null {
   if (value === null || value === '') return null
 
   try {
-    // Exact for a bigint, and for whole numbers and digit strings.
     return BigInt(value instanceof Date ? value.getTime() : value)
   } catch {
     const n = Number(value)
@@ -84,7 +71,6 @@ function toDate(value: LakeCell): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-/** Microseconds since the epoch, to the precision the text carries. */
 function toMicros(value: LakeCell): bigint | null {
   if (value === null || value === '') return null
   const text = value instanceof Date ? value.toISOString() : String(value)
@@ -97,7 +83,6 @@ function toMicros(value: LakeCell): bigint | null {
   return BigInt(ms) * 1000n + BigInt(extraMicros)
 }
 
-/** DuckLake's text form for a timestamp bound: 2026-11-06 23:54:33.539743+00 */
 function micros(value: bigint): string {
   const ms = Number(value / 1000n)
   const rest = Number(((value % 1000n) + 1000n) % 1000n)
@@ -123,8 +108,6 @@ function vectorFor(arrow: Arrow, column: LakeColumn, raw: LakeCell[]) {
     case 'date':
       return arrow.vectorFromArray(raw.map(toDate), new arrow.DateDay())
     case 'timestamptz': {
-      // Arrow's builder takes milliseconds; the data is built directly so the
-      // microseconds survive.
       const values = new BigInt64Array(raw.length)
       const valid = new Uint8Array(Math.ceil(raw.length / 8))
       let nulls = 0
@@ -228,11 +211,6 @@ function statsFor(column: LakeColumn, raw: LakeCell[]): LakeColumnStats {
   }
 }
 
-/**
- * The Arrow table over the typed column vectors. `tableFromArrays` reads an
- * Arrow vector's data when it is given one, but names only arrays and typed
- * arrays in its type.
- */
 function tableFromVectors(
   arrow: Arrow,
   vectors: ReadonlyMap<string, arrowTypes.Vector>,
@@ -245,7 +223,6 @@ function tableFromVectors(
   )(Object.fromEntries(vectors))
 }
 
-/** One Parquet file holding `rows` (each row a list aligned with `columns`). */
 export async function writeLakeParquet(
   columns: LakeColumn[],
   rows: unknown[][],

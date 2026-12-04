@@ -5,12 +5,6 @@ import { ScientificRecordLinker } from '#/components/scientific/scientific-recor
 import type { NotebookLink } from '#/lib/notebook-data'
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
 
-/**
- * SCI-001 record linker. The picker itself opens on the Link action; the
- * stories below cover what the surface shows at rest for each caller
- * configuration. Per-record summaries are suppressed the way the notebook
- * inspector mounts it (`hideSummaries`), so the stories issue no reads.
- */
 const SOURCE_ID = '0198d970-e266-4000-8000-0000000000a1'
 
 function link(overrides: Partial<NotebookLink> = {}): NotebookLink {
@@ -81,21 +75,16 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** No links yet: the picker is the only affordance. */
 export const Default: Story = {}
 
-/** Existing links are listed with their kind. */
 export const WithLinks: Story = {
   args: { links: [link()] },
 }
 
-/** MODEL-03: only the kinds the source Model accepts are offered. */
 export const RestrictedByRules: Story = {
   args: { sourceModelKey: 'experiment', rules },
 }
 
-/** A Model whose rules accept no link kind still offers the action; opening
- * it shows no kind tabs to choose from. */
 export const NoAllowedKinds: Story = {
   args: {
     sourceModelKey: 'experiment',
@@ -113,8 +102,6 @@ export const NoAllowedKinds: Story = {
   },
 }
 
-/** Detailed summaries are the other caller mode; the first read is pending
- * until the record arrives. */
 export const WithSummaries: Story = {
   args: { links: [link()], hideSummaries: false },
 }

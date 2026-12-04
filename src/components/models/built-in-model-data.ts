@@ -30,7 +30,6 @@ export const builtInModelQueryKeys = {
     ['ui-port', 'built-in-model', 'values', key, objectId] as const,
 }
 
-/** The fields a workspace added to a built-in model, in display order. */
 export function useBuiltInModelFields(
   modelKey: string,
   { includeRetired = false, enabled = true } = {},
@@ -44,7 +43,6 @@ export function useBuiltInModelFields(
   })
 }
 
-/** One object's added-field values (and whether it is locked by a signature). */
 export function useAddedFieldValues(
   model: BuiltInModel | undefined,
   objectId: string,
@@ -58,11 +56,6 @@ export function useAddedFieldValues(
   })
 }
 
-/**
- * Every key the model already uses: its standard columns and every field
- * definition, including drafts and retired ones. A new field's key must avoid
- * all of them.
- */
 export function useTakenFieldKeys(
   modelKey: string,
   client: DataClient = notebookDataClient,
@@ -103,7 +96,7 @@ export interface NewBuiltInField extends FieldPlacement {
   fieldName: string
   label: string
   description: string | null
-  /** A reference only as a File field, whose validation names the file target. */
+
   logicalType: ModelFieldLogicalType
   required: boolean
   defaultValue: ModelFieldDefinition['defaultValue']
@@ -112,12 +105,6 @@ export interface NewBuiltInField extends FieldPlacement {
   options: Array<{ key: string; label: string }>
 }
 
-/**
- * Add a field: `create_and_activate_model_field` drafts, adds the choices and
- * activates in one transaction (filling the starting value into existing
- * records), then the placement is set. Placement is presentation and stays
- * editable; the type and required-ness are fixed once the field is active.
- */
 export async function createBuiltInModelField(
   client: DataClient,
   input: NewBuiltInField,
@@ -169,7 +156,6 @@ export async function retireBuiltInModelField(
   await client.rpc('retire_model_field', { p_definition_id: definitionId })
 }
 
-/** The server's refusal in a scientist's words. */
 export function describeFieldAuthoringError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This decodes external RPC failures; the code object schema establishes the refusal code before matching it.
   error: unknown,

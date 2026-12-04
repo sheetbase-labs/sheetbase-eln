@@ -1,10 +1,3 @@
-/**
- * Plans asked for from the app, the API, the assistant and pipelines
- * (`api.request_schedule_proposal`). Picks each one up, reads what the planner
- * needs (the parts, the lab's hours, bookings, absences and booking rules),
- * runs the planner and writes the answer back for a person to look at. Nothing
- * is booked here.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from '../logger'
@@ -33,7 +26,6 @@ interface ClaimedProposal {
   anchor_on: string
 }
 
-/** A database date, which pg hands back either parsed or as text. */
 type DatabaseDate = string | Date
 
 const asDate = (value: DatabaseDate): string =>
@@ -41,7 +33,6 @@ const asDate = (value: DatabaseDate): string =>
     ? value.toISOString().slice(0, 10)
     : String(value).slice(0, 10)
 
-/** Everything the planner reads for one experiment. */
 export async function loadPlanInput(
   conn: PlanConnection,
   proposal: ClaimedProposal,
@@ -49,7 +40,6 @@ export async function loadPlanInput(
 ): Promise<{ input: PlanInput; identifier: string }> {
   const q = conn.query
 
-  // Five independent reads of one experiment: none needs another's answer.
   const [
     { rows: records },
     { rows: settings },
@@ -150,8 +140,6 @@ export async function loadPlanInput(
     ]),
   ]
 
-  // Bookings other than the ones an earlier accepted plan for this experiment made;
-  // accepting a new plan replaces those.
   const busy = new Map<string, Busy[]>()
 
   if (resourceIds.length > 0) {
@@ -275,7 +263,6 @@ export interface ScheduleSweepDeps {
   now?: () => Date
 }
 
-/** Claim and plan what is waiting. Returns how many were handled. */
 export async function sweepScheduleRequests(
   deps: ScheduleSweepDeps,
 ): Promise<number> {
@@ -331,11 +318,6 @@ export async function sweepScheduleRequests(
 let timer: ReturnType<typeof setInterval> | null = null
 let running = false
 
-/**
- * The process-wide started flag. A development reload evaluates this module
- * again while the first scheduler's interval is still live, so the guard has
- * to live on `globalThis`, not in this module's scope.
- */
 declare global {
   var __sheetbaseScheduleSchedulerStarted: boolean | undefined
 }
@@ -349,7 +331,6 @@ function disabled(): boolean {
   return inTest && process.env.SHEETBASE_SCHEDULER_ENABLED !== 'true'
 }
 
-/** Starts picking up plan requests every few seconds. Safe to call twice. */
 export function startScheduleScheduler(): void {
   if (typeof window !== 'undefined' || disabled()) return
 

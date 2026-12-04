@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { QualificationRow } from './-instrument-columns'
 import { isoDay } from './-instrument-day'
 
-/** The instrument page's tabs, Details first and History last. */
 export const INSTRUMENT_TABS = [
   'details',
   'bookings',
@@ -15,15 +14,10 @@ export const INSTRUMENT_TABS = [
 
 export type InstrumentTab = (typeof INSTRUMENT_TABS)[number]
 
-/** A tab key from the strip, or Details for anything else. */
 export function instrumentTabOf(key: string): InstrumentTab {
   return INSTRUMENT_TABS.find((tab) => tab === key) ?? 'details'
 }
 
-/**
- * The instrument record's open tab, and its form and dialog state: which dialog is open, and
- * what has been typed into it.
- */
 export function useInstrumentPageState() {
   const [tab, setTab] = useState<InstrumentTab>('details')
   const [recordOpen, setRecordOpen] = useState(false)

@@ -1,7 +1,3 @@
-/**
- * The Standard editor: a step list the author adds to, edits and saves, with no-code
- * steps that write their own SQL and turn into plain SQL only on purpose.
- */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { z } from 'zod'

@@ -1,7 +1,3 @@
-/**
- * Adding a webhook parser: the address must be a web address, and the signing
- * key is shown once with the example service.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

@@ -1,10 +1,3 @@
-/**
- * What EXP-0142 holds as evidence, as the Samples, Datasets and Files boards
- * show it: the twelve samples with their parents, volumes and boxes; four files
- * (two instrument exports, a plate export, the controlled protocol copy) with
- * the datasets each one fed; and the parse receipt on each link. Everything is
- * an idempotent upsert, so reseeding changes nothing once it exists.
- */
 import { createHash } from 'node:crypto'
 
 import { sql } from 'drizzle-orm'
@@ -22,7 +15,6 @@ const PRESSURE_FILE = '00000000-0000-4000-8000-000000000723'
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 
-/** The filtrates: train and load, the box position, and one dilution. */
 const SAMPLES: Array<[string, string, string, number, string]> = [
   ['SMP-2240', 'A-50 filtrate', 'Filtrate', 15, 'F-2, box 14, A1'],
   ['SMP-2241', 'A-100 filtrate', 'Filtrate', 15, 'F-2, box 14, A2'],
@@ -42,7 +34,7 @@ interface FileSpec {
   mediaType: string
   byteSize: number
   uploadedAt: string
-  /** Datasets or a protocol the file fed, with what the parse reported. */
+
   feeds: Array<{
     kind: 'dataset' | 'protocol_template'
     identifier: string
@@ -174,8 +166,6 @@ async function seedSamples(db: Db): Promise<void> {
 }
 
 async function seedFiles(db: Db): Promise<void> {
-  // The pressure log is the fourth upload on the board; the other three were
-  // seeded by the project's files step and are renamed to the board's.
   const existing = await recordId(db, 'FILE-0005')
 
   if (!existing) {
@@ -242,7 +232,6 @@ async function seedFiles(db: Db): Promise<void> {
       )
     }
 
-    // The experiment holds the file.
     const held = await db.execute(sql`
       select 1 from api.record_links
        where source_record_id = ${EXP_0142} and target_record_id = ${id}
@@ -256,7 +245,6 @@ async function seedFiles(db: Db): Promise<void> {
         values (${EXP_0142}, ${id}, 'file', ${file.identifier}, 'file', ${GARETH})`)
     }
 
-    // What the file fed, with the parse receipt.
     for (const feed of file.feeds) {
       const targetId =
         feed.kind === 'protocol_template'

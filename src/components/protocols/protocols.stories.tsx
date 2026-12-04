@@ -14,7 +14,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Synthetic component fixtures, not seeded approval or training evidence. */
 const version: ProtocolVersion = {
   id: '00000000-0000-4000-8000-00000000b702',
   workspace_id: '00000000-0000-4000-8000-00000000b700',

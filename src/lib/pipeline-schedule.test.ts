@@ -167,8 +167,6 @@ describe('validateScheduleSpec', () => {
   })
 
   it('rejects non-triggerable catalogue names', () => {
-    // Provisional (pipeline.*, workspace.credential.*), reserved
-    // (notebook.amended) and excluded producers are never pipeline triggers.
     for (const name of [
       'pipeline.run.reproduced',
       'notebook.amended',
@@ -189,14 +187,10 @@ describe('validateScheduleSpec', () => {
 
 describe('PIPELINE_TRIGGER_EVENTS', () => {
   it('covers exactly the stable core-family events and those marked for pipelines', () => {
-    // A feature opts an event in with `consumers.pipeline` on its catalogue
-    // entry (or by declaring it on an operation), so no list here names it.
     const expected = EVENT_CATALOGUE.filter(
       (entry) =>
         entry.status === 'stable' &&
         entry.producer !== null &&
-        // A producer that needs a payload test is a trigger only when the
-        // catalogue marks it a pipeline consumer; the sweep applies the test.
         (entry.producer.when !== undefined
           ? entry.consumers.pipeline
           : ['record', 'dataset', 'sheet', 'notebook'].includes(entry.family) ||
@@ -205,7 +199,6 @@ describe('PIPELINE_TRIGGER_EVENTS', () => {
 
     expect([...PIPELINE_TRIGGER_EVENTS].sort()).toEqual(expected.sort())
 
-    // The ones that always start pipelines, whatever else changes.
     for (const name of [
       'record.created',
       'dataset.versioned',
@@ -243,8 +236,6 @@ describe('nextRunAt', () => {
   })
 
   it('computes the next daily occurrence today when still ahead', () => {
-    // Daily schedules use an explicit IANA time zone (default UTC); assert
-    // absolute instants so the test is timezone-agnostic.
     const from = new Date('2026-08-28T09:00:00Z')
     const next = nextRunAt('daily', { dailyAt: '14:30' }, from)
     expect(next?.toISOString()).toBe('2026-08-28T14:30:00.000Z')
@@ -257,7 +248,6 @@ describe('nextRunAt', () => {
   })
 
   it('honours an explicit IANA time zone independently of the server zone', () => {
-    // 09:00 in Europe/London (UTC+1 in August) = 08:00 UTC.
     const from = new Date('2026-08-28T07:00:00Z')
 
     const next = nextRunAt(
@@ -270,8 +260,6 @@ describe('nextRunAt', () => {
   })
 
   it('rolls across a DST boundary deterministically', () => {
-    // 30 March 2026 is after the spring forward (29 March): London is BST
-    // (UTC+1). 09:00 BST = 08:00 UTC, and the rollover lands on the 31st.
     const from = new Date('2026-03-30T08:30:00Z')
 
     const next = nextRunAt(

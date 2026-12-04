@@ -41,7 +41,6 @@ const experiment = {
   assignee_user_id: null,
 }
 
-/** One wire row of a fixture resource: the keys the tool under test reads. */
 type FixtureRow = Record<string, z.core.util.JSONType>
 
 function fakeClient(

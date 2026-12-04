@@ -366,8 +366,6 @@ describe('describeAuditEvent', () => {
   })
 
   it('names a block by its kind, never by its opaque internal id', () => {
-    // A block event carries no title, only its type; the internal uuid names
-    // nothing to a reader, so the subject reads as the block kind instead.
     const described = describeAuditEvent(
       event({
         entityType: 'block',

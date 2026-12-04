@@ -5,8 +5,6 @@ import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import { KeyboardAware } from '#/lib/use-keyboard-inset'
 
-// Sheet: a panel that slides in from an edge. Used for the navigation drawer on small screens and for the
-// inspector below desktop width (right side on laptops, bottom sheet on tablets and phones).
 export const Sheet = DialogPrimitive.Root
 export const SheetTrigger = DialogPrimitive.Trigger
 export const SheetClose = DialogPrimitive.Close
@@ -17,7 +15,7 @@ const sides = {
     'inset-y-0 right-0 h-dvh w-[min(360px,90vw)] border-l pb-[env(safe-area-inset-bottom)] data-open:animate-sheet-right data-starting-style:translate-x-full data-ending-style:translate-x-full',
   bottom:
     'inset-x-0 bottom-(--kb-lift) max-h-(--sheet-max-h) rounded-t-xl border-t pb-[var(--kb-safe-bottom,env(safe-area-inset-bottom))] data-open:animate-sheet-up data-starting-style:translate-y-full data-ending-style:translate-y-full',
-  // right on laptops, bottom sheet below lg
+
   auto: 'inset-x-0 bottom-(--kb-lift) max-h-(--sheet-max-h) rounded-t-xl border-t max-lg:pb-[var(--kb-safe-bottom,env(safe-area-inset-bottom))] data-open:animate-sheet-up data-starting-style:translate-y-full data-ending-style:translate-y-full lg:data-open:animate-sheet-right lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:h-dvh lg:max-h-none lg:w-[360px] lg:rounded-none lg:border-l lg:border-t-0 lg:data-starting-style:translate-x-full lg:data-starting-style:translate-y-0 lg:data-ending-style:translate-x-full lg:data-ending-style:translate-y-0',
 } as const
 
@@ -59,8 +57,7 @@ export function SheetContent({
           <div
             className={cn(
               'flex items-center gap-2 border-b border-border-subtle px-4 py-2.5',
-              // A full-height sheet runs under the status bar of the installed
-              // app, so its header clears it.
+
               (side === 'left' || side === 'right') &&
                 'standalone:pt-[calc(0.625rem+env(safe-area-inset-top))]',
             )}

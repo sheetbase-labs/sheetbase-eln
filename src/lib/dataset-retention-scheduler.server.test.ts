@@ -23,8 +23,7 @@ vi.hoisted(() => {
 function fakeConnection(prunedCount = 0, calls: string[] = []) {
   const conn: RetentionConnection = {
     // SAFETY: the fake answers every statement with one row carrying `result`,
-    // the only column the sweep reads; `query`'s generic is the caller's row
-    // contract, and no other column is read here.
+
     query: (async (text: string, values?: unknown[]) => {
       calls.push(text)
       void values
@@ -59,7 +58,7 @@ describe('sweepDatasetRetention', () => {
 
     const conn: RetentionConnection = {
       // SAFETY: the fake answers every statement with one row carrying `result`,
-      // the only column the sweep reads.
+
       query: (async (text: string, params?: unknown[]) => {
         calls.push(text)
         values.push(params ?? [])
@@ -85,7 +84,7 @@ describe('sweepDatasetRetention', () => {
 
     const conn: RetentionConnection = {
       // SAFETY: the fake answers every statement with one row carrying `result`,
-      // the only column the sweep reads.
+
       query: (async (_text: string, params?: unknown[]) => {
         values.push(params ?? [])
 
@@ -103,7 +102,7 @@ describe('sweepDatasetRetention', () => {
 describe('startDatasetRetentionScheduler', () => {
   it('swallows a sweep failure, logs it, and keeps the interval running', async () => {
     vi.useFakeTimers()
-    // Explicit enable is required to run under a test runner.
+
     process.env.SHEETBASE_SCHEDULER_ENABLED = 'true'
     let attempt = 0
 
@@ -123,8 +122,8 @@ describe('startDatasetRetentionScheduler', () => {
       log,
     })
 
-    await vi.advanceTimersByTimeAsync(5_000) // boot sweep: fails
-    await vi.advanceTimersByTimeAsync(60_000) // next interval: succeeds
+    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.advanceTimersByTimeAsync(60_000)
 
     expect(connect).toHaveBeenCalledTimes(2)
     expect(log.warn).toHaveBeenCalledTimes(1)

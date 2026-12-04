@@ -1,6 +1,3 @@
-/**
- * Sequence files keep a summary on the file, written only by people who can edit.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

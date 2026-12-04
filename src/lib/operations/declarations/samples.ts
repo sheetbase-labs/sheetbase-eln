@@ -1,9 +1,3 @@
-/**
- * Sample and storage operations a pipeline step can run. Their API entries are
- * in `lab-api-samples.ts`; the pipeline action is generated from these.
- *
- * Releasing a sample is not here: it is a person's decision in the app.
- */
 import { defineOperations, input } from '../descriptor'
 import type { OperationInput } from '../descriptor'
 

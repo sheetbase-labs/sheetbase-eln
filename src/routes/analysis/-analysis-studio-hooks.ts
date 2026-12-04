@@ -1,14 +1,3 @@
-/**
- * The Analysis Studio's state that is not local to the screen: the dataset and
- * saved-view reads, the canonical sources they select, the materialised preview
- * and the saved-view writes.
- *
- * Split out of `-analysis-studio-page.tsx` so each concern is short enough to
- * read on its own. The state those concerns adjust, and the effects that adjust
- * it, stay in `useAnalysisStudio` beside it: an effect may only read values its
- * own hook owns, and moving them behind a parameter is what
- * `react-doctor/exhaustive-deps` and `no-adjust-state-on-prop-change` reject.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -46,11 +35,6 @@ import type { CanonicalDatasetWire } from '#/lib/dataset-explorer-data'
 import { usePendingEdit } from '#/lib/pending-edits'
 import { returnLabel } from '#/lib/return-to'
 
-/**
- * The studio's own search params, as `/analysis/new` decodes them. Passed in
- * rather than read from the route so the route module stays the only place
- * bound to the generated route tree.
- */
 export interface AnalysisStudioSearch {
   dataset?: string
   snapshot?: string
@@ -63,7 +47,6 @@ export interface AnalysisStudioSearch {
   returnTo?: string
 }
 
-/** What the preview draws when no dataset is loaded: an explicit empty chart. */
 export function missingDatasetChart() {
   return {
     state: { kind: 'missing_dataset' as const },
@@ -78,10 +61,6 @@ export function missingDatasetChart() {
   }
 }
 
-/**
- * The charts a save writes: the one being edited first, then the view's other
- * charts unchanged, so saving a view never drops the figures beside it.
- */
 export function chartsToSave(
   views: readonly AnalysisViewWire[],
   viewId: string | null,
@@ -92,7 +71,6 @@ export function chartsToSave(
   return [spec, ...(existing?.charts.slice(1) ?? [])]
 }
 
-/** The dataset list and the saved-view list, read once each. */
 export function useAnalysisStudioReads() {
   const summariesQuery = useQuery({
     queryKey: analysisStudioQueryKeys.datasets,
@@ -116,10 +94,6 @@ export function useAnalysisStudioReads() {
   return { summariesQuery, viewsQuery, datasets, views }
 }
 
-/**
- * The selected dataset as a canonical source, and every source the export and
- * comparison panels offer beside it.
- */
 export function useAnalysisStudioSources({
   datasets,
   selectedDatasetId,
@@ -145,19 +119,11 @@ export function useAnalysisStudioSources({
   return { selectedDataset, selectedSource, sources }
 }
 
-/**
- * The preview's authoritative materialisation: one live chart shared by the
- * plot and the export panel, the analysis materialisation beside it, and its
- * facet panels.
- */
 export function useAnalysisStudioChartData({
   spec,
 }: {
   spec: ChartSpec | null
 }) {
-  // Live preview resolution: read source data read-only (never mutate). The
-  // materialised chart is lifted here so the preview and the export panel
-  // share one authoritative materialisation.
   const { datasetQuery } = useLiveChartDataset(spec)
 
   const liveMaterialised = useMemo(
@@ -200,11 +166,6 @@ export function useAnalysisStudioChartData({
   }
 }
 
-/**
- * The loaded view's staleness and citations, answered by the canonical
- * boundary rather than re-derived in the browser, and the resolution the
- * person picks.
- */
 export function useAnalysisStudioSourceStatus({
   selectedViewId,
 }: {
@@ -212,9 +173,6 @@ export function useAnalysisStudioSourceStatus({
 }) {
   const queryClient = useQueryClient()
 
-  // R5-STUDIO-03: staleness and citations are answered by the canonical
-  // boundary, not re-derived in the browser, so the resolution the user
-  // chooses is the one the database records.
   const sourceStatusQuery = useQuery({
     queryKey: selectedViewId
       ? analysisStudioQueryKeys.sourceStatus(selectedViewId)
@@ -284,11 +242,6 @@ export function useAnalysisStudioSourceStatus({
   return { sourceStatusQuery, citationsQuery, resolveMutation }
 }
 
-/**
- * Saving, updating and deleting saved analysis views, including the header's
- * Save (which names an unnamed chart after its dataset) and the leave prompt
- * that asks before an unsaved chart is lost.
- */
 export function useAnalysisStudioSavedViews({
   search,
   workspaceId,
@@ -373,7 +326,6 @@ export function useAnalysisStudioSavedViews({
         setViewName(view.name)
       }
 
-      // A saved view has an address: reloading or sharing the page finds it.
       if (view) {
         markClean(
           view.charts[0],
@@ -404,9 +356,6 @@ export function useAnalysisStudioSavedViews({
       })
     },
     onError: (error) => {
-      // The view the panel is armed on can be gone (deleted here, or in
-      // another tab). The panel then holds an id nothing can update, so it
-      // falls back to saving a new view — with the name the user typed.
       if (
         error instanceof DataClientError &&
         error.code === 'analysis_view_missing'
@@ -423,13 +372,9 @@ export function useAnalysisStudioSavedViews({
     },
   })
 
-  // Save from the header or the leave prompt. A chart with no name yet gets
-  // one from its dataset, so saving is never blocked on typing.
   async function saveChart(): Promise<boolean> {
     if (!spec) return false
 
-    // Names take letters, digits, spaces and _ . - only, so a dataset name
-    // like "ELISA standard curve, plate PR-01" is cleaned to fit.
     const generated = t('data.analysisStudio.defaultViewName', {
       name: selectedDataset?.name ?? t('data.analysisStudio.analysisStudio'),
     })
@@ -439,7 +384,6 @@ export function useAnalysisStudioSavedViews({
       .slice(0, 100)
       .replace(/[ _.-]+$/, '')
 
-    // Names are unique per person, so a second unnamed chart becomes "… 2".
     const taken = new Set(views.map((view) => view.name))
     let generatedName = generated
 
@@ -466,8 +410,6 @@ export function useAnalysisStudioSavedViews({
     onSuccess: (_deleted, id) => {
       toast(t('data.analysisStudio.analysisViewDeleted'))
 
-      // The deleted view is gone from the list; the panel must not stay armed
-      // on it, or its Update button would write to a row that no longer exists.
       if (selectedViewId === id) {
         setSelectedViewId(null)
         setViewName('')

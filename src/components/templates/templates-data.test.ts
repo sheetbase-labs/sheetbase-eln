@@ -84,7 +84,7 @@ describe('buildTemplateRows', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].latest?.id).toBe('v-2')
     expect(rows[0].published?.id).toBe('v-1')
-    // Sections read from the published version when one exists.
+
     expect(rows[0].sectionCount).toBe(2)
     expect(rows[0].inUse).toBe(3)
   })

@@ -3,11 +3,6 @@ import { z } from 'zod'
 import type { DataClient } from './data-client'
 import type { NotebookBlock } from './notebook-data'
 
-/**
- * A deviation from a pinned protocol step. The row itself is written by the
- * database when the step's text is rewritten; a person adds the reason through
- * `record_protocol_deviation_reason`.
- */
 export const protocolDeviationSchema = z.object({
   id: z.uuid(),
   record_id: z.uuid(),
@@ -27,7 +22,6 @@ export type ProtocolDeviation = z.infer<typeof protocolDeviationSchema>
 const SELECT =
   'id,record_id,block_id,protocol_version_id,frozen_text,recorded_text,reason,reason_by_user_id,reason_at,created_by_user_id,created_at'
 
-/** Deviations of one step, newest first. */
 export async function fetchStepDeviations(
   client: DataClient,
   blockId: string,
@@ -42,7 +36,6 @@ export async function fetchStepDeviations(
 
 export const DEVIATION_REASON_MAX = 2000
 
-/** Trimmed reason within 1..2000, or null when it would be refused. */
 export function normaliseDeviationReason(value: string): string | null {
   const reason = value.trim()
 
@@ -68,13 +61,11 @@ export async function recordDeviationReason(
   return protocolDeviationSchema.parse(row)
 }
 
-/** The provenance a step copied from a protocol carries in its payload. */
 const pinnedProtocolStepSchema = z.object({
   sourceProtocolRevisionId: z.string(),
   sourceStepBlockId: z.string(),
 })
 
-/** A step copied from a protocol keeps the ids that tie it to the frozen text. */
 export function isPinnedProtocolStep(
   payload: NotebookBlock['payload'],
 ): boolean {

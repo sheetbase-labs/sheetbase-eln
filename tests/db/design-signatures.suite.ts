@@ -25,11 +25,6 @@ const execute = promisify(execFile)
 
 export const signatureStates = ['fresh', 'approved-but-unsigned'] as const
 
-/**
- * Registers the full-seed signature test for the states named. One test file
- * per state (design-signatures-*.test.ts), so each full seed runs in its own
- * worker in parallel.
- */
 export function signatureTests(...states: (typeof signatureStates)[number][]) {
   it.each(states)(
     'runs the full %s design seed through password signing and preserves frozen evidence on two reseeds',
@@ -158,8 +153,7 @@ export function signatureTests(...states: (typeof signatureStates)[number][]) {
         expect(records.rows[1].locked_by_revision_id).toBe(
           signatures.rows[1].revision_id,
         )
-        // The four reviews the design tells in full; every other approved or
-        // in-review experiment has a plainer review behind its status.
+
         const reviews = await migrator.query(
           `select r.identifier,s.state from api.review_submissions s
        join api.records r on r.id=s.record_id
@@ -207,8 +201,7 @@ export function signatureTests(...states: (typeof signatureStates)[number][]) {
         const proposals = await migrator.query(
           'select * from api.agent_operation_proposals order by id',
         )
-        // The Agents boards seed their workflows as pipeline definitions, so
-        // this table stays empty; the Proposals board lists eight proposals.
+
         expect(workflows.rows).toHaveLength(0)
         expect(proposals.rows).toHaveLength(8)
         const revisions = await migrator.query(
@@ -330,8 +323,7 @@ export function signatureTests(...states: (typeof signatureStates)[number][]) {
         await rm(storage, { recursive: true, force: true })
       }
     },
-    // Three full design seeds run here; each takes about a minute on a CI
-    // runner and the seed keeps growing, so the budget is five minutes.
+
     300_000,
   )
 }

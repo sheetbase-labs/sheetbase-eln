@@ -1,11 +1,3 @@
-/**
- * REG-003 integration proof: the `record_reagent_movement` controlled mutation
- * RPC, the `reagent_attention_summary` server-derived counts, and the
- * `reagent_movements` ledger. Covers receive, consume, quarantine, restore,
- * over-consume rejection, low-stock/expiry derivation from configured
- * thresholds, archived/invalid/non-reagent rejection, optimistic concurrency,
- * and audit attribution.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -388,7 +380,7 @@ describe('record_reagent_movement — guards', () => {
       },
     )
     await move(owner, reagent.id, 'receive', 1, reagent.metadata_version)
-    // Reuse the original (now stale) version.
+
     await expect(
       move(owner, reagent.id, 'receive', 1, reagent.metadata_version),
     ).rejects.toMatchObject({ code: 'SB001' })
@@ -431,31 +423,29 @@ describe('record_reagent_movement — guards', () => {
 describe('reagent_attention_summary — threshold-derived counts', () => {
   it('counts low stock, near expiry, expired and quarantined from properties', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Use a dedicated project so these reagents don't collide with other tests.
+
     const attnProject = '00000000-0000-4000-8000-00000000339a'
-    // No RETURNING: the owner rule is created by an AFTER INSERT trigger, and
-    // the new row is only readable once that trigger has run.
+
     await owner.query(
       `INSERT INTO api.projects (id, workspace_id, key, title, lead_user_id) VALUES ($1, $2, 'reg003-attn', 'REG-003 Attn', $3)`,
       [attnProject, WS_A, OWNER_A],
     )
 
-    // Low stock: quantity at threshold.
     await createReagent(owner, attnProject, 'Low stock', 'available', {
       quantity: '1',
       low_stock_threshold: '5',
     })
-    // Near expiry: within 30 days.
+
     const near = new Date()
     near.setUTCDate(near.getUTCDate() + 10)
     await createReagent(owner, attnProject, 'Near expiry', 'available', {
       expiry: near.toISOString().slice(0, 10),
     })
-    // Expired: past expiry.
+
     await createReagent(owner, attnProject, 'Expired', 'available', {
       expiry: '2020-01-01',
     })
-    // Quarantined.
+
     const quarantined = await createReagent(
       owner,
       attnProject,
@@ -472,7 +462,7 @@ describe('reagent_attention_summary — threshold-derived counts', () => {
       null,
       quarantined.metadata_version,
     )
-    // OK reagent.
+
     await createReagent(owner, attnProject, 'Healthy', 'available', {
       quantity: '100',
     })
@@ -489,7 +479,6 @@ describe('reagent_attention_summary — threshold-derived counts', () => {
   })
 
   it('returns zeros for a non-member / no-workspace context', async () => {
-    // WS_B owner querying with no reagents in WS_B.
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
     const { rows } = await ownerB.query(
       `SELECT * FROM api.reagent_attention_summary(30)`,
@@ -519,7 +508,7 @@ describe('reagent_movements — ledger preservation', () => {
         unit: 'mL',
       },
     )
-    // Record a movement with the original supplier/lot.
+
     const first = await move(
       owner,
       reagent.id,
@@ -530,17 +519,12 @@ describe('reagent_movements — ledger preservation', () => {
     expect(first.movement.supplier).toBe('Old Supplier')
     expect(first.movement.lot).toBe('LOT-OLD')
 
-    // Update the reagent's supplier/lot via the controlled mutation path
-    // (metadata version bumped by the first move). We use a direct properties
-    // update through create_record is not available; instead update via
-    // transition + property patch through the records table as the owner.
     const updatedVersion = first.record.metadata_version
     await owner.query(
       `UPDATE api.records SET properties = properties || '{"supplier":"New Supplier","lot":"LOT-NEW"}'::jsonb, metadata_version = metadata_version + 1 WHERE id = $1`,
       [reagent.id],
     )
 
-    // Record a second movement — its snapshot should use the NEW values.
     const fresh = await owner.query(
       `SELECT metadata_version FROM api.records WHERE id=$1`,
       [reagent.id],
@@ -555,7 +539,6 @@ describe('reagent_movements — ledger preservation', () => {
     expect(second.movement.supplier).toBe('New Supplier')
     expect(second.movement.lot).toBe('LOT-NEW')
 
-    // The first ledger row still has the OLD snapshot.
     const ledger = await movementsFor(owner, reagent.id)
     expect(ledger).toHaveLength(2)
     expect(ledger[0].supplier).toBe('Old Supplier')

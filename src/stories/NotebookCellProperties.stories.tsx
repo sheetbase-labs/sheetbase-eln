@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { NotebookCellProperties } from '#/components/notebook/notebook-inspector'
 
-/**
- * The Properties tab on its own: what the inspector knows about the selected
- * cell — value, validation, provenance and column definition. Every field is
- * optional, and an absent one is stated rather than left blank.
- */
 const meta = {
   title: 'Notebook/Cell properties',
   component: NotebookCellProperties,
@@ -51,7 +46,6 @@ type Story = StoryObj<typeof meta>
 
 export const Complete: Story = {}
 
-/** A failing validation is shown with its detail, not softened. */
 export const FailingValidation: Story = {
   args: {
     cell: {
@@ -67,7 +61,6 @@ export const FailingValidation: Story = {
   },
 }
 
-/** Validation that could not be run is reported as unknown. */
 export const UnknownValidation: Story = {
   args: {
     cell: {
@@ -78,10 +71,8 @@ export const UnknownValidation: Story = {
   },
 }
 
-/** A cell with nothing selected above it. */
 export const NothingSelected: Story = { args: { cell: null } }
 
-/** Only a column is known: the value and provenance are stated as absent. */
 export const ColumnOnly: Story = {
   args: {
     cell: {

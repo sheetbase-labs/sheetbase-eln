@@ -1,16 +1,3 @@
-/**
- * The Python side of an installed plugin: its packages, the hosts it may
- * reach and the room it gets. Server-only.
- *
- * - Packages are installed once, when the plugin is added, in the Python
- *   runner (never while a call is running). The runner keeps the result as an
- *   image keyed by the package list, so two plugins that need the same things
- *   share one and a call never waits on pip.
- * - Limits are the administrator's own settings per plugin and survive updates.
- *   Nothing here caps what an administrator may give a plugin.
- * - `runtime-settings-route.server.ts` is how Settings → Plugins reads and
- *   changes them.
- */
 import { z } from 'zod'
 
 import {
@@ -59,7 +46,7 @@ export interface RuntimeStore {
     extensionId: string,
     overrides: PluginLimitOverrides,
   ) => Promise<void>
-  /** Records the packages and hosts of a freshly added or updated plugin. */
+
   saveDeclaration: (
     workspaceId: string,
     extensionId: string,
@@ -77,11 +64,6 @@ export const runnerEnvironments: EnvironmentRunner = {
   status: getPythonEnvironment,
 }
 
-/**
- * Asks the runner to install the plugin's packages (a no-op when they are
- * already there) and records where that stands. A runner that can't be reached
- * leaves the plugin's state alone, so the next call asks again.
- */
 export async function ensureEnvironment(
   deps: { store: RuntimeStore; runner: EnvironmentRunner },
   workspaceId: string,
@@ -147,7 +129,6 @@ export async function ensureEnvironment(
   }
 }
 
-/** Follows a build the runner is doing, so the page shows where it is. */
 export async function refreshEnvironment(
   deps: { store: RuntimeStore; runner: EnvironmentRunner },
   workspaceId: string,
@@ -170,7 +151,6 @@ export async function refreshEnvironment(
   }
 
   if (status.state === 'missing') {
-    // The runner lost it (a new runner, a pruned image): install again.
     const asked = await ensureEnvironment(deps, workspaceId, row)
 
     return { row: asked, packages: null }
@@ -221,10 +201,6 @@ export function describeRuntime(
     },
   }
 }
-
-// ---------------------------------------------------------------------------
-// Database-backed defaults.
-// ---------------------------------------------------------------------------
 
 function rowFrom(row: {
   extensionId: string

@@ -1,4 +1,3 @@
-/** Calendar subscriptions: the Schedule's bookings in the calendar people already use. */
 export const calendarFeed = {
   button: 'Subscribe',
   title: 'Subscribe in your calendar',

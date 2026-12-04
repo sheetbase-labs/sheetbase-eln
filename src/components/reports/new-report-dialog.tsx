@@ -22,10 +22,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { createReport, reportKeys } from '#/lib/reports'
 import { t } from '#/copy'
 
-/**
- * Start a report: a draft in a project that opens on its builder. The report
- * is made of sections, so there is nothing to write before it exists.
- */
 export function NewReportDialog({
   workspaceId,
   autoOpen = false,
@@ -36,14 +32,14 @@ export function NewReportDialog({
   workspaceId: string
   autoOpen?: boolean
   onAutoOpened?: () => void
-  /** Start from a project page: the project is already chosen. */
+
   projectId?: string
   trigger?: boolean
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  // A page that starts from a project has its own New; the report list's is the top bar's.
+
   usePageCreate('report', () => setOpen(true), !fixedProjectId)
   useEffect(() => {
     if (!autoOpen) return

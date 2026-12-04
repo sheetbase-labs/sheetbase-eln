@@ -1,18 +1,3 @@
-/**
- * R5-CONFIG-03 — the Model editor's draft algebra (pure).
- *
- * The editor keeps a draft Dataset Schema Version as an ordered list of fields.
- * Order is positional: the persisted `display_order` is derived from the list
- * at save time, independently of semantic category metadata. Changes
- * against the published version, validation, and the three-way reconciliation
- * after a refused stale save live here so they can be tested without React.
- *
- * The conflict helpers follow the server contract: the server refuses a save
- * whose `p_expected_revision` is stale (SB001), so the client must never
- * resolve a conflict by guessing. `detectDraftConflict` classifies it and
- * `mergeDraftRows` is the only automatic resolution, and it is only used when
- * the two sides changed different fields.
- */
 import { DataClientError } from './data-client'
 import { z } from 'zod'
 import { FIELD_LOGICAL_TYPES } from './field-definition'
@@ -21,11 +6,9 @@ import type {
   DatasetSchemaFieldInput,
 } from './dataset-schema-definition-rpc'
 
-/** The canonical logical-type vocabulary; the DB check uses the same list. */
 export const DATASET_FIELD_TYPES = FIELD_LOGICAL_TYPES
 
 export interface DraftField extends DatasetSchemaFieldInput {
-  /** Stable React key and conflict identity; the persisted field id when known. */
   rowKey: string
 }
 
@@ -60,7 +43,6 @@ export function newDraftField(displayOrder: number): DraftField {
   }
 }
 
-/** Swap a field with its adjacent row, without changing any field metadata. */
 export function moveField(
   rows: readonly DraftField[],
   rowKey: string,
@@ -77,10 +59,6 @@ export function moveField(
   return next
 }
 
-/**
- * Normalise the list for the wire: `display_order` follows list position, so
- * reading the version back in `display_order` order returns the same list.
- */
 export function orderedForSave(
   rows: readonly DraftField[],
 ): DatasetSchemaFieldInput[] {
@@ -108,7 +86,6 @@ export interface ChangeSummary {
   removed: CanonicalDatasetSchemaField[]
 }
 
-/** Diff the draft rows against the published fields by key. */
 export function computeChanges(
   rows: readonly DatasetSchemaFieldInput[],
   published: readonly CanonicalDatasetSchemaField[],
@@ -142,12 +119,6 @@ const relationshipSchema = z.object({
   cardinality: z.enum(['one', 'many']),
 })
 
-/**
- * The editor's own validation, ahead of the server's field checks
- * (`internal.replace_dataset_schema_version_fields` and the text/numeric
- * validation used when a value is written). The server stays authoritative;
- * this only stops a save that would be refused.
- */
 export function validateDraft(
   rows: readonly DraftField[],
 ): Map<string, string> {
@@ -219,7 +190,6 @@ export function validateDraft(
   return issues
 }
 
-/** Deterministic JSON so jsonb key reordering never reads as a change. */
 export function stableJson(value: z.core.util.JSONType): string {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Finite JSON is already validated; only objects need key sorting, while scalar JSON retains its native encoding.
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
@@ -233,11 +203,6 @@ export function stableJson(value: z.core.util.JSONType): string {
     .join(',')}}`
 }
 
-/**
- * The contract signature of one field. `display_order` is deliberately absent:
- * ordering is positional, so a reorder is not a field change. Everything a
- * reader of the field would act on is present.
- */
 export function fieldContract(field: DatasetSchemaFieldInput): string {
   return stableJson([
     field.key,
@@ -261,7 +226,6 @@ export function fieldSnapshot(
   return new Map(rows.map((row) => [row.rowKey, fieldContract(row)]))
 }
 
-/** Keys whose contract differs between two snapshots, additions and removals included. */
 export function changedKeys(
   base: ReadonlyMap<string, string>,
   next: ReadonlyMap<string, string>,
@@ -280,23 +244,17 @@ export function changedKeys(
 }
 
 export interface DraftConflict {
-  /** The server's rows at the moment the save was refused. */
   serverRows: DraftField[]
-  /** The server's revision then; the new baseline once the conflict is resolved. */
+
   serverRevision: number
-  /** Field keys changed on the server since this editor loaded the draft. */
+
   theirs: Set<string>
-  /** Field keys changed by this editor since it loaded the draft. */
+
   mine: Set<string>
-  /** True when the two sides changed the same field. */
+
   overlap: boolean
 }
 
-/**
- * Classify a refused stale save. `base` is the snapshot the editor's rows were
- * loaded from, `mine` the rows it tried to save, `serverRows` the server's
- * current fields.
- */
 export function detectDraftConflict(input: {
   base: ReadonlyMap<string, string>
   mine: readonly DraftField[]
@@ -316,12 +274,6 @@ export function detectDraftConflict(input: {
   }
 }
 
-/**
- * Keep both sides when they changed different fields: start from the server's
- * rows (so its ordering and its changes stand), re-apply this editor's field
- * changes, drop what this editor removed and append what it added. Only called
- * for a non-overlapping conflict; an overlapping one is resolved explicitly.
- */
 export function mergeDraftRows(input: {
   base: ReadonlyMap<string, string>
   mine: readonly DraftField[]
@@ -353,7 +305,6 @@ export function mergeDraftRows(input: {
   return merged
 }
 
-/** True when the refusal is the stale-revision conflict (SB001). */
 export function isStaleRevision(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport rejection is external; DataClientError/Error establish its message contract immediately.
   error: unknown,
@@ -364,7 +315,6 @@ export function isStaleRevision(
   return /stale dataset schema version revision/i.test(message)
 }
 
-/** True when the draft is locked because an approval request is open (SB085). */
 export function isApprovalLock(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport rejection is external; DataClientError/Error establish its message contract immediately.
   error: unknown,

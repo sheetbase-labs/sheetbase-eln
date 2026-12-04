@@ -1,18 +1,7 @@
-/**
- * Which tabs fit in an overflow tab row.
- *
- * The row's own width decides: everything stays when it fits; otherwise the
- * tabs from the end move into the More menu until the rest fit beside it. The
- * selected tab is never the one hidden: it takes the last place in the row.
- */
-
-/** The space between two tabs. */
 const GAP = 12
 
-/** The More button's width, reserved whenever some tab is moved into it. */
 const MORE_WIDTH = 64
 
-/** Spare room so a tab never ends up a pixel short of its label. */
 const SLACK = 4
 
 export function visibleTabIndexes(

@@ -1,10 +1,3 @@
-/**
- * The Inbox's vocabulary and its list derivation.
- *
- * Kept out of the route module so the page composes state, rows and rendering
- * instead of owning the tab names, the type chips and the due-date sections as
- * well. Everything here is pure: the same inputs give the same rows.
- */
 import { z } from 'zod'
 
 import type { Tone } from '#/components/ui/status'
@@ -22,15 +15,9 @@ import type { InboxEntry } from '#/lib/work-items/repeats'
 
 export type InboxType = WorkItemType
 
-/**
- * The bucket a Needs-action row is listed under: reviews waiting on the person
- * first, then the due-date buckets.
- */
 export type InboxGroup =
   'reviews' | 'overdue' | 'today' | 'nextSevenDays' | 'later'
 
-/** One section of the list: its bucket (null for a single list), its rows and
- * the rows folded into repeat groups. */
 export type InboxSection = [InboxGroup | null, WorkItem[], InboxEntry[]]
 
 export const INBOX_TABS = ['needs-action', 'following', 'done-today'] as const
@@ -46,18 +33,13 @@ export const INBOX_TYPES = [
   'following',
 ] as const
 
-/** The tab names as plain strings, for the guard below. */
 const INBOX_TAB_NAMES: readonly string[] = INBOX_TABS
 
-/** Whether a tab control's value names an Inbox tab. */
 export function isInboxTab(value: string): value is InboxTab {
   return INBOX_TAB_NAMES.includes(value)
 }
 
-/** The Inbox's URL state: the tab, the type chip and the selected row. */
 export const inboxSearchSchema = z.object({
-  // The selected item lives in the URL, so a reload, Back and a shared link
-  // land on the same row.
   item: z.string().min(1).optional().catch(undefined),
   tab: z.enum(INBOX_TABS).optional().catch(undefined),
   type: z.enum(INBOX_TYPES).optional().catch(undefined),
@@ -98,7 +80,6 @@ export function toneFor(kind: WorkItemKind): Tone {
 
   if (kind === 'run_failed') return 'bad'
 
-  // A run waiting for a person is actionable, not broken.
   if (kind === 'run_waiting') return 'warn'
 
   if (
@@ -108,11 +89,8 @@ export function toneFor(kind: WorkItemKind): Tone {
   )
     return 'warn'
 
-  // A returned review, an unsigned approval and an overdue calibration are
-  // waiting on the person, not broken.
   if (kind === 'review_returned' || kind === 'approval_unsigned') return 'warn'
 
-  // Lab items share the Lab filter's own colour, apart from Materials.
   if (
     kind === 'sample_awaiting_release' ||
     kind === 'sample_hold_exceeded' ||
@@ -129,13 +107,11 @@ export function toneFor(kind: WorkItemKind): Tone {
 
   if (kind === 'witness_signed') return 'review'
 
-  // A conflict is actionable: two edits need a person to choose between them.
   if (kind === 'cell_conflict') return 'warn'
 
   return 'stored'
 }
 
-/** The type label is always the type; how late it is reads in the due column. */
 export function labelFor(kind: WorkItemKind): string {
   switch (kind) {
     case 'calibration_overdue':
@@ -207,21 +183,12 @@ export function labelFor(kind: WorkItemKind): string {
   }
 }
 
-/**
- * The second line of a row says what to do. A calibration's reason repeats the
- * due date the row's due column already shows, so it names the action instead.
- */
 export function rowReason(item: WorkItem): string {
   return item.kind === 'calibration_overdue'
     ? t('projects.inbox.calibrationReason')
     : item.reason
 }
 
-/**
- * The Later bucket is the tab's only group when every visible row lives in it
- * (in this workspace every needs-action item is undated, so that is the whole
- * tab).
- */
 export function laterHoldsEveryRow(
   visible: readonly WorkItem[],
   laterKeys: ReadonlySet<WorkItem>,
@@ -229,7 +196,6 @@ export function laterHoldsEveryRow(
   return visible.length > 0 && visible.every((item) => laterKeys.has(item))
 }
 
-/** The rows the Later collapse hides, before the person expands it. */
 export function visibleInboxRows({
   visible,
   laterExpanded,
@@ -242,10 +208,6 @@ export function visibleInboxRows({
   return visible.filter((item) => laterExpanded || !laterKeys.has(item))
 }
 
-/**
- * The sections the list draws: due-date buckets on Needs action, one list on
- * every other tab.
- */
 export function inboxDueSections({
   tab,
   groups,
@@ -259,7 +221,7 @@ export function inboxDueSections({
   visibleKeys: ReadonlySet<string>
   laterExpanded: boolean
   shown: WorkItem[]
-  /** The reviews waiting on the person, listed above every due date. */
+
   reviewItems?: readonly WorkItem[]
 }): [InboxGroup | null, WorkItem[]][] {
   if (tab !== 'needs-action') return [[null, shown]]
@@ -275,7 +237,6 @@ export function inboxDueSections({
   ]
 }
 
-/** Items that repeat one another fold into one row per section. */
 export function inboxSections(
   dueSections: readonly [InboxGroup | null, WorkItem[]][],
   expandedRepeats: ReadonlySet<string>,
@@ -283,7 +244,7 @@ export function inboxSections(
   return dueSections.map(([group, rows]) => [
     group,
     rows,
-    // Each waiting review is its own row: two reviews never fold into one.
+
     group === 'reviews'
       ? rows.map((item) => ({
           item,
@@ -296,14 +257,12 @@ export function inboxSections(
   ])
 }
 
-/** Every row the sections list, in on-screen order. */
 export function orderedInboxRows(
   sections: readonly InboxSection[],
 ): WorkItem[] {
   return sections.flatMap(([, , entries]) => entries.map((entry) => entry.item))
 }
 
-/** The row the URL names, or the first one when it names none of them. */
 export function selectedInboxRow(
   orderedRows: readonly WorkItem[],
   selectedKey: string | null,
@@ -313,17 +272,11 @@ export function selectedInboxRow(
   )
 }
 
-/**
- * What the toolbar and the bulk actions count. A folded repeat is still
- * selected with its group, so the counts and the bulk action read every listed
- * item, not only the rows on screen (QA3-inbox-1).
- */
 export interface InboxSelectionCounts {
-  /** How many listed items are checked, folded repeats included. */
   selectedCount: number
-  /** The item keys "Mark selected seen" sends. */
+
   selectedSeenKeys: string[]
-  /** The item keys "Mark all seen" sends. */
+
   markableKeys: string[]
 }
 
@@ -338,13 +291,11 @@ export function inboxSelectionCounts({
 }): InboxSelectionCounts {
   return {
     selectedCount: visible.filter((item) => selection.has(rowKey(item))).length,
-    // Bulk select: the checked rows that still need action are what "Mark
-    // selected seen" acts on.
+
     selectedSeenKeys: visible
       .filter((item) => selection.has(rowKey(item)) && tab === 'needs-action')
       .map(itemKey),
-    // QA3-inbox-1 — "Mark all seen" acts on the items the current tab shows,
-    // not on every needs-action item.
+
     markableKeys: tab === 'needs-action' ? visible.map(itemKey) : [],
   }
 }

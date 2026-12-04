@@ -1,9 +1,3 @@
-/**
- * The notebook's insert-block menu on a phone with the keyboard open. It must
- * open inside the strip of screen between the status bar and the keyboard,
- * wherever the caret is, and follow the screen when the keyboard opens late
- * or iOS pans the page.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -26,28 +20,16 @@ import {
   setKeyboard,
 } from './phone'
 
-/** The seeded design workspace the journeys run in. */
 const DESIGN_WORKSPACE = '00000000-0000-4000-8000-000000000300'
 
 test.use({ ...PHONE })
 test.setTimeout(120_000)
 
-// Each test makes its own project and notebook, so they spread across
-// workers (and CI shards) instead of queueing behind each other in one.
 test.describe.configure({ mode: 'parallel' })
 
 let projectPath = ''
 const LINES = 30
 
-/**
- * Write the notebook's lines with the same insert the editor calls for a new
- * block, straight against the database. Typing thirty lines with Enter took
- * thirty round trips, each re-rendering the notebook a little slower than the
- * last, and on a busy CI machine the later ones outlasted the wait for the new
- * line. The test is about where the menu opens, not how fast blocks are made,
- * so the page is filled the quick way and only the line the menu opens in is
- * typed by hand.
- */
 async function writeLines(recordId: string, count: number) {
   await withAdminDb(async (db) => {
     await db.query('begin')
@@ -94,10 +76,6 @@ async function writeLines(recordId: string, count: number) {
   })
 }
 
-/**
- * A fresh draft notebook with enough lines to scroll, so the seeded notebooks
- * are never edited. The caret is left on an empty line.
- */
 async function openDraftNotebook(page: Page) {
   await emulatePhone(page)
   await signIn(page)
@@ -109,14 +87,13 @@ async function openDraftNotebook(page: Page) {
   )
   await waitForHydration(page)
   await emulateInstalledApp(page)
-  // A new draft opens on one empty text block: write the first line in it.
+
   const blocks = page.getByRole('group', { name: /^Text block/ })
   const editor = page.getByRole('textbox', { name: 'Text content' }).first()
   await editor.click()
   await expect(editor).toBeFocused()
   await page.keyboard.type('Observation 1', { delay: 10 })
-  // The editor saves on its own a moment after typing: wait for it to land
-  // before the page is reloaded.
+
   await expect
     .poll(() =>
       withAdminDb(async (db) =>
@@ -135,8 +112,7 @@ async function openDraftNotebook(page: Page) {
   await reload(page)
   await emulateInstalledApp(page)
   await expect(blocks).toHaveCount(LINES)
-  // Leave the caret in a new empty block in the middle, with blocks both
-  // above and below it, so it can be scrolled anywhere on screen.
+
   await blocks
     .nth(LINES / 2 - 1)
     .getByText(`Observation ${LINES / 2}`, { exact: true })
@@ -150,7 +126,6 @@ async function openDraftNotebook(page: Page) {
   return editor
 }
 
-/** Scroll the caret's (empty) line to `where` on screen and type a slash. */
 async function typeSlashAt(page: Page, where: 'top' | 'middle' | 'bottom') {
   await page.evaluate((spot) => {
     const sel = window.getSelection()
@@ -196,7 +171,7 @@ for (const where of ['top', 'middle', 'bottom'] as const) {
     await setKeyboard(page, KEYBOARD_PX)
     const menu = await typeSlashAt(page, where)
     await expectFullyVisible(page, menu, `slash menu (caret at ${where})`)
-    // The caret line stays in view: the menu does not cover what is typed.
+
     const caret = await page.evaluate(() => {
       const r = window.getSelection()?.getRangeAt(0).getBoundingClientRect()
       return r ? { top: r.top, bottom: r.bottom } : null
@@ -213,8 +188,7 @@ for (const where of ['top', 'middle', 'bottom'] as const) {
 
 test('slash menu moves when the keyboard opens after it', async ({ page }) => {
   await openDraftNotebook(page)
-  // Opened below a caret in the middle of the screen; the keyboard then
-  // covers where it was.
+
   const menu = await typeSlashAt(page, 'middle')
   await setKeyboard(page, KEYBOARD_PX)
   await expectFullyVisible(page, menu, 'slash menu after the keyboard opened')

@@ -1,7 +1,3 @@
-/**
- * OPS-003 integration proof for plate designs, atomic well replacement,
- * optimistic concurrency, archiving, templates, RLS and change events.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

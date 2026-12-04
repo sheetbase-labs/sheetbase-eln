@@ -81,11 +81,6 @@ const tableStatus = (s: LakeTable['status']) =>
       ? t('openData.tables.statusFailed')
       : t('openData.tables.statusPending')
 
-/**
- * Settings → Open data: the workspace's data as open table files. Anyone with
- * settings access sees the status; people with data access can switch it on,
- * and get logins and connection snippets.
- */
 export function OpenTablesSection({
   workspaceId,
   canManage,
@@ -188,7 +183,6 @@ export function OpenTablesSection({
   )
 }
 
-/** What the lake holds once it is switched on, and who may connect to it. */
 function LakeTables({
   workspaceId,
   lastRunAt,
@@ -231,7 +225,6 @@ function LakeTables({
   )
 }
 
-/** The lake's own tables: what a query from outside can read today. */
 function LakeTableGrid({
   rows,
   dataAccess,
@@ -332,7 +325,6 @@ function LakeTableGrid({
   )
 }
 
-/** The logins that still work, oldest first, each with its own revoke. */
 function LakeLoginTable({
   rows,
   onRevoke,
@@ -417,7 +409,6 @@ function LakeLoginTable({
   )
 }
 
-/** The create-login dialog: what the login is called and how long it lasts. */
 function CreateLoginDialog({
   open,
   onOpenChange,
@@ -510,7 +501,6 @@ const EXPIRY = [
   { value: '', label: t('openData.logins.never') },
 ] as const
 
-/** The engines the connect snippets are written for, in picker order. */
 const SNIPPET_ENGINES = ['duckdb', 'polars', 'spark'] as const
 
 type SnippetEngine = (typeof SNIPPET_ENGINES)[number]
@@ -519,7 +509,6 @@ function isSnippetEngine(value: string): value is SnippetEngine {
   return SNIPPET_ENGINES.some((engine) => engine === value)
 }
 
-/** How to connect from each engine, once a login exists to connect with. */
 function ConnectSnippets({
   snippets,
   engine,
@@ -614,7 +603,6 @@ function LakeLogins({
     onError: (e) => toast(describeOpenDataError(e)),
   })
 
-  // The snippets name the app's own origin, which only the browser knows.
   const [appUrl, setAppUrl] = useState('')
 
   useEffect(() => setAppUrl(window.location.origin), [])

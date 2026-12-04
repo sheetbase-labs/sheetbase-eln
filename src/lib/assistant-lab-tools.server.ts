@@ -29,15 +29,6 @@ import { fetchSpendLines, groupSpend, totalSpend } from './spend-report'
 import type { JsonObject } from './workspace-admin'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * The assistant's view of the lab's day-to-day features: the schedule, free
- * time on an instrument, and the lists behind Requests, Shipments, Incidents,
- * Registry and the rest. Everything here reads under the person's own access
- * (row-level security decides what they see) and finds things by the names
- * people use, so the model never has to ask anyone for an id. Bookings are
- * proposed as cards; see `assistant-booking.ts`.
- */
-
 export const SCHEDULE_TOOL = 'sheetbase.schedule.read'
 export const FREE_TIME_TOOL = 'sheetbase.schedule.free_time'
 export const LAB_LIST_TOOL = 'sheetbase.lab.list'
@@ -109,11 +100,6 @@ export const freeTimeSchema = z.strictObject({
   weekends: z.boolean().optional().describe('Include Saturday and Sunday.'),
 })
 
-/**
- * The lab areas the assistant can list. Each is a page in the app; the model
- * reads the list, then opens the page or a record when the person wants to
- * act on it.
- */
 export const LAB_AREAS = {
   instruments: 'Instruments: status, location, out of service, booking rules',
   requests: 'Requests sent to the lab through request forms, and their status',
@@ -325,10 +311,6 @@ export function isBookingProposalTool(
   return BOOKING_PROPOSE_TOOL_NAMES.some((candidate) => candidate === name)
 }
 
-// ---------------------------------------------------------------------------
-// Shared lookups.
-// ---------------------------------------------------------------------------
-
 export interface InstrumentRow {
   id: string
   display_id: string | null
@@ -342,7 +324,6 @@ export interface InstrumentRow {
 const INSTRUMENT_COLUMNS =
   'id,display_id,name,location,instrument_type,retired_at,out_of_service_at'
 
-/** PostgREST `ilike` value: `*` wildcards; reserved characters stripped. */
 export function likeValue(text: string): string {
   const clean = text.replaceAll(/[*,()"\\]/g, ' ').trim()
 
@@ -356,7 +337,6 @@ export function instrumentLabel(row: InstrumentRow): string {
 type InstrumentMatch =
   { ok: true; instrument: InstrumentRow } | { ok: false; message: string }
 
-/** The one instrument a person means by a name or INS number. */
 export async function resolveInstrument(
   client: DataClient,
   workspaceId: string,
@@ -414,7 +394,6 @@ export async function resolveInstrument(
   }
 }
 
-/** Whether parsed booking input carries the new slot a move sets. */
 function proposedMoveIsSet(
   input:
     | z.infer<typeof proposeBookingMoveSchema>
@@ -423,19 +402,16 @@ function proposedMoveIsSet(
   return 'start' in input
 }
 
-/** A calendar day split into the year, month and day numbers it holds. */
 const isoDayParts = z
   .string()
   .transform((iso) => iso.split('-').map(Number))
   .pipe(z.tuple([z.number(), z.number(), z.number()]))
 
-/** Today's date on the person's clock, plus `days` more. */
 function dayList(from: string, count: number, weekends = true): string[] {
   const out: string[] = []
   const [y, m, d] = isoDayParts.parse(from)
   let cursor = Date.UTC(y, m - 1, d)
 
-  // Look far enough ahead to fill `count` working days when weekends are skipped.
   for (let guard = 0; out.length < count && guard < count * 3; guard++) {
     const date = new Date(cursor)
     const weekday = date.getUTCDay()
@@ -495,17 +471,13 @@ export async function bookingsBetween(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Read tools.
-// ---------------------------------------------------------------------------
-
 export interface LabToolContext {
   client: DataClient
   workspaceId: string
   userId: string
   timeZone: string
   now?: Date
-  /** Files the person dropped into this chat (empty when none). */
+
   attachments?: ChatAttachment[]
 }
 
@@ -852,10 +824,6 @@ async function readFreeTime(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Lab lists.
-// ---------------------------------------------------------------------------
-
 const CLOSED: Partial<Record<LabArea, string>> = {
   shipments: 'status=not.in.(received,cancelled)',
   reagent_orders: 'status=not.in.(received,cancelled)',
@@ -907,11 +875,7 @@ interface PlainArea {
   order: string
   search: string[]
   page: string
-  /**
-   * The column naming the dataset a row belongs to. A query that names a
-   * dataset (DS-0311, or its name) then narrows to that dataset, and each row
-   * says which dataset it is on.
-   */
+
   datasetColumn?: string
 }
 
@@ -1395,7 +1359,6 @@ const PLAIN_AREAS: Partial<Record<LabArea, PlainArea>> = {
   },
 }
 
-/** Areas made of records: which models count, and where the page is. */
 async function recordKinds(
   area: LabArea,
   client: DataClient,
@@ -1551,7 +1514,6 @@ async function listLabArea(
     `?${params.join('&')}`,
   )
 
-  // An area with no searchable column (safety) is narrowed by its text here.
   const words =
     input.query && spec.search.length === 0
       ? input.query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -1584,7 +1546,6 @@ interface DatasetName {
   name: string
 }
 
-/** Datasets a query names by identifier or name, for narrowing to them. */
 async function datasetsNamed(
   client: DataClient,
   query: string,
@@ -1601,7 +1562,6 @@ async function datasetsNamed(
   }
 }
 
-/** Each row with the dataset it is on, by identifier and name. */
 async function withDatasetNames(
   client: DataClient,
   rows: JsonObject[],
@@ -1645,10 +1605,6 @@ async function withDatasetNames(
       : row
   })
 }
-
-// ---------------------------------------------------------------------------
-// Booking proposals.
-// ---------------------------------------------------------------------------
 
 export type BookingProposalOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }

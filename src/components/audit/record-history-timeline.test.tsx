@@ -127,7 +127,6 @@ describe('mapTimelineEvents', () => {
   })
 
   it('preserves the input order from the RPC (does not reorder)', () => {
-    // The RPC already orders by ts; the mapper must keep that order.
     const mapped = mapTimelineEvents(baseEvents)
     expect(mapped.map((e) => e.id)).toEqual(
       baseEvents.map((e) => `${e.type}-${e.id}`),
@@ -249,7 +248,7 @@ describe('captured change facts', () => {
     ])
 
     expect(mapped[0].target).toBe('Protocol step text')
-    // A payload without captured facts has no detail: the title says it.
+
     expect(mapped[1].target).toBeUndefined()
     expect(mapped[1].title).toBe('Updated a record')
   })

@@ -41,14 +41,6 @@ import { platesLine } from '#/components/notebook/step-plates-line'
 import { stepTimerQueryKeys } from '#/lib/step-timers'
 import { ProgressRail } from '#/components/ui/progress-rail'
 
-/**
- * The "Now" card at the top of a running experiment's notebook: the step to
- * work on, what has been recorded against it, and the three things done at the
- * bench — add a result, mark it done, book the instrument it needs. Its status
- * follows the evidence on the page (see `step-status.ts`), so a step with a note,
- * a result or a running timer reads as in progress without anyone setting it.
- * When every step is done the card turns into the way to submit the notebook.
- */
 export function CurrentStepCard({
   recordId,
   blocks,
@@ -61,17 +53,17 @@ export function CurrentStepCard({
   currentUserName,
 }: {
   recordId: string
-  /** Every block of the notebook, so the steps of all parts are counted. */
+
   blocks: readonly StepBlockLike[]
-  /** When the experiment started: the day its parts count from. */
+
   startedAt?: string
-  /** The notebook is open to changes: not locked, archived or an old revision. */
+
   canEdit: boolean
-  /** The review came back, so submitting again is a resubmission. */
+
   returned?: boolean
-  /** The notebook's Submit button, or nothing when this person cannot submit. */
+
   renderSubmit?: (variant: 'primary' | 'secondary') => React.ReactNode
-  /** For signing off a part: the workspace and the person signing. */
+
   workspaceId?: string
   currentUserId?: string
   currentUserName?: string
@@ -178,7 +170,6 @@ function useRefreshSteps(recordId: string) {
   }, [queryClient, recordId])
 }
 
-/** When the part is yet to come, say which day it falls on. */
 function partLaterLine(
   part: PartProgress | null,
   startedAt: string | undefined,
@@ -193,7 +184,6 @@ function partLaterLine(
   })
 }
 
-/** The card for a part that has no steps: its own title, and the way to finish it. */
 function RunningPart({
   recordId,
   part,
@@ -284,7 +274,6 @@ function RunningStep({
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
-  // useRefreshSteps owns block, part and step-timer invalidation on success.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const markDone = useMutation({
     mutationFn: () =>
@@ -424,7 +413,6 @@ function RunningStep({
   )
 }
 
-/** One line on what the page already shows for the step. */
 function stepEvidence(step: StepProgress, timerRunning: boolean): string {
   const parts: string[] = []
 
@@ -433,8 +421,6 @@ function stepEvidence(step: StepProgress, timerRunning: boolean): string {
       ? t('notebook.currentStep.inProgress')
       : t('notebook.currentStep.notStarted')
 
-  // A note that already opens with the state ("In progress: plate 4 today")
-  // says it once.
   if (!step.note?.toLowerCase().startsWith(state.toLowerCase()))
     parts.push(state)
 
@@ -489,10 +475,6 @@ function AllDone({
   )
 }
 
-/**
- * Book the instrument this step needs: the one the step names (by a saved
- * instrument or in its words), or the schedule's booking form to choose from.
- */
 function BookStepInstrument({
   recordId,
   step,
@@ -550,7 +532,6 @@ function AddResultDialog({
   const [value, setValue] = React.useState('')
   const [unit, setUnit] = React.useState('')
 
-  // useRefreshSteps owns block, part and step-timer invalidation on success.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const add = useMutation({
     mutationFn: () =>

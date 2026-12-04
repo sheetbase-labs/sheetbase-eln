@@ -1,4 +1,3 @@
-/** The study and planner cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isStudiesAction } from './cards'
 import type { StudiesAction, StudiesProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isStudiesAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runStudiesAction } = await import('./cards-run')
 
     return runStudiesAction(client, action)

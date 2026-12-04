@@ -7,10 +7,6 @@ import {
   parserSettingsQueryKeys,
 } from './parser-settings'
 
-/**
- * The request the data client issued, rebuilt as a real `Request` so a test can
- * read its URL and JSON body without asserting on an untyped call tuple.
- */
 function issuedRequest(
   call: [RequestInfo | URL, RequestInit?] | undefined,
 ): Request {

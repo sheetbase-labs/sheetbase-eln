@@ -1,8 +1,3 @@
-/**
- * The change the Inbox item event is delivered from, as the database writes
- * it. The event catalogue test pins it, so an event cannot be declared in
- * `operations.ts` without saying how it is produced.
- */
 export const PIPELINE_SIMPLE_EVENT_FIXTURES: ReadonlyArray<{
   name: string
   entityType: string

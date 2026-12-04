@@ -1,7 +1,3 @@
-/**
- * WORK-01.3 — following a record is per-user and permission-safe: the follower
- * sees their own rows only, a non-member is refused, and unfollow is idempotent.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -80,7 +76,6 @@ describe('api.follow_record', () => {
     )
     expect(rows.rows).toEqual([{ record_id: RECORD }])
 
-    // Re-following is idempotent and keeps the original follow time.
     const again = await owner.query<{ created_at: Date }>(
       `SELECT api.follow_record('${RECORD}') AS created_at`,
     )

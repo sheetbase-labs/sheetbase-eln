@@ -1,14 +1,3 @@
-/**
- * Undo for what the assistant changed: open and close a change set around a
- * card or plan, preview what undoing would do, and undo it. One declaration
- * each gives the token API entry, the MCP action, the SDK methods and the
- * pipeline action.
- *
- * Undo acts as the person the token belongs to, and the database still decides
- * what that person may do. It never touches anything signed, locked or
- * submitted for review, anything someone has changed since, or anything that
- * cannot be taken back, and then it touches nothing at all.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

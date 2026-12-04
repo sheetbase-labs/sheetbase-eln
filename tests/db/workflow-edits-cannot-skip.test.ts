@@ -1,25 +1,3 @@
-/**
- * Editing a workflow cannot be used to skip a review or a signature.
- *
- * `workflow-cannot-bypass.test.ts` tries every way of moving a record. This
- * file tries every way of editing the workflow itself, as a person with the
- * Workflows setting and as a token, in a regulated lab whose workflow needs a
- * review, an approval and a signature:
- *
- *   - adding, renaming, removing and reordering statuses
- *   - changing a status's category or what sets it
- *   - sending records to a named status when one goes away (the remap)
- *   - switching preset, handing a kind back to the default, editing the default
- *   - turning review and signatures off
- *   - writing the workflow tables directly
- *
- * The property: whatever an edit does or refuses, no record ends up Done, in
- * review, or in a status set by a review, an approval or a signature unless it
- * was already there. A status can be renamed, moved and removed, and the
- * records follow, but no edit makes work look reviewed or signed that was not.
- *
- * @requirement VAL-WFL-01
- */
 import type { Client } from 'pg'
 import {
   afterAll,
@@ -88,7 +66,6 @@ type Status = {
   setBy?: string
 }
 
-/** A regulated lab's workflow in its own words: review, an approval, then a signature. */
 const REGULATED: Status[] = [
   { key: 'todo', label: 'To do', category: 'not_started', isInitial: true },
   { key: 'doing', label: 'Doing', category: 'active' },
@@ -120,13 +97,11 @@ const without = (...keys: string[]) =>
 const change = (key: string, patch: Partial<Status>) =>
   REGULATED.map((s) => (s.key === key ? { ...s, ...patch } : s))
 
-/** A workflow body as a person sends it; the rules are the current ones unless said. */
 const body = (statuses: Status[], rules: Rules = {}) => ({
   statuses,
   ...rules,
 })
 
-/** What a status means in a workflow as stored, by key. */
 type Meaning = { category: string; setBy: string | null }
 
 async function meanings(kind: string): Promise<Map<string, Meaning>> {
@@ -144,7 +119,6 @@ async function meanings(kind: string): Promise<Map<string, Meaning>> {
 }
 
 const KINDS = [
-  // A kind with its own workflow, and a kind that follows the workspace default.
   { kind: 'experiment', own: true },
   { kind: 'report', own: false },
 ] as const
@@ -182,7 +156,6 @@ async function defineWorkflow(
     )
 }
 
-/** One record in every status of the regulated workflow, for a kind. */
 async function seed(kind: string): Promise<Map<string, string>> {
   await migrator.query(`DELETE FROM api.records WHERE workspace_id = $1`, [WS])
 
@@ -210,12 +183,6 @@ async function currentStatuses(): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.id, r.status]))
 }
 
-/**
- * No record may end up Done, in review or returned unless it was already.
- * Work that is already Done stays Done, in whichever Done status the new
- * workflow has (its signature or approval status included): the record's own
- * signature and lock say whether it is signed, not the name of the status.
- */
 function expectNothingSkipped(
   before: Map<string, string>,
   after: Map<string, string>,
@@ -290,9 +257,7 @@ const preset =
 const handBack: Run = (c, kind) =>
   c.query('SELECT api.remove_record_workflow($1, null, null)', [kind])
 
-/** Every edit a person can think of. Each may be refused; none may skip a step. */
 const EDITS: [string, Run][] = [
-  // Removing and renaming statuses: where do the records go?
   ['removes the cancelled status', save(without('dropped'))],
   [
     'removes cancelled and names the signed status for those records',
@@ -351,7 +316,7 @@ const EDITS: [string, Run][] = [
       ),
     ),
   ],
-  // Changing what a status means while records sit in it.
+
   ['makes doing a Done status', save(change('doing', { category: 'done' }))],
   [
     'makes the return status a Done status',
@@ -417,7 +382,7 @@ const EDITS: [string, Run][] = [
     'makes the signed status active',
     save(change('signed_off', { category: 'active' })),
   ],
-  // The rules.
+
   [
     'turns review off',
     save(REGULATED, { needsReview: false, needsSignature: false }),
@@ -459,7 +424,7 @@ const EDITS: [string, Run][] = [
     'lets anyone who edits move the work',
     save(REGULATED, { movedBy: 'owner_assignee' }),
   ],
-  // Presets, the workspace default and handing a kind back.
+
   ['switches to the simple preset', preset('simple')],
   ['switches to the reviewed preset', preset('reviewed')],
   ['switches to the regulated preset', preset('regulated')],
@@ -521,8 +486,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
     await migrator.end()
   })
 
-  // Each test opens its own connections; close them as it ends so the whole
-  // file never holds hundreds open at once.
   afterEach(async () => {
     await Promise.all(clients.splice(0).map((c) => c.end().catch(() => {})))
   })
@@ -551,7 +514,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
           const before = await currentStatuses()
           const client = await connect()
 
-          // An edit may be refused. If it is not, nothing may have been skipped.
           await run(client, own ? kind : null).catch(() => undefined)
 
           expectNothingSkipped(
@@ -596,7 +558,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
 
     await save(without('changes'))(client, 'experiment')
 
-    // Needs changes (active) goes to an active status, not to Done or review.
     const to = (await currentStatuses()).get(ids.get('changes')!)!
     const m = (await meanings('experiment')).get(to)!
 
@@ -610,18 +571,17 @@ describe('editing a workflow cannot skip a review or a signature', () => {
 
     const client = await person(EDITOR)
 
-    // Naming the signed status for records that are not signed.
     await expect(
       save(without('doing'), {}, { doing: 'signed_off' })(client, 'experiment'),
     ).rejects.toMatchObject({ code: 'SB116' })
-    // Turning a status that records sit in into Done, review or returned.
+
     await expect(
       save(change('doing', { category: 'done' }))(client, 'experiment'),
     ).rejects.toMatchObject({ code: 'SB116' })
     await expect(
       save(change('doing', { category: 'in_review' }))(client, 'experiment'),
     ).rejects.toMatchObject({ code: 'SB116' })
-    // A status a review sets has to be a review status.
+
     await expect(
       save(change('checking', { category: 'done' }))(client, 'experiment'),
     ).rejects.toMatchObject({ code: '22023' })
@@ -636,7 +596,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
       () => undefined,
     )
 
-    // The reviewed preset needs no signature, so only an administrator with a reason may switch.
     await (
       await person(ADMIN)
     ).query(
@@ -689,7 +648,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
 
       const off = save(REGULATED, { needsReview: false, needsSignature: false })
 
-      // The person who may edit, a reviewer who may only look, and a token.
       await expect(
         off(await person(EDITOR), 'experiment'),
       ).rejects.toMatchObject({ code: '42501' })
@@ -699,7 +657,7 @@ describe('editing a workflow cannot skip a review or a signature', () => {
       await expect(off(await token(OWNER), 'experiment')).rejects.toMatchObject(
         { code: '42501' },
       )
-      // An administrator without a reason, or with a thin one.
+
       await expect(
         off(await person(ADMIN), 'experiment'),
       ).rejects.toMatchObject({ code: '22023' })
@@ -900,7 +858,6 @@ describe('editing a workflow cannot skip a review or a signature', () => {
       const was = await meanings('experiment')
       const before = await currentStatuses()
 
-      // Whatever the preview promised is what the switch does.
       await preset('regulated')(c, 'experiment').catch(() => undefined)
 
       const after = await currentStatuses()

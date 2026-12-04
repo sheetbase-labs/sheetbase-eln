@@ -1,8 +1,3 @@
-/**
- * RM-118: `set_experiment_decision` records the decision on an experiment.
- * Only a writer may set it, the value must be a known decision, and the
- * record must be an experiment in the caller's workspace.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

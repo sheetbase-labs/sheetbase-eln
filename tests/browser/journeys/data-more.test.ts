@@ -1,7 +1,3 @@
-/**
- * Journeys ANA-03, DATA-14 and DATA-20: exporting a figure, defining a new
- * kind of record, and starting a new version of a model.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -25,7 +21,6 @@ test.beforeEach(async ({ page }) => {
 test('ANA-03 a chart is exported as an image at a chosen size and theme', async ({
   page,
 }) => {
-  // The export settings sit in the inspector, which needs a wide window.
   await page.setViewportSize({ width: 1800, height: 900 })
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
   await waitForHydration(page)
@@ -62,10 +57,7 @@ test('DATA-14 a new kind of record is defined as a draft model and opens', async
   await expect(page.getByText(name).first()).toBeVisible()
   await page.getByRole('link', { name, exact: true }).first().click()
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  await expect(
-    // The link carries its count once the versions load: "Versions 0".
-    page.getByRole('link', { name: /^Versions\b/ }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Versions\b/ })).toBeVisible()
 })
 
 test('a measurement table starts as a Dataset Schema draft', async ({
@@ -80,7 +72,7 @@ test('a measurement table starts as a Dataset Schema draft', async ({
     .fill(`lenti_${Date.now().toString(36)}`)
   await dialog.getByPlaceholder('e.g. Cell bank reading').fill(name)
   await dialog.getByRole('button', { name: 'Create draft' }).click()
-  // The board selects the new draft's row, with its details beside the list.
+
   await expect(page).toHaveURL(/selected=[0-9a-f-]{36}/)
   await expect(page.getByText(name).first()).toBeVisible()
   await expect(page.getByText(/v1 is a draft/)).toBeVisible()

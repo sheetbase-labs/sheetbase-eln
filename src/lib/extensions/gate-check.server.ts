@@ -1,11 +1,3 @@
-/**
- * Running a plugin check for a gate.
- *
- * The app reads the table itself (as the signed-in person, so access rules
- * apply), runs the check over it, and stores the answer with the table's
- * fingerprint. The browser never sends the rows or the answer, so a gate
- * cannot be opened by sending "pass".
- */
 import { sql } from 'drizzle-orm'
 import type { z } from 'zod'
 
@@ -24,16 +16,15 @@ export interface GateCheckRequest {
   checkId: string
   recordId: string
   blockId: string
-  /** Check input name to table column heading. */
+
   columns: Record<string, string>
 }
 
-/** A sheet read as a table: its column headings and one row of text per record. */
 type TableBlockPayload = z.infer<typeof pipelineJsonObjectSchema>
 
 export interface GateCheckDeps {
   runtime: ExtensionRuntimeDeps
-  /** The sheet as columns and rows, read with the person's own access. */
+
   readTable: (
     headers: Headers,
     req: GateCheckRequest,
@@ -52,8 +43,6 @@ export function defaultGateCheckDeps(): GateCheckDeps {
 
       if (!auth.ok) throw new ExtensionRunError('not_installed', auth.message)
 
-      // Read the block with the person's own token first, so the sheet is
-      // only ever read for someone who can see it.
       const blocks = await createServerDataClient(auth.context.token).list<{
         payload: unknown
       }>(

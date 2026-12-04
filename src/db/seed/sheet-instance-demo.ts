@@ -1,8 +1,3 @@
-/**
- * Canonical demo Sheet grids. Seeds create CORE-03 ad-hoc Sheet Instances
- * (`insert_sheet_instance_block` + `mutate_sheet_instance_local_state`), not
- * scientific tables.
- */
 import type { Client } from 'pg'
 
 import type { SheetInstanceState } from '#/lib/sheet-instance'

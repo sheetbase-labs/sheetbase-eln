@@ -5,13 +5,6 @@ import type { ProjectRow } from './types'
 import type { ModelFieldRecordValues } from '#/lib/model-fields'
 import type { FilterParam } from '#/lib/search-filter'
 
-/**
- * The Projects screen's model: what its tabs and sorts are called, which
- * projects belong to a tab, which of those survive the filters and in what
- * order, and the words a refused create uses. The page and its header, toolbar
- * and table all read this, so a tab's count and its rows can never disagree.
- */
-
 export const tabs = [
   'all',
   'mine',
@@ -26,7 +19,6 @@ export const sorts = ['updated', 'id', 'name'] as const
 
 export type ProjectsSort = (typeof sorts)[number]
 
-/** How a tab treats archived projects. */
 export type ArchivedMode = 'include' | 'exclude'
 
 export const tabLabel = (tab: ProjectsTab) =>
@@ -35,7 +27,6 @@ export const tabLabel = (tab: ProjectsTab) =>
 export const sortLabel = (sort: ProjectsSort) =>
   t(`projects.projectsPage.sorts.${sort}`)
 
-/** Why a create action cannot run, in one voice wherever it is stated. */
 export const createDisabledReasonText = () =>
   t('projects.projectsPage.createDisabled.reason')
 
@@ -45,9 +36,9 @@ export const createDisabledBodyText = () =>
 export interface ProjectsSearch {
   tab?: ProjectsTab
   q?: string
-  /** The person's own archived choice, overriding the tab's default. */
+
   archived?: ArchivedMode
-  /** The shared list filter: conditions on any column. */
+
   filter?: FilterParam
   fields?: string
   sort?: ProjectsSort
@@ -56,17 +47,15 @@ export interface ProjectsSearch {
 }
 
 export type NewProjectInput = ProjectDetailsInput & {
-  /** A client that does not exist yet: the route creates it, then the project. */
   newClientName?: string | null
-  /** Values for the fields the workspace added to Project. */
+
   customFields?: ModelFieldRecordValues['customFields']
-  /** The project subtype picked on the form, if any. */
+
   typeKey?: string | null
-  /** What the project is for, written in the create form. */
+
   description?: string | null
 }
 
-/** Which of a tab's projects the tab lists. */
 export function inTab(
   p: ProjectRow,
   tabKey: ProjectsTab,
@@ -84,10 +73,6 @@ export function inTab(
   return !!p.archived
 }
 
-/**
- * A tab's count is the number of rows it lists, so the strip and the table
- * agree: every tab's rows pass through the same `inTab` and archived test.
- */
 export function tabCounts(
   projects: readonly ProjectRow[],
   search: ProjectsSearch,
@@ -107,7 +92,6 @@ export function tabCounts(
   )
 }
 
-/** Everything the list shows before the archived filter and the sort are applied. */
 export function filteredProjects(
   projects: readonly ProjectRow[],
   search: ProjectsSearch,
@@ -123,7 +107,6 @@ export function filteredProjects(
   return projects.filter((p) => inTab(p, tab, me, meId) && matchesQ(p))
 }
 
-/** The rows, archived ones filtered the way the tab or the person asks. */
 export function visibleProjects(
   base: readonly ProjectRow[],
   archived: ArchivedMode,
@@ -140,7 +123,6 @@ export function visibleProjects(
     )
 }
 
-/** How many matching projects the archived filter is hiding, if it is on. */
 export function archivedHiddenBy(
   base: readonly ProjectRow[],
   archived: ArchivedMode,
@@ -148,7 +130,6 @@ export function archivedHiddenBy(
   return archived === 'exclude' ? base.filter((p) => p.archived).length : 0
 }
 
-/** The optional columns, in the order the table and the column chooser list them. */
 export const projectColumnKeys = [
   'client',
   'modality',
@@ -169,7 +150,6 @@ export function projectColumns(hidden: ReadonlySet<string>) {
   return columns
 }
 
-/** The rows with a heading band above each group, or one nameless group. */
 export function groupedProjects(
   rows: readonly ProjectRow[],
   group: 'none' | 'stage' | 'lead',
@@ -182,12 +162,6 @@ export function groupedProjects(
       ])
 }
 
-/**
- * Everything the list needs for one search state: the tab, archived mode, sort,
- * grouping and hidden columns that are in force, the counts, the rows and the
- * bands they are grouped into. One call, so the strip, the table and the footer
- * cannot compute different answers from the same URL.
- */
 export function projectsView(
   projects: readonly ProjectRow[],
   search: ProjectsSearch,
@@ -210,7 +184,7 @@ export function projectsView(
     hidden,
     counts: tabCounts(projects, search, me, meId),
     rows,
-    /** The tab's rows before the search, for the footer's hidden count. */
+
     inTab: visibleProjects(
       filteredProjects(projects, { ...search, q: undefined }, me, meId),
       archived,

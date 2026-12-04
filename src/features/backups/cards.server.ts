@@ -12,13 +12,6 @@ import { parse } from '#/lib/assistant-upkeep.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
-/**
- * Backup cards (see `assistant.ts`). Each reads how backups stand under the
- * signed-in person's own access and returns a card that shows it before and
- * after. Nothing is written here; the button calls the ordinary RPC, which
- * checks their access again.
- */
-
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

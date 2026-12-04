@@ -1,7 +1,3 @@
-/**
- * The experiments list's empty state: it must read as a sentence, not
- * "No all experiments" (the tab label interpolated into the copy).
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -18,12 +14,10 @@ import { notebookDataClient } from '#/lib/notebook-data'
 
 import { Route } from './experiments'
 
-/** The route options the file-route factory stores; this suite reads `component`. */
 interface FileRouteOptions {
   component?: React.ComponentType
 }
 
-/** The search the list accepts, as the route's own validator narrows it. */
 interface ExperimentsSearch {
   tab?: string
   q?: string
@@ -63,12 +57,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-/**
- * jsdom has no layout: the grid's virtualiser measures a zero-height viewport
- * and would render no rows, so the row this test clicks could not exist. The
- * double returns the full row range, the same rows the browser renders; the
- * real virtualiser is exercised in `tests/browser/registry-grid.test.ts`.
- */
 // oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout: the real virtualiser measures a zero-height viewport and renders no rows, so this double returns the full range the browser would; the real one is exercised in tests/browser/registry-grid.test.ts.
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -136,9 +124,6 @@ afterEach(() => {
 })
 
 describe('experiments list rows', () => {
-  // The list's rows carried no click handler: only the title link went
-  // anywhere, so clicking a row did nothing (the Projects list had the same
-  // shape until it was fixed).
   it('opens the experiment when its row is clicked', async () => {
     dataClient.list.mockResolvedValue([
       {
@@ -155,8 +140,6 @@ describe('experiments list rows', () => {
 
     renderList()
 
-    // The tick column and the added columns settle after the first paint, so
-    // the row is read again until it is attached.
     const row = await waitFor(() => {
       const found = within(screen.getByRole('table', { name: 'Experiments' }))
         .getByText('AAV9 titration')
@@ -200,12 +183,6 @@ describe('experiments list empty state', () => {
 })
 
 describe('experiments header reflows at 400 % zoom (QA4-zoom-experiments)', () => {
-  // At a 1440 px window zoomed to 400 % the layout viewport is 360 px wide and
-  // the shell leaves the column 312 px. On one non-wrapping row the title, the
-  // count and "New experiment" need more than that: the action ended 18 px
-  // past the viewport with no ancestor able to scroll to it, and the document
-  // itself scrolled sideways (WCAG 1.4.10). The row wraps below `md` instead,
-  // as the Inbox header does.
   it('lets the title give way rather than pushing the action off the column', async () => {
     renderList()
 
@@ -213,16 +190,14 @@ describe('experiments header reflows at 400 % zoom (QA4-zoom-experiments)', () =
     const row = title.parentElement
 
     expect(row).not.toBeNull()
-    // The header is `ListHeader`: on a phone the title row keeps the main
-    // action (and a More menu for the rest), and the title truncates before
-    // anything is pushed past the column edge.
+
     expect(title.className).toContain('max-md:min-w-0')
     expect(title.className).toContain('max-md:truncate')
 
     const actions = row!.querySelector('[data-list-actions]')
 
     expect(actions).not.toBeNull()
-    // The top bar's New makes the experiment; the list keeps no button of its own.
+
     expect(screen.queryByText('New experiment')).toBeNull()
   })
 })

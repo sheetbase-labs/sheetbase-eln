@@ -1,14 +1,3 @@
-/**
- * BlockEditor component tests (ELN-005 / ELN-007). Covers read/edit
- * behaviour for the editable block types, payload validation
- * preventing mutation, the failed-save and conflict surfaces, and
- * read-only mode.
- *
- * ELN-007 — the editor now drives an autosave state machine. `save`
- * returns a structured SaveResult; blur flushes the debounce immediately.
- * The default 800 ms debounce is too slow for tests, so we drive saves
- * through blur (tab) which calls `flush()` synchronously.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -58,8 +47,6 @@ function renderWithQuery(
 }
 
 beforeAll(() => {
-  // ProseMirror asks the browser for caret geometry. jsdom intentionally
-  // omits these layout APIs, so provide inert rectangles for interactions.
   document.elementFromPoint = () => null
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null })
   Range.prototype.getBoundingClientRect = () => new DOMRect()
@@ -97,13 +84,6 @@ function richText(text: string): RichTextPayload {
   }
 }
 
-/**
- * Select all of a focused rich-text editor's text, then wait until the editor
- * has taken the selection in. ProseMirror reads the page's selection when the
- * browser reports it changed, a moment after the key press, so a Backspace or a
- * toolbar click sent straight after Ctrl+A can act on the old caret on a slow
- * machine and leave the text where it was.
- */
 async function selectAllText(
   user: ReturnType<typeof userEvent.setup>,
   editor: HTMLElement,
@@ -152,7 +132,6 @@ describe('BlockEditor — rich_text', () => {
     await user.paste('result')
     await selectAllText(user, editor)
 
-    // The floating BubbleMenu toolbar appears when text is selected.
     for (const name of [
       'Paragraph',
       'Heading 2',
@@ -299,7 +278,6 @@ describe('BlockEditor — checklist', () => {
     expect(document.activeElement).toBe(second)
     expect(screen.getByRole('textbox', { name: 'Item 2 text' })).toBe(second)
 
-    // An earlier row is removed while the second row owns focus.
     fireEvent.click(screen.getByRole('button', { name: 'Remove item 1' }))
     expect(document.activeElement).toBe(second)
     expect(screen.getByRole('textbox', { name: 'Item 1 text' })).toBe(second)
@@ -320,7 +298,6 @@ describe('BlockEditor — checklist', () => {
 
     await waitFor(() => expect(save).toHaveBeenLastCalledWith(saved))
 
-    // The canonical acknowledgement must not remount the same edited rows.
     rerender(ui(saved))
     expect(screen.getByRole('textbox', { name: 'Item 1 text' })).toBe(second)
     await waitFor(() =>
@@ -358,8 +335,7 @@ describe('BlockEditor — checklist', () => {
     )
     const checkbox = screen.getAllByRole('checkbox')[0]
     await user.click(checkbox)
-    // Tab from the checkbox to the item's text input, then tab again to
-    // blur it — the text input's `onBlur` flushes the autosave.
+
     await user.tab()
     await user.tab()
     expect(save).toHaveBeenCalled()
@@ -456,8 +432,7 @@ describe('BlockEditor — linked_record', () => {
         save={save}
       />,
     )
-    // The initial draft already has a blank identifier; blur without
-    // typing. Validation should reject it and never call save.
+
     await user.tab()
     expect(save).not.toHaveBeenCalled()
   })
@@ -576,8 +551,7 @@ describe('BlockEditor — linked_record stable identity (NOTE-03)', () => {
     await user.type(idInput, 'X')
     await user.tab()
     await waitFor(() => expect(save).toHaveBeenCalled())
-    // A manually typed identifier is a label, not identity — the payload
-    // must not keep a UUID it no longer corresponds to.
+
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ targetId: undefined }),
     )
@@ -771,8 +745,7 @@ describe('BlockEditor — failed save surface', () => {
     await user.keyboard('{Control>}a{/Control}{Backspace}')
     await user.paste('X')
     await user.tab()
-    // The save returns a permanent validation failure; the footer should
-    // surface the message truthfully.
+
     expect(await screen.findByText(/edited elsewhere/)).toBeTruthy()
   })
 })
@@ -828,8 +801,7 @@ describe('BlockEditor — explain surface (ASSIST-01)', () => {
         save={save}
       />,
     )
-    // Touch the draft then leave the identifier blank: client validation
-    // rejects the save and the footer surfaces the Explain affordance.
+
     const idInput = screen.getByPlaceholderText('EXP-2025-0001')
     await user.click(idInput)
     await user.type(idInput, 'X')
@@ -837,8 +809,7 @@ describe('BlockEditor — explain surface (ASSIST-01)', () => {
     await user.tab()
     expect(save).not.toHaveBeenCalled()
     await user.click(await screen.findByRole('button', { name: 'Explain' }))
-    // Grounded explanation: what failed, a cited rule, and the
-    // assistive-not-authoritative marking. No mutation path.
+
     expect(
       await screen.findByText(/Why this linked_record block cannot save/),
     ).toBeTruthy()
@@ -873,12 +844,11 @@ describe('BlockEditor — conflict surface', () => {
     await user.keyboard('{Control>}a{/Control}{Backspace}')
     await user.paste('my edit')
     await user.tab()
-    // The conflict banner renders distinctive resolution buttons.
+
     expect(
       await screen.findByRole('button', { name: /Use their version/ }),
     ).toBeTruthy()
-    // The server preview should be comprehensible — the banner shows a
-    // formatted plain-text preview of the structured server value.
+
     expect(screen.getByText('server version')).toBeTruthy()
   })
 

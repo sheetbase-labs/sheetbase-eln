@@ -1,8 +1,3 @@
-/**
- * The Inbox route: it composes the page's state, rows and actions from
- * `-inbox-page-model` and hands them to the sections in `-inbox-page-parts`.
- * The tab, the type chip and the open row live in the URL.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { useReviewQueueFacts } from '#/lib/review-queue'
@@ -20,10 +15,7 @@ import {
 } from './-inbox-page-model'
 import { InboxHeader, InboxList, InboxToolbar } from './-inbox-page-parts'
 
-/** UI port (roadmap-4/ui-app3): the Inbox, wired to `my_work_items`. */
 export const Route = createFileRoute('/inbox')({
-  // The Home chips open a specific tab/type here, so the set a chip counts is
-  // the set the page shows.
   validateSearch: (search): InboxSearch => inboxSearchSchema.parse(search),
   component: Inbox,
 })
@@ -57,8 +49,7 @@ function Inbox() {
   const queue = useReviewQueueFacts(rows.reviewItems)
 
   const page = rows.page
-  // QA2-Inbox-2: while the read is outstanding the counts are unknown, not
-  // zero.
+
   const countsKnown = Boolean(page)
 
   return (

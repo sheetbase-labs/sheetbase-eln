@@ -9,10 +9,9 @@ import type { PickerItem, PickerResult } from './record-picker-data'
 import { toSearchResult } from '#/lib/search'
 import type { DataClient } from '#/lib/data-client'
 
-/** A data client for these tests: the reads they exercise, and no others. */
 function asClient<Stub>(client: Stub): DataClient {
   // SAFETY: each call site supplies exactly the methods the helper under test
-  // reads, answering the rows it decodes; nothing else is called.
+
   return client as DataClient
 }
 
@@ -147,7 +146,7 @@ describe('RecordPicker', () => {
     render(<RecordPicker onPick={vi.fn()} />)
     expect(await screen.findByText('Virus stock A')).toBeTruthy()
     expect(screen.getByText('Recent')).toBeTruthy()
-    // The item carries its project as the subtitle.
+
     expect(screen.getByText('Malaria')).toBeTruthy()
   })
 
@@ -176,7 +175,6 @@ describe('RecordPicker', () => {
 })
 
 describe('fetchPickerRecents', () => {
-  /** A data client for these tests: the reads they exercise, and no others. */
   function client(tables: Record<string, unknown[]>): DataClient {
     return asClient({
       list: vi.fn(async (table: string) => tables[table] ?? []),
@@ -202,7 +200,7 @@ describe('fetchPickerRecents', () => {
             status: 'available',
             project_id: 'p-1',
           },
-          // A report is not a picker kind and must not surface.
+
           {
             id: 'r-2',
             kind: 'report',
@@ -224,7 +222,6 @@ describe('fetchPickerRecents', () => {
       }),
     )
 
-    // View order is preserved; the report is dropped.
     expect(items.map((i) => i.id)).toEqual(['r-1', 'd-1'])
     expect(items[0]).toMatchObject({
       identifier: 'SMP-1',

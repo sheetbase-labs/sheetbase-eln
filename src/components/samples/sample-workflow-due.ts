@@ -1,7 +1,6 @@
 import { daysUntil } from '#/lib/sample-workflows'
 import { t } from '#/copy'
 
-/** Due date wording and tone: ok until two days out, warn then, bad once late. */
 export function dueSummary(dueAt: string | null, now = Date.now()) {
   const days = daysUntil(dueAt, now)
 

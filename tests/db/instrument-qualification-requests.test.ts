@@ -1,8 +1,3 @@
-/**
- * A person who cannot book an instrument asks to be qualified; owners are told
- * through the Inbox, a grant settles the request, and the person is told they
- * can book. Requests are visible to their author and to owners only.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -89,7 +84,7 @@ describe('instrument qualification requests', () => {
     expect(await kinds(await actor(PEER))).not.toContain(
       'qualification_requested',
     )
-    // The requester is waiting, not being asked.
+
     expect(await kinds(await actor(ANALYST))).not.toContain(
       'qualification_requested',
     )

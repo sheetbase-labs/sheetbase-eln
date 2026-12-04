@@ -170,7 +170,7 @@ beforeAll(async () => {
       [workspace, schemaVersion],
     )
   ).rows[0].id
-  // Build numeric JSON in PostgreSQL: JavaScript never parses fixture numbers.
+
   const commit = await admin.query(
     `select api.commit_dataset_row_batch($1,1,jsonb_build_array(jsonb_build_object(
     'operation','create','rowId',$2::uuid,'values',jsonb_build_object(
@@ -275,7 +275,6 @@ it('transfers complete immutable rows with exact values, QC and reproducible che
     last.snapshotChecksum,
   )
 
-  // A new published schema and a live rebind must not reinterpret old bytes.
   const next = (
     await admin.query(
       `insert into api.dataset_schema_versions(schema_id,version) values($1,2) returning id`,

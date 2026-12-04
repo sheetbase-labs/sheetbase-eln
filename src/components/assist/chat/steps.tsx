@@ -29,7 +29,6 @@ function StateIcon({ state }: { state: StepState }) {
   )
 }
 
-/** The records a finished lookup named, each a link with peek. */
 function Found({ call, Text }: { call: StepCall; Text: StepText }) {
   const line =
     call.state === 'done' && stepWords(call).lists
@@ -98,13 +97,12 @@ function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
   )
 }
 
-/** A run of the assistant's lookups, with alike ones said as one line. */
 export function StepList({
   calls,
   Text = LinkedText,
 }: {
   calls: readonly StepCall[]
-  /** How a line is written out; identifiers become links by default. */
+
   Text?: StepText
 }) {
   return (

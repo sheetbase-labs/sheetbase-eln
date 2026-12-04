@@ -12,11 +12,6 @@ import type {
 } from '#/lib/sheet-definition-data'
 import { screenQueryClient, withApiReads } from './screen-stories'
 
-/**
- * "Add column" under a sheet section of a draft template
- * (`src/components/templates/add-sheet-column.tsx`). A story never reaches the
- * server, so pressing Add column in the dialog shows its refusal.
- */
 const COLUMN = '0198d970-e266-4000-8000-000000000a01'
 const PLACEMENT = '0198d970-e266-4000-8000-000000000a02'
 const SHEET_VERSION = '0198d970-e266-4000-8000-000000000a03'
@@ -142,10 +137,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The button as it sits under the section's columns. */
 export const Default: Story = {}
 
-/** Open: a name, a type, and for a number a unit and the range it may take. */
 export const DialogOpen: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: /Add column/ }))

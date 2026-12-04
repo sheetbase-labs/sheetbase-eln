@@ -1,12 +1,3 @@
-/**
- * The lakehouse SQL switch: whether pipeline steps may read the open tables
- * with SQL. A data steward turns it on, like the open tables themselves.
- *
- * Remote job connections are connectors (`register_connector` with
- * `adapter: "hpc"` in its settings); their token is a sealed secret that only
- * the app sets, so a token cannot read or write it. The jobs a run sent are on
- * `pipeline_remote_jobs`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

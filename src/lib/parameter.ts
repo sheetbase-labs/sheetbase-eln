@@ -2,10 +2,6 @@ import { z } from 'zod'
 
 import type { FIELD_LOGICAL_TYPES } from './field-definition'
 
-/**
- * The value types a scalar parameter can take: every field type except time
- * of day and duration, which only columns and fields carry.
- */
 export const PARAMETER_VALUE_TYPES = [
   'text',
   'integer',
@@ -47,7 +43,6 @@ const isoDate = z
     )
   }, 'Invalid calendar date.')
 
-/** RFC3339 timestamps, including Postgres six-digit fractional seconds. */
 export const rfc3339TimestampSchema = z
   .string()
   .regex(
@@ -127,10 +122,8 @@ const constraintsSchema = z.strictObject({
 
 type ParameterConstraints = z.infer<typeof constraintsSchema>
 
-/** A scalar parameter value the declared value type already accepted. */
 type ScalarValue = string | number | boolean
 
-/** Range constraints on a numeric scalar; other representations never pass. */
 function numberSatisfiesConstraints(
   value: ScalarValue,
   constraints: ParameterConstraints,
@@ -148,7 +141,6 @@ function numberSatisfiesConstraints(
   return true
 }
 
-/** Length and pattern constraints on a text scalar. */
 function textSatisfiesConstraints(
   value: ScalarValue,
   constraints: ParameterConstraints,
@@ -331,7 +323,6 @@ export const parameterSchema = z
       parameter.defaultValue !== undefined &&
       scalar.safeParse(parameter.defaultValue).success
     ) {
-      // The check above guarantees the parse succeeds; its value is decoded here.
       const defaultValue = scalar.parse(parameter.defaultValue)
 
       try {

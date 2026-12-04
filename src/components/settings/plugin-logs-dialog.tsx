@@ -28,7 +28,6 @@ const took = (ms: number) =>
     ? t('plugins.admin.logs.took', { ms: String(ms) })
     : t('plugins.admin.logs.tookSeconds', { seconds: (ms / 1000).toFixed(1) })
 
-/** One run: how it ended, which function, when and how long; the error and what it printed under it. */
 export function PluginRunEntry({ run }: { run: PluginRunLog }) {
   return (
     <li className="space-y-2 px-4 py-3">
@@ -63,7 +62,6 @@ export function PluginRunEntry({ run }: { run: PluginRunLog }) {
   )
 }
 
-/** The runs list on its own, so it can be shown without the dialog around it. */
 export function PluginRunList({ runs }: { runs: PluginRunLog[] }) {
   if (runs.length === 0)
     return (
@@ -83,7 +81,6 @@ export function PluginRunList({ runs }: { runs: PluginRunLog[] }) {
   )
 }
 
-/** A plugin's recent runs: status, duration, error and printed output. Administrators only. Closed when no plugin is chosen. */
 export function PluginLogsDialog({
   target,
   onClose,

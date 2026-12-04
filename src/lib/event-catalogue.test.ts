@@ -25,7 +25,6 @@ import { PROTOCOL_IMPORT_EVENT_FIXTURES } from '../features/protocol-import/even
 import { RECORD_WORKFLOW_EVENT_FIXTURES } from '../features/record-workflows/events.fixture'
 import { RESULTS_ANALYSIS_EVENT_FIXTURES } from '../features/results-analysis/events.fixture'
 
-/** A payload that satisfies the entry's `when` test, plus the default key. */
 function producerPayload(
   when: { key: string; equals?: string; notEquals?: string } | undefined,
 ): ChangeEventPayload {
@@ -76,7 +75,6 @@ describe('catalogue integrity', () => {
       expect(canonical.includes(alias)).toBe(false)
     }
 
-    // The catalogue actually carries table-name-leak aliases today.
     expect(aliases).toContain('sheet_instance.updated')
   })
   it('covers every required family', () => {
@@ -160,7 +158,6 @@ describe('catalogue == webhook map drift pin', () => {
       expect(entry.producer).toBeNull()
     }
 
-    // notebook.amended stays mapped defensively but nothing produces it.
     expect(mapEventType('review_submission', 'amend')).toBe('notebook.amended')
   })
 
@@ -298,8 +295,6 @@ describe('buildEventPayload validates for every produced catalogue entry', () =>
         producerPayload(entry.producer!.when),
       )
 
-      // Surfaced entries go through the real wire mapping; provisional ones
-      // pin the envelope shape the wire will carry when EVENT-03 surfaces them.
       const eventType =
         wire !== null
           ? mapEventType(input.entityType, input.operation, input.payload)
@@ -319,7 +314,6 @@ describe('buildEventPayload validates for every produced catalogue entry', () =>
   }
 })
 
-/** Lab features: the change event each one rides on and the name it gets. */
 const LAB_EVENTS: ReadonlyArray<{
   name: string
   entityType: string
@@ -1256,7 +1250,6 @@ describe('lab feature events', () => {
   })
 })
 
-/** The directory-sync events SCIM-01 delivers, with a payload that matches each. */
 const SCIM_EVENTS: Array<{
   name: string
   entityType: string

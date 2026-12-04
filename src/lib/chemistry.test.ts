@@ -18,7 +18,6 @@ const row = (
   ...patch,
 })
 
-/** Aspirin: salicylic acid and acetic anhydride, with acid as the catalyst. */
 const aspirin = (): ReactionPayload => ({
   drawing: '',
   rows: [
@@ -43,7 +42,7 @@ describe('computeReactionTable', () => {
     const anhydride = table.get('anh')!
     expect(anhydride.mmol).toBeCloseTo(10.86, 2)
     expect(anhydride.massMg).toBeCloseTo(1108.7, 0)
-    // From the density: mg to g, over g/mL.
+
     expect(anhydride.volumeMl).toBeCloseTo(1.025, 2)
     expect(table.get('acid')!.massMg).toBeCloseTo(35.5, 1)
   })
@@ -83,7 +82,7 @@ describe('computeReactionTable', () => {
     expect(limitingRow(payload)!.id).toBe('sal')
     payload.limitingId = 'anh'
     expect(limitingRow(payload)!.id).toBe('anh')
-    // An id that is not a reactant falls back to the first reactant.
+
     payload.limitingId = 'asa'
     expect(limitingRow(payload)!.id).toBe('sal')
   })

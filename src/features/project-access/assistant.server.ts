@@ -1,4 +1,3 @@
-/** The tools the model gets for project access: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildProjectAccessProposal,

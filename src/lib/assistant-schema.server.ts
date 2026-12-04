@@ -73,13 +73,6 @@ import type {
   UpdateModelRulePatch,
 } from './model-rules'
 
-/**
- * Record types, sheet definitions and templates from the assistant (see
- * `assistant-schema.ts`). Reads answer from what the person can see. Each card
- * builder finds what the person named under their own access and returns a
- * card saying exactly what will change. Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -88,7 +81,6 @@ export type SchemaOutcome =
 
 type Lookup<T> = { ok: true; value: T } | { ok: false; message: string }
 
-/** The read tools, as a set the dispatcher can test raw tool names against. */
 const schemaReadToolNames = new Set<string>(SCHEMA_READ_TOOL_NAMES)
 const schemaProposeToolNames = new Set<string>(SCHEMA_PROPOSE_TOOL_NAMES)
 
@@ -233,10 +225,6 @@ export function schemaProposalDefs(): ProviderToolDef[] {
     ),
   ]
 }
-
-// ---------------------------------------------------------------------------
-// Lookups.
-// ---------------------------------------------------------------------------
 
 function pick<T>(
   rows: readonly T[],
@@ -416,7 +404,7 @@ async function findDefinition(
   text: string,
 ): Promise<Lookup<DefinitionRow>> {
   const like = likeValue(text)
-  // Templates carry an ID (TPL-0004) people name them by; definitions do not.
+
   const byId = table === 'notebook_templates'
 
   const rows = await client.list<DefinitionRow>(
@@ -456,10 +444,6 @@ const draftOf = (versions: readonly VersionRow[]) =>
 
 const fail = (message: string): SchemaOutcome => ({ ok: false, message })
 const modelLink = (key: string) => `/models/${key}`
-
-// ---------------------------------------------------------------------------
-// Reads.
-// ---------------------------------------------------------------------------
 
 type ReadResult = { text: string; isError: boolean }
 
@@ -689,10 +673,6 @@ async function readDependencies(
   return ok({ type: `${found.value.name} (${found.value.key})`, result })
 }
 
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
-
 function card(
   name: SchemaProposeToolName,
   input: { title: string; summary: string },
@@ -746,8 +726,6 @@ export async function buildSchemaProposal(
       const input = parsed.data
       let parent: ModelRow | null = null
 
-      // The subtype schema is the only one of the two that carries a parent,
-      // and this decode is what proves the parent's value.
       const subtype = proposeModelSubtypeSchema.safeParse(args)
       const parentName = subtype.success ? subtype.data.parent : undefined
 
@@ -876,8 +854,6 @@ export async function buildSchemaProposal(
       const target = `${m.value.name} · ${f.value.label}`
 
       if (name === OPTION_RENAME_TOOL) {
-        // The rename schema is the only one of the two that carries a new
-        // label, and this decode is what proves its value.
         const renamed = proposeOptionRenameSchema.safeParse(args)
 
         if (!renamed.success) return bad(renamed.error)
@@ -1156,8 +1132,6 @@ export async function buildSchemaProposal(
       const newest = versions[0]?.version ?? 0
 
       if (name === MODEL_VERSION_START_TOOL) {
-        // The start schema is the only one of the two that carries a reason,
-        // and this decode is what proves its value.
         const started = proposeModelVersionStartSchema.safeParse(args)
 
         if (!started.success) return bad(started.error)
@@ -1350,7 +1324,6 @@ export async function buildSchemaProposal(
           `There is already a notebook template called "${sameName.name}". Do not create another: read it with sheetbase.templates.read and propose sheetbase.template.update to change it, or give the new one a clearly different name.`,
         )
 
-      // A key another template holds gets a number, so Create never collides.
       const keys = new Set(existing.map((row) => row.key))
       const wanted = input.key ?? keyFromName(input.name)
       let key = wanted

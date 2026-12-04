@@ -1,7 +1,3 @@
-/**
- * Directory sync (SCIM): the tokens an identity provider uses to add, change
- * and suspend people, and a short account of what it has done so far.
- */
 import type { DataClient } from './data-client'
 
 export interface ScimTokenWire {
@@ -80,7 +76,6 @@ export async function fetchDirectorySyncStatus(
   }
 }
 
-/** Makes a token. The secret comes back once and is never stored in the clear. */
 export async function createScimToken(
   c: DataClient,
   workspaceId: string,
@@ -98,7 +93,6 @@ export function revokeScimToken(c: DataClient, id: string): Promise<void> {
   return c.rpc<void>('revoke_scim_token', { p_id: id })
 }
 
-/** Where the identity provider is pointed. */
 export function scimBaseUrl(origin: string): string {
   return `${origin.replace(/\/+$/, '')}/api/scim/v2`
 }

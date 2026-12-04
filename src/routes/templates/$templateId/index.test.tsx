@@ -1,9 +1,3 @@
-/**
- * A template reads like the notebook it makes: its blocks drawn as an
- * experiment draws them, its parts along the top, and no raw keys. Edits made
- * on the page, or in the parts and settings dialogs, collect in a draft that
- * saves through create_notebook_template_version as a new version.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -82,8 +76,7 @@ vi.mock('#/lib/notebook-template-data', async (importOriginal) => {
   return {
     ...actual,
     notebookTemplateDataClient: client,
-    // createNotebookTemplateVersion calls its own module's client, so the mock
-    // answers the RPC itself, with the argument names the real helper sends.
+
     createNotebookTemplateVersion: async (
       templateId: string,
       expectedTemplateRevision: number,
@@ -129,7 +122,6 @@ function placeholder(order: number, key: string, label: string) {
   }
 }
 
-/** A template configuration as the endpoint stores it. */
 interface ConfigurationWire {
   formatVersion: number
   parameters: unknown[]
@@ -137,7 +129,6 @@ interface ConfigurationWire {
   placements: readonly unknown[]
 }
 
-/** A procedure step placement as the endpoint stores it. */
 interface StepWire {
   id: string
   kind: string
@@ -203,7 +194,6 @@ function step(order: number, id: string, body: string, partId?: string) {
   return placement
 }
 
-/** One stored template version as the endpoint returns it. */
 interface TemplateVersionRow {
   id: string
   template_id: string
@@ -382,7 +372,6 @@ describe('Template notebook', () => {
     ])
     renderRoute()
 
-    // The inspector names the version the page shows.
     expect(await screen.findByText(/Draft\s+v2/)).toBeTruthy()
   })
 
@@ -428,7 +417,7 @@ describe('Template notebook', () => {
         id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         kind: 'section_placeholder',
         order: 2,
-        // The key follows the name; nobody types one.
+
         key: 'pressure_and_p',
         label: 'Pressure and ΔP',
       },

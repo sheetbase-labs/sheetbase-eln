@@ -4,7 +4,6 @@ import { analyseAndSavePlateRun, createPlateRun } from '#/lib/plate-runs'
 
 import type { PlateFromFileAction } from './plate'
 
-/** Makes the plate run, as the person, through the ordinary plate RPCs. */
 export async function createPlateFromFile(
   client: DataClient,
   action: PlateFromFileAction,

@@ -1,9 +1,3 @@
-// Review workspace interaction suite (adapted from sheetbase-app-3
-// tests/areas/review-interact*.mjs). The ELN review is revision-based and the
-// fixtures differ, so this drives the real revision discovered through /api/db
-// and stays read-only: it opens the workspace and each tab and asserts the
-// review surface renders without errors. Signing and return are destructive and
-// are left to the review contract tests.
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

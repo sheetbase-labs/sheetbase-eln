@@ -1,20 +1,3 @@
-/**
- * Which calls to the data boundary create, edit or move a record, and what the
- * record will look like after them. A hook that runs before a save is shown
- * that picture and can refuse it or fill in fields.
- *
- * Pure: it reads a request (method, resource, query, body) and describes it.
- * The data proxy and the server's own data client both ask it before they
- * forward a write, so a plugin sees the same thing whichever way a person or a
- * script saves.
- *
- * Covered: writes to the `records` table, the calls that create a record
- * (`create_record`, `create_model_record`, `create_record_with_blocks`), edit
- * its fields (`update_record_custom_fields`) and change its status
- * (`set_experiment_status`, `transition_record_status`, `start_experiment`,
- * `release_sample`, `quarantine_sample`, `dispose_sample`). Any other way a
- * record changes still reaches the hooks that run after a save.
- */
 import { z } from 'zod'
 
 import { applyFill } from './hook-answers'
@@ -25,18 +8,14 @@ import { isRecord } from './points'
 type Json = Record<string, z.core.util.JSONType>
 
 export interface PlannedWrite {
-  /** An existing record this write changes; null when it creates one. */
   recordId: string | null
   whens: RecordHookWhen[]
-  /** The record as it will be, given how it is now (null for a new record). */
+
   after: (previous: RecordSnapshot | null) => {
     record: RecordSnapshot
     changed: string[]
   }
-  /**
-   * Puts a fill into the body that will be sent. Returns null when this call
-   * has nowhere to put one (a status change).
-   */
+
   withFill: (fill: FieldFill) => string | null
 }
 
@@ -131,7 +110,6 @@ function created(row: Json): PlannedWrite {
   }
 }
 
-/** A call that creates a record from named arguments. */
 function createdFromArgs(args: Json, withCustom: boolean): PlannedWrite {
   const snapshot = (): RecordSnapshot => ({
     ...BLANK,
@@ -149,7 +127,6 @@ function createdFromArgs(args: Json, withCustom: boolean): PlannedWrite {
     whens: ['created'],
     after: () => ({ record: snapshot(), changed: [] }),
     withFill: (fill) => {
-      // create_record has no custom fields; a fill for them has nowhere to go.
       if (fill.custom_fields && !withCustom) return null
 
       const next = {
@@ -188,15 +165,11 @@ const FIXED_STATUS_CALLS = new Map([
   ['dispose_sample', 'disposed'],
 ])
 
-/**
- * Describes a write, or returns null when it is not one a hook can see.
- * A bulk insert gives one planned write per row.
- */
 export function describeRecordWrite(input: {
   method: string
   kind: 'table' | 'rpc'
   resource: string
-  /** The query string, with or without the leading `?`. */
+
   query: string
   body: string | undefined
 }): PlannedWrite[] | null {

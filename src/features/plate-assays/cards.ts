@@ -6,13 +6,6 @@ import type { PlateWellAssignment } from '#/lib/plate-designer'
 import { PLATE_FORMATS } from '#/lib/plate-map'
 import type { PlateFormat, PlateMapSpec } from '#/lib/plate-map'
 
-/**
- * Plates from the assistant. The model names runs (PLR-0012), designs,
- * worklists (WL-0004) and samples the way people do, the server finds them
- * under the person's own access and sends back a card, and nothing changes
- * until the person presses its button, which calls the ordinary RPCs as them.
- */
-
 export const PLATE_RUN_CREATE_TOOL = 'sheetbase.plate_run.create'
 export const PLATE_RUN_UPDATE_TOOL = 'sheetbase.plate_run.update'
 export const PLATE_RUN_ARCHIVE_TOOL = 'sheetbase.plate_run.archive'
@@ -213,7 +206,6 @@ export const proposeWorklistCompleteSchema = z.strictObject({
     ),
 })
 
-/** What a card does when its button is pressed. */
 export type PlateAssaysAction =
   | {
       kind: 'plate_run.create'

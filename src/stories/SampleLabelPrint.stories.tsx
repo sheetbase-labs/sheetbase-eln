@@ -7,17 +7,6 @@ import {
 } from '#/components/samples/sample-label-print'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * LAB-05.2 — the browser print path (`src/components/samples/sample-label-print.tsx`).
- *
- * `SampleLabelPrint` is a print document, not screen chrome: its root is
- * `hidden` and the stylesheet makes it the only visible element under
- * `@media print`. The first story forces that document visible so a reviewer
- * can see exactly what the browser would print; the second shows the action
- * that sends it. The recording mutation is not exercised here — it needs a
- * server — but the action's pending/error contract is held by the component's
- * test, and no story click reaches the data client.
- */
 const LABEL = {
   identifier: 'SMP-2231',
   title: 'Harvest lot HL-0934',
@@ -36,11 +25,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/**
- * The document `window.print()` sends: the same label card the inspector
- * previews, with the print stylesheet's visibility rules applied. The story
- * applies only the display override — the component supplies the rest.
- */
 export const PrintDocument: Story = {
   decorators: [
     (Story) => (
@@ -53,7 +37,6 @@ export const PrintDocument: Story = {
   render: () => <SampleLabelPrint record={LABEL} host="app.sheetbase.test" />,
 }
 
-/** The design's "Print label" action at rest. */
 export const PrintAction: Story = {
   decorators: [
     (Story) => (

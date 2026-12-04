@@ -11,14 +11,13 @@ export type RunStepState =
   'done' | 'failed' | 'waiting' | 'running' | 'not_started'
 
 export interface RunStep {
-  /** 1-based position in the run. */
   index: number
   name: string
-  /** The step's identifier read as words: "check_units" becomes "Check units". */
+
   label: string
   kind: string
   state: RunStepState
-  /** "SQL", "Python · stopped here", "Waiting for a person", "Not started". */
+
   note: string
 }
 
@@ -53,7 +52,6 @@ const KIND_LABEL: Record<PipelineStepKind, string> = {
   notify: t('data.runSteps.kindNotify'),
 }
 
-/** The steps a version declares, in run order. */
 function declared(
   config: Partial<PipelineConfig>,
 ): Array<{ name: string; kind: string }> {
@@ -63,17 +61,12 @@ function declared(
   }))
 }
 
-/**
- * Where a run got to, read from what the engine records: a waiting run names
- * its step on the prompt, a failed run names it on its error log's `detail.step`
- * (or in the message). A run that does not say stops at the first step.
- */
 export function runSteps(
   config: Partial<PipelineConfig>,
   run: { status: PipelineRunStatus },
   logs: PipelineRunLogWire[],
   prompt?: Pick<PipelineRunPromptWire, 'step_id'>,
-  /** The job on a cluster a waiting run is paused on, when it waits on one. */
+
   job?: { step_name: string },
 ): RunStep[] {
   const steps = declared(config)
@@ -127,7 +120,6 @@ export function runSteps(
   })
 }
 
-/** Run numbers within a definition: the oldest run is #1. */
 export function runNumbers(
   runs: Array<{ id: string; started_at: string }>,
 ): Map<string, number> {

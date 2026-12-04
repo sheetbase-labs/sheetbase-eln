@@ -52,7 +52,7 @@ describe('AuditTrail', () => {
         'Mia Chen dataset attached on Stability_Raw_Data.csv at 10:41.',
       ),
     ).toBeTruthy()
-    // System event with no actor.
+
     expect(screen.getByText('System review requested at 11:42.')).toBeTruthy()
   })
 

@@ -27,68 +27,40 @@ import type { AuditLink, FieldChange } from '#/lib/audit-history'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * HistoryTimeline — the one history surface behind every audit and history
- * panel (ADR-0055, B5). It removes the duplication the three panels carried
- * between them — three loading skeletons, two byte-identical dashed empty
- * states, four icon maps, two row layouts, a second relative-time formatter and
- * two continuation controls — and it is built on the ReUI `timeline` item
- * (`src/components/reui/timeline.tsx`, registry `@reui/timeline`).
- *
- * The three panels keep their own data mapping — typed audit events, wire
- * change events with correlation grouping, and the record-timeline RPC — and
- * hand this component a list of `HistoryEntry`. Everything they used to
- * duplicate lives here once: the row layout, the before→after `ChangeChip`, the
- * `Raw event` disclosure, the loading, empty and error states, the
- * continuation control and the "showing N of M" summary.
- *
- * The list is a real `<ol>` of `<li>` rows (`render={<ol />}` / `render={<li />}`)
- * and the rows carry no step semantics — the recurrence is history, not
- * progress, so `value={0}` leaves every indicator uncompleted.
- */
-
-// ---------------------------------------------------------------------------
-// The row model.
-// ---------------------------------------------------------------------------
-
-/** One event as a row: what every caller of this surface maps its data onto. */
 export interface HistoryEntry {
   readonly id: string
   readonly icon: IconName
-  /** The row's main line: what happened, and to what. */
+
   readonly title: ReactNode
-  /** A short tag beside the title, e.g. "rotation". */
+
   readonly badge?: ReactNode
-  /** Time label, rendered in the row's `<time>`. */
+
   readonly time: string
-  /** The exact instant behind the label, when the event has one. */
+
   readonly dateTime?: string
-  /** Who did it; shown before the time. */
+
   readonly actor?: string
-  /** The actor's user id, so their profile photo shows beside the name. */
+
   readonly actorUserId?: string | null
-  /** What it acted on; shown after the time. */
+
   readonly detail?: string
-  /** Before → after facts, rendered as `ChangeChip`s. */
+
   readonly changes?: readonly FieldChange[]
-  /** Events collapsed into this row. */
+
   readonly related?: readonly { readonly id: string; readonly text: string }[]
-  /** A deep link to the canonical surface, when one exists. */
+
   readonly link?: AuditLink | null
-  /** The event's own facts, behind the "Raw event" disclosure. */
+
   readonly raw?: unknown
-  /** A complete sentence for screen readers. */
+
   readonly sentence?: string
 }
 
-/** The continuation: given when the caller has more pages, which load as the
- * end of the list scrolls into view. */
 export interface HistoryLoadMore {
   onClick: () => void
   busy?: boolean
 }
 
-/** The retry a failed load offers, when the surface can retry at all. */
 export interface HistoryRetry {
   onClick: () => void
   label?: string
@@ -98,36 +70,28 @@ export interface HistoryRetry {
 
 export interface HistoryTimelineProps {
   entries: readonly HistoryEntry[]
-  /** Accessible name of the list, e.g. "Audit trail". */
+
   ariaLabel: string
-  /** Shown in place of the list when there are no entries. */
+
   emptyMessage: string
-  /** Why the list is empty, shown under the message. */
+
   emptyDescription?: ReactNode
   loading?: boolean
-  /**
-   * A load or permission failure. It is its own state — the surface never
-   * renders an empty list where a permission was refused.
-   */
+
   error?: ReactNode
   retry?: HistoryRetry
   loadMore?: HistoryLoadMore
-  /** Summary line under the list, e.g. "Showing 3 of 84 events". */
+
   footer?: ReactNode
-  /** Max height before the list scrolls; keeps inspectors usable. */
+
   maxHeight?: string
   className?: string
 }
-
-// ---------------------------------------------------------------------------
-// Row parts.
-// ---------------------------------------------------------------------------
 
 function RowIcon({ icon }: { icon: IconName }) {
   return <Icon name={icon} className="size-3.5" aria-hidden="true" />
 }
 
-/** One before → after fact: struck-through previous value, then the new one. */
 function ChangeChip({ change }: { change: FieldChange }) {
   return (
     <div className="flex flex-wrap items-center gap-1 text-xs">
@@ -163,10 +127,6 @@ function ChangeChip({ change }: { change: FieldChange }) {
   )
 }
 
-/**
- * The event's exact facts, folded away. A real `<details>`/`<summary>` pair, so
- * it opens by keyboard and pointer alike.
- */
 function RawPayload({ value }: { value: unknown }) {
   return (
     <Collapsible className="pt-1">
@@ -262,11 +222,6 @@ function HistoryRow({ entry, step }: { entry: HistoryEntry; step: number }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// States.
-// ---------------------------------------------------------------------------
-
-/** Loading: four rows that keep the list's shape while it arrives. */
 function HistoryTimelineSkeleton({ className }: { className?: string }) {
   return (
     <div
@@ -287,10 +242,6 @@ function HistoryTimelineSkeleton({ className }: { className?: string }) {
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// The surface.
-// ---------------------------------------------------------------------------
 
 export function HistoryTimeline({
   entries,

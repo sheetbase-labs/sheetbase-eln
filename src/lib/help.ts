@@ -1,13 +1,3 @@
-/**
- * Help centre data: what varies per deployment. Guides, articles and
- * shortcuts are static content bundled with the release
- * (`#/components/help/help-content`); this answers the running release and
- * the support desk.
- *
- * Support requests need a service-desk integration, which is not built, so
- * `support.integrated` is false and the screen shows the honest
- * CapabilityGap instead of a form.
- */
 import { useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 
@@ -47,7 +37,6 @@ const SUPPORT: HelpSupport = {
   integrated: false,
 }
 
-/** Derive the release card from deployment inputs; pure, so it is testable. */
 export function releaseFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): ReleaseInfo {
@@ -55,9 +44,6 @@ export function releaseFromEnv(
   const digest = env.SHEETBASE_ARTIFACT_DIGEST || ''
   const environment = env.SHEETBASE_ENV || 'development'
 
-  // A deployed environment is only called validated when the operator says a
-  // change-control process stands behind its releases; a site that updates on
-  // every push to main is not.
   const validated =
     (environment === 'staging' || environment === 'production') &&
     env.SHEETBASE_VALIDATED_RELEASE === 'true'

@@ -1,4 +1,3 @@
-/** The tools the model gets for ontology links and publishing: cards that propose, nothing else. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildOpenDataProposal,

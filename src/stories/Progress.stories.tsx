@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Progress } from '#/components/ui/progress'
 
-/**
- * A horizontal quantity bar. `value` gives a real `progressbar` role with the
- * value attributes; `segments` gives a stacked ledger, which has no single value
- * to report and keeps the caller's sentence as its label.
- */
 const meta = {
   title: 'UI/Progress',
   component: Progress,
@@ -30,7 +25,6 @@ export const Values: Story = {
   ),
 }
 
-/** Tones name the fills; which one means what is the domain's decision. */
 export const Tones: Story = {
   render: () => (
     <div className="grid w-96 gap-4">
@@ -43,7 +37,6 @@ export const Tones: Story = {
   ),
 }
 
-/** Against a maximum of its own, with the reading said in words. */
 export const AgainstAMaximum: Story = {
   render: () => (
     <Progress
@@ -58,13 +51,8 @@ export const AgainstAMaximum: Story = {
   args: { label: 'Approval for Virus Stability' },
 }
 
-/** No value to show yet: indeterminate, and honestly so. */
 export const Indeterminate: Story = { args: { value: null } }
 
-/**
- * The stacked shape: a quantity ledger whose parts fill one bar. There is no
- * single value, so it keeps its sentence as the label.
- */
 export const Stacked: Story = {
   render: () => (
     <Progress

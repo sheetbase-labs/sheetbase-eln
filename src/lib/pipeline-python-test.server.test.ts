@@ -31,10 +31,8 @@ function deps(over: Partial<PythonTestRunDeps> = {}): PythonTestRunDeps {
   }
 }
 
-/** The body a case posts: raw text (for malformed JSON), or a JSON value. */
 type PostedBody = string | z.core.util.JSONType
 
-/** The answer a truncated run returns. */
 const pythonRunResult = z.object({
   rows: z.array(z.unknown()),
   rowCount: z.number(),
@@ -121,7 +119,7 @@ describe('handlePythonTestRun', () => {
       runtime,
       durationMs: 40,
     })
-    // No artefact key: a test run keeps no files.
+
     expect(execute.mock.calls[0][0]).not.toHaveProperty('artefactKey')
     expect(execute.mock.calls[0][0]).toMatchObject({
       requirements: ['numpy==2.2.6'],

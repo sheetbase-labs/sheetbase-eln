@@ -1,9 +1,3 @@
-/**
- * FIND-03 — related-work aggregation tests.
- *
- * Pure ordering/dedupe/cap/reason coverage plus end-to-end aggregation
- * against a fake DataClient (no network, no DB).
- */
 import { describe, expect, it } from 'vitest'
 
 import type { DataClient } from './data-client'
@@ -19,10 +13,6 @@ import {
   searchResultToRelatedKind,
 } from './related-work'
 import type { RelatedWorkCandidate } from './related-work'
-
-// ---------------------------------------------------------------------------
-// Fixtures.
-// ---------------------------------------------------------------------------
 
 function recordWire(
   id: string,
@@ -53,13 +43,11 @@ function recordWire(
   }
 }
 
-/** One fixture route: the rows a query for a resource returns in these tests. */
 interface FakeRoute {
   match: (resource: string, query: string) => boolean
   rows: unknown[]
 }
 
-/** Fake DataClient routing on (resource, query-substring) matchers. */
 function fakeClient(routes: FakeRoute[]): DataClient {
   const list = async <T>(resource: string, query = ''): Promise<T[]> => {
     const route = routes.find((r) => r.match(resource, query))
@@ -88,10 +76,6 @@ const on = (resource: string, part: string, rows: unknown[]): FakeRoute => ({
   match: (r, q) => r === resource && q.includes(part),
   rows,
 })
-
-// ---------------------------------------------------------------------------
-// Reason vocabulary.
-// ---------------------------------------------------------------------------
 
 describe('link reasons', () => {
   it('labels outgoing links by relationship', () => {
@@ -126,7 +110,7 @@ describe('link reasons', () => {
     expect(incomingLinkReason('dataset', 'EXP-9')).toBe(
       'Used as dataset in EXP-9',
     )
-    // Unknown link types stay honest instead of inventing a relationship.
+
     expect(incomingLinkReason('mystery', 'EXP-9')).toBe('Linked by EXP-9')
   })
 })
@@ -163,10 +147,6 @@ describe('relatedDestination / relatedKindLabel', () => {
     expect(relatedKindLabel('project')).toBe('Project')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Pure aggregation.
-// ---------------------------------------------------------------------------
 
 const candidate = (
   overrides: Partial<RelatedWorkCandidate> & { id: string },
@@ -242,10 +222,6 @@ describe('assembleRelatedWork', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Live aggregation against a fake client.
-// ---------------------------------------------------------------------------
-
 function recordSeedClient(): DataClient {
   const seed = recordWire('rec-1', {
     kind: 'experiment',
@@ -283,7 +259,7 @@ function recordSeedClient(): DataClient {
       link_type: 'template',
       created_at: '2026-08-05T00:00:00Z',
     },
-    // Invisible under RLS: absent from the label batch, must be dropped.
+
     {
       id: 'link-in-2',
       source_record_id: 'rec-hidden',
@@ -292,7 +268,7 @@ function recordSeedClient(): DataClient {
       link_type: 'general',
       created_at: '2026-08-06T00:00:00Z',
     },
-    // Archived: resolvable but not openable, must be dropped.
+
     {
       id: 'link-in-3',
       source_record_id: 'rec-old',
@@ -307,7 +283,7 @@ function recordSeedClient(): DataClient {
     on('records', 'id=eq.rec-1', [seed]),
     on('record_links', 'source_record_id=eq.rec-1', outgoing),
     on('record_links', 'target_record_id=eq.rec-1', incoming),
-    // Bidirectional lineage read returns the union of both directions.
+
     on('record_links', 'or=(source_record_id', [...outgoing, ...incoming]),
     on('record_links', 'target_identifier=eq.EXP-1', []),
     on('sheet_instances', 'notebook_record_id=eq.rec-1', [
@@ -328,7 +304,7 @@ function recordSeedClient(): DataClient {
         title: 'Cohort sample',
       }),
     ]),
-    // Label resolution batch: rec-hidden absent (RLS), rec-old archived.
+
     on('records', 'id=in.', [
       recordWire('rec-2', { identifier: 'EXP-2', title: 'Second run' }),
       recordWire('rec-3', { identifier: 'EXP-3', title: 'Templated run' }),
@@ -353,17 +329,14 @@ describe('fetchRelatedWork for records', () => {
     expect(byId.get('rec-3')?.reason).toBe('Used as template in EXP-3')
     expect(byId.get('ds-1')?.reason).toBe('Derived from dataset Assay data')
     expect(byId.get('sheet-1')?.reason).toBe('Sheet for this record')
-    // Records that only share the project are not links.
+
     expect(byId.has('rec-6')).toBe(false)
 
-    // Invisible and archived sources are dropped, never rendered as stubs.
     expect(byId.has('rec-hidden')).toBe(false)
     expect(byId.has('rec-old')).toBe(false)
 
-    // The object itself is never listed as its own related work.
     expect(byId.has('rec-1')).toBe(false)
 
-    // Direct links outrank provenance.
     const order = items.map((i) => i.id)
     expect(order.indexOf('rec-2')).toBeLessThan(order.indexOf('ds-1'))
   })

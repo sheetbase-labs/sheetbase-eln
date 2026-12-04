@@ -11,11 +11,6 @@ import {
   readPushState,
 } from '#/lib/push-client'
 
-/**
- * Phone alerts for this device. The permission prompt comes from the tap on
- * "Turn on", never on its own. Which events reach the phone is the Phone column
- * of the table below.
- */
 export function PhoneAlerts() {
   const queryClient = useQueryClient()
 

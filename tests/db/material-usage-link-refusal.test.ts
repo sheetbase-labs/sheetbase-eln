@@ -1,11 +1,3 @@
-/**
- * LAB-04.2 — a usage record link cannot point at a held or expired lot.
- *
- * The materials block refuses a quarantined or expired lot; this covers the other
- * way an experiment cites a material, the `link_type = 'material'` link the registry
- * reads as "Used in". Other link types stay open, because linking a report or a
- * file to a held lot is legitimate.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -93,7 +85,6 @@ describe('LAB-04.2 usage link to a held or expired lot', () => {
     )
     await expectDenied(link(client, 'material'), 'SB120')
 
-    // Released again: the same link already exists, so the refusal is what matters.
     await migrator.query(
       `update api.records set status='available' where id=$1`,
       [MATERIAL],
@@ -120,7 +111,7 @@ describe('LAB-04.2 usage link to a held or expired lot', () => {
       `update api.records set status='quarantined' where id=$1`,
       [MATERIAL],
     )
-    // Linking a report to a held lot is legitimate.
+
     await expect(link(client, 'general')).resolves.toBeDefined()
     await migrator.query(
       `update api.records set status='available' where id=$1`,

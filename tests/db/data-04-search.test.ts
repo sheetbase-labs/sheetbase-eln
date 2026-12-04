@@ -1,9 +1,3 @@
-/**
- * DATA-04 global search contract proof. The canonical api.search RPC covers
- * records, files, Datasets, Sheet Instances and Notebook Templates in one
- * permission-filtered surface. Runs against a freshly migrated
- * sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -54,9 +48,6 @@ interface Hit {
   total_count: string | number
 }
 
-/**
- * Minimal state that satisfies the controlled Sheet Instance guard triggers.
- */
 const MINIMAL_INSTANCE_STATE =
   '{"bindings":[],"localFields":[],"localValues":{},"calculationOverrides":{},' +
   '"presentation":{"columnOrder":[],"hiddenColumnIds":[],"columnWidths":{},' +
@@ -71,7 +62,6 @@ interface SearchArgs {
   limit?: number
 }
 
-/** Call api.search with named arguments so omitted options keep defaults. */
 async function search(
   userId: string,
   workspaceId: string,
@@ -100,8 +90,7 @@ async function search(
 
 beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
-  // Fixture inserts bypass the controlled sheet-instance RPCs, so the guard
-  // GUC is set locally for the migrator session only.
+
   await migrator.query(
     `select set_config('sheetbase.sheet_instance_write','rpc-v1',false)`,
   )
@@ -231,7 +220,6 @@ describe('DATA-04 global search coverage', () => {
   })
 
   it('treats Records and Files as independent facets', async () => {
-    // type=record excludes kind=file rows even though both live in records.
     const records = await search(OWNER_A, WS_A, {
       query: 'quantum',
       resultType: 'record',
@@ -241,7 +229,7 @@ describe('DATA-04 global search coverage', () => {
       expect(hit.result_type).toBe('record')
       expect(hit.kind).not.toBe('file')
     }
-    // type=file returns only file rows.
+
     const files = await search(OWNER_A, WS_A, {
       query: 'quantum',
       resultType: 'file',
@@ -328,7 +316,6 @@ describe('DATA-04 global search coverage', () => {
     )
     expect(contents?.matched_context).toContain('quantum')
 
-    // The result-type filter narrows to the cell class.
     const onlyCells = await search(OWNER_A, WS_A, {
       query: 'quantum',
       resultType: 'dataset_row',
@@ -337,7 +324,7 @@ describe('DATA-04 global search coverage', () => {
     expect(onlyCells.every((hit) => hit.result_type === 'dataset_row')).toBe(
       true,
     )
-    // A workspace outside the fixture sees none of it.
+
     const outsider = await search(OWNER_B, WS_B, { query: 'quantum' })
     expect(outsider.every((hit) => hit.result_type !== 'dataset_row')).toBe(
       true,

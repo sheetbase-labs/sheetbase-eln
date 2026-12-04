@@ -1,8 +1,3 @@
-/**
- * Guided data-intake setup for an instrument: the one connector that carries
- * an instrument's files in, made and changed from the instrument's page so
- * nobody types a connector key or a UUID.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
@@ -25,12 +20,10 @@ export const intakeSetupQueryKeys = {
     ['instrument-intake', 'agent', connectorId] as const,
 }
 
-/** What the setup asks: how files are read, and where they go. */
 export interface IntakeSetupValues extends Omit<
   PickupFormValues,
   'autoDetect' | 'instrumentId'
 > {
-  /** A parser's key, or `''` to read each file by what's in it. */
   parserKey: string
 }
 
@@ -49,7 +42,6 @@ export function intakeSetupValues(
   }
 }
 
-/** The instrument's own connector, if data intake was set up from here. */
 export async function findInstrumentConnector(
   client: DataClient,
   instrumentId: string,
@@ -72,7 +64,6 @@ export async function findInstrumentConnector(
 
 export type IntakeSetupErrors = Partial<Record<keyof IntakeSetupValues, string>>
 
-/** Makes or updates the connector so the pickup endpoint finds everything. */
 export async function saveIntakeSetup(
   client: DataClient,
   input: {
@@ -123,7 +114,7 @@ export async function saveIntakeSetup(
 export type SamplePreview =
   | {
       status: 'ok'
-      /** What read it: the parser's name, or what was recognised. */
+
       readBy: string
       headers: string[]
       rows: Array<Record<string, string>>
@@ -155,11 +146,6 @@ function tablePreview(
   }
 }
 
-/**
- * What a sample file would look like once read, using the parser the setup has
- * chosen (`parser` null = read by what's in the file). A parser that lives on
- * another service, or reads a binary format, can only be tried by a real file.
- */
 export function previewSample(
   text: string,
   parser: ParserSettingsRow | null,

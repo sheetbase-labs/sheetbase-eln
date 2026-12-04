@@ -13,9 +13,6 @@ import type { RegistryQuery } from '#/lib/registry'
 import { formatDate, formatDay, formatMonth } from '#/lib/format-date'
 import { statusWord } from '#/lib/status-words'
 
-/** UI port (roadmap-4/ui-app3): the materials registry, mapped from real
- * material records onto the app-3 list shape. */
-
 export interface MaterialListRow {
   uuid: string
   id: string
@@ -26,45 +23,42 @@ export interface MaterialListRow {
   location: string
   status: MaterialStatus
   attention?: MaterialStatus
-  /** The lot's expiry date as stored (YYYY-MM-DD), for the Expiry column. */
+
   expiry: string | null
   tabs: string[]
   metadataVersion: number
-  /** The project the lot lives in. */
+
   projectId: string | null
-  /** Who registered the lot, and when it last changed. */
+
   ownerId: string
   updatedAt: string
-  /** Lot block detail, shown in the inspector. */
+
   catalogNo: string | null
   received: string | null
   releasedBy: string | null
   releasedAt: string | null
   certificate: string | null
-  /** Quantity as received, so the inspector can show "2 of 6 units". */
+
   initialQuantity: number | null
   unit: string | null
-  /** Expiry as the inspector states it: "Expires 1 Oct 2026 (6 days)". */
+
   expiryNote: string | null
 }
 
 const EMPTY_QUERY: RegistryQuery = {
   pageIndex: 0,
   pageSize: 200,
-  // Newest lot first, which is the order the registry design lists them in; the
-  // identifier sequence is allocation order, so it reads as arrival order.
+
   sorting: [{ id: 'identifier', desc: true }],
   grouping: [],
   filters: [],
 }
 
-/** One lot's standing as the list shows it: a tone and the words beside it. */
 export interface MaterialStatus {
   readonly tone: Tone
   readonly label: string
 }
 
-/** Statuses the list names in its own words; a stored status not named here reads as itself. */
 interface MaterialStatusVocabulary {
   readonly [status: string]: MaterialStatus
 }
@@ -77,12 +71,6 @@ const STATUS: MaterialStatusVocabulary = {
   expired: { tone: 'bad', label: 'Expired' },
 }
 
-/**
- * The registry list shows a lot's standing, not its lifecycle word: an available
- * lot reads as released until it expires, and one inside the warning window reads
- * as expiring. Quarantine and expiry keep their own labels because the tabs are
- * built from them.
- */
 function lotStatus(
   reagent: Reagent,
   attention: ReturnType<typeof reagentAttention>,
@@ -121,10 +109,6 @@ function lotStatus(
   )
 }
 
-/**
- * The inspector states the expiry in full - date and days remaining - where the
- * list only needs the short form.
- */
 function expiryNote(
   reagent: Reagent,
   attention: ReturnType<typeof reagentAttention>,
@@ -151,12 +135,10 @@ function expiryNote(
 export function toMaterialListRow(reagent: Reagent): MaterialListRow {
   const attention = reagentAttention(reagent)
   const status = lotStatus(reagent, attention)
-  // A lot is in stock, or held aside, or gone; quarantine and expiry are their own
-  // tabs rather than members of the stock list. Expiring is a view over stock.
+
   const expired = attention.expired || reagent.status === 'expired'
   const tabs: string[] = []
 
-  // An archived lot is out of every working list and found on Archived.
   if (reagent.archivedAt) tabs.push('archived')
   else if (reagent.status === 'quarantined') tabs.push('quarantine')
   else if (expired) tabs.push('expired')
@@ -205,12 +187,6 @@ export const materialListQueryKeys = {
   page: ['ui-port', 'materials', 'page'] as const,
 }
 
-/**
- * The registry list renders every lot it fetched, and the tab counts and footer
- * are computed from those rows, so the whole registry is read rather than its
- * first page: a single 200-row read made the counts and the footer understate a
- * larger registry while the header showed the server total.
- */
 const REAGENT_PAGE_SIZE = 200
 
 const ARCHIVED_QUERY: RegistryQuery = {
@@ -218,7 +194,6 @@ const ARCHIVED_QUERY: RegistryQuery = {
   filters: [{ fieldId: 'status', operator: 'eq', values: ['archived'] }],
 }
 
-/** How many lots are archived, for the Archived tab's number. */
 export function useArchivedReagentCount(
   client: DataClient = notebookDataClient,
 ) {
@@ -241,7 +216,7 @@ export function useReagentPage(
       : materialListQueryKeys.page,
     queryFn: async () => {
       const rows: Reagent[] = []
-      // The Archived tab reads the lots the working lists leave out.
+
       const query = archived ? ARCHIVED_QUERY : EMPTY_QUERY
 
       for (;;) {

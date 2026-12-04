@@ -1,7 +1,3 @@
-/**
- * Saving a plate run: create it, analyse it, and, when it belongs to an
- * experiment, put it in that experiment's notebook.
- */
 import { useRouteContext } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -41,21 +37,18 @@ export interface PlateRunDraft {
   projectId: string
   designId: string
   experimentId: string
-  /** The caller puts the run in the notebook itself. */
+
   experimentFixed: boolean
-  /**
-   * The protocol step to put the run in: an id, null for the end of the
-   * notebook, or undefined to let the experiment's steps suggest one.
-   */
+
   stepBlockId?: string | null
   addToNotebook: boolean
   analyseNow: boolean
-  /** How the plate is analysed: the assay's remembered settings, or the defaults. */
+
   config: PlateAssayConfig
-  /** The control columns the plate was read with. */
+
   negativeColumns: string
   positiveColumns: string
-  /** Remember the controls and settings on a design once the run is saved. */
+
   remember: RememberRequest
 }
 
@@ -114,8 +107,6 @@ export function useCreatePlateRun(
         run = (await analyseAndSavePlateRun(client, run)).run
       }
 
-      // The controls and settings are kept for the next plate of the assay. The
-      // run is saved either way, so a failure here is said, not thrown.
       let remembered = remember === null ? null : false
 
       if (remember) {
@@ -146,7 +137,6 @@ export function useCreatePlateRun(
         }
       }
 
-      // The experiment's notebook shows the run without anyone asking for it.
       let inNotebook = false
 
       if (experimentId && !fixedExperimentId && addToNotebook) {

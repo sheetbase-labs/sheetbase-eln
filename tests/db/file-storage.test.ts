@@ -1,10 +1,3 @@
-/**
- * SCI-003 integration proof: file metadata workspace isolation, cross-workspace
- * link rejection, same-workspace valid links, quarantine/deleted visibility and
- * mutation rules, actor attribution, durable change events, and the lifecycle
- * RPC — all enforced at the PostgreSQL/RLS boundary. Runs against a freshly
- * migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -48,12 +41,10 @@ async function asAuthenticated(
   return client
 }
 
-/** Build a valid storage key: <workspace-uuid>/<record-uuid>/<32 hex>. */
 function key(workspaceId: string, recordId: string, suffix: string): string {
   return `${workspaceId}/${recordId}/${suffix}`
 }
 
-// 32-hex suffixes (8 groups of 4) — each distinct for unique-key tests.
 const S1 = 'aaaa1111bbbb2222cccc3333dddd4444'
 const S2 = 'bbbb2222cccc3333dddd4444eeee5555'
 const S3 = 'cccc3333dddd4444eeee5555ffff6666'
@@ -96,7 +87,6 @@ afterAll(async () => {
   await migrator.end()
 })
 
-/** Create a file record as the migrator (bypasses RLS); no change event. */
 async function createFileRecord(
   workspaceId: string,
   projectId: string,
@@ -112,7 +102,6 @@ async function createFileRecord(
   return rows[0].id
 }
 
-/** Create an experiment record as the migrator; no change event. */
 async function createExperimentRecord(
   workspaceId: string,
   projectId: string,
@@ -128,7 +117,6 @@ async function createExperimentRecord(
   return rows[0].id
 }
 
-/** Insert file_objects as migrator (bypasses RLS); no change event emitted. */
 async function insertFileObject(
   recordId: string,
   workspaceId: string,
@@ -146,7 +134,6 @@ async function insertFileObject(
   )
 }
 
-/** Shared insert SQL used by both the migrator and authenticated helpers. */
 async function insertFileObjectRaw(
   conn: Client,
   recordId: string,
@@ -155,9 +142,6 @@ async function insertFileObjectRaw(
   ownerId: string,
   status = 'active',
 ): Promise<string> {
-  // No RETURNING: the restrictive read policy resolves the new row through a
-  // STABLE access function, which uses the statement snapshot and so cannot see
-  // the row this statement is inserting.
   await conn.query(
     `INSERT INTO api.file_objects
       (workspace_id, record_id, storage_key, display_name, media_type, byte_size, status, storage_backend, created_by_user_id, updated_by_user_id)
@@ -171,7 +155,6 @@ async function insertFileObjectRaw(
   return rows[0].id
 }
 
-/** Insert file_objects as an authenticated workspace member; emits a change event. */
 async function insertFileObjectAs(
   client: Client,
   recordId: string,
@@ -230,7 +213,7 @@ describe('SCI-003 file metadata workspace isolation', () => {
       OWNER_A,
     )
     const b = await asAuthenticated(OWNER_B, WS_B)
-    // The row claims workspace A while the caller is workspace B; RLS denies.
+
     await expect(
       b.query(
         `INSERT INTO api.file_objects
@@ -283,8 +266,7 @@ describe('SCI-003 file links and cross-workspace rejection', () => {
       OWNER_A,
     )
     const b = await asAuthenticated(OWNER_B, WS_B)
-    // The target record lives in WS_A; the WS_B caller cannot resolve it under
-    // RLS, so create_record_link raises missing_link (SB002).
+
     await expect(
       b.query(
         `SELECT * FROM api.create_record_link($1, 'file', 'FILE-2025-DB-XWL', 'file', $2, NULL)`,
@@ -324,7 +306,6 @@ describe('SCI-003 lifecycle RPC and visibility', () => {
     )
     expect(d.rows[0].status).toBe('deleted')
 
-    // deleted -> quarantined is not a permitted transition.
     await expect(
       a.query(
         `SELECT status FROM api.transition_file_status($1, 'quarantined', 4) AS f`,
@@ -538,7 +519,7 @@ describe('SCI-003 create_file_upload transactional RPC', () => {
     const a = await asAuthenticated(OWNER_A, WS_A)
     const fileObjectId = '00000000-0000-4000-8000-000000000180'
     const storageKey = key(WS_A, '00000000-0000-4000-8000-000000000180', S1)
-    // Use a distinct record-id-less storage key; the RPC generates the record.
+
     const { rows } = await a.query(
       `SELECT * FROM api.create_file_upload(
         $1::uuid, 'rpc.csv', 'text/csv', 256, $2, NULL, 'local', $3::uuid)`,
@@ -550,7 +531,6 @@ describe('SCI-003 create_file_upload transactional RPC', () => {
     expect(rows[0].file_object_id).toBe(fileObjectId)
     expect(rows[0].storage_key).toBe(storageKey)
 
-    // Both the record and the metadata row exist in the workspace.
     const { rows: fo } = await a.query(
       `SELECT status, display_name, byte_size::text AS byte_size
          FROM api.file_objects WHERE id = $1`,
@@ -565,8 +545,7 @@ describe('SCI-003 create_file_upload transactional RPC', () => {
   it('rolls back the file record when metadata insert fails (no orphan)', async () => {
     const a = await asAuthenticated(OWNER_A, WS_A)
     const fileObjectId = '00000000-0000-4000-8000-000000000181'
-    // An invalid storage key triggers a CHECK violation on file_objects; the
-    // whole transaction (including the create_record insert) must roll back.
+
     await expect(
       a.query(
         `SELECT * FROM api.create_file_upload(
@@ -576,17 +555,12 @@ describe('SCI-003 create_file_upload transactional RPC', () => {
       ),
     ).rejects.toMatchObject({ code: CHECK_VIOLATION })
 
-    // No file_objects row.
     const { rows: fo } = await a.query(
       `SELECT id FROM api.file_objects WHERE id = $1`,
       [fileObjectId],
     )
     expect(fo).toHaveLength(0)
 
-    // No orphan file record with the title that create_record would have used.
-    // create_record uses the identifier as the title fallback when the title is
-    // empty; here the title is 'orphan.csv', so verify no record has that title
-    // in this project.
     const { rows: recs } = await a.query(
       `SELECT id FROM api.records
         WHERE project_id = $1 AND title = 'orphan.csv'`,
@@ -623,7 +597,6 @@ describe('SCI-003 create_file_upload transactional RPC', () => {
       ),
     ).rejects.toMatchObject({ code: DENIED })
 
-    // Neither the record nor the metadata row may exist afterwards.
     const { rows: fo } = await v.query(
       `SELECT id FROM api.file_objects WHERE id = $1`,
       [fileObjectId],

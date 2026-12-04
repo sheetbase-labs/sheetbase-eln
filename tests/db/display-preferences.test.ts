@@ -1,9 +1,3 @@
-/**
- * How a person reads the clock, and whether the layout bar stays on a single
- * pane, are kept in their own preferences row. `api.set_display_preferences` is
- * the only writer: it writes the caller's row, refuses anything but a 12 or 24
- * hour clock, changes only what it is given and keeps the rest of the row.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

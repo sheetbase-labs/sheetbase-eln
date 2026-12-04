@@ -44,7 +44,7 @@ it('issues native audited credentials atomically and rejects expired sessions an
       if (step === agentStep) break
       await step.run(db)
     }
-    // The real credential insert must roll back if its audit cannot commit.
+
     vi.spyOn(audit, 'emitCredentialAuditEvent').mockRejectedValueOnce(
       new Error('audit unavailable'),
     )
@@ -55,7 +55,7 @@ it('issues native audited credentials atomically and rejects expired sessions an
     vi.spyOn(credentials, 'createCredential').mockImplementation(
       async (...args) => {
         const created = await realCreate(...args)
-        issued.push(created) // Memory only: never log or persist fixture secrets.
+        issued.push(created)
         return created
       },
     )
@@ -158,7 +158,7 @@ it('issues native audited credentials atomically and rejects expired sessions an
       DESIGN_WORKSPACE_IDS.processDevelopment,
       DESIGN_USER_IDS.mei,
     ])
-    // Explicit auth-expiry negative control, not a business-event clock override.
+
     await migrator.query(
       'update internal.session set "expiresAt"=now()-interval \'1 second\' where id=$1',
       [DESIGN_SESSION_IDS.mei],

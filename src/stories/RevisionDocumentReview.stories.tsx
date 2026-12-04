@@ -8,15 +8,6 @@ import {
   documentFixtures,
 } from '#/lib/revision-document.test-fixtures'
 
-/**
- * R5-NOTE-01 annotated revision document.
- *
- * The fixtures come from `#/lib/revision-document.test-fixtures`, the same
- * canonical frozen-revision envelopes the component's own tests render: a
- * before/after pair with an added block, a removed block and an inline text
- * change. Hand-writing those envelopes here would duplicate a shape the
- * product builds from the revision read.
- */
 const { before, after } = documentFixtures()
 
 const comments = [
@@ -57,20 +48,16 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Insertions and deletions marked against the previous revision. */
 export const AgainstPreviousRevision: Story = {}
 
-/** A first submission has nothing to mark against. */
 export const FirstSubmission: Story = {
   args: { before: null, comparisonRevisionId: null },
 }
 
-/** Anchored comments appear in the document margin. */
 export const WithComments: Story = {
   args: { comments },
 }
 
-/** The document can start a comment on a block or a change. */
 export const CommentingEnabled: Story = {
   args: {
     comments,
@@ -83,7 +70,6 @@ export const CommentingEnabled: Story = {
   },
 }
 
-/** Deep-linking to a comment reveals it after the read returns. */
 export const FocusedComment: Story = {
   args: { comments, focusCommentId: 'comment-1' },
 }

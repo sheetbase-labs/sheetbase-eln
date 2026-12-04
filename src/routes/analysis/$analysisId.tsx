@@ -62,10 +62,6 @@ import {
 } from '#/lib/analysis-definitions-data'
 import { formatDate } from '#/lib/format-date'
 
-/** UI port (roadmap-4/ui-app3): a saved analysis, under its own name and
- * address. A saved chart is rebuilt from its stored ChartSpec and the current
- * source dataset; a saved statistic opens loaded and already run. The studio at
- * /analysis/new is where new ones are made. */
 export const Route = createFileRoute('/analysis/$analysisId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth
@@ -85,10 +81,8 @@ export const Route = createFileRoute('/analysis/$analysisId')({
   component: AnalysisPage,
 })
 
-/** What the stored spec's own check answered. */
 type AnalysisSpecCheck = ReturnType<typeof validateAnalysisSpec>
 
-/** The source check's answer, the saved version and when it was last updated. */
 function AnalysisMeta({
   statusQuery,
   status,
@@ -127,7 +121,6 @@ function AnalysisMeta({
   )
 }
 
-/** Everything the header can do with the analysis it is showing. */
 function AnalysisActions({
   analysisId,
   view,
@@ -198,7 +191,6 @@ function AnalysisActions({
   )
 }
 
-/** What the source check, and any acknowledgement of it, has to say. */
 function SourceNotices({
   movedSources,
   status,
@@ -241,7 +233,6 @@ function SourceNotices({
   )
 }
 
-/** The stored spec's problems, and how much of the data the chart plotted. */
 function ChartDiagnostics({
   specCheck,
   materialised,
@@ -290,7 +281,6 @@ function ChartDiagnostics({
   )
 }
 
-/** The charts, their tabs and the inspector: everything beside the field list. */
 function AnalysisDocument({
   charts,
   selected,
@@ -374,7 +364,6 @@ function AnalysisDocument({
   )
 }
 
-/** The inspector beside the document: the selected chart, exclusions and citations. */
 function AnalysisInspector({
   charts,
   selected,
@@ -439,7 +428,6 @@ function AnalysisInspector({
   )
 }
 
-/** Everything this page reads, and every edit it can make, for one saved analysis. */
 function useAnalysisView(analysisId: string) {
   const viewQuery = useQuery({
     queryKey: ['ui-port', 'analysis', 'view', analysisId],
@@ -513,8 +501,6 @@ function useAnalysisView(analysisId: string) {
     [view, specCheck, datasetQuery.data],
   )
 
-  // R5-STUDIO-03: the canonical staleness answer and the citation list, both
-  // from the database boundary, so this read-only view agrees with the studio.
   const statusQuery = useQuery({
     queryKey: analysisStudioQueryKeys.sourceStatus(analysisId),
     queryFn: () =>
@@ -531,8 +517,6 @@ function useAnalysisView(analysisId: string) {
     staleTime: 5_000,
   })
 
-  // Where the analysis sits, for the trail: the dataset it draws on, the
-  // experiment that made it and that experiment's project.
   const place = useAnalysisPlace(
     (view ? specSourceDatasetId(view.charts[0]) : null) ?? null,
   )
@@ -579,7 +563,6 @@ function useAnalysisView(analysisId: string) {
   }
 }
 
-/** The page while the analysis loads, or when there is none at this address. */
 function AnalysisMissing({ loading }: { loading: boolean }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -614,7 +597,6 @@ function AnalysisMissing({ loading }: { loading: boolean }) {
   )
 }
 
-/** One address for every saved analysis: a statistic opens as one, anything else as a chart. */
 function AnalysisPage() {
   const { analysisId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -671,7 +653,6 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
     addChart,
   } = page
 
-  // Not a chart (yet): it may still be loading, or be a statistic still to arrive.
   if (!view) {
     return (
       <AnalysisMissing loading={viewQuery.isLoading || definitionsPending} />

@@ -4,11 +4,6 @@ import { ComposedSheetRecordToolbar } from '#/components/sheet/composed-sheet-re
 import type { SheetRecordGridError } from '#/lib/sheet-record-grid-errors'
 import { resolveSheetRecordActions } from '#/lib/sheet-record-actions'
 
-/**
- * The composed Sheet's record toolbar. Actions come from
- * `resolveSheetRecordActions` — the same resolver the workspace uses — so the
- * enabled/disabled state and the reason text are the product's own.
- */
 const bothActions = resolveSheetRecordActions({
   actions: [
     { id: 'a1', key: 'link', label: 'Link Sample', kind: 'link-record' },
@@ -63,14 +58,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Both actions configured on the Sheet Definition. */
 export const Default: Story = {}
 
-/** Link-only definition: create is disabled with its reason as the title. */
 export const LinkOnlyDefinition: Story = { args: { actions: linkOnly } }
 
-/** Blocking errors add the counted “Next error” affordance. */
 export const WithErrors: Story = { args: { errors } }
 
-/** No collaborator room: the awareness surfaces stay silent. */
 export const NoCollaborators: Story = { args: { actions: bothActions } }

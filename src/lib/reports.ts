@@ -7,14 +7,6 @@ import type { NotebookBlock, RevisionWire } from '#/lib/notebook-data'
 import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
 
-/**
- * The report builder's data layer: a report is a record of kind `report` with
- * a definition (title, subtitle, status) and ordered sections. A section is
- * either text someone wrote, or a block of evidence frozen from a submitted
- * revision of another record. The database owns every rule (who may edit,
- * what a locked report refuses); this module only shapes the calls.
- */
-
 export const REPORT_STATUSES = [
   'draft',
   'in_review',
@@ -28,13 +20,11 @@ export type ReportStatus = (typeof REPORT_STATUSES)[number]
 export type SectionValidation =
   'pending' | 'valid' | 'missing_source' | 'stale' | 'locked'
 
-/** A JSONB value the database stores for a report section. */
 const storedJsonSchema = z.json()
 
 type StoredJson = z.infer<typeof storedJsonSchema>
 
 export interface ReportListRow {
-  /** The report's record id: what the page address carries. */
   recordId: string
   definitionId: string
   identifier: string
@@ -50,7 +40,6 @@ export interface ReportListRow {
   updatedAt: string
 }
 
-/** The evidence a section was bound to, as `bind_report_section_source` stored it. */
 export interface ReportSectionSourceRef {
   blockId?: string
   recordId?: string
@@ -58,7 +47,6 @@ export interface ReportSectionSourceRef {
   revisionVersion?: number
 }
 
-/** A block as the source revision's snapshot stored it, ready for preview. */
 interface FrozenBlockWire {
   id?: string
   type?: string
@@ -68,17 +56,14 @@ interface FrozenBlockWire {
   version?: number
 }
 
-/** The evidence frozen for a section when its source was bound. */
 export interface ReportSectionFrozenPayload {
-  /** The frozen block of a `notebook_block` section. */
   block?: FrozenBlockWire
-  /** The frozen snapshot of a block-less section (files, tables). */
+
   snapshot?: StoredJson
-  /** The digest of the source revision the evidence was frozen from. */
+
   revisionDigest?: string
 }
 
-/** Why a section's last check failed, as the database recorded it. */
 export interface ReportSectionValidationDetail {
   blockId?: string
   reason?: string
@@ -113,7 +98,7 @@ export interface ReportDetail {
   createdByUserId: string
   createdAt: string
   updatedAt: string
-  /** Set once the report was submitted for review: its sections stop changing. */
+
   lockedAt: string | null
   sections: ReportSection[]
 }
@@ -122,7 +107,7 @@ export interface ReportGeneration {
   id: string
   reportVersion: number
   outputFormat: string
-  /** The checksum of the inputs: the same sections always give the same one. */
+
   checksum: string
   sizeBytes: number
   actorUserId: string
@@ -149,14 +134,12 @@ export const reportKeys = {
     ['ui-port', 'reports', 'evidence', recordId] as const,
 }
 
-/** The tone and words a report's status shows as. */
 export interface ReportStatusBadge {
   tone: Tone
   label: string
 }
 
 export function reportStatus(status: string): ReportStatusBadge {
-  // A status the lab's own workflow names reads in the lab's words and ring.
   const own = workflowStatusEntry(status, 'report')
 
   if (own) return { tone: own.tone, label: own.label }
@@ -246,7 +229,6 @@ interface DetailWire {
   }>
 }
 
-/** A report by its record id, with its sections in order. */
 export async function fetchReport(
   client: DataClient,
   recordId: string,
@@ -339,7 +321,6 @@ export async function updateReport(
   })
 }
 
-/** What kind of section a block of evidence becomes. */
 export interface SectionKind {
   sectionType: string
   sourceType: string
@@ -388,7 +369,6 @@ export interface EvidenceChoice {
   revisionVersion: number
 }
 
-/** Add a section whose content is a block frozen from a submitted revision. */
 export async function addEvidenceSection(
   client: DataClient,
   input: {
@@ -439,7 +419,7 @@ export async function updateSection(
     workspaceId: string
     sectionId: string
     title?: string
-    /** An empty string clears the text. */
+
     body?: string
   },
 ): Promise<void> {
@@ -472,7 +452,6 @@ export async function reorderSections(
   })
 }
 
-/** The ids in the order they would have after moving one up or down. */
 export function moveId(
   ids: readonly string[],
   id: string,
@@ -498,7 +477,6 @@ const readinessSchema = z.object({
   ready: z.boolean(),
 })
 
-/** Check every section against its source; also refreshes each one's status. */
 export async function validateReport(
   client: DataClient,
   input: { workspaceId: string; definitionId: string },
@@ -533,11 +511,6 @@ function mapGeneration(g: GenerationWire): ReportGeneration {
   }
 }
 
-/**
- * Whether a failed call was the database refusing this person: a report can
- * be read by anyone who can view its project, but changed or generated only by
- * someone who can edit it.
- */
 export function isPermissionDenied(error: Error): boolean {
   return (
     error instanceof DataClientError &&
@@ -547,12 +520,6 @@ export function isPermissionDenied(error: Error): boolean {
   )
 }
 
-/**
- * What this person may do with a report, from their access to its project.
- * Editors change and generate it; reviewers generate it only; viewers read it.
- * `undefined` access (no project, or not loaded yet) leaves the database to
- * decide, so everything shows as allowed.
- */
 export function reportAccess(
   access: { can_edit: boolean; can_review: boolean } | undefined,
 ) {
@@ -591,7 +558,6 @@ export async function fetchGenerations(
   return rows.map(mapGeneration)
 }
 
-/** The stored document of one generated report. */
 export async function fetchGenerationHtml(
   client: DataClient,
   generationId: string,
@@ -606,16 +572,11 @@ export async function fetchGenerationHtml(
   return rows.at(0)?.output_html ?? ''
 }
 
-/** The short form of a checksum a person can read out or compare. */
 export function fingerprint(checksum: string): string {
   const head = checksum.slice(0, 8).toUpperCase()
 
   return `${head.slice(0, 4)}-${head.slice(4)}`
 }
-
-// ---------------------------------------------------------------------------
-// Evidence: the submitted revisions of a record and the blocks inside them.
-// ---------------------------------------------------------------------------
 
 export interface EvidenceRevision {
   id: string
@@ -648,11 +609,10 @@ export async function fetchEvidenceRevisions(
 export interface EvidenceBlock {
   id: string
   type: string
-  /** The words in the block, or an empty string when it has none. */
+
   text: string
 }
 
-/** Every `text` value in a block's payload, in order, as one line. */
 export function payloadText(payload: StoredJson): string {
   const out: string[] = []
 
@@ -702,7 +662,6 @@ export async function fetchRevisionBlocks(
   })
 }
 
-/** The block a section froze, in the shape the notebook's preview takes. */
 export function frozenBlockOf(section: ReportSection): NotebookBlock | null {
   const block = section.frozenPayload.block
 
@@ -719,7 +678,6 @@ export function frozenBlockOf(section: ReportSection): NotebookBlock | null {
   }
 }
 
-/** Plain-language label for a section's check result. */
 export interface SectionValidationBadge {
   tone: 'ok' | 'warn' | 'bad' | 'none'
   label: string

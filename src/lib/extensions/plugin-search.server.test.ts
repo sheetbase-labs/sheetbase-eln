@@ -1,7 +1,3 @@
-/**
- * An indexed search provider is asked what to look up, the index finds the
- * records, and the provider is handed only those to check.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { DataClient } from '../data-client'
@@ -10,12 +6,9 @@ import { searchWithPlugins } from './plugin-search.server'
 
 const run = vi.hoisted(() => vi.fn())
 
-// A search provider is Python running in the isolated runner process, which a
-// unit test cannot start: this call is the transport seam to that process.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The provider itself runs in the isolated Python runner; substituting this one runtime call is how the suite sees what each provider stage is handed.
 vi.mock('./data-runtime.server', () => ({ runExtensionSearch: run }))
 
-/** The install the fake database answers with: one chemistry search provider. */
 const install = {
   id: 'ext-1',
   workspace_id: 'w',
@@ -50,13 +43,11 @@ const install = {
   updated_at: '2026-01-01T00:00:00Z',
 }
 
-/** What the runtime was asked for at one stage, as this suite inspects it. */
 interface SearchCall {
   stage?: string
   documents: Array<{ id: string }>
 }
 
-/** The provider this install declares, as the manifest holds it. */
 function provider() {
   return install.manifest.contributions['search-providers'][0]
 }
@@ -90,7 +81,7 @@ function client() {
   const fake = { list, rpc }
 
   // SAFETY: searchWithPlugins reads installs and documents through `list` and
-  // ranks through `rpc`; no other data-client method is reached.
+
   return fake as typeof fake & DataClient
 }
 

@@ -1,12 +1,10 @@
 import { t } from '#/copy'
 
-/** One place a plugin's table box can read from: a reference path and its words. */
 export interface TableSource {
   ref: string
   label: string
 }
 
-/** Sources available to a plugin step in the middle of a pipeline. */
 export function pluginStepSources(args: {
   hasPrevious: boolean
   transformRuns: boolean

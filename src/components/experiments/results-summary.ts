@@ -1,21 +1,14 @@
-/**
- * The summary a results table shows: per series, the row count and each numeric
- * column's min–max over the rows the figure plots. Pure, so the rule is tested
- * without a DOM.
- */
 import { z } from 'zod'
 
 import type { DatasetCellInput, DatasetRowInput } from '#/lib/dataset-product'
 
-/** One row of a summary table: a series and what its values did. */
 export interface SeriesSummaryRow {
   series: string
   rows: number
-  /** Per numeric column, "min–max". */
+
   ranges: Record<string, string>
 }
 
-/** The number a cell holds, or null when it holds something that is not one. */
 function numeric(value: DatasetCellInput | undefined): number | null {
   const direct = z.number().safeParse(value).data
 
@@ -30,7 +23,6 @@ function numeric(value: DatasetCellInput | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** A cell said as the series name it groups under: an empty or untabled cell is "—". */
 function seriesKey(value: DatasetCellInput | undefined): string {
   const text = z
     .union([z.string(), z.number(), z.boolean()])
@@ -43,8 +35,6 @@ function trim(n: number): string {
   return Number(n.toFixed(2)).toString()
 }
 
-/** "Summary by train": per series, the row count and each numeric column's
- * min–max, over the rows the figure plots. */
 export function summariseBySeries(
   rows: readonly DatasetRowInput[],
   seriesFieldId: string,

@@ -1,27 +1,3 @@
-/**
- * REUSE-03: deliberate safe upgrades for reusable structures.
- *
- * Consumers hold governed pins naming the exact published versions they were
- * composed from (a Notebook's `source_notebook_template_version_id`, a Sheet
- * Instance's `source_definition_version_id`, and the per-placement
- * `definitionVersionId` pins in the REUSE-02 instantiation receipt). This
- * module reads those pins without starting an upgrade flow:
- *
- * - Availability: compare a stored pin against the published lineage and
- *   report `upgrade-available` only when a newer published version exists.
- *   Never auto-applies, never badges as an error, silent when pinned is
- *   current or unresolvable.
- * - Impact: summarise a preview (added/removed/changed parameters,
- *   placement/binding changes, effect on local overrides) for display before
- *   adopting. Previews are re-validated through the existing upgrade
- *   validators, so an unresolvable diff fails closed by throwing.
- * - Adoption: validate an explicit adopt request (preview-first, target pin
- *   must match the previewed target, one decision per conflict) and return
- *   the old/new version pair as dependency/version evidence. Applying
- *   re-pins governed values to the target while local values and overrides
- *   stay untouched per the preview's `preserved` manifest; the apply RPCs
- *   persist that pair as provenance.
- */
 import {
   parseNotebookTemplateUpgradeDecisions,
   parseNotebookTemplateUpgradePreviewFromWire,
@@ -38,10 +14,6 @@ import type {
   SheetDefinitionUpgradeDecision,
   SheetDefinitionUpgradePreview,
 } from './sheet-definition-upgrade'
-
-// ---------------------------------------------------------------------------
-// Availability: stored pin vs published lineage
-// ---------------------------------------------------------------------------
 
 export interface ReusePinnedVersion {
   id: string
@@ -63,7 +35,7 @@ export type ReuseUpgradeStatus = 'current' | 'upgrade-available' | 'unknown'
 
 export interface ReuseUpgradeAvailability {
   status: ReuseUpgradeStatus
-  /** Newest published version, for the explicit adopt target. Null unless an upgrade is available. */
+
   latestVersion: { id: string; version: number } | null
 }
 
@@ -82,13 +54,6 @@ function newestVersion(
   return latest
 }
 
-/**
- * Compare a stored governed pin against its resolved published lineage.
- * Returns `upgrade-available` only when a newer published version exists;
- * `current` when the pin matches (or leads) the lineage; `unknown` when the
- * pin or lineage cannot be resolved — callers render nothing in both silent
- * cases.
- */
 export function reuseUpgradeAvailability(
   pinned: ReusePinnedVersion | null | undefined,
   published: ReadonlyArray<ReuseVersionRef>,
@@ -115,7 +80,6 @@ function publishedRefs(
   )
 }
 
-/** Notebook consumer: pinned Template Version vs the Template lineage. */
 export function notebookTemplateUpgradeAvailability(
   pinned: ReusePinnedVersion | null | undefined,
   versions: ReadonlyArray<ReusePublishedVersion>,
@@ -123,12 +87,6 @@ export function notebookTemplateUpgradeAvailability(
   return reuseUpgradeAvailability(pinned, publishedRefs(versions))
 }
 
-/**
- * Sheet consumer: pinned Definition Version vs the Definition lineage. A
- * Notebook composition part reuses the same check per placement pin — each
- * part's `definitionVersionId` is compared against its own Definition's
- * published lineage.
- */
 export function sheetDefinitionUpgradeAvailability(
   pinned: ReusePinnedVersion | null | undefined,
   versions: ReadonlyArray<ReusePublishedVersion>,
@@ -136,15 +94,11 @@ export function sheetDefinitionUpgradeAvailability(
   return reuseUpgradeAvailability(pinned, publishedRefs(versions))
 }
 
-// ---------------------------------------------------------------------------
-// Impact: human-readable preview summaries (fail-closed on unresolvable diff)
-// ---------------------------------------------------------------------------
-
 export interface ReuseUpgradeImpactSummary {
   title: string
-  /** What changed between pinned and latest, grouped by object family. */
+
   lines: string[]
-  /** Effect on local working state and overrides. */
+
   localEffects: string[]
   automaticCount: number
   conflictCount: number
@@ -170,7 +124,6 @@ function familyLine(label: string, counts: FamilyCounts): string | null {
   return `${label}: ${parts.join(', ')}`
 }
 
-/** Automatic change kind -> the family heading its count is reported under. */
 const SHEET_AUTOMATIC_FAMILY = new Map<string, string>([
   ['column-added', 'Columns'],
   ['column-label-renamed', 'Columns'],
@@ -240,11 +193,6 @@ function sheetLocalTouchCount(preview: SheetDefinitionUpgradePreview): number {
   }).length
 }
 
-/**
- * Summarise a Sheet Definition upgrade preview for display. Re-validates the
- * preview through the existing upgrade validator first: unknown shapes throw
- * instead of rendering a partial diff.
- */
 export function summarizeSheetDefinitionUpgradeImpact(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The preview arrives as stored JSON from the upgrade RPC; `parseSheetDefinitionUpgradePreview` below is the strict decode that throws before any typed value exists.
   preview: unknown,
@@ -389,11 +337,6 @@ export function summarizeSheetDefinitionUpgradeImpact(
   }
 }
 
-/**
- * Summarise a Notebook Template upgrade preview for display, including the
- * per-part Definition impact nested in each conflicting placement.
- * Re-validates through the existing upgrade validator: unknown shapes throw.
- */
 export function summarizeNotebookTemplateUpgradeImpact(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The preview arrives as stored JSON from the upgrade RPC; `parseNotebookTemplateUpgradePreviewFromWire` below is the strict decode that throws before any typed value exists.
   preview: unknown,
@@ -483,10 +426,6 @@ export function summarizeNotebookTemplateUpgradeImpact(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Adoption: explicit, preview-first, recorded with old/new versions
-// ---------------------------------------------------------------------------
-
 export interface SheetDefinitionUpgradeAdoption {
   sourceDefinitionVersionId: string
   targetDefinitionVersionId: string
@@ -499,14 +438,6 @@ export interface NotebookTemplateUpgradeAdoption {
   decisions: NotebookUpgradeDecision[]
 }
 
-/**
- * Validate an explicit Sheet Definition adoption before applying. The preview
- * must name the requested target (stale previews fail closed) and every
- * conflict needs exactly one decision — as the apply RPC does (the RPC is authoritative). Returns the
- * old/new version pair for dependency/version evidence; applying re-pins
- * governed values to the target while `preserved` local state stays with
- * the instance.
- */
 export function buildSheetDefinitionUpgradeAdoption(input: {
   preview: unknown
   targetVersionId: string
@@ -528,12 +459,6 @@ export function buildSheetDefinitionUpgradeAdoption(input: {
   }
 }
 
-/**
- * Validate an explicit Notebook Template adoption before applying. Same
- * preview-first contract as the Sheet adoption: stale previews fail closed,
- * every placement conflict needs exactly one decision. Returns the old/new
- * Template Version pair for dependency/version evidence.
- */
 export function buildNotebookTemplateUpgradeAdoption(input: {
   preview: unknown
   targetVersionId: string

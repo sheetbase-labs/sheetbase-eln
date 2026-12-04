@@ -1,14 +1,3 @@
-/**
- * LAB-01 step 3 / QA-121 — the sample Usage tab lists live usage.
- *
- * The tab merges the `consume` rows of the sample ledger with the reservations
- * that still hold volume, and its count is the number of rows it shows. A
- * cancelled reservation holds no volume, so it must not appear in the list or
- * inflate the count.
- *
- * Only the `/api/db` boundary is answered here: the sample data layer, the
- * route's params and the grid all run for real.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -66,8 +55,6 @@ const api = vi.hoisted(() => {
   return state
 })
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -140,7 +127,6 @@ afterEach(() => {
   api.events = []
 })
 
-/** The tab inside the router it reads its sample id from. */
 function renderUsage(children: React.ReactNode = <SampleUsage />) {
   const root = createRootRoute()
 
@@ -180,8 +166,6 @@ describe('QA-121 — the Usage list counts live usage', () => {
     ]
     renderUsage()
 
-    // One withdrawal plus one live reservation: the header count and the rows
-    // it counts agree, and nothing cancelled is listed.
     const table = await screen.findByRole('table', { name: 'Sample usage' })
     const header = screen.getByRole('heading', { name: 'Usage' })
     expect(header.nextElementSibling?.textContent).toBe('2')

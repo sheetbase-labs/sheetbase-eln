@@ -28,8 +28,6 @@ import {
 import { requestShellRefresh } from './shell-refresh'
 import type { LabworkAction, LabworkActionResult } from './assistant-labwork'
 
-/** Runs a lab-work card's action. Loaded only in the browser, when a button is pressed. */
-
 async function sendLogo(method: 'PUT' | 'DELETE', body?: Blob): Promise<void> {
   const response = await fetch('/api/workspace-logo', {
     method,

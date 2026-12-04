@@ -6,12 +6,10 @@ import type { LiveStatus } from '#/lib/live-events'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { OfflineEdit, OfflineJsonValue } from '#/lib/offline/store'
 
-/** Target key for an unsynced text-block edit. */
 export function blockEditTargetKey(blockId: string): string {
   return `block:${blockId}`
 }
 
-/** Target key for an unsynced sheet-cell edit. */
 export function cellEditTargetKey(
   sheetInstanceId: string,
   rowId: string,
@@ -20,7 +18,6 @@ export function cellEditTargetKey(
   return `cell:${sheetInstanceId}:${rowId}:${columnId}`
 }
 
-/** An added row has no server row id until replay. */
 export function rowEditTargetKey(sheetInstanceId: string): string {
   return `row:${sheetInstanceId}`
 }
@@ -43,7 +40,6 @@ export function offlineEditTargetKey(edit: OfflineEdit): string {
   }
 }
 
-/** Clock time for the last-sync note and edit list; invalid input stays visible. */
 export function formatClockTime(iso: string): string {
   const date = new Date(iso)
 
@@ -76,7 +72,6 @@ function blockTypeLabel(type: string): string {
   return type.replace(/_/g, ' ')
 }
 
-/** The first readable strings of a payload, for the one-line description. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw block payloads first use the canonical rich-text parser; fallback traverses original native objects, not a schema-validated copy.
 export function blockPayloadSummary(payload: unknown): string {
   if (isRichTextPayload(payload)) return richTextToPlainText(payload)
@@ -94,7 +89,6 @@ export function blockPayloadSummary(payload: unknown): string {
       // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve Object.entries on the original native object, including accessor order and failures.
     } else if (value && typeof value === 'object') {
       for (const [key, item] of Object.entries(value)) {
-        // Ids, kinds and keys are plumbing, not what the person wrote.
         if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
         walk(item, depth + 1)
       }
@@ -157,7 +151,6 @@ export function describeOfflineEdit(edit: OfflineEdit): OfflineEditDescription {
   }
 }
 
-/** Blocks edited in place, rather than created by a connection-requiring action. */
 export const OFFLINE_EDITABLE_BLOCK_TYPES: ReadonlySet<string> = new Set([
   'rich_text',
   'checklist',
@@ -176,7 +169,6 @@ export function canEditBlockOffline(type: string): boolean {
   return OFFLINE_EDITABLE_BLOCK_TYPES.has(type)
 }
 
-/** Refuse a plain-text replay when the canonical round trip loses formatting. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This raw boundary immediately delegates acceptance to the canonical isRichTextPayload parser.
 export function losslessPlainText(payload: unknown): string | null {
   if (!isRichTextPayload(payload)) return null
@@ -186,7 +178,6 @@ export function losslessPlainText(payload: unknown): string | null {
   return JSON.stringify(rebuilt) === JSON.stringify(payload) ? text : null
 }
 
-/** Overlay queued payloads without replacing untouched block objects. */
 export function overlayQueuedBlocks<
   T extends Pick<NotebookBlock, 'id' | 'payload'>,
 >(blocks: T[], edits: readonly OfflineEdit[]): T[] {
@@ -212,7 +203,6 @@ export function overlayQueuedBlocks<
   })
 }
 
-/** Connecting is bootstrap, not evidence of connection failure. */
 export function isConnectionDown(status: LiveStatus['status']): boolean {
   return status === 'reconnecting' || status === 'offline'
 }

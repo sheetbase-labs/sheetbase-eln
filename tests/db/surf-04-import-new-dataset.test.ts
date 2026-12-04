@@ -1,9 +1,3 @@
-/**
- * R5-SURF-04 — the new-Dataset import branch writes through the same canonical
- * commit as the append branch, so a new-Dataset import produces exactly one
- * Dataset with the same provenance (file, parser version, mapping, outcome and
- * one snapshot) as an append into an existing Dataset.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -40,10 +34,6 @@ async function actor(userId: string, workspaceId: string) {
   return client
 }
 
-/**
- * The two canonical writes this branch uses: the catalogue insert behind
- * `createDataset` (through `resolveImportTarget`) and the import commit RPC.
- */
 function pgDataClient(owner: Client): DataClient {
   return {
     insert: async (table: string, values: Record<string, unknown>) => {
@@ -340,7 +330,6 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
       await expect(save(payload)).rejects.toMatchObject({ code: '23514' })
     await save(complete)
 
-    // A member can edit this notebook but cannot cite a restricted Dataset.
     await owner.query(
       `update api.records set status='in_progress' where id=$1`,
       [record],
@@ -426,7 +415,7 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
         )
       ).rows[0].digest,
     ).toBe(frozen.integrity_digest)
-    // The immutable revision alone retains sources after the live block goes.
+
     await owner.query(
       `select api.withdraw_review($1,'Continue editing','submitted',$2)`,
       [submitted.submission.id, frozen.integrity_digest],
@@ -436,7 +425,7 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
       (await owner.query(`select id from api.blocks where id=$1`, [block]))
         .rows,
     ).toHaveLength(0)
-    // Live edits cannot change the receipt snapshot or its field interpretation.
+
     await owner.query(
       `update api.datasets set name='Renamed live Dataset' where id=$1`,
       [pins.datasetId],
@@ -495,7 +484,6 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
     const fixture = await createFixture(owner)
     const client = pgDataClient(owner)
 
-    // Append: commit into the Dataset that already exists.
     const append = await client.rpc<{
       ok: boolean
       importId: string
@@ -513,7 +501,6 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
     })
     expect(append.ok).toBe(true)
 
-    // New dataset: the same target resolver the flow calls, then the same RPC.
     const before = await owner.query(
       `select count(*)::int as n from api.datasets where workspace_id=$1`,
       [WS],
@@ -547,8 +534,7 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
     }>('commit_dataset_import', {
       p_dataset_id: target.datasetId,
       p_expected_dataset_revision: 1,
-      // Row ids are workspace-unique: the second import carries its own, while
-      // the file, parser, mapping and outcome stay identical.
+
       p_rows: fixture.rows.map((row) => ({
         ...row,
         rowId: crypto.randomUUID(),
@@ -562,9 +548,6 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
     })
     expect(fresh.ok).toBe(true)
 
-    // Same provenance, exactly one receipt and one snapshot per Dataset. The
-    // snapshot ids differ by construction (one per commit); everything the
-    // receipt records about the import is identical.
     const appendReceipt = await readReceipt(owner, append.importId)
     const freshReceipt = await readReceipt(owner, fresh.importId)
     expect(freshReceipt.file_id).toBe(appendReceipt.file_id)
@@ -595,7 +578,6 @@ describe('R5-SURF-04 new-Dataset import branch', () => {
       expect(rows.rows[0].n).toBe(2)
     }
 
-    // The receipt's own Dataset is the one the rows landed in.
     const landed = await owner.query(
       `select dataset_id from api.dataset_imports where id=$1`,
       [fresh.importId],

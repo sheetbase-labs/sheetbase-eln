@@ -1,16 +1,3 @@
-/**
- * MODEL-02 field-semantics parity contract.
- *
- * One semantics behaves identically across Record input
- * (`parseModelFieldInput`/`validateModelFieldValue`), Sheet cells
- * (`parseSheetCellInput`/`validateCanonicalCell`) and server validation
- * (`internal.validate_model_fields`). Client feedback mirrors the server;
- * there is no second rules engine — both client paths funnel through the
- * shared `field-value-validation` kernel. Server parity is asserted
- * against the migration sources of truth (no DB round-trip needed):
- * the same rule families must exist in the baseline migration
- * (`drizzle/0000_baseline.sql`) for both values and stored semantics.
- */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -114,13 +101,11 @@ describe('field semantics parity', () => {
 
     const record = recordField('decimal', { quantity, validation: {} })
 
-    // Same coercion: unit suffixes strip to the canonical number.
     expect(parseSheetCellInput(sheet, '2.5 mg/mL')).toBe(2.5)
     expect(parseModelFieldInput(record, '2.5 mg/mL')).toBe(2.5)
     expect(parseSheetCellInput(sheet, '1,200.5')).toBe(1200.5)
     expect(parseModelFieldInput(record, '1,200.5')).toBe(1200.5)
 
-    // Same validation once coerced; range failures share one code.
     expect(validateCanonicalCell(sheet, 2.5)).toBeNull()
     expect(validateModelFieldValue(record, 2.5)).toBeNull()
     expect(validateCanonicalCell(sheet, 12)).toBe('numeric_validation')
@@ -131,11 +116,8 @@ describe('field semantics parity', () => {
       ),
     ).toBe('numeric_validation')
 
-    // Record read path honors the governed display unit.
     expect(displayModelFieldValue(record, 2.5)).toBe('2.5 mg/mL')
 
-    // Kernel accepts the quantity contract; the server stores it
-    // and enforces the numeric range.
     expect(validateFieldDefinition(sheet)).toEqual([])
     expect(readBaseline()).toContain('storageUnit')
     expect(readBaseline()).toContain('numeric validation failed')
@@ -168,12 +150,10 @@ describe('field semantics parity', () => {
       options: category.options,
     })
 
-    // Human labels normalise to the canonical option id on the Sheet path.
     expect(parseSheetCellInput(sheet, 'Oncology')).toBe(ACTIVE_OPTION_ID)
     expect(validateCanonicalCell(sheet, ACTIVE_OPTION_ID)).toBeNull()
     expect(validateModelFieldValue(record, ACTIVE_OPTION_ID)).toBeNull()
 
-    // Retired selections and unknown values fail closed on both paths.
     expect(parseSheetCellInput(sheet, 'Cardio')).toBe('Cardio')
     expect(validateCanonicalCell(sheet, 'Cardio')).toBe('invalid_value')
     expect(validateCanonicalCell(sheet, RETIRED_OPTION_ID)).toBe(
@@ -185,7 +165,6 @@ describe('field semantics parity', () => {
     expect(validateCanonicalCell(sheet, 'Nope')).toBe('invalid_value')
     expect(validateModelFieldValue(record, 'Nope')).toBe('invalid_value')
 
-    // Kernel requires a category source; the server rejects dead options.
     expect(
       validateFieldDefinition(sheetField('category', { category: null })),
     ).not.toEqual([])
@@ -211,7 +190,6 @@ describe('field semantics parity', () => {
       },
     })
 
-    // Shape parity: UUIDs pass, generated Record IDs never resolve.
     expect(validateCanonicalCell(sheet, RECORD_UUID)).toBeNull()
     expect(validateModelFieldValue(record, RECORD_UUID)).toBeNull()
     expect(
@@ -232,7 +210,6 @@ describe('field semantics parity', () => {
 
     expect(code).toBe('label-identity')
 
-    // Resolution states stay honest: present, archived, wrong-model, gone.
     const snapshot = {
       recordId: RECORD_UUID,
       modelKey: 'sample',
@@ -272,7 +249,6 @@ describe('field semantics parity', () => {
       }),
     ).toMatchObject({ kind: 'missing' })
 
-    // Kernel requires an explicit relationship; the server resolves it.
     expect(
       validateFieldDefinition(sheetField('reference', { relationship: null })),
     ).not.toEqual([])
@@ -297,7 +273,6 @@ describe('field semantics parity', () => {
       expect(validateModelFieldValue(record, bad)).toBe('text_validation')
     }
 
-    // The kernel name `pattern` persists as the server `regex` key.
     expect(validateFieldDefinition(sheet)).toEqual([])
     expect(modelFieldValidationForServer({ pattern: '^SMP-', min: 1 })).toEqual(
       { min: 1, regex: '^SMP-' },

@@ -1,4 +1,3 @@
-/** Projects cards in the browser: which actions are ours, how they run, their words. */
 import { isProjectsAction } from './cards'
 import type { ProjectsAction, ProjectsProposeToolName } from './cards'
 import { defineAssistant } from '../define'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isProjectsAction,
   async run(client, action) {
-    // Project and folder jobs load only when a card's button is pressed.
     const { runProjectsAction } = await import('./cards-run')
 
     return runProjectsAction(client, action)

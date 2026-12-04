@@ -102,8 +102,6 @@ describe('ChartFrame', () => {
   })
 
   it('renders the actions its caller supplies and no controls of its own', () => {
-    // The frame used to draw its own download button and an actions menu whose
-    // every item was disabled: four controls that did nothing on every chart.
     render(
       <ChartFrame
         title="Trend"

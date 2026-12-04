@@ -1,21 +1,3 @@
-/**
- * Sheet-block browser acceptance: the notebook renders its Sheet blocks from
- * the canonical CORE-03 Sheet Instances, and the same-origin DB proxy is
- * fail-closed for an external credential that is not scoped for what it asks
- * to write.
- *
- * The Phase 4 proof this file started as covered the scientific-table REST
- * surface and the scientific workbook behind it. H4 removed that surface
- * (former migration 0106,
- * former migration 0109): `api.create_scientific_table`
- * carries no EXECUTE for any login role, a `sheet` block names a Sheet Instance
- * (src/lib/sheet-block.ts) and nothing renders a scientific table any more. So
- * the notebook half is built the canonical way, through the ordinary RPCs, and
- * the REST half keeps its subject against the surface that replaced it
- * (src/lib/external-token.ts records the credential scope map).
- *
- * The fixture converges instead of deleting itself - see clean().
- */
 import { expect, test } from 'playwright/test'
 import { config } from 'dotenv'
 import { Client } from 'pg'
@@ -44,37 +26,14 @@ let admin: Client
 let externalToken: string
 let sourceInstance: string
 
-/**
- * `clean()` deletes the one Notebook Record and `beforeAll` rebuilds it, so
- * exactly one invocation of this spec may own that record at a time. Two
- * invocations share one database whenever a run overlaps another - the suite
- * runs while another run is going, `pnpm test:phase4` runs this file, and an
- * agent may verify it mid-suite. Without the lock the second invocation's
- * `beforeAll` failed on `uq_records_project_identifier` (the first had just
- * re-inserted `VSB-001`), or deleted the record the first was rendering. The
- * lock is session scoped, so a run that dies releases it with its connection.
- */
 const FIXTURE_LOCK_KEY = 918273646
 
-/**
- * The fixture converges instead of deleting itself, because two rows cannot be
- * removed by anyone: api.change_events is append-only
- * (internal.refuse_change_event_mutation refuses DELETE, and the workspace its
- * entries name cascades into it), and Sheet Instances refuse DELETE for every
- * role by design (internal.guard_sheet_instance: "Sheet Instances cannot be
- * deleted" - archive is the retention path). The workspace, its owner, the API
- * credential, the project and the two Sheet Instances are therefore upserted or
- * reused, and only the Notebook Record this run owns - which nothing pins,
- * because the Instances carry notebook_record_id = NULL - is rebuilt with its
- * blocks.
- */
 async function clean() {
   await admin.query('RESET ROLE')
   await admin.query(`DELETE FROM api.records WHERE id=$1`, [RECORD])
   await admin.query(`SELECT pg_notify('pgrst','reload schema')`)
 }
 
-/** The Sheet's own state: one entered reading per Sheet, no computed column. */
 function sheetState(
   field: { fieldId: string; label: string },
   rowKey: string,
@@ -100,7 +59,6 @@ function sheetState(
   })
 }
 
-/** Sheet Instances cannot be deleted, so a rerun reuses the one it finds. */
 async function openSheet(
   name: string,
   field: { fieldId: string; label: string },
@@ -127,7 +85,6 @@ async function openSheet(
   return created.rows[0]!.id
 }
 
-/** Embed the Instance in the Notebook the ordinary way (CORE-06.2). */
 async function embedSheet(instanceId: string) {
   await admin.query(`SELECT api.insert_sheet_instance_block($1,$2,$3,$4)`, [
     RECORD,
@@ -140,7 +97,7 @@ async function embedSheet(instanceId: string) {
 test.beforeAll(async () => {
   admin = new Client({ connectionString: process.env.DATABASE_URL })
   await admin.connect()
-  // Own the fixture before touching it; see FIXTURE_LOCK_KEY.
+
   await admin.query('select pg_advisory_lock($1)', [FIXTURE_LOCK_KEY])
   await clean()
   await admin.query(
@@ -163,8 +120,7 @@ test.beforeAll(async () => {
      ON CONFLICT (id) DO UPDATE SET workspace_id=excluded.workspace_id,display_prefix=excluded.display_prefix,name=excluded.name,scopes=excluded.scopes,created_by_user_id=excluded.created_by_user_id`,
     [CREDENTIAL, WS, USER],
   )
-  // SET-02 (ADR-0050): a project is private to its explicit access rows, and
-  // every Sheet and block write is checked through internal.can_edit_project.
+
   await admin.query(
     `INSERT INTO api.projects(id,workspace_id,key,title,lead_user_id) VALUES ($1,$2,'VSB','Virus Stability Browser',$3)
      ON CONFLICT (id) DO UPDATE SET key=excluded.key,title=excluded.title,lead_user_id=excluded.lead_user_id`,
@@ -223,14 +179,11 @@ test('Sheet blocks render, and the DB proxy is fail-closed for an unscoped exter
   test.slow()
   await signInAsDesignUser(page, USER)
   await page.goto(`/records/${RECORD}`)
-  // The full suite runs this file beside another worker against the same dev
-  // server and database, so the notebook and its two grids are given the same
-  // budget the sibling specs give this page instead of the 5s default.
-  // The title is an editable field in the notebook header, so it has a value, not text.
+
   await expect(
     page.getByRole('textbox', { name: 'Notebook title' }),
   ).toHaveValue('Virus Stability at 4C', { timeout: 45_000 })
-  // Both canonical Sheet blocks render their own live grid and their own data.
+
   await expect(page.getByLabel('Sheet', { exact: true })).toHaveCount(2, {
     timeout: 15_000,
   })
@@ -241,8 +194,6 @@ test('Sheet blocks render, and the DB proxy is fail-closed for an unscoped exter
     page.getByRole('gridcell', { name: '15', exact: true }),
   ).toBeVisible({ timeout: 15_000 })
 
-  // EXTERNAL_TABLE_ACCESS gives sheet_instances a read scope only, so the
-  // credential table path can never write a Sheet.
   const instanceWrite = await request.patch(
     `/api/db/sheet_instances?id=eq.${sourceInstance}`,
     {
@@ -259,9 +210,6 @@ test('Sheet blocks render, and the DB proxy is fail-closed for an unscoped exter
     error: { category: 'permission_denied' },
   })
 
-  // The Sheet write RPC is scoped `sheets:write`, which this credential - it
-  // holds projects:read/projects:write - does not have. The refusal names that
-  // scope, so the refusals are scope enforcement and not an unreachable route.
   const rpcWrite = await request.post('/api/db/rpc/create_sheet_instance', {
     headers: {
       authorization: `Bearer ${externalToken}`,

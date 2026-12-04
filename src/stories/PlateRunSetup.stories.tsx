@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { PlateMapFillSection } from '#/components/plates/plate-map-fill-section'
 import { RunStepField } from '#/components/plates/run-step-field'
 
-/** What a new plate run asks for beyond the file: its step, and its plate map. */
 const samples = ['SMP-2231', 'SMP-2240', 'SMP-2241', 'SMP-2242'].map(
   (identifier, index) => ({
     id: `00000000-0000-4000-8000-00000000030${index}`,

@@ -3,20 +3,6 @@ import { z } from 'zod'
 import { PARENT_ROLES } from './bio-registry'
 import type { ModelFieldRecordValues } from './model-fields'
 
-/**
- * Running the lab from the assistant: counting storage, holding and releasing
- * records, keeping rules (retention, result limits, booking rules), adding
- * registry entries, moving samples through a workflow, ending timers and
- * repeats, pooling samples, preparing a solution, saving a search, pinning
- * things and changing the lab logo.
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button calls the ordinary RPC as the signed-in
- * person, so permissions, versions and the audit trail are the page's own.
- * Signing, approving and deciding requests stay with people.
- */
-
 export const STOCKTAKE_START_TOOL = 'sheetbase.stocktake.start'
 export const STOCKTAKE_COMPLETE_TOOL = 'sheetbase.stocktake.complete'
 export const LEGAL_HOLD_CREATE_TOOL = 'sheetbase.legal_hold.create'
@@ -460,7 +446,6 @@ export const proposeLabLogoSchema = z.strictObject({
     ),
 })
 
-/** What a lab-work card does when its button is pressed. */
 export type LabworkAction =
   | {
       kind: 'stocktake.start'
@@ -608,7 +593,6 @@ export function isLabworkAction(action: {
   return KINDS.includes(action.kind)
 }
 
-/** What running a card gave back, for the card to link to. */
 export interface LabworkActionResult {
   openHref?: string
 }

@@ -1,7 +1,3 @@
-/**
- * Open tables: the Parquet files, for readers with a lake login. Thin wrapper
- * around the testable handler in src/lib/lake/lake-files.server.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 const handler = async ({

@@ -75,8 +75,7 @@ describe('pipeline and plugin views', () => {
         'plugins',
       ]),
     )
-    // pg_attribute, not information_schema: the migrator holds no grant on
-    // the view, and information_schema hides what it cannot read.
+
     const columns = await migrator.query<{ column_name: string }>(
       `SELECT attname AS column_name FROM pg_catalog.pg_attribute
         WHERE attrelid = format('data.%I', $1::text)::regclass AND attnum > 0 AND NOT attisdropped`,

@@ -1,16 +1,8 @@
-/**
- * What a regulated lab asks of Sheetbase, as plain requirements, each traced to
- * the automated tests that exercise it and to the checks run on a live install.
- *
- * These are statements about what the product does. They are not a claim that
- * the product satisfies any regulation or guideline: that judgement belongs to
- * the lab's own validation team, who use this as an input.
- */
 export interface Requirement {
   id: string
   area: string
   statement: string
-  /** Checks in checks.server.ts that look at a live install for this. */
+
   checks: string[]
 }
 

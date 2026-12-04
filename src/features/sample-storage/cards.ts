@@ -2,16 +2,6 @@ import { z } from 'zod'
 
 import { STOCKTAKE_ACTIONS } from '#/lib/stocktake'
 
-/**
- * Samples and storage from the assistant. Like every write, each is a card:
- * the model names things the way the lab does (S-0142, ST-0007, SHP-0003, a
- * box and a position), the server finds them under the person's own access and
- * sends back a card that says what will change, and nothing happens until the
- * person presses its button, which calls the ordinary RPC as them.
- *
- * Releasing a sample and signing stay on the person's own screen.
- */
-
 export const SAMPLE_WITHDRAW_TOOL = 'sheetbase.sample.withdraw'
 export const SAMPLE_LABEL_TOOL = 'sheetbase.sample.label_printed'
 export const SAMPLE_MATCH_TOOL = 'sheetbase.sample.match_locations'
@@ -314,7 +304,6 @@ export type ReleaseRuleInput = z.infer<
   typeof proposeReleaseRulesSchema
 >['rules'][number]
 
-/** What a card does when its button is pressed. */
 export type SampleStorageAction =
   | {
       kind: 'sample.withdraw'

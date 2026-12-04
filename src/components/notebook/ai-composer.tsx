@@ -11,13 +11,6 @@ import { usePageAi } from '#/lib/use-page-ai'
 import type { PageAiTask } from '#/lib/page-ai'
 import { useNotebookAiContext } from './notebook-ai-context'
 
-/**
- * "Write with AI" for a notebook text block: draft, rewrite, summarise or write
- * a conclusion from the results. The answer is a suggestion shown under the
- * text; nothing enters the notebook until the person presses Insert or Replace,
- * and it saves like anything else they type.
- */
-
 type Phase =
   | { name: 'idle' }
   | { name: 'working' }
@@ -30,7 +23,7 @@ export function AiComposer({
   onClose,
 }: {
   editor: Editor
-  /** The text that was selected when the composer opened, if any. */
+
   selection: string
   onClose: () => void
 }) {

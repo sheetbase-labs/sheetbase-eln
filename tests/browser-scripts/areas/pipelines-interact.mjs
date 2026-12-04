@@ -1,4 +1,3 @@
-// Pipelines interaction suite (ported from sheetbase-app-3 tests/areas/pipelines-interact.mjs).
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

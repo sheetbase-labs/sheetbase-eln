@@ -5,8 +5,6 @@ import type { MaterialisedChart } from '#/lib/chart-spec'
 
 import { ChartRenderer } from './chart-renderer'
 
-// The shared test setup swaps the wrapper for its implementation; this file
-// checks the wrapper itself.
 vi.unmock('#/components/viz/chart-renderer')
 
 afterEach(cleanup)

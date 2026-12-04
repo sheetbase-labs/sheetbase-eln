@@ -1,7 +1,3 @@
-/**
- * The hook points end to end: every sample plugin is a valid package, resolves
- * to its points, and (where Python is here) runs through the real worker.
- */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -1147,8 +1143,7 @@ describe('the sandboxed frame', () => {
   it('inlines the page and the SDK, and allows no network', () => {
     const html = buildPluginFrame(files, 'ui/counter.html', sdk) ?? ''
     expect(html).toContain('window.sheetbase')
-    // The SDK's own comment mentions the tag; what matters is that no script
-    // tag still points at a file.
+
     expect(
       html.replace(/\/\*![\s\S]*?\*\//, '').match(/<script\b[^>]*\bsrc\s*=/i),
     ).toBeNull()

@@ -1,6 +1,3 @@
-/**
- * EXP-05.5 — the `SignedOut` surface and its retention marker.
- */
 import {
   cleanup,
   render,

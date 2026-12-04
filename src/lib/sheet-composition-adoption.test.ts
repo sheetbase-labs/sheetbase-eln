@@ -31,7 +31,6 @@ const preview = {
   },
 }
 
-/** A transport that answers only the RPC a case asserts on. */
 function rpcClient(rpc: DataClient['rpc']): DataClient {
   // SAFETY: both adoption helpers read only `rpc` from their client, so the other transport methods are never reached.
   return { rpc } as DataClient

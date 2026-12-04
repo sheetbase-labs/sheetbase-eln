@@ -1,15 +1,3 @@
-/**
- * The web call step: ask another system for data, as a step of a pipeline.
- *
- * A step names a connection (an https address an administrator approved), a
- * method and a path, and may name one of the connection's secrets. Secrets are
- * named, never written: the value stays sealed beside the connection and only
- * the run that calls sees it. What comes back is read as rows for the next
- * step, and the answer is recorded with the run so a Reproduce reads it again
- * instead of asking.
- *
- * Browser-safe: the editor, the validator and the runner share these rules.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -18,16 +6,12 @@ export const WEB_CALL_METHODS = ['GET', 'POST'] as const
 
 export type WebCallMethod = (typeof WEB_CALL_METHODS)[number]
 
-/** How long one call may take before it counts as failed, in milliseconds. */
 export const WEB_CALL_TIMEOUT_MS = 20_000
 
-/** How many times a failed call is tried again (a network error, a 429 or a 5xx). */
 export const WEB_CALL_RETRIES = 3
 
-/** The largest answer a call may bring back, in bytes. */
 export const WEB_CALL_MAX_BYTES = 8 * 1024 * 1024
 
-/** The most a recorded answer keeps with the run, in characters. Larger answers fail the call. */
 export const WEB_CALL_MAX_PATH = 2000
 
 export const WEB_CONNECTION_KEY_RE = /^[a-z][a-z0-9-]{0,48}$/
@@ -35,22 +19,19 @@ export const WEB_SECRET_NAME_RE = /^[A-Za-z][A-Za-z0-9_]{0,48}$/
 const ITEMS_PATH_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/
 const PLACEHOLDER_RE = /\{parameters\.([a-z][a-z0-9_]{0,47})\}/g
 
-/** What a web call step stores. */
 export interface PipelineWebCall {
-  /** The key of a connection (`api.pipeline_connections`). */
   connection: string
   method: WebCallMethod
-  /** Starts with `/`; may hold `{parameters.name}`, filled in when the step runs. */
+
   path: string
-  /** The name of one of the connection's secrets, sent as its auth header. */
+
   secret?: string
-  /** POST only: a JSON object sent as the body. Values may hold `{parameters.name}`. */
+
   body?: Record<string, z.core.util.JSONType>
-  /** Where the rows are in the answer, such as `data.items`. Empty means the answer itself. */
+
   itemsPath?: string
 }
 
-/** A web call as stored, one rule for each setting. A missing required one fails on its own field. */
 const webCallSchema = z.looseObject({
   connection: z.string().regex(WEB_CONNECTION_KEY_RE),
   method: z.enum(WEB_CALL_METHODS),
@@ -81,7 +62,6 @@ type Json = z.core.util.JSONType
 
 type JsonObject = { [key: string]: Json }
 
-/** What kind of JSON value this is: the one place a value's shape is read. */
 function kindOf(value: Json | undefined): 'text' | 'list' | 'object' | 'other' {
   if (Array.isArray(value)) return 'list'
 
@@ -99,7 +79,6 @@ const isText = (value: Json | undefined): value is string =>
 const isObject = (value: Json | undefined): value is JsonObject =>
   value !== undefined && value !== null && kindOf(value) === 'object'
 
-/** The parameter names a path or body refers to. */
 export function placeholderNames(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER_RE)].map((match) => match[1])
 }
@@ -107,11 +86,6 @@ export function placeholderNames(text: string): string[] {
 const bodyText = (body: PipelineWebCall['body']): string =>
   body === undefined ? '' : JSON.stringify(body)
 
-/**
- * What is wrong with a web call, in words for the person editing it, or null.
- * `parameters` are the pipeline's parameter names, so a placeholder that
- * points at nothing is caught before a run.
- */
 export function webCallProblem(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored step is checked by webCallSchema in the first line.
   raw: unknown,
@@ -164,10 +138,6 @@ function parameterText(value: Json | undefined): string {
   return isText(value) ? value : JSON.stringify(value)
 }
 
-/**
- * The path as it is called: each `{parameters.name}` replaced by the
- * parameter's value, made safe for a URL.
- */
 export function resolveWebCallPath(
   path: string,
   parameters: Parameters,
@@ -177,7 +147,6 @@ export function resolveWebCallPath(
   )
 }
 
-/** The body with each `{parameters.name}` inside its text values filled in. */
 export function resolveWebCallBody(
   body: PipelineWebCall['body'],
   parameters: Parameters,
@@ -203,7 +172,6 @@ export function resolveWebCallBody(
   return z.record(z.string(), z.json()).parse(fill(body))
 }
 
-/** The rows of an answer. */
 type Row = Record<string, Json>
 
 function flatten(value: Json): Json {
@@ -221,12 +189,6 @@ function asRow(value: Json) {
   return { value: flatten(value) }
 }
 
-/**
- * Read a JSON answer as rows. A list becomes one row for each item; one object
- * becomes one row; anything else becomes one row with a `value` column. An
- * item that is itself a list or an object is kept in its column as text.
- * Returns null when `itemsPath` leads nowhere.
- */
 export function rowsFromAnswer(
   answer: z.core.util.JSONType,
   itemsPath: string | undefined,
@@ -243,7 +205,6 @@ export function rowsFromAnswer(
   return Array.isArray(found) ? found.map(asRow) : [asRow(found)]
 }
 
-/** One line for the step list: `GET /batches?project=AAV9-PT on LIMS`. */
 export function webCallSummary(
   call: Pick<PipelineWebCall, 'method' | 'path'>,
   connectionName: string | undefined,

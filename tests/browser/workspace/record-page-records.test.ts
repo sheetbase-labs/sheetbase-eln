@@ -1,11 +1,3 @@
-/**
- * The shared record page on a lab's own records (a registry entry, an
- * incident): the header says the ID, status and facts once, the page opens on
- * the model's Details, the notebook's Submit stays in the header on every tab,
- * and History sits at the far end. A locked record says so once, in a state
- * line with Amend, not again in the pane header and the notebook. A field the
- * model marks "Show in header" leads the header and leaves Details.
- */
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
 
@@ -46,7 +38,6 @@ test('a registry entry says itself once and opens on its details', async ({
   await expect(tabs.getByRole('tab').last()).toHaveText('History')
   await expect(page.getByText('Embryonic kidney')).toBeVisible()
 
-  // The ID and status are the header's: Details lists the model's own fields.
   await expect(
     page.locator('[data-record-page] dt', { hasText: /^ID$/ }),
   ).toHaveCount(0)
@@ -72,7 +63,6 @@ test('an incident keeps its links and activity beside the details', async ({
 
   const side = page.locator('[data-local-inspector]')
 
-  // Nothing links to this incident, so there is no empty Links section.
   await expect(side.getByRole('heading', { name: 'Links' })).toHaveCount(0)
   await expect(side.getByRole('heading', { name: 'Activity' })).toBeVisible()
   await expect(
@@ -81,8 +71,6 @@ test('an incident keeps its links and activity beside the details', async ({
 })
 
 test('a locked record says so once, with Amend beside it', async ({ page }) => {
-  // The experiment page is the first this file opens, so its first render
-  // may wait on the dev server compiling it.
   test.setTimeout(90_000)
 
   const db = new Client({ connectionString: process.env.DATABASE_URL })
@@ -113,10 +101,6 @@ test('a locked record says so once, with Amend beside it', async ({ page }) => {
 test('a field the model puts in the header leads it and leaves Details', async ({
   page,
 }) => {
-  // Mark Severity on the version INC-0001 is pinned to, as the model editor's
-  // "Show in the record’s header" does on a draft before it is published, and
-  // put it back afterwards. A published version is otherwise immutable, so the
-  // guard is set aside inside this one transaction only.
   const setHeader = (on: boolean) =>
     withAdminDb(async (db) => {
       await db.query('begin')

@@ -1,4 +1,3 @@
-/** Installed SDKs over real HTTP: token route -> proxy -> PostgREST -> RLS. */
 import { spawn, execFile } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -103,7 +102,7 @@ beforeAll(async () => {
       [versionId],
     )
   ).rows[0].field_id
-  // A foreign-workspace ID must not become readable through a scoped token.
+
   hiddenDataset = randomUUID()
   await setActorJwt(actor, OWNER, OTHER_WS)
   const hiddenSchema = await actor.query(

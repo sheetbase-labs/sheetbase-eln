@@ -1,7 +1,3 @@
-/**
- * Journeys DATA-08 and DATA-10 to DATA-12: a working sheet that starts from a
- * pasted table, then has a column promoted, becomes a dataset or a definition.
- */
 import { expect, test } from 'playwright/test'
 
 import type { Page } from 'playwright/test'
@@ -29,13 +25,10 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-/** A table whose last column is named for this run, so a model it is promoted
- * into never already has a field by that name. */
 function table(column = 'Titre'): string {
   return `Sample\tWell\t${column}\nSMP-1\tA1\t5.2\nSMP-2\tA2\t4.8\nSMP-3\tA3\t6.1\n`
 }
 
-/** Start a sheet in a new project from a pasted table; returns its address. */
 async function sheetFromPaste(
   page: Page,
   column = 'Titre',
@@ -60,13 +53,11 @@ async function sheetFromPaste(
   return { sheet: new URL(page.url()).pathname, projectId }
 }
 
-/** The sheet's wiring (sources, extract, upgrade) sits behind Details. */
 async function showDetails(page: Page) {
   await page.getByRole('button', { name: 'More sheet tools' }).click()
   await page.getByRole('menuitem', { name: 'Details', exact: true }).click()
 }
 
-/** Choose an entry of a sheet column's menu. */
 async function columnMenu(page: Page, column: string, entry: string) {
   await page
     .getByRole('columnheader', { name: new RegExp(column) })
@@ -112,7 +103,6 @@ test('DATA-10 a local column is promoted into a dataset when a steward approves 
     'Awaiting approval',
   )
 
-  // A steward, who is not the requester, decides it.
   const steward = await createUser('Journey Steward')
   await withAdminDb((db) =>
     db.query(
@@ -120,7 +110,7 @@ test('DATA-10 a local column is promoted into a dataset when a steward approves 
       [DESIGN_WORKSPACE, steward.id],
     ),
   )
-  // The steward reads the sheet through the project, so joins it as an editor.
+
   await withAdminDb((db) =>
     db.query(
       `insert into api.project_access(workspace_id, project_id, user_id, access_level, can_view, can_edit, can_review, can_manage, granted_by_user_id) values ($1, $2, $3, 'editor', true, true, true, false, $4)`,
@@ -137,7 +127,6 @@ test('DATA-10 a local column is promoted into a dataset when a steward approves 
     .click()
   await expect(panel).toContainText('Approved')
 
-  // The person who asked applies it and lands on the dataset it wrote.
   await signIn(page)
   await open(page, sheet)
   await page
@@ -157,7 +146,7 @@ test('DATA-11 a sheet with local columns only is told how to keep its data', asy
     .click()
   await page.getByLabel('Dataset name').fill(uniqueName('Kept readings'))
   await page.getByRole('button', { name: 'Preview' }).last().click()
-  // The refusal names the way that works, not a server code.
+
   await expect(page.getByRole('alert')).toContainText(
     'add a column to a dataset',
   )

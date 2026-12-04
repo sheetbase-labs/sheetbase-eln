@@ -1,11 +1,3 @@
-/**
- * LAB-06.2 — instrument qualification.
- *
- * The instrument page shows who may run an instrument and until when; grants are
- * an admin action on the instrument's workspace, are audited, and the effective
- * state is the expiry that has not passed. The booking path (LAB-06.3) reads the
- * same `internal.instrument_qualified` predicate.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -94,7 +86,6 @@ describe('LAB-06.2 instrument qualification', () => {
     )
     expect(instrument.rows[0]!.qualified_for).toBe('qPCR')
 
-    // The predicate the booking path uses agrees.
     const qualified = await migrator.query<{ q: boolean }>(
       'select internal.instrument_qualified($1,$2) q',
       [INSTRUMENT, ANALYST],

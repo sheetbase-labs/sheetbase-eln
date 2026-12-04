@@ -173,7 +173,7 @@ describe('offline edit store', () => {
 
     const remaining = await store.listEdits(scope)
     expect(remaining.map((edit) => edit.id)).toEqual([second.id])
-    // The other record's edit is untouched.
+
     await expect(store.listEdits(other)).resolves.toEqual([kept])
   })
 

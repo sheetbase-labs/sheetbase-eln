@@ -54,12 +54,9 @@ export function NotebookSheetBlock({
   block: NotebookBlock
   record: NotebookRecord
   readOnly?: boolean
-  /** null means historical evidence was expected but is unavailable. */
+
   frozenEvidence?: FrozenSheetEvidence | null
-  /**
-   * EXP-04.4: the live Sheet's selected cell, lifted to the host so the
-   * Notebook inspector can describe it. Absent on frozen evidence.
-   */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   if (frozenEvidence) {
@@ -100,7 +97,6 @@ type FrozenSheetSelection = {
   end: { row: number; column: number }
 }
 
-/** Translate view coordinates into canonical evidence identities before enabling comments. */
 function frozenCommentTarget({
   instanceId,
   grid,
@@ -155,10 +151,7 @@ export function FrozenSheetEvidencePanel({
     anchor: SheetCommentAnchor,
     suggest?: SuggestedEdit,
   ) => void
-  /**
-   * The reading room: the grid alone, with one Comment button once a cell or a
-   * range is selected, instead of the provenance lines and the target picker.
-   */
+
   compact?: boolean
 }) {
   const grid = frozenSheetGridFromEvidence(evidence)
@@ -167,7 +160,6 @@ export function FrozenSheetEvidencePanel({
   const [pickedKind, setTargetKind] =
     useState<SheetCommentAnchor['targetKind']>('sheet_cell')
 
-  // Reading room: a single cell is a cell comment, a dragged range is a range.
   const targetKind: SheetCommentAnchor['targetKind'] =
     compact && selection
       ? selection.start.row === selection.end.row &&
@@ -183,7 +175,6 @@ export function FrozenSheetEvidencePanel({
     targetKind,
   })
 
-  // The reading room also comments on the whole row the selection ends in.
   const rowTarget = frozenCommentTarget({
     instanceId: evidence.instanceId,
     grid,
@@ -352,7 +343,6 @@ export function FrozenSheetEvidencePanel({
   )
 }
 
-/** Comments address immutable row/field identities, not display coordinates. */
 function FrozenCommentControls({
   hasRowKeys,
   targetKind,
@@ -440,7 +430,6 @@ function FrozenCommentControls({
   )
 }
 
-/** Resolve provenance labels independently of the instance workspace's lifecycle. */
 function useSheetDefinitionLabel(definitionVersionId: string | null) {
   const definitionVersion = useQuery({
     queryKey: ['sheet-definition-version', definitionVersionId],
@@ -489,7 +478,6 @@ function NotebookInstanceSheetEmbed({
     queryFn: () => fetchSheetInstance(instanceId, sheetInstanceDataClient),
   })
 
-  // EXP-05.2: paint `unsynced` on cells with a local draft.
   const unsyncedCellState = useUnsyncedCellState(instanceId)
 
   const embeddings = useQuery({

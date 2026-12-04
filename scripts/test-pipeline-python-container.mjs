@@ -1,4 +1,3 @@
-/** Opt-in, disposable-container verification: PIPELINE_PYTHON_TEST_IMAGE must be pinned. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { runDockerJob } from './pipeline-python-runner.mjs'

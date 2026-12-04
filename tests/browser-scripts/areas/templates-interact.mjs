@@ -1,5 +1,3 @@
-// Templates area suite: the notebook-template catalogue, detail tabs and the
-// update preview, ported from sheetbase-app-3's template interactions.
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

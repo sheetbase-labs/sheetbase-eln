@@ -1,4 +1,3 @@
-/** Requests: asking the lab for work through a form made from a model. */
 export const requests = {
   title: 'Requests',
   paneLabel: 'Requests',

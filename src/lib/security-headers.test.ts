@@ -41,8 +41,7 @@ describe('buildContentSecurityPolicy', () => {
     expect(csp).not.toContain('liveblocks')
     expect(csp).toContain('https://avatars.githubusercontent.com')
     expect(csp).toContain("worker-src 'self' blob:")
-    // GitHub OAuth needs no github.com endpoints; only the avatar image host
-    // is allowed, and only under img-src.
+
     const connectSrc = csp.split('; ').find((d) => d.startsWith('connect-src'))!
     expect(connectSrc).not.toContain('github.com')
   })
@@ -124,8 +123,7 @@ describe('PLAT-03 nonce CSP', () => {
     const csp = buildContentSecurityPolicy('production', 'n0nce-abc123')
     expect(csp).toContain("script-src 'self' 'nonce-n0nce-abc123'")
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'")
-    // style-src stays unsafe-inline deliberately (React style attributes are
-    // non-executable data).
+
     expect(csp).toContain("style-src 'self' 'unsafe-inline'")
   })
 
@@ -151,7 +149,7 @@ describe('PLAT-03 nonce CSP', () => {
     expect(out).toContain(
       '<script class="$tsr" id="$tsr-stream-barrier" nonce="n0nce-xyz">',
     )
-    // External module script must not receive a nonce attribute.
+
     expect(out).toContain(
       '<script type="module" async="" src="/assets/index-abc.js"></script>',
     )
@@ -165,13 +163,11 @@ describe('PLAT-03 nonce CSP', () => {
   })
 
   it('permits the R5-SHELL-02 theme script in both policies', () => {
-    // Rendered as `<script dangerouslySetInnerHTML>` with no `src`, so the
-    // document nonce is injected into it in production …
     const tag = `<script>${themeScript}</script>`
     expect(injectNonceIntoHtml(tag, 'n0nce-theme')).toBe(
       `<script nonce="n0nce-theme">${themeScript}</script>`,
     )
-    // … and development keeps 'unsafe-inline' for the same inline script.
+
     expect(buildContentSecurityPolicy('development')).toContain(
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     )

@@ -2,12 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { NotebookPrintStyles } from '#/components/notebook/print-notebook'
 
-/**
- * The print rules the notebook mounts once. It renders a single `<style>`
- * element (no visual output of its own), so the story shows the rules beside
- * a sheet that they act on: the sidebar, inspector and block toolbars are
- * hidden when printing, and page margins and break behaviour are set.
- */
 const meta = {
   title: 'Notebook/Print styles',
   component: NotebookPrintStyles,
@@ -21,7 +15,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** The rules in context: a printed document hides this chrome. */
 export const Applied: Story = {
   render: () => (
     <div className="flex gap-4 p-4">

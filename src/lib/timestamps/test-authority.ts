@@ -1,8 +1,3 @@
-/**
- * A throwaway RFC 3161 authority for tests, built on the openssl command line.
- * It issues real tokens signed by a freshly made root, so the verifier is
- * exercised against genuine CMS output rather than hand-built bytes.
- */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -43,9 +38,9 @@ distinguished_name = dn
 export interface TestAuthority {
   dir: string
   rootPem: string
-  /** Answers a DER TimeStampReq with a DER TimeStampResp. */
+
   reply: (request: Uint8Array) => Uint8Array
-  /** A fetch that behaves like an authority endpoint. */
+
   fetch: typeof fetch
 }
 

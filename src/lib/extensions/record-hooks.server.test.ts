@@ -29,12 +29,10 @@ vi.mock('./data-runtime.server', () => ({
   runExtensionRecordHook: vi.fn(),
 }))
 
-/** The runner's arguments, from its last overload (before-or-after timing). */
 type HookRunnerArgs = Parameters<typeof runExtensionRecordHook>[0]
 
-/** The runner, mocked: each case chooses its answers and inspects the call. */
 // SAFETY: `vi.mocked` returns the same function object with Vitest's mock
-// surface; the overloads only narrow the answer type, which each case chooses.
+
 const hookMock = vi.mocked(runExtensionRecordHook) as Mock<
   (args: HookRunnerArgs) => Promise<BeforeAnswer | AfterAnswer>
 >

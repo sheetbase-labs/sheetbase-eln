@@ -1,20 +1,14 @@
 import { t } from '#/copy'
-/**
- * Plain-language reading of a failed run's error code: what went wrong, where
- * to fix it, and whether running it again could help. A retry re-runs the same
- * version on the same inputs, so it only helps when the failure was the
- * environment's (a timeout, an internal fault) and not the pipeline's.
- */
 
 export type RunErrorFix = 'steps' | 'inputs' | 'output' | null
 
 export interface RunErrorGuidance {
   title: string
-  /** What to do next. */
+
   hint: string
-  /** The Steps editor section that holds the fix, if editing is the fix. */
+
   fix: RunErrorFix
-  /** Whether running the same version on the same inputs again could work. */
+
   retryHelps: boolean
 }
 
@@ -119,7 +113,6 @@ const GUIDANCE = new Map<string, RunErrorGuidance>(
   } satisfies Record<string, RunErrorGuidance>),
 )
 
-/** Guidance for a code; an unknown code (Python, newer engines) may be retried. */
 export function explainRunError(code: string | null): RunErrorGuidance {
   const known = code ? GUIDANCE.get(code) : undefined
 

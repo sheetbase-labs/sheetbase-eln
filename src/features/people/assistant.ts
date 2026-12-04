@@ -1,4 +1,3 @@
-/** People and workspace cards in the browser: which actions are ours, how they run, their words. */
 import { isPeopleAction } from '#/lib/assistant-people'
 import type {
   PeopleAction,
@@ -12,7 +11,6 @@ export const assistant = defineAssistant<PeopleAction, PeopleProposeToolName>()(
   {
     isAction: isPeopleAction,
     async run(client, action) {
-      // People and workspace jobs load only when a card's button is pressed.
       const { runPeopleAction } = await import('#/lib/assistant-people-run')
 
       return runPeopleAction(client, action)

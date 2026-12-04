@@ -1,18 +1,3 @@
-/**
- * KNOW-01 — Relationship panel.
- *
- * Complete bidirectional typed traversal for one record, complementing (not
- * duplicating) FIND-03's Related Work panel: Related Work is ranked discovery
- * with reasons; this panel is the full incoming/outgoing edge list with typed
- * labels, lifecycle states and stable-ID destinations. Outgoing creation
- * stays with the existing linker — this panel is exploration, not a second
- * linker.
- *
- * Rows reuse the honest `RecordLink` states: only `available` rows navigate;
- * archived/deleted/missing/permission-restricted targets render distinctly
- * and never as links. Historical revisions render the pinned outgoing
- * snapshot without actions.
- */
 import { InspectorSection } from '#/components/record'
 import { RecordLink } from '#/components/scientific/record-link'
 import { RowList } from '#/components/ui/row'
@@ -24,14 +9,8 @@ import type { RelationshipRow } from '#/lib/relationships'
 import { useRelationshipTypeLabels } from '#/lib/model-relationships'
 import { t } from '#/copy'
 
-/**
- * Presentation window per direction. The hook always loads the full edge
- * set and headers always show exact counts — only the rendered rows are
- * windowed so relationship-heavy records stay responsive.
- */
 export const RELATIONSHIP_RENDER_LIMIT = 25
 
-/** Hover detail for one edge: link creation time and folded-dupe count. */
 function rowDetail(row: RelationshipRow): string {
   const createdBy = row.createdByUserId ? ` by ${row.createdByUserId}` : ''
 
@@ -96,7 +75,6 @@ function DirectionSection({
   )
 }
 
-/** Pure render of resolved rows — the unit under the component test. */
 export function RelationshipList({
   outgoing,
   incoming,
@@ -122,14 +100,6 @@ export function RelationshipList({
   )
 }
 
-/**
- * Live bidirectional panel for a record. Shows a loading hint while
- * fetching and renders nothing when there are no relationships in either
- * direction. `sourceModelKey` (the record's Model) lets MODEL-03 rules
- * rename the typed relationships — record-backed model keys align with
- * record kinds by canonical seed, and a miss simply falls back to the
- * canonical vocabulary. Omitted keeps current behaviour.
- */
 export function RelationshipPanel({
   recordId,
   sourceModelKey,
@@ -168,13 +138,6 @@ export function RelationshipPanel({
   )
 }
 
-/**
- * Historical (`?revision=`) panel: the pinned outgoing link snapshot as
- * non-interactive rows. Incoming edges cannot be pinned — the revision
- * snapshot only carries the links that existed at submission time — so only
- * the outgoing snapshot renders, typed via the same label vocabulary, with
- * no destinations and no actions.
- */
 export function PinnedRelationshipPanel({ links }: { links: NotebookLink[] }) {
   if (links.length === 0) return null
 

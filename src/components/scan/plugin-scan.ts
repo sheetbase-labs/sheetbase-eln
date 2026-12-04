@@ -1,10 +1,3 @@
-/**
- * Scanning with the barcode formats plugins add. A label printed with a plugin
- * format may carry something other than the sample's ID (a vendor's code, a
- * lot string); the format's reader turns it back into the ID. The text as
- * scanned is tried first, so a plain ID or a Sheetbase code never waits on a
- * plugin.
- */
 import { useCallback } from 'react'
 
 import { parseWithPluginBarcode } from '#/lib/extensions/plugin-files'
@@ -35,7 +28,6 @@ export function useScanCodeResolver(): (
             text: code.trim(),
           })
         } catch {
-          // A reader that can't run is skipped; the person still gets the plain miss.
           continue
         }
 

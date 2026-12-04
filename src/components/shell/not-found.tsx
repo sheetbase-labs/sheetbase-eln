@@ -4,9 +4,6 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { t } from '#/copy'
 import { sectionForPath } from './not-found-section'
 
-// Record layouts that already render a page header (and its h1) above their
-// tabs. Inside one of these the screen renders body-only, so the record's own
-// header is never duplicated. These are the ELN's file-route ids.
 const LAYOUTS = [
   '/experiments/$expId',
   '/datasets/$datasetId',
@@ -17,8 +14,6 @@ const LAYOUTS = [
   '/templates/$templateId',
 ]
 
-// Unknown route or an ID that isn't in this workspace. Inside a record layout
-// it renders without its own h1, since the layout already shows one.
 export function NotFound() {
   const { pathname } = useLocation()
 

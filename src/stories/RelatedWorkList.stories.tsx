@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { RelatedWorkList } from '#/components/related-work/related-work-panel'
 import type { RelatedWorkItem } from '#/lib/related-work'
 
-/**
- * FIND-03 item rendering. The list is the pure half of the panel, so it
- * takes resolved items with no query involved; the icon follows the item's
- * kind and record kind.
- */
 const items: RelatedWorkItem[] = [
   {
     kind: 'record',
@@ -67,7 +62,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A record kind with no dedicated icon falls back to the record icon. */
 export const UnknownRecordKind: Story = {
   args: {
     items: [

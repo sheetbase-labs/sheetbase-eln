@@ -1,12 +1,3 @@
-/**
- * The board view of a record list. Experiments read as columns, one per status
- * of the lab's workflow grouped by category, and a card dragged to another
- * column moves the record through `move_record`. Each step asserts the stored
- * status: a plain drag moves it, a drag that would skip the required review is
- * blocked with a way to send the record for review, a move back asks why, the
- * Move to menu does the same without a drag, and a read-only person cannot
- * move anything. A phone gets the same board without a sideways page.
- */
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
@@ -21,7 +12,6 @@ import {
 
 test.setTimeout(240_000)
 
-// Wide enough for every column, so a drag never has to scroll the board.
 test.use({ viewport: { width: 2200, height: 1000 } })
 
 const KANBAN = [
@@ -92,7 +82,6 @@ async function stored(id: string) {
   })
 }
 
-/** The record's stored status, read until it settles: a card shows its new column before the move lands. */
 async function expectStored(
   id: string,
   expected: { status: string; category?: string },
@@ -110,7 +99,6 @@ const cardIn = (page: Page, key: string, id: string) =>
     `[data-testid="board-card"][data-record-id="${id}"]`,
   )
 
-/** Pick a card up with the mouse and let go over a column. */
 async function drag(page: Page, card: Locator, target: Locator) {
   await card.scrollIntoViewIfNeeded()
   const from = await card.boundingBox()
@@ -133,7 +121,7 @@ async function showBoard(page: Page, title: string) {
   await expect(page.getByTestId('record-board')).toBeVisible({
     timeout: 30_000,
   })
-  // The list searches by title, which keeps the seeded design data off the board.
+
   await page.getByRole('searchbox').fill(title)
   await expect(page.getByTestId('board-card')).toHaveCount(1, {
     timeout: 30_000,
@@ -158,7 +146,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
     await setStatus(id, 'backlog')
     await showBoard(page, title)
 
-    // The columns are the workflow's statuses, grouped under their category.
     for (const group of [
       'Not started',
       'Active',
@@ -175,7 +162,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
       category: 'not_started',
     })
 
-    // Not started to active.
     await drag(page, cardIn(page, 'backlog', id), column(page, 'doing'))
     await expect(cardIn(page, 'doing', id)).toBeVisible({ timeout: 20_000 })
     await expectStored(id, {
@@ -183,7 +169,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
       category: 'active',
     })
 
-    // Sideways within a category.
     await drag(page, cardIn(page, 'doing', id), column(page, 'blocked'))
     await expect(cardIn(page, 'blocked', id)).toBeVisible({ timeout: 20_000 })
     await expectStored(id, {
@@ -191,8 +176,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
       category: 'active',
     })
 
-    // Straight to done would skip the review this workflow needs: the card
-    // stays, the column says why, and the way forward is sending it for review.
     await drag(page, cardIn(page, 'blocked', id), column(page, 'shipped'))
     const guard = column(page, 'shipped').getByTestId('board-guard')
 
@@ -203,7 +186,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
       category: 'active',
     })
 
-    // A status a review sets is guarded the same way.
     await drag(page, cardIn(page, 'blocked', id), column(page, 'checking'))
     await expect(
       column(page, 'checking').getByTestId('board-guard'),
@@ -213,21 +195,18 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
     await column(page, 'checking')
       .getByRole('button', { name: 'Send for review' })
       .click()
-    // The record's own page opens with its submit dialog, where the review
-    // is sent with its checks and the author's signature.
+
     await expect(page).toHaveURL(new RegExp(`/experiments/${id}/notebook`), {
       timeout: 30_000,
     })
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 })
-    // Sending it for review is the review's to complete, not the board's.
+
     await expectStored(id, { status: 'blocked' })
 
-    // Done through the lab's own channel (the review), then back to the board.
     await setStatus(id, 'shipped')
     await showBoard(page, title)
     await expect(cardIn(page, 'shipped', id)).toBeVisible()
 
-    // Moving back asks why, and keeps the reason with the change.
     await drag(page, cardIn(page, 'shipped', id), column(page, 'doing'))
     const dialog = page.getByRole('dialog')
 
@@ -241,7 +220,6 @@ test('a card dragged across the lab’s columns moves the record, and a drag tha
       category: 'active',
     })
 
-    // The Move to menu is the keyboard and phone way to the same move.
     await cardIn(page, 'doing', id).hover()
     await cardIn(page, 'doing', id)
       .getByRole('button', { name: /^Move EXP-/ })
@@ -288,7 +266,6 @@ test('a built-in experiment is started from the board and cannot be dragged to a
   await showBoard(page, title)
   await expect(cardIn(page, 'draft', id)).toBeVisible()
 
-  // Draft to in progress is a start, as the experiment's own page does it.
   await drag(page, cardIn(page, 'draft', id), column(page, 'in_progress'))
   await expect(cardIn(page, 'in_progress', id)).toBeVisible({ timeout: 30_000 })
   await expectStored(id, {
@@ -296,14 +273,12 @@ test('a built-in experiment is started from the board and cannot be dragged to a
     category: 'active',
   })
 
-  // Approval comes only from a review.
   await drag(page, cardIn(page, 'in_progress', id), column(page, 'approved'))
   await expect(
     column(page, 'approved').getByTestId('board-guard'),
   ).toContainText('Approval comes from a review')
   await expectStored(id, { status: 'in_progress' })
 
-  // Holding an experiment asks why, as it always has.
   await drag(page, cardIn(page, 'in_progress', id), column(page, 'on_hold'))
   await page.getByRole('dialog').getByLabel('Reason').fill('Reagent late')
   await page
@@ -340,7 +315,6 @@ test.describe('on a phone', () => {
       })
       await expect(cardIn(page, 'backlog', id)).toBeVisible()
 
-      // Only the board scrolls sideways, never the page.
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -

@@ -53,7 +53,6 @@ function openingBox(list: BoxChoice[], currentBoxId: string | null) {
   )
 }
 
-/** Boxes grouped by the freezer (or shelf, or room) that holds them. */
 function groupBoxes(boxes: readonly BoxChoice[]) {
   const groups = new Map<string, { heading: string; boxes: BoxChoice[] }>()
 
@@ -67,13 +66,6 @@ function groupBoxes(boxes: readonly BoxChoice[]) {
   return [...groups.values()]
 }
 
-/**
- * Pick the place a sample goes: find a box in the storage set up under
- * Settings, then click a free position in its grid. Occupied positions show
- * who is there and can't be chosen. A place that isn't in the storage setup
- * can still be typed in when `allowText` is set, so a sample on a bench or in
- * a shared instrument isn't blocked.
- */
 export function PositionPicker({
   value,
   onChange,
@@ -86,13 +78,13 @@ export function PositionPicker({
 }: {
   value: PlaceChoice | null
   onChange: (choice: PlaceChoice | null) => void
-  /** The position the sample holds now; it shows as "here" and can't be chosen. */
+
   currentPositionId?: string | null
-  /** The box that position is in; the picker opens on it. */
+
   currentBoxId?: string | null
-  /** Offer typing a place that isn't in a box. */
+
   allowText?: boolean
-  /** Show a link to set storage up when there are no boxes. */
+
   canManageStorage?: boolean
   textLocations?: readonly string[]
   client?: DataClient
@@ -114,7 +106,7 @@ export function PositionPicker({
 
   const list = boxes.data ?? EMPTY_BOXES
   const noBoxes = boxes.isSuccess && list.length === 0
-  // Without any boxes (or without permission to read them) typing is the only way.
+
   const textOnly = noBoxes || boxes.isError
   const showText = allowText && (typing || textOnly)
 
@@ -132,7 +124,6 @@ export function PositionPicker({
 
   const box = list.find((candidate) => candidate.id === boxId) ?? null
 
-  // Open on the box the sample is in, else the first box with room.
   const opening = useRef(true)
   useEffect(() => {
     if (boxId || !list.length || value) return
@@ -187,15 +178,13 @@ export function PositionPicker({
                         role="option"
                         aria-selected={candidate.id === boxId}
                         ref={(element) => {
-                          // Bring the opening box into view once; after that
-                          // the person is scrolling the list themselves.
                           if (
                             element &&
                             opening.current &&
                             candidate.id === boxId
                           ) {
                             opening.current = false
-                            // jsdom has no scrollIntoView.
+
                             // oxlint-disable-next-line typescript/no-unnecessary-condition -- DOM types require this method, but jsdom lacks it; retain the existing runtime capability guard.
                             element.scrollIntoView?.({ block: 'nearest' })
                           }
@@ -343,7 +332,6 @@ function PositionTextFields({
   )
 }
 
-/** The grid of one box: columns across, letters down. */
 function BoxGrid({
   box,
   client,

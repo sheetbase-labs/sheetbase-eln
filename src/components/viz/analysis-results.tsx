@@ -96,11 +96,6 @@ async function copyMethodsText(result: AnalysisResult): Promise<void> {
   }
 }
 
-/**
- * The method panel: what ran, under which method version, and the statement
- * of what it assumes (the copied methods text names the runner). A result is never shown
- * without it.
- */
 function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
   return (
     <div className="border-t pt-3">
@@ -128,12 +123,6 @@ function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
   )
 }
 
-/**
- * Assumption and design checks, in the order the kernel ran them. A failed
- * check is rendered exactly as it came back — never softened, hidden or
- * corrected — and a check that could not be run says `Not checked` rather
- * than claiming a pass.
- */
 function AssumptionCheckList({ checks }: { checks: AssumptionCheck[] }) {
   if (checks.length === 0)
     return (
@@ -540,7 +529,7 @@ function CurveFitCard({
         label={t('data.analysisPanel.curveReadBack')}
         maxHeight={320}
         rows={row.readBack}
-        // Kernel-ordered rows can repeat a label, so the position is the identity.
+
         getRowId={(_, index) => String(index)}
         columns={[
           {

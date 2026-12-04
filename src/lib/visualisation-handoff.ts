@@ -1,9 +1,3 @@
-/**
- * Sheet → visualisation handoff. A Sheet is an interaction surface; durable
- * mappings use the bound Dataset's stable field IDs. Local Sheet columns
- * are never auto-promoted.
- */
-
 export interface SheetVisualisationHandoff {
   datasetId: string | null
   xFieldId: string | null

@@ -1,6 +1,3 @@
-/**
- * WORK-03.4 — the email outbox: enqueue, claim, send and backoff/dead-letter.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

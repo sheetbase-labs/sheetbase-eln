@@ -1,4 +1,3 @@
-/** The analysis card in the browser: which action is ours, how it runs, its words. */
 import { isAnalysisAction } from '#/lib/results-analysis'
 import type {
   AnalysisAction,
@@ -12,7 +11,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isAnalysisAction,
   async run(client, action) {
-    // The analysis code and notebook writes load only when the button is pressed.
     const { runAnalysisAction } = await import('#/lib/results-analysis-run')
 
     return runAnalysisAction(client, action)

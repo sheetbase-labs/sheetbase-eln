@@ -1,7 +1,3 @@
-/**
- * The instrument files that were converted to the Allotrope Simple Model, kept
- * with their runs, each downloadable as the vendor-neutral document.
- */
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -160,7 +156,6 @@ export function ConvertedDataSection({
     [busy],
   )
 
-  // Nothing converted and nothing wrong: stay out of the way of the page.
   if (documents.isSuccess && rows.length === 0) return null
 
   return (

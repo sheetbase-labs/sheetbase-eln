@@ -1,8 +1,3 @@
-/**
- * Plugin field types on model fields: checking what a person types against the
- * type's rules, and the picker a person with permission to edit models uses to
- * give a field a plugin's type.
- */
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -16,7 +11,6 @@ import { useFieldPluginTypes } from './table-hooks'
 import type { PluginFieldInputSource } from './plugin-field-input'
 import { operationAccess, usePluginPoints } from './use-plugin-points'
 
-/** Errors by field name for values that break a plugin field type's rules. */
 export function usePluginFieldTypeErrors(
   modelKey: string,
   fields: readonly ModelFieldDefinition[],
@@ -33,7 +27,6 @@ export function usePluginFieldTypeErrors(
       const field = fieldByName.get(link.field_name)
       const raw = values[link.field_name]
 
-      // A ticked box, or a field the form does not hold, has no text to check.
       if (!field || raw === undefined || raw === true || raw === false) continue
 
       const type = points.fieldTypes.find(
@@ -51,7 +44,6 @@ export function usePluginFieldTypeErrors(
   }, [links.data, points.fieldTypes, fields, values])
 }
 
-/** The example a plugin field type suggests for a field, by field name. */
 export function usePluginFieldPlaceholders(
   modelKey: string,
 ): Record<string, string> {
@@ -74,7 +66,6 @@ export function usePluginFieldPlaceholders(
   }, [links.data, points.fieldTypes])
 }
 
-/** The screens that are the input of a model's fields, by field name: fields given a plugin type that brings its own input. */
 export function usePluginFieldInputs(
   modelKey: string,
 ): Record<string, PluginFieldInputSource> {
@@ -104,11 +95,6 @@ export function usePluginFieldInputs(
   }, [links.data, points])
 }
 
-/**
- * Pick a plugin's type for one published field. The choice applies to the
- * field at once (it changes how values are drawn and checked, not what the
- * database stores), so it asks nothing of the model's draft.
- */
 export function FieldPluginTypePicker({
   modelKey,
   fieldName,

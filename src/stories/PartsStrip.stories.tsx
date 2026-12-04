@@ -7,12 +7,6 @@ import {
 } from '#/components/notebook/parts-strip'
 import { partsProgress } from '#/lib/experiment-parts'
 
-/**
- * An experiment that runs over several days, one part per page. The strip sits
- * at the top of the notebook (a progress bar and a picker on a phone), the
- * cards at the foot go to the part before and after, and the banner shows over
- * a part that is not the one to work on yet.
- */
 const parts = partsProgress(
   [
     {
@@ -87,10 +81,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The part to work on now is the one shown. */
 export const Now: Story = {}
 
-/** A part up next, read ahead of its day. */
 export const UpNext: Story = {
   args: { shown: parts[2] },
   render: (args) => (
@@ -101,7 +93,6 @@ export const UpNext: Story = {
   ),
 }
 
-/** The cards at the foot of a part. */
 export const Footer: Story = {
   render: (args) => (
     <PartFooter

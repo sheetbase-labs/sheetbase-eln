@@ -1,25 +1,3 @@
-/**
- * Reagent registry domain library (REG-003).
- *
- * Materials are `records` of kind='material' with configurable properties
- * (supplier, catalog_no, lot, expiry, quantity, unit, storage) defined by
- * `record_field_definitions` (SCI-001 / decision 0026). This module provides
- * the application-boundary layer on top of the database contract:
- *
- * - typed projection of a reagent record's properties into a domain shape;
- * - low-stock and expiry attention derived from configured thresholds
- *   (`low_stock_threshold`, `expiry_warning_days`) rather than a stored status;
- * - PostgREST query translation for server-side pagination/sorting/filtering
- *   so the registry never loads the whole workspace into the browser;
- * - controlled-mutation helpers (receive/consume/quarantine/restore/archive)
- *   that call the `record_reagent_movement` and `archive_record` RPCs;
- * - fetch helpers for the inspector (recent movements, incoming usage links,
- *   linked protocols/documents).
- *
- * PostgreSQL and RLS remain authoritative. These helpers improve errors and
- * drive the UI; they must not be the only access-control boundary.
- */
-
 import { isUuid } from '#/lib/field-value-validation'
 import { daysUntilDate } from '#/lib/calendar-days'
 import type { DataClient } from '#/lib/data-client'
@@ -31,19 +9,11 @@ import { z } from 'zod'
 
 import { now as appNow } from '#/lib/clock'
 
-// ---------------------------------------------------------------------------
-// Property projection. Reagent properties are a flat JSONB object keyed by
-// field_name. The seeded field definitions (docs/api/scientific-records-api.md)
-// define supplier/catalog_no/lot/expiry/quantity/unit/storage; thresholds are
-// optional configurable fields. Every accessor is total: a missing or
-// malformed value resolves to null so the UI can render an honest em dash.
-// ---------------------------------------------------------------------------
-
 export interface ReagentProperties {
   supplier: string | null
   catalogNo: string | null
   lot: string | null
-  expiry: string | null // ISO date YYYY-MM-DD
+  expiry: string | null
   quantity: number | null
   unit: string | null
   storage: string | null
@@ -51,15 +21,12 @@ export interface ReagentProperties {
   expiryWarningDays: number | null
 }
 
-/** A stored value: JSON, as a record's properties JSONB carries it. */
 type PropertyValue = z.infer<typeof propertyValue>
 
-/** A stored JSON object, as a link's metadata JSONB carries it. */
 const propertyBag = z.record(z.string(), z.json())
 
 const propertyValue = z.json()
 
-/** A numeric property written as text: a plain decimal, never exponent form. */
 const decimalText = z.string().regex(/^-?[0-9]+(\.[0-9]+)?$/)
 
 function asString(value: PropertyValue | undefined): string | null {
@@ -81,7 +48,6 @@ function asNumber(value: PropertyValue | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** A link's stored metadata, or nothing when it carries none. */
 function linkMetadata(value: PropertyValue): Record<string, PropertyValue> {
   const parsed = propertyBag.safeParse(value)
 
@@ -110,15 +76,13 @@ export function projectReagentProperties(
   }
 }
 
-/** Default expiry warning window when no per-reagent threshold is configured. */
 export const DEFAULT_EXPIRY_WARNING_DAYS = 30
 
 export interface Reagent extends ReagentProperties {
-  /** Quantity as received, so the inspector can show "2 of 6 units". */
   initialQuantity: number | null
-  received: string | null // ISO date YYYY-MM-DD
+  received: string | null
   releasedBy: string | null
-  releasedAt: string | null // ISO date YYYY-MM-DD
+  releasedAt: string | null
   certificate: string | null
   id: string
   identifier: string
@@ -130,16 +94,15 @@ export interface Reagent extends ReagentProperties {
   updatedAt: string
   archivedAt: string | null
   metadataVersion: number
-  /** First tag, used as the reagent category column/grouping. */
+
   category: string
-  /** Underlying record, for the inspector and link resolution. */
+
   record: NotebookRecord
 }
 
 export function toReagent(record: NotebookRecord): Reagent {
   const props = projectReagentProperties(record.properties)
-  // Lot-block detail is declared as model fields, so it arrives in custom_fields
-  // rather than in the legacy properties allow-list.
+
   const parsedCustom = propertyBag.safeParse(record.customFields)
 
   const custom: Record<string, PropertyValue> = parsedCustom.success
@@ -172,13 +135,6 @@ export function toReagentFromWire(row: RecordWire): Reagent {
   return toReagent(toRecord(row))
 }
 
-// ---------------------------------------------------------------------------
-// Low-stock and expiry attention. Derived from configured thresholds, never
-// stored as a status. `low_stock` and `expired` pills are display-only; the
-// authoritative lifecycle status (available/reserved/consumed/expired/
-// quarantined) is rendered separately by the StatusBadge.
-// ---------------------------------------------------------------------------
-
 export type AttentionKind = 'ok' | 'low_stock' | 'near_expiry' | 'expired'
 
 export interface ReagentAttention {
@@ -186,7 +142,7 @@ export interface ReagentAttention {
   lowStock: boolean
   nearExpiry: boolean
   expired: boolean
-  /** Days until expiry (negative when already past). */
+
   daysToExpiry: number | null
 }
 
@@ -194,15 +150,6 @@ function daysBetween(iso: string, from: Date): number {
   return daysUntilDate(iso, from) ?? 0
 }
 
-/**
- * Compute low-stock and expiry attention from a reagent's configured
- * thresholds. A reagent shows `low_stock` only when a `low_stock_threshold`
- * is configured and the quantity is at or below it; `near_expiry` when
- * `expiry` falls within the warning window; `expired` when `expiry` has
- * passed. Consumed, expired and quarantined reagents suppress low-stock (no
- * restock signal once terminal); quarantined reagents suppress expiry
- * attention (the quarantine already isolates them).
- */
 export function reagentAttention(
   reagent: Pick<
     Reagent,
@@ -245,17 +192,12 @@ export function reagentAttention(
   return { kind, lowStock, nearExpiry, expired, daysToExpiry }
 }
 
-// ---------------------------------------------------------------------------
-// Movement ledger wire + domain shapes. `reagent_movements` is exposed by
-// PostgREST under RLS; writes go through the `record_reagent_movement` RPC.
-// ---------------------------------------------------------------------------
-
 export interface ReagentMovementWire {
   id: string
   workspace_id: string
   reagent_record_id: string
   operation: ReagentMovement['operation']
-  quantity_delta: string // numeric comes over the wire as a string
+  quantity_delta: string
   resulting_quantity: string
   unit: string | null
   supplier: string | null
@@ -308,12 +250,6 @@ export const MOVEMENT_LABELS: Record<ReagentMovement['operation'], string> = {
   restore: 'Restored',
 }
 
-// ---------------------------------------------------------------------------
-// Attention summary (server-computed). Returned by the
-// `reagent_attention_summary` RPC so dashboard counts stay authoritative
-// without loading every reagent row.
-// ---------------------------------------------------------------------------
-
 export interface ReagentAttentionSummary {
   total: number
   lowStock: number
@@ -321,14 +257,6 @@ export interface ReagentAttentionSummary {
   expired: number
   quarantined: number
 }
-
-// ---------------------------------------------------------------------------
-// RegistryQuery -> PostgREST query translation. Server-side pagination,
-// sorting, status/storage filtering and identifier/title search. Sorting on
-// JSONB properties uses the `properties->>field` text accessor; ISO dates sort
-// correctly as text. Quantity is not sortable server-side (text sort would be
-// lexically wrong) — the column is display-only.
-// ---------------------------------------------------------------------------
 
 const SORTABLE_COLUMNS: ReadonlyMap<string, string> = new Map<string, string>([
   ['identifier', 'identifier'],
@@ -388,10 +316,6 @@ export const REAGENT_STORAGE_OPTIONS = STORAGE_OPTIONS.map((value) => ({
 }))
 
 function escapePostgrest(value: string): string {
-  // PostgREST uses commas and parens as separators; the safe set for inline
-  // values is small. For our filter values (status/storage/search) the inputs
-  // are bounded; we still strip the delimiters so a stray comma cannot inject
-  // a second condition.
   return value.replace(/[,&()*."\\]/g, ' ').trim()
 }
 
@@ -401,16 +325,10 @@ function postgrestLogicPattern(value: string): string {
   return encodeURIComponent(`"${escaped}*"`)
 }
 
-/** Whether a filter names a column this registry can filter on. */
 function isReagentFilterId(fieldId: string): fieldId is ReagentFilterId {
   return Object.hasOwn(REAGENT_FILTER_CAPABILITIES, fieldId)
 }
 
-/**
- * Build the PostgREST query string for a reagent registry page. Always scopes
- * to non-soft-deleted reagents; archived rows are excluded by default and
- * included only when the status filter is `archived`.
- */
 export function reagentListQuery(query: RegistryQuery): string {
   const parts: string[] = ['kind=eq.material', 'deleted_at=is.null']
 
@@ -482,7 +400,6 @@ export function reagentListQuery(query: RegistryQuery): string {
     }
   }
 
-  // Deterministic secondary sort so pagination is stable.
   order.push('identifier.asc')
   parts.push(`order=${order.join(',')}`)
 
@@ -493,7 +410,6 @@ export function reagentListQuery(query: RegistryQuery): string {
   return `?${parts.join('&')}`
 }
 
-/** Query string for the count path (no limit/order, same filters). */
 export function reagentCountQuery(query: RegistryQuery): string {
   const full = reagentListQuery(query)
 
@@ -504,10 +420,6 @@ export function reagentCountQuery(query: RegistryQuery): string {
 
   return without
 }
-
-// ---------------------------------------------------------------------------
-// Fetch helpers.
-// ---------------------------------------------------------------------------
 
 export const reagentQueryKeys = {
   list: (query: RegistryQuery) =>
@@ -574,7 +486,7 @@ export interface ReagentUsageLink {
   sourceKind: string
   sourceIdentifier: string
   linkType: string
-  /** When the usage was recorded, so the inspector can state the date. */
+
   createdAt: string | null
   quantity: number | null
   unit: string | null
@@ -594,11 +506,6 @@ interface UsageSourceWire {
   identifier: string
 }
 
-/**
- * Incoming links to this reagent — the experiments, samples and protocols
- * that reference it. Resolved by `target_identifier` so links to a
- * soft-deleted or archived reagent still render honestly.
- */
 export async function fetchReagentUsage(
   client: DataClient,
   identifier: string,
@@ -650,16 +557,10 @@ export interface ReplacementLotLink {
   reason: string | null
 }
 
-/**
- * The lot registered to replace this one (LAB-04.2). The link carries the
- * replacement relation, so the inspector can state whether one exists.
- */
 export async function fetchReplacementLot(
   client: DataClient,
   identifier: string,
 ): Promise<ReplacementLotLink | null> {
-  // PostgREST reads `in.(...)` as a literal value list, so a subquery there is
-  // cast to uuid and rejected. Resolve the record first, then filter by its id.
   const source = (
     await client.list<{ id: string }>(
       'records',
@@ -701,10 +602,6 @@ export interface CertificateFile {
   mediaType: string | null
 }
 
-/**
- * The lot's certificate of analysis (LAB-04.2). It is a file record linked to the
- * lot, so the inspector shows the file rather than a text field.
- */
 export async function fetchCertificateFile(
   client: DataClient,
   recordId: string,
@@ -763,16 +660,10 @@ export function fetchReagentAttentionSummary(
     )
 }
 
-// ---------------------------------------------------------------------------
-// Controlled mutations. Each calls a SECURITY DEFINER RPC so quantity logic
-// and status transitions are enforced at the database; the caller passes the
-// metadata_version it last saw for optimistic concurrency.
-// ---------------------------------------------------------------------------
-
 export interface RecordReagentMovementInput {
   recordId: string
   operation: 'receive' | 'consume' | 'quarantine' | 'restore'
-  /** Positive magnitude for receive/consume; ignored for quarantine/restore. */
+
   quantityDelta?: number
   reason?: string
   expectedMetadataVersion: number
@@ -799,7 +690,7 @@ export function recordReagentMovement(
 export interface RegisterReplacementLotInput {
   recordId: string
   lot: string
-  /** ISO date YYYY-MM-DD. */
+
   expiry: string
   quantity: number
   unit?: string | null
@@ -818,7 +709,6 @@ export interface RegisterReplacementLotResult {
   unit: string | null
 }
 
-/** A replacement is a sibling lot for the same material (LAB-04.2). */
 export function registerReplacementLot(
   client: DataClient,
   input: RegisterReplacementLotInput,
@@ -853,7 +743,6 @@ export interface CreateReagentInput {
   customFields?: RecordWire['custom_fields']
 }
 
-/** The properties JSONB the reagent RPCs write: one value per model field. */
 interface ReagentPropertiesPayload {
   [field: string]: string | number | null
 }

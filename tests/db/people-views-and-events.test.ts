@@ -84,7 +84,7 @@ describe('fixed reporting views', () => {
       `SELECT view_name FROM internal.reporting_fixed_view_names WHERE workspace_id=$1 AND view_key='members'`,
       [OTHER_WS],
     )
-    // The second workspace gets its own, suffixed name.
+
     expect(other.rows[0]!.view_name).toMatch(/^members_[0-9a-f]{6}$/)
     const columns = await migrator.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns WHERE table_schema='data' AND table_name=$1`,
@@ -125,7 +125,7 @@ describe('fixed reporting views', () => {
     expect(rows.rows.map((r) => r.user_id).sort()).toEqual(
       [OWNER, SCIENTIST, STEWARD].sort(),
     )
-    // It cannot reach the table underneath.
+
     await expect(
       sql.query('SELECT * FROM api.workspace_memberships'),
     ).rejects.toThrow()

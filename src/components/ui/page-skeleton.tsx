@@ -2,19 +2,10 @@ import { Section } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 
-/**
- * What a page shows while its first read is outstanding. Each piece takes the
- * geometry of the thing it stands in for (page padding, section heading, the
- * 31px header band and 33px rows of a table), so nothing moves when the data
- * lands. Pages compose these rather than drawing their own grey boxes.
- */
-
 const LINE_WIDTHS = ['w-full', 'w-2/3', 'w-1/2']
 
 const CELL_WIDTHS = ['w-16', 'w-48', 'w-28', 'w-36', 'w-20', 'w-24']
 
-/** A page or record title still being read: the heading's height, with the
- * words for a screen reader. */
 export function TitleSkeleton({
   label,
   className,
@@ -30,8 +21,6 @@ export function TitleSkeleton({
   )
 }
 
-/** The columns and rows of a list that has not arrived: a header band and
- * single-line rows at the table's own height. */
 export function TableSkeleton({
   columns = 5,
   rows = 6,
@@ -62,7 +51,6 @@ export function TableSkeleton({
   )
 }
 
-/** A titled section whose body is a table that has not arrived. */
 export function SectionSkeleton({
   title,
   columns,
@@ -79,7 +67,6 @@ export function SectionSkeleton({
   )
 }
 
-/** A row of chips (status counts, filters) before its numbers are known. */
 export function ChipRowSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div aria-hidden="true" className="flex flex-wrap items-center gap-4">
@@ -90,7 +77,6 @@ export function ChipRowSkeleton({ count = 4 }: { count?: number }) {
   )
 }
 
-/** The body of a record or detail page: a tab strip and a few blocks. */
 export function RecordBodySkeleton({ blocks = 3 }: { blocks?: number }) {
   return (
     <div aria-hidden="true" className="flex flex-col gap-4 px-4 py-4 md:px-6">
@@ -113,9 +99,6 @@ export function RecordBodySkeleton({ blocks = 3 }: { blocks?: number }) {
   )
 }
 
-/** A few lines standing in for a panel's content while it is read, with the
- * words for a screen reader. For a block inside a page: a tab, a card, a
- * dialog body. */
 export function LoadingBlock({
   label,
   rows = 3,

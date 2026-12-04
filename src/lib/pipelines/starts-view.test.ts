@@ -23,7 +23,6 @@ const snapshot = (id: string) => ({
   enabled: true,
 })
 
-// Wednesday 11 November 2026, noon UTC.
 const NOW = new Date('2026-11-11T12:00:00Z')
 
 describe('startKind', () => {

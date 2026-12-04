@@ -1,6 +1,3 @@
-/**
- * WORK-03.2 — notifications are written from change events and read per user.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -183,7 +180,6 @@ describe('notifications', () => {
       rows.rows.every((row) => row.event_type === 'comment_or_mention'),
     ).toBe(true)
 
-    // The comment's author is not notified of their own comment.
     expect(rows.rows.some((row) => row.user_id === REVIEWER)).toBe(false)
   })
 

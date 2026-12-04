@@ -1,10 +1,3 @@
-/**
- * NAV-02 regression: a Sheet deep link opens the instance's own project and is
- * editable. The route used to read the project from the `projectId` search
- * param only, so a link without one (the common case — Share copies the URL)
- * handed the workspace no project *and* forced `readOnly`, which meant the
- * Sheet opened read-only with no way to write it.
- */
 import {
   cleanup,
   fireEvent,
@@ -22,23 +15,20 @@ import { validSheetInstanceState } from '#/lib/sheet-instance.test'
 
 import { ComposedSheetRoute } from './-sheet-page'
 
-/** A redirect as this route states it; the mock hands it straight back. */
 interface RedirectOptions {
   to: string
 }
 
-/** The search the mocked route hands the page. */
 interface SheetPageSearch {
   projectId?: string
 }
 
-/** The props the page hands the sheet workspace, as this render receives them. */
 type WorkspaceProps = React.ComponentProps<typeof CanonicalSheetWorkspace>
 
 let mockSearchState: SheetPageSearch = {}
 
 // SAFETY: both slots start empty and every test fills them before it renders;
-// the page reads them only after that render.
+
 const mocks = vi.hoisted(() => ({
   workspaceProps: null as WorkspaceProps | null,
   instance: null as SheetInstance | null,
@@ -191,7 +181,7 @@ describe('sheet deep link (NAV-02)', () => {
     expect(screen.getByTestId('sheet-workspace')).toBeTruthy()
     expect(mocks.workspaceProps?.instanceId).toBe('sheet-1')
     expect(mocks.workspaceProps?.projectId).toBe('project-9')
-    // The bug: the deep link forced the workspace read-only.
+
     expect(mocks.workspaceProps?.readOnly).toBeUndefined()
   })
 

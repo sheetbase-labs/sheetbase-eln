@@ -1,9 +1,3 @@
-/**
- * COMP-07 — mapping tests from the ELN's ADR-0029 materialised chart to the
- * `sheetbase-explorer` v3 figure. One case per chart type: what the package
- * can draw (series, markers, lines, bars, boxes, heat cells, reference lines,
- * axes) and what it cannot.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -254,7 +248,7 @@ describe('buildPackageDataset', () => {
 
     const dataset = buildPackageDataset(makeSpec('heatmap'), chart)
     expect(dataset.columns.map((c) => c.key)).toEqual(['__x', '__y', '__value'])
-    // The empty cell is omitted, never coerced to zero.
+
     expect(dataset.rows).toEqual([{ __x: '20C', __y: '0–36', __value: 2 }])
   })
 })
@@ -322,10 +316,6 @@ describe('package figure per chart type', () => {
   })
 
   it('announces the type the reader chose, not the kind it was built with', () => {
-    // The point/line family is built as the package's `line` kind so every
-    // series carries polyline geometry. The figure's own description is named
-    // after that kind, so a scatter, scatter-with-line, connected-scatter or
-    // strip chart would be announced as a line chart.
     const announced: [ChartType, string][] = [
       ['line', 'line chart of Titre (log10) against Time (d)'],
       ['scatter', 'scatter chart of Titre (log10) against Time (d)'],
@@ -358,7 +348,7 @@ describe('package figure per chart type', () => {
   it('stacked_bar: every bar rises from the running total', () => {
     const figure = buildPackageFigure(makeSpec('stacked_bar'), twoSeries())
     expect(figure?.bars).toHaveLength(4)
-    // Series A sits on the baseline; series B is stacked above it.
+
     const firstCategory = figure?.bars?.filter((b) => b.category === '0') ?? []
     expect(firstCategory.some((b) => b.value0 > 0)).toBe(true)
   })
@@ -395,10 +385,10 @@ describe('package figure per chart type', () => {
     const figure = buildPackageFigure(makeSpec('box'), chart)
     expect(figure?.boxes).toHaveLength(2)
     expect(figure?.boxes?.[0].category).toBe('Alpha')
-    // Matches the ELN's boxStats (linear quantile) on the same values.
+
     expect(figure?.boxes?.[0].median).toBe(2.5)
     expect(figure?.x.kind).toBe('band')
-    // The design omits the x-axis title for a self-labelling box category.
+
     expect(figure?.xTitle).toBe('')
   })
 
@@ -446,8 +436,7 @@ describe('package figure per chart type', () => {
     expect(figure).not.toBeNull()
     expect(figure?.bins).toHaveLength(3)
     expect(figure?.bars?.length).toBeGreaterThan(0)
-    // The measured values ride the numeric x axis; the count axis keeps the
-    // package's "Count" default.
+
     expect(figure?.xTitle).toBe('Titre (log10)')
     expect(figure?.yTitle).toBe('Count')
   })

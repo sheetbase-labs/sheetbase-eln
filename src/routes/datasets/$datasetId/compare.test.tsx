@@ -1,8 +1,3 @@
-/**
- * DSET-03.3 — the dataset Compare tab pages beyond the first 100 changes.
- * The route drives "Load more" from the server's whole-comparison counts and
- * requests the next p_offset instead of fixing offset 0.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -13,7 +8,6 @@ import { Route } from './compare'
 // SAFETY: `compare.tsx` registers its page as the route's component, so the factory below always supplies one.
 const CompareRoute = Route.options.component as React.ComponentType
 
-/** An RPC argument as the route passes it. */
 type RpcArgument = string | number | boolean | null | undefined
 
 const dataClient = vi.hoisted(() => ({
@@ -167,7 +161,6 @@ describe('dataset compare route paging', () => {
     dataClient.rpc.mockImplementation((name: string) => {
       if (name === 'dataset_version_list') return Promise.resolve(versions)
 
-      // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
       return new Promise(() => {})
     })
     renderRoute()
@@ -176,8 +169,7 @@ describe('dataset compare route paging', () => {
     expect(
       screen.queryByText('No differences between these snapshots'),
     ).toBeNull()
-    // The five change counters must not claim a measured zero before the
-    // server has answered.
+
     expect(screen.queryAllByText('—')).toHaveLength(5)
   })
 
@@ -191,7 +183,7 @@ describe('dataset compare route paging', () => {
         expect.objectContaining({ p_version_a: 'v-1', p_version_b: 'v-2' }),
       ),
     )
-    // Each side excludes the other, so the same snapshot cannot be chosen twice.
+
     const toSelect = screen.getByLabelText<HTMLSelectElement>('To snapshot')
     expect([...toSelect.options].map((option) => option.value)).not.toContain(
       'v-1',

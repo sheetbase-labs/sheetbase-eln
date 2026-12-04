@@ -1,11 +1,3 @@
-/**
- * ANALYSIS-001 — Analysis Studio data-layer tests.
- *
- * Covers the pure transformation, source-revision capture, stale-source
- * detection, validation and export helpers, plus the reproducibility proof:
- * rebuilding a chart from a stored specification yields the same
- * materialisation as the original.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { CHART_SPEC_VERSION } from './chart-spec'
@@ -53,7 +45,6 @@ function source(
   }
 }
 
-// Runtime rows are keyed by the stable schema-version fieldId.
 const rows = [
   { [F_TIME]: 0, [F_PH]: 7.0, [F_BUFFER]: 'HEPES', [F_SD]: 0.1 },
   { [F_TIME]: 0, [F_PH]: 7.1, [F_BUFFER]: 'HEPES', [F_SD]: 0.1 },
@@ -115,7 +106,7 @@ describe('applyTransformations — aggregate', () => {
     })
 
     const out = applyTransformations(rows, s.transformations, s)
-    // Four (time, buffer) groups: (0,HEPES), (24,HEPES), (0,TRIS), (24,TRIS).
+
     expect(out).toHaveLength(4)
     const hepes0 = out.find((r) => r[F_TIME] === 0 && r[F_BUFFER] === 'HEPES')
     expect(hepes0?.[F_PH]).toBeCloseTo(7.05, 5)
@@ -179,7 +170,7 @@ describe('applyTransformations — normalise', () => {
 
     const out = applyTransformations(rows, s.transformations, s)
     const trisRows = out.filter((r) => r[F_BUFFER] === 'TRIS')
-    // TRIS max is 8.0; 7.9 / 8.0 * 100 = 98.75
+
     const tris24 = trisRows.find((r) => r[F_TIME] === 24)
     expect(tris24?.[F_PH]).toBeCloseTo(98.75, 2)
   })
@@ -258,7 +249,6 @@ describe('materialiseAnalysisChart', () => {
     const result = materialiseAnalysisChart(s, columns, rows)
     expect(result.state.kind).toBe('ok')
 
-    // 4 aggregated (time, buffer) groups → 4 points across series.
     const totalPoints = result.series.reduce(
       (a, series) => a + series.points.length,
       0,
@@ -368,7 +358,6 @@ describe('saved-view writes', () => {
     updated_at: '2026-07-01T00:00:00.000Z',
   }
 
-  /** A call these tests do not model: reaching one is a test bug. */
   function notStubbed(): never {
     throw new Error('data client stub called')
   }
@@ -387,8 +376,7 @@ describe('saved-view writes', () => {
       count: async () => 0,
       rpc: async () => notStubbed(),
       // SAFETY: each stub answers the stored analysis-view row, which is the
-      // type saveAnalysisView and updateAnalysisView instantiate the client's
-      // generic result with.
+
       insert: insert as DataClient['insert'],
       // SAFETY: as above, for the row array an update returns.
       patch: patch as DataClient['patch'],
@@ -403,9 +391,6 @@ describe('saved-view writes', () => {
   })
 
   it('reports an update that matched no row as a failure', async () => {
-    // PostgREST answers a PATCH that matches nothing with an empty body and no
-    // error, so a view deleted since the list was read would otherwise look
-    // saved and the person would be told nothing.
     await expect(
       updateAnalysisView(client({ patch: async () => [] }), 'gone', input),
     ).rejects.toThrow(/no longer exists/)
@@ -487,8 +472,6 @@ describe('export helpers', () => {
   })
 
   it('exportDataCsv states a version only when the view has one', () => {
-    // An ad-hoc export has no stored view, so its header carries no id and no
-    // version: a placeholder would read as a version that exists.
     const materialised = materialiseAnalysisChart(spec(), columns, rows)
 
     const stored = buildExportProvenance(
@@ -519,12 +502,6 @@ describe('export helpers', () => {
   })
 })
 
-// --- Reproducibility proof ------------------------------------------------
-//
-// Saving a view stores the ChartSpec; rebuilding the chart from that stored
-// spec yields the same materialisation as the original. This is the
-// ANALYSIS-001 reproducibility test: a saved chart is rebuilt from its
-// stored specification.
 describe('reproducibility — rebuild a saved chart from its stored spec', () => {
   it('rebuilding from the stored spec yields the same series and points', () => {
     const originalSpec = spec({
@@ -549,16 +526,12 @@ describe('reproducibility — rebuild a saved chart from its stored spec', () =>
       },
     })
 
-    // 1. Build the original materialisation (the live preview).
     const original = materialiseAnalysisChart(originalSpec, columns, rows)
 
-    // 2. Simulate saving: store the spec verbatim (as the DB would).
     const storedSpec: ChartSpec = structuredClone(originalSpec)
 
-    // 3. Rebuild from the stored spec with the same source rows.
     const rebuilt = materialiseAnalysisChart(storedSpec, columns, rows)
 
-    // 4. The series identifiers, labels, colors and points match exactly.
     expect(rebuilt.state).toEqual(original.state)
     expect(rebuilt.series.map((s) => s.identifier)).toEqual(
       original.series.map((s) => s.identifier),

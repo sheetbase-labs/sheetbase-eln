@@ -1,4 +1,3 @@
-/** Words on the instrument set-up cards, read as `t('features.instrumentSetup.…')`. */
 export const copy = {
   cards: {
     save: { apply: 'Save', applying: 'Saving…', applied: 'Saved' },

@@ -41,23 +41,22 @@ export interface AnalysisPanelProps {
   dataClient?: DataClient
   workspaceId: string
   userId: string
-  /** The dataset requested by the studio, including later source changes. */
+
   initialDatasetId?: string | null
-  /** Keep the studio's source selector in sync with this panel. */
+
   onDatasetChange?: (datasetId: string) => void
-  /** A snapshot of that dataset to read instead of its live rows. */
+
   initialSnapshotId?: string | null
-  /** A saved statistic to open on, e.g. from the Analysis list. */
+
   initialDefinitionId?: string
-  /** The experiment the studio was opened from; Cite offers it first. */
+
   experimentId?: string
-  /** A saved statistic's own page: just that statistic, no list of the others. */
+
   standalone?: boolean
 }
 
 const noDefinitions: AnalysisDefinitionWire[] = []
 
-/** Why a save was refused, in words: a name already taken gets its own line. */
 function describeSaveError(error: Error): string {
   const { message } = error
 
@@ -94,8 +93,6 @@ export function useAnalysisSession({
   const [citeOpen, setCiteOpen] = useState(false)
   const [draft, setDraft] = useState<DefinitionDraft>(emptyDraft)
 
-  // Sources can arrive after a deep link, or change in the studio header.
-  // An echo of a panel selection must not discard a saved definition's pin.
   const [adoptedInitialDataset, setAdoptedInitialDataset] =
     useState(selectedDatasetId)
 
@@ -121,8 +118,6 @@ export function useAnalysisSession({
 
   const definitions = definitionsQuery.data ?? noDefinitions
 
-  // Dataset rows for execution — read-only canonical rows through the same
-  // /api/db boundary as every chart surface.
   const rowsQuery = useQuery({
     queryKey: [
       'analysis-definition-rows',
@@ -138,7 +133,6 @@ export function useAnalysisSession({
     staleTime: 10_000,
   })
 
-  // Bind and label the fields of the examined version, not today's schema.
   const selectedDataset =
     rowsQuery.data?.source ??
     (snapshotId
@@ -191,7 +185,6 @@ export function useAnalysisSession({
     [onDatasetChange],
   )
 
-  // Opened from the Analysis list: load that statistic once, when it arrives.
   const openedDefinition = useRef<string | null>(null)
   useEffect(() => {
     if (
@@ -240,7 +233,6 @@ export function useAnalysisSession({
       }),
   })
 
-  // The experiment the studio was opened from, named for the button.
   const experimentQuery = useQuery({
     queryKey: ['analysis-panel', 'save-target', experimentId],
     enabled: Boolean(experimentId),
@@ -260,16 +252,12 @@ export function useAnalysisSession({
 
   const experiment = experimentQuery.data ?? null
 
-  // Save the analysis and put it in the experiment's notebook in one step,
-  // then go back to where the person came from, at the new block.
   const saveAndAddMutation = useMutation({
     mutationFn: async () => {
       const saved = await saveDefinition()
 
       if (!saved || !experiment) return null
 
-      // The analysis is saved even if the notebook refuses the block, so a
-      // second press updates it instead of tripping over its own name.
       loadDefinition(saved)
 
       const added = await addAnalysisToNotebook(notebookDataClient, {
@@ -295,8 +283,6 @@ export function useAnalysisSession({
       ])
         void queryClient.invalidateQueries({ queryKey: key })
 
-      // The person asked for the result in the notebook, so show it there,
-      // scrolled to the block, whichever page they started from.
       void navigate({
         to: notebookBlockHref(done.experiment.id, done.added.blockId),
       })
@@ -323,12 +309,9 @@ export function useAnalysisSession({
       }),
   })
 
-  // Deleting a saved definition destroys it for the whole workspace with no
-  // undo, so the row action asks first, like the other destructive lists.
   const [deleteTarget, setDeleteTarget] =
     useState<AnalysisDefinitionWire | null>(null)
 
-  // SCI-02 → SCI-01 link: overlay the fitted curve on its observations.
   const fitChart = useMemo(() => {
     const resolved = rowsQuery.data
 
@@ -338,8 +321,6 @@ export function useAnalysisSession({
       execution.result.kind !== 'regression' ||
       !draft.definition ||
       draft.definition.kind !== 'regression' ||
-      // Grouped runs produce one fit per group; a single overlay would draw
-      // one group's model over every group's points.
       draft.definition.group ||
       !resolved ||
       resolved.truncated ||
@@ -358,8 +339,6 @@ export function useAnalysisSession({
     })
   }, [execution, draft.definition, rowsQuery.data])
 
-  // One plot per fitted curve: the standards, the curve, and each unknown
-  // placed on it at the dose it reads back as.
   const curveCharts = useMemo(() => {
     if (!execution || !execution.ok || execution.result.kind !== 'curve')
       return []

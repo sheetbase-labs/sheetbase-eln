@@ -1,9 +1,3 @@
-/**
- * .eln archive parser for import. Pure: bytes in, a plan of draft experiments
- * out. Only Notebook text is imported; blocks that reference workspace objects
- * (files, Sheets, Datasets, charts) and attached files are reported as skipped
- * rather than half-recreated, so an import never fabricates links or evidence.
- */
 import { z } from 'zod'
 
 import { PAYLOAD_SCHEMA_VERSION, isRichTextPayload } from '../blocks'
@@ -14,7 +8,7 @@ import { readZip, ZipReadError } from './zip-read'
 export interface ImportedExperiment {
   title: string
   tags: string[]
-  /** Blocks ready for create_record_with_blocks. */
+
   blocks: Array<{
     type: 'rich_text'
     payload: unknown
@@ -40,7 +34,6 @@ export class ElnImportError extends Error {
 const MAX_TITLE = 300
 const MAX_TAGS = 50
 
-/** A value read from an archive's JSON sidecars. */
 const archiveJson = z.json()
 
 type ArchiveJson = z.infer<typeof archiveJson>
@@ -48,7 +41,6 @@ type ArchiveJson = z.infer<typeof archiveJson>
 const archiveText = z.string()
 const archiveJsonList = z.array(archiveJson)
 
-/** RO-Crate writes a single value where a list is allowed. */
 function asList(value: ArchiveJson | undefined): readonly ArchiveJson[] {
   const list = archiveJsonList.safeParse(value).data
 
@@ -61,17 +53,16 @@ function textOf(value: ArchiveJson | undefined): string | undefined {
   return archiveText.safeParse(value).data
 }
 
-/** One entity in the crate's `@graph`. */
 interface CrateEntity {
   id: string
-  /** The raw `@type`, compared verbatim where the crate names a single type. */
+
   typeValue: ArchiveJson
   types: readonly ArchiveJson[]
   name: string | undefined
   hasPart: readonly ArchiveJson[]
-  /** The entity's `text` when it is a plain string. */
+
   text: string | undefined
-  /** The raw `text`, for rich-text payloads `plainTextOf` walks. */
+
   rawText: ArchiveJson
   description: string | undefined
   keywords: string | string[] | undefined
@@ -96,7 +87,6 @@ const crateEntityFields = z.looseObject({
   identifier: optionalCrateText,
 })
 
-/** Decode one graph entity; entities without a usable `@id` are skipped. */
 function crateEntity(raw: ArchiveJson): CrateEntity | null {
   const decoded = crateEntityFields.safeParse(raw)
 
@@ -137,7 +127,6 @@ const nativeBlock = z.looseObject({
   order: archiveJson,
 })
 
-/** A crate reference: a bare string, or an object carrying `@id`. */
 const crateReference = z.union([
   z.string(),
   z.looseObject({ '@id': z.string() }).transform((node) => node['@id']),
@@ -260,9 +249,6 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
     const nativeBytes = entries.get(nativePath)
     const label = clampTitle(entity.name, id)
 
-    // Everything beyond text is reported, never silently dropped. A Sheetbase
-    // archive's signature and audit sidecars are evidence of the source
-    // system, not attachments, so they are reported on their own line.
     const fileParts = entity.hasPart
       .map(refId)
       .filter((p): p is string => !!p)

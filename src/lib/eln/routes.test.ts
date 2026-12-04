@@ -91,7 +91,6 @@ const fileBlock = {
 
 const storage = {
   getStream: async () => ({
-    // jsdom's Blob has no stream(); build the byte stream directly.
     stream: new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode('abc'))

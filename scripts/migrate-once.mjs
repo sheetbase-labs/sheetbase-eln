@@ -1,27 +1,10 @@
-/**
- * PLAT-01 — concurrency-safe one-shot migration runner.
- *
- * The migration runner is idempotent but does not take a cross-connection
- * lock, so two simultaneous migrators (e.g. a retried deploy while the first
- * migrate container is still running) could race on the journal. This wrapper
- * holds a PostgreSQL advisory lock for the whole migration, so concurrent
- * invocations serialise instead of racing. The lock is session-scoped: it is
- * released automatically if the process dies, so a crashed migrator cannot
- * wedge future releases.
- *
- * Used by `pnpm db:migrate` and the Compose migration one-shots. Fails fast
- * and non-zero so the deployment controller stops before starting the app.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 
 import { applyMigrations } from './lib/migrations.mjs'
 
-// Match drizzle.config.ts: environment credentials take precedence over files.
 config({ path: ['.env.local', '.env'], quiet: true })
 
-// Fixed lock key for Sheetbase schema migrations. Any constant 64-bit signed
-// integer works; it must simply be the same across all migrator versions.
 const MIGRATION_LOCK_KEY = 7421834490123457n
 
 const connectionString =
@@ -56,19 +39,12 @@ try {
   }
 
   await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY])
-  // Historical data backfills (including 0255) must pass the same enabled
-  // Sheet Instance guard as RPC writes. This context belongs only to this
-  // newly created migration connection, never an application pool or role.
-  // The migration runner owns the transaction. Session context spans that transaction and
-  // is discarded when this dedicated connection closes in finally.
+
   await client.query(
     `SELECT set_config('sheetbase.sheet_instance_write', 'rpc-v1', false)`,
   )
   await applyMigrations(client, './drizzle')
-  // PostgREST keeps a cache of the schema and only sees a new function or view
-  // when told to reload (a running service answers 404 "not in the schema
-  // cache" until then). Tell it every time, so a migration that adds an RPC
-  // works without a manual restart; with no PostgREST listening it is a no-op.
+
   await client.query(`NOTIFY pgrst, 'reload schema'`)
   process.stdout.write(
     JSON.stringify({
@@ -77,8 +53,6 @@ try {
     }) + '\n',
   )
 } finally {
-  // Release even when migrate failed, then close; both best-effort so the
-  // original failure propagates.
   await client
     .query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY])
     .catch(() => undefined)

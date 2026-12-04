@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { NotebookTemplateUpgradeBanner } from '#/components/notebook/notebook-template-upgrade-banner'
 import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 
-/**
- * REUSE-03 upgrade banner. The banner compares the record's stored Template
- * Version pin against the Template's published lineage and renders nothing
- * unless a newer published version exists, so the stories seed the pin, the
- * template and the lineage it compares.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 const TEMPLATE_ID = '0198d970-e266-4000-8000-0000000000t1'.replace('t', 'f')
 
@@ -92,14 +86,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A newer published Template Version exists for this record's pin. */
 export const UpgradeAvailable: Story = {}
 
-/** The pin is the newest published version: the banner is silent. */
 export const Current: Story = { decorators: [withClient('current')] }
 
-/** An unpinned record has no lineage to compare. */
 export const Unpinned: Story = { args: { pinnedVersionId: null } }
 
-/** A pin or lineage that cannot be resolved is silent, not guessed. */
 export const UnknownLineage: Story = { decorators: [withClient('unknown')] }

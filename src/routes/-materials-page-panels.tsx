@@ -1,8 +1,3 @@
-/**
- * The materials registry's rendered panels: the page header with its actions
- * and tabs, the list body with its toolbar and empty state, and the lot
- * inspector.
- */
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
 import { Link } from '@tanstack/react-router'
@@ -64,10 +59,8 @@ import {
 import type { MaterialTab } from './-materials-page-model'
 import type { MaterialsReads } from './-materials-page-data'
 
-/** The sheet the page lives on: the registry list or the nested lot page. */
 type RowFocus = ReturnType<typeof useRowFocus>
 
-/** The page header: what the registry is, its actions and its tabs. */
 export function MaterialsHeader({
   canWrite,
   canPlaceOrders,
@@ -152,8 +145,7 @@ export function MaterialsHeader({
                   {
                     key: item,
                     label: tabLabel[item],
-                    // Orders and Spend are other views of the registry, not
-                    // filters of the lots: they sit apart at the far end.
+
                     end: item === 'orders' || item === 'spend',
                     count:
                       item === 'spend'
@@ -184,7 +176,6 @@ export function MaterialsHeader({
   )
 }
 
-/** Nothing in this tab, or nothing matching the search. */
 export function MaterialsEmptyState({
   tab,
   query,
@@ -246,8 +237,6 @@ export function MaterialsEmptyState({
   )
 }
 
-/** The list body: the search, the bulk actions, the grid, the phone list, the
- * empty state and the count footer. */
 export function MaterialsBody({
   tab,
   panelTab,
@@ -363,7 +352,6 @@ export function MaterialsBody({
   )
 }
 
-/** The lot's identity and the actions the inspector offers on it. */
 export function MaterialInspectorHeader({
   sel,
   safetyPictograms,
@@ -477,8 +465,6 @@ export function MaterialInspectorHeader({
   )
 }
 
-/** What is known about the lot: its fields, its safety, its replacement and
- * where it has been used. */
 export function MaterialInspectorFacts({
   sel,
   canWrite,
@@ -588,8 +574,6 @@ export function MaterialInspectorFacts({
   )
 }
 
-/** The open lot's inspector: its identity, its actions and what is known about
- * it. */
 export function MaterialInspector({
   sel,
   safetyPictograms,

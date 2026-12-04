@@ -1,16 +1,5 @@
 import { z } from 'zod'
 import { t } from '#/copy'
-/**
- * AUTO-02 — transform statement boundary.
- *
- * A Pipeline transform is exactly one deterministic SELECT (optionally with a
- * leading WITH) over the materialized input temp tables. The static checks
- * here are defense-in-depth and better errors; the actual security boundary
- * is the `pipeline_sandbox` login role on its own connection (zero table grants, no role memberships,
- * temp-schema-only search_path, statement timeout and temp-file cap) that executes the
- * statement server-side. A statement that trips any check is refused
- * outright — fail closed.
- */
 
 export const MAX_RESULT_ROWS = 100_000
 export const MAX_EXECUTION_SECONDS = 60
@@ -72,19 +61,12 @@ const SCHEMA_QUALIFIED_RE =
 
 export type StatementCheck = { ok: true } | { ok: false; reason: string }
 
-/**
- * Validate a transform statement. Empty input is invalid; the caller
- * (config validator) enforces length bounds. Returns a normalized statement
- * with a trailing semicolon removed when present.
- */
 export function checkTransformStatement(statement: string): StatementCheck {
   const text = statement.trim()
 
   if (text.length === 0)
     return { ok: false, reason: t('data.pipelineStatement.statementEmpty') }
 
-  // A single statement only: strip one trailing semicolon, then reject any
-  // other semicolon.
   const normalized = text.replace(/;+$/, '')
 
   if (normalized.includes(';')) {
@@ -146,22 +128,10 @@ export function checkTransformStatement(statement: string): StatementCheck {
   return { ok: true }
 }
 
-/**
- * Wrap a validated statement so the result set is bounded server-side:
- * `SELECT * FROM (<statement>) AS "_sb_result" LIMIT <cap + 1>`. The extra
- * row lets the executor detect a limit breach.
- */
 export function wrapTransformStatement(statement: string): string {
   return `SELECT * FROM (${statement}) AS "_sb_result" LIMIT ${MAX_RESULT_ROWS + 1}`
 }
 
-/**
- * Substitute `{{name}}` placeholders with typed SQL literals. The statement
- * author references only the declared parameter names; values are validated
- * and quoted so a placeholder can never inject a second statement. A
- * placeholder naming an undeclared parameter is an authoring error, not an
- * injection surface.
- */
 export function substituteParameters(
   statement: string,
   parameters: Partial<Record<string, z.core.util.JSONType>>,
@@ -175,8 +145,6 @@ export function substituteParameters(
     used.add(match[1])
   }
 
-  // Resolve every placeholder to a literal first; any failure aborts the
-  // whole substitution so a partially-rewritten statement never runs.
   const literals = new Map<string, string>()
 
   for (const name of used) {

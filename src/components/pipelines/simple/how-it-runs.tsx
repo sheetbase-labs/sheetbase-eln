@@ -16,7 +16,6 @@ import { TokenInput, TokenSelect } from './token'
 
 const h = words('how')
 
-/** The When line in words, as a pipeline that already starts that way says it. */
 function startsText(recipe: PipelineRecipe, datasetLabel: string): string {
   const { event, weekday } = recipe.when
 
@@ -30,11 +29,6 @@ function startsText(recipe: PipelineRecipe, datasetLabel: string): string {
   return h('startsSnapshot', { dataset: datasetLabel })
 }
 
-/**
- * How the pipeline starts and what a run does about the rest: batching and the
- * run-going rule live with Starts and runs; this says them in words and, for
- * the snapshot the recipe reads, can add the start that listens for it.
- */
 // react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the starts, the run rule and the away choice are one card over one recipe.
 export function HowItRuns({
   pipelineId,
@@ -49,7 +43,7 @@ export function HowItRuns({
   workspaceId: string
   recipe: PipelineRecipe
   datasetLabel: string
-  /** Where Starts and runs lives; Triggers until that tab lands. */
+
   pipelineLink: string
   onChange?: (recipe: PipelineRecipe) => void
   readOnly?: boolean

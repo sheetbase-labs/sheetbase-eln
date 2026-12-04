@@ -37,12 +37,9 @@ import {
 } from '#/lib/connectors/client'
 import { t } from '#/copy'
 
-// Register built-in instrument parsers before the catalogue renders.
 import '#/lib/connectors/plate-reader'
 import '#/lib/connectors/instrument-parsers'
 
-/** UI port (roadmap-4/ui-app3): integrations moved under Settings. The connector
- * registry is real; only owners, admins and stewards register or pause. */
 export const Route = createFileRoute('/settings/workspace/integrations')({
   component: IntegrationsRoute,
 })
@@ -265,7 +262,6 @@ function WorkspaceWebhooks({
   )
 }
 
-/** Admin view of the optional browser editor: on, off, or not answering. */
 function OfficeEditorSection() {
   const status = useQuery({
     queryKey: ['office-editor', 'status', 'check'],

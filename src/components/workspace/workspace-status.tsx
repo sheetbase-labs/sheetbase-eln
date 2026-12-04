@@ -3,10 +3,6 @@ import { rich, t } from '#/copy'
 
 import type { Hint } from './workspace-status-hints'
 
-/**
- * Re-exported from `workspace-status-hints.ts`, which owns the hint list, so
- * callers that import the hints beside the component keep working.
- */
 export { statusHints } from './workspace-status-hints'
 
 export type { Hint } from './workspace-status-hints'

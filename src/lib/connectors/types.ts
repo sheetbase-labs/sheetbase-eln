@@ -1,12 +1,3 @@
-/**
- * INT-01 — Generic Connector Framework types.
- *
- * One execution, security, provenance and error model for every integration:
- * a connector is registered once, executions become `connector_runs` with
- * trigger/attempt/digest lineage and a bounded error code, and progress is
- * observable through `connector_run_logs`. Wire shapes are PostgREST
- * snake_case; see docs/subsystems/integrations.md for the contract.
- */
 import type { z } from 'zod'
 
 export type ConnectorType =

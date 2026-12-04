@@ -11,7 +11,6 @@ const BADGE: Record<RunStepState, { glyph: string | null; className: string }> =
     not_started: { glyph: null, className: 'border-border text-fg-muted' },
   }
 
-/** The run's steps down the left: where it got to, and what each step is. */
 export function RunStepsRail({ steps }: { steps: RunStep[] }) {
   if (!steps.length) return null
 

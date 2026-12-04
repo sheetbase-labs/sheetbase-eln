@@ -1,16 +1,3 @@
-/**
- * R5-SURF-01 — the dataset Imports tab.
- *
- * Result shape: one row per committed (or failed) import receipt from
- * `api.dataset_import_list` (DSET-02.3 / DSET-05.4), read through the same
- * `/api/db` boundary as every other screen — never a browser table read. Each
- * receipt already carries the frozen file, parser and outcome provenance the
- * commit wrote, so the tab shows When · File · Rows · Parser · Result without
- * joining the mutable parser catalogue.
- *
- * States are explicit: loading, denied (a non-member read), error, and the
- * honest empty state for a dataset that has never been imported into.
- */
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'

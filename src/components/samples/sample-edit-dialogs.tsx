@@ -25,13 +25,6 @@ import {
 import { listByIds } from '#/lib/chunk-ids'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/**
- * Editors for the sample writes that had no screen: details (`edit_sample`),
- * hold limits and the allowed-experiment exception (also `edit_sample`), and
- * stock receipt (`receive_sample`). Each calls back with a plain value object;
- * the sample route owns the mutation, version check and error toast.
- */
-
 const searchExperiments = recordSearch(['Experiment'])
 
 const dayInput = (iso: string | null): string => (iso ? iso.slice(0, 10) : '')
@@ -155,7 +148,7 @@ export function EditHoldDialog({
   )
 
   const [reason, setReason] = useState('')
-  // Names for the experiments already allowed, and for the ones just chosen.
+
   const [picked, setPicked] = useState<Map<string, PickerOption>>(new Map())
 
   const stored = useQuery({
@@ -293,7 +286,7 @@ export function EditHoldDialog({
 
 export interface ReceiveValue {
   quantity: number
-  /** Where the new stock goes; left out to keep the sample where it is. */
+
   place?: PlaceChoice
   notes?: string
 }

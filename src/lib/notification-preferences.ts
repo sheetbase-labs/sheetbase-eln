@@ -1,31 +1,14 @@
-/**
- * WORK-03.1 — notification preferences data layer.
- *
- * Reads the caller's own notification preferences and timing (RLS: own rows)
- * and writes them through the SECURITY DEFINER RPCs, so the user always comes
- * from the request claims.
- */
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
 
-/**
- * Every event a person can mute or email, in the order the settings table shows
- * them. The Inbox, the bell, email and the digest all read this one list; the
- * database holds the same keys (api.notification_events) so muting reaches the
- * Inbox and email, and a test keeps the two equal.
- *
- * `source` says where the event comes from: a 'notification' is written when
- * it happens (email and the digest follow it), an 'inbox' event only exists as
- * an Inbox item, which email picks up on a sweep and the digest does not cover.
- */
 export interface NotificationEventDef {
   key: string
   label: string
   group: string
   source: 'notification' | 'inbox'
-  /** Email is on unless the person turns it off. */
+
   defaultEmail: boolean
-  /** An alert on the person's phone, once they've turned phone alerts on. */
+
   defaultPush: boolean
 }
 
@@ -363,7 +346,7 @@ for (const event of NOTIFICATION_EVENTS) eventLabels.set(event.key, event.label)
 
 export const NOTIFICATION_EVENT_LABELS: Record<NotificationEventType, string> =
   // SAFETY: NOTIFICATION_EVENTS declares one entry per NotificationEventType, so
-  // the map holds every key of the union once.
+
   Object.fromEntries(eventLabels) as Record<NotificationEventType, string>
 
 const eventDefinition = (
@@ -407,7 +390,6 @@ export const notificationPreferencesQueryKeys = {
 const isEventType = (value: string): value is NotificationEventType =>
   NOTIFICATION_EVENT_TYPES.some((eventType) => eventType === value)
 
-/** The default when a user has no saved row: in-app on, email as the event says. */
 export function defaultPreference(
   eventType: NotificationEventType,
 ): NotificationPreference {
@@ -435,7 +417,6 @@ export async function fetchNotificationPreferences(
   const saved = new Map<NotificationEventType, NotificationPreference>()
 
   for (const row of rows) {
-    // A row for an event this build does not know is not this build's to show.
     if (!isEventType(row.event_type)) continue
 
     const eventType = row.event_type

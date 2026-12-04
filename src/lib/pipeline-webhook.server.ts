@@ -14,7 +14,7 @@ import { loadStartRules, runGoing } from './pipelines/start-rules.server'
 export interface PipelineWebhookDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
   connect: () => Promise<ExecConnection>
-  /** Make sure the run is queued for a worker; it never executes inline. */
+
   enqueue: (runId: string) => Promise<void>
 }
 
@@ -58,7 +58,6 @@ const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 type WebhookActivityKind =
   'started' | 'skipped_condition' | 'skipped_overlap' | 'skipped_no_version'
 
-/** One line in the pipeline's start log: what this call did. */
 async function noteWebhook(
   conn: ExecConnection,
   input: {
@@ -102,10 +101,6 @@ const reply = (value: z.core.util.JSONType, status = 200) => {
 const error = (status: number, message: string) =>
   reply({ error: message }, status)
 
-/**
- * A JSON object, as a webhook body and each nested input must be one. A key
- * the sender left out reads as absent.
- */
 type JsonObject = Record<string, z.core.util.JSONType | undefined>
 
 const jsonObject = z.record(z.string(), z.json())
@@ -160,7 +155,6 @@ async function claims(conn: ExecConnection, actor: string, workspace: string) {
   ])
 }
 
-/** Management uses a session; delivery uses a revocable bearer credential, never cookies. */
 export async function handlePipelineWebhook(
   request: Request,
   definitionId: string,
@@ -246,7 +240,6 @@ export async function handlePipelineWebhook(
   try {
     await conn.begin()
 
-    // Definition locking serializes first-time creation as well as credential rotation/delivery.
     const definition = (
       await conn.query<{ workspace_id: string }>(
         'SELECT workspace_id FROM api.pipeline_definitions WHERE id=$1 FOR UPDATE',
@@ -438,8 +431,7 @@ export async function handlePipelineWebhook(
 
   if (previousStatus && previousStatus !== 'running')
     return reply({ runId, status: previousStatus })
-  // The run is queued, not executed here: a worker picks it up, so a slow
-  // pipeline never holds the sender's request open and a restart cannot lose it.
+
   await deps.enqueue(runId)
 
   return reply({ runId, status: 'running' }, 202)

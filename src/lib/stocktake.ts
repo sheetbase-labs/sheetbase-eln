@@ -1,13 +1,3 @@
-/**
- * Stocktake: counting a freezer, shelf, rack or box with the scanner
- * (migration 0063).
- *
- * Reads go straight to `api.stocktakes` and `api.stocktake_items` under
- * row-level security; every change goes through an RPC, so what a count may do
- * to a sample or lot stays in the database and uses the same move and dispose
- * steps as doing it by hand.
- */
-
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -18,7 +8,6 @@ import type {
   StorageTree,
 } from '#/lib/storage-locations'
 
-/** The parts of the storage tree a count can cover. */
 export const STOCKTAKE_LEVELS = ['unit', 'shelf', 'rack', 'box'] as const
 
 export type StocktakeLevel = (typeof STOCKTAKE_LEVELS)[number]
@@ -29,21 +18,12 @@ export function isStocktakeLevel(level: StorageLevel): level is StocktakeLevel {
   return stocktakeLevelSchema.safeParse(level).success
 }
 
-/** An unrecognised status is read as still open, as the database's default is. */
 const stocktakeStatusSchema = z
   .enum(['open', 'completed', 'cancelled'])
   .catch('open')
 
 export type StocktakeStatus = z.infer<typeof stocktakeStatusSchema>
 
-/**
- * Where an item stands once it has been looked for.
- *   expected    on the list, not seen yet
- *   confirmed   where the records say
- *   misplaced   on the list but found in a different box
- *   unexpected  found here although the records put it elsewhere
- *   missing     on the list and never found
- */
 export const STOCKTAKE_ITEM_STATES = [
   'expected',
   'confirmed',
@@ -56,14 +36,12 @@ export type StocktakeItemState = (typeof STOCKTAKE_ITEM_STATES)[number]
 
 const stocktakeItemStateSchema = z.enum(STOCKTAKE_ITEM_STATES)
 
-/** The differences a finished count asks someone to deal with. */
 export const DIFFERENCE_STATES = ['misplaced', 'unexpected', 'missing'] as const
 
 const differenceStateSchema = z.enum(DIFFERENCE_STATES)
 
 export type DifferenceState = (typeof DIFFERENCE_STATES)[number]
 
-/** The database check constraint allows exactly these resolutions, or none. */
 export const STOCKTAKE_ACTIONS = [
   'accept',
   'returned',
@@ -96,12 +74,12 @@ export interface StocktakeWire {
 
 export interface Stocktake {
   id: string
-  /** "ST-0007": the number a person quotes in a message or a record. */
+
   reference: string
   scopeLevel: StocktakeLevel
   scopeId: string
   scopeName: string
-  /** Site / Room / Freezer … up to the part that was counted. */
+
   scopePath: string
   status: StocktakeStatus
   note: string | null
@@ -206,17 +184,16 @@ export function toStocktakeItem(row: StocktakeItemWire): StocktakeItem {
 }
 
 export interface StocktakeSummary {
-  /** Everything the count looked at: the list plus whatever turned up. */
   total: number
   confirmed: number
   misplaced: number
   unexpected: number
   missing: number
-  /** Still on the list and not seen yet (only while the count is open). */
+
   remaining: number
-  /** Differences someone has dealt with. */
+
   resolved: number
-  /** Differences still waiting for a decision. */
+
   toFix: number
 }
 
@@ -244,11 +221,6 @@ export function summariseItems(
   }
 }
 
-/**
- * What can be done about an item, best first. tests/db/stocktake.test.ts runs
- * every state and kind through api.resolve_stocktake_item and fails when the
- * database accepts a different set of fixes.
- */
 export function actionsFor(item: StocktakeItem): StocktakeAction[] {
   if (item.resolvedAt) return []
 
@@ -263,7 +235,6 @@ export function actionsFor(item: StocktakeItem): StocktakeAction[] {
   }
 }
 
-/** Differences first (what needs a person), then the rest by identifier. */
 export function sortItems(items: readonly StocktakeItem[]): StocktakeItem[] {
   const rank: Record<StocktakeItemState, number> = {
     missing: 0,
@@ -287,7 +258,6 @@ export interface CountBox {
   path: string
 }
 
-/** The boxes inside the part of the tree a count covers. */
 export function boxesInScope(
   tree: StorageTree,
   stocktake: Pick<Stocktake, 'scopeId' | 'scopeLevel'>,
@@ -319,7 +289,6 @@ export function boxesInScope(
   )
 }
 
-/** The box a scanned or typed code names, by its code or its name. */
 export function matchBoxCode(
   boxes: readonly CountBox[],
   code: string,
@@ -343,7 +312,6 @@ export const stocktakeKeys = {
   tree: ['stocktake', 'tree'] as const,
 }
 
-/** Newest first; a lab's count history is short enough to read in one go. */
 export async function fetchStocktakes(
   client: DataClient,
 ): Promise<Stocktake[]> {

@@ -12,9 +12,6 @@ writeFileSync(
   `${JSON.stringify(spec, null, 2)}\n`,
 )
 
-// The webhook event vocabulary, for the SDKs: canonical names in catalogue
-// order and the wire aliases that still arrive. Generated, never committed,
-// so a feature that adds an event edits no SDK file.
 const aliases: Record<string, string> = {}
 
 for (const entry of EVENT_CATALOGUE) {

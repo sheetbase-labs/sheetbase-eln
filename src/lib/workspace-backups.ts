@@ -1,12 +1,3 @@
-/**
- * Server functions behind Settings → Backups and export: read the schedule and
- * the recent runs, change the schedule, and make a backup now. The archive
- * itself is downloaded through the byte routes in
- * `src/routes/api/export/workspace*`.
- *
- * Server-only modules are imported inside the handlers: the settings route
- * imports this file in the client bundle.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import { KEEP_COUNT_RANGE } from '#/lib/workspace-export/schedule'
@@ -17,7 +8,6 @@ import type {
 import type { BackupRecord } from '#/lib/workspace-export/backup.server'
 import type { BackupTargetView } from '#/lib/workspace-export/backup-target.server'
 
-/** The schedule the backup settings form saves. */
 interface SaveBackupSettingsInput {
   workspaceId: string
   enabled: boolean
@@ -28,11 +18,11 @@ interface SaveBackupSettingsInput {
 export interface BackupsOverview {
   settings: BackupSettings
   backups: BackupRecord[]
-  /** Where backups are written, and whether that is apart from the database. */
+
   destination: { name: 'database' | 'local' | 's3'; separate: boolean }
-  /** The off-site target set on this page, never with its secret. */
+
   target: BackupTargetView | null
-  /** Whether the server's environment names a bucket (the fallback). */
+
   hostBucket: boolean
 }
 
@@ -176,10 +166,6 @@ export type SaveBackupTargetResult =
   | { ok: true; test: { ok: true } | { ok: false; error: string } }
   | { ok: false; error: string }
 
-/**
- * Saves the off-site target and tests it at once, so a wrong key shows now and
- * not on the night a backup is needed. The secret is sealed and never read back.
- */
 export const saveBackupTargetFn = createServerFn({ method: 'POST' })
   .validator((input: SaveBackupTargetInput) => input)
   .handler(async ({ data }): Promise<SaveBackupTargetResult> => {

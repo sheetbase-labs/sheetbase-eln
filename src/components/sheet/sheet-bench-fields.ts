@@ -1,12 +1,7 @@
-/**
- * What Bench entry and the grid need to know about one field: why it can't be
- * typed into, the range it states, and whether a value falls outside it.
- */
 import { t } from '#/copy'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 import type { SheetbaseGridCellValue } from './sheetbase-grid'
 
-/** Why a field can't be typed into here, in a scientist's words. */
 export function benchReadOnlyReason(
   column: CanonicalSheetGridColumn,
   canWrite: boolean,
@@ -24,7 +19,6 @@ export function benchReadOnlyReason(
   return null
 }
 
-/** The allowed range a field states, as text, or null when it states none. */
 export function benchRange(column: CanonicalSheetGridColumn): string | null {
   const validation = column.field?.validation
   const unit = column.field?.quantity?.storageUnit
@@ -47,7 +41,6 @@ export function benchRange(column: CanonicalSheetGridColumn): string | null {
     : t('notebook.sheetBench.rangeAtMost', { max: max ?? '', unit: suffix })
 }
 
-/** A typed value outside the field's range, explained; null when it fits. */
 export function benchRangeBreach(
   column: Pick<CanonicalSheetGridColumn, 'field'>,
   text: string,
@@ -82,7 +75,6 @@ export function benchRangeBreach(
   return t('notebook.sheetBench.belowMin', { min: String(min), unit })
 }
 
-/** A stored value outside its field's range: the grid shows it in danger text. */
 export function outOfRange(
   column: CanonicalSheetGridColumn | undefined,
   value: SheetbaseGridCellValue | undefined,
@@ -103,7 +95,6 @@ export function benchInputText(
   if (typeof value === 'number') {
     const size = Math.abs(value)
 
-    // Very large or small magnitudes read as e-notation, which Number() takes back.
     return size !== 0 && (size >= 1e7 || size < 1e-4)
       ? value.toExponential().replace('e+', 'e')
       : String(value)

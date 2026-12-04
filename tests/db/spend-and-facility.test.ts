@@ -1,15 +1,3 @@
-/**
- * Money and facility use (migration 0100).
- *
- * Proves: any model can be the supplier list and an order can name a supplier
- * record from it (and only from it); a price is kept per order and read only by
- * the people who place orders; spend lines carry the price; an instrument's
- * recharge rate is set by instrument managers; usage lines clip hours to the
- * period and leave out cancelled bookings; project status counts experiments by
- * state; a scheduled report can only be set up by the right people, goes only
- * to current members, falls due on its own rhythm, is claimed once, and a queued
- * report email carries its files.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -24,7 +12,6 @@ const STEWARD = 'sf-steward'
 const MEMBER = 'sf-member'
 const OUTSIDER = 'sf-outsider'
 
-/** The call is refused for lack of standing. */
 function denied(promise: Promise<unknown>): Promise<void> {
   return expect(promise).rejects.toMatchObject({
     code: '42501',
@@ -101,7 +88,6 @@ const SUPPLIER_FIELDS = JSON.stringify([
   { field_name: 'email', label: 'Email' },
 ])
 
-/** A payload as text with its ids taken out, so amounts can be looked for. */
 function withoutIds(payload: unknown): string {
   return JSON.stringify(payload).replace(
     /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
@@ -144,8 +130,6 @@ describe('suppliers and prices', () => {
       ])
     ).rows[0]
 
-    // Only the people who place orders may place one, and a record outside the
-    // supplier list is refused.
     await denied(
       member.query(
         `SELECT api.mark_reagent_ordered($1, 'PO-1', null, null, $2::uuid, 120, 'GBP')`,
@@ -169,7 +153,6 @@ describe('suppliers and prices', () => {
     expect(placed.supplier).toBe('Fisher Scientific')
     expect(placed.supplier_record_id).toBe(supplier.id)
 
-    // The price is stored with an upper-case currency and read by the buyer only.
     const price = await steward.query(
       `SELECT total_price, currency FROM api.reagent_order_prices WHERE order_id = $1`,
       [order.id],
@@ -195,7 +178,6 @@ describe('suppliers and prices', () => {
       ]),
     )
 
-    // Spend lines carry the price for the buyer and no price for the member.
     const from = '2000-01-01T00:00:00Z'
     const to = '2100-01-01T00:00:00Z'
     const spend = await steward.query(
@@ -215,7 +197,6 @@ describe('suppliers and prices', () => {
     )
     expect(spendForMember.rows[0].total_price).toBeNull()
 
-    // Clearing a price removes it.
     await steward.query(`SELECT api.set_reagent_order_price($1, null, null)`, [
       order.id,
     ])
@@ -265,7 +246,6 @@ describe('instrument usage and recharge', () => {
       ]),
     ).rejects.toMatchObject({ code: '22023' })
 
-    // Three hours inside the period, one that spills over its start, one cancelled.
     await migrator.query(
       `INSERT INTO api.calendar_bookings
          (workspace_id,resource_id,project_id,title,status,starts_at,ends_at,created_by_user_id,cancelled_at)
@@ -366,10 +346,10 @@ describe('scheduled reports', () => {
 
     const saved = (await save(steward, 'Weekly spend', [STEWARD, OUTSIDER]))
       .rows[0]
-    // The outsider is not a member, so only the steward is kept.
+
     expect(saved.recipient_user_ids).toEqual([STEWARD])
     expect(new Date(saved.next_run_at).getTime()).toBeGreaterThan(Date.now())
-    // Weekly on Monday at 08:00 London time.
+
     const next = await migrator.query(
       `SELECT extract(dow FROM next_run_at AT TIME ZONE 'Europe/London')::int AS dow,
               extract(hour FROM next_run_at AT TIME ZONE 'Europe/London')::int AS hour
@@ -388,7 +368,6 @@ describe('scheduled reports', () => {
       ),
     ).rejects.toMatchObject({ code: '22023' })
 
-    // The owner can see and delete it; a member cannot see it.
     const seen = await member.query(`SELECT 1 FROM api.scheduled_reports`)
     expect(seen.rowCount).toBe(0)
     await denied(
@@ -401,7 +380,6 @@ describe('scheduled reports', () => {
     const steward = await actor(STEWARD)
     const saved = (await save(steward, 'Rolling', [STEWARD])).rows[0]
 
-    // Nothing is due yet.
     let claimed = await migrator.query(
       `SELECT * FROM internal.claim_due_scheduled_reports(10)`,
     )
@@ -418,13 +396,12 @@ describe('scheduled reports', () => {
     expect(new Date(claimed.rows[0].next_run_at).getTime()).toBeGreaterThan(
       Date.now(),
     )
-    // A second pass finds nothing: it was moved on in the same step.
+
     claimed = await migrator.query(
       `SELECT * FROM internal.claim_due_scheduled_reports(10)`,
     )
     expect(claimed.rowCount).toBe(0)
 
-    // Sending now is picked up on the next pass without moving the rhythm.
     const before = (
       await migrator.query(
         `SELECT next_run_at FROM api.scheduled_reports WHERE id = $1`,
@@ -438,7 +415,6 @@ describe('scheduled reports', () => {
     expect(claimed.rows.map((r) => r.id)).toEqual([saved.id])
     expect(claimed.rows[0].next_run_at).toEqual(before)
 
-    // A paused schedule is never claimed.
     await steward.query(`SELECT api.set_scheduled_report_active($1, false)`, [
       saved.id,
     ])
@@ -519,7 +495,6 @@ describe('change events', () => {
       'delete',
     ])
     for (const event of priceEvents) {
-      // Ids are random hex, so "120" can turn up inside one; look past them.
       expect(withoutIds(event.payload)).not.toMatch(/99\.5|120/)
     }
 
@@ -654,7 +629,7 @@ describe('money proposals from agents', () => {
     )
     expect(proposal.status).toBe('pending')
     expect(proposal.approval_policy).toBe('human_required')
-    // Nothing has happened yet.
+
     const before = await migrator.query(
       `SELECT status FROM api.reagent_orders WHERE id = $1`,
       [orderId],
@@ -857,7 +832,7 @@ describe('the pipeline action check in the database', () => {
           .map((argument) => [argument.name, null]),
       ),
     }))
-    // The check takes at most twenty actions at a time.
+
     for (let from = 0; from < actions.length; from += 20) {
       expect(await errors(actions.slice(from, from + 20))).toEqual([])
     }

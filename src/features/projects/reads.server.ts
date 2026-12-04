@@ -6,11 +6,6 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import type { DataClient } from '#/lib/data-client'
 
-/**
- * What the assistant can read about projects, folders, follows, the audit log
- * and SQL logins, as areas of `sheetbase.projects.read`. Each reads through the
- * same calls as the app, as the signed-in person.
- */
 export const PROJECTS_LAB_AREAS = {
   projects:
     'Projects with their client, lead, how many records and experiments each holds and when it last changed (openOnly: only those not archived; query narrows by name, key or client)',
@@ -35,7 +30,6 @@ const words = (query: string | undefined) =>
 const matches = (text: string, query: string | undefined) =>
   words(query).every((word) => text.toLowerCase().includes(word))
 
-/** Lists one of this area's reads, or null when the area is not one of them. */
 export async function listProjectsArea(
   input: { area: string; query?: string; openOnly?: boolean; limit?: number },
   context: { client: DataClient; workspaceId: string },
@@ -94,7 +88,7 @@ export async function listProjectsArea(
           records: row.record_count,
           experiments: row.experiment_count,
           last_activity_at: row.last_activity_at,
-          // The start of it: a long description is read from the project itself.
+
           description: row.description?.slice(0, 600) ?? null,
         }))
 

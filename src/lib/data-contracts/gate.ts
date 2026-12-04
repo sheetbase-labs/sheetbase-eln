@@ -1,11 +1,7 @@
-/**
- * What the check before an import or pipeline commit says, in words.
- */
 import { t } from '#/copy'
 import { kindLabel } from './rules'
 import type { ContractGateReport, ContractRuleResult } from './types'
 
-/** The block-mode rules that found a problem. */
 export function blockingResults(
   report: ContractGateReport,
 ): ContractRuleResult[] {
@@ -14,7 +10,6 @@ export function blockingResults(
   )
 }
 
-/** One line for a run log or an error: which rules broke. */
 export function describeGateBlock(report: ContractGateReport): string {
   const problems = blockingResults(report).map((result) =>
     result.field

@@ -29,8 +29,6 @@ describe('deriveReviewLifecycle', () => {
   })
 
   it('regression: amended predecessor stays superseded after its successor re-locks the record', () => {
-    // rev A signed -> amend to rev B -> rev B signed, record locked by B.
-    // Viewing A must show supersession, never the successor's lock.
     const lifecycle = deriveReviewLifecycle({
       submissionState: 'approved',
       lockedAt: '2026-08-26T12:00:00Z',
@@ -152,7 +150,6 @@ describe('buildAmendmentChain', () => {
       option('b1', 'submit', '2026-01-02T00:00:00Z', null),
     ])
 
-    // Two disconnected roots: the product case is one chain; no fake merge.
     expect(chain).toHaveLength(1)
   })
 

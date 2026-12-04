@@ -5,12 +5,6 @@ import { CommentPanel } from '#/components/comments/comment-panel'
 import { commentsQueryKeys } from '#/lib/comments-data'
 import type { CommentWire } from '#/lib/comments-data'
 
-/**
- * REV-004 anchored comments. The panel reads through a query, so these
- * stories seed the cache (or refuse the read) with a static client: the
- * threads, counts and composer below are the panel's own output with no
- * network involved.
- */
 const REVISION_ID = 'revision-1'
 const RECORD_ID = 'record-1'
 
@@ -146,19 +140,15 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Open and resolved threads, plus the composer. */
 export const RevisionComments: Story = {
   decorators: loaded(threads, commentsQueryKeys.forRevision(REVISION_ID)),
 }
 
-/** A reviewer's new comment becomes a private draft, not a sent comment. */
 export const ReviewerDraft: Story = {
   args: { onDraftComment: () => {} },
   decorators: loaded(threads, commentsQueryKeys.forRevision(REVISION_ID)),
 }
 
-/** Record-scoped comments: the composer is suppressed because the record
- * surface owns it, so the panel is a read. */
 export const RecordComments: Story = {
   args: {
     revisionId: undefined,
@@ -169,19 +159,16 @@ export const RecordComments: Story = {
   decorators: loaded(threads, commentsQueryKeys.forRecord(RECORD_ID)),
 }
 
-/** A viewer without write access can read threads but not reply. */
 export const ReadOnly: Story = {
   args: { canComment: false },
   decorators: loaded(threads, commentsQueryKeys.forRevision(REVISION_ID)),
 }
 
-/** Historical targets allow replies but not a fresh root comment. */
 export const NoFreshRoot: Story = {
   args: { canCreate: false },
   decorators: loaded(threads, commentsQueryKeys.forRevision(REVISION_ID)),
 }
 
-/** No threads on this revision: the panel's own empty state, not a blank list. */
 export const Empty: Story = {
   decorators: loaded([], commentsQueryKeys.forRevision(REVISION_ID)),
 }

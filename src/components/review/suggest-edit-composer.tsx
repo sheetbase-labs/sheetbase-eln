@@ -4,11 +4,6 @@ import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { encodeSuggestion } from '#/lib/review-suggestion'
 
-/**
- * Suggesting an edit in the reading room: the words the reviewer selected,
- * editable in place, with an optional reason. It joins the review's drafts and
- * goes to the author with the decision, like any other comment.
- */
 export function SuggestEditComposer({
   quote,
   onAdd,

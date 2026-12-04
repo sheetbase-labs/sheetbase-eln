@@ -1,10 +1,3 @@
-/**
- * A plugin step in the middle of a pipeline, against real PostgreSQL and the
- * runner's own Python worker: SQL -> plugin step -> SQL. The plugin turns the
- * table before it into a new one, the step after reads that as `previous`, and
- * a plugin that is gone or offers something else stops the run with a plain
- * message and writes nothing.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -317,8 +310,6 @@ async function run(steps: Array<Record<string, unknown>>) {
 }
 async function outputScaled(outputDatasetVersionId: string): Promise<number[]> {
   const { rows } = await migrator.query<{ numeric_value: string }>(
-    // A create output reuses its Dataset, so a Dataset Version also holds the
-    // rows of earlier runs; this run's rows are the ones no earlier version had.
     `select v.numeric_value
        from api.dataset_version_values v
        join api.dataset_schema_version_fields f on f.field_id = v.field_id
@@ -464,7 +455,7 @@ describe.skipIf(!pythonAvailable)('a plugin step between two steps', () => {
     ])
     expect(report.ok, JSON.stringify(report)).toBe(true)
     expect(report.run?.status).toBe('waiting')
-    // The person is shown what the plugin made: the three corrected rows.
+
     const prompt = await migrator.query<{
       form_schema: { proposal: { rows: Array<{ corrected: number }> } }
     }>(`select form_schema from api.pipeline_run_prompts where run_id = $1`, [
@@ -511,7 +502,7 @@ describe.skipIf(!pythonAvailable)('a plugin step between two steps', () => {
       tidy,
     ])
     expect(report.run?.status).toBe('waiting')
-    // The plugin goes away while the run waits, so the resumed run fails.
+
     installed = false
     const { deps, close } = await makeExecDeps(OWNER)
     const resumed = await resumePipelineRun(

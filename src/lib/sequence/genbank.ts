@@ -7,16 +7,11 @@ import type {
   Topology,
 } from './model'
 
-/** A parsed GenBank location: its parts and the strand they sit on. */
 export interface LocationParts {
   parts: FeaturePart[]
   strand: 1 | -1
 }
 
-/**
- * Read a GenBank location such as `complement(join(1..10,20..30))`, `<1..>50`
- * or `12`. Fuzzy ends are kept as plain positions.
- */
 export function parseLocation(raw: string): LocationParts {
   let text = raw.replace(/\s+/g, '')
   let strand: 1 | -1 = 1
@@ -132,8 +127,6 @@ function parseFeatures(
       qualifiers,
     })
 
-    // A join that wraps the origin of a circular sequence runs from its
-    // first part's start round to its last part's end.
     if (circular && parts.length > 1 && start > end && end <= length) {
       const f = features[features.length - 1]
       f.start = start
@@ -218,7 +211,6 @@ function parseRecord(block: string[]): ParsedSequence {
   }
 }
 
-/** Parse a GenBank flat file holding one or more records. */
 export function parseGenBank(text: string): ParsedSequence[] {
   const out: ParsedSequence[] = []
   let block: string[] = []

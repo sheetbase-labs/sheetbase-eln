@@ -1,7 +1,3 @@
-/**
- * SCI-04 database contract: new ChartSpec types are accepted, freeze pins a
- * Dataset Version, and later live Dataset edits do not rewrite frozen series.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -115,10 +111,7 @@ function signature(chart: {
   return [...chart.series]
     .map((item) => ({
       identifier: item.identifier,
-      // Freeze round-trips values through Postgres numeric/jsonb, which can
-      // shift re-materialised floats by a ULP or two depending on row order;
-      // round like the violin densities below so CI environments with a
-      // different row ordering still compare equal.
+
       ys: item.points
         .map((point) => Number(Number(point.y).toFixed(8)))
         .sort((a, b) => a - b),
@@ -228,8 +221,6 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  // Frozen Dataset Versions pin the creating user; they are immutable
-  // evidence, so this fixture does not delete the Dataset or owner.
   await migrator.query(`DELETE FROM api.records WHERE project_id=$1`, [
     PROJECT_A,
   ])
@@ -529,8 +520,7 @@ describe('SCI-04 visualisation freeze', () => {
       expect(rematerialised.state).toEqual(live.state)
       expect(signature(rematerialised)).toEqual(signature(live))
       expect(rematerialised.fit?.equation).toEqual(live.fit?.equation)
-      // R² accumulates ULP-level drift through the freeze round-trip; compare
-      // to 8dp instead of exact float equality.
+
       if (live.fit?.r2 == null || rematerialised.fit?.r2 == null) {
         expect(rematerialised.fit?.r2 ?? null).toEqual(live.fit?.r2 ?? null)
       } else {

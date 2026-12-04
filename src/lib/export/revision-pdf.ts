@@ -1,12 +1,3 @@
-/**
- * Internal PDF export of a signed revision.
- *
- * The bytes are rendered from the same server evidence package the ZIP export
- * uses (`revision_evidence_package`), never from live reads, so the PDF is the
- * revision as it was signed: its frozen blocks, a page of signatures with the
- * revision's integrity digest, and the verification code derived from it. It
- * reuses the portal PDF renderer so the two documents cannot drift apart.
- */
 import { z } from 'zod'
 
 import type { ClientPortalRecordDocument } from '#/lib/client-portal'
@@ -40,14 +31,13 @@ export interface RevisionPdfPackage {
   } | null
   blockSnapshot: unknown
   signatures: unknown[]
-  /** Optional: what the full report draws beyond the portal document. */
+
   sheetEvidence?: unknown
   files?: unknown[]
 }
 
 const signatureText = z.string().catch('')
 
-/** A short code a reader can quote to check the document against the audit trail. */
 export function verificationCodeFor(digest: string | null): string | null {
   if (!digest) return null
   const hex = digest.replace(/[^0-9a-f]/gi, '').toUpperCase()
@@ -57,16 +47,14 @@ export function verificationCodeFor(digest: string | null): string | null {
   return `${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`
 }
 
-/** The evidence package as the document the renderer draws. */
 export function revisionPackageToDocument(
   pkg: RevisionPdfPackage,
 ): ClientPortalRecordDocument {
-  // Legacy projection reads each original signature, including null failures.
   // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const signatures = (pkg.signatures as PackageSignature[]).map((s) => ({
     id: signatureText.parse(s.id),
     revisionId: signatureText.parse(s.revision_id) || pkg.revision.id,
-    // Preserve repeated native getter reads on string-valued signer names.
+
     // oxlint-disable-next-line anti-slop/no-runtime-typeof
     signerName: typeof s.signer_name === 'string' ? s.signer_name : null,
     signedAt: signatureText.parse(s.signed_at),
@@ -105,7 +93,6 @@ const fileSummary = z.object({
   byteSize: z.union([z.string(), z.number()]).transform(String),
 })
 
-/** The full signed-record report: cover, signatures, notebook and appendix. */
 export async function renderRevisionPdf(
   pkg: RevisionPdfPackage,
   options: {
@@ -156,7 +143,6 @@ export async function renderRevisionPdf(
   )
 }
 
-/** The portal's plain approved-record PDF, kept for the client portal. */
 export function renderPortalRevisionPdf(
   pkg: RevisionPdfPackage,
   options: { logo?: { bytes: Uint8Array; mediaType: string } | null } = {},

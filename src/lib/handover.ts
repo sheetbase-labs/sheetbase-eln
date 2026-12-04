@@ -1,11 +1,3 @@
-/**
- * Handing over a leaver's work (migration 0090).
- *
- * `preview_member_handover` counts what a person still holds that is open;
- * `hand_over_member_work` gives the chosen kinds of it to a colleague. The
- * database decides what can move; this module names the kinds of work and
- * reads the answer.
- */
 import type { DataClient } from './data-client'
 import { recordKindLabel } from './notebook-data'
 import { t } from '#/copy'
@@ -24,9 +16,7 @@ export type HandoverCategory =
   | 'instrument'
   | 'project_reviewer'
 
-/** One line of the handover table: a kind of work and how much is open. */
 export interface HandoverItem {
-  /** The name sent back to the database, e.g. `record:experiment`. */
   key: string
   label: string
   count: number

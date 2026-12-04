@@ -18,19 +18,6 @@ import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-// Command (cmdk-style, no extra package): a searchable list you drive from the keyboard.
-//   <Command label="Add block">
-//     <CommandInput placeholder="Search blocks" />
-//     <CommandList>
-//       <CommandEmpty>No blocks match.</CommandEmpty>
-//       <CommandGroup heading="Write"><CommandItem value="text" onSelect={…}>Text</CommandItem></CommandGroup>
-//     </CommandList>
-//   </Command>
-// Items filter themselves against the query (value + keywords) unless `shouldFilter={false}` (server search).
-// ↑ ↓ move, Home/End jump, ↵ selects, ⌘/Ctrl+↵ selects with `newTab`, ⌥↵ with `beside`, ⌥⇧↵ with `beside` and `below`, the pointer follows the mouse.
-// Groups with no visible items hide themselves. `loading` on the root (or <CommandLoading>) marks the
-// list busy and holds CommandEmpty back; <CommandInput> may carry the row's `trailing` controls.
-
 type Ctx = {
   query: string
   setQuery: (q: string) => void
@@ -41,10 +28,10 @@ type Ctx = {
   count: number
   loading: boolean
   setLoading: (l: boolean) => void
-  /** A CommandList is mounted, so the input may point aria-controls at it. */
+
   list: boolean
   setList: (mounted: boolean) => void
-  /** The ⌘/Ctrl state of the key press that activated the item (⌘↵ is a new tab). */
+
   modified: React.RefObject<boolean>
   beside: React.RefObject<boolean>
   below: React.RefObject<boolean>
@@ -60,7 +47,6 @@ const useCommand = () => {
   return c
 }
 
-/** The id an option's row carries, so the input can point at the active one. */
 const optionId = (listId: string, value: string) =>
   `${listId}-${value.replace(/[^\w-]/g, '_')}`
 
@@ -89,7 +75,7 @@ export function Command({
   onQueryChange?: (q: string) => void
   shouldFilter?: boolean
   loop?: boolean
-  /** The list is waiting on the server: marks it busy and holds CommandEmpty back. */
+
   loading?: boolean
 }) {
   const [queryState, setQueryState] = useState('')
@@ -121,7 +107,6 @@ export function Command({
     ) ?? []),
   ]
 
-  // After every render: keep the active item on a visible, enabled item, and count what is visible (for CommandEmpty).
   useLayoutEffect(() => {
     const els = items()
     const n = root.current?.querySelectorAll('[data-command-item]').length ?? 0
@@ -134,7 +119,7 @@ export function Command({
       if (first !== active) setActive(first)
     }
   })
-  // Start at the top whenever the query changes.
+
   useLayoutEffect(() => {
     setActive(items()[0]?.dataset.value ?? null)
   }, [query])
@@ -172,7 +157,7 @@ export function Command({
     } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       if (i >= 0) {
         e.preventDefault()
-        // ⌘/Ctrl+↵ asks for a new tab: the item reads that as it activates.
+
         modified.current = e.metaKey || e.ctrlKey
         beside.current = e.altKey && !modified.current
         below.current = beside.current && e.shiftKey
@@ -244,9 +229,9 @@ export function CommandInput({
 }: Omit<React.ComponentProps<'input'>, 'value' | 'onChange'> & {
   icon?: IconName | false
   onValueChange?: (value: string) => void
-  /** The row's own height, where a screen's header is not the default 44px. */
+
   rowClassName?: string
-  /** Controls beside the input in the same row (a scope select, a filter chip). */
+
   trailing?: React.ReactNode
 }) {
   const c = useCommand()
@@ -293,8 +278,7 @@ export function CommandList({
 }: React.ComponentProps<'div'> & { label?: string }) {
   const c = useCommand()
   const { setList } = c
-  // The input's aria-controls must not name an element that is not in the
-  // document: the listbox can be replaced by an empty or error panel.
+
   useLayoutEffect(() => {
     setList(true)
 
@@ -362,7 +346,7 @@ export function CommandItem({
   value: string
   keywords?: string[]
   disabled?: boolean
-  /** `newTab` is true for ⌘/Ctrl+↵; `beside` is true for ⌥↵, and `below` as well for ⌥⇧↵. */
+
   onSelect?: (
     value: string,
     newTab: boolean,
@@ -428,7 +412,6 @@ export function CommandEmpty({
   )
 }
 
-/** A loading row while results come from the server. Also marks the list busy. */
 export function CommandLoading({
   loading,
   label = t('common.states.searching'),
@@ -479,7 +462,6 @@ export function CommandSeparator({ className }: { className?: string }) {
   )
 }
 
-/** Footer with the keyboard hints (hidden on phones, where there is no keyboard). */
 export function CommandFooter({
   className,
   children,
@@ -514,7 +496,6 @@ export function CommandFooter({
   )
 }
 
-/** Command in a modal dialog (a bottom sheet on phones). The title is for screen readers. */
 export function CommandDialog({
   open,
   onOpenChange,
@@ -531,7 +512,6 @@ export function CommandDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        // Opened from the keyboard, often: it appears and goes at once.
         className={cn(
           'top-20 w-[min(560px,calc(100vw-32px))] transition-none',
           className,
@@ -546,7 +526,6 @@ export function CommandDialog({
   )
 }
 
-/** Command anchored to a trigger (a combobox-style picker). */
 export function CommandPopover({
   trigger,
   open,

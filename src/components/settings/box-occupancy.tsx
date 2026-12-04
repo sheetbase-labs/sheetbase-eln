@@ -14,11 +14,6 @@ import {
 import type { PositionCell } from '#/lib/storage-positions'
 import { cn } from '#/lib/utils'
 
-/**
- * A box as it is now: which positions hold a sample and which are free. A
- * taken position links to its sample. Links, not buttons, so a role that can
- * only view the section still opens them.
- */
 export function BoxOccupancy({
   boxId,
   name,

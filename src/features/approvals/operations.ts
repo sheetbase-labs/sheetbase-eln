@@ -1,18 +1,3 @@
-/**
- * Approvals: approve or return an approval request, approve, reject or ask for
- * changes on a review. One declaration each gives the token API entry, the MCP
- * action and the SDK methods; the webhook events (`approval.*`, `review.decided`)
- * are already in the event catalogue.
- *
- * Needs a personal token with `reviews:write`: the decision is the person's own,
- * made under their name, and the database applies the same rules as in the app
- * (approver role, assigned reviewer, independence, counts). In a regulated lab
- * these stay with a signed-in session. Signing, certifying, releasing a sample,
- * acknowledging a protocol and deciding an agent action are not operations.
- *
- * Not offered to the assistant or to pipelines: nothing decides for a person
- * without that person asking, so there is no card and no pipeline action.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 const NOTE = 'A note for the record, in a sentence or two.'

@@ -38,45 +38,32 @@ import type {
 } from './schedule-data'
 import { instantInZone, workspaceTimezone } from './booking-time'
 
-/** The wall-clock a new booking starts from. */
 const DEFAULT_START = '09:00'
 const DEFAULT_END = '10:00'
 
-/**
- * WORK-04.2 — the book-instrument dialog (DialogsRecord).
- *
- * It offers the workspace's instruments (INS display id and name — ADR-0054
- * makes the instrument the subject of a booking, so the picker reads the
- * registry), collects a label and a time range, and submits through the
- * canonical `create_booking` RPC with the instrument id as `resource_id`.
- * Availability, qualification and calibration stay the server's authority: the
- * dialog never pre-filters an instrument with a second availability or
- * qualification model, it surfaces the server's refusal (SB020 clash, SB115
- * unqualified, SB116 calibration overdue).
- */
 export interface BookingDialogProps {
   instruments: ScheduleInstrument[]
   defaultDate: string
   workspaceId: string | undefined
   onBooked: (booking: ScheduleBooking) => void
-  /** Preselects an instrument, e.g. a deep link from the instrument registry. */
+
   defaultResourceId?: string
-  /** Opens the dialog on mount, e.g. a deep link that asks to book. */
+
   defaultOpen?: boolean
-  /** A title to start from, e.g. the experiment the booking is for. */
+
   defaultTitle?: string
-  /** The experiment the booking is for; the booking then carries it. */
+
   experiment?: {
     id: string
     identifier: string
     title: string
     projectId?: string | null
   }
-  /** Samples the booking can name (the experiment's), all ticked to start. */
+
   sampleOptions?: BookableSample[]
-  /** Called when the person dismisses the dialog without booking. */
+
   onCancel?: () => void
-  /** Called after a repeating booking is set up, with what was made now. */
+
   onRepeated?: (made: Awaited<ReturnType<typeof createRepeat>>) => void
 }
 
@@ -95,12 +82,10 @@ export function BookDialog({
 }: BookingDialogProps) {
   const [open, setOpen] = useState(defaultOpen ?? false)
   const [resourceId, setResourceId] = useState(defaultResourceId ?? '')
-  // The default may arrive after the dialog opens (it is read from the record),
-  // so it is the value until the person types something of their own.
+
   const [typedTitle, setTitle] = useState<string | null>(null)
   const title = typedTitle ?? defaultTitle ?? ''
-  // Samples start ticked: an experiment's booking is for the samples it uses,
-  // so the person unticks what the run does not need.
+
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
 
   const chosenSamples = sampleOptions.filter(
@@ -124,24 +109,14 @@ export function BookDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // SB115/SB116 name an instrument the person can act on, so they carry a link.
   const [refusal, setRefusal] = useState<{
     code: 'SB115' | 'SB116'
     instrument: ScheduleInstrument
   } | null>(null)
 
-  // The zone a booking's wall clock means. Resolved once per opening and shown
-  // in the dialog so the person can see which clock From/To are read against;
-  // the same promise is what submit awaits, so the label cannot disagree with
-  // the instant that is written.
   const zonePromise = useRef<Promise<string | null> | null>(null)
   const [timeZone, setTimeZone] = useState<string | null>(null)
 
-  // The dialog's times belong to one booking: opening it restores the
-  // wall-clock defaults, and the date follows the view's anchor, so the next
-  // booking starts from the day the person is looking at rather than from
-  // whatever the last one left behind. The instrument resets to any preset the
-  // opener supplied, so a deep link keeps its selection across a cancel.
   const changeOpen = (next: boolean) => {
     if (next) {
       setDate(defaultDate)
@@ -187,10 +162,6 @@ export function BookDialog({
     setError(null)
 
     try {
-      // The person enters a wall clock, not an instant: the workspace's zone is
-      // what that wall clock means, and it is recorded with the booking. This
-      // is the same read the dialog showed, so the label cannot disagree with
-      // the instant that is written.
       const timezone = await (zonePromise.current ?? workspaceTimezone())
 
       if (!timezone) {
@@ -261,8 +232,6 @@ export function BookDialog({
       setResourceId('')
       setUnticked(new Set())
     } catch (e) {
-      // The server owns clash, qualification and calibration decisions; show
-      // its reason rather than guessing at availability in the dialog.
       const code = e instanceof DataClientError ? e.code : null
       const instrument = instruments.find((item) => item.id === resourceId)
 
@@ -368,10 +337,6 @@ export function BookDialog({
   )
 }
 
-/**
- * The instrument the booking is for, its training gaps and, when the workspace
- * has no instruments at all, what is missing rather than an empty picker.
- */
 function InstrumentField({
   instruments,
   resourceId,
@@ -399,8 +364,6 @@ function InstrumentField({
       />
       <TrainingNotice instrumentId={resourceId} />
       {instruments.length === 0 ? (
-        // A picker with nothing in it is a dead end; say what is missing
-        // rather than leaving "Choose…" as the only option.
         <p className="m-0 text-label text-fg-muted">
           {t('projects.bookDialog.noInstruments')}
         </p>
@@ -409,7 +372,6 @@ function InstrumentField({
   )
 }
 
-/** The experiment's samples, all ticked to start: the booking is for each of them. */
 function SampleChoices({
   sampleOptions,
   unticked,
@@ -440,7 +402,6 @@ function SampleChoices({
   )
 }
 
-/** The date and the two wall-clock times the booking covers. */
 function TimingFields({
   date,
   start,
@@ -485,11 +446,6 @@ function TimingFields({
   )
 }
 
-/**
- * The two instrument rules the server enforces at booking time, in plain words,
- * with the one place each is resolved. The server stays the authority; this only
- * says what its refusal means and where to go.
- */
 function BookingRefusal({
   code,
   instrument,
@@ -532,10 +488,6 @@ function BookingRefusal({
   )
 }
 
-/**
- * Before someone tries: the procedures this instrument asks for that they have
- * not been trained on. The server still decides when they book.
- */
 function TrainingNotice({ instrumentId }: { instrumentId: string }) {
   const gaps = useQuery({
     queryKey: ['booking-rules', 'gaps', instrumentId],

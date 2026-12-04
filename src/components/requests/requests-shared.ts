@@ -21,7 +21,6 @@ export function statusTone(status: RequestStatus, kind?: string): Tone {
   }
 }
 
-/** A request's status in words: the lab's own, or the request wording. */
 export function requestStatusWord(
   status: RequestStatus,
   kind?: string,
@@ -40,12 +39,10 @@ const REQUEST_WORDS = [
   'completed',
 ] as const
 
-/** The three answer shapes a request form collects, each with a text form. */
 const answerText = z.string()
 const answerNumber = z.number()
 const answerFlag = z.boolean()
 
-/** An answer as one line of text, or nothing when it has no text form. */
 function asText<Value>(answer: Value): string {
   const text = answerText.safeParse(answer)
 
@@ -62,7 +59,6 @@ function asText<Value>(answer: Value): string {
   return ''
 }
 
-/** The answers the form collected, labelled, in the order they were set. */
 export function requestDetails(
   request: RequestRow,
   fieldLabels: Map<string, string>,
@@ -75,7 +71,6 @@ export function requestDetails(
     .filter(([, value]) => value !== '')
 }
 
-/** The one line a list shows beside a title: the first few answers. */
 export function requestSummary(request: RequestRow): string {
   return Object.values(request.custom_fields ?? {})
     .map(asText)

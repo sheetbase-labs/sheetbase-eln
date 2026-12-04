@@ -1,9 +1,3 @@
-/**
- * Record pages say each thing once. Each journey checks the state a person
- * sees at every step, not only that a screen appears: what a section shows
- * before and after the data behind it exists, and what a button does to the
- * status it names.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -40,7 +34,6 @@ test('an empty project overview says so once, then lists its first experiment', 
   const project = await createProject(page, uniqueName('Quiet project'))
   await waitForHydration(page)
 
-  // Nothing yet: one line, and the one create button is the header's.
   await expect(page.getByText('Nothing here yet')).toBeVisible()
   await expect(page.getByText('No experiments yet')).toHaveCount(0)
   await expect(page.getByText('No milestones yet')).toHaveCount(0)
@@ -51,7 +44,6 @@ test('an empty project overview says so once, then lists its first experiment', 
     page.getByRole('button', { name: 'New experiment' }),
   ).toHaveCount(1)
 
-  // The first experiment turns the line into the experiments section.
   await createExperiment(page, project, uniqueName('First run'))
   await open(page, project)
   await expect(
@@ -67,16 +59,14 @@ test('an experiment shows its Review tab only once it has been submitted', async
   const title = uniqueName('Review tab')
   const id = await createExperiment(page, AAV9_PROJECT, title)
   await waitForHydration(page)
-  // The experiment's sections are addresses, so its tabs are links.
+
   const reviewTab = page.getByRole('link', { name: 'Review', exact: true })
 
-  // A draft has nothing to review.
   await expect(
     page.getByRole('link', { name: 'Notebook', exact: true }),
   ).toBeVisible()
   await expect(reviewTab).toHaveCount(0)
 
-  // Running it changes nothing yet.
   await page.getByRole('button', { name: 'Start experiment' }).click()
   const starting = page.getByRole('dialog')
   if (await starting.count()) {
@@ -87,7 +77,6 @@ test('an experiment shows its Review tab only once it has been submitted', async
   ).toBeVisible()
   await expect(reviewTab).toHaveCount(0)
 
-  // Submitted, the tab appears and the status follows.
   await page.locator('[contenteditable="true"]').first().click()
   await page.keyboard.type('Titre doubled at 72 h.')
   await page
@@ -114,17 +103,16 @@ test('a model record shows only the sections it uses and never says its type twi
   await expect(page.getByRole('tab', { name: 'Details' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Notebook' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'History' })).toBeVisible()
-  // None of these has anything yet, so none is offered.
+
   for (const name of ['Links', 'Sequences', 'Revisions', 'Signatures']) {
     await expect(page.getByRole('tab', { name, exact: true })).toHaveCount(0)
   }
 
-  // The breadcrumb names the model; the header does not repeat it as a fact.
   await expect(
     page.getByRole('link', { name: 'Analysis request' }).first(),
   ).toBeVisible()
   await expect(page.getByText(/^Type\s*Analysis request/)).toHaveCount(0)
-  // Nothing links here, so there is no "Used by 0" section either.
+
   await expect(page.getByRole('heading', { name: /^Used by/ })).toHaveCount(0)
   await expect(page.getByText('No records link to this one yet')).toHaveCount(0)
 })
@@ -136,7 +124,6 @@ test('a report keeps its status in the header and sends itself for review from t
   const id = await recordIdOf('RPT-2026-0004')
   await open(page, `/reports/${id}`)
 
-  // Draft: one status in the header, offering Send for review beside Generate.
   await expect(page.getByText('Draft').first()).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Send for review' }),
@@ -144,7 +131,7 @@ test('a report keeps its status in the header and sends itself for review from t
   await expect(
     page.getByRole('button', { name: 'Generate document' }),
   ).toBeVisible()
-  // The details panel no longer repeats the status or the project.
+
   const details = page.getByRole('complementary', { name: 'Readiness' })
   await expect(details.getByText('Status', { exact: true })).toHaveCount(0)
   await expect(details.getByText('Project', { exact: true })).toHaveCount(0)
@@ -156,7 +143,6 @@ test('a report keeps its status in the header and sends itself for review from t
   ).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible()
 
-  // Put it back so the seeded report is as it was.
   await page.getByRole('button', { name: 'Back to draft' }).click()
   await expect(page.getByText('Draft').first()).toBeVisible()
   await expect(
@@ -182,14 +168,14 @@ test('a pipeline offers Save draft only after a change and calls its log History
   await expect(
     page.getByRole('link', { name: 'Activity', exact: true }),
   ).toHaveCount(0)
-  // Nothing has changed, so there is nothing to save.
+
   await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0)
 })
 
 test('an instrument tucks Revoke into a row menu', async ({ page }) => {
   await signIn(page)
   await open(page, '/instruments/00000000-0000-4000-8000-0000000003a9')
-  // The row menu opens only once the page has hydrated.
+
   await waitForHydration(page)
 
   const revoke = page.getByRole('menuitem', { name: 'Revoke' })
@@ -201,7 +187,6 @@ test('an instrument tucks Revoke into a row menu', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(revoke).toHaveCount(0)
 
-  // The page does not repeat the booking or tell how to change intake.
   await expect(page.getByText('Next booking')).toHaveCount(0)
   await expect(
     page.getByText('This instrument is not set up as a robot.'),
@@ -237,7 +222,7 @@ test('an instrument says how data arrives in one section', async ({ page }) => {
 
   const intake = page.getByRole('heading', { name: 'How data gets in' })
   await expect(intake).toBeVisible()
-  // Live readings are a line inside it, not a second heading of their own.
+
   await expect(
     page.getByRole('heading', { name: 'Live readings' }),
   ).toHaveCount(0)
@@ -283,13 +268,11 @@ test('the dataset rows grid writes big numbers the way the workspace says', asyn
   const titre = page.getByRole('row', { name: /Capsid titre/ }).first()
 
   try {
-    // Decimal: the number is grouped, not a run of twelve digits.
     await setFormat('decimal')
     await open(page, `/datasets/${datasetId}/rows`)
     await expect(titre).toContainText('4,600,000,000,000')
     await expect(titre).not.toContainText('4600000000000')
 
-    // Scientific: the same value reads as a power of ten.
     await setFormat('scientific')
     await open(page, `/datasets/${datasetId}/rows`)
     await expect(titre).toContainText('4.6×10¹²')

@@ -1,4 +1,3 @@
-/** The tools the model gets for data contracts and lineage: cards that propose, nothing else. */
 import { rpcFamily } from '#/lib/assistant-rpc-cards.server'
 
 import { defineAssistantServer } from '../define.server'

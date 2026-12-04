@@ -10,11 +10,6 @@ import type {
 } from '#/lib/offline/replay'
 import { blockPayloadSummary } from './offline-edit-model'
 
-/**
- * What differs between the version saved by someone else and the one made
- * offline, as one flowing text: words only in the saved version are struck
- * through, words only in yours are highlighted.
- */
 export function BlockConflictDiff({
   edit,
   port,

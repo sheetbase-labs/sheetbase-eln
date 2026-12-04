@@ -1,12 +1,4 @@
 import { t } from '#/copy'
-/**
- * External credential scope vocabulary (API-01 contract §8).
- *
- * This is the only issuable vocabulary. `scientific:*` is removed, not
- * deprecated. API-07 enforces Core Dataset/Sheet scopes on the
- * external allowlist. The file scopes work on the file routes for personal tokens. Schema-authoring RPCs and human
- * attestation (submit / sign / amend / revision checks) stay fail-closed.
- */
 
 export const VALID_SCOPES = [
   'projects:read',
@@ -48,7 +40,6 @@ export function isValidScope(scope: string): scope is Scope {
   return VALID_SCOPES.some((candidate) => candidate === scope)
 }
 
-/** Admin UI grouping. `effective` means the current external allowlist honours it. */
 export const SCOPE_GROUPS: ReadonlyArray<{
   title: string
   description: string
@@ -160,10 +151,6 @@ export const SCOPE_GROUPS: ReadonlyArray<{
   },
 ]
 
-/**
- * The scope groups a workspace service credential may hold. Administration is
- * personal-token only, so the service-credential form must not offer it.
- */
 export const SERVICE_SCOPE_GROUPS = SCOPE_GROUPS.filter(
   (group) => !group.personalOnly,
 )

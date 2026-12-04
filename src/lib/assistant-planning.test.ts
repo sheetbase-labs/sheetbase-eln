@@ -4,7 +4,6 @@ import { runAssistantAction } from './assistant-booking'
 import { repeatDates } from './assistant-planning'
 import { createDataClient } from './data-client'
 
-/** A data client on a real transport, recording each RPC it is asked for. */
 function recordingClient() {
   const rpcs: Array<{ name: string; args: unknown }> = []
 

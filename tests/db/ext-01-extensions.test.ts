@@ -1,8 +1,3 @@
-/**
- * EXT-01 database proof: workspace-scoped extension registry, governed
- * lifecycle (install/enable/disable), fail-closed manifest validation,
- * per-call capability gating and audit trail — all against real Postgres.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -339,14 +334,12 @@ describe('EXT-01 extension-attributed authority', () => {
       extension.id,
     ])
 
-    // Declared and granted to the owner: passes silently.
     await owner.query(`select api.assert_extension_capability($1,$2,$3)`, [
       WS_A,
       extension.id,
       'record.create',
     ])
 
-    // Not declared by the manifest: denied even though the owner holds it.
     await expect(
       owner.query(`select api.assert_extension_capability($1,$2,$3)`, [
         WS_A,
@@ -355,7 +348,6 @@ describe('EXT-01 extension-attributed authority', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Declared but not granted to a viewer: denied.
     const viewer = await actor(VIEWER_A, WS_A)
     await expect(
       viewer.query(`select api.assert_extension_capability($1,$2,$3)`, [
@@ -365,7 +357,6 @@ describe('EXT-01 extension-attributed authority', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Disabled extensions cannot act.
     await owner.query(`select * from api.disable_extension($1,$2)`, [
       WS_A,
       extension.id,
@@ -475,7 +466,6 @@ describe('EXT-01 per-extension credentials', () => {
       scopes: ['projects:read'],
     })
 
-    // Installed but not enabled: calls cannot attribute.
     await expect(
       resolveExtensionCall(db, {
         credentialId: created.id,
@@ -490,7 +480,7 @@ describe('EXT-01 per-extension credentials', () => {
       WS_A,
       extension.id,
     ])
-    // Credential lacks the scope the call needs.
+
     await expect(
       resolveExtensionCall(db, {
         credentialId: created.id,
@@ -501,7 +491,6 @@ describe('EXT-01 per-extension credentials', () => {
       code: 'insufficient_scope',
     })
 
-    // Disabled again: calls stop attributing immediately.
     await owner.query(`select * from api.disable_extension($1,$2)`, [
       WS_A,
       extension.id,
@@ -516,7 +505,6 @@ describe('EXT-01 per-extension credentials', () => {
       code: 'extension_disabled',
     })
 
-    // Revoked credentials never attribute again, even once re-enabled.
     await owner.query(`select * from api.enable_extension($1,$2)`, [
       WS_A,
       extension.id,

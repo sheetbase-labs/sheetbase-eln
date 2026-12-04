@@ -18,9 +18,7 @@ describe('PLAT-02 metrics deployment wiring', () => {
     expect(env.SHEETBASE_METRICS_TOKEN).toContain(
       '${SHEETBASE_METRICS_TOKEN:-}',
     )
-    // The stale threshold is a fixed database policy (migration 0138) —
-    // deliberately absent from the deployment environment so it cannot be
-    // lowered via configuration or caller input.
+
     expect(env.SHEETBASE_CONNECTOR_RUN_STALE_SECONDS).toBeUndefined()
   })
 
@@ -55,8 +53,6 @@ describe('PLAT-02 alert contract', () => {
       (m) => m[0],
     )
     for (const name of new Set(metricNames)) {
-      // Backup/restore textfile signals are emitted by the ops scripts, not
-      // the app registry; everything else must exist in the registry.
       if (/^sheetbase_recovery_(backup|drill|readiness)_healthy$/.test(name)) {
         expect(rendered).toContain('sheetbase_recovery_${name}_healthy')
         continue

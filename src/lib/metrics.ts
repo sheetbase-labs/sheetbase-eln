@@ -1,28 +1,6 @@
-/**
- * PLAT-02 — application metrics. A small, coherent in-process registry that
- * renders the Prometheus text exposition format (version 0.0.4). No
- * dependencies; aggregation is per-process, which is correct for the single
- * app container deployment topology (per-instance metrics; aggregation and
- * history belong to the scraper, not the app).
- *
- * Cardinality policy: labels are bounded by construction. Every metric
- * declares the allowed values for its bounded labels; an unknown value is
- * folded to 'other' rather than creating a new time series. Request IDs, run
- * IDs, user IDs, workspace IDs, dataset IDs, filenames and scientific values
- * are never label values — they live in logs, correlated by request/run id.
- *
- * Operational surfaces that instrument themselves:
- *   - HTTP (db proxy + file byte routes): requests, status, duration
- *   - DB/PostgREST upstream: latency, public error categories
- *   - Connector runs: started/succeeded/failed, duration, connector type,
- *     bounded error codes
- *   - File operations: uploads/downloads, failures, bytes transferred
- */
-
 export type MetricsEnvironment =
   'development' | 'test' | 'staging' | 'production'
 
-/** HTTP route buckets. Never derived from request paths. */
 export const HTTP_ROUTES = [
   'db_proxy',
   'files_upload',
@@ -34,7 +12,6 @@ export const HTTP_ROUTES = [
 
 export type HttpRoute = (typeof HTTP_ROUTES)[number]
 
-/** Bounded connector error codes; anything else folds to 'other'. */
 export const CONNECTOR_ERROR_CODES = [
   'unexpected_error',
   'parse_failed',
@@ -60,7 +37,6 @@ export const CONNECTOR_TYPES = [
 
 export type ConnectorType = (typeof CONNECTOR_TYPES)[number]
 
-/** Bounded HTTP method vocabulary; anything else folds to 'other'. */
 export const HTTP_METHODS = [
   'GET',
   'POST',
@@ -75,7 +51,6 @@ export const FILE_OPERATIONS = ['upload', 'download'] as const
 
 export type FileOperation = (typeof FILE_OPERATIONS)[number]
 
-/** Bounded Dataset RPC operations observed at the same-origin proxy. */
 export const DATASET_RPC_OPERATIONS = [
   'query_dataset_rows',
   'query_dataset_version_rows',
@@ -86,7 +61,6 @@ export const DATASET_RPC_OPERATIONS = [
 
 export type DatasetRpcOperation = (typeof DATASET_RPC_OPERATIONS)[number]
 
-/** Bounded Pipeline stage vocabulary for duration histograms. */
 export const PIPELINE_STAGES = [
   'materialize_inputs',
   'transform',
@@ -102,7 +76,6 @@ export const PIPELINE_OUTCOMES = ['succeeded', 'failed', 'cancelled'] as const
 
 export const PIPELINE_TRIGGER_KINDS = ['manual', 'scheduled', 'event'] as const
 
-/** Bounded gateway model vocabulary. The AI-03 model allowlist is this list. */
 export const MODEL_NAMES = [
   'sheetbase-assist-1',
   'sheetbase-summarise-1',
@@ -110,12 +83,10 @@ export const MODEL_NAMES = [
 
 export type ModelName = (typeof MODEL_NAMES)[number]
 
-/** Bounded gateway call outcomes: ok, policy rejection, or provider error. */
 export const MODEL_OUTCOMES = ['ok', 'rejected', 'error'] as const
 
 export type ModelOutcome = (typeof MODEL_OUTCOMES)[number]
 
-/** Bounded gateway error codes for the error series. */
 export const MODEL_ERROR_CODES = [
   'model_not_allowed',
   'tool_not_allowed',
@@ -126,12 +97,10 @@ export const MODEL_ERROR_CODES = [
 
 export type ModelErrorCode = (typeof MODEL_ERROR_CODES)[number]
 
-/** Bounded row-count buckets for Dataset write/snapshot durations. */
 export const SIZE_BUCKETS = ['small', 'medium', 'large', 'xlarge'] as const
 
 export type SizeBucket = (typeof SIZE_BUCKETS)[number]
 
-/** Map a row count onto the bounded size-bucket vocabulary. */
 export function sizeBucketFor(rows: number): SizeBucket {
   if (rows < 1_000) return 'small'
 
@@ -164,10 +133,6 @@ function foldBounded(allowed: readonly string[], value: string): string {
   return allowed.includes(value) ? value : 'other'
 }
 
-/**
- * Reads one label by name, keeping the absent case in the type: a bare index
- * read is typed non-optional, so the hasOwn guard states what a missing label is.
- */
 function labelValue(values: Labels, name: string): string | undefined {
   return Object.hasOwn(values, name) ? values[name] : undefined
 }
@@ -186,11 +151,6 @@ function labelKey(names: readonly string[], values: Labels): string | null {
   return parts.join(',')
 }
 
-/**
- * Looks up a bounded-label declaration. The hasOwn guard gives a genuine
- * `readonly string[] | undefined` (a bare index read is typed non-optional
- * and trips the unnecessary-condition rule).
- */
 function bounderFor(
   bounders: Record<string, readonly string[]>,
   name: string,
@@ -215,7 +175,6 @@ export class Counter {
     this.labelNames = labelNames
   }
 
-  /** Increments the counter; unknown bounded label values fold to 'other'. */
   inc(values: Labels = {}, by = 1): void {
     const bounded: Labels = {}
 
@@ -238,8 +197,6 @@ export class Counter {
     ]
 
     if (this.values.size === 0) {
-      // Prometheus requires at least a series or nothing; emit the zero
-      // series for the unlabelled case so the metric always exists.
       if (this.labelNames.length === 0) lines.push(`${this.name} 0`)
     } else {
       for (const [key, value] of this.values) {
@@ -272,7 +229,6 @@ export class Histogram {
     this.labelNames = labelNames
   }
 
-  /** Observes one value in seconds; unknown bounded label values fold. */
   observe(values: Labels, seconds: number): void {
     const bounded: Labels = {}
 
@@ -329,10 +285,6 @@ export class Histogram {
   }
 }
 
-/**
- * A gauge: an instantaneous value that can be set, incremented or
- * decremented. Rendered with Prometheus `gauge` type.
- */
 export class Gauge {
   readonly values = new Map<string, number>()
   readonly labelNames: readonly string[]
@@ -389,10 +341,6 @@ export class Gauge {
   }
 }
 
-/**
- * The application registry. One instance per process; tests may build their
- * own via `createMetricsRegistry()` for isolation.
- */
 export function createMetricsRegistry() {
   const httpRequests = new Counter(
     'sheetbase_http_requests_total',
@@ -480,7 +428,6 @@ export function createMetricsRegistry() {
     { operation: FILE_OPERATIONS },
   )
 
-  // PLAT-05 — Dataset/Pipeline/Scheduler scale observability.
   const datasetRpcDuration = new Histogram(
     'sheetbase_dataset_rpc_duration_seconds',
     'Dataset/Pipeline RPC duration observed at the same-origin proxy.',
@@ -556,8 +503,6 @@ export function createMetricsRegistry() {
     [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
   )
 
-  // AI-03 — Governed model-call boundary telemetry. `model` folds unknown
-  // values to `other`, so fail-closed rejections never widen cardinality.
   const modelCalls = new Counter(
     'sheetbase_model_calls_total',
     'Governed model calls by model and outcome.',
@@ -645,7 +590,7 @@ export function createMetricsRegistry() {
     modelCost,
     modelErrors,
     modelDuration,
-    /** Renders the Prometheus text exposition format. */
+
     render(): string {
       const all = [...metrics, ...histograms, ...gauges]
 
@@ -656,10 +601,8 @@ export function createMetricsRegistry() {
 
 export type MetricsRegistry = ReturnType<typeof createMetricsRegistry>
 
-/** Process-wide registry used by instrumented surfaces. */
 export const metrics: MetricsRegistry = createMetricsRegistry()
 
-/** Folds an arbitrary connector error code onto the bounded label set. */
 export function boundedConnectorErrorCode(
   code: string | null | undefined,
 ): string {

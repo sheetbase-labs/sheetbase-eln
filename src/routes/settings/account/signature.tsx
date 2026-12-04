@@ -60,11 +60,6 @@ import {
 import { useRegulatedLab } from '#/lib/regulated-lab'
 import { t } from '#/copy'
 
-/** The person's own electronic signature (the Account section of Settings):
- * you certify it for the workspace. The workspace policy lives under
- * Electronic signatures. Certification is a per-user attestation (SIGN-003),
- * never a record write. */
-/** The three signature meanings, as the reference describes them. */
 const MEANING_ROWS = [
   {
     meaning: 'Authored',
@@ -105,12 +100,6 @@ const signatureMeaningColumns: RegistryColumn<(typeof MEANING_ROWS)[number]>[] =
     },
   ]
 
-/**
- * Regulated signing always re-establishes the account session, and the step-up
- * boundary deliberately refuses the auth-free development identity. This tells
- * the surface whether a real sign-in exists, so it can explain an unavailable
- * control instead of offering one whose every attempt ends in a 401.
- */
 const getSigningAvailability = createServerFn({ method: 'GET' }).handler(
   async () => {
     const { isDevAuthFreeEnabled } = await import('#/lib/auth')
@@ -120,7 +109,6 @@ const getSigningAvailability = createServerFn({ method: 'GET' }).handler(
 )
 
 export const Route = createFileRoute('/settings/account/signature')({
-  // A page that sent the person here to certify hands over where to go back to.
   validateSearch: (search): { returnTo?: string } => {
     const returnTo = safeReturnTo(search.returnTo)
 
@@ -130,11 +118,6 @@ export const Route = createFileRoute('/settings/account/signature')({
   component: MySignature,
 })
 
-/**
- * J-SET-02: nobody can verify their own identity, so a sole owner needs a
- * second administrator before they can certify. Say who that could be now, or
- * how to get one.
- */
 export function VerificationPath({
   requested,
   canInvite,
@@ -210,7 +193,7 @@ function useSignatureCertification() {
   const queryClient = useQueryClient()
   const [agreed, setAgreed] = useState(false)
   const [password, setPassword] = useState('')
-  // Withdrawing revokes signing eligibility for every record, so it asks first.
+
   const [confirmWithdraw, setConfirmWithdraw] = useState(false)
 
   const certifications = useQuery({
@@ -223,7 +206,6 @@ function useSignatureCertification() {
     enabled: Boolean(workspaceId),
   })
 
-  // Who could verify me: the other active owners and administrators.
   const otherAdmins = useQuery({
     queryKey: workspaceAdminsKey(workspaceId),
     queryFn: async () =>

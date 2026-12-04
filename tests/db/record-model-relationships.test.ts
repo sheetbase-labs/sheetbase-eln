@@ -1,14 +1,3 @@
-/**
- * MDL-02.1 (ADR-0051) — typed relationship rules for workspace-owned record
- * models.
- *
- * Proves: a workspace record model (`api.record_models`) can be the source of
- * a relationship rule targeting a built-in record-backed model; another
- * workspace cannot configure a rule for a model it does not own and cannot see
- * that workspace's rules; an unknown source key is refused (SB071, both through
- * the stewardship RPC and the guard trigger); built-in sources keep working;
- * and a declared workspace-model rule actually constrains link creation.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -53,8 +42,7 @@ async function createModel(
     `SELECT * FROM api.create_workspace_model($1, $2, $3, $4, $5)`,
     [workspaceId, key, name, prefix, null],
   )
-  // MDL-03: a workspace model needs a published version before records may be
-  // created from it; seed version 1 directly (no approval flow under test here).
+
   await migrator.query(
     `INSERT INTO api.record_model_versions(workspace_id, model_id, version, revision, lifecycle, definition, published_at, created_by_user_id, updated_by_user_id)
      SELECT $1, $2, 1, 1, 'published', '{"fields":[]}'::jsonb, now(), api.current_user_id(), api.current_user_id()`,
@@ -170,12 +158,12 @@ describe('typed relationships for workspace record models', () => {
 
   it('refuses an unknown source model key with SB071', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Through the stewardship RPC...
+
     await expectDenied(
       configureRule(owner, WS_A, 'ghost_model', 'sample', 'sample'),
       'SB071',
     )
-    // ...and through the guard trigger if the RPC is bypassed.
+
     await expectDenied(
       migrator.query(
         `INSERT INTO api.model_relationship_rules
@@ -190,13 +178,12 @@ describe('typed relationships for workspace record models', () => {
 
   it('refuses another workspace its own view or use of the model', async () => {
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
-    // WS_B does not own `cell_bank`, so it cannot declare a rule for it:
-    // the key is neither a built-in kind nor a WS_B record model.
+
     await expectDenied(
       configureRule(ownerB, WS_B, 'cell_bank', 'sample', 'sample'),
       'SB071',
     )
-    // WS_A's rules stay invisible to WS_B.
+
     const seenByB = await ownerB.query(
       `SELECT id FROM api.model_relationship_rules WHERE workspace_id = $1`,
       [WS_A],
@@ -218,7 +205,7 @@ describe('typed relationships for workspace record models', () => {
       link_type: 'sample',
       target_model_key: 'sample',
     })
-    // A built-in that is not record-backed is still refused as a source.
+
     await expectDenied(
       configureRule(owner, WS_A, 'project', 'sample', 'sample'),
       'SB071',
@@ -227,7 +214,7 @@ describe('typed relationships for workspace record models', () => {
 
   it('enforces a workspace model rule when links are created', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Re-declare the cell_bank -> sample rule so this test is order-independent.
+
     await configureRule(owner, WS_A, 'cell_bank', 'sample', 'sample', 0, null)
 
     const cell = await createRecord(owner, PROJECT_A, 'cell_bank', 'CB source')
@@ -252,8 +239,6 @@ describe('typed relationships for workspace record models', () => {
     })
     expect(allowed.target_record_id).toBe(sample.id)
 
-    // The source model's world is closed once it has a rule: an undeclared
-    // target fails closed with SB080.
     await expect(
       createLink(owner, cell.id, {
         kind: 'material',

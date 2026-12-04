@@ -1,8 +1,3 @@
-/**
- * OPS-007 integration proof for report definitions, ordered sections, frozen
- * evidence binding, validation, deterministic generation, locked revisions
- * and RLS isolation.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -57,8 +52,7 @@ beforeAll(async () => {
      INSERT INTO api.projects (id, workspace_id, key, title, lead_user_id) VALUES
       ('${PROJ_A}', '${WS_A}', 'ops007-proj-a', 'OPS007 Project A', '${OWNER_A}');`,
   )
-  // Seed a record + frozen revision in workspace A with a block the section can
-  // bind to. The revision insert trigger derives canonical_snapshot and digest.
+
   await migrator.query(
     `INSERT INTO api.records (workspace_id, project_id, kind, identifier, title, created_by_user_id) VALUES
       ('${WS_A}', '${PROJ_A}', 'experiment', 'EXP-2025-OPS7', 'Stability Experiment', '${OWNER_A}');`,
@@ -77,8 +71,6 @@ beforeAll(async () => {
   )
   revAId = revRows[0].id
 
-  // A second record + revision whose record will be locked, to test locked
-  // revision binding and deterministic generation.
   await migrator.query(
     `INSERT INTO api.records (workspace_id, project_id, kind, identifier, title, created_by_user_id) VALUES
       ('${WS_A}', '${PROJ_A}', 'experiment', 'EXP-2025-OPS7L', 'Locked Experiment', '${OWNER_A}');`,
@@ -250,7 +242,7 @@ describe('OPS-007 bind_report_section_source (frozen evidence)', () => {
         `SELECT * FROM api.bind_report_section_source($1, $2, $3, '{}'::jsonb)`,
         [WS_A, section.id, revAId],
       ),
-      // The 0323 entry guard fails closed before the workspace check.
+
       '42501',
     )
   })
@@ -281,9 +273,9 @@ describe('OPS-007 validate_report', () => {
   it('reports stale live references and missing sources', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const report = await createReport(owner, 'Validation report')
-    // Stale: non-free-text section with no frozen revision.
+
     await addSection(owner, report.id, 'Stale section', 'revision_block')
-    // Valid: bound frozen block.
+
     const validSec = await addSection(
       owner,
       report.id,
@@ -334,7 +326,6 @@ describe('OPS-007 generate_report (deterministic)', () => {
     expect(gen1.output_html).toContain('<!DOCTYPE html>')
     expect(gen1.report_version).toBe(1)
 
-    // Regenerate: identical inputs must produce an identical checksum.
     const { rows: gen2Rows } = await owner.query(
       `SELECT * FROM api.generate_report($1, $2, 'html')`,
       [WS_A, report.id],
@@ -529,7 +520,7 @@ describe('OPS-007 report_generations audit + RLS', () => {
       [report.id],
     )
     expect(ownGens[0].n).toBeGreaterThanOrEqual(1)
-    // A member of workspace B cannot see workspace A generations.
+
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
     const { rows: crossGens } = await ownerB.query(
       `SELECT count(*)::int AS n FROM api.report_generations WHERE report_id=$1`,

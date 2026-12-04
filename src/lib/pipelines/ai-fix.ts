@@ -3,29 +3,19 @@ import { extractJsonObject } from '../ai-import-mapping'
 import { validatePipelineConfig } from './config'
 import type { PipelineConfig } from './config'
 
-/**
- * AI help for a failed pipeline run. The model reads what failed (the error,
- * the log, the step that stopped) and answers with a plain explanation plus,
- * when a code change would fix it, one corrected statement for one step.
- *
- * Nothing here writes. `applyStepFix` only builds the configuration a draft
- * version would hold; the page saves it through the ordinary draft calls and
- * the pipeline is never published by this path.
- */
-
 export interface RunFailureFacts {
   errorCode: string | null
   errorMessage: string | null
-  /** The last error-level log lines, oldest first. */
+
   logLines: string[]
-  /** The step the run stopped on, when it could be told. */
+
   failedStep: string | null
   config: Partial<PipelineConfig>
 }
 
 export interface StepFix {
   explanation: string
-  /** The name of a SQL or Python step of the version. */
+
   target: string
   language: 'sql' | 'python'
   statement: string
@@ -60,14 +50,12 @@ function codeSteps(config: Partial<PipelineConfig>) {
 }
 
 function stepStatements(config: Partial<PipelineConfig>): string[] {
-  // Only SQL and Python steps hold code to fix.
   return codeSteps(config).map(
     (step) =>
       `Step "${step.name}" (${step.language}):\n${step.statement.slice(0, MAX_STATEMENT_CHARS)}`,
   )
 }
 
-/** The statement currently held by a target, or null when it does not exist. */
 export function statementOf(
   config: Partial<PipelineConfig>,
   target: string,
@@ -87,7 +75,6 @@ export const FIX_INSTRUCTION = [
   '{"explanation": "2-4 short sentences", "fix": {"target": "<step name from the supplied steps>", "language": "sql" | "python", "statement": "<the full corrected statement>"}}',
 ].join('\n')
 
-/** The text half of the prompt: what failed, with the code that ran. */
 export function buildFixText(facts: RunFailureFacts): string {
   const parts = [
     `Error code: ${facts.errorCode ?? 'none'}`,
@@ -112,11 +99,6 @@ export function buildFixText(facts: RunFailureFacts): string {
   return parts.join('\n\n')
 }
 
-/**
- * Read the model's reply. Anything that is not the agreed shape, or that
- * targets a step the pipeline does not have, comes back as an explanation
- * only. Plain prose is kept as the explanation so a chatty model still helps.
- */
 export function parseFailureReply(
   text: string,
   config: Partial<PipelineConfig>,
@@ -144,7 +126,6 @@ export function parseFailureReply(
     !current ||
     !statement ||
     statement.length > MAX_STATEMENT_CHARS * 3 ||
-    // The fix may rewrite a step but never change what language it runs in.
     f.language !== current.language ||
     statement === current.statement.trim()
   ) {
@@ -157,11 +138,6 @@ export function parseFailureReply(
   }
 }
 
-/**
- * The configuration a draft would hold with the fix applied, or the problems
- * that stop it from being a valid pipeline. The base is the draft when one
- * exists (so work already in it is kept), otherwise the version that failed.
- */
 const draftObjectEnvelope = z.looseObject({})
 
 const draftObject = z.custom<z.infer<typeof draftObjectEnvelope>>(
@@ -193,7 +169,6 @@ export function applyStepFix(
 
   const draft = structuredClone(decoded.data)
 
-  // Older drafts may omit the empty lists; they mean the same as empty.
   draft.parameters ??= []
   draft.inputs ??= []
 

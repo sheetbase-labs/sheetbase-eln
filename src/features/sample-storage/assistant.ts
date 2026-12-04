@@ -1,4 +1,3 @@
-/** The sample and storage cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isSampleStorageAction } from './cards'
 import type { SampleStorageAction, SampleStorageProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isSampleStorageAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runSampleStorageAction } = await import('./cards-run')
 
     return runSampleStorageAction(client, action)

@@ -1,7 +1,3 @@
-/**
- * Ontology term lookup (EBI OLS), for the term picker. Thin wrapper around the
- * testable handler in src/lib/ontology/routes.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleOntologySearch } from '#/lib/ontology/routes'

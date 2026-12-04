@@ -44,7 +44,7 @@ describe('Table', () => {
     )
 
     expect(getByText('No members yet')).toBeTruthy()
-    // The header row and the one state row: never a body with nothing in it.
+
     expect(getAllByRole('row')).toHaveLength(2)
   })
 

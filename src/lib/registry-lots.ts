@@ -1,7 +1,3 @@
-/**
- * Lots of a registry entry: batches made from the registry's lot model and
- * linked back to the entry they are a lot of.
- */
 import type { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -16,7 +12,6 @@ export interface RegistryLot {
   archived: boolean
 }
 
-/** Makes a lot of an entry; the registry's lot model says what kind of record it is. */
 export async function addRegistryLot<T>(
   client: DataClient,
   input: {

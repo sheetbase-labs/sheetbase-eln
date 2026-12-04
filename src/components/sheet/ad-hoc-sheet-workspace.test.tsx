@@ -51,7 +51,6 @@ function instance(): SheetInstance {
   }
 }
 
-/** One neutral change targeting a display column index. */
 function cellChange(
   columnIndex: number,
   previous: SheetbaseGridCellValue,
@@ -127,7 +126,6 @@ describe('AdHocSheetWorkspace', () => {
 const countFieldId = '15000000-0000-4000-8000-000000000001'
 const statusFieldId = '15000000-0000-4000-8000-000000000002'
 
-/** Typed fixture covering the GRID-03 editor surface. */
 function typedInstance(): SheetInstance {
   const base = instance()
 
@@ -231,12 +229,11 @@ describe('CanonicalSheetEditor typed editing and validation UX (GRID-03)', () =>
     expect(columns).toEqual([
       expect.objectContaining({ type: 'number' }),
       expect.objectContaining({ type: 'date' }),
-      // GRID-03 review fix: HT 18's date editor is date-only and rejects
-      // canonical …Z instants; timestamps keep a text editor + UTC coercion.
+
       expect.objectContaining({ type: 'datetime' }),
       expect.objectContaining({
         type: 'select',
-        // Canonical vocabulary: active options only, displayed by label.
+
         options: ['Active', 'Paused'],
         displayText: expect.any(Function),
       }),
@@ -329,7 +326,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     expect(
       screen.getByRole('separator', { name: 'Resize column A' }),
     ).toBeTruthy()
-    // Persisted sorts restore as presentation state.
+
     openColumnMenu(0)
     expect(
       screen
@@ -338,7 +335,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     ).toBe(true)
     expect(screen.getByRole('button', { name: '↓ Desc' })).toBeTruthy()
     expect(screen.getByLabelText('Filter condition')).toBeTruthy()
-    // The column menu keeps the freeze/hide surface for the wrapper to render.
+
     expect(
       screen.getByRole('button', { name: 'Freeze up to this column' }),
     ).toBeTruthy()
@@ -348,7 +345,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     expect(
       screen.getByRole('button', { name: 'Hide selected columns' }),
     ).toBeTruthy()
-    // Widths resolve through the persisted per-column map.
+
     expect(
       screen
         .getByRole('separator', { name: 'Resize column A' })
@@ -372,7 +369,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     }
 
     await mountWorkspace(<AdHocSheetWorkspace instance={withHidden} />)
-    // Display-only concealment: the hidden column is not rendered.
+
     expect(
       screen.getAllByRole('columnheader').map((column) => column.textContent),
     ).not.toContain(expect.stringContaining('Count (cells)'))
@@ -392,7 +389,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
 
   it('freezes and unfreezes columns through the working-view controls', async () => {
     const user = userEvent.setup()
-    // Frozen state starts at zero: freeze controls only the leftmost columns.
+
     const cold = typedInstance()
     await mountWorkspace(<AdHocSheetWorkspace instance={cold} />)
     await user.click(screen.getByRole('button', { name: 'Columns' }))
@@ -413,7 +410,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
         }),
       }),
     )
-    // Start frozen: unfreezing decrements through the same state path.
+
     cleanup()
     const frozen = typedInstance()
     frozen.state = {
@@ -501,7 +498,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     await view.rerender(
       <AdHocSheetWorkspace instance={{ ...current, revision: 2, state }} />,
     )
-    // The wrapper resets its own visual index map once the caller persists.
+
     await waitFor(() =>
       expect(columnHeader(0).textContent).toContain('Observed'),
     )
@@ -511,8 +508,6 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
   it('persists a sort as presentation state and guards identical restores', async () => {
     const current = typedInstance()
 
-    // The first persist resolves to state that already carries the new sort,
-    // so the restored state must not re-write identical state.
     const updated: SheetInstance = {
       ...current,
       revision: 2,
@@ -543,7 +538,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
       ),
     )
     const callsAfterFirst = workspaceHttp.update.mock.calls.length
-    // The parent hands the saved instance back down, as it does in the app.
+
     cleanup()
     await mountWorkspace(<AdHocSheetWorkspace instance={updated} />)
     openColumnMenu(0)
@@ -619,7 +614,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
       ),
     )
     const callsAfterFirst = workspaceHttp.update.mock.calls.length
-    // The parent hands the saved instance back down, as it does in the app.
+
     cleanup()
     await mountWorkspace(<AdHocSheetWorkspace instance={updated} />)
     openColumnMenu(0)
@@ -643,7 +638,7 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     await user.click(screen.getByRole('button', { name: 'Columns' }))
     await user.click(screen.getByRole('button', { name: 'Save view' }))
     cleanup()
-    // A fresh editor with canonical presentation restores the saved view.
+
     await mountWorkspace(<AdHocSheetWorkspace instance={typedInstance()} />)
     await user.click(screen.getByRole('button', { name: 'Columns' }))
     await user.click(screen.getByRole('button', { name: 'Restore view' }))

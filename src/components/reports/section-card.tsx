@@ -28,12 +28,6 @@ import type { ReportSection } from '#/lib/reports'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/**
- * One section of the report, in the order it will appear. A text section is
- * edited in place; an evidence section shows the block it froze and whether
- * its source still matches. A locked report shows both without controls.
- */
-/** Stands in for the record's identifier while the sentence is split around it. */
 const SOURCE_MARK = '\u0001'
 
 export function SectionCard({
@@ -181,7 +175,6 @@ export function SectionCard({
   )
 }
 
-/** A section's title, its badge and its controls, or its heading when locked. */
 function SectionHeader({
   section,
   index,
@@ -256,7 +249,6 @@ function SectionHeader({
   )
 }
 
-/** Where an evidence section came from, and the block it froze. */
 function SectionSource({
   section,
   frozen,

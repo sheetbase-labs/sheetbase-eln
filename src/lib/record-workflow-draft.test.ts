@@ -140,7 +140,6 @@ describe('a workflow draft', () => {
       startAt(moved, 'in_progress').statuses.filter((s) => s.isInitial),
     ).toHaveLength(1)
 
-    // Removing the start hands it to the next Not started status.
     expect(
       removeStatus(moved, uid).statuses.find((s) => s.isInitial)?.key,
     ).toBe('draft')
@@ -202,7 +201,7 @@ describe('rules that need statuses', () => {
     expect(draft.statuses.find((s) => s.setBy === 'return')?.category).toBe(
       'active',
     )
-    // The one Done status becomes the approval, so only an approval reaches Done.
+
     expect(draft.statuses.find((s) => s.setBy === 'approval')?.category).toBe(
       'done',
     )

@@ -6,7 +6,6 @@ export const Route = createFileRoute('/experiments/$expId/samples')({
   component: SamplesRoute,
 })
 
-/** The samples tab reads its experiment from the route it is mounted under. */
 function SamplesRoute() {
   const { expId } = Route.useParams()
 

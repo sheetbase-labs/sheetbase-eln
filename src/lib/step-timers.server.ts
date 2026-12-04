@@ -1,22 +1,9 @@
-/**
- * Step timers: the sweep that tells people a timer has ended.
- *
- * The page alerts on its own while it is open. This covers the rest: it writes
- * the bell notification for every timer that has ended, so someone who locked
- * their phone or closed the tab finds it waiting (and gets an email if they
- * asked for those). One call to `internal.sweep_step_timers()` does it all, in
- * one transaction.
- *
- * Same start pattern as the other sweeps: an unref'd interval, never started
- * under test runners unless explicitly enabled.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from './logger'
 
-/** A timer is a matter of minutes, so the bell should follow within half a minute. */
 export const STEP_TIMER_INTERVAL_MS = 20_000
 
 export interface StepTimerConnection {
@@ -31,7 +18,6 @@ export interface StepTimerDeps {
   connect: () => Promise<StepTimerConnection>
 }
 
-/** Run one sweep and return how many timers it notified. */
 export async function sweepStepTimers(deps: StepTimerDeps): Promise<number> {
   const conn = await deps.connect()
 
@@ -49,11 +35,6 @@ export async function sweepStepTimers(deps: StepTimerDeps): Promise<number> {
 let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 
-/**
- * The process-wide started flag. A development reload evaluates this module
- * again while the first scheduler's interval is still live, so the guard has
- * to live on `globalThis`, not in this module's scope.
- */
 declare global {
   var __sheetbaseStepTimerSchedulerStarted: boolean | undefined
 }
@@ -107,7 +88,6 @@ export function startStepTimerScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopStepTimerScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

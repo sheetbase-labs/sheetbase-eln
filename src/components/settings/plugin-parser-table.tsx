@@ -9,11 +9,6 @@ import { t } from '#/copy'
 
 type PluginParser = RunnerItem<ExtensionInstrumentParserDeclaration>
 
-/**
- * Instrument parsers that installed plugins add. They read an instrument's own
- * file during an import; they are not versioned or approved here, because the
- * plugin is what an administrator installed and switched on.
- */
 export function PluginParserTable() {
   const parsers = useExtensionPoints().data['instrument-parsers']
 

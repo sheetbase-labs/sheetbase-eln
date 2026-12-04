@@ -5,11 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { CanonicalSheetEditor } from '#/components/sheet/canonical-sheet-workspace'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
 
-/**
- * The composed Sheet editor on its own, with a static instance: an ad-hoc
- * worksheet carrying local fields, so the grid renders real values without a
- * Dataset binding and therefore without any read.
- */
 const FIELD_ID = '0198d970-e266-4000-8000-00000000f001'
 const ROW_A = '0198d970-e266-4000-8000-0000000a0001'
 const ROW_B = '0198d970-e266-4000-8000-0000000a0002'
@@ -110,10 +105,8 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = { render: () => <Harness /> }
 
-/** Read-only: the reporting state a submitted revision renders in. */
 export const ReadOnly: Story = { render: () => <Harness readOnly /> }
 
-/** The editor without a project cannot write, whatever the instance says. */
 export const NoProject: Story = {
   render: () => (
     <CanonicalSheetEditor
@@ -123,7 +116,6 @@ export const NoProject: Story = {
   ),
 }
 
-/** An archived instance is read-only by lifecycle, not by prop. */
 export const Archived: Story = {
   render: () => (
     <CanonicalSheetEditor

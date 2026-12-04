@@ -8,14 +8,6 @@ import {
   SheetTrigger,
 } from '#/components/ui/sheet'
 
-/**
- * A panel that slides in from an edge: the navigation drawer at phone width, and
- * the inspector at laptop width. `side="auto"` is the one the app ships — right
- * on laptops, a bottom sheet below `lg` — so the same call site serves both.
- *
- * The legacy `UI/Sheet` story covers `src/components/ui/sheet.tsx`, a
- * same-named Radix file with zero call sites. This is the forward one.
- */
 const meta = {
   title: 'UI/Sheet',
   component: Sheet,
@@ -48,7 +40,6 @@ const Rows = ({ count = 4 }: { count?: number }) => (
   </dl>
 )
 
-/** The default: right on laptops, bottom on tablets and phones. */
 export const Default: Story = {
   render: () => (
     <Sheet defaultOpen>
@@ -60,7 +51,6 @@ export const Default: Story = {
   ),
 }
 
-/** The navigation drawer, which is the `left` edge at phone width. */
 export const NavigationDrawer: Story = {
   render: () => (
     <Sheet defaultOpen>
@@ -85,7 +75,6 @@ export const NavigationDrawer: Story = {
   ),
 }
 
-/** A caller with one thing to say can still close it, from the header control. */
 export const WithCloseControl: Story = {
   render: () => (
     <Sheet defaultOpen>

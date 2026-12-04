@@ -28,12 +28,6 @@ import {
 } from './cards'
 import type { PeopleAdminProposeToolName } from './cards'
 
-/**
- * The people and client cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access and returns a card that
- * says exactly what will change. Nothing is written here.
- */
-
 const MEMBERS = '/settings/workspace/members'
 const CLIENTS = '/settings/workspace/clients'
 

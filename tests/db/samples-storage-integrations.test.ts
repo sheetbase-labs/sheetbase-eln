@@ -1,14 +1,3 @@
-/**
- * Samples and storage reach the API, webhooks, pipelines and SQL:
- *  - the storage tree is authored through api.create_storage_location,
- *    update_storage_location and set_storage_location_archived, with row
- *    security still deciding who may;
- *  - sample reservations write to the change feed (sample.reserved and
- *    sample.reservation_cancelled);
- *  - pipelines may be started by the sample and storage events;
- *  - stewards can read sample history, reservations, storage positions and
- *    movements with SQL, in their own workspace only.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -314,7 +303,7 @@ describe('pipeline triggers', () => {
       'sample.reservation_cancelled',
       'storage.placed',
       'storage.box.created',
-      // still accepted after the patch
+
       'storage.alarm.raised',
       'watcher.finding.created',
       'record.created',
@@ -353,7 +342,7 @@ describe('steward SQL', () => {
 
   it('reads sample history, reservations, positions and movements in the login’s workspace', async () => {
     const owner = await actor(OWNER)
-    // Put the sample in a position so history, movements and positions have rows.
+
     const sample = (
       await owner.query(
         `SELECT metadata_version FROM api.records WHERE id=$1`,
@@ -369,7 +358,7 @@ describe('steward SQL', () => {
       `SELECT * FROM api.create_sample_reservation($1,$2,1,'mL',true,'kept')`,
       [sampleId, experimentId],
     )
-    // Something in another workspace that must never show up.
+
     const other = await actor(OTHER_OWNER, OTHER_WS)
     await createRecord(other, OTHER_PROJ, 'sample', 'Elsewhere', {
       quantity: 1,
@@ -402,10 +391,12 @@ describe('steward SQL', () => {
       `SELECT operation, record_id FROM data.sample_history ORDER BY created_at`,
     )
     expect(history.rows.length).toBeGreaterThan(0)
-    const elsewhere = await sql.query(
-      `SELECT count(*)::int AS n FROM data.sample_history h
+    const elsewhere = await sql
+      .query(
+        `SELECT count(*)::int AS n FROM data.sample_history h
         JOIN api.records r ON r.id = h.record_id WHERE r.title = 'Elsewhere'`,
-    ).catch(() => ({ rows: [{ n: 0 }] }))
+      )
+      .catch(() => ({ rows: [{ n: 0 }] }))
     expect(elsewhere.rows[0].n).toBe(0)
 
     const reservations = await sql.query(
@@ -435,7 +426,6 @@ describe('steward SQL', () => {
     expect(movements.rows.map((r) => r.operation)).toEqual(['place'])
     expect(movements.rows[0].to_path).toContain('Main site / Room 1')
 
-    // Read only.
     await expect(sql.query(`DELETE FROM data.sample_history`)).rejects.toThrow()
   })
 })

@@ -12,12 +12,6 @@ import { CHART_SPEC_VERSION, materialiseChart } from '#/lib/chart-spec'
 import type { ChartRow, ChartSpec } from '#/lib/chart-spec'
 import { PageAiWorkspaceProvider } from '#/lib/use-page-ai'
 
-/**
- * Controlled chart authoring: the spec lives with the caller, so each story
- * supplies a small stateful caller. The seed spec is deliberately partial
- * (x and y bound only) — that is the state the configurator is designed to
- * complete.
- */
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
 const OD = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa02'
@@ -90,7 +84,6 @@ export const Wrap: Story = {
   render: (args) => <Caller {...args} initialSpec={baseSpec} />,
 }
 
-/** Rail is the narrow stacked column used beside a chart preview. */
 export const Rail: Story = {
   args: { layout: 'rail' },
   render: (args) => (
@@ -100,7 +93,6 @@ export const Rail: Story = {
   ),
 }
 
-/** A series binding turns the chart into one line per condition. */
 export const WithSeries: Story = {
   render: (args) => (
     <Caller
@@ -113,7 +105,6 @@ export const WithSeries: Story = {
   ),
 }
 
-/** Bar charts expose the stacking parameter that only they use. */
 export const StackedBar: Story = {
   render: (args) => (
     <Caller
@@ -140,7 +131,6 @@ const proposalRows: ChartRow[] = [
   { [TIME]: 6, [OD]: 0.68, [CONDITION]: 'Treated' },
 ]
 
-/** Acceptance loads the proposal into a real chart, not an event log. */
 function ProposalCaller({
   proposalDataset,
 }: {
@@ -166,7 +156,6 @@ function ProposalCaller({
   )
 }
 
-/** Preview and discard never load the generated bar spec into the line chart. */
 export const ProposalPreview: Story = {
   render: () => <ProposalCaller proposalDataset={proposalSource} />,
   play: async ({ canvasElement }) => {
@@ -191,11 +180,6 @@ export const ProposalPreview: Story = {
   },
 }
 
-/**
- * Acceptance loads the categorical bar spec. The current numeric point
- * materializer drops categorical x values, so this is a known empty-plot
- * limitation, not evidence of successful plotted categorical acceptance.
- */
 export const ProposalAccepted: Story = {
   render: () => <ProposalCaller proposalDataset={proposalSource} />,
   play: async ({ canvasElement }) => {
@@ -217,7 +201,6 @@ export const ProposalAccepted: Story = {
   },
 }
 
-/** Numeric fields prove acceptance with actual asymmetric plotted values. */
 export const NumericProposalAccepted: Story = {
   render: () => (
     <ProposalCaller
@@ -261,7 +244,6 @@ export const NumericProposalAccepted: Story = {
   },
 }
 
-/** An unavailable proposal leaves the caller's existing chart untouched. */
 export const ProposalUnavailable: Story = {
   render: () => <ProposalCaller proposalDataset={{ ...source, columns: [] }} />,
   play: async ({ canvasElement }) => {

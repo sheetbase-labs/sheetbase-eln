@@ -5,11 +5,6 @@ import { RichTextEditor } from '#/components/notebook/rich-text-editor'
 import { EMPTY_RICH_TEXT_PAYLOAD } from '#/lib/blocks/rich-text-data'
 import type { RichTextPayload } from '#/lib/blocks/rich-text-data'
 
-/**
- * The canonical rich-text editor. It is controlled by its payload and does
- * not persist anything itself (`onChange` hands the payload back), so the
- * wrapper keeps the document in state and typing works in the canvas.
- */
 function payload(text: string): RichTextPayload {
   return {
     doc: {
@@ -86,7 +81,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A paragraph, editable in place with the floating toolbar on selection. */
 export const Default: Story = {
   render: (args) => {
     const [value, setValue] = useState(args.payload)
@@ -102,17 +96,14 @@ export const Default: Story = {
   },
 }
 
-/** Headings and lists render as the document's own structure. */
 export const StructuredContent: Story = {
   args: { payload: blocksPayload },
 }
 
-/** An empty block invites writing through its placeholder. */
 export const Empty: Story = {
   args: { payload: { ...EMPTY_RICH_TEXT_PAYLOAD } },
 }
 
-/** A prose run's inner rows take no placeholder — the paragraph continues. */
 export const NoPlaceholder: Story = {
   args: {
     payload: payload('Continued from the block above.'),
@@ -120,17 +111,14 @@ export const NoPlaceholder: Story = {
   },
 }
 
-/** Slash commands are offered inside the editor and reported to the host. */
 export const SlashCommands: Story = {
   args: { onSlashCommand: () => {} },
 }
 
-/** A collapsed section hides node indexes but keeps them in the payload. */
 export const HiddenNodes: Story = {
   args: { payload: blocksPayload, hiddenNodeIndexes: new Set([1, 2]) },
 }
 
-/** The editor is not the only writer: the host may open it focused. */
 export const AutoFocus: Story = {
   args: { payload: payload(''), autoFocus: true },
 }

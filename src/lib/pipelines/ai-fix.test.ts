@@ -19,7 +19,6 @@ const config: PipelineConfig = {
   ],
 }
 
-/** The statement of the step at an index, for a SQL or Python step. */
 function statementAt(source: PipelineConfig, index: number) {
   const step = source.steps.at(index)
 

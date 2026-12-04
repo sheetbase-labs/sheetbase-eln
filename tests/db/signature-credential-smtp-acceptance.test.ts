@@ -44,7 +44,6 @@ let trusted: Awaited<ReturnType<typeof smtpReceiver>>
 let untrusted: Awaited<ReturnType<typeof smtpReceiver>>
 const originalCAs = getCACertificates('default')
 
-// Fresh test-only keys never leave the temporary directory or enter git/logs.
 function certificates(name: string) {
   const path = (suffix: string) => join(directory, `${name}-${suffix}`)
   const openssl = (...args: string[]) =>
@@ -106,7 +105,6 @@ function certificates(name: string) {
   }
 }
 
-/** Minimal loopback SMTP sink. It refuses message data before STARTTLS. */
 async function smtpReceiver(pair: ReturnType<typeof certificates>) {
   const context = createSecureContext(pair)
   const sockets = new Set<Socket>()
@@ -121,7 +119,7 @@ async function smtpReceiver(pair: ReturnType<typeof certificates>) {
     function track(connection: Socket) {
       sockets.add(connection)
       connection.on('close', () => sockets.delete(connection))
-      // A certificate refusal intentionally aborts the TLS handshake.
+
       connection.on('error', () => {})
       connection.setTimeout(5_000, () => connection.destroy())
     }
@@ -210,8 +208,7 @@ beforeAll(async () => {
   const pair = certificates('trusted')
   trusted = await smtpReceiver(pair)
   untrusted = await smtpReceiver(certificates('untrusted'))
-  // Vitest's isolated DB worker alone trusts this CA. No machine trust store,
-  // NODE_TLS_REJECT_UNAUTHORIZED or production transport options are changed.
+
   setDefaultCACertificates([...originalCAs, pair.ca])
   ;({ migrator, asRole } = await prepareTestDatabase())
   database = drizzle(migratorUrl(), { schema })
@@ -279,8 +276,6 @@ async function verify(id: string, session = `session-${id}`) {
 }
 
 function step(id: string, input: object, session = `session-${id}`) {
-  // No transport or authentication replacement: use configured production SMTP
-  // and Better Auth against the disposable migrated PostgreSQL database.
   return handleSignatureStepUp(
     new Request(`${ORIGIN}/api/signatures/step-up`, {
       method: 'POST',
@@ -384,7 +379,7 @@ describe('governed signing credentials over certificate-validated local SMTP', (
     expect(events.rows.map((row) => row.event)).toContain(
       'enroll-delivery-failed',
     )
-    // The same production transport succeeds only with the trusted CA.
+
     await delivered(id)
     expect(trusted.plaintextMail()).toBe(0)
   })
@@ -598,9 +593,7 @@ describe('governed signing credentials over certificate-validated local SMTP', (
       ).status,
     ).toBe(403)
     const secret = await delivered(id, 'recover-request')
-    // Mint live signing evidence AFTER independent reauthorization and email
-    // reissues. Otherwise those earlier operations already revoke it, and the
-    // test would not establish recovery's own grant/certification revocation.
+
     const certification = await step(id, {
       purpose: 'certify',
       password: PASSWORD,
@@ -647,7 +640,7 @@ describe('governed signing credentials over certificate-validated local SMTP', (
       client.query('SELECT api.practice_signature($1)', [outstanding.token]),
       'SB002',
     )
-    // Fixture only the new login session, never the password or certification.
+
     await ensureSessions(migrator, [id])
     await authentication.api.verifyPassword({
       headers: headers(id),

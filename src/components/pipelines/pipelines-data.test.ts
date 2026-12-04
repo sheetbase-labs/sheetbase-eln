@@ -120,7 +120,7 @@ describe('buildPipelineRows', () => {
     expect(rows[0].current?.id).toBe('v-2')
     expect(rows[0].draft?.id).toBe('v-3')
     expect(rows[0].runCount).toBe(2)
-    // Newest run first, regardless of which version produced it.
+
     expect(rows[0].lastRun?.id).toBe('run-b')
   })
 

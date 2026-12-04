@@ -7,16 +7,6 @@ import type { ProjectRow } from '#/components/projects/types'
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The Projects screen (`src/components/projects/projects-page.tsx`), wired
- * to the props the route passes.
- *
- * The screen's own reads are the caller's role, whether the person can see any
- * project at all (`projectAccessQueryKey`), and the per-project counts behind
- * each row; the stories seed those so the loaded, loading, empty, denied and
- * failed states are all reachable. "No projects" and "no projects you can
- * access" are deliberately different screens, and both are here.
- */
 const ME_ID = '0198d970-e266-4000-8000-00000000m001'
 
 const noop = () => {}
@@ -54,12 +44,6 @@ type Story = StoryObj<typeof meta>
 
 const roleKey = ['workspace', 'my-role', ME_ID] as const
 
-/**
- * A story's client. Every read the screen performs has to be either seeded or
- * held: the screen supplies its own `queryFn` for both of them, so an unseeded
- * key runs that function and leaves the page — the static server answers 404,
- * which renders the failure state where the story asked for its own.
- */
 function client(
   seeds: ReadSeed[],
   held?: { key: readonly unknown[]; read: 'pending' | 'error' },
@@ -125,7 +109,6 @@ const projects: ProjectRow[] = [
   },
 ]
 
-/** The board with three projects, their stage, lead, counts and status. */
 export const Loaded: Story = {
   decorators: [
     client([
@@ -136,7 +119,6 @@ export const Loaded: Story = {
   args: { projects },
 }
 
-/** Reading the board: the loading line replaces the rows, not the chrome. */
 export const Loading: Story = {
   decorators: [
     client([{ key: roleKey, value: { role: 'owner' } }], {
@@ -147,7 +129,6 @@ export const Loading: Story = {
   args: { projects: [], loading: true },
 }
 
-/** The workspace holds no project this person can see: no create, no rows. */
 export const Empty: Story = {
   decorators: [
     client([
@@ -158,10 +139,6 @@ export const Empty: Story = {
   args: { projects: [] },
 }
 
-/**
- * Access, not absence: the empty list says the person can see no project and
- * who manages that, rather than claiming the workspace has none.
- */
 export const NoProjectAccess: Story = {
   decorators: [
     client([
@@ -172,7 +149,6 @@ export const NoProjectAccess: Story = {
   args: { projects: [], canCreate: false },
 }
 
-/** A role that cannot create: the control is disabled and says why. */
 export const CannotCreate: Story = {
   decorators: [
     client([
@@ -183,7 +159,6 @@ export const CannotCreate: Story = {
   args: { projects: projects.slice(0, 1), canCreate: false },
 }
 
-/** The read failed: the screen says so and offers the retry it was handed. */
 export const Failed: Story = {
   decorators: [
     client([{ key: roleKey, value: { role: 'owner' } }], {

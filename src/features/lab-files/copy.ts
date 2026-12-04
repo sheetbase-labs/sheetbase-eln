@@ -1,4 +1,3 @@
-/** Lab files copy, read as `t('features.labFiles.…')`. */
 export const copy = {
   cards: {
     plateFromFile: {

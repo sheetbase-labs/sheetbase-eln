@@ -56,7 +56,6 @@ const PLUGIN = {
   status: 'enabled',
 }
 
-/** Fixture rows for one resource, replacing what the context seeds by default. */
 const fixtures = (
   entries: readonly (readonly [resource: string, rows: readonly object[]])[],
 ) => new Map(entries)
@@ -234,7 +233,6 @@ describe('pipeline and plugin assistant cards', () => {
       },
     ])
 
-    // The card asks; an admin decides in the app, so it carries a reason.
     expect(publish.ok && publish.proposal.action).toMatchObject({
       kind: 'pipeline.publish',
       reason: expect.any(String),

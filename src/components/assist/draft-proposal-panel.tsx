@@ -1,13 +1,3 @@
-/**
- * ASSIST-02 — Draft proposal panel.
- *
- * Preview-before-commit for every proposal kind: a marked-generated
- * banner, the deterministic preview, source citations, and
- * Accept/Discard. The panel never mutates anything itself — Accept calls
- * the host's `onAccept` (which executes the ordinary canonical operation:
- * block insert, mapping apply, spec load) and Discard calls `onDiscard`
- * leaving zero state.
- */
 import { t } from '#/copy'
 import { ASSISTANCE_NOTE } from '#/lib/assist-explain'
 import type { AssistPhrasing } from '#/lib/assist-explain'

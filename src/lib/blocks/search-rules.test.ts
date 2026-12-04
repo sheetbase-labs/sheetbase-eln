@@ -1,9 +1,3 @@
-/**
- * Every block type must say what text it contributes to search. A new type
- * added to BLOCK_TYPES without a branch in `internal.block_search_text` would
- * silently fall back to the generic extractor, so this fails until the rule is
- * written.
- */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -13,7 +7,6 @@ import { BLOCK_TYPES } from './registry'
 
 const DRIZZLE = join(__dirname, '../../../drizzle')
 
-/** The body of `internal.block_search_text` in the latest migration defining it. */
 function latestBlockSearchText(): string {
   const files = readdirSync(DRIZZLE)
     .filter((name) => /^(\d{4}|\d{14})_.*\.sql$/.test(name))

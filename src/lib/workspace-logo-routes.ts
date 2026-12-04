@@ -1,18 +1,3 @@
-/**
- * The lab logo's byte routes. The logo is the workspace's own: it is stored
- * through the same object-storage layer as files, and its pointer lives on the
- * workspace row, set and cleared by RPCs that only an owner or admin may call.
- *
- * - `PUT /api/workspace-logo` stores a new logo (PNG or JPEG, up to
- *   `LOGO_MAX_BYTES`) and removes the one it replaces.
- * - `DELETE /api/workspace-logo` removes it.
- * - `GET /api/workspace-logo` serves it. A signed-in member gets their active
- *   workspace's logo. Anyone else gets the install's logo, because the sign-in
- *   page shows it before anyone is signed in.
- *
- * PNG and JPEG only: those are the two formats a PDF can embed, and the same
- * file is used on screen, in printouts and in PDF reports.
- */
 import { webcrypto } from 'node:crypto'
 
 import { z } from 'zod'
@@ -31,7 +16,6 @@ export const LOGO_MAX_BYTES = 1024 * 1024
 
 export type LogoMediaType = 'image/png' | 'image/jpeg'
 
-/** Reads the image type from the leading bytes, never from the request. */
 export function sniffLogoType(bytes: Uint8Array): LogoMediaType | null {
   if (
     bytes.length >= 8 &&
@@ -59,7 +43,6 @@ export function sniffLogoType(bytes: Uint8Array): LogoMediaType | null {
   return null
 }
 
-/** `logos/<workspaceId>/<random32hex>`; the database checks the same shape. */
 export function logoStorageKey(workspaceId: string): string {
   return `logos/${workspaceId}/${webcrypto.randomUUID().replace(/-/g, '')}`
 }
@@ -107,7 +90,6 @@ function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
   })
 }
 
-/** The key `clear_workspace_logo` hands back for the logo it replaced. */
 const replacedLogoKey = z.string().startsWith('logos/')
 
 async function removeQuietly(storage: ObjectStorage, key: string | null) {
@@ -119,7 +101,6 @@ async function removeQuietly(storage: ObjectStorage, key: string | null) {
   })
 }
 
-/** `PUT` and `DELETE /api/workspace-logo`. */
 export async function handleLogoWrite(
   request: Request,
   deps: SessionAuthDeps,
@@ -217,10 +198,6 @@ export interface LogoLookup {
   mediaType: string
 }
 
-/**
- * Where the logo is kept. A member reads their active workspace's through the
- * database's own rules; with no session, the install's oldest logo.
- */
 export async function findLogo(
   request: Request,
   deps: SessionAuthDeps,
@@ -241,7 +218,6 @@ export async function findLogo(
   return { storageKey: row.storage_key, mediaType: row.media_type }
 }
 
-/** The install's logo, for the pages shown before anyone has signed in. */
 export async function anonymousLogo(): Promise<LogoLookup | null> {
   const [{ env }, { getPool }] = await Promise.all([
     import('#/env.server'),
@@ -264,7 +240,6 @@ export async function anonymousLogo(): Promise<LogoLookup | null> {
     : null
 }
 
-/** `GET /api/workspace-logo`. */
 export async function handleLogoDownload(
   request: Request,
   deps: SessionAuthDeps,
@@ -283,8 +258,6 @@ export async function handleLogoDownload(
   if (!head) return requestErrorResponse(404, 'not_found', 'No logo.')
   const { stream, byteSize } = await storage.getStream(logo.storageKey)
 
-  // The page asks with `?v=<version>`, which changes with every new logo, so a
-  // long cache never shows a stale one.
   return new Response(stream, {
     status: 200,
     headers: {
@@ -297,7 +270,6 @@ export async function handleLogoDownload(
   })
 }
 
-/** The bytes of the signed-in member's workspace logo, for a PDF. */
 export async function readWorkspaceLogoBytes(
   workspaceId: string,
   storage: ObjectStorage = getObjectStorage(),

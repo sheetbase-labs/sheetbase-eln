@@ -25,7 +25,6 @@ function statusLabel(status: string, kind?: string): string {
   return statusWord(status)
 }
 
-/** One line of matched text, with the match marked. */
 function MatchText({ result }: { result: SearchResult }) {
   const context = searchResultContext(result, result.matchedContext)
   const parentLine = searchResultParentLine(result)
@@ -50,10 +49,6 @@ function MatchText({ result }: { result: SearchResult }) {
 
 const resultKey = (r: SearchResult) => `${r.resultType}-${r.recordId}`
 
-/**
- * The results as the same table every list uses: one row per match, best
- * match first. The Type facet already splits records, notebook text and files.
- */
 export function SearchResultsTable({
   results,
   q,
@@ -123,7 +118,7 @@ export function SearchResultsTable({
         id: 'project',
         size: 160,
         header: t('projects.searchPage.columns.project'),
-        // The Project facet beside the table already names each project.
+
         meta: {
           headerClassName: 'max-2xl:hidden',
           cellClassName: 'max-2xl:hidden',

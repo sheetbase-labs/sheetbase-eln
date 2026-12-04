@@ -1,8 +1,3 @@
-/**
- * The shared record page on a protocol and an experiment of the design seed:
- * each says its ID and status once, keeps Follow in the pane header, ends its
- * tabs on History, and opens History on the record's whole timeline.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'
@@ -21,7 +16,7 @@ const KINDS = [
     route: '/experiments/EXP-0142/summary',
     identifier: 'EXP-0142',
     title: 'Harvest clarification: depth filter screening',
-    // An experiment's History is its full audit view.
+
     history: '[data-history-ready="true"]',
   },
 ] as const

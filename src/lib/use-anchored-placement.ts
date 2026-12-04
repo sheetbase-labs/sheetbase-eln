@@ -9,19 +9,6 @@ export interface Anchor {
   left: number
 }
 
-/**
- * Keep a hand-positioned floating surface (the slash menu, the selection
- * toolbar) beside its anchor and inside the visible area: above the keyboard,
- * below the status bar, on screen sideways. Re-places it whenever the
- * keyboard, the viewport, a scroll container or the surface's own size moves.
- *
- * `getAnchor` is read again on every re-place, so a caret that scrolls with
- * the page drags the surface with it. `maxHeight` is the surface's natural
- * cap; it is shrunk (and the surface scrolls) when the room is smaller.
- *
- * Returns the style to spread on the surface (fixed position, top, left,
- * max height) and the side it opened on.
- */
 export function useAnchoredPlacement<T extends HTMLElement>(options: {
   open: boolean
   ref: React.RefObject<T | null>
@@ -88,7 +75,6 @@ export function useAnchoredPlacement<T extends HTMLElement>(options: {
     if (el) {
       observer?.observe(el)
 
-      // The content's own size (filtering the list) changes scrollHeight.
       for (const child of Array.from(el.children)) observer?.observe(child)
     }
 
@@ -98,13 +84,11 @@ export function useAnchoredPlacement<T extends HTMLElement>(options: {
     }
   }, [open, place, ref])
 
-  // Anchor moved between renders (typing, a new query): re-place.
   React.useLayoutEffect(() => {
     if (open) place()
   })
 
   if (!placement) {
-    // Measured before it is shown, so the first frame never lands off-screen.
     return {
       style: {
         position: 'fixed',

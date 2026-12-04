@@ -1,10 +1,3 @@
-/**
- * The static table block is retired (migration retire_static_table_block):
- * a table is an ad hoc sheet. Asking for a table block is refused, a grid
- * becomes a sheet with the same columns and rows, and the sheet of an approved or
- * finished notebook cannot be edited.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -118,8 +111,6 @@ describe('the retired static table block', () => {
 
     const { state } = await stateOf(instanceId)
 
-    // Whole numbers and exact decimals become numbers; anything that would
-    // not read back as written (leading zeros, text) stays text.
     expect(state.localFields.map((f) => [f.label, f.logicalType])).toEqual([
       ['Day', 'integer'],
       ['Titre (e9)', 'decimal'],

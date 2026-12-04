@@ -12,7 +12,6 @@ import {
 import type { LayoutPreset, PaneTree } from '#/lib/pane-tree'
 import type { IconName } from '#/components/icons'
 
-/** Public/authentication, API and standalone reference routes keep their shell. */
 export function workspaceHref(value: string, origin: string): string | null {
   try {
     const url = new URL(value, origin)
@@ -32,12 +31,11 @@ export function workspaceHref(value: string, origin: string): string | null {
   }
 }
 
-/** One step of a pane's own history. The page it is showing now is not in it. */
 export interface TrailStep {
   href: string
   title: string
   identifier?: string
-  /** When the pane moved on from this page; what a saved trail reports. */
+
   leftAt?: string
 }
 
@@ -45,11 +43,11 @@ export interface WorkspacePane {
   id: string
   href: string
   title: string
-  /** The record's own ID (`EXP-0142`), once the page has shown one. */
+
   identifier?: string
-  /** Earlier pages in this pane, oldest first. */
+
   trail: TrailStep[]
-  /** Pages stepped back from, nearest first, so Forward can return to them. */
+
   forward: TrailStep[]
 }
 
@@ -57,10 +55,6 @@ export type LinkLetter = 'a' | 'b' | 'c'
 
 export const linkLetters: readonly LinkLetter[] = ['a', 'b', 'c']
 
-/**
- * A relationship between panes. One drives; the rest follow its scroll. The
- * letter picks the colour (cyan, violet, amber), which lives only on the chip.
- */
 export interface PaneLink {
   letter: LinkLetter
   driverId: string
@@ -72,14 +66,14 @@ export interface WorkspaceTab {
   name: string
   panes: WorkspacePane[]
   tree: PaneTree
-  /** The pane with focus. */
+
   activeId: string
-  /** The one pane that may change things; every other pane is read-only. */
+
   primaryId: string
   links: PaneLink[]
-  /** Set when the tab was opened from, or saved as, a named layout. */
+
   layoutId?: string
-  /** Changed since it was last saved (or never saved). */
+
   dirty: boolean
 }
 
@@ -88,7 +82,7 @@ export interface ShelfItem {
   href: string
   title: string
   identifier?: string
-  /** The pane it was kept from, e.g. `EXP-0142`. */
+
   from?: string
 }
 
@@ -113,11 +107,10 @@ export function pageTitle(href: string) {
 }
 
 export interface PaneKind {
-  /** Stable key for tests and styling. */
   key: string
   label: string
   icon: IconName
-  /** A single record the scientist can work in, as opposed to a list or tool. */
+
   record: boolean
 }
 
@@ -491,14 +484,12 @@ const GENERIC_KIND: PaneKind = {
   record: false,
 }
 
-/** What kind of page an address is, for the pane header's icon and rules. */
 export function paneKind(href: string): PaneKind {
   const path = href.split(/[?#]/)[0] ?? ''
 
   return KINDS.find((entry) => entry.match.test(path))?.kind ?? GENERIC_KIND
 }
 
-/** Why a record is read-only: `true` when only that it is frozen is known. */
 export type FrozenState = boolean | 'review' | 'approved'
 
 export type PaneMode =
@@ -508,7 +499,6 @@ export type PaneMode =
   | { kind: 'signed'; revision?: string; why?: 'review' | 'approved' }
   | { kind: 'read-only'; revision?: string }
 
-/** The revision an address pins the page to, as the header names it. */
 export function revisionOf(href: string): string | undefined {
   const query = href.split('#')[0]?.split('?')[1]
 
@@ -523,15 +513,9 @@ export function revisionOf(href: string): string | undefined {
   return value.length > 14 ? `${value.slice(0, 8)}…` : value
 }
 
-/**
- * What the scientist may do in a pane. Exactly one pane is primary: it edits
- * (or reviews, on a review page). Every other pane is read-only and says which
- * revision it shows. Signed evidence is its own mode, whichever pane it is in.
- */
 const EDITABLE_PAGE =
   /^\/(experiments\/(?!new(\/|$))|records\/|sheets\/|sheet-definitions\/)/
 
-/** Whether an address is a page with something to edit (not Home, a list or a tool). */
 export function isEditablePage(href: string): boolean {
   return EDITABLE_PAGE.test(href.split(/[?#]/)[0] ?? '')
 }
@@ -539,11 +523,11 @@ export function isEditablePage(href: string): boolean {
 export function paneMode(
   href: string,
   primary: boolean,
-  /** Whether the person may write here; a reader never sees "Editing". */
+
   canWrite = true,
-  /** The record on show is frozen, and why when the page says. */
+
   frozen: FrozenState = false,
-  /** The record this address names doesn't exist: there is nothing to edit. */
+
   missing = false,
 ): PaneMode {
   const path = href.split(/[?#]/)[0] ?? ''
@@ -558,7 +542,6 @@ export function paneMode(
         ? { kind: 'signed', why: 'approved' }
         : { kind: 'reviewing' }
 
-    // Only pages with something to edit say so; Home and lists stay quiet.
     if (!EDITABLE_PAGE.test(path)) return { kind: 'plain' }
 
     if (frozen)
@@ -572,8 +555,6 @@ export function paneMode(
       : { kind: 'read-only', revision: revisionOf(href) }
   }
 
-  // Home, lists and tools have nothing to edit, so "read-only" would be noise
-  // there; it is only news on a page that could be edited, or a pinned revision.
   const revision = revisionOf(href)
 
   if (!EDITABLE_PAGE.test(path) && !revision) return { kind: 'plain' }
@@ -736,7 +717,6 @@ function validTab(
   return { ...tab, tree: tab.tree, links }
 }
 
-/** Persist destinations/layout only, never scientific data or unsaved drafts. */
 export function restoreWorkspace(
   saved: string | null,
   href: string,
@@ -759,7 +739,6 @@ export function restoreWorkspace(
 
     if (!active) return initialWorkspace(href)
 
-    // The address bar remains authoritative for the focused page on reload.
     const restoredTabs = valid.map((tab) =>
       tab.id === active.id
         ? {
@@ -792,7 +771,6 @@ export function restoreWorkspace(
   }
 }
 
-/** The kept records saved on this device, or null when nothing was saved. */
 export function restoreShelf(
   saved: string | null,
   origin: string,
@@ -812,7 +790,6 @@ export function restoreShelf(
   }
 }
 
-/** A saved layout keeps destinations and arrangement, never history or data. */
 export interface SavedLayout {
   id: string
   name: string
@@ -889,7 +866,6 @@ export function layoutFromTab(
   }
 }
 
-/** Open a saved layout as a tab. New pane ids keep two copies independent. */
 export function tabFromLayout(layout: SavedLayout): WorkspaceTab {
   const mapping = new Map(
     layout.panes.map((pane) => [pane.id, crypto.randomUUID()] as const),
@@ -923,7 +899,6 @@ export function tabFromLayout(layout: SavedLayout): WorkspaceTab {
   }
 }
 
-/** Tile a tab's panes into a preset, keeping every pane and its link groups. */
 export function arrangeTab(
   tab: WorkspaceTab,
   preset: Exclude<LayoutPreset, 'single'>,
@@ -931,7 +906,7 @@ export function arrangeTab(
   const ids = tab.panes.map((pane) => pane.id)
   const ordered = [tab.primaryId, ...ids.filter((id) => id !== tab.primaryId)]
   const byTree = listPaneIds(tab.tree)
-  // Keep reading order stable; only the primary comes first for primary+context.
+
   const order = preset === 'primary-context' ? ordered : byTree
 
   return {

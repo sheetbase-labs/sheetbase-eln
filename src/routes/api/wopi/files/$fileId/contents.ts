@@ -1,7 +1,3 @@
-/**
- * WOPI GetFile (GET) and PutFile (POST) for the browser editor. Thin wrapper;
- * see src/lib/wopi-routes.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { env } from '#/env.server'

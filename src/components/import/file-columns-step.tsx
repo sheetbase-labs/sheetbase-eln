@@ -56,11 +56,9 @@ const TYPE_LABEL: Record<InferredType, () => string> = {
 }
 
 interface Row extends InferredColumn {
-  /** The unit as typed; empty means none. */
   unitText: string
 }
 
-/** "plate3_readout.xlsx" → "plate3 readout". */
 function datasetNameFromFile(filename: string): string {
   return (
     filename
@@ -77,19 +75,13 @@ function columnsOf(sheet: ImportSheetPreview): InferredColumn[] {
 
 export interface FileColumnsResult {
   datasetId: string
-  /** `source:fieldId` pairs for the map step, so no column has to be matched by name. */
+
   map: string
-  /** `source:unit` pairs: the unit the file's values are in is the table's unit. */
+
   units: string
   sheet?: string
 }
 
-/**
- * Import, step 1b: no table fits the file, so one is made from it. Each column
- * has a name, type and unit read from the file; the person fixes what's wrong
- * and the table, the dataset on it and the pairing of file columns to fields
- * are made together, then the import goes on to its usual check.
- */
 export function FileColumnsStep({
   workspaceId,
   createdByUserId,
@@ -105,10 +97,10 @@ export function FileColumnsStep({
   createdByUserId: string | null
   fileId: string
   filename: string
-  /** The file as picked, handed to the plate run dialog from the plate banner. */
+
   file: File
   initialSheet: ImportSheetPreview
-  /** The project the new dataset belongs to, when the import knows one. */
+
   projectId: string | null
   onBack: () => void
   onCreated: (result: FileColumnsResult) => Promise<void>
@@ -186,7 +178,6 @@ export function FileColumnsStep({
   )
 }
 
-/** Offers a plate run when the worksheet looks like a microplate read-out. */
 function PlateBanner({
   sheet,
   file,

@@ -1,4 +1,3 @@
-/** Agent tools for the model: a read that answers, and cards that propose. */
 import { defineAssistantServer } from '../define.server'
 import {
   agentPolicyProposalDefs,

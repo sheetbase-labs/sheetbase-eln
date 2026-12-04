@@ -1,33 +1,3 @@
-/**
- * AUTO-02 — Pipeline schedule/event sweep (server-side).
- *
- * Evaluates enabled schedules and starts + executes runs. Every scheduled
- * or event-triggered run carries a **stable trigger occurrence identity**
- * (`sched:<schedule_id>:<due_at_utc>` for interval/daily ticks,
- * `evt:<change_event_id>` for events) plus a `schedule_id` back-link, so:
- *
- *   - a duplicate sweep can never double-start the same occurrence
- *     (one running + one succeeded run per occurrence, enforced by partial
- *     unique indexes and the start RPC);
- *   - a crash between "run started" and "run executed" is reconciled by the
- *     staleness threshold (900s): the next sweep fails the stale run with
- *     `stale_run_reconciled` and starts a linked retry of the SAME
- *     occurrence (same `trigger_occurrence_id`, `retry_of_run_id` lineage),
- *     independent of the schedule's current `next_run_at` / event cursor —
- *     so crashed occurrences are recovered, never silently skipped;
- *   - a failed occurrence start is retried as a linked attempt.
- *
- * Event delivery is **at-least-once with durable failure records**: the
- * per-workspace change_events sequence cursor advances when a run starts;
- * if that run's execution crashes, the sweep recovers the stale run by its
- * `evt:<event_id>` occurrence identity (the cursor does not move backwards).
- * A run start failure keeps the cursor in place and is recorded in
- * `api.pipeline_trigger_failures`; after the retry budget the occurrence is
- * explicitly abandoned (visible), never silently dropped.
- *
- * Daily schedules use an explicit IANA time zone (`spec.timeZone`, default
- * UTC) — never the DB/server session time zone.
- */
 import { z } from 'zod'
 
 import { PooledClient } from '#/db/pool.server'
@@ -90,15 +60,10 @@ export interface SchedulerConnection {
 
 export interface PipelineSchedulerDeps {
   connect: () => Promise<SchedulerConnection>
-  /**
-   * Hand a started run to the execution queue. Runs are queued by the database
-   * when they start, so the default only wakes a local worker; nothing executes
-   * inside the sweep.
-   */
+
   run: (actor: string, runId: string) => Promise<void>
 }
 
-/** A JSON value the scheduler's JSONB columns hold. */
 type SchedulerJsonValue =
   | string
   | number
@@ -107,7 +72,6 @@ type SchedulerJsonValue =
   | SchedulerJsonValue[]
   | { [key: string]: SchedulerJsonValue }
 
-/** A JSONB object the scheduler stores: run parameters or an activity detail. */
 type SchedulerJsonObject = Record<string, SchedulerJsonValue>
 
 interface ScheduleRow {
@@ -115,7 +79,7 @@ interface ScheduleRow {
   workspace_id: string
   definition_id: string
   kind: 'interval' | 'daily' | 'event'
-  /** The stored spec, decoded by `nextRunAt`/`validateScheduleSpec` where it is read. */
+
   spec: unknown
   enabled: boolean
   last_run_at: string | null
@@ -137,12 +101,11 @@ interface RunRow {
   id: string
   status: string
   started_at: string
-  /** A worker holds the run, or it is queued: it is not stale however old it is. */
+
   job_live: boolean
   input_versions: Record<string, string>
 }
 
-/** Receives why a run start was refused, for the activity log. */
 interface StartFailure {
   message?: string
 }
@@ -155,9 +118,6 @@ interface StaleRun {
   parameters: SchedulerJsonObject
 }
 
-/**
- * Evaluate all due schedules once. Returns the number of runs started.
- */
 export async function sweepPipelines(
   deps: PipelineSchedulerDeps,
   now: Date = new Date(),
@@ -195,7 +155,6 @@ export async function sweepPipelines(
           started += outcome.fired
           recovered += outcome.recovered
         } else {
-          // Even when no tick is due, recover any stale crashed occurrence.
           const outcome = await sweepStaleRecovery(deps, schedule)
           started += outcome.fired
           recovered += outcome.recovered
@@ -228,7 +187,6 @@ async function sweepTimedSchedule(
   let recovered = 0
 
   try {
-    // Lock the schedule row so concurrent sweepers cannot double-fire.
     await conn.begin()
 
     const { rows } = await conn.query<ScheduleRow>(
@@ -245,8 +203,6 @@ async function sweepTimedSchedule(
       return { fired: 0, recovered: 0 }
     }
 
-    // Stamp the schedule creator's identity so governed RPCs (run logs, the
-    // start RPC) work throughout this evaluation.
     await setScheduleClaims(conn, locked)
 
     const versionId = await resolveLatestPublishedVersion(
@@ -254,10 +210,6 @@ async function sweepTimedSchedule(
       locked.definition_id,
     )
 
-    // Crash recovery FIRST: retry stale occurrences with their OWN pinned
-    // Pipeline Definition Version and trigger_occurrence_id, independent of
-    // the current next_run_at — reproducibility requires a retry to execute
-    // the exact version the crashed attempt used.
     const stale = await recoverStaleRuns(conn, locked)
     recovered += stale.length
 
@@ -309,11 +261,6 @@ async function sweepTimedSchedule(
 
 type TimedSpec = (IntervalSpec | DailySpec | CronSpec) & ScheduleSpecCommon
 
-/**
- * One due tick of an interval/daily/cron trigger. Either starts the run for
- * the occurrence or records, durably, why it did not; the schedule always
- * moves on to its next occurrence. Returns the started run's id.
- */
 async function handleDueTick(
   conn: SchedulerConnection,
   locked: ScheduleRow,
@@ -358,7 +305,6 @@ async function handleDueTick(
   )
 
   if (prior && prior.status === 'succeeded') {
-    // Already executed this occurrence (duplicate sweep): back off only.
     await advance()
 
     return null
@@ -369,13 +315,11 @@ async function handleDueTick(
     prior.status === 'running' &&
     (prior.job_live || !isStale(prior.started_at))
   ) {
-    // In-flight (fresh) execution, or a run a worker holds / is queued: never double-start.
     await advance()
 
     return null
   }
 
-  // A tick that fires long after it was due was missed (server down, deploy).
   const lateMs = locked.next_run_at
     ? now.getTime() - new Date(locked.next_run_at).getTime()
     : 0
@@ -401,9 +345,6 @@ async function handleDueTick(
     return null
   }
 
-  // Never stack a new occurrence on one that is still working. With start
-  // rules the whole pipeline counts: a run a webhook or a snapshot began, or
-  // one waiting for a person, holds this start back too.
   const going = rulesSet
     ? prior
       ? null
@@ -445,7 +386,6 @@ async function handleDueTick(
     return null
   }
 
-  // A retried occurrence reads exactly what the failed attempt read.
   let inputVersions: Record<string, string>
   let watermarks: Record<string, string> = {}
 
@@ -507,7 +447,6 @@ async function handleDueTick(
     return runId
   }
 
-  // Start failed (e.g. the creator is no longer a writer): say so, back off.
   await recordActivity(
     conn,
     locked,
@@ -520,7 +459,6 @@ async function handleDueTick(
   return null
 }
 
-/** Recover stale crashed occurrences even when no tick is currently due. */
 async function sweepStaleRecovery(
   deps: PipelineSchedulerDeps,
   schedule: ScheduleRow,
@@ -547,8 +485,7 @@ async function sweepStaleRecovery(
     }
 
     await setScheduleClaims(conn, locked)
-    // Stale retries use the crashed run's OWN pinned version; no latest
-    // version resolution is needed for recovery.
+
     const stale = await recoverStaleRuns(conn, locked)
     recovered += stale.length
 
@@ -610,8 +547,7 @@ async function sweepEventSchedule(
     }
 
     await setScheduleClaims(conn, locked)
-    // The latest published version is re-resolved per consumed event so a
-    // version publish mid-sweep is picked up; there is no stale hoisted value.
+
     const stale = await recoverStaleRuns(conn, locked)
     recovered += stale.length
 
@@ -640,11 +576,6 @@ async function sweepEventSchedule(
       parameters?: SchedulerJsonObject
     } & ScheduleSpecCommon
 
-    // Trigger configuration references catalogue event names. The stored
-    // value is canonical, but pre-catalogue rows may still carry the legacy
-    // `dataset_version_created` name — normalize at read time so they keep
-    // firing. Unknown (non-triggerable) names consume nothing: the cursor
-    // stays in place rather than skipping events silently.
     const triggerEvent = normalizeTriggerEventName(spec.eventType)
     const producer = producerForTriggerEvent(spec.eventType)
 
@@ -656,13 +587,9 @@ async function sweepEventSchedule(
 
     const cursor = Number(locked.last_evaluated_sequence ?? 0)
 
-    // The dataset filter is meaningful only for `dataset.versioned` (whose
-    // payload carries the parent datasetId); other events ignore it.
     const datasetFilter =
       triggerEvent === 'dataset.versioned' ? (spec.datasetId ?? null) : null
 
-    // The instrument filter likewise applies to `dataset.versioned` only: the
-    // version must be the snapshot of an import from that instrument.
     const instrumentFilter =
       triggerEvent === 'dataset.versioned' ? (spec.instrumentId ?? null) : null
 
@@ -719,11 +646,6 @@ async function sweepEventSchedule(
       ],
     )
 
-    // Only `dataset.versioned` supplies an input version (the created
-    // Dataset Version id). Other events fire with the schedule's configured
-    // inputs; an explicitly configured inputName still binds the triggering
-    // entity (a misconfigured binding fails the start visibly via the
-    // durable failure path rather than silently).
     const inputName =
       triggerEvent === 'dataset.versioned'
         ? (spec.inputName ?? (await firstInputName(locked.definition_id, conn)))
@@ -745,9 +667,6 @@ async function sweepEventSchedule(
 
     fired += startedRunIds.length
 
-    // Batching: wait until the newest event has been quiet for the pipeline's
-    // wait, then run once for everything that arrived. Until then each event is
-    // noted as batched and left unconsumed.
     let pending = events.rows
     let joined: ChangeEventRow[] = []
 
@@ -767,8 +686,6 @@ async function sweepEventSchedule(
     }
 
     for (const event of pending) {
-      // Each event is consumed exactly once: the cursor advances only with a
-      // durable disposition (started run, or explicitly abandoned failure).
       await conn.begin()
 
       const { rows: fresh } = await conn.query<{
@@ -849,9 +766,6 @@ async function sweepEventSchedule(
         }
       }
 
-      // Other inputs follow their bindings (pinned, or the Dataset's latest
-      // version now); the triggering entity binds to the event's input. A
-      // retried occurrence reads exactly what the failed attempt read.
       const failure: StartFailure = {}
       let inputVersions: Record<string, string> | null
 
@@ -922,10 +836,6 @@ async function sweepEventSchedule(
         await deps.run(creator, runId)
         fired += 1
       } else {
-        // Durable, retryable failure — the event is NOT consumed. After the
-        // retry budget the occurrence is explicitly abandoned (visible) and
-        // the cursor advances, so a permanently failing event cannot block
-        // the queue silently.
         await recordActivity(
           conn,
           locked,
@@ -960,17 +870,6 @@ async function sweepEventSchedule(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Helpers.
-// ---------------------------------------------------------------------------
-
-/**
- * What a run started by an event is told about it, for a version that asks
- * (a Simple recipe that starts on a failed run or a decided review declares
- * `event_person` and `event_subject`): the person the event is about, and a
- * few words on what happened. A failed run is about its pipeline's owner; a
- * decided review is about whoever submitted it.
- */
 async function eventParameters(
   conn: SchedulerConnection,
   triggerEvent: string,
@@ -1055,13 +954,6 @@ async function latestRunForOccurrence(
   return rows.at(0) ?? null
 }
 
-/**
- * Find stale running runs triggered by this schedule (via schedule_id — works
- * for both `sched:` and `evt:` occurrences), fail them as
- * `stale_run_reconciled`, and return their identities + pinned version +
- * stored inputs so the caller can start a linked retry of the SAME
- * occurrence and the SAME Pipeline Definition Version (reproducibility).
- */
 async function recoverStaleRuns(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1086,8 +978,6 @@ async function recoverStaleRuns(
   )
 
   for (const run of rows) {
-    // Log while still running, then fail (append_pipeline_run_log only
-    // accepts running runs).
     await conn
       .query(
         `SELECT api.append_pipeline_run_log($1, $2, 'warning', 'reconcile', $3, $4::jsonb)`,
@@ -1146,10 +1036,6 @@ async function advanceEventCursor(
   )
 }
 
-/**
- * Record (or update) a durable trigger-start failure. Returns true when the
- * retry budget is exhausted and the occurrence should be abandoned.
- */
 async function recordTriggerFailure(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1304,9 +1190,6 @@ async function startScheduledRun(
 
     return rows.at(0)?.id ?? null
   } catch (error) {
-    // e.g. the schedule creator left the workspace or the version was
-    // retired between resolution and start. Restore the transaction so the
-    // caller can record a durable failure; the run never starts.
     await conn.query('ROLLBACK TO SAVEPOINT sb_schedule_start').catch(() => {})
 
     if (failure) {
@@ -1319,7 +1202,6 @@ async function startScheduledRun(
   }
 }
 
-/** What an event was, for the activity log: its label and the rows it added. */
 async function describeEvent(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1359,7 +1241,6 @@ async function describeEvent(
   return { label, newRows: total }
 }
 
-/** Note each waiting event once as batched; the cursor stays where it is. */
 async function noteBatched(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1392,7 +1273,6 @@ async function noteBatched(
   }
 }
 
-/** Events that waited for a batch end the way the batch did. */
 async function settleBatched(
   conn: SchedulerConnection,
   events: ChangeEventRow[],
@@ -1420,7 +1300,6 @@ type ActivityKind =
   | 'input_unresolved'
   | 'start_failed'
 
-/** Kinds that repeat every tick until something changes: one row, counted. */
 const COLLAPSING_ACTIVITY: readonly ActivityKind[] = [
   'skipped_unchanged',
   'skipped_overlap',
@@ -1428,11 +1307,6 @@ const COLLAPSING_ACTIVITY: readonly ActivityKind[] = [
   'input_unresolved',
 ]
 
-/**
- * Record what a trigger did instead of running. A skip that repeats every
- * tick (nothing new, still no version) updates one row with a count rather
- * than writing a row a minute; the row starts over once a run has started.
- */
 async function recordActivity(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1501,13 +1375,11 @@ async function recordActivity(
   )
 }
 
-/** What a start row says besides its kind: what was heard, and the run it began. */
 interface ActivityExtra {
   label?: string
   runId?: string
 }
 
-/** How many occurrences fell between the due time and now (capped). */
 function countMissedTicks(schedule: ScheduleRow, now: Date): number {
   if (schedule.kind === 'event' || !schedule.next_run_at) return 1
   let cursor = new Date(schedule.next_run_at)
@@ -1525,10 +1397,6 @@ function countMissedTicks(schedule: ScheduleRow, now: Date): number {
   return Math.max(missed, 1)
 }
 
-/**
- * Is a run this trigger started earlier still working (and not stuck)? Retries
- * of crashed occurrences started in this same sweep do not count.
- */
 async function hasFreshRunningRun(
   conn: SchedulerConnection,
   scheduleId: string,
@@ -1564,21 +1432,13 @@ async function latestDatasetVersion(
 }
 
 interface ResolvedInputs {
-  /** The Dataset Version each input reads on this run. */
   versions: Record<string, string>
-  /** New watermarks for `incremental` inputs, stored once the run starts. */
+
   watermarks: Record<string, string>
-  /** Set when no run should start, and why. */
+
   skip?: { kind: ActivityKind; message: string }
 }
 
-/**
- * Turn a trigger's input bindings into the exact Dataset Versions for one
- * run. `bound` pins the entity an event delivered. A trigger with
- * `incremental` inputs runs only when at least one has a version newer than
- * its watermark; a Dataset with no versions yet cannot be read, so nothing
- * starts and the activity log says which one.
- */
 async function resolveScheduleInputs(
   conn: SchedulerConnection,
   schedule: ScheduleRow,
@@ -1645,14 +1505,9 @@ async function resolveScheduleInputs(
   return { versions, watermarks }
 }
 
-// ---------------------------------------------------------------------------
-// Sweep driver.
-// ---------------------------------------------------------------------------
-
 let sweepTimer: ReturnType<typeof setInterval> | null = null
 const startedGlobalKey = '__sheetbasePipelineSchedulerStarted'
 
-/** The one flag this module keeps on the global object, across module reloads. */
 interface SchedulerGlobal {
   [startedGlobalKey]?: boolean
 }
@@ -1664,7 +1519,6 @@ function schedulerGlobal(): SchedulerGlobal & typeof globalThis {
 export function startPipelineScheduler(): void {
   if (typeof window !== 'undefined') return
 
-  // Never run under test runners or CLI tooling.
   if (
     process.env.NODE_ENV === 'test' ||
     process.env.VITEST === 'true' ||
@@ -1697,10 +1551,6 @@ export function startPipelineScheduler(): void {
     try {
       await sweepPipelines(deps)
 
-      // PIPE-02.2: an unanswered prompt applies the outcome its author
-      // configured for a run that nobody answered. This path acts as the
-      // pipeline, not a person, so a human session is never needed — and if
-      // that ever changes it must fail loudly rather than act as a fake user.
       const sweepDeps = {
         getSession: async () => {
           throw new Error('A pipeline sweep must not require a human session.')
@@ -1709,23 +1559,20 @@ export function startPipelineScheduler(): void {
       }
 
       await expirePipelinePrompts(sweepDeps)
-      // A run waiting for a remote job wakes once its job is done or out of time.
+
       await wakeRemoteJobRuns(
         defaultConnect,
         (await import('./pipeline-hpc-deps.server')).realRemoteJobDeps,
       )
-      // PIPE-04.2: a settled run's artefacts are temporary unless it kept them.
+
       await releaseSettledRunArtefacts(sweepDeps)
     } catch (error) {
-      // The sweep must never take the server down; failure is logged and
-      // retried on the next interval.
       logger.warn('pipeline schedule sweep failed', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
   }
 
-  // First sweep shortly after boot, then on the interval.
   const first = setTimeout(() => void tick(), 5_000)
   first.unref()
   sweepTimer = setInterval(() => void tick(), SWEEP_INTERVAL_MS)
@@ -1757,7 +1604,6 @@ function nextDue(
   )
 }
 
-/** What a skipped event start records: the run in the way or the rule that said no. */
 function skipDetail(
   going: { id: string } | null,
   verdict: StartVerdict,

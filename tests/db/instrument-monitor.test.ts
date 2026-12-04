@@ -1,7 +1,3 @@
-/**
- * OPS-006 integration proof for instruments, monitored runs, observations,
- * plate snapshots, QC checks, raw files, lifecycle transitions and RLS.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -440,7 +436,7 @@ describe('OPS-006 RLS workspace isolation', () => {
         `SELECT * FROM api.ingest_observation($1, $2, $3, 'telemetry', $4::timestamptz, '{"cycle":1}'::jsonb)`,
         [WS_A, run.id, 'forbidden-observation', '2026-01-01T10:00:00Z'],
       ),
-      // The 0323 entry guard fails closed before the workspace check.
+
       '42501',
     )
   })

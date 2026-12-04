@@ -1,4 +1,3 @@
-/** The experiment edit cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isExperimentEditsAction } from './cards'
 import type {
@@ -48,7 +47,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isExperimentEditsAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runExperimentEditsAction } = await import('./cards-run')
 
     return runExperimentEditsAction(client, action)

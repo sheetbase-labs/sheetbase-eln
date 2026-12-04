@@ -1,4 +1,3 @@
-/** A handler's view of one request: what was asked, and accept, decline or complete it. */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -29,8 +28,6 @@ import type { RequestDecision, RequestRow } from '#/lib/requests'
 import { requestDetails } from './requests-shared'
 
 export function DecideRequestDialog(props: DecideRequestDialogProps) {
-  // Another request is another decision: a new body starts with an empty note
-  // rather than resetting this one's state after the prop changes.
   return <RequestDecision key={props.request?.id ?? ''} {...props} />
 }
 

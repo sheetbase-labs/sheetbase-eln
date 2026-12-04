@@ -16,11 +16,6 @@ import { Textarea } from '#/components/inventory/list'
 import { parsePastedTable } from '#/lib/sheet-paste'
 import type { PastedTable } from '#/lib/sheet-paste'
 
-/**
- * Bring a table into a working sheet: paste it from a spreadsheet, or read a
- * CSV or TSV file. The first row names the new local columns and the values
- * stay local to the sheet, so nothing is governed until a column is promoted.
- */
 export function SheetPasteData({
   open,
   onOpenChange,
@@ -42,7 +37,6 @@ export function SheetPasteData({
     try {
       setText(await file.text())
     } catch {
-      // Keep any pasted draft available when the browser cannot read a file.
       setReadFailed(true)
     }
   }

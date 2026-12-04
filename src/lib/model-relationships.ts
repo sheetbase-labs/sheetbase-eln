@@ -1,41 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
-/**
- * MODEL-03 — Model relationship rules: typed links a Model's records accept.
- *
- * Rules live in `api.model_relationship_rules` (workspace-scoped; the source
- * is a built-in `model_kinds` key or a same-workspace `record_models` key, the
- * target a built-in `model_kinds` key; the links stay authoritative in
- * `record_links`). Enforcement is server-side in
- * `internal.assert_model_relationship_rule`, which fails closed with
- * SB080 (undeclared type/target pair) and SB081 (maximum exceeded)
- * wherever a link is created. This module is the client side: fetching,
- * stewardship RPCs, the same allowability policy as pure functions, and
- * the KNOW label feed (rule-declared display names preferred over the
- * canonical `relationshipLabel` vocabulary).
- *
- * Policy grain: the world closes per source Model. The DB test
- * tests/db/model-relationships.test.ts runs every source, link type and
- * target through the trigger and `isLinkAllowed` and fails if they differ.
- * A source Model with no declared rules is unrestricted; a Model with any
- * rule allows only its declared (link type, target model) pairs.
- * Reference-field selection is type-agnostic, so `isReferenceTargetAllowed`
- * aggregates across all of the source model's declared link types: a
- * target absent from every declared relationship is not offered.
- */
 import type { DataClient } from '#/lib/data-client'
 import { createDataClient } from '#/lib/data-client'
 import { relationshipLabel } from '#/lib/lineage-data'
 
-/** Shared client for the rules hooks (same shape as the lineage client). */
 export const modelRelationshipsDataClient = createDataClient()
 
-/**
- * Reactive rules for one source Model. Silent while model-less; failures
- * resolve to no rules so panels fall back to the canonical vocabulary
- * instead of hiding relationships.
- */
 export function useModelRelationshipRules(
   sourceModelKey: string | null | undefined,
   options: { client?: DataClient; enabled?: boolean } = {},
@@ -55,10 +26,6 @@ export function useModelRelationshipRules(
   return { rules: rulesQuery.data ?? [], isLoading: rulesQuery.isLoading }
 }
 
-/**
- * KNOW label feed for one source Model: declared display names keyed by
- * link type, for `useRelationships` / `buildRelationshipRows`.
- */
 export function useRelationshipTypeLabels(
   sourceModelKey: string | null | undefined,
   options: { client?: DataClient; enabled?: boolean } = {},
@@ -71,7 +38,6 @@ export function useRelationshipTypeLabels(
   return Object.keys(labels).length > 0 ? labels : undefined
 }
 
-/** The `record_links.link_type` vocabulary rules may declare. */
 export const MODEL_LINK_TYPES = [
   'sample',
   'protocol',
@@ -89,16 +55,15 @@ export function isModelLinkType(value: string): value is ModelLinkType {
   return MODEL_LINK_TYPES.some((linkType) => linkType === value)
 }
 
-/** One declared typed relationship between two canonical Models. */
 export interface ModelRelationshipRule {
   id: string
   sourceModelKey: string
   linkType: string
   targetModelKey: string
   minLinks: number
-  /** NULL means unbounded. */
+
   maxLinks: number | null
-  /** Optional display name surfaced in panels and pickers. */
+
   label: string | null
 }
 
@@ -133,11 +98,6 @@ export const modelRelationshipQueryKeys = {
     ['model-relationship-rules', sourceModelKey] as const,
 }
 
-/**
- * Fetch the declared rules, optionally scoped to one source Model. Plain
- * PostgREST read under workspace RLS — members can read their workspace's
- * rules; other workspaces stay invisible.
- */
 export async function fetchModelRelationshipRules(
   client: DataClient,
   sourceModelKey?: string,
@@ -164,10 +124,6 @@ export interface ConfigureModelRelationshipRuleInput {
   label?: string | null
 }
 
-/**
- * Declare (upsert) one rule. Owner/admin only on the server
- * (`api.is_model_field_admin`); malformed declarations fail as SB071.
- */
 export function configureModelRelationshipRule(
   client: DataClient,
   input: ConfigureModelRelationshipRuleInput,
@@ -183,7 +139,6 @@ export function configureModelRelationshipRule(
   })
 }
 
-/** Remove one rule by id. Owner/admin only on the server. */
 export function removeModelRelationshipRule(
   client: DataClient,
   ruleId: string,
@@ -193,11 +148,6 @@ export function removeModelRelationshipRule(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Policy — the trigger's grain as pure functions; see the test named above.
-// ---------------------------------------------------------------------------
-
-/** Rules declared for one (source model, link type) pair. */
 export function rulesForLinkType(
   rules: readonly ModelRelationshipRule[],
   sourceModelKey: string,
@@ -209,7 +159,6 @@ export function rulesForLinkType(
   )
 }
 
-/** All rules declared for one source Model. */
 export function rulesForSourceModel(
   rules: readonly ModelRelationshipRule[],
   sourceModelKey: string,
@@ -217,11 +166,6 @@ export function rulesForSourceModel(
   return rules.filter((rule) => rule.sourceModelKey === sourceModelKey)
 }
 
-/**
- * Whether a typed edge to a target Model is allowed. True when the source
- * model declares no rules at all (unrestricted — current behaviour);
- * otherwise the (link type, target model) pair must be declared.
- */
 export function isLinkAllowed(
   rules: readonly ModelRelationshipRule[],
   edge: { sourceModelKey: string; linkType: string; targetModelKey: string },
@@ -237,11 +181,6 @@ export function isLinkAllowed(
   )
 }
 
-/**
- * Target models offered for one (source model, link type). NULL means the
- * source Model declares nothing (unrestricted — offer every candidate as
- * today); otherwise only the declared targets, possibly none.
- */
 export function allowedTargetModels(
   rules: readonly ModelRelationshipRule[],
   sourceModelKey: string,
@@ -254,10 +193,6 @@ export function allowedTargetModels(
   )
 }
 
-/**
- * Link types constrained for one source Model. NULL means the model
- * declares nothing — every type keeps current behaviour.
- */
 export function allowedLinkTypes(
   rules: readonly ModelRelationshipRule[],
   sourceModelKey: string,
@@ -269,12 +204,6 @@ export function allowedLinkTypes(
   return [...new Set(declared.map((rule) => rule.linkType))]
 }
 
-/**
- * Whether a reference-field target Model may be offered for a source
- * Model. Reference selection is type-agnostic, so the target must appear
- * under at least one of the source model's declared link types; a source
- * with no rules at all is unrestricted.
- */
 export function isReferenceTargetAllowed(
   rules: readonly ModelRelationshipRule[],
   sourceModelKey: string,
@@ -287,23 +216,12 @@ export function isReferenceTargetAllowed(
   return declared.some((rule) => rule.targetModelKey === targetModelKey)
 }
 
-// ---------------------------------------------------------------------------
-// Counts and completeness.
-// ---------------------------------------------------------------------------
-
-/** Minimal edge shape needed to count links against a rule. */
 export interface CountableLink {
   linkType: string
-  /** Declared target kind (record kind for record links). */
+
   targetKind: string
 }
 
-/**
- * Resolve a link's effective target Model from its declared kind. Accepts
- * an optional `recordKind -> model key` map (from `fetchModelKinds`);
- * without it, target kinds address model keys directly, which holds for
- * every record-backed seed (`sample` -> `sample`, …).
- */
 export function linkTargetModelKey(
   link: Pick<CountableLink, 'targetKind'>,
   recordKindToModelKey?: Readonly<Record<string, string>>,
@@ -311,7 +229,6 @@ export function linkTargetModelKey(
   return recordKindToModelKey?.[link.targetKind] ?? link.targetKind
 }
 
-/** Edges of one source record counted against one rule's target Model. */
 export function countLinksForRule(
   links: readonly CountableLink[],
   rule: Pick<ModelRelationshipRule, 'linkType' | 'targetModelKey'>,
@@ -327,7 +244,7 @@ export function countLinksForRule(
 export interface ModelRelationshipStatus {
   count: number
   minSatisfied: boolean
-  /** NULL when the rule is unbounded. */
+
   remaining: number | null
   atMaximum: boolean
 }
@@ -345,14 +262,6 @@ export function relationshipRuleStatus(
   }
 }
 
-// ---------------------------------------------------------------------------
-// KNOW label feed.
-// ---------------------------------------------------------------------------
-
-/**
- * Display names declared by rules, keyed by link type. First declared
- * label wins when several rules share a link type.
- */
 export function relationshipTypeLabels(
   rules: readonly Pick<ModelRelationshipRule, 'linkType' | 'label'>[],
 ) {
@@ -367,12 +276,6 @@ export function relationshipTypeLabels(
   return labels
 }
 
-/**
- * Label for one link type: the source Model's declared name when it has
- * one, otherwise the canonical `relationshipLabel` vocabulary (which
- * passes unknown types through verbatim so model-declared names always
- * render honestly).
- */
 export function resolveRelationshipLabel(
   linkType: string,
   rules?: readonly Pick<ModelRelationshipRule, 'linkType' | 'label'>[],
@@ -388,11 +291,6 @@ export function resolveRelationshipLabel(
   return relationshipLabel(linkType)
 }
 
-// ---------------------------------------------------------------------------
-// Server rejection matchers.
-// ---------------------------------------------------------------------------
-
-/** The `code` and `message` a server rejection carries; any other throw has neither. */
 const REJECTION = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
@@ -405,11 +303,6 @@ function rejectionOf(error: unknown): { code?: string; message?: string } {
   return parsed.success ? parsed.data : {}
 }
 
-/**
- * Recognise the SB080 fail-closed rejection: the (link type, target
- * model) pair is not declared for the source Model, or the target model
- * is not recognised while rules constrain the type.
- */
 export function isRelationshipNotAllowedError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; rejectionOf reads only its code and message.
   error: unknown,
@@ -423,10 +316,6 @@ export function isRelationshipNotAllowedError(
   )
 }
 
-/**
- * Recognise the SB081 fail-closed rejection: the edge would exceed the
- * rule's maximum count for the (source model, link type, target model).
- */
 export function isRelationshipCardinalityError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; rejectionOf reads only its code and message.
   error: unknown,
@@ -438,20 +327,11 @@ export function isRelationshipCardinalityError(
   return /exceeds the maximum/i.test(rejection.message ?? '')
 }
 
-/** Friendly linker message for an SB080 rejection. */
 export const RELATIONSHIP_NOT_ALLOWED_MESSAGE =
   'This Model does not accept that kind of link.'
 
-/** Friendly linker message for an SB081 rejection. */
 export const RELATIONSHIP_CARDINALITY_MESSAGE =
   'This record already has the maximum number of links of that kind.'
-
-// ---------------------------------------------------------------------------
-// Migration guidance — the server's enforcement grain, explained for the
-// steward preview. Rule changes alter link-creation meaning (SB080/SB081);
-// local working state is never auto-migrated, so every change names what
-// the steward must do downstream instead.
-// ---------------------------------------------------------------------------
 
 export interface PendingRelationshipDeclaration {
   sourceModelKey: string
@@ -461,12 +341,6 @@ export interface PendingRelationshipDeclaration {
   maxLinks: number | null
 }
 
-/**
- * Steward-facing consequences of declaring (or re-declaring) one rule.
- * Follows the trigger grain: the first declaration for a source Model
- * closes the world for that model; maxima fail closed at creation;
- * minima are completeness metadata, never write-time enforcement.
- */
 export function ruleDeclarationGuidance(
   pending: PendingRelationshipDeclaration,
   existingSourceRules: number,
@@ -498,11 +372,6 @@ export function ruleDeclarationGuidance(
   return guidance
 }
 
-/**
- * Steward-facing consequences of removing one rule. Removing the last
- * declaration for a (source model, link type) pair re-opens that pair;
- * removing the last rule of the model restores unrestricted behaviour.
- */
 export function ruleRemovalGuidance(
   rule: Pick<
     ModelRelationshipRule,

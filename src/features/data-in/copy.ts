@@ -1,4 +1,3 @@
-/** Data-in copy, read as `t('features.dataIn.…')`. */
 export const copy = {
   cards: {
     openDataset: {

@@ -23,14 +23,6 @@ import {
 } from './extension-analysis-result'
 import type { ExtensionAnalysisOutcome } from './extension-analysis-result'
 
-/**
- * Analyses an installed extension adds, offered beside the built-in ones in the
- * analysis studio. The person matches each input the extension declared to a
- * column of the chosen dataset and runs it; the rows go to the isolated Python
- * runner and the declared result comes back as a table and, when the extension
- * says how, a chart. Nothing is saved: it is a way to look at the data.
- */
-
 type Kind = RunnerItem<ExtensionAnalysisKindDeclaration>
 
 const NUMERIC = new Set(['decimal', 'integer'])
@@ -43,10 +35,9 @@ export function ExtensionAnalysisSection({
   truncated,
   dataClient = sciDataClient,
 }: {
-  /** The chosen dataset's columns, or null before one is chosen. */
   dataset: CanonicalDatasetSource | null
   rows: ResolvedDataset['rows'] | undefined
-  /** Values the lab flagged; they are left out, as in the built-in analyses. */
+
   flags?: DatasetValueFlag[]
   truncated: boolean
   dataClient?: DataClient
@@ -75,7 +66,7 @@ export function ExtensionAnalysisSection({
         kind: 'analysis',
         extensionKey: active.extensionKey,
         kindId: active.id,
-        // The declared input names, so the extension never sees the dataset's own column ids.
+
         rows: filterRowsByFlags(
           rows,
           flags ?? [],

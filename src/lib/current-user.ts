@@ -1,7 +1,3 @@
-/**
- * Server-side accessors for the signed-in context. Used by route loaders;
- * never import into client-only modules.
- */
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -21,18 +17,15 @@ export interface CurrentContext {
     slug: string
     name: string
     role: string
-    /** The membership is suspended: the database treats the person as a non-member. */
+
     suspended?: boolean
-    /** What this role can open and change in each settings area, as the workspace configured it. */
+
     settingsAccess?: SettingsAccessMap
     username?: string | null
   } | null
-  /**
-   * When the active membership is suspended: the people who can reinstate it
-   * (active owners and administrators of that workspace).
-   */
+
   accessContacts?: Array<{ name: string; email: string; role: string }>
-  /** Every workspace the user is a member of (SHELL-01.4 switcher). */
+
   workspaces: Array<{
     id: string
     slug: string
@@ -40,28 +33,20 @@ export interface CurrentContext {
     role: string
     suspended?: boolean
   }>
-  /**
-   * The IANA zone times are shown in: the person's own setting, else the
-   * workspace's. Stored instants stay UTC; this only picks the wall clock.
-   */
+
   timeZone: string
-  /** 12 or 24 hour clock, the person's own choice (Profile). Absent reads as 24. */
+
   clock?: '12h' | '24h'
-  /** Keep the layout bar and shortcut footer on a single pane (Profile). */
+
   alwaysShowLayout?: boolean
-  /** COLLAB: live co-editing switched on for this deployment? */
+
   collaborationEnabled: boolean
-  /** Demo deployment with no sign-in: a data 401 is not an ended session. */
+
   authFree?: boolean
-  /**
-   * The person's role is one the workspace gave data access, so the app shows
-   * them keys, API routes and Postgres names. The database decides
-   * (`api.has_data_access`); this only paints the first render.
-   */
+
   dataAccess?: boolean
 }
 
-/** Active owners and administrators of a workspace: who can reinstate someone. */
 export async function listAccessContacts(
   workspaceId: string,
 ): Promise<NonNullable<CurrentContext['accessContacts']>> {
@@ -89,10 +74,6 @@ export async function listAccessContacts(
     .map(({ name, email, role }) => ({ name, email, role }))
 }
 
-/**
- * The display choices kept in the person's `preferences` document. The column
- * is JSONB, so anything that is not one of these choices reads as the default.
- */
 const DISPLAY_PREFERENCES = z
   .object({
     clock: z.enum(['12h', '24h']).catch('24h'),
@@ -100,14 +81,12 @@ const DISPLAY_PREFERENCES = z
   })
   .catch({ clock: '24h', alwaysShowLayout: false })
 
-/** One `api.settings_access` row, as the query below selects it. */
 const SETTINGS_ACCESS_ROW = z.object({
   area: z.string(),
   role: z.string(),
   level: z.string(),
 })
 
-/** Returns the signed-in user and their active workspace, or null. */
 export async function getCurrentContext(
   headers: Headers,
 ): Promise<CurrentContext | null> {
@@ -125,8 +104,6 @@ export async function getCurrentContext(
     }),
   ])
 
-  // SHELL-01.4: honour the user's chosen workspace while they are still a
-  // member; otherwise fall back to their first membership.
   const membership = pickActiveMembership(
     memberships,
     preference?.activeWorkspaceId,
@@ -134,8 +111,6 @@ export async function getCurrentContext(
 
   const suspended = Boolean(membership?.suspendedAt)
 
-  // These reads depend only on the chosen membership, so they share one
-  // round trip. This runs on every page load (the root route's auth context).
   const [workspaceSettings, settingsAccessRows, accessContacts] =
     await Promise.all([
       membership
@@ -205,12 +180,6 @@ export async function getCurrentContext(
   }
 }
 
-/**
- * Resolve a set of user IDs to { id → name } for display. Queries
- * `internal.user` (not PostgREST-exposed) joined with workspace memberships.
- * Returns only the names that exist; missing IDs are omitted so callers can
- * fall back to a short-id slice.
- */
 export async function resolveUserNames(
   userIds: string[],
 ): Promise<Record<string, string>> {

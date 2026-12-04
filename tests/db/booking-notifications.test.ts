@@ -1,11 +1,3 @@
-/**
- * WORK-03.2 — instrument bookings notify their participants.
- *
- * A generic trigger emits a booking change event when the booking row is inserted,
- * which is before the participants are written; api.create_booking therefore emits
- * again once the participants exist, and the notification trigger derives an
- * instrument_booking notification for them (never for the person who booked).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -43,8 +35,7 @@ beforeAll(async () => {
      values($1,$2,'Plate reader PR-01','qpcr',$3)`,
     [RESOURCE, WS, BOOKER],
   )
-  // ADR-0054: booking an instrument runs LAB-06.3's qualification rule
-  // unconditionally, so the booker holds a current qualification on it.
+
   await migrator.query(
     `insert into api.instrument_qualifications(workspace_id,instrument_id,user_id,valid_until)
      values($1,$2,$3,now() + interval '90 days')`,

@@ -39,14 +39,6 @@ import { now as appNow } from '#/lib/clock'
 import { canOpenSettings } from '#/lib/settings-access'
 import { formatDate, formatDay, formatMonth } from '#/lib/format-date'
 
-/**
- * UI port (roadmap-4/ui-app3): how the workspace uses its plan. Reads the real
- * usage and storage figures. Plan limits come from deployment configuration
- * (`SHEETBASE_WORKSPACE_STORAGE_QUOTA_BYTES`, `SHEETBASE_WORKSPACE_SEAT_LIMIT`)
- * and thresholds/trends appear only for what the deployment measures; per-token
- * call metering and run minutes are not built, so those meters say so instead
- * of inventing a number. `?state=denied` drives the acceptance suite.
- */
 export const Route = createFileRoute('/settings/workspace/usage')({
   validateSearch: (search): UsageSearch => ({
     state: search.state === 'denied' ? 'denied' : undefined,
@@ -60,16 +52,10 @@ interface UsageSearch {
 
 const dataClient = createDataClient()
 
-/** RFC 4180 cell: quote everything, and double any embedded quote. */
 function csvCell(value: string | number): string {
   return `"${String(value).replace(/"/g, '""')}"`
 }
 
-/**
- * The figures this page shows, as CSV. Built from the same values the meters
- * render so the export and the screen cannot disagree: a figure the deployment
- * does not measure is left out rather than exported as an invented zero.
- */
 function buildUsageCsv(input: {
   workspaceName: string
   period: string
@@ -404,10 +390,6 @@ function StorageFigure({
   )
 }
 
-/**
- * One measured figure in a line: the value, its limit when one is set, and a
- * bar against that limit. Not a big number over a label.
- */
 function UsageFigure({
   label,
   value,
@@ -417,9 +399,9 @@ function UsageFigure({
 }: {
   label: string
   value: string
-  /** Display form of a configured limit, or null when none is configured. */
+
   limit: string | null
-  /** Usage percent against the configured limit, or null when unmeasured. */
+
   percent: number | null
   note?: string
 }) {
@@ -470,11 +452,6 @@ function monthLabel(month: string): string {
   return formatMonth(date, { timeZone: 'UTC' })
 }
 
-/**
- * R5-CONFIG-01 — six-month run-count trend, the only usage series this
- * deployment can measure. The full series is in the SVG's aria-label; no
- * series is drawn for a quantity without real monthly records.
- */
 function RunTrend({ trend }: { trend: UsageTrendPoint[] }) {
   if (!trend.length) return null
   const totals = trend.map((p) => p.pipelineRuns + p.connectorRuns)
@@ -565,8 +542,6 @@ function BreakdownTable({
   )
 
   return (
-    // A two-column breakdown keeps its figures next to their labels rather
-    // than across the whole pane.
     <div className="max-w-[32rem] overflow-hidden rounded-md border border-border">
       <RegistryGrid
         label={head.join(' · ')}

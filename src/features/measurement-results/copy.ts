@@ -1,4 +1,3 @@
-/** Words for the Results tab of a measurement table, read as `t('features.measurementResults.…')`. */
 export const copy = {
   tab: 'Results',
   datasetColumn: 'Dataset',

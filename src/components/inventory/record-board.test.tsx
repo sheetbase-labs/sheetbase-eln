@@ -1,9 +1,3 @@
-/**
- * The board of a record list: a column per workflow status grouped by category,
- * a move through the Move to menu (the keyboard and phone way, the same call a
- * drag makes), the reasons a drop is refused, and nothing to move when the
- * person may only read.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,

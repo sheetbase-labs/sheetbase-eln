@@ -1,4 +1,3 @@
-/** Where the not-found screen sends someone next: a section route with its label. */
 import type { LinkProps } from '@tanstack/react-router'
 
 import { t } from '#/copy'
@@ -8,13 +7,10 @@ interface Section {
   label: string
 }
 
-/** The section routes the not-found screen can return to, keyed by path segment. */
 interface SectionTable {
   [segment: string]: Section
 }
 
-// The first path segment a URL sits under, and the section route to return to.
-// Only real section routes are listed so the "back" link can itself never 404.
 const SECTIONS: SectionTable = {
   inbox: { link: { to: '/inbox' }, label: t('settings.shell.notFound.inbox') },
   schedule: {
@@ -72,7 +68,6 @@ const SECTIONS: SectionTable = {
   help: { link: { to: '/help' }, label: t('settings.shell.notFound.help') },
 }
 
-/** The section a pathname implies, for the not-found screen's next step. */
 export function sectionForPath(pathname: string): Section | null {
   const segment = pathname.split('/').filter(Boolean)[0]
 

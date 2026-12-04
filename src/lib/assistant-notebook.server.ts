@@ -55,13 +55,6 @@ import type { ProviderToolDef } from './ai-providers/types'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 
-/**
- * Notebook work from the assistant (see `assistant-notebook.ts`). Reads answer
- * from what the person can see. Each card builder finds what the person named
- * under their own access and returns a card saying exactly what will change.
- * Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -185,10 +178,6 @@ export function notebookProposalDefs(): ProviderToolDef[] {
     ),
   ]
 }
-
-// ---------------------------------------------------------------------------
-// Lookups.
-// ---------------------------------------------------------------------------
 
 function pick<T>(
   rows: readonly T[],
@@ -366,10 +355,6 @@ const fail = (message: string): NotebookOutcome => ({ ok: false, message })
 const recordLink = (id: string) => `/records/${id}`
 const when = (iso: string | null) => (iso ? iso.slice(0, 10) : null)
 
-// ---------------------------------------------------------------------------
-// Reads.
-// ---------------------------------------------------------------------------
-
 type ReadResult = { text: string; isError: boolean }
 
 export async function runNotebookReadTool(
@@ -394,10 +379,6 @@ export async function runNotebookReadTool(
   }
 }
 
-/**
- * What the three training tools share. Each schema below declares its own
- * subset; this is the union the card builder reads either way.
- */
 interface TrainingRequest {
   title: string
   summary: string
@@ -650,10 +631,6 @@ async function readApprovals(
     isError: false,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
 
 function card(
   name: NotebookProposeToolName,

@@ -1,14 +1,3 @@
-/**
- * One panel, two screens' words. Personal tokens and service credentials are
- * the same panel with different copy, so every behaviour is asserted once per
- * copy and each screen's wording is pinned literally — a copy regression in
- * either preset fails here.
- *
- * Revoking a credential is permanent and rotating one invalidates the live
- * secret, so the row buttons only open the shared confirmation and the
- * callback fires from its action. The route surfaces a failed write
- * (src/routes/settings/account/api.tsx:150-154).
- */
 import {
   cleanup,
   render,
@@ -60,11 +49,6 @@ const CREDENTIAL: CredentialWire = {
   createdByUserId: 'owner-1',
 }
 
-/**
- * The wording each screen shows, spelled out rather than read from the preset:
- * a test that took its expectations from the copy object would reproduce a
- * regression there instead of catching it.
- */
 type PanelCase = {
   name: string
   copy: CredentialPanelCopy

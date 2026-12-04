@@ -1,32 +1,3 @@
-/**
- * R5-NOTE-02 — the single electronic-signature dialog.
- *
- * Before this, signing had two near-identical dialogs (the Notebook's
- * `SignNotebookDialog` and the review workspace's `SignatureDialog`) plus the
- * certification surface. This is the one dialog they render, over the existing
- * REV-03 contract — it consumes that contract, it does not reimplement it:
- *
- * - the meanings and their attestation wording come from
- *   `SIGNATURE_MEANING_OPTIONS`;
- * - the assurance statement comes from `ASSURANCE_LEVEL_STATEMENT`;
- * - the password field is exactly the re-authentication the server performs —
- *   the dialog never verifies a credential itself;
- * - the signing time is shown as a fact about the server ("recorded as server
- *   time when you sign"), never a client clock value. `signedAt` is always DB
- *   `clock_timestamp()` inside `sign_revision` / `record_revision_signature`.
- *
- * The step-up request and the write stay with each flow, because their
- * `SignatureStepUpInput` payloads differ (`'sign'` for review and Notebook
- * signatures, `'author-submit'` for the authored signature). Those flows call
- * `requestSignatureStepUp` and then the RPC with the returned token; the dialog
- * hands them the entered meaning, confirmation and password and nothing else.
- *
- * Decision recorded (R5-NOTE-02): the design's dialog also collects a free-text
- * reason. A signature against a frozen revision already carries the revision's
- * own reason, and no ELN signing RPC accepts a separate reason, so the dialog
- * does not add one; the change dialogs that need a justification keep the
- * generic `ReasonDialog`. An owner may overrule and add a reason field here.
- */
 import { t } from '#/copy'
 import { useEffect, useRef, useState } from 'react'
 
@@ -60,34 +31,29 @@ export interface ESignDialogProps {
   onOpenChange: (open: boolean) => void
   title: string
   description?: React.ReactNode
-  /** The signer's recorded name, shown before any secret is entered. */
+
   signingAs: string
-  /**
-   * What is being signed. When present the revision and content digest are
-   * shown and a signature cannot be submitted without the digest — the same
-   * stale-action protection the RPC enforces.
-   */
+
   subject?: { revisionId?: string | null; digest?: string | null }
-  /** The meanings the server will accept for this signer right now. */
+
   meanings: readonly PostSubmissionSignatureMeaning[]
-  /** Pre-selected meaning (e.g. a requested meaning from the review link). */
+
   initialMeaning?: PostSubmissionSignatureMeaning
-  /** Require typing the signer's name; on by default. */
+
   requireConfirmation?: boolean
-  /** Explanation shown instead of the form when signing is not available. */
+
   blocked?: React.ReactNode
-  /** Shown above the signing details, e.g. a summary of what is being signed. */
+
   beforeYouSign?: React.ReactNode
-  /** The flow's step-up + write is in flight. */
+
   busy?: boolean
   errorMessage?: string | null
   submitLabel?: string
-  /** The label for the control that leaves without signing (default Cancel). */
+
   cancelLabel?: string
   onSubmit: (input: ESignSubmitInput) => void
 }
 
-/** Credentials and focus are local to the signing challenge, never its parent flow. */
 function useSignatureCredentials({
   open,
   blocked,
@@ -105,7 +71,6 @@ function useSignatureCredentials({
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmationRef = useRef<HTMLInputElement>(null)
 
-  // The demo has no password, so its confirmation field takes initial focus.
   useEffect(() => {
     if (open && !blocked)
       (demo ? confirmationRef : passwordRef).current?.focus()
@@ -143,13 +108,10 @@ function useSignatureCredentials({
   }
 }
 
-/** Keep the selected attestation within the meanings the server currently accepts. */
 function useSignatureMeaning({
   meanings,
   initialMeaning,
 }: Pick<ESignDialogProps, 'meanings' | 'initialMeaning'>) {
-  // `meanings` may be empty while eligibility loads; the selection still needs
-  // a value, and the select renders only what the server accepts.
   const fallbackMeaning =
     meanings.length > 0 ? meanings[0] : 'reviewed-and-approved'
 
@@ -246,7 +208,7 @@ export function ESignDialog({
 
             if (!canSubmit) return
             const enteredPassword = password
-            // Do not retain the secret once the step-up has been handed it.
+
             setPassword('')
             onSubmit({ meaning, confirmation, password: enteredPassword })
           }}
@@ -352,7 +314,6 @@ export function ESignDialog({
   )
 }
 
-/** These facts describe the server-bound subject, not a client signing time. */
 function SignatureFacts({
   signingAs,
   meaningLabel,

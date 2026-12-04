@@ -1,11 +1,6 @@
-/**
- * Combine a plate reader export with a layout: the layout decides the roles and
- * samples, and the readings the export carries fill in the gaps.
- */
 import { parsePlateTable } from '#/lib/plate-assay'
 import type { AssayWell, PlateReadout } from '#/lib/plate-assay'
 
-/** Combine the readings with a layout: the layout decides roles and samples. */
 export function mergePlate(dataText: string, layoutText: string) {
   const data = parsePlateTable(dataText)
   const layout = layoutText.trim() ? parsePlateTable(layoutText) : null
@@ -30,10 +25,6 @@ export function mergePlate(dataText: string, layoutText: string) {
   }
 }
 
-/**
- * Column numbers from words such as "1", "1, 2" or "11-12". Numbers outside
- * the plate are dropped.
- */
 export function parseColumnList(text: string, columns: number): number[] {
   const found = new Set<number>()
 
@@ -56,10 +47,6 @@ export function parseColumnList(text: string, columns: number): number[] {
   return [...found].sort((a, b) => a - b)
 }
 
-/**
- * Mark whole columns of a plate as controls. A grid from a reader has no
- * roles, and most assays keep their controls in the first and last columns.
- */
 export function assignControlColumns(
   wells: AssayWell[],
   columns: number,

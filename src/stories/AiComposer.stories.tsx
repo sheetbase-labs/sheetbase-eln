@@ -7,12 +7,6 @@ import { AiComposer } from '#/components/notebook/ai-composer'
 
 import { screenQueryClient } from './screen-stories'
 
-/**
- * "Write with AI" under a notebook text block. The composer works on the text
- * of a real editor, so each story mounts one. The assistant is never called:
- * the composer renders its idle state, with the quick actions a person starts
- * from, and every answer would need the workspace's assistant.
- */
 const client = screenQueryClient()
 
 function Composer({ selection }: { selection: string }) {
@@ -46,10 +40,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Nothing selected: the quick actions work on the whole block. */
 export const WholeBlock: Story = {}
 
-/** Text selected: rewriting acts on the selection only. */
 export const WithSelection: Story = {
   args: { selection: 'read absorbance at 600 nm' },
 }

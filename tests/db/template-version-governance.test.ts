@@ -1,8 +1,3 @@
-/**
- * CORE-06 governance: publishing a template version records a reason; retiring
- * is an e-signature (the caller must be certified) and is blocked while
- * unsigned records are still pinned to the version.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -121,7 +116,6 @@ describe('template version governance', () => {
   })
 
   it('retires with a signature once no unsigned records remain', async () => {
-    // The record is no longer pinned (a signed record, or a tombstoned one).
     await migrator.query(
       `update api.records set deleted_at = now() where id = $1`,
       [RECORD],

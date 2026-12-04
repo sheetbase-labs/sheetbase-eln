@@ -1,9 +1,3 @@
-/**
- * Backups of the whole workspace: the schedule, a backup on demand, how old
- * the newest good copy is and when one fails or runs late, on the API, MCP,
- * the assistant, pipelines and webhooks. Where copies are sent (the off-site
- * bucket and its secret key) is set only in the app, never through a token.
- */
 import {
   BACKUP_READ_TOOL_NAMES,
   BACKUP_RUN_TOOL,

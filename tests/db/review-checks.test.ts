@@ -1,8 +1,3 @@
-/**
- * REV-005 database contract: reviewer check definitions and immutable
- * data-integrity check results. The checks run against frozen revision
- * canonical snapshots — never live data — and the results are write-once.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -39,7 +34,6 @@ async function authenticated(userId: string, workspaceId: string) {
   return client
 }
 
-/** Insert a revision directly as migrator with a controlled canonical snapshot. */
 async function insertRevision(
   recordId: string,
   workspaceId: string,
@@ -65,7 +59,6 @@ async function insertRevision(
   return { id: rows[0].id, integrityDigest: rows[0].integrity_digest }
 }
 
-/** Canonical snapshot where all default checks pass. */
 function passingSnapshot(): Record<string, unknown> {
   return {
     formatVersion: 1,
@@ -127,7 +120,6 @@ function passingSnapshot(): Record<string, unknown> {
   }
 }
 
-/** Snapshot with empty title (blocking) and no blocks (warning). */
 function failingSnapshot(): Record<string, unknown> {
   return {
     formatVersion: 1,
@@ -166,7 +158,6 @@ function failingSnapshot(): Record<string, unknown> {
   }
 }
 
-/** Snapshot with a title (pass) but no blocks and stale formula (both warning). */
 function warningSnapshot(): Record<string, unknown> {
   return {
     formatVersion: 1,
@@ -344,12 +335,10 @@ describe('REV-005 reviewer check definitions and results', () => {
     expect(result.warningFailureCount).toBe(0)
     expect(result.passCount).toBe(6)
 
-    // Every item passed.
     for (const item of result.results) {
       expect(item.status).toBe('pass')
     }
 
-    // The result stores the definition version, input digest and revision digest.
     const { rows } = await owner.query(
       `SELECT check_definition_key, check_definition_version,
               revision_integrity_digest, check_definition_digest, input_digest,
@@ -376,20 +365,17 @@ describe('REV-005 reviewer check definitions and results', () => {
     expect(result.blockingFailureCount).toBe(0)
     expect(result.warningFailureCount).toBe(2)
 
-    // completeness-blocks (warning) fails: no blocks.
     const blocksCheck = result.results.find(
       (r) => r.key === 'completeness-blocks',
     )
     expect(blocksCheck?.status).toBe('fail')
     expect(blocksCheck?.evidence).toMatchObject({ count: 0, minCount: 1 })
 
-    // formula-no-stale-results (warning) fails: version mismatch.
     const staleCheck = result.results.find(
       (r) => r.key === 'formula-no-stale-results',
     )
     expect(staleCheck?.status).toBe('fail')
 
-    // Title check (blocking) passes.
     const titleCheck = result.results.find(
       (r) => r.key === 'completeness-title',
     )
@@ -405,27 +391,23 @@ describe('REV-005 reviewer check definitions and results', () => {
     expect(result.blockingFailureCount).toBe(3)
     expect(result.warningFailureCount).toBe(2)
 
-    // completeness-title (blocking) fails.
     const titleCheck = result.results.find(
       (r) => r.key === 'completeness-title',
     )
     expect(titleCheck?.status).toBe('fail')
 
-    // schema-valid-columns (blocking) fails.
     const schemaCheck = result.results.find(
       (r) => r.key === 'schema-valid-columns',
     )
     expect(schemaCheck?.status).toBe('fail')
     expect(schemaCheck?.evidence).toMatchObject({ totalColumns: 1 })
 
-    // formula-supported (blocking) fails.
     const formulaCheck = result.results.find(
       (r) => r.key === 'formula-supported',
     )
     expect(formulaCheck?.status).toBe('fail')
     expect(formulaCheck?.evidence).toMatchObject({ totalFormulas: 1 })
 
-    // required-links (informational) fails — does not affect overall status.
     const linksCheck = result.results.find((r) => r.key === 'required-links')
     expect(linksCheck?.status).toBe('fail')
     expect(result.infoFailureCount).toBe(1)
@@ -435,7 +417,6 @@ describe('REV-005 reviewer check definitions and results', () => {
     const owner = await authenticated(OWNER_A, WS_A)
     const rev = await insertRevision(RECORD_A, WS_A, failingSnapshot())
 
-    // Insert a v3 definition with only the title check (blocking).
     await migrator!.query(
       `INSERT INTO internal.review_check_definitions (definition_key, version, definition)
        VALUES ('default-scientific-checks', 3, $1)`,
@@ -463,15 +444,12 @@ describe('REV-005 reviewer check definitions and results', () => {
       3,
     )
 
-    // V1 checks 6 items; this one checks only 1.
     expect(resultV1.results).toHaveLength(6)
     expect(resultV2.results).toHaveLength(1)
 
-    // Both fail (title is empty) but with different failure counts.
     expect(resultV1.blockingFailureCount).toBe(3)
     expect(resultV2.blockingFailureCount).toBe(1)
 
-    // The definition digests differ.
     const { rows } = await owner.query(
       `SELECT check_definition_digest, check_definition_version
        FROM api.review_check_results WHERE id IN ($1, $2)`,
@@ -540,13 +518,11 @@ describe('REV-005 reviewer check definitions and results', () => {
     const rev = await insertRevision(RECORD_A, WS_A, passingSnapshot())
     await runChecks(ownerA, rev.id, 'check-isolation')
 
-    // Workspace B cannot see workspace A's results.
     const bResults = await ownerB.query(
       `SELECT id FROM api.review_check_results`,
     )
     expect(bResults.rows).toHaveLength(0)
 
-    // Workspace B cannot run checks on workspace A's revision.
     await expect(
       runChecks(ownerB, rev.id, 'check-cross-ws'),
     ).rejects.toMatchObject({ code: '42501' })
@@ -557,7 +533,6 @@ describe('REV-005 reviewer check definitions and results', () => {
     const rev = await insertRevision(RECORD_A, WS_A, failingSnapshot())
     const result = await runChecks(owner, rev.id, 'check-evidence')
 
-    // The schema check evidence includes the invalid column details.
     const schemaCheck = result.results.find(
       (r) => r.key === 'schema-valid-columns',
     )
@@ -568,7 +543,6 @@ describe('REV-005 reviewer check definitions and results', () => {
     expect(invalidCols).toHaveLength(1)
     expect(invalidCols[0]).toMatchObject({ logicalType: 'invalid_type' })
 
-    // The required-links evidence shows missing types.
     const linksCheck = result.results.find((r) => r.key === 'required-links')
     expect(linksCheck?.status).toBe('fail')
     expect(linksCheck?.evidence).toMatchObject({

@@ -128,7 +128,7 @@ export async function executeFormulaWrite(
             WHERE table_id=$1 AND lifecycle='active' ORDER BY display_order,id`,
           [candidate.id],
         ),
-        // The generated identifier is checked against the closed grammar.
+
         deps.query<{ id: string }>(
           `SELECT id FROM api."${candidate.resource_name}" ORDER BY created_at,id LIMIT 10001`,
           [],
@@ -184,8 +184,6 @@ export async function executeFormulaWrite(
           code: 'invalid_formula',
         })
 
-      // Normalization is a compatibility check, not persisted meaning: the
-      // engine must accept the expression the server is about to store.
       try {
         compileFormula(parsed.artifact.engineExpression)
       } catch {
@@ -202,7 +200,6 @@ export async function executeFormulaWrite(
   return deps.trustedWrite(actor, write)
 }
 
-/** A database refusal as `pg` reports it: a SQLSTATE code, and sometimes a status. */
 const codedErrorSchema = z.object({
   code: z.string().optional(),
   status: z.number().optional(),

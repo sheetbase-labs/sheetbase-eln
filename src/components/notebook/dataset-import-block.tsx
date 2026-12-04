@@ -185,7 +185,6 @@ export function DatasetImportBlockEditor({
   )
 }
 
-/** Upload/mapping/receipt navigation edits only the import editor's local draft. */
 function ImportDraftFlow({
   blockId,
   draft,
@@ -286,7 +285,6 @@ function AttachImportReceipt({
   )
 }
 
-/** Makes a sheet from the imported data and places it right below the import. */
 function ShowInSheetButton({
   datasetId,
   recordId,
@@ -418,7 +416,7 @@ export function DatasetImportBlockPreview({
 }: {
   payload: unknown
   recordId?: string
-  /** The import block, so a sheet made from its data lands right below it. */
+
   blockId?: string
   readOnly?: boolean
 }) {

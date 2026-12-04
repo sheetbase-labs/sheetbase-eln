@@ -6,12 +6,6 @@ export type TypedTextEditorCellProps = Pick<
   'initialDraft' | 'commit' | 'cancel'
 > & { label: string }
 
-/**
- * In-cell text entry for a column whose stored value is not what people type,
- * such as a duration kept in seconds but typed as `2 h 30 min`. The edit
- * opens on the readable text; the sheet's own parser turns it back into the
- * stored value on commit.
- */
 export function TypedTextEditorCell({
   initialDraft,
   commit,
@@ -36,8 +30,7 @@ export function TypedTextEditorCell({
       defaultValue={initialDraft}
       autoComplete="off"
       spellCheck={false}
-      // The editor exists only while a cell is being edited, so it takes the
-      // keyboard as soon as it mounts, as the grid's own editors do.
+
       ref={(node) => node?.focus()}
       onFocus={(event) => {
         const end = event.currentTarget.value.length

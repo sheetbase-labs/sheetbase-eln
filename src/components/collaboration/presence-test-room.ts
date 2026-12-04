@@ -12,10 +12,8 @@ import { createCollabServer } from '../../../scripts/lib/collab-server.mjs'
 import { CollabProvider } from '#/lib/collaboration/provider'
 import type { RoomPeer } from '#/lib/collaboration/room-hooks'
 
-/** Disposable loopback transport; peer fixtures use the real awareness codec. */
 export async function createPresenceTestRoom() {
   const collab = createCollabServer({
-    // jsdom's page origin differs from this disposable loopback port.
     allowedOrigin: () => true,
     authorize: async () => ({
       ok: true,
@@ -36,8 +34,6 @@ export async function createPresenceTestRoom() {
 
   const doc = new Doc()
 
-  // Node's native WebSocket dispatches Node Events into jsdom's Event realm.
-  // Bind the real ws transport only during construction, never a socket mock.
   const originalSocket = Object.getOwnPropertyDescriptor(
     globalThis,
     'WebSocket',

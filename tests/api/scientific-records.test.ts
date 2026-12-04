@@ -1,9 +1,3 @@
-/**
- * SCI-001 API contract proof: authenticated CRUD, lifecycle RPC, filters,
- * archive behaviour, invalid properties, cross-workspace isolation, and
- * actor/event parity — all through the same-origin /api/db proxy against the
- * running PostgREST service.
- */
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
@@ -125,7 +119,6 @@ describe('SCI-001 scientific records REST contract', () => {
   })
 
   it('lists samples filtered by kind through the records resource', async () => {
-    // Create a second sample so the filter has something to distinguish.
     await proxy('rpc/create_record', OWNER_A, WS_A, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -245,7 +238,6 @@ describe('SCI-001 scientific records REST contract', () => {
   })
 
   it('isolates records across workspaces (cross-workspace read returns nothing)', async () => {
-    // Create a record in workspace B.
     await proxy('rpc/create_record', OWNER_B, WS_B, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -256,7 +248,7 @@ describe('SCI-001 scientific records REST contract', () => {
         p_status: 'available',
       }),
     })
-    // Owner A cannot see workspace B's records.
+
     const res = await proxy('records?kind=eq.sample', OWNER_A, WS_A)
     const rows = await json(res)
     expect(rows.every((r: any) => r.title !== 'Workspace B secret')).toBe(true)
@@ -283,7 +275,7 @@ describe('SCI-001 scientific records REST contract', () => {
       body: JSON.stringify({ archived_at: new Date().toISOString() }),
     })
     expect(archived.status).toBe(200)
-    // Archived record is still readable.
+
     const res = await proxy(`records?id=eq.${record.id}`, OWNER_A, WS_A)
     const rows = await json(res)
     expect(rows).toHaveLength(1)

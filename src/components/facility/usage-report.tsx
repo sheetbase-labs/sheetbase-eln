@@ -1,9 +1,3 @@
-/**
- * Instrument usage: the hours each instrument was booked, how much of its open
- * time that is, who used it and for which project, and what that use costs at
- * the instrument's hourly rate. The recharge export hands a finance office a
- * file per project or per person.
- */
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
@@ -67,7 +61,6 @@ type View = 'instrument' | 'person' | 'project' | 'bookings'
 
 const VIEWS: readonly View[] = ['instrument', 'person', 'project', 'bookings']
 
-/** Whether a tab's key names one of the report's groupings. */
 function isView(value: string): value is View {
   return VIEWS.some((view) => view === value)
 }
@@ -85,7 +78,6 @@ function totalOf(groups: readonly { charges: MoneyTotals }[]): MoneyTotals {
   return totals
 }
 
-/** The instrument table: hours, utilisation, rate and what the use costs. */
 function useInstrumentColumns(
   rates: readonly InstrumentRate[] | undefined,
 ): RegistryColumn<InstrumentUtilisation>[] {
@@ -187,7 +179,6 @@ function useInstrumentColumns(
   )
 }
 
-/** People or projects, whichever grouping the tab shows. */
 function useGroupColumns(
   view: View,
   labels: UsageLabels,
@@ -245,7 +236,6 @@ function useGroupColumns(
   )
 }
 
-/** One booking per row, for the bookings tab. */
 function useBookingColumns(labels: UsageLabels): RegistryColumn<UsageLine>[] {
   return useMemo<RegistryColumn<UsageLine>[]>(
     () => [
@@ -291,7 +281,6 @@ function useBookingColumns(labels: UsageLabels): RegistryColumn<UsageLine>[] {
   )
 }
 
-/** The panel's controls: grouping tabs, the period, open hours and exports. */
 function UsageToolbar({
   view,
   onView,
@@ -410,7 +399,6 @@ function UsageToolbar({
   )
 }
 
-/** The headline figures: booked hours, utilisation, bookings and charge. */
 function UsageFigures({
   totalHours,
   overall,
@@ -455,7 +443,6 @@ function UsageFigures({
   )
 }
 
-/** The panel's table area: its failure, empty or one of the three groupings. */
 function UsageTables({
   view,
   isError,
@@ -571,7 +558,6 @@ export function InstrumentUsagePanel() {
     [names.data],
   )
 
-  // Every instrument in service shows, so one that nobody booked reads 0%.
   const utilisation = useMemo<InstrumentUtilisation[]>(() => {
     if (!state.range || !validHours) return []
 

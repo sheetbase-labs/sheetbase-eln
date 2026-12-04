@@ -1,8 +1,3 @@
-/**
- * LAB-06 — instrument calibration: a workspace writer records when an
- * instrument was calibrated and when it is next due; members read it; viewers
- * and other workspaces cannot write.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

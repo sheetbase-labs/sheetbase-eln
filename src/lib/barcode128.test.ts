@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { encodeCode128, isCode128Text } from './barcode128'
 
 describe('encodeCode128', () => {
-  // Reference encodings from an independent Code 128 implementation.
   it('matches known encodings', () => {
     expect(encodeCode128('A1')).toBe(
       '110100100001010001100010011100110100001001101100011101011',

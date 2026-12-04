@@ -1,13 +1,3 @@
-/**
- * The Agents boards: six workflows with their policy and recent runs, the
- * numbered policy revisions, and the eight proposals the Proposals board lists
- * (three for Gareth, two waiting on colleagues, three decided).
- *
- * The two notebook-block proposals go through the real proposal function, so
- * approving them writes the block. The rest are stored directly with the
- * operation kind the board's action names; they are there to be read.
- * Idempotent: it does nothing once AG-0003 exists.
- */
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
@@ -149,7 +139,6 @@ const DEFINITIONS = [
   },
 ]
 
-/** Runs per workflow: [number, outcome, list headline, history line, started at (Sep 2026, BST)]. */
 const RUNS = {
   'AG-0003': [
     [
@@ -602,8 +591,6 @@ export async function seedDesignAgentRegistry(db: Db): Promise<void> {
     definitionIds.set(d.id, rows[0].id)
   }
 
-  // The range checker runs on every snapshot: 42 runs this week, the last one
-  // proposing the flag.
   const rangeChecker = definitionIds.get('AG-0001')!
   await db.execute(sql`
     insert into api.agent_runs (workspace_id, definition_id, run_number, outcome, summary, detail, started_at)
@@ -673,7 +660,6 @@ export async function seedDesignAgentRegistry(db: Db): Promise<void> {
     const prov = provenance(p.agent, definition.name, definition.kind === 'ai')
     let proposalId: string | null = null
 
-    // A notebook block the person can really approve and execute.
     if (p.kind === 'notebook_block.insert') {
       const record = await recordId(p.subject)
 
@@ -829,7 +815,6 @@ export async function seedDesignAgentRegistry(db: Db): Promise<void> {
               ${p.at}::timestamptz, ${p.at}::timestamptz)`)
   }
 
-  // Link each run that produced a proposal to it.
   await db.execute(sql`
     update api.agent_runs r set proposal_id = p.id
       from api.agent_operation_proposals p

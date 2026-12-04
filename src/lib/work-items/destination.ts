@@ -1,13 +1,3 @@
-/**
- * Where a work item is acted on.
- *
- * Every Inbox item opens the place its action is done: a review opens the
- * review page for the exact revision, an approval waiting for a signature opens
- * that review with the signing meaning chosen, access and agent items open the
- * screen that decides them, and a sample or instrument opens its own page.
- * The Inbox list and the keyboard Open shortcut both read this
- * one function, so they cannot send a person to different places.
- */
 import type { WorkItem } from './data'
 
 export type WorkItemLink =
@@ -76,14 +66,12 @@ export function itemLink(item: WorkItem): WorkItemLink {
     case 'witness_requested':
       return review('witnessed') ?? { to: '/inbox' }
     case 'review_requested':
-      // The review page needs the exact revision; the record is the fallback
-      // for an item that has not named one.
       return review() ?? record()
     case 'approval_unsigned':
       return review('reviewed-and-approved') ?? record()
     case 'witness_signed':
       return review() ?? record()
-    // The returned banner and the resubmit action live in the notebook.
+
     case 'review_returned':
       return record()
     case 'access_requested':
@@ -165,8 +153,6 @@ export function itemLink(item: WorkItem): WorkItemLink {
     }
 
   if (item.kind === 'run_failed' || item.kind === 'run_waiting')
-    // Until the run is resolved, at least narrow the list to the pipeline the
-    // item is about.
     return { to: '/pipelines', search: { q: item.identifier ?? undefined } }
 
   if (

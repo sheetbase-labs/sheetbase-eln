@@ -13,7 +13,6 @@ import { z } from 'zod'
 
 import { Route } from './scan'
 
-/** The search the scan screen reads: the code it was handed. */
 interface InboxSearchLike {
   code?: string
 }
@@ -34,7 +33,6 @@ const searchState = vi.hoisted<{ value: InboxSearchLike }>(() => ({
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The scan lookup is a module-level server action; this suite drives the screen's rendering of each answer, so the lookup is replaced and every assertion stays on what the screen shows.
 vi.mock('#/components/scan/scan-data', () => scanData)
 
-// Plugin barcode readers are tested on their own; here the plain lookup is what is under test.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Plugin barcode readers have their own suite; the plain lookup is what this screen test exercises.
 vi.mock('#/components/scan/plugin-scan', () => ({
   useScanCodeResolver: () => scanData.resolveScanCode,
@@ -200,7 +198,6 @@ describe('Scan route', () => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
-        // jsdom ships no MediaStream; the scanner only stops the tracks.
         getUserMedia: vi.fn(async () => ({
           getTracks: () => [{ stop: vi.fn() }],
         })),

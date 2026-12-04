@@ -1,19 +1,3 @@
-/**
- * Fail on a test that assigns a global directly instead of using
- * `vi.stubGlobal`.
- *
- * Unit test files share one environment per worker (`isolate: false`), so a
- * direct assignment to `globalThis` or `window` outlives the file that made it
- * unless the file restores it itself. `vi.stubGlobal` is undone by the shared
- * setup after every file, which is why AGENTS.md used to ask for it in prose.
- * This check replaces that paragraph.
- *
- * A rare test that must replace a global before its imports run may opt out:
- *
- *   // test-global-ignore-next-line -- installed before the module import
- *
- * Usage: tsx scripts/check-test-globals.mts
- */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
@@ -22,7 +6,6 @@ const ROOT = process.cwd()
 const SCANNED = ['src']
 const IGNORE = 'test-global-ignore-next-line'
 
-/** Every test file under the scanned directories. */
 function testFiles(dir: string): Array<string> {
   return readdirSync(join(ROOT, dir)).flatMap((name) => {
     const path = join(dir, name)
@@ -69,8 +52,6 @@ for (const file of SCANNED.flatMap(testFiles).sort()) {
             ? left.argumentExpression.getText(sf)
             : null
 
-      // `window.window = window` is a fixture for code that reads `window`,
-      // not shared global state.
       if (target !== null && target !== 'window') {
         const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
 

@@ -1,17 +1,3 @@
-/**
- * GOV-04 — Electronic records, review & signatures: focused contract proof
- * over the existing REV/SIGN machinery (no new state machines).
- *
- * Proven here in one composed flow:
- * - submitted revision evidence stays frozen while live state mutates;
- * - revision-to-revision comparison inputs are historical snapshots only;
- * - signatures remain attached to the exact signed revision digest after an
- *   amendment (never reassigned, never copied);
- * - approve/reject decisions stay attributable (actor, session, role, digest);
- * - submit/sign/amend/checks and the four decision RPCs deny api_client;
- * - archived/deleted/inaccessible records fail closed for the review RPCs.
- */
-// @requirement VAL-SIG-01, VAL-REV-01
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { createHmac } from 'node:crypto'
 import type { Client } from 'pg'
@@ -176,8 +162,7 @@ beforeAll(async () => {
     canEdit: true,
   })
   await ensureSessions(migrator, [AUTHOR, REVIEWER, OUTSIDER, VERIFIER])
-  // The certification fixture drives Better Auth directly, so the reviewer's
-  // session carries the cookie token that `signingHeaders()` presents.
+
   await migrator!.query(
     `UPDATE internal.session SET token = 'tok-r' WHERE id = $1`,
     [`session-${REVIEWER}`],
@@ -188,8 +173,7 @@ beforeAll(async () => {
      VALUES ($1,$2,$3,'experiment','EXP-G4','GOV04 experiment','draft','{}','{}',$4)`,
     [RECORD, WS, PROJECT, AUTHOR],
   )
-  // Credential setup is a native Better Auth fixture operation; certification
-  // still exercises independent admin verification and the real HTTP handler.
+
   await authentication.api.setPassword({
     headers: signingHeaders(),
     body: { newPassword: 'gov04-fixture-signing-password' },
@@ -217,7 +201,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
   it('keeps submitted evidence and signatures frozen across live edits and amendments', async () => {
     const author = await authenticated(AUTHOR, WS)
 
-    // Submit through the controlled human-session RPC.
     const sourceDigest = (
       await author.query(`SELECT api.preview_submission_digest($1) AS result`, [
         RECORD,
@@ -237,7 +220,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
     const integrityDigest = submitted.revision.integrityDigest
     const submissionId = submitted.submission.id
 
-    // Reviewer checks + approve + sign.
     const { rows: revRows } = await migrator!.query<{
       id: string
       workspace_id: string
@@ -251,7 +233,7 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
         [revisionId, 'g4-checks-1'],
       )
     ).rows[0].result as { overallStatus: string }
-    // Warnings do not block approval; only blocking failures do.
+
     expect(checks.overallStatus).not.toBe('fail')
 
     await reviewer.query(`SELECT api.approve_review($1,NULL,'submitted',$2)`, [
@@ -272,7 +254,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
       ],
     )
 
-    // Evidence package before any live mutation.
     const beforePackage = (
       await reviewer.query(
         `SELECT api.revision_evidence_package($1) AS result`,
@@ -280,7 +261,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
       )
     ).rows[0].result
 
-    // Live record keeps moving afterwards — history must not.
     await migrator!.query(
       `UPDATE api.records SET title='Live title drift' WHERE id=$1`,
       [RECORD],
@@ -297,12 +277,9 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
     expect(afterPackage.canonicalSnapshot).toEqual(
       beforePackage.canonicalSnapshot,
     )
-    // metadata_snapshot stores the record snapshot itself (REV-002:
-    // envelope -> 'record'), so the frozen title lives at the top level.
+
     expect(afterPackage.metadataSnapshot.title).not.toBe('Live title drift')
 
-    // Amendment: supersedes the signed revision, unlocks the record, and
-    // leaves every signature row exactly where it was.
     const amendment = (
       await author.query(`SELECT api.create_amendment($1,$2) AS result`, [
         RECORD,
@@ -347,17 +324,12 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
     ])
     expect(superseded[0]?.superseded_by_revision_id).toBe(amendment.revisionId)
 
-    // The locked record is editable again; nothing about the old evidence moved.
     const { rows: recordRows } = await migrator!.query<{
       locked_at: string | null
       title: string
     }>(`SELECT locked_at, title FROM api.records WHERE id = $1`, [RECORD])
     expect(recordRows[0]?.locked_at).toBeNull()
 
-    // Reviewer regression: A signed -> amend B -> B submitted/reviewed/signed
-    // -> record locked again by the successor. Viewing A must present
-    // supersession (A.superseded_by_revision_id), while records.locked_at is
-    // non-null and owned by the successor revision — never A.
     const resubmitDigest = (
       await author.query(`SELECT api.preview_submission_digest($1) AS result`, [
         RECORD,
@@ -405,8 +377,7 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
     expect(afterRelock[0]?.locked_at).not.toBeNull()
     expect(afterRelock[0]?.locked_by_revision_id).toBe(resubmitted.revision.id)
     expect(afterRelock[0]?.locked_by_revision_id).not.toBe(revisionId)
-    // Both flags now coexist for the viewed predecessor — exactly the
-    // condition the lifecycle derivation resolves in favour of supersession.
+
     const { rows: predecessor } = await migrator!.query<{
       superseded_by_revision_id: string | null
     }>(`SELECT superseded_by_revision_id FROM api.revisions WHERE id = $1`, [
@@ -421,8 +392,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
   })
 
   it('keeps decisions attributable to actor, session, role and digest', async () => {
-    // The regression flow above re-locked the record; amend to unlock, then
-    // run a second submission that gets rejected with a note.
     const author = await authenticated(AUTHOR, WS)
     await author.query(`SELECT api.create_amendment($1,$2) AS result`, [
       RECORD,
@@ -579,7 +548,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
   })
 
   it('fails closed for archived, deleted and inaccessible records', async () => {
-    // Deleted record: submit must refuse.
     const deletedRecordId = '9a000000-0000-4000-8000-0000000000b2'
     await migrator!.query(
       `INSERT INTO api.records
@@ -593,8 +561,7 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
     )
 
     const author = await authenticated(AUTHOR, WS)
-    // The controlled read path refuses deleted records outright — the
-    // digest cannot even be presented, so submission fails closed twice.
+
     await expect(
       author.query(`SELECT api.preview_submission_digest($1) AS result`, [
         deletedRecordId,
@@ -612,7 +579,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
       ),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Archived record likewise.
     const archivedRecordId = '9a000000-0000-4000-8000-0000000000b3'
     await migrator!.query(
       `INSERT INTO api.records
@@ -630,8 +596,6 @@ describe('GOV-04 frozen evidence and signature attachment', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Cross-workspace caller gets the same existence-safe unknown-revision
-    // response as any stranger (DATA-02 contract: no existence leakage).
     const outsider = await authenticated(OUTSIDER, WS_OTHER)
     await expect(
       outsider.query(`SELECT api.revision_evidence_package($1) AS result`, [

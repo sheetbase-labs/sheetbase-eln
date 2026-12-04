@@ -1,12 +1,3 @@
-/**
- * DSYS-06 — server-side display-identifier resolution.
- *
- * Proves the resolver maps a display identifier to the row UUID for the
- * caller's workspace and never across workspaces: the SQL filters on
- * workspace_id and runs under the caller's JWT claims, so RLS membership
- * applies too. No new database object is added — the resolver uses the
- * existing tables and policies.
- */
 import type { Client } from 'pg'
 import { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

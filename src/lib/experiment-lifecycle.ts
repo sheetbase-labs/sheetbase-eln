@@ -1,12 +1,3 @@
-/**
- * The experiment lifecycle as the experiment page drives it: start, hold,
- * resume, archive, delete a draft, move a draft, and start a new run.
- *
- * Every transition is a server decision (`start_experiment`,
- * `set_experiment_status`, `archive_record`, `delete_experiment_draft`,
- * `move_record_to_project`); these helpers only read the metadata version the
- * RPC wants, so a header action never has to hold a stale one.
- */
 import type { DataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { fetchPartsForRecord } from '#/lib/experiment-parts'
@@ -54,14 +45,11 @@ export async function startExperimentRecord(
   })
 }
 
-/** Hold, resume, finish or reopen. The server requires a reason for every move
- * after draft, and refuses `completed` in a regulated lab, where review ends an
- * experiment. */
 export async function setExperimentStatus(
   client: DataClient,
   input: {
     recordId: string
-    /** One of the built-in words, or a status key of the lab's own workflow. */
+
     status: string
     reason: string
   },
@@ -87,7 +75,6 @@ export async function archiveExperiment(
   })
 }
 
-/** Bring an archived experiment back (the Undo after archiving one). */
 export async function restoreExperiment(
   client: DataClient,
   recordId: string,
@@ -119,7 +106,6 @@ export async function moveExperimentToProject(
   })
 }
 
-/** Blocks a new run starts with: the writing and the method, not the results. */
 const STRUCTURE_BLOCK_TYPES = new Set(['rich_text', 'callout', 'checklist'])
 
 interface BlockForRun {
@@ -130,11 +116,6 @@ interface BlockForRun {
   order: number
 }
 
-/**
- * The checklist's items with every tick cleared. Items are opaque JSON the
- * block registry owns, so `Object.assign` copies their own keys exactly as the
- * spread it replaces did, whatever the item turns out to be.
- */
 function startUnchecked(payload: BlockWire['payload']): BlockWire['payload'] {
   const items = payload.items
 
@@ -146,7 +127,6 @@ function startUnchecked(payload: BlockWire['payload']): BlockWire['payload'] {
   }
 }
 
-/** The source's blocks as a fresh run needs them: checklists start unchecked. */
 export function blocksForNewRun(blocks: BlockForRun[]) {
   const kept = [...blocks]
     .filter((block) => STRUCTURE_BLOCK_TYPES.has(block.type))
@@ -173,11 +153,6 @@ export function blocksForNewRun(blocks: BlockForRun[]) {
       ]
 }
 
-/**
- * The parts a new run starts with: each part of the source that kept a block,
- * keeping its title and its day, starting at that block. Parts left with no
- * block are dropped, since a part is made by the block it starts at.
- */
 export function partsForNewRun(
   blocks: BlockForRun[],
   parts: readonly Pick<ExperimentPart, 'id' | 'title' | 'dayOffset'>[],
@@ -217,14 +192,6 @@ export function partsForNewRun(
   return points
 }
 
-/**
- * A new run of an experiment: the same structure and the same protocol, none of
- * the data. It carries the writing and the method, re-pins the protocol the
- * source followed, copies the reviewer and planned end, and writes a `follows`
- * link back to the source so the Overview can say which run came first.
- * Sheets, files and frozen results belong to the run that made them, so they
- * are not copied; Duplicate remains the way to take everything.
- */
 export async function createNewRun(
   client: DataClient,
   input: {
@@ -233,7 +200,7 @@ export async function createNewRun(
       'id' | 'projectId' | 'identifier' | 'title' | 'tags'
     >
     title: string
-    /** Start the new run now, on this protocol version. */
+
     startOnProtocolVersionId?: string | null
   },
 ): Promise<NotebookRecord> {

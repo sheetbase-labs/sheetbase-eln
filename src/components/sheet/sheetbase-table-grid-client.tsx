@@ -32,18 +32,12 @@ import type {
 } from '#/lib/extensions/cell-display'
 import type { SheetbaseGridColumn, SheetbaseGridProps } from './sheetbase-grid'
 
-/** The engine's own cell-display map, which its props accept. */
 type EngineCellDisplays = NonNullable<
   ComponentProps<typeof Spreadsheet>['cellDisplays']
 >
 
 type EngineCellDisplay = EngineCellDisplays[string]
 
-/**
- * The engine wants a tone for every value a display lists; a plugin's decoded
- * display may list a value without one, which the engine reads as "no tone".
- * Keeping only the stated tones makes the two contracts equal.
- */
 function engineCellDisplay(spec: CellDisplaySpec): EngineCellDisplay {
   if (spec.kind !== 'badge') return spec
 
@@ -69,10 +63,8 @@ function engineCellDisplays(displays: CellDisplays | undefined) {
   return out
 }
 
-/** Phone-width grids: the width below which columns narrow and one pins. */
 const NARROW_GRID_QUERY = '(max-width: 640px)'
 
-/** A phone column fits three across beside the row numbers. */
 const NARROW_COLUMN_WIDTH = 116
 
 function isNarrowGrid(): boolean {
@@ -81,10 +73,6 @@ function isNarrowGrid(): boolean {
   return window.matchMedia(NARROW_GRID_QUERY).matches
 }
 
-/**
- * On a phone, columns the sheet has not sized fit three across, and the first
- * column stays in view while the rest scroll under it.
- */
 function narrowGridLayout(
   widths: readonly number[] | undefined,
   columnCount: number,
@@ -111,20 +99,14 @@ type CellRenderContext = Parameters<
   NonNullable<ComponentProps<typeof Spreadsheet>['renderCell']>
 >[0]
 
-/** A unit after a number ("9.8 NTU"); an exponent ("× 10¹¹") is not one. */
 const TRAILING_UNIT = /^(.*\d.*?)\s+([^\s\d×.+\-⁰¹²³⁴⁵⁶⁷⁸⁹][^\s]*)$/u
 
-/**
- * A number reads right-aligned, its unit smaller and muted after it, so the
- * digits line up down the column.
- */
 function numberCell(display: string): ReactNode {
   if (display === '') return undefined
 
   return <span className="sheet-cell-number">{numberParts(display)}</span>
 }
 
-/** The digits, then the unit smaller and muted. */
 function numberParts(display: string): ReactNode {
   const match = TRAILING_UNIT.exec(display)
 
@@ -138,7 +120,6 @@ function numberParts(display: string): ReactNode {
   )
 }
 
-/** "8.9 NTU" before "12.8 NTU" reads "8.9": the unit is said once. */
 function withoutSharedUnit(before: string, after: string): string {
   const was = TRAILING_UNIT.exec(before)
   const now = TRAILING_UNIT.exec(after)
@@ -146,7 +127,6 @@ function withoutSharedUnit(before: string, after: string): string {
   return was && now && was[2] === now[2] ? was[1] : before
 }
 
-/** A changed cell's save mark; a failed one retries when clicked. */
 function WriteMark({
   mark,
 }: {
@@ -189,7 +169,6 @@ function WriteMark({
   )
 }
 
-/** The spreadsheet's column letter for a position: 0 → A, 26 → AA. */
 function columnLetter(index: number): string {
   let letters = ''
 
@@ -199,12 +178,6 @@ function columnLetter(index: number): string {
   return letters
 }
 
-/**
- * Per-column looks the engine has no hook for: number headers sit right,
- * over their digits, and calculated columns carry the derived tint and an
- * ƒx mark. Cells are found by their column index, headers by their column
- * letter.
- */
 function columnLookCss(
   scope: string,
   columns: readonly SheetbaseGridColumn[],
@@ -222,8 +195,6 @@ function columnLookCss(
           `${header} .column-heading{margin-left:auto;text-align:right}`,
         )
 
-      // The board's ƒx mark: a calculated column says so in its header. With
-      // source badges on, the engine's own ƒx badge already does.
       if (column.source === 'calculated' && column.showSource === false)
         rules.push(
           `${header} .column-heading::after{content:"ƒx";margin-left:6px;font-size:11px;font-style:italic;font-weight:400;color:var(--color-fg-muted)}`,
@@ -239,10 +210,6 @@ function columnLookCss(
     .join('\n')
 }
 
-/**
- * Bound engine composition. The host owns record identity and persistence;
- * local sorting/filtering changes display coordinates, never stored rows.
- */
 function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
   const { columns, rows, sorts, filters } = props
   const handleRef = useRef<SpreadsheetHandle | null>(null)
@@ -258,7 +225,6 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
     mountKey,
   } = useGridLayout(props)
 
-  // Read once per mount, like the engine's own initial widths.
   const narrow = useMemo(
     () => narrowGridLayout(widths, props.columns.length, props.frozenColumns),
     [widths, props.columns.length, props.frozenColumns],
@@ -270,11 +236,7 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
   }, [layout])
 
   const annotations = useGridAnnotations(props.annotations, layout, handleRef)
-  // The engine announces a starting cursor on mount that nobody chose. A
-  // notebook holds several sheets, and each would claim the inspector and
-  // print a selected-cell line, so selections count only once the person has
-  // pointed or typed in this grid, or the host has selected a cell itself.
-  // Keyed by the engine's mount: a remounted engine starts at rest again.
+
   const touchedKeyRef = useRef<typeof mountKey | null>(null)
   const [touchedKey, setTouchedKey] = useState<typeof mountKey | null>(null)
   const touched = touchedKey === mountKey
@@ -298,8 +260,6 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
 
   const { cellBefore, cellMark } = props
 
-  // Show changes: a changed cell shows its old value struck through and its
-  // own save mark. Plain cells keep the engine's fast path.
   const renderCell = useMemo(
     () =>
       ({ point, display }: CellRenderContext) => {
@@ -314,8 +274,6 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
               numberCell(display)
             ) : undefined
           ) : (
-            // The new value comes first so a narrow cell drops the old one
-            // whole instead of cutting it (the change list keeps it).
             <span
               className="sheet-cell-change"
               data-number={column?.type === 'number' || undefined}
@@ -359,9 +317,6 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
     [props.columnMenuItems, layout],
   )
 
-  // initialData is mount-only in the engine. Persisted host data replaces the
-  // live store after commit, never by mutating render-time refs. Metadata-only
-  // rerenders must not overwrite edits waiting for the host's persistence.
   useEffect(() => {
     const current = layoutRef.current
     handleRef.current?.replaceData(buildCellMap(current.rows, current.columns))
@@ -467,8 +422,6 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
 
 export const SheetbaseTableGridClient = memo(SheetbaseTableGridClientBase)
 
-// Until someone picks a cell, the engine's starting cursor stays invisible: no
-// tinted header, no outline, no shaded cell. The design shows a sheet at rest.
 const IDLE_GRID_CSS = `
 [data-grid-idle] .column-header.selected-header {
   color: var(--grid-column-header-ink, var(--accent-ink)) !important;

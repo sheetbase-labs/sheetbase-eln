@@ -1,10 +1,3 @@
-/**
- * CORE-04.3 Model-scoped Sheet Record search.
- *
- * Bounded, server-backed search for Record-reference cells. Results are
- * Model-scoped and RLS-filtered. Exact Record ID ranks first. This is not a
- * full registry load and does not create notebook `record_link` rows.
- */
 import type { DataClient } from './data-client'
 import { createDataClient } from './data-client'
 import type { NotebookRecord } from './notebook-data'

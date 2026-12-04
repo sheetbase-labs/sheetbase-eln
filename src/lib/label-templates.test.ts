@@ -9,7 +9,6 @@ import {
 import { dataClientTestDouble } from './data-client-test-support'
 import { buildLabelLines, labelTemplateFromRow } from './labels'
 
-/** A label template row as the wire returns it. */
 type LabelTemplateRow = {
   id: string
   workspace_id: string

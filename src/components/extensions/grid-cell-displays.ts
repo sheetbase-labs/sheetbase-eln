@@ -3,12 +3,6 @@ import type {
   CellDisplaySpec,
 } from '#/lib/extensions/cell-display'
 
-/**
- * The cell displays plugins offer a dataset grid, by column id. A column is
- * matched on its key and type with the same rules as a model's fields. A point
- * that names particular models or plugin field types does not apply here,
- * because a dataset column belongs to neither.
- */
 export function gridCellDisplays(
   tableCells: ReadonlyArray<{
     declaration: {

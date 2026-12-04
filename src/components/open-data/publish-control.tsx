@@ -82,12 +82,6 @@ function formatBytes(n: number | null): string {
     : `${(n / 1024 ** 2).toFixed(1)} MB`
 }
 
-/**
- * The Publish action for an experiment or a dataset version, and the DOI of
- * whatever was already published. Publishing is two steps: a draft is prepared
- * at the repository, then a person makes it public. The second step can't be
- * undone, so it asks first.
- */
 export function PublishControl({
   workspaceId,
   kind,
@@ -160,7 +154,6 @@ export function PublishControl({
       toast(`${t('openData.publish.failed')}: ${describeOpenDataError(e)}`),
   })
 
-  // Nothing to offer: no repository is ready and nothing was published.
   if (!published && !(canPublish && (usable.length > 0 || rows.length > 0)))
     return null
 
@@ -255,7 +248,6 @@ export function PublishControl({
   )
 }
 
-/** The DOI of the published version, linking to the repository record. */
 function PublishedDoi({ published }: { published: Publication }) {
   return (
     <a
@@ -270,7 +262,6 @@ function PublishedDoi({ published }: { published: Publication }) {
   )
 }
 
-/** The new-publication form: the repository, the title and the licence it goes out under. */
 function PublishForm({
   usable,
   chosen,
@@ -349,7 +340,6 @@ function PublishForm({
   )
 }
 
-/** What was prepared or published for this object, and what can be done with each. */
 function PublicationList({
   publications,
   onDiscard,
@@ -381,7 +371,6 @@ function PublicationList({
   )
 }
 
-/** One publication: its status, its package, and the action its status allows. */
 function PublicationRow({
   publication,
   onDiscard,

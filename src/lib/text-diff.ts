@@ -1,9 +1,3 @@
-/**
- * A word-level diff between two texts, for showing what differs between a
- * saved version and one made elsewhere. Whitespace is kept as tokens so the
- * parts join back into the readable text.
- */
-
 export type DiffPart = {
   kind: 'same' | 'removed' | 'added'
   text: string
@@ -22,7 +16,6 @@ function push(parts: DiffPart[], kind: DiffPart['kind'], text: string) {
   else parts.push({ kind, text })
 }
 
-/** What changed going from `before` to `after`. */
 export function diffWords(before: string, after: string): DiffPart[] {
   const a = tokens(before)
   const b = tokens(after)
@@ -36,7 +29,6 @@ export function diffWords(before: string, after: string): DiffPart[] {
     return parts
   }
 
-  // Longest common subsequence table, filled from the end.
   const width = b.length + 1
   const table = new Uint32Array((a.length + 1) * width)
 

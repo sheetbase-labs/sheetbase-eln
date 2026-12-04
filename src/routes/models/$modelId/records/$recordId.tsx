@@ -2,10 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { RecordModelRecord } from '#/components/models/record-model-record'
 
-/**
- * MDL-04.3: a record page for a workspace record model. `$modelId` is the
- * model key; `$recordId` is the record uuid.
- */
 export const Route = createFileRoute('/models/$modelId/records/$recordId')({
   component: ModelRecordDetail,
 })

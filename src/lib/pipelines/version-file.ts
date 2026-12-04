@@ -1,19 +1,5 @@
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns, anti-slop/no-unsafe-dictionary-type, anti-slop/no-known-value-widening -- this file is the YAML boundary: the parser hands back untyped nodes, and each branch below is the check that turns them into the configuration the shared validator then judges. */
-/**
- * The version file: one pipeline version written as YAML text, the form
- * Advanced mode edits, downloads and pushes from git. It holds exactly what a
- * stored version holds (format 2) in names a person would write: lists of
- * named things (parameters, inputs) are maps, a step is a map with its kind as
- * the key that carries its settings, and the keys this module owns are
- * snake_case. Settings that are data of their own (a form step's form, a
- * Python contract, an action's arguments) keep their stored names.
- *
- * `checkVersionFile` is the one reader: it reads text, builds the version it
- * says and runs the shared validator over it, answering every problem with the
- * line and column it is on. `versionFileText` is the one writer, so a version
- * that is written and read again is the same version. Docs:
- * docs/subsystems/pipelines.md, "The version file".
- */
+
 import {
   Document,
   LineCounter,
@@ -39,19 +25,16 @@ import { parseNoCodeForm } from './no-code/schema'
 
 type Path = Array<string | number>
 
-/** A mistake in the file, where it is, and sometimes the one edit that fixes it. */
 export interface FileProblem {
-  /** 1-based. */
   line: number
-  /** 1-based. */
+
   column: number
-  /** Characters on the line to underline. */
+
   length: number
   message: string
   fix?: FileFix
 }
 
-/** Replace `length` characters at a position with `text`. */
 export interface FileFix {
   label: string
   line: number
@@ -60,26 +43,20 @@ export interface FileFix {
   text: string
 }
 
-/** One line of the outline: a section of the file or a step in it. */
 export interface OutlineItem {
   label: string
-  /** The step kind, as a word, for a step. */
+
   kind?: string
   count?: number
   line: number
-  /** Last line the item covers. */
+
   endLine: number
   depth: 0 | 1
 }
 
 export interface VersionFileResult {
-  /** The version the file says; null while the file cannot be read as one. */
   config: PipelineConfig | null
-  /**
-   * The start rules the file's `starts:` block says; undefined when the file
-   * has none (the pipeline's rules stay as they are). They belong to the
-   * pipeline, not the version, so saving the file sets them separately.
-   */
+
   startRules?: StartRules
   problems: FileProblem[]
   outline: OutlineItem[]
@@ -87,28 +64,22 @@ export interface VersionFileResult {
 }
 
 export interface VersionFileMeta {
-  /** What the pipeline is called: the first line of the file. */
   title?: string
-  /** The pipeline's id (`PL-0021`) or key. */
+
   pipeline: string
-  /** The version this file is a draft or copy of. */
+
   version?: number | null
-  /** A short remark after the version number. */
+
   versionNote?: string
-  /** The pipeline's start rules, written as `starts:` when they are not the defaults. */
+
   startRules?: StartRules
 }
 
-/** What a file may be checked against. */
 export interface VersionFileTarget {
-  /** Every name the file may call its pipeline: display id and key. */
   pipeline?: string[]
-  /**
-   * The Python runtime to pin when the file names none. The file does not
-   * carry the pin; whoever saves the version supplies the runner's.
-   */
+
   pythonRuntime?: string
-  /** The workspace's parameter sets by key, for the file's `include:`. */
+
   sets?: Record<string, PipelineParameter[]>
 }
 
@@ -128,7 +99,6 @@ export const TOP_KEYS = [
   'outputs',
 ] as const
 
-/** The pipeline's start rules; they belong to the pipeline, so a version does not store them. */
 export const START_KEYS: Names = {
   conditions_match: 'conditionsMatch',
   window: 'window',
@@ -146,7 +116,6 @@ const WINDOW_KEYS: Names = {
 
 export type Names = Record<string, string>
 
-/** File key to stored key, in the order the file writes them. */
 const PARAMETER_KEYS: Names = {
   type: 'type',
   required: 'required',
@@ -192,7 +161,6 @@ const NOTIFY_KEYS: Names = {
 
 const PLUGIN_KEYS: Names = { operation: 'operation', arguments: 'arguments' }
 
-/** A remote job: the connection and queue it goes to, the secret it is sent with, its script and its time limit. */
 const REMOTE_KEYS: Names = {
   connection: 'connection',
   queue: 'queue',
@@ -201,8 +169,6 @@ const REMOTE_KEYS: Names = {
   limit_minutes: 'limitMinutes',
 }
 
-/** Lakehouse SQL: the open tables it reads, then its statement. */
-/** A web call: the connection, method and path it asks, the secret it is sent with, a body, and where the rows are in the answer. */
 const WEB_KEYS: Names = {
   connection: 'connection',
   method: 'method',
@@ -214,10 +180,8 @@ const WEB_KEYS: Names = {
 
 const LAKE_KEYS: Names = { tables: 'tables', sql: 'statement' }
 
-/** The keys of a step that are not its kind. */
 export const STEP_KEYS = ['id', 'note', 'only_if_rows', 'contract'] as const
 
-/** The settings object of a step kind, with its key names. */
 export const KIND_OBJECTS: Partial<Record<PipelineStepKind, Names>> = {
   plugin: PLUGIN_KEYS,
   remote_job: REMOTE_KEYS,
@@ -274,7 +238,6 @@ function distance(a: string, b: string): number {
   return row[b.length]
 }
 
-/** The known word closest to `word`, when it is near enough to be a typing slip. */
 export function closest(word: string, known: readonly string[]): string | null {
   const limit = word.length <= 4 ? 1 : 2
   let best: string | null = null
@@ -291,8 +254,6 @@ export function closest(word: string, known: readonly string[]): string | null {
 
   return best
 }
-
-// -- Locating ----------------------------------------------------------------
 
 interface Place {
   line: number
@@ -352,8 +313,6 @@ function locator(doc: Document.Parsed, counter: LineCounter, text: string) {
   }
 }
 
-// -- Reading -----------------------------------------------------------------
-
 interface Report {
   (
     path: Path,
@@ -362,7 +321,6 @@ interface Report {
   ): void
 }
 
-/** Rename the keys of a mapping from the file's names to the stored ones. */
 function readKeys(
   value: unknown,
   names: Names,
@@ -404,11 +362,6 @@ function readKeys(
   return out
 }
 
-/**
- * `include:` lists parameter sets by key. Their parameters join the version's
- * own (copied, so the version stands alone), and each entry remembers which
- * ones it brought in.
- */
 function readIncludes(
   value: Record<string, unknown>,
   config: Record<string, unknown>,
@@ -476,7 +429,6 @@ function readIncludes(
   ]
 }
 
-/** `output:` is the one output; `outputs:` is a list of them, the first being the one a Standard pipeline shows. */
 function readOutputs(
   value: Record<string, unknown>,
   config: Record<string, unknown>,
@@ -562,7 +514,6 @@ function readStep(
   }
 
   if (kinds.length === 0) {
-    // A mistyped kind is already reported where it is; the step is not also "empty".
     if (!typo)
       report(
         path,
@@ -679,7 +630,6 @@ function readStep(
   return step
 }
 
-/** `starts:` as the pipeline's start rules; mistakes are marked on the key that holds them. */
 function readStarts(
   value: Record<string, unknown>,
   report: Report,
@@ -727,7 +677,6 @@ function readStarts(
   return undefined
 }
 
-/** The map of named things as the list the stored version keeps. */
 function readNamed(
   value: unknown,
   names: Names,
@@ -757,8 +706,6 @@ function readNamed(
   return list
 }
 
-// -- Mapping the validator's fields to the file ------------------------------
-
 const SEGMENT = /([^.[\]]+)|\[(\d+)\]/g
 
 function fieldSegments(field: string): Path {
@@ -768,7 +715,6 @@ function fieldSegments(field: string): Path {
   )
 }
 
-/** Where in the file a field of the stored version is written. */
 function pathOfField(
   field: string,
   config: PipelineConfig,
@@ -891,11 +837,8 @@ function pathOfField(
   }
 }
 
-// -- Checking ----------------------------------------------------------------
-
 const EMPTY_FILE_LINES = 1
 
-/** Read the file, build the version it says, check it, and say where each mistake is. */
 export function checkVersionFile(
   text: string,
   target: VersionFileTarget = {},
@@ -1098,14 +1041,12 @@ export function checkVersionFile(
   )
     built.data.pythonRuntime = target.pythonRuntime
 
-  // The file is only a version when every part of it could be read.
   if (!built.success || problems.length)
     return finish(problems, null, outline, lineCount)
 
   for (const error of validatePipelineConfig(built.data)) {
     let path = pathOfField(error.field, built.data, 'outputs' in value)
 
-    // The pin is not in the file: the first Python step is what needs it.
     if (error.field === 'pythonRuntime' && value.python_runtime === undefined) {
       // react-doctor-disable-next-line react-doctor/js-index-maps -- one lookup per python-capable error; the lists are a handful of steps.
       const first = built.data.steps.findIndex((s) => s.kind === 'python')
@@ -1146,8 +1087,6 @@ function finish(
     lineCount,
   }
 }
-
-// -- Outline -----------------------------------------------------------------
 
 const SECTIONS: Record<string, string> = {
   include: 'Includes',
@@ -1228,14 +1167,11 @@ function outlineOf(
   return items
 }
 
-// -- Writing -----------------------------------------------------------------
-
 function writeKeys(value: unknown, names: Names): unknown {
   if (!isObject(value)) return value
   const stored = invert(names)
   const out: Record<string, unknown> = {}
 
-  // The file's order, not the order the version happened to be saved in.
   for (const [fileKey, storedKey] of Object.entries(names))
     if (value[storedKey] !== undefined && value[storedKey] !== null)
       out[fileKey] = value[storedKey]
@@ -1247,7 +1183,6 @@ function writeKeys(value: unknown, names: Names): unknown {
   return out
 }
 
-/** The rules that differ from the defaults, in the file's words; null when there are none. */
 function writeStarts(rules: StartRules): Record<string, unknown> | null {
   const out: Record<string, unknown> = {}
 
@@ -1322,7 +1257,6 @@ function writeStep(
   return entry
 }
 
-/** The version as file text. Reading it again gives the same version. */
 export function versionFileText(
   config: PipelineConfig,
   meta: VersionFileMeta,
@@ -1378,7 +1312,6 @@ export function versionFileText(
   return doc.toString({ lineWidth: 0 })
 }
 
-/** A parameter or input that is a few plain values reads best on one line. */
 function flowSmallMaps(doc: Document, keys: string[]) {
   const root = doc.contents
 
@@ -1404,14 +1337,12 @@ function flowSmallMaps(doc: Document, keys: string[]) {
   }
 }
 
-/** The file written tidily: the same text and comments, laid out the one way. Unreadable text is left alone. */
 export function formatVersionFile(text: string): string {
   const doc = parseDocument(text, { uniqueKeys: true })
 
   return doc.errors.length ? text : doc.toString({ lineWidth: 0 })
 }
 
-/** The text with a fix applied. */
 export function applyFix(text: string, fix: FileFix): string {
   const lines = text.split('\n')
 
@@ -1424,7 +1355,6 @@ export function applyFix(text: string, fix: FileFix): string {
   return text.slice(0, start) + fix.text + text.slice(start + fix.length)
 }
 
-/** Offset of the start of a 1-based line. */
 export function lineOffset(text: string, line: number): number {
   return text
     .split('\n')
@@ -1432,7 +1362,6 @@ export function lineOffset(text: string, line: number): number {
     .reduce((sum, l) => sum + l.length + 1, 0)
 }
 
-/** A scalar's value as the text it shows. */
 function scalarText(value: unknown): string {
   return value === null || value === undefined ? '' : JSON.stringify(value)
 }

@@ -1,8 +1,3 @@
-/**
- * The Build tab of a report: its sections in order, and the three ways to add
- * one to an editable report. Split from the route so the page keeps the header,
- * the inspector and the dialogs.
- */
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { SectionCard } from '#/components/reports/section-card'
@@ -21,7 +16,7 @@ export function ReportSections({
 }: {
   report: ReportDetail
   workspaceId: string
-  /** Not locked and still a draft. */
+
   editable: boolean
   showPluginButton: boolean
   onMove: (id: string, direction: -1 | 1) => void

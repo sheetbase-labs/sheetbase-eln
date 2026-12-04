@@ -18,7 +18,6 @@ import {
 } from './formula-references'
 import type { ReferenceGridHost } from './formula-references'
 
-/** jsdom converts hex border colours to rgb(...) — normalise for assertions. */
 function hexToRgb(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
   const r = (n >> 16) & 255
@@ -73,7 +72,7 @@ describe('A1 notation helpers', () => {
   it('renders a single cell and a range as A1 text', () => {
     expect(toA1Range(0, 0, 0, 0)).toBe('A1')
     expect(toA1Range(0, 0, 4, 0)).toBe('A1:A5')
-    // Corners supplied in any order normalise to the same range.
+
     expect(toA1Range(4, 0, 0, 0)).toBe('A1:A5')
     expect(toA1Range(0, 1, 2, 3)).toBe('B1:D3')
   })
@@ -110,11 +109,10 @@ describe('shiftFormulaReferences', () => {
   })
 
   it('does not modify function names followed by parens', () => {
-    // LOG10( should not be treated as cell reference LOG10
     expect(shiftFormulaReferences('=LOG10(A1)', 1, 0)).toBe('=LOG10(A2)')
-    // SUM( should not be treated as a cell reference either
+
     expect(shiftFormulaReferences('=SUM(A1:B2)', 1, 0)).toBe('=SUM(A2:B3)')
-    // EXP5( is an unusual but possible function name pattern
+
     expect(shiftFormulaReferences('=EXP5(A1)', 1, 0)).toBe('=EXP5(A2)')
   })
 
@@ -163,10 +161,6 @@ describe('buildReference', () => {
   })
 })
 
-/**
- * Build a mocked grid host backed by an in-memory cell layer of `gridcell`
- * elements (the engine renders data cells as `div[role="gridcell"]`).
- */
 function mockGrid(cellGrid: HTMLElement[][]) {
   const doc = document
   const root = doc.createElement('div')
@@ -195,7 +189,6 @@ function mockGrid(cellGrid: HTMLElement[][]) {
   return { hot, root }
 }
 
-/** A rendered data cell, as the engine marks it in the DOM. */
 function cell(): HTMLElement {
   const element = document.createElement('div')
   element.setAttribute('role', 'gridcell')
@@ -203,7 +196,6 @@ function cell(): HTMLElement {
   return element
 }
 
-/** A rendered piece of grid chrome (header, corner, fill handle). */
 function chrome(role: string, className = ''): HTMLElement {
   const element = document.createElement('div')
   element.setAttribute('role', role)
@@ -242,7 +234,6 @@ function pointer(
   return Object.assign(event, { preventDefault, stopPropagation })
 }
 
-/** Build a mock MouseEvent resembling a capture-phase mousedown. */
 function mouseEvent(
   target: HTMLElement | null,
   overrides: Partial<{ button: number; clientX: number; clientY: number }> = {},
@@ -277,7 +268,7 @@ describe('ReferencePicker', () => {
     ]
 
     const { hot, root } = mockGrid(cells)
-    // Anchor the editor's textarea centre somewhere harmless for elementFromPoint.
+
     const inserted: string[] = []
 
     const picker = new ReferencePicker(hot, {
@@ -286,12 +277,11 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    const target = cells[1][2] // C2
+    const target = cells[1][2]
     root.appendChild(target)
     const event = pointer('pointerdown', target)
     picker.onPointerDown(event)
 
-    // A click (no move) commits immediately on pointerup.
     picker.onPointerUp(pointer('pointerup', target))
 
     expect(inserted).toEqual(['C2'])
@@ -321,8 +311,6 @@ describe('ReferencePicker', () => {
 
     picker.onPointerDown(pointer('pointerdown', cells[0][0]))
 
-    // Stub elementFromPoint to report the dragged-to cell (A5). jsdom does not
-    // implement elementsFromPoint, so install it for the duration of the drag.
     const descriptor = Object.getOwnPropertyDescriptor(
       document,
       'elementsFromPoint',
@@ -347,7 +335,6 @@ describe('ReferencePicker', () => {
 
     expect(inserted).toEqual(['A1:A5'])
 
-    // A persistent overlay div is created for the range.
     const highlights = root.querySelectorAll<HTMLDivElement>(
       '.sheetbase-ref-highlight',
     )
@@ -372,10 +359,9 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // First reference: B1 (row 0, col 1).
     picker.onPointerDown(pointer('pointerdown', cells[0][1]))
     picker.onPointerUp(pointer('pointerup', cells[0][1]))
-    // Second reference: C2 (row 1, col 2).
+
     picker.onPointerDown(pointer('pointerdown', cells[1][2]))
     picker.onPointerUp(pointer('pointerup', cells[1][2]))
 
@@ -416,7 +402,7 @@ describe('ReferencePicker', () => {
     expect(root.querySelectorAll('.sheetbase-ref-highlight')).toHaveLength(2)
 
     picker.clearAllHighlights()
-    // All overlay divs are removed.
+
     expect(root.querySelectorAll('.sheetbase-ref-highlight')).toHaveLength(0)
     expect(picker.references).toHaveLength(0)
   })
@@ -433,8 +419,6 @@ describe('ReferencePicker', () => {
       refocusEditor: refocus,
     })
 
-    // A column header is not a data cell — the event must pass through so grid
-    // features like autofill work even with a stale editor.
     const header = chrome('columnheader')
     hot.rootElement.appendChild(header)
     const event = pointer('pointerdown', header)
@@ -443,7 +427,7 @@ describe('ReferencePicker', () => {
     expect(inserted).toHaveLength(0)
     expect(picker.references).toHaveLength(0)
     expect(picker.isDragging).toBe(false)
-    // The click is NOT swallowed — the grid receives it.
+
     expect(event.stopPropagation).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(refocus).not.toHaveBeenCalled()
@@ -459,8 +443,6 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // The fill handle is a button, not a data cell — it must never be
-    // suppressed.
     const fillHandle = document.createElement('button')
     fillHandle.className = 'fill-handle'
     hot.rootElement.appendChild(fillHandle)
@@ -487,7 +469,6 @@ describe('ReferencePicker', () => {
     const event = pointer('pointerdown', outside)
     picker.onPointerDown(event)
 
-    // Outside clicks are left for the grid/the page to handle.
     expect(event.stopPropagation).not.toHaveBeenCalled()
     expect(inserted).toHaveLength(0)
   })
@@ -503,7 +484,7 @@ describe('ReferencePicker', () => {
     })
 
     picker.onPointerDown(pointer('pointerdown', cells[0][0]))
-    // Simulate a drag in progress leaving a preview overlay behind.
+
     expect(root.querySelector('.sheetbase-ref-preview')).not.toBeNull()
     picker.reset()
     expect(picker.isDragging).toBe(false)
@@ -533,7 +514,6 @@ describe('ReferencePicker', () => {
     if (!overlay) throw new Error('Expected a reference overlay')
     const leftBefore = overlay.style.left
 
-    // Simulate a scroll: move the cell's bounding rect and reposition.
     const originalGetBoundingClientRect =
       cells[0][1].getBoundingClientRect.bind(cells[0][1])
 
@@ -570,7 +550,7 @@ describe('ReferencePicker', () => {
     expect(event.stopPropagation).toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalled()
     expect(refocus).toHaveBeenCalled()
-    // No drag started, no reference inserted.
+
     expect(picker.isDragging).toBe(false)
     expect(inserted).toHaveLength(0)
   })
@@ -585,13 +565,11 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // The fill handle is a button, not a data cell — must not be suppressed.
     const fillHandle = document.createElement('button')
     fillHandle.className = 'fill-handle'
     hot.rootElement.appendChild(fillHandle)
     expect(picker.suppressMouseDown(mouseEvent(fillHandle))).toBe(false)
 
-    // A column header is not a data cell — must not be suppressed.
     const header = chrome('columnheader')
     hot.rootElement.appendChild(header)
     expect(picker.suppressMouseDown(mouseEvent(header))).toBe(false)
@@ -607,8 +585,6 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // Cell content (a value span, validation badge) resolves to its enclosing
-    // gridcell, so a mousedown on it is suppressed like one on the cell.
     const content = document.createElement('span')
     cells[0][0].appendChild(content)
     expect(picker.suppressMouseDown(mouseEvent(content))).toBe(true)
@@ -646,7 +622,6 @@ describe('ReferencePicker', () => {
     expect(picker.isDragging).toBe(true)
     expect(root.querySelector('.sheetbase-ref-preview')).not.toBeNull()
 
-    // pointercancel arrives mid-drag.
     picker.abortDrag(pointer('pointercancel', cells[0][0]))
 
     expect(picker.isDragging).toBe(false)
@@ -665,7 +640,6 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // Calling abortDrag with no active drag must not throw.
     expect(() => picker.abortDrag()).not.toThrow()
     expect(picker.isDragging).toBe(false)
   })
@@ -682,7 +656,6 @@ describe('ReferencePicker', () => {
       refocusEditor: refocus,
     })
 
-    // Right-click (button 2, primary): swallowed, no pick.
     const rightClick = pointer('pointerdown', cells[0][1], 0, 0, {
       button: 2,
     })
@@ -694,7 +667,6 @@ describe('ReferencePicker', () => {
     expect(inserted).toHaveLength(0)
     expect(refocus).toHaveBeenCalled()
 
-    // Non-primary pointer (e.g. second touch): swallowed, no pick.
     const secondTouch = pointer('pointerdown', cells[0][1], 0, 0, {
       isPrimary: false,
       pointerId: 2,
@@ -717,13 +689,12 @@ describe('ReferencePicker', () => {
       refocusEditor: vi.fn(),
     })
 
-    // Start a drag with pointer id 1.
     picker.onPointerDown(
       pointer('pointerdown', cells[0][0], 0, 0, {
         pointerId: 1,
       }),
     )
-    // A pointerup from a different pointer (id 2) must not commit.
+
     picker.onPointerUp(
       pointer('pointerup', cells[0][0], 0, 0, {
         pointerId: 2,
@@ -732,7 +703,6 @@ describe('ReferencePicker', () => {
     expect(picker.isDragging).toBe(true)
     expect(inserted).toHaveLength(0)
 
-    // The matching pointerup (id 1) commits.
     picker.onPointerUp(
       pointer('pointerup', cells[0][0], 0, 0, {
         pointerId: 1,
@@ -760,9 +730,7 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
       refocusEditor: refocus,
     })
 
-    // pickCell is the keyboard path — it commits a single cell reference
-    // directly without any pointer drag state.
-    picker.pickCell(0, 1) // B1
+    picker.pickCell(0, 1)
 
     expect(inserted).toEqual(['B1'])
     expect(picker.references).toHaveLength(1)
@@ -773,12 +741,11 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
       endRow: 0,
       endCol: 1,
     })
-    // A highlight overlay is created, just like the pointer path.
+
     expect(root.querySelectorAll('.sheetbase-ref-highlight')).toHaveLength(1)
-    // pickCell does NOT refocus the editor (the textarea already has focus
-    // during keyboard reference picking).
+
     expect(refocus).not.toHaveBeenCalled()
-    // No drag was started.
+
     expect(picker.isDragging).toBe(false)
   })
 
@@ -819,10 +786,9 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
       refocusEditor: vi.fn(),
     })
 
-    // First reference via pointer: A1 (row 0, col 0).
     picker.onPointerDown(pointer('pointerdown', cells[0][0]))
     picker.onPointerUp(pointer('pointerup', cells[0][0]))
-    // Second reference via keyboard: C2 (row 1, col 2).
+
     picker.pickCell(1, 2)
 
     expect(inserted).toEqual(['A1', 'C2'])
@@ -833,7 +799,7 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
     )
 
     expect(highlights).toHaveLength(2)
-    // Colours cycle in insertion order, matching the pointer-only path.
+
     expect(highlights[0].style.border).toContain(hexToRgb(REFERENCE_COLORS[0]))
     expect(highlights[1].style.border).toContain(hexToRgb(REFERENCE_COLORS[1]))
   })
@@ -853,8 +819,8 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
       refocusEditor: vi.fn(),
     })
 
-    picker.pickCell(0, 0) // A1
-    picker.pickCell(1, 2) // C2
+    picker.pickCell(0, 0)
+    picker.pickCell(1, 2)
     expect(picker.references).toHaveLength(2)
     expect(root.querySelectorAll('.sheetbase-ref-highlight')).toHaveLength(2)
 
@@ -862,10 +828,9 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
     expect(popped?.a1).toBe('C2')
     expect(picker.references).toHaveLength(1)
     expect(picker.references[0].a1).toBe('A1')
-    // Only the first overlay remains.
+
     expect(root.querySelectorAll('.sheetbase-ref-highlight')).toHaveLength(1)
 
-    // Popping again removes the last one.
     const popped2 = picker.popLastReference()
     expect(popped2?.a1).toBe('A1')
     expect(picker.references).toHaveLength(0)
@@ -899,10 +864,9 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
       refocusEditor: vi.fn(),
     })
 
-    // Insert A1 (colour 0), then replace it with B1.
-    picker.pickCell(0, 0) // A1, colour index 0
-    picker.popLastReference() // remove A1
-    picker.pickCell(0, 1) // B1, colour index 0 again (length was 0)
+    picker.pickCell(0, 0)
+    picker.popLastReference()
+    picker.pickCell(0, 1)
 
     expect(picker.references).toHaveLength(1)
     expect(picker.references[0].a1).toBe('B1')
@@ -912,12 +876,11 @@ describe('ReferencePicker.pickCell (keyboard reference picking)', () => {
     )
 
     expect(highlights).toHaveLength(1)
-    // The new reference uses the same colour as the popped one.
+
     expect(highlights[0].style.border).toContain(hexToRgb(REFERENCE_COLORS[0]))
   })
 })
 
-/** Exercise the package's real editor host and imperative controller. */
 function renderFormulaGrid(initialDraft: string) {
   const ref = createRef<SpreadsheetHandle>()
   const onMutation = vi.fn()
@@ -928,7 +891,7 @@ function renderFormulaGrid(initialDraft: string) {
       initialData: new Map([['B2', '4']]),
       rowCount: 4,
       columnCount: 4,
-      // Pinned cells render without a browser layout/virtualizer measurement.
+
       frozenRows: 1,
       frozenColumns: 1,
       height: 300,
@@ -973,7 +936,6 @@ describe('FormulaReferenceEditorCell with the real Spreadsheet', () => {
   )
 
   beforeEach(() => {
-    // jsdom supplies DOM nodes but no layout/scroll implementation.
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
       configurable: true,
       writable: true,

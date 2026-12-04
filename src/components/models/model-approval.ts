@@ -5,23 +5,6 @@ import type {
 import { hasCapability } from '#/lib/capability'
 import type { Tone } from '#/components/ui/status'
 
-/**
- * MDL-03.3 — the model-version approval read model (pure).
- *
- * MDL-03.1/03.2 already own the generic `api.approval_requests` store and the
- * server RPCs; this module only interprets the rows the browser may read. It
- * never mutates anything and never invents an outcome the server did not
- * record, so it is safe to unit test without a client.
- *
- * Independence is a server rule (`require_independence` + `submitted_by_user_id`)
- * and every decision is checked again in SQL; the helpers here are the UI hint
- * so the buttons match what the server will accept.
- */
-
-/** Roles an approver may be named from. Every one must be allowed by the
- * `chk_approval_requests_roles` check, and `tests/db/approval-requests.test.ts`
- * fails if one is not. `viewer` and `member` are left out because neither is a
- * role that decides. */
 export const APPROVER_ROLE_OPTIONS = [
   'owner',
   'admin',
@@ -33,7 +16,6 @@ export const APPROVER_ROLE_OPTIONS = [
 
 export type ApproverRole = (typeof APPROVER_ROLE_OPTIONS)[number]
 
-/** Owner plus the closest thing to QA in the role vocabulary. */
 export const DEFAULT_APPROVER_ROLES: ApproverRole[] = ['owner', 'reviewer']
 
 export const APPROVAL_REASON_MAX = 500
@@ -87,7 +69,6 @@ function byNewest(a: ApprovalRequest, b: ApprovalRequest): number {
 
   if (Number.isNaN(at) || Number.isNaN(bt)) return 0
 
-  // PostgREST timestamps share a format and retain PostgreSQL microseconds.
   return (
     bt - at ||
     b.submitted_at.localeCompare(a.submitted_at) ||
@@ -95,7 +76,6 @@ function byNewest(a: ApprovalRequest, b: ApprovalRequest): number {
   )
 }
 
-/** All requests for one object, newest first. */
 export function sortRequestsNewest(
   requests: readonly ApprovalRequest[],
 ): ApprovalRequest[] {
@@ -108,7 +88,6 @@ export function latestRequest(
   return sortRequestsNewest(requests)[0] ?? null
 }
 
-/** The one open request, if any (the DB enforces at most one per object). */
 export function pendingRequest(
   requests: readonly ApprovalRequest[],
 ): ApprovalRequest | null {
@@ -141,7 +120,6 @@ const STATE_STATUS: Record<
   },
 }
 
-/** The status shown for a version: the open request wins, else the latest. */
 export function approvalStatus(
   requests: readonly ApprovalRequest[],
   revision?: number,
@@ -171,17 +149,14 @@ export function approvalStatus(
   return STATE_STATUS[request.state]
 }
 
-/** Submitting means editing the draft, so it needs `schema.edit`, the capability `replace_dataset_schema_version_fields` requires. */
 export function canSubmitForApproval(role: string | null | undefined): boolean {
   return hasCapability(role, 'schema.edit')
 }
 
-/** `api.is_workspace_writer` is the `record.create` capability. */
 export function isWorkspaceWriter(role: string | null | undefined): boolean {
   return hasCapability(role, 'record.create')
 }
 
-/** True when this user's role is named on the request. */
 export function isRequiredApprover(
   request: ApprovalRequest | null,
   role: string | null | undefined,
@@ -191,11 +166,6 @@ export function isRequiredApprover(
   return request.required_approver_roles.includes(role)
 }
 
-/**
- * UI hint for approve/return: pending, a writer, a named role, and — when the
- * request requires independence — not the submitter. The SQL repeats all of
- * this and is authoritative.
- */
 export function canDecide(
   request: ApprovalRequest | null,
   userId: string | null | undefined,
@@ -216,7 +186,6 @@ export function canDecide(
   return true
 }
 
-/** Only the submitter may withdraw, and only while the request is pending. */
 export function canWithdraw(
   request: ApprovalRequest | null,
   userId: string | null | undefined,
@@ -232,11 +201,6 @@ export function canWithdraw(
   )
 }
 
-/**
- * A draft may publish without approval only while no request exists; once a
- * request does, the latest must be `approved` (see
- * `internal.approval_publish_blocker`).
- */
 export function canPublishDraft(
   requests: readonly ApprovalRequest[],
   approvalRequired = false,
@@ -265,12 +229,6 @@ export interface ApprovalTrailEntry {
   reason: string | null
 }
 
-/**
- * The audit trail for one request: the submission, every recorded decision,
- * and the terminal state when a request was approved, returned or withdrawn.
- * Decisions are the per-approver record; when none were read (narrow read), the
- * request's own decided fields stand in. Chronological, oldest first.
- */
 export function buildApprovalTrail(
   request: ApprovalRequest,
   decisions: readonly ApprovalDecision[],
@@ -348,7 +306,6 @@ export function buildApprovalTrail(
   })
 }
 
-/** Every actor id the trail and status may need to resolve to a name. */
 export function approvalActorIds(
   requests: readonly ApprovalRequest[],
   decisions: readonly ApprovalDecision[],
@@ -368,7 +325,6 @@ export function approvalActorIds(
   return [...ids]
 }
 
-/** Trimmed reason within 1..500, or null when invalid. */
 export function normaliseReason(value: string): string | null {
   const reason = value.trim()
 

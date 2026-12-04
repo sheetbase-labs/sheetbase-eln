@@ -19,11 +19,6 @@ import { workspaceGeneralQueryKey } from '#/lib/workspace-general'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import { cellBankModel, modelField } from './model-fixtures'
 
-/**
- * Result quality: the verdict badge, the Quality dialog on a model, the
- * Incidents page and Settings > Retention and holds. Every read is seeded, so
- * nothing is fetched.
- */
 const meta = {
   title: 'Quality/Screens',
   parameters: {
@@ -88,7 +83,6 @@ const noLogClient = screenQueryClient({
   data: [{ key: qualityKeys.incidentModels, value: [] }],
 })
 
-/** Every model ticked as an incident log, listed together. */
 export const Incidents: Story = {
   render: () => (
     <QueryClientProvider client={incidentClient}>
@@ -99,7 +93,6 @@ export const Incidents: Story = {
   ),
 }
 
-/** No log yet: an administrator can start from the ready-made Incident model. */
 export const IncidentsEmpty: Story = {
   render: () => (
     <QueryClientProvider client={noLogClient}>
@@ -110,7 +103,6 @@ export const IncidentsEmpty: Story = {
   ),
 }
 
-/** The three verdicts a result can have. */
 export const Verdicts: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -161,7 +153,6 @@ const dialogClient = (specLimits: boolean) =>
 const withLimits = dialogClient(true)
 const withoutLimits = dialogClient(false)
 
-/** Limits for each number field of a model, and the incident log tick. */
 export const QualityDialog: Story = {
   render: () => (
     <QueryClientProvider client={withLimits}>
@@ -175,7 +166,6 @@ export const QualityDialog: Story = {
   ),
 }
 
-/** With result limits off for the lab, the dialog says where to turn them on. */
 export const QualityDialogLimitsOff: Story = {
   render: () => (
     <QueryClientProvider client={withoutLimits}>
@@ -239,7 +229,6 @@ const retentionClient = screenQueryClient({
   ],
 })
 
-/** Keep times per model, what is due for archiving, and the legal holds. */
 export const Retention: Story = {
   render: () => (
     <QueryClientProvider client={retentionClient}>

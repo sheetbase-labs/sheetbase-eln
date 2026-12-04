@@ -5,10 +5,6 @@ import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
 
-/**
- * The sheet page's header: the instance's name and revision in the middle, and
- * the pin and share actions on the right.
- */
 export function SheetPageHeader({
   trail,
   instance,

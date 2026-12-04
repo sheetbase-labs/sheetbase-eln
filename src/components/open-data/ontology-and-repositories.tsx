@@ -145,7 +145,6 @@ const DEFAULT_URL: Record<RepositoryKind, string> = {
   dataverse: 'https://',
 }
 
-/** True for the repository kinds this dialog offers. */
 function isRepositoryKind(value: string): value is RepositoryKind {
   return Object.hasOwn(DEFAULT_URL, value)
 }
@@ -161,10 +160,6 @@ const emptyDraft = (): Draft => ({
   token: '',
 })
 
-/**
- * The publication targets table. Editing and removal are the section's
- * business: this only draws the rows and reports the two actions.
- */
 function RepositoriesTable({
   rows,
   canManage,

@@ -14,17 +14,11 @@ import { listByIds } from '#/lib/chunk-ids'
 import { getDisplayTimeZone } from '#/lib/display-time-zone'
 import { dateTimeFormat } from '#/lib/intl-cache'
 
-/** UI port (roadmap-4/ui-app3): Schedule books instruments. ADR-0054 makes the
- * booking subject the instrument itself — a booking's resource_id is the
- * instrument id (its calendar resource is derived), so the grid, the picker and
- * the day view read `api.instruments` and link to /instruments/$id. Booking
- * writes still go through the canonical create_booking RPC. */
-
 export interface ScheduleInstrument {
   id: string
   displayId: string | null
   name: string
-  /** Marked out of service: new bookings are refused until it is back. */
+
   outOfService?: boolean
 }
 
@@ -32,21 +26,21 @@ export interface ScheduleBooking {
   id: string
   resourceId: string
   title: string
-  /** Local ISO day in `timezone`. */
+
   date: string
-  /** HH:MM in `timezone`. */
+
   start: string
   end: string
   timezone: string
   createdByUserId: string | null
   notes?: string | null
-  /** The version an edit must name, so a stale edit is refused. */
+
   metadataVersion?: number
-  /** The experiment the booking is for, when it has one. */
+
   experiment?: { id: string; identifier: string | null; title: string | null }
-  /** Set by the screen: whether the current user made this booking. */
+
   mine?: boolean
-  /** Set by the screen: the booker's display name. */
+
   who?: string
 }
 
@@ -66,11 +60,6 @@ const timeFmt = (timeZone: string) =>
     ...clockOption(),
   })
 
-/**
- * A booking on the viewer's clock: the person's own time zone when they have
- * set one, otherwise the zone the booking was made in. The instants are UTC
- * either way; `timezone` names the zone `date`, `start` and `end` are in.
- */
 export function toScheduleBooking(wire: CalendarBookingWire): ScheduleBooking {
   const tz = getDisplayTimeZone() ?? (wire.timezone || 'UTC')
 
@@ -109,12 +98,11 @@ export const scheduleQueryKeys = {
       workspaceId,
       from,
       to,
-      // Bookings are converted to the viewer's zone when read.
+
       getDisplayTimeZone() ?? null,
     ] as const,
 }
 
-/** The bookable instruments: the registry minus anything retired. */
 export function useScheduleInstruments(
   workspaceId: string | undefined,
   client: DataClient = notebookDataClient,
@@ -166,7 +154,6 @@ export interface BookingSample {
   left: string
 }
 
-/** Samples booked onto the given bookings, for the day's "Materials" list. */
 export function useBookingSamples(
   bookingIds: string[],
   client: DataClient = notebookDataClient,
@@ -207,10 +194,10 @@ export interface BookInstrumentInput {
   startsAt: string
   endsAt: string
   timezone: string
-  /** The experiment the booking is for; the booking then belongs to it. */
+
   linkedExperimentRecordId?: string | null
   projectId?: string | null
-  /** Samples the run needs, by record, so the day's materials list them. */
+
   samples?: { id: string; identifier: string; title: string }[]
   notes?: string
 }
@@ -244,10 +231,6 @@ export interface BookableSample {
   title: string
 }
 
-/**
- * The samples an experiment already uses, from its sample links, so booking an
- * instrument for it can name them without searching the registry again.
- */
 export async function fetchExperimentSamples(
   client: DataClient,
   experimentId: string,

@@ -16,21 +16,18 @@ import type * as workItems from '#/lib/work-items/data'
 import type { WorkItem } from '#/lib/work-items/data'
 import { itemKey, itemTab, workItemType } from '#/lib/work-items/predicate'
 
-/** The search the inbox page writes into its own address. */
 interface InboxSearch {
   item?: string
   tab?: string
   type?: string
 }
 
-/** A navigate call that sets the tab, the type chip or the open row. */
 interface SearchUpdaterCall {
   to?: string
   replace?: boolean
   search: (previous: InboxSearch) => InboxSearch
 }
 
-/** The inbox's page state, held between renders. */
 interface InboxState {
   error: Error | null
   loading: boolean
@@ -274,7 +271,7 @@ describe('Inbox needs-action predicate (QA2-Inbox-1)', () => {
   it('counts only unseen items, so a seen item leaves Needs action for Done today', async () => {
     seen.push('review_requested:record-1')
     const { getByRole, queryByRole } = renderInbox()
-    // The seen read is async, so the counts settle after it answers.
+
     await waitFor(() =>
       expect(getByRole('tab', { name: /^Needs action/ }).textContent).toMatch(
         /1$/,
@@ -319,8 +316,7 @@ describe('Inbox witness presentation (REV-02)', () => {
     const { getByRole, queryByRole } = renderInbox()
     fireEvent.click(getByRole('button', { name: /^Reviews 2$/ }))
     const row = getByRole('button', { name: /Witness target/ })
-    // A waiting review leads the list in its own group, and a witness request
-    // still says what it is in its second line.
+
     expect(row.textContent).toContain('Witness requested')
     expect(getByRole('list', { name: 'Inbox items' }).textContent).toContain(
       'Waiting on your review',
@@ -565,8 +561,6 @@ describe('Inbox list matches the active filter (QA3-lists-inbox-1)', () => {
     createdAt: null,
   }
 
-  // Twelve live data issues share one dataset identifier, so `rowKey` alone is
-  // not unique among the rendered siblings.
   const duplicateKeyIssues: WorkItem[] = Array.from({ length: 12 }, (_, n) => ({
     kind: 'data_issue' as const,
     recordId: null,
@@ -586,8 +580,7 @@ describe('Inbox list matches the active filter (QA3-lists-inbox-1)', () => {
 
     try {
       const { getByRole, queryByRole } = renderInbox()
-      // Every row is undated, so the Later bucket is the tab's only group and
-      // opens expanded; there is nothing left to expand.
+
       expect(document.querySelectorAll('li')).toHaveLength(13)
       expect(queryByRole('button', { name: /^Later · / })).toBeNull()
       fireEvent.click(getByRole('button', { name: /^Reviews 1$/ }))
@@ -607,7 +600,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
   it('opens the Later rows when they are the only group the tab renders', () => {
     const base = items.slice(0, 2)
     items.length = 0
-    // Reviews lead in their own group, so the Later bucket holds other kinds.
+
     items.push(
       ...base.map((i) => ({ ...i, dueAt: null, kind: 'data_issue' as const })),
     )
@@ -616,7 +609,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
       const { getByRole, queryByRole } = renderInbox()
       expect(document.querySelectorAll('li')).toHaveLength(2)
       expect(queryByRole('button', { name: /^Later · / })).toBeNull()
-      // The bucket can still be collapsed explicitly, and then expanded again.
+
       fireEvent.click(getByRole('button', { name: 'Collapse' }))
       expect(document.querySelectorAll('li')).toHaveLength(0)
       fireEvent.click(getByRole('button', { name: /^Later · 2 items$/ }))
@@ -644,8 +637,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
 
     try {
       const { getByRole } = renderInbox()
-      // Today holds the due-dated pair; the undated flag stays behind the
-      // bucket's own count.
+
       expect(document.querySelectorAll('li')).toHaveLength(2)
       fireEvent.click(getByRole('button', { name: /^Later · 1 items$/ }))
       expect(document.querySelectorAll('li')).toHaveLength(3)
@@ -676,8 +668,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
     try {
       const { getByRole } = renderInbox()
       fireEvent.click(getByRole('tab', { name: /^Done today/ }))
-      // The tab strip reads 7; the header states the same total, with the
-      // undated 5 accounted for by the bucket button below.
+
       expect(document.querySelectorAll('li')).toHaveLength(2)
       expect(
         document.querySelector('[role="list"] [role="presentation"]')
@@ -742,7 +733,7 @@ describe('Inbox URL and tab keyboard (QA3-inbox-3, QA3-inbox-4)', () => {
     ).toBe('true')
     state.search = {}
     const Inbox = Route.options.component!
-    // Rerender the same mounted route, as a history navigation does.
+
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
         <ShortcutProvider definitions={[]}>
@@ -810,9 +801,7 @@ describe('Inbox header fits the phone width (QA4-inbox-phone)', () => {
     const { getByRole, getByText } = renderInbox()
     const row = getByText('Inbox', { selector: 'h1' }).parentElement
     expect(row).not.toBeNull()
-    // On a phone the title row holds the main action and a More menu; the
-    // other text buttons fold into More (the header's own guarantee), so the
-    // row never runs past a 390px viewport. The title gives way first.
+
     expect(getByText('Inbox', { selector: 'h1' }).className).toContain(
       'max-md:truncate',
     )
@@ -823,9 +812,7 @@ describe('Inbox header fits the phone width (QA4-inbox-phone)', () => {
     expect(actions!.className).toContain(
       'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
     )
-    // Both actions stay in the header: "Mark all seen" is a real button,
-    // "Notification settings" is a Link-based button (its role comes from Base
-    // UI, so the shared Link mock leaves it roleless here).
+
     expect(
       row!.parentElement!.contains(getByText('Notification settings')),
     ).toBe(true)

@@ -30,7 +30,6 @@ type RoadmapInput =
   | { title?: string; pillars: CapabilityPillar[] }
   | { workstreams: Workstream[] }
 
-/** Run the renderer on a roadmap and return its stdout. */
 function render(input: RoadmapInput): string {
   const dir = mkdtempSync(join(tmpdir(), 'roadmap-'))
   const file = join(dir, 'roadmap.json')
@@ -67,7 +66,6 @@ describe('roadmap-diagram', () => {
     expect(lines[3]).toContain('API    ██████░░░░  60%')
     expect(lines[2]).toContain('Import █████░░░░░  50%')
 
-    // The second column starts in the same place on every row.
     expect(lines[2].indexOf('Import')).toBe(25)
     expect(lines[3].indexOf('API')).toBe(0)
     expect(lines[1].indexOf('WORK')).toBeGreaterThanOrEqual(25)

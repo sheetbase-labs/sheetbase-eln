@@ -9,7 +9,7 @@ export interface DatasetModelPosition {
   datasetRevision: number
   currentVersionId: string
   currentVersion: number
-  /** Published versions of the same model that are newer, oldest first. */
+
   newer: ModelVersionOption[]
 }
 
@@ -30,7 +30,6 @@ export interface DatasetModelUpgradePreview {
   applied?: boolean
 }
 
-/** Where the dataset sits on its model, and which published versions are ahead. */
 export async function fetchDatasetModelPosition(
   client: DataClient,
   datasetId: string,
@@ -93,7 +92,6 @@ export function applyDatasetModelUpgrade(
   })
 }
 
-/** One line per consequence of the move, for the preview. */
 export function describeUpgradeEffects(
   preview: DatasetModelUpgradePreview,
 ): string[] {

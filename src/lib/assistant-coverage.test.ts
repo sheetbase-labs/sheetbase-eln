@@ -10,14 +10,6 @@ import { featureAssistantCovers } from '../features/collect'
 import { EXTERNAL_RPC_SCOPES } from './external-token'
 import { CORE_OPERATIONS } from './operations/registry'
 
-/**
- * Assistant parity guard (Gareth, 2026-11-26). The API guard in
- * `integration-coverage.test.ts` only asks whether each database function is
- * open to tokens; it never asked whether the assistant can do the same, which
- * is how "add a reagent" shipped with no assistant card. This one takes every
- * write the API exposes and asks for an assistant tool, an exemption with a
- * reason, or a place on the shrinking gap list in `assistant-coverage.ts`.
- */
 const writes = (): string[] => {
   const fromScopes = Object.entries(EXTERNAL_RPC_SCOPES)
     .filter(([, scopes]) => scopes.some((scope) => !scope.endsWith(':read')))
@@ -30,7 +22,6 @@ const writes = (): string[] => {
   return [...new Set([...fromScopes, ...fromOperations])].sort()
 }
 
-/** The writes a feature folder's cards do, beside the hand-listed ones. */
 const covered = {
   ...ASSISTANT_COVERED,
   ...featureAssistantCovers(),

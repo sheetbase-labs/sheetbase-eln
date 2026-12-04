@@ -1,24 +1,3 @@
-/**
- * Pipeline SQL sandbox.
- *
- * Transform SQL is untrusted, so it never runs on the connection that holds
- * the run's authority. It runs on its own connection that logs in directly as
- * the `pipeline_sandbox` role: no table or schema grants, no membership of any
- * other role, no superuser and no ability to create objects outside its own
- * temp schema. There is nothing for a statement to reset to. A
- * `set_config('role', ...)` or `RESET ROLE` lands on the same unprivileged
- * login, and `SET ROLE authenticated` fails because the login is not a member.
- *
- * The earlier design switched the orchestration session (a superuser) into a
- * low-privilege role with `SET LOCAL ROLE`, which the statement itself could
- * undo. The static checks in `./pipelines/statement` are therefore only for
- * authoring feedback; this boundary is what holds when they are bypassed.
- *
- * Data reaches the sandbox by value: the orchestration connection reads the
- * materialized temp tables and the sandbox recreates them in its own session.
- * The sandbox session is discarded when the run's steps finish, taking its temp
- * tables with it.
- */
 import { Client } from 'pg'
 import type { QueryResultRow } from 'pg'
 
@@ -28,18 +7,16 @@ export interface SandboxQueryResult<T extends QueryResultRow> {
   rows: T[]
 }
 
-/** One sandbox login session. */
 export interface SandboxConnection {
   query: <T extends QueryResultRow>(
     text: string,
     values?: unknown[],
   ) => Promise<SandboxQueryResult<T>>
-  /** The server-side backend id, so a hung statement can be terminated. */
+
   backendPid: number
   end: () => Promise<void>
 }
 
-/** The read side of a copy: the orchestration connection that owns the temp tables. */
 export interface SandboxSource {
   query: <T extends QueryResultRow>(
     text: string,
@@ -56,10 +33,8 @@ export class SandboxUnavailableError extends Error {
   }
 }
 
-/** Rows copied per statement; bounds the size of each INSERT payload. */
 const COPY_CHUNK_ROWS = 2_000
 
-/** Grace added to the statement timeout before the backend is terminated. */
 const WATCHDOG_GRACE_MS = 5_000
 
 export const connectPipelineSandbox: ConnectSandbox = async () => {
@@ -89,17 +64,13 @@ export function quoteSandboxIdentifier(value: string): string {
   return `"${value.replaceAll('"', '""')}"`
 }
 
-/**
- * A sandbox session for one run's steps. Connects lazily on first use so a run
- * with no SQL step never opens one, and `close()` is always safe to call.
- */
 export class SandboxSession {
   private conn: SandboxConnection | null = null
   private readonly loaded = new Set<string>()
 
   constructor(
     private readonly connect: ConnectSandbox,
-    /** Terminates a backend from the trusted side when a statement will not stop. */
+
     private readonly terminate?: (pid: number) => Promise<void>,
   ) {}
 
@@ -109,16 +80,10 @@ export class SandboxSession {
     return this.conn
   }
 
-  /** Whether `name` has already been copied into this session. */
   has(name: string): boolean {
     return this.loaded.has(name)
   }
 
-  /**
-   * Copy the temp table `pg_temp.<name>` from the source connection into the
-   * sandbox, replacing any earlier copy. Values travel as JSON text, never
-   * parsed in Node, so wide integers and numerics keep their precision.
-   */
   async copyTable(source: SandboxSource, name: string): Promise<void> {
     const sandbox = await this.session()
     const quoted = quoteSandboxIdentifier(name)
@@ -163,11 +128,6 @@ export class SandboxSession {
     }
   }
 
-  /**
-   * Run one statement under a statement timeout. The role setting is a floor
-   * the statement can raise for itself, so the session timer also terminates
-   * the backend from the trusted side if the statement outlives its budget.
-   */
   async run<T extends QueryResultRow>(
     statement: string,
     timeoutSeconds: number,
@@ -187,8 +147,6 @@ export class SandboxSession {
     try {
       return await sandbox.query<T>(statement)
     } catch (error) {
-      // A failed or terminated statement leaves an unknown session: drop it
-      // so the next step starts from a clean one.
       await this.close()
       throw error
     } finally {

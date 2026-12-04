@@ -6,11 +6,6 @@ export interface WorkspaceAdminContact {
   role: string
 }
 
-/**
- * Who administers the caller's active workspace (active owners and admins).
- * Readable by every member, because the Members page is admin-only and "Ask a
- * workspace admin" is otherwise a pointer to nobody (J-SET-16).
- */
 export const getWorkspaceAdmins = createServerFn({ method: 'GET' }).handler(
   async (): Promise<WorkspaceAdminContact[]> => {
     const [{ getRequestHeaders }, { getCurrentContext, listAccessContacts }] =
@@ -30,7 +25,6 @@ export const getWorkspaceAdmins = createServerFn({ method: 'GET' }).handler(
 export const workspaceAdminsKey = (workspaceId: string) =>
   ['workspace-admins', workspaceId] as const
 
-/** "Olive Owner and Sam Admin", or null when there is nobody to name. */
 export function formatAdminNames(
   admins: readonly { name: string }[],
 ): string | null {

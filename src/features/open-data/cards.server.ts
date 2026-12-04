@@ -31,12 +31,6 @@ import {
 } from './cards'
 import type { OpenDataProposeToolName } from './cards'
 
-/**
- * The ontology and publishing cards (see `cards.ts`). Each builder finds what
- * the model named under the signed-in person's own access and returns a card
- * that says exactly what will change. Nothing is written here.
- */
-
 const HREF = '/settings/workspace/open-data'
 
 export function isOpenDataProposalTool(

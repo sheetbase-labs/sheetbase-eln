@@ -1,15 +1,3 @@
-/**
- * The demo's signing story (demo only).
- *
- * The demo has no sign-in, so nobody in it can enter a signing password. Its
- * people are certified to sign by typing their name instead, and a signature
- * made that way is recorded and shown as a "Demo signature" (migration 0046).
- *
- * Most approved records then arrive signed, the way a lab that has been using
- * the product for a while would have them, and a few are left for the person
- * viewing to sign. Everything goes through the same sign RPC the app uses; the
- * demo grant stands in only for the password step.
- */
 import { createHash, randomBytes } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 
@@ -20,7 +8,6 @@ import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
 
-/** People who may sign. Viewers and portal clients never do. */
 const SIGNING_ROLES = [
   'owner',
   'admin',
@@ -35,13 +22,11 @@ const ROLE_LIST = sql.join(
   sql`, `,
 )
 
-/** Approved records left unsigned so the person viewing still has some to sign. */
 const LEAVE_UNSIGNED = new Map([
   ['Mei L.', 4],
   ['Gareth P.', 3],
 ])
 
-/** Only where sign-in is off: a real install never gets demo signers. */
 export function demoSigningEnabled(env: NodeJS.ProcessEnv = process.env) {
   return env.SHEETBASE_DEV_AUTH_FREE === 'true'
 }
@@ -53,10 +38,6 @@ export async function seedDemoSigning(db: Db): Promise<void> {
   await signApprovedRecords(db)
 }
 
-/**
- * Nobody can act on a review in a retired project, so none should be left
- * waiting in an inbox: the reviewer decides it before the project closes.
- */
 async function decideRetiredReviews(db: Db): Promise<void> {
   const waiting = await db.execute<{
     submission_id: string
@@ -99,7 +80,6 @@ async function decideRetiredReviews(db: Db): Promise<void> {
   }
 }
 
-/** Runs `fn` with an archived project briefly open, then closes it as it was. */
 async function whileProjectOpen(
   db: Db,
   projectId: string,
@@ -125,7 +105,6 @@ async function whileProjectOpen(
   }
 }
 
-/** Every person who can sign gets a session of their own and a demo certification. */
 async function certifyDemoPeople(db: Db): Promise<void> {
   await db.execute(sql`
     INSERT INTO internal.session (id, token, "userId", "expiresAt")
@@ -135,8 +114,7 @@ async function certifyDemoPeople(db: Db): Promise<void> {
       FROM api.workspace_memberships m
      WHERE m.role IN (${ROLE_LIST}) AND m.suspended_at IS NULL
     ON CONFLICT (id) DO UPDATE SET "expiresAt" = excluded."expiresAt"`)
-  // A password-certified person (the fixture's own) keeps that; the others are
-  // certified for the demo, verified by the fixture owner.
+
   await db.execute(sql`
     INSERT INTO api.user_signature_certifications
       (workspace_id, user_id, statement_version, certified_at, identity_verified_by,
@@ -213,7 +191,6 @@ async function signApprovedRecords(db: Db): Promise<void> {
   let skipped = 0
 
   for (const item of pending) {
-    // Newest first: the ones left for the viewer are the freshest approvals.
     const left = kept.get(item.approverName) ?? 0
 
     if (left < (LEAVE_UNSIGNED.get(item.approverName) ?? 0)) {
@@ -224,7 +201,6 @@ async function signApprovedRecords(db: Db): Promise<void> {
     try {
       await whileProjectOpen(db, item.projectId, () => signAsDemo(db, item))
     } catch {
-      // A review in an archived project cannot be signed; it stays as it is.
       skipped += 1
     }
   }
@@ -258,7 +234,7 @@ async function signAsDemo(db: Db, item: Pending): Promise<void> {
     },
     sessionId,
   )
-  // Signed a little after it was approved, not on the day the demo was seeded.
+
   const signedBy = item.decidedAt.toISOString()
   await db.execute(sql`ALTER TABLE api.signatures DISABLE TRIGGER USER`)
   await db.execute(sql`ALTER TABLE api.records DISABLE TRIGGER USER`)

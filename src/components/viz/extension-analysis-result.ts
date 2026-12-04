@@ -37,7 +37,6 @@ export function extensionAnalysisNumber(
   return parsed.success ? parsed.data : null
 }
 
-/** The runner route returns a declared result, or a refusal message, never an unchecked table. */
 export async function readExtensionAnalysisResult(response: Response) {
   if (!response.ok) {
     const refusal = z
@@ -52,7 +51,6 @@ export async function readExtensionAnalysisResult(response: Response) {
   return outcomeSchema.parse(await response.json())
 }
 
-/** The chart the extension declared, built from its result rows. */
 export function buildExtensionChart(outcome: ExtensionAnalysisOutcome): {
   spec: ChartSpec
   materialised: MaterialisedChart

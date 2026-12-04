@@ -1,38 +1,3 @@
-/**
- * AUTO-PLUS-01 — Bounded catalogue of agent-callable canonical operations.
- *
- * Agents discover and invoke a documented set of canonical Sheetbase
- * operations without private database access or UI automation. Every entry
- * documents the operation a normal client would call; the catalogue never
- * reimplements it:
- *
- * - Draft/mutate operation tools execute only through `propose_agent_operation`
- *   (AUTO-04), which runs the same canonical RPC a human client calls under
- *   the same workspace, capability, RLS, revision, and policy checks. The
- *   `permission` and `scopes` fields below *assert* the checks the server
- *   performs — the server remains the enforcer, this module duplicates no
- *   authorization logic.
- * - Read tools are the ordinary canonical read RPCs; they stay outside the
- *   proposal model, exactly as for normal clients.
- * - Human-only attestation (approve/decide, execute-as-human, resume,
- *   submit/sign/amend/checks) is listed in `UNAVAILABLE_AGENT_OPERATIONS`
- *   with reasons — explicitly unavailable, not merely absent.
- *
- * Catalogue invariants:
- *
- * 1. No private DB access: every mutation path goes through a canonical RPC.
- * 2. No UI automation: discovery is `listAgentTools`/`describeAgentTool`.
- * 3. No agent attestation: nothing here can sign, approve, or execute on
- *    behalf of a human.
- * 4. Same capabilities as normal clients: identical workspace/permission
- *    checks, enforced server-side.
- *
- * Single authority: `AGENT_OPERATION_TOOL_NAMES` is the one allowlist backing
- * both `AGENT_WORKFLOW_TOOLS` (agent-workflows.ts) and `GATEWAY_TOOLS`
- * (ai-gateway.ts). Those modules re-export it; the drift test in
- * `agent-tool-catalogue.test.ts` pins the agreement.
- */
-
 import { z } from 'zod'
 
 import type { Scope } from './api-credential-scopes'
@@ -45,7 +10,6 @@ import {
 } from '../features/collect'
 import { parameterUuidSchema } from './parameter'
 
-/** The operation tools a model may be offered, by wire name. */
 const OPERATION_TOOL_NAMES = [
   'sheetbase.dataset_schema.draft',
   'sheetbase.sheet_definition.draft',
@@ -58,22 +22,10 @@ const OPERATION_TOOL_NAMES = [
 
 const operationToolName = z.enum(OPERATION_TOOL_NAMES)
 
-/**
- * Operation tools: the executable vocabulary shared with workflows/gateway.
- * Generated from the operation declarations (`#/lib/operations`); to add one,
- * declare an operation whose `assistant.vocabulary` is `operation` and name it
- * above, so the generated list can never offer a tool outside this vocabulary.
- */
 export const AGENT_OPERATION_TOOL_NAMES = z
   .array(operationToolName)
   .parse(assistantToolsFrom(CORE_OPERATIONS, 'operation'))
 
-/**
- * Read-only tools the in-app assistant may offer a model. These are a subset
- * of the MCP server's read tools (plus the bundled domain guide), all run
- * under the signed-in person's own access. Kept apart from the operation
- * vocabulary above so the assistant can never be handed a draft or write.
- */
 const CORE_ASSISTANT_READ_TOOL_NAMES = [
   'sheetbase.context.assemble',
   'sheetbase.canonical.read',
@@ -83,42 +35,36 @@ const CORE_ASSISTANT_READ_TOOL_NAMES = [
   'sheetbase.dataset_version_rows.query',
   'sheetbase.sheet_instance_rows.query',
   'sheetbase.guide',
-  // Not an MCP tool: lays pages out in panes on screen. It writes no data.
+
   'sheetbase.workspace.open',
-  // Not MCP tools: the lab's schedule, free time on an instrument, and the
-  // lists behind Requests, Shipments, Incidents and the rest, found by name
-  // (assistant-lab-tools.server.ts).
+
   'sheetbase.schedule.read',
   'sheetbase.schedule.free_time',
   'sheetbase.lab.list',
-  // Spend and instrument usage for a period, read only (assistant-lab-tools.server.ts).
+
   'sheetbase.facility.report',
-  // What is waiting on the person: their inbox, read only (assistant-planning.server.ts).
+
   'sheetbase.inbox.read',
-  // The steps of an experiment with their status, read only (assistant-planning.server.ts).
+
   'sheetbase.steps.read',
-  // A series of experiments: its members, roll-up and where one sits, read only (assistant-planning.server.ts).
+
   'sheetbase.series.read',
-  // The parts of an experiment with their days and status, read only (assistant-planning.server.ts).
+
   'sheetbase.parts.read',
-  // What holds work back in an experiment and why, read only (assistant-planning.server.ts).
+
   'sheetbase.gates.read',
-  // Open one record in full, and what the assistant's cards made in earlier chats, read only (assistant-record-read.server.ts).
+
   'sheetbase.record.read',
   'sheetbase.assistant.created',
-  // Search by meaning over the lab's own work, and (when the workspace allows it) published papers (semantic-tools.server.ts).
+
   'sheetbase.search.semantic',
   'sheetbase.literature.search',
-  // The lab's own SOPs and protocols, reagent and material stock, and the templates and record models to start from (mcp/lookups.ts).
+
   'sheetbase.protocol.read',
   'sheetbase.stock.read',
   'sheetbase.template.list',
 ] as const
 
-/**
- * Every read-only tool the assistant may use: the built-in ones above, then
- * each feature folder's (`assistantReadTools` in `src/features/<name>/feature.ts`).
- */
 export const ASSISTANT_READ_TOOL_NAMES: readonly string[] = [
   ...CORE_ASSISTANT_READ_TOOL_NAMES,
   ...featureAssistantReadTools(),
@@ -127,20 +73,9 @@ export const ASSISTANT_READ_TOOL_NAMES: readonly string[] = [
 export type AssistantReadToolName =
   (typeof CORE_ASSISTANT_READ_TOOL_NAMES)[number] | (string & {})
 
-/**
- * Draft tools the in-app assistant may offer a model when the workspace lets
- * agents propose changes. The call itself writes nothing: it produces a card
- * the person applies or dismisses, and Apply goes through the ordinary
- * propose, approve and execute path.
- */
-/**
- * Tools not yet declared as operations. The
- * others move across as their operations are declared (`#/lib/operations`).
- */
 const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
-  // Several of the cards below as one plan, approved once (features/plans).
   'sheetbase.plan.propose',
-  // Instrument set-up, automation and repeating work from a card (features/instrument-setup, features/automation-admin).
+
   'sheetbase.booking.duplicate',
   'sheetbase.connector.register',
   'sheetbase.connector.update',
@@ -175,7 +110,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.webhook.replay_deliveries',
   'sheetbase.webhook.replay_delivery',
   'sheetbase.webhook.update',
-  // A new lot of a material already in the lab (features/records).
+
   'sheetbase.material.add_lot',
   'sheetbase.material.stock',
   'sheetbase.sample.edit',
@@ -187,9 +122,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.sheet.archive',
   'sheetbase.sheet.restore',
   'sheetbase.sheet.duplicate',
-  // Emailed report schedules and the Supplier type, supplier list, plugin field
-  // types and registry lineage: calls with no operation declaration yet
-  // (features/reports, features/models).
+
   'sheetbase.report.schedule_save',
   'sheetbase.report.schedule_active',
   'sheetbase.report.schedule_send',
@@ -198,7 +131,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.model.supplier_list_set',
   'sheetbase.model_field.plugin_type',
   'sheetbase.registry.remove_parent',
-  // Add an analysis of a dataset (curve fit, standard curve, group comparison) to a notebook (features/results-analysis).
+
   'sheetbase.analysis.add_to_notebook',
   'sheetbase.notebook_block.insert',
   'sheetbase.notebook_block.update',
@@ -206,13 +139,11 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.sheet_instance.update',
   'sheetbase.pipeline_definition.draft',
   'sheetbase.pipeline_definition.update_draft',
-  // Everyday actions the person takes themselves from the card: booking an
-  // instrument, moving or cancelling their own booking (assistant-booking.ts).
+
   'sheetbase.booking.create',
   'sheetbase.booking.move',
   'sheetbase.booking.cancel',
-  // Bench jobs, each a card the person confirms (assistant-bench.ts). Signing,
-  // approving, deciding requests and releasing samples are not here.
+
   'sheetbase.reagent.order',
   'sheetbase.reagent.receive',
   'sheetbase.reagent.mark_ordered',
@@ -226,9 +157,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.sample.advance',
   'sheetbase.instrument.out_of_service',
   'sheetbase.storage.log_reading',
-  // Planning and follow-up from a card: start an experiment from a template,
-  // hand a record to someone or ask them, repeat a booking, start a step
-  // timer, send and receive shipments (assistant-planning.ts).
+
   'sheetbase.experiment.start_from_template',
   'sheetbase.record.assign',
   'sheetbase.record.ask',
@@ -245,10 +174,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.part.request_signoff',
   'sheetbase.shipment.send',
   'sheetbase.shipment.receive',
-  // Keeping the lab tidy from a card: start a project, follow something, mark
-  // notifications read, place or cancel a reagent order, cancel a shipment,
-  // reserve, quarantine or dispose of a sample, log a service visit
-  // (assistant-upkeep.ts).
+
   'sheetbase.project.create',
   'sheetbase.follow',
   'sheetbase.inbox.mark_read',
@@ -263,19 +189,17 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.storage.place',
   'sheetbase.storage.add_location',
   'sheetbase.instrument.log_service',
-  // Plates: analyse a plate run again, make a liquid handler worklist
-  // (assistant-plates.ts).
+
   'sheetbase.plate.analyse',
-  // A plate run put in an experiment's notebook from a card (features/plate-runs).
+
   'sheetbase.plate.add_to_experiment',
-  // A plate run made from a plate reader export attached to the chat (features/lab-files).
+
   'sheetbase.plate.from_file',
   'sheetbase.worklist.create',
-  // Quality control: set a series' limits, acknowledge breaches
-  // (assistant-qc.ts).
+
   'sheetbase.qc.set_baseline',
   'sheetbase.qc.acknowledge',
-  // Instruments, runs and connectors from a card (assistant-instruments.ts).
+
   'sheetbase.instrument.add',
   'sheetbase.instrument.retire',
   'sheetbase.instrument.calibrate',
@@ -283,18 +207,16 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.run.create',
   'sheetbase.run.update',
   'sheetbase.connector.set_status',
-  // Robots and the scheduler: send a worklist to a robot (a person still presses
-  // Start), ask for a schedule, accept one (assistant-automation.ts).
+
   'sheetbase.robot.send_worklist',
   'sheetbase.schedule.plan',
   'sheetbase.schedule.accept',
-  // The experiment planner (assistant-planner.ts): one card makes the experiment.
+
   'sheetbase.planner.plan_experiment',
-  // The person's own out of office, set or cancelled from a card.
+
   'sheetbase.absence.set',
   'sheetbase.absence.cancel',
-  // People and continuity: hand over open work, and which sign-in group gives
-  // which role (assistant-upkeep.ts).
+
   'sheetbase.handover.start',
   'sheetbase.group_role.set',
   'sheetbase.group_role.remove',
@@ -330,24 +252,19 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.client.set_archived',
   'sheetbase.client.post_message',
   'sheetbase.scim_token.revoke',
-  // Open data: turn open tables on, publish a dataset version or experiment as
-  // a repository draft (assistant-upkeep.ts).
+
   'sheetbase.open_tables.set',
   'sheetbase.publication.request',
-  // Trusted timestamps: choose the time-stamping service, or ask again for a
-  // signature whose timestamp gave up (assistant-upkeep.ts).
+
   'sheetbase.timestamps.set',
   'sheetbase.timestamps.retry',
   'sheetbase.validation.run',
-  // Run a finished pipeline run again in scratch and compare it (assistant-upkeep.ts).
+
   'sheetbase.pipeline.reproduce',
-  // Data contracts: check one now, or add a rule (assistant-upkeep.ts).
+
   'sheetbase.contract.check',
   'sheetbase.contract.add_rule',
-  // Running the lab from a card: stocktakes, legal holds, retention, registry
-  // entries, sample workflows, result limits, booking rules, timers, repeating
-  // work, pooling, solution prep, saved searches, pins and the lab logo
-  // (assistant-labwork.ts).
+
   'sheetbase.stocktake.start',
   'sheetbase.stocktake.complete',
   'sheetbase.legal_hold.create',
@@ -368,10 +285,10 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.search.save',
   'sheetbase.pin',
   'sheetbase.lab.logo',
-  // Lab watchers: dismiss or snooze a finding, turn a watcher on or off.
+
   'sheetbase.watcher.finding',
   'sheetbase.watcher.set',
-  // Samples, storage, plates and template versions (src/features/sample-storage, plate-assays, template-versions).
+
   'sheetbase.sample.withdraw',
   'sheetbase.sample.label_printed',
   'sheetbase.sample.match_locations',
@@ -406,7 +323,6 @@ export const ASSISTANT_PROPOSE_TOOL_NAMES: readonly string[] = [
   ...assistantToolsFrom(CORE_OPERATIONS, 'propose'),
 ]
 
-/** Model APIs only allow letters, digits, `_` and `-` in a function name. */
 export function toWireToolName(name: string): string {
   return name.replaceAll('.', '__')
 }
@@ -417,11 +333,6 @@ export function fromWireToolName(name: string): string {
 
 export type AgentOperationToolName = (typeof AGENT_OPERATION_TOOL_NAMES)[number]
 
-/**
- * Operation tools exposed only through MCP. They are deliberately kept out of
- * `AGENT_OPERATION_TOOL_NAMES`, so the in-app gateway and workflow vocabulary
- * cannot request them. The MCP handler lists the full catalogue.
- */
 export const MCP_ONLY_OPERATION_TOOL_NAMES = [
   'sheetbase.notebook_block.insert',
   'sheetbase.notebook_block.update',
@@ -449,24 +360,18 @@ export const MCP_ONLY_OPERATION_TOOL_NAMES = [
 export type McpOnlyOperationToolName =
   (typeof MCP_ONLY_OPERATION_TOOL_NAMES)[number]
 
-/** read: no state change. draft: proposes a durable operation, never applies it. mutate: changes durable state. */
 export type AgentToolMode = 'read' | 'draft' | 'mutate'
 
 export interface AgentToolError {
-  /** Existing server error code (SB-code, SQLSTATE, or scope denial). */
   code: string
   meaning: string
 }
 
 export interface AgentToolCapability {
-  /**
-   * Credential scopes the caller must hold. The server checks these on the
-   * canonical RPC; the catalogue only documents them for discovery filtering.
-   */
   scopes: Scope[]
-  /** Canonical permission the server asserts (member capability or policy gate). */
+
   permission: string
-  /** Which actor check the server performs. */
+
   actor: 'workspace_write_actor' | 'workspace_actor'
   note: string
 }
@@ -475,16 +380,16 @@ export interface AgentToolEntry {
   name: string
   mode: AgentToolMode
   description: string
-  /** Operation kind, for draft/mutate operation tools. */
+
   operationKind?: AgentOperationKind
-  /** Canonical RPC that performs the work (via propose for operation tools). */
+
   rpc: string
-  /** Invocation path: the RPC agents actually call. */
+
   via: string
   capability: AgentToolCapability
-  /** Zod input contract mirroring the server-side validation. */
+
   inputSchema: z.ZodType
-  /** Errors the server can return for this tool (existing vocabulary). */
+
   errors: AgentToolError[]
 }
 
@@ -532,11 +437,6 @@ const provenanceSchema = z
     'Required agent/tool/model/invocation attribution (AUTO-04 provenance).',
   )
 
-/**
- * Shared error rows. Codes already exist server-side (0148 propose/decide/
- * execute, 0150 policy, 0152 workflows); the catalogue assigns the per-tool
- * subset, it does not invent codes.
- */
 const ERR_WORKSPACE_ACTOR: AgentToolError = {
   code: '42501',
   meaning:
@@ -590,9 +490,6 @@ const ERR_TERMINAL_STATE: AgentToolError = {
     'Workflow already reached a terminal state (succeeded, cancelled, budget_exhausted).',
 }
 
-/** Configuration payloads are validated in depth by the canonical validators
- * (`validate_sheet_definition_configuration`, `pipeline_config_errors`);
- * the catalogue asserts presence and defers to them. */
 const opaqueConfiguration = z
   .record(z.string(), z.unknown())
   .describe('Canonical configuration; validated in depth by the owning RPC.')
@@ -1712,17 +1609,12 @@ const READ_TOOLS: AgentToolEntry[] = [
   },
 ]
 
-/** The full bounded catalogue: operation tools + lifecycle RPCs + canonical reads. */
 export const AGENT_TOOL_CATALOGUE: readonly AgentToolEntry[] = [
   ...OPERATION_TOOLS,
   ...LIFECYCLE_TOOLS,
   ...READ_TOOLS,
 ]
 
-/**
- * Human-only operations, explicitly unavailable to agents with reasons.
- * Agents cannot sign or attest on behalf of humans (AUTO+ boundary).
- */
 export const UNAVAILABLE_AGENT_OPERATIONS: readonly UnavailableOperation[] = [
   {
     name: 'decide_agent_operation',
@@ -1796,21 +1688,11 @@ export const UNAVAILABLE_AGENT_OPERATIONS: readonly UnavailableOperation[] = [
 ]
 
 export interface AgentToolFilter {
-  /** Restrict to modes. */
   mode?: AgentToolMode | AgentToolMode[]
-  /**
-   * Capability filtering for the caller: only entries whose required scopes
-   * are all held by the caller are returned. Entries requiring no scope are
-   * always returned. Unavailable operations are never listed.
-   */
+
   scopes?: Scope[]
 }
 
-/**
- * Discovery entry point for agents: list the bounded catalogue, optionally
- * filtered by mode and by the caller's capabilities. No private DB access,
- * no UI automation — this function is the discovery surface.
- */
 export function listAgentTools(filter: AgentToolFilter = {}): AgentToolEntry[] {
   const modes =
     filter.mode === undefined
@@ -1831,12 +1713,10 @@ export function listAgentTools(filter: AgentToolFilter = {}): AgentToolEntry[] {
   })
 }
 
-/** Describe one catalogue entry by name, or null when unknown/unavailable. */
 export function describeAgentTool(toolName: string): AgentToolEntry | null {
   return AGENT_TOOL_CATALOGUE.find((entry) => entry.name === toolName) ?? null
 }
 
-/** True when the name is explicitly unavailable (with reason), false when catalogue-listed or unknown. */
 export function unavailableReason(toolName: string): string | null {
   return (
     UNAVAILABLE_AGENT_OPERATIONS.find((entry) => entry.name === toolName)

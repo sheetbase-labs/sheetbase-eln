@@ -1,10 +1,3 @@
-/**
- * Same-origin check for state-changing requests. Behind a hosting proxy the
- * server sees its own internal `http://` address, so comparing the browser's
- * Origin with the request URL alone rejects every legitimate request. The
- * browser origin is also accepted when it matches the forwarded public host
- * or the configured public URL of the site.
- */
 function originOf(value: string | null | undefined): string | null {
   if (!value) return null
 

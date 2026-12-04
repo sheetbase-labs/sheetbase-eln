@@ -1,7 +1,3 @@
-/**
- * The draft vocabulary the gateway and the agent workflows share: what a model
- * or workflow may ask for, always as a draft or a proposal a person applies.
- */
 import { defineOperations } from '../descriptor'
 
 const operation = (tool: string) => ({

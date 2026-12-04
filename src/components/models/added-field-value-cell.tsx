@@ -18,7 +18,7 @@ export function AddedFieldValueCell({
 }) {
   const people = usePersonNames(field.logicalType === 'person')
   const isLink = field.logicalType === 'reference'
-  // A link (a File field among them) reads as the linked record, not its id.
+
   const labels = useRecordLinkLabels(isLink ? linkedRecordIds([value]) : NO_IDS)
 
   return (

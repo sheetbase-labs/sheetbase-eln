@@ -3,12 +3,6 @@ import type { RefObject } from 'react'
 
 const ACTIVE = ':scope > [aria-current="page"], :scope > [data-active]'
 
-/**
- * A tab strip that scrolls sideways: it marks which edges still hide tabs
- * (`data-fade-start`, `data-fade-end`, drawn as a fade in `styles.css`) and
- * keeps the current tab in view, so a long strip stays on one row and you can
- * always see where you are.
- */
 export function useTabRail(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const rail = ref.current

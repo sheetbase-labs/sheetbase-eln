@@ -1,9 +1,3 @@
-/**
- * A person can say why a step deviated from its pinned protocol. The reason is
- * stored on the deviation with who wrote it and when, reaches the audit trail as
- * a before/after pair, and is refused for viewers, outsiders, empty text and
- * signed experiments.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -85,7 +79,6 @@ async function actor(userId: string, workspaceId = WS): Promise<Client> {
   return client
 }
 
-/** An experiment started on an effective, acknowledged, pinned protocol version. */
 async function startedExperiment(): Promise<{ id: string }> {
   const author = await actor(AUTHOR)
   const version = (
@@ -150,7 +143,6 @@ async function startedExperiment(): Promise<{ id: string }> {
   return { id: record }
 }
 
-/** Pin the protocol into the experiment and return its copied step blocks. */
 async function pinnedSteps(
   experimentId: string,
 ): Promise<

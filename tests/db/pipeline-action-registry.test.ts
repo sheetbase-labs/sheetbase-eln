@@ -1,11 +1,3 @@
-/**
- * A pipeline step may only run an action the database lists in
- * `internal.pipeline_actions`. The same actions are declared once in
- * TypeScript (`PIPELINE_ACTIONS`), so each feature's migration has to insert a
- * matching row. A missing row means the action shows in the editor and the
- * API but a saved pipeline using it is refused; a stale row means the database
- * accepts arguments the app no longer sends.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -26,7 +18,6 @@ beforeAll(async () => {
 
   for (const row of rows.rows) stored.add(row.operation)
 
-  // jsonb equality ignores key order, so the database does the comparing.
   const same = await migrator.query<{ operation: string }>(
     `select a.operation
        from internal.pipeline_actions a
@@ -43,7 +34,6 @@ afterAll(async () => {
   await migrator.end()
 })
 
-/** The row a migration has to hold for an action, as the app declares it. */
 function expectedRow(operation: string): string {
   const action = PIPELINE_ACTIONS.find((item) => item.operation === operation)
 

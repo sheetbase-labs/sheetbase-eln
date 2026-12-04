@@ -1,6 +1,3 @@
-/**
- * POST /api/plugins/built-in installs the plugins that ship with Sheetbase.
- */
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -30,10 +27,6 @@ const signedIn: SessionAuthDeps = {
 
 const bodySchema = z.object({ plugins: z.array(z.object({ key: z.string() })) })
 
-/**
- * The PostgREST boundary the route reaches: a real data client over one
- * recorded reply, so the capability check is the request it really makes.
- */
 function rpcBoundary(reply: Response) {
   const calls: Array<{ name: string; args: unknown }> = []
 

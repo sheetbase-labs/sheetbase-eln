@@ -1,17 +1,3 @@
-/**
- * R5-SHELL-01 — which shell a route gets.
- *
- * The adopted (v3) shell is the default for every route; only the recorded
- * internal reference routes keep the legacy ELN shell, and the two routes with
- * their own chrome render bare. The choice used to be an allow-list of ported
- * route ids matched against any ancestor, so a product route whose ancestor was
- * not listed — or any new top-level route — silently fell back to the legacy
- * shell, which has no icon rail at 1024–1279 and no bottom tabs below 768.
- *
- * Each case drives a real router through the real root route component with a
- * stub route chain whose ids match the generated tree, so the test fails if the
- * selection changes.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   Outlet,
@@ -60,8 +46,6 @@ vi.mock('#/lib/live-events', () => ({
   }),
 }))
 
-// Mock @tanstack/react-start so createServerFn doesn't require the server
-// runtime (AsyncLocalStorage) during unit tests.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- `createServerFn` needs the server runtime (AsyncLocalStorage), which a unit test has no process for; the route only needs the handler it defines back unchanged.
 vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => ({
@@ -77,8 +61,6 @@ vi.mock('@tanstack/react-start/server', () => ({
   getRequestHeaders: () => new Headers(),
 }))
 
-// The two shells are distinguishable by their wrapper, so the assertion does
-// not depend on either shell's chrome.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The two shells are told apart by their wrapper so the assertion does not depend on either shell's chrome; the adopted shell's content is replaced here.
 vi.mock('#/components/shell/app-shell', () => ({
   AppShell: ({ children }: { children?: React.ReactNode }) => (
@@ -99,14 +81,11 @@ function Leaf() {
   return <p data-testid="leaf">leaf</p>
 }
 
-/** Build a router whose matched route ids follow `idTemplate`. */
 function buildRouter(idTemplate: string) {
   const segments = idTemplate.split('/').filter(Boolean)
   const chain: AnyRoute[] = []
   let parent: AnyRoute = RootRoute
   segments.forEach((segment, index) => {
-    // Capture this segment's parent: `getParentRoute` is called later, after
-    // `parent` has moved on to the next segment.
     const routeParent = parent
 
     const route = createRoute({

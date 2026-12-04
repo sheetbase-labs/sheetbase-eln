@@ -4,25 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FileDrop } from './file-drop'
 
-/**
- * The field's own contract, which the four call sites rely on: a dropped file
- * reaches the caller's transport (the shipped surfaces had no drop handler at
- * all), the transport's failure is shown on the file's row with a retry that
- * runs it again, a refused file is not handed on, and removing a row clears the
- * caller's selection.
- *
- * The pick path through the input is covered by the screens' own tests
- * (`src/components/import/import-flow.test.tsx`,
- * `src/components/notebook/file-block.test.tsx`), which address it by label.
- */
-
 afterEach(cleanup)
 
 function csv(name = 'plate-01.csv'): File {
   return new File(['sample,value\nA,1.2\n'], name, { type: 'text/csv' })
 }
 
-/** Drop `file` on the field's drop target, as a pointer drag would. */
 function drop(file: File) {
   fireEvent.drop(screen.getByLabelText('Laboratory file').closest('div')!, {
     dataTransfer: { files: [file] },
@@ -86,7 +73,7 @@ describe('FileDrop', () => {
     expect(
       await screen.findByText('The file store refused this file.'),
     ).toBeTruthy()
-    // The shipped surfaces had no retry: a failure meant picking again.
+
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Try plate-01.csv again' }))
@@ -107,7 +94,7 @@ describe('FileDrop', () => {
 
     expect(await screen.findByText(/not allowed/)).toBeTruthy()
     expect(onFile).not.toHaveBeenCalled()
-    // A refusal is permanent, so the row offers no retry — only removal.
+
     expect(screen.queryByRole('button', { name: /^Try / })).toBeNull()
   })
 

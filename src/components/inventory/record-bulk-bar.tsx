@@ -49,13 +49,6 @@ type DialogName = 'archive' | 'move' | 'assign' | 'field' | 'labels'
 
 type ActionName = 'archive' | 'restore' | 'move' | 'assign' | 'field'
 
-/**
- * The strip above a list that acts on the rows ticked in it: print labels,
- * assign, set a field, move, archive. It appears when something is ticked and
- * goes when nothing is. Every action runs record by record through the same
- * function the record's own page uses, so a record that cannot take it (locked,
- * archived, not yours) is named with the reason and the rest still go through.
- */
 export function RecordBulkBar({
   selection,
   kind,
@@ -67,25 +60,16 @@ export function RecordBulkBar({
   client = notebookDataClient,
 }: {
   selection: BulkSelection
-  /**
-   * The model the ticked records share, when they share one. Setting a field
-   * needs it, because the fields are the model's.
-   */
+
   kind?: string
-  /** How this list moves a record: to another project, or to a storage place. */
+
   move?: 'project' | 'location'
-  /**
-   * Whether the list offers Archive. A kind that is retired through its own
-   * governed lifecycle (a controlled protocol) leaves it out.
-   */
+
   archive?: boolean
-  /**
-   * The list is showing archived records: the bar offers Restore, the one
-   * thing that makes sense for them, in place of the other actions.
-   */
+
   restore?: boolean
   canWrite: boolean
-  /** The list reloads after an action. */
+
   onChanged: () => void
   client?: DataClient
 }) {
@@ -100,7 +84,6 @@ export function RecordBulkBar({
         count: outcome.done.length,
       })
 
-      // Archiving and restoring are each other's undo.
       if (action === 'archive' || action === 'restore') {
         undoToast(
           message,
@@ -138,7 +121,6 @@ export function RecordBulkBar({
       )
     }
 
-    // What was refused stays ticked, so it can be put right and tried again.
     selection.replace(outcome.failed.map((failure) => failure.id))
     setDialog(null)
     onChanged()
@@ -295,7 +277,6 @@ export function RecordBulkBar({
   )
 }
 
-/** The dialog every action shares: a title, the controls, Cancel and the action. */
 function ActionDialog({
   open,
   onOpenChange,
@@ -487,8 +468,6 @@ function AssignDialog({
 }) {
   const [person, setPerson] = useState('')
 
-  // Its own key: the shared member-name key holds a map in some screens and a
-  // list in others.
   const members = useQuery({
     queryKey: ['bulk', 'members'],
     queryFn: fetchWorkspaceMemberIdentities,
@@ -647,7 +626,6 @@ function SetFieldDialog({
   )
 }
 
-/** Fetches the ticked records fresh and hands them to the label dialog. */
 function BulkLabels({
   open,
   onOpenChange,

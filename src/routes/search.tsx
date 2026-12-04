@@ -39,22 +39,8 @@ import {
 } from './-search-header'
 import { SearchResultsSection } from './-search-results'
 
-/**
- * QA3-search-2 — the number of matches to state. The service's `total_count`
- * is the whole match set for the query and the facets it was given; when a
- * client-side facet has already dropped rows from the loaded page, only the
- * rows in hand can be counted, so the page states that instead of a number it
- * cannot back.
- */
 export { searchMatchCount } from './-search-page-model'
 
-/** UI port (roadmap-4/ui-app3): the Search results page, wired to the real
- * `search` RPC (records, cell values, comments and file contents) with
- * did-you-mean from `search_did_you_mean`. SRCH-02 pushes the URL facets
- * (type, project, updated) into the RPC and pages with `p_limit`/`p_offset`
- * instead of fetching a fixed 100 rows and slicing locally. */
-
-/** One URL value as text, or nothing when the URL carried something else. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- URL search values arrive unparsed; this is the decoder that yields text or nothing.
 function urlText(value: unknown): string | undefined {
   const parsed = z.string().safeParse(value)
@@ -62,7 +48,6 @@ function urlText(value: unknown): string | undefined {
   return parsed.success ? parsed.data : undefined
 }
 
-/** A repeated URL value, keeping only the entries that are text. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- URL search values arrive unparsed; this is the decoder that yields the text entries.
 function urlTextList(value: unknown): string[] | undefined {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -120,8 +105,6 @@ function SearchPage() {
     treeFilter: facetsState.treeFilter,
   })
 
-  // Search by meaning: on by default wherever the lab has turned it on, and a
-  // per-person switch. It adds what the words missed; it never hides a result.
   const workspaceId = context.workspace?.id ?? ''
   const [meaningOn, setMeaningOn] = useState(readMeaningPreference)
 
@@ -149,9 +132,6 @@ function SearchPage() {
     staleTime: 60_000,
   })
 
-  // A query or facet change is a new place in the history: Back returns to the
-  // previous query rather than skipping past it. A callback, so the controls
-  // that call it keep one identity across renders.
   const setSearch = useCallback(
     (patch: Partial<SearchPageSearch>) =>
       void navigate({
@@ -167,8 +147,6 @@ function SearchPage() {
   const [builderOpen, setBuilderOpen] = useState(Boolean(search.builder))
   const [focusId, setFocusId] = useState<string | undefined>()
 
-  // The sidebar's Search link asks for the builder; open it, then drop the ask
-  // from the address so a reload or Back does not open it again.
   useEffect(() => {
     if (!search.builder) return
     setBuilderOpen(true)

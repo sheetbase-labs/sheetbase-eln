@@ -8,21 +8,16 @@ import type { DataClient } from './data-client'
 const WS = '33333333-3333-4333-8333-333333333333'
 const base = { title: 'T', summary: 'S' }
 
-/** One wire row a stub list answers with; fixtures supply every column read. */
 type StubRow = { [column: string]: StubValue }
 
 type StubValue = string | number | boolean | null | StubValue[] | StubRow
 
-/** Rows by resource, or a function answering for the query it is given. */
 type Rows = Partial<Record<string, StubRow[] | ((query: string) => StubRow[])>>
 
-/** Whatever a stub RPC answers with; the cards never assume its shape. */
 type StubRpcResult = StubValue | undefined
 
-/** The arguments a stub records from one RPC call. */
 type RecordedRpcArgs = Parameters<DataClient['rpc']>[1]
 
-/** The client methods these cards call; the rest of DataClient is never reached. */
 interface StubClientMethods {
   list: (resource: string, query?: string) => Promise<StubRow[]>
   rpc?: (name: string, args: RecordedRpcArgs) => Promise<StubRpcResult>
@@ -30,8 +25,7 @@ interface StubClientMethods {
 
 function stubClient(methods: StubClientMethods): DataClient {
   // SAFETY: each test supplies the client methods the card it exercises calls,
-  // with fixture rows carrying the columns that card reads; no card reaches
-  // another DataClient member, and a missing one fails the test loudly.
+
   return methods as DataClient
 }
 

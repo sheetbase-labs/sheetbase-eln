@@ -1,8 +1,3 @@
-/**
- * Put a saved analysis into an experiment's notebook as a live block. The
- * Analysis Studio's "Save and add to <experiment>" runs this same function, so
- * a person, a token, an agent and a pipeline all place a result the same way.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

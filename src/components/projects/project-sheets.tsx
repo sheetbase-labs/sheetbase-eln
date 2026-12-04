@@ -28,11 +28,6 @@ import { projectSheetsKey, sheetOrigin } from './project-sheets-values'
 
 export { projectSheetsKey, sheetOrigin } from './project-sheets-values'
 
-/**
- * The project's Sheets tab: every working sheet in the project, where it came
- * from, and the two things worth doing to one from a list, rename and archive.
- * Archived sheets are one toggle away and can be restored.
- */
 export function ProjectSheets({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient()
   const [showArchived, setShowArchived] = useState(false)

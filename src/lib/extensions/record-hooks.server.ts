@@ -1,25 +1,3 @@
-/**
- * Plugin hooks on save and upload.
- *
- * Two moments:
- *
- * - **Before** a save, inside the data boundary. Every write to a record that
- *   goes through the data proxy or the server's own data client is shown to the
- *   hooks that run before a save. A hook can refuse it (the person sees its
- *   words and nothing is saved), let it through with a warning, or fill in
- *   fields, which go into the same save. A hook that breaks never blocks the
- *   save: the failure is audited and the save goes on.
- * - **After** a save, from the change log, and after an upload. A hook can write
- *   a summary, add to a search index, raise or clear flags a gate waits on, ask
- *   for sign-offs and change records.
- *
- * Event reactions use the same answers (see `event-hooks.server.ts`), so what a
- * plugin can do after something happens is described once, in `hook-answers.ts`.
- *
- * What a plugin never does here: sign, approve or attest; change a status;
- * reach a record the person whose change it was cannot change; or set hooks off
- * again with its own writes (they carry a marker the log pass skips).
- */
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -48,12 +26,7 @@ import type { ExtensionRuntimeDeps } from './runtime.server'
 
 export type RecordHook = RunnerItem<ExtensionRecordHookDeclaration>
 
-/** The client id on every write a plugin makes, so the log pass can skip them. */
 export const PLUGIN_CLIENT_ID = '00000000-0000-4000-8000-0000000000ff'
-
-// ---------------------------------------------------------------------------
-// What the hooks need from the outside, so it can be replaced in tests.
-// ---------------------------------------------------------------------------
 
 export interface HookStore {
   raiseFlag: (flag: {
@@ -93,7 +66,7 @@ export interface HookStore {
     title: string
     body: string | null
   }) => Promise<void>
-  /** Changes a record as the person, keeping to fields a plugin may touch. */
+
   changeRecord: (args: {
     workspaceId: string
     actorUserId: string
@@ -104,17 +77,17 @@ export interface HookStore {
 
 export interface RecordHookDeps {
   runtime?: ExtensionRuntimeDeps
-  /** The record hooks switched on in a workspace. */
+
   hooksFor: (workspaceId: string) => Promise<RecordHook[]>
-  /** The record as it is now, read with the person's own access. */
+
   loadRecord: (
     token: string,
     recordId: string,
   ) => Promise<RecordSnapshot | null>
   store: HookStore
-  /** Mints the short token used to read as the person; swapped in tests. */
+
   mintToken?: (claims: TokenClaims) => Promise<string>
-  /** What the storage rules need; the real ones unless a test swaps them. */
+
   storage?: StorageGuardDeps
 }
 
@@ -257,8 +230,6 @@ export function defaultHookStore(): HookStore {
           'records',
           `id=eq.${args.recordId}&metadata_version=eq.${version}`,
           {
-            // The proxy drops an absent value, so the body is the same one the
-            // old conditional spread built; only the keys it carries change.
             properties: args.set.properties
               ? {
                   ...(isObject(row.properties) ? row.properties : undefined),
@@ -278,12 +249,10 @@ export function defaultHookStore(): HookStore {
   }
 }
 
-/** A JSON value as the proxy and the event log hand it over. */
 const jsonValueSchema = z.json()
 
 type JsonValue = z.output<typeof jsonValueSchema>
 
-/** A JSON object: a row, an event's payload, a failure body. */
 const jsonObjectSchema = z.record(z.string(), jsonValueSchema)
 
 type JsonObject = z.output<typeof jsonObjectSchema>
@@ -292,10 +261,8 @@ function isObject(value: unknown): value is JsonObject {
   return jsonObjectSchema.safeParse(value).success
 }
 
-/** The version a record write reports back. */
 const metadataVersionReplySchema = z.object({ metadata_version: z.number() })
 
-/** A failed proxy call's refusal: a message, or an error holding one. */
 const failureBodySchema = z.object({
   message: z.string().optional(),
   error: z.object({ message: z.string().optional() }).optional(),
@@ -330,11 +297,6 @@ export function defaultRecordHookDeps(): RecordHookDeps {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Which hooks a thing sets off.
-// ---------------------------------------------------------------------------
-
-/** The hooks that run at `timing` for a record of this kind, and the moment each is set off by. */
 export function matchHooks(
   hooks: readonly RecordHook[],
   timing: RecordHookTiming,
@@ -368,17 +330,13 @@ export function matchHooks(
   return out
 }
 
-// ---------------------------------------------------------------------------
-// Before a save.
-// ---------------------------------------------------------------------------
-
 export interface WriteGuardInput {
   method: string
   kind: 'table' | 'rpc'
   resource: string
   query: string
   body: string | undefined
-  /** The person's own token; every read the hook needs goes through it. */
+
   token: string
 }
 
@@ -396,7 +354,6 @@ interface TokenClaims {
   actorUserId: string
 }
 
-/** Reads who and where from a token the caller has already verified. */
 export function claimsOf(token: string): TokenClaims | null {
   const part = token.split('.')[1]
 
@@ -431,11 +388,6 @@ const passThrough = (
   warnings: [],
 })
 
-/**
- * Shows a write to the hooks that run before a save. Returns the body to send
- * (with any fills in it), or a refusal. Cheap when nothing is switched on: one
- * cached lookup per workspace.
- */
 export async function guardRecordWrite(
   input: WriteGuardInput,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -499,7 +451,6 @@ export async function guardRecordWrite(
         previous = null
       }
 
-      // Not there, or not the person's to see: leave it to the database to say so.
       if (!previous) continue
     }
 
@@ -617,8 +568,6 @@ async function runBefore(
       deps.runtime,
     )
   } catch (error) {
-    // A hook that breaks must not stop a lab from saving its work. The failure
-    // is already in the audit trail; the person is told it did not run.
     logger.warn('plugin hook failed before a save', {
       plugin: hook.extensionKey,
       hook: hook.id,
@@ -630,14 +579,10 @@ async function runBefore(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Before an upload.
-// ---------------------------------------------------------------------------
-
 export interface UploadHookInput {
   workspaceId: string
   actorUserId: string
-  /** The file's record; its kind is `file`. */
+
   record: RecordSnapshot
   file: {
     name: string
@@ -645,7 +590,7 @@ export interface UploadHookInput {
     byte_size: number
     checksum: string | null
   }
-  /** Reads the uploaded bytes when a hook asks for them. */
+
   readContent: () => Promise<Uint8Array>
   timing: RecordHookTiming
 }
@@ -654,7 +599,6 @@ export type UploadHookResult =
   | { kind: 'pass'; warnings: string[]; answers: AfterAnswer[] }
   | { kind: 'refused'; message: string; plugin: string; hook: string }
 
-/** Runs the hooks set off by an upload. Before the file is made current they can refuse it; after, they answer as after a save. */
 export async function runUploadHooks(
   input: UploadHookInput,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -750,10 +694,6 @@ export async function runUploadHooks(
   return { kind: 'pass', warnings, answers }
 }
 
-// ---------------------------------------------------------------------------
-// After a save.
-// ---------------------------------------------------------------------------
-
 async function runAfter(
   deps: RecordHookDeps,
   claims: TokenClaims,
@@ -795,26 +735,22 @@ export interface ChangeEventLike {
   payload: unknown
 }
 
-/** The before/after a record change event logs for each field it records. */
 const recordChangesSchema = z.record(
   z.string(),
   z.object({ from: z.unknown(), to: z.unknown() }),
 )
 
-/** A payload field that holds text, or empty when it holds anything else. */
 function textOrEmpty(value: JsonValue | undefined): string {
   const text = z.string().safeParse(value)
 
   return text.success ? text.data : ''
 }
 
-/** A verified token's claims: who, and in which workspace. */
 const tokenClaimsSchema = z.object({
   workspace_id: z.string(),
   sub: z.string(),
 })
 
-/** What a record event means to a hook: which moments it is, and what changed. */
 export function whensOfEvent(event: ChangeEventLike): {
   whens: RecordHookWhen[]
   kind: string
@@ -842,11 +778,6 @@ export function whensOfEvent(event: ChangeEventLike): {
   return null
 }
 
-/**
- * Runs the hooks that follow a change in the log. Never throws: a hook must not
- * hold up delivery. A change a plugin made itself is skipped, so a hook cannot
- * set itself off.
- */
 export async function runAfterRecordHooksForEvent(
   event: ChangeEventLike,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -873,8 +804,6 @@ export async function runAfterRecordHooksForEvent(
     let { kind, status } = meaning
 
     if (!kind) {
-      // An update in the log does not say what kind of record it was (only the
-      // creation does), so a hook limited to a kind needs the record itself.
       record = await loadAsActor(deps, claims, event.entityUuid)
 
       if (!record) return 0
@@ -889,7 +818,6 @@ export async function runAfterRecordHooksForEvent(
       if (!record) {
         record = await loadAsActor(deps, claims, event.entityUuid)
 
-        // Gone, or not the person's to see: nothing to show a plugin.
         if (!record) return ran
       }
 
@@ -954,17 +882,13 @@ async function loadAsActor(
   return deps.loadRecord(token, recordId)
 }
 
-// ---------------------------------------------------------------------------
-// Doing what an answer says.
-// ---------------------------------------------------------------------------
-
 export interface AnswerContext {
   workspaceId: string
-  /** The person whose change set the plugin off; null for a change nobody made. */
+
   actorUserId: string | null
-  /** The record the hook or event is about. */
+
   recordId: string | null
-  /** The change-log entry that set it off; notes need one. */
+
   eventId: string | null
   hook:
     | Pick<RecordHook, 'extensionKey' | 'extensionName' | 'id' | 'declaration'>
@@ -981,10 +905,6 @@ export interface AnswerOutcome {
   problems: string[]
 }
 
-/**
- * Does what a plugin's answer says, one step at a time. A step that fails does
- * not stop the rest; it is listed in `problems` and logged.
- */
 export async function applyHookAnswer(
   store: HookStore,
   ctx: AnswerContext,
@@ -1034,8 +954,7 @@ export async function applyHookAnswer(
       list.push({
         entry: item.entry ?? 'main',
         body: item.text ?? '',
-        // Stored with JSON.stringify, which drops an absent vector as the
-        // conditional spread did; only the key's presence in memory changes.
+
         vector: item.vector,
       })
       byIndex.set(item.index, list)

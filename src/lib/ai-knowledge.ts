@@ -1,14 +1,3 @@
-/**
- * AI-05 — one domain-understanding manifest for MCP, agent skills and the
- * in-app assistant.
- *
- * The same text must teach a coding agent, a hosted MCP client and the
- * product assistant, or the three descriptions drift. This module is the
- * source of truth; `.agents/skills/sheetbase-domain/SKILL.md` and
- * `.agents/skills/sheetbase-mcp/SKILL.md` point at it, and the MCP server
- * serves these resources and prompts verbatim.
- */
-
 export interface DomainResource {
   uri: string
   name: string

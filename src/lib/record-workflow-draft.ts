@@ -1,10 +1,3 @@
-/**
- * The editable copy of a workflow on Settings → Workflows: the statuses in
- * their five categories and the rules, changed one small step at a time and
- * sent to `save_record_workflow` as a whole.
- *
- * Every function is pure: it takes a draft and returns the next one.
- */
 import { STATUS_CATEGORIES } from '#/lib/record-workflows'
 import type {
   RecordWorkflow,
@@ -15,9 +8,8 @@ import type {
 type SetBy = 'review' | 'return' | 'approval' | 'signature'
 
 export interface DraftStatus {
-  /** What records store. Absent until the server has made one. */
   key: string | null
-  /** Identifies the row on screen before it has a key. */
+
   uid: string
   label: string
   category: StatusCategory
@@ -34,7 +26,6 @@ export interface WorkflowDraft {
   movedBy: 'editors' | 'owner_assignee'
 }
 
-/** The words a status the rules add is given. */
 export interface DraftWords {
   inReview: string
   approved: string
@@ -56,7 +47,6 @@ const CATEGORY_ORDER = new Map<StatusCategory, number>(
   STATUS_CATEGORIES.map((category, index) => [category, index]),
 )
 
-/** Statuses sit in category order; within a category the order is theirs. */
 function arranged(statuses: DraftStatus[]): DraftStatus[] {
   const sorted = statuses
     .map((status, index) => ({ status, index }))
@@ -67,7 +57,6 @@ function arranged(statuses: DraftStatus[]): DraftStatus[] {
     )
     .map((entry) => entry.status)
 
-  // Exactly one status starts a record, and it is a Not started one.
   const starts = sorted.filter(
     (s) => s.isInitial && s.category === 'not_started',
   )
@@ -97,7 +86,6 @@ export function toDraft(workflow: RecordWorkflow): WorkflowDraft {
   }
 }
 
-/** What `save_record_workflow` takes. */
 export function toPayload(draft: WorkflowDraft): WorkflowPayload {
   return {
     statuses: arranged(draft.statuses).map((s) => {
@@ -120,12 +108,10 @@ export function toPayload(draft: WorkflowDraft): WorkflowPayload {
   }
 }
 
-/** Whether two drafts would save the same workflow. */
 export function sameDraft(a: WorkflowDraft, b: WorkflowDraft): boolean {
   return JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b))
 }
 
-/** What stops a draft being saved yet, in the words of the page's copy keys. */
 export type DraftProblem = 'emptyName' | 'duplicateName' | 'noStart' | 'noDone'
 
 export function draftProblems(draft: WorkflowDraft): DraftProblem[] {
@@ -203,7 +189,6 @@ export const renameStatus = (
   label: string,
 ): WorkflowDraft => mapStatus(draft, uid, (s) => ({ ...s, label }))
 
-/** Where new records start; only a Not started status can be it. */
 export const startAt = (draft: WorkflowDraft, uid: string): WorkflowDraft => ({
   ...draft,
   statuses: arranged(
@@ -214,7 +199,6 @@ export const startAt = (draft: WorkflowDraft, uid: string): WorkflowDraft => ({
   ),
 })
 
-/** Moves a status to another category, last in it. */
 export function setCategory(
   draft: WorkflowDraft,
   uid: string,
@@ -233,7 +217,6 @@ export function setCategory(
   }
 }
 
-/** One place up or down among the statuses of its category. */
 export function shiftStatus(
   draft: WorkflowDraft,
   uid: string,
@@ -270,7 +253,6 @@ export function removeStatus(draft: WorkflowDraft, uid: string): WorkflowDraft {
   }
 }
 
-/** Whether a status can go: a workflow keeps one Not started and one Done. */
 export function canRemoveStatus(draft: WorkflowDraft, uid: string): boolean {
   const status = draft.statuses.find((s) => s.uid === uid)
 
@@ -327,11 +309,6 @@ function mark(
   }
 }
 
-/**
- * Turning the review rule on gives the workflow somewhere for a record to be
- * sent for review, to be returned and to be approved; turning it off keeps
- * those statuses (they can still be used by hand) and stops requiring them.
- */
 export function setNeedsReview(
   draft: WorkflowDraft,
   on: boolean,
@@ -352,11 +329,6 @@ export function setNeedsReview(
   return mark(next, 'approval', { category: 'done', label: words.approved })
 }
 
-/**
- * A signature locks the record, so it follows the approval: the approval
- * status moves to In review as "Awaiting signature" and a Done status "Signed"
- * is the signature. Turning it off puts the approval back in Done.
- */
 export function setNeedsSignature(
   draft: WorkflowDraft,
   on: boolean,
@@ -381,7 +353,6 @@ export function setNeedsSignature(
   const approval = holds(next, 'approval')
 
   if (approval?.category === 'done' && !holds(next, 'signature')) {
-    // The approval was the end of the line; the signature is now.
     next = mapStatus(next, approval.uid, (s) => ({
       ...s,
       category: 'in_review',
@@ -403,7 +374,6 @@ export function setRequiredField(
   return { ...draft, requiredFields: on ? [...rest, field] : rest }
 }
 
-/** Where a status's records go when it is removed, by default: the first other status of its category. */
 export function defaultMoveTarget(
   draft: WorkflowDraft,
   uid: string,

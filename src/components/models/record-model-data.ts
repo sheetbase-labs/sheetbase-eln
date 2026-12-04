@@ -6,8 +6,6 @@ import {
   listRecordModelVersions,
 } from '#/lib/record-model-versions'
 
-/** The versions of a workspace record model, newest first. Shares its key with
- * the Versions tab so a save there refreshes the Fields tab and header counts. */
 export function useRecordModelVersionList(modelId: string | undefined) {
   return useQuery({
     queryKey: ['ui-port', 'record-models', 'versions', modelId],
@@ -26,7 +24,6 @@ export function useRecordModelVersionUsage(modelId: string | undefined) {
   })
 }
 
-/** How many records exist for a model key, for the Records tab count. */
 export function useRecordModelRecordCount(modelKey: string) {
   return useQuery({
     queryKey: ['ui-port', 'record-models', 'record-count', modelKey],

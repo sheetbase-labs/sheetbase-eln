@@ -6,7 +6,6 @@ import { parsePluginName } from '#/lib/extensions/points'
 import type { PipelineActionDefinition } from '#/lib/pipelines/actions'
 import { actionLabel } from './kinds'
 
-/** The area facet the action picker filters on. */
 export const ACTION_AREA_FACET = 'area'
 
 const RECORDS = t('data.stepList.actionGroupRecords')
@@ -14,7 +13,6 @@ const NOTEBOOK = 'Notebook'
 const PLUGINS = t('data.stepList.actionGroupPlugins')
 const OTHER = 'Other'
 
-/** Each part of the lab's mark in the list; anything new falls back to a plain dot. */
 const AREA_ICONS = new Map<string, IconName>([
   [RECORDS, 'file'],
   [NOTEBOOK, 'fileText'],
@@ -40,15 +38,9 @@ const AREA_ICONS = new Map<string, IconName>([
   [OTHER, 'circle'],
 ])
 
-/** The actions on any record, whatever its type. */
 const RECORD_ACTIONS =
   /^(create_model|archive|restore)_record$|^update_record_custom_fields$|^create_record_link$|_record_alias$/
 
-/**
- * Which part of the lab an action belongs to: the same groups the agent
- * permissions list uses, with the record and notebook actions every pipeline
- * reaches for pulled out of Other.
- */
 export function actionArea(operation: string): string {
   if (parsePluginName(operation)) return PLUGINS
 
@@ -75,7 +67,6 @@ const rank = (area: string) => {
   return at === -1 ? ORDER.length : at
 }
 
-/** The pipeline actions as picker rows: grouped by area, with a mark, what each does, and whether it can be proposed. */
 export function actionOptions(
   definitions: readonly PipelineActionDefinition[],
 ): PickerOption[] {

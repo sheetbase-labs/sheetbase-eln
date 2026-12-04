@@ -4,7 +4,6 @@ import type { z } from 'zod'
 import { runStudiesAction } from './assistant-studies-run'
 import type { DataClient } from './data-client'
 
-/** What each named RPC answers in a test; the action reads only the fields it needs. */
 type RpcAnswers = Readonly<Record<string, z.core.util.JSONType | undefined>>
 
 function client(answers: RpcAnswers = {}) {

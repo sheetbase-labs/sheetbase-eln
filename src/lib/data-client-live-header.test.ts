@@ -2,10 +2,6 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
 import { createDataClient } from './data-client'
 
-// LIVE-003: every /api/db request carries x-sheetbase-client-id so the
-// proxy can mint it into the JWT and durable change events record the
-// actor's tab. jsdom provides sessionStorage + crypto.randomUUID.
-
 describe('data-client x-sheetbase-client-id header (LIVE-003)', () => {
   beforeEach(() => {
     sessionStorage.clear()

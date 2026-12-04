@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { ContractStatusBadge } from '#/components/contracts/contract-status'
 
-/**
- * Where a dataset or model stands against its data contract: Pass, Warning or
- * Fail, or "Not checked" before the first check. Colour sits in the dot, so the
- * word still carries the meaning in greyscale.
- */
 const meta = {
   title: 'Contracts/ContractStatusBadge',
   component: ContractStatusBadge,

@@ -1,10 +1,3 @@
-/**
- * EXP-02.1 — readiness on the server.
- *
- * api.experiment_readiness reports validation errors, open comment threads and
- * empty required Sheet parameters; the submit RPC reads the same function, so the
- * list the author reads and the block that stops them cannot disagree.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -75,7 +68,7 @@ beforeAll(async () => {
      values($1,$2,$3,'experiment','EXP-READY','Readiness record','draft',$4)`,
     [RECORD, WS, PROJECT, AUTHOR],
   )
-  // A decision is recorded, so the clean record is ready under the default rule.
+
   await migrator.query(
     `update api.records set decision='supported' where id=$1`,
     [RECORD],
@@ -177,8 +170,7 @@ describe('EXP-02.1 experiment readiness', () => {
     await migrator.query(`update api.records set decision=null where id=$1`, [
       RECORD,
     ])
-    // Execution steps are normally copied in by pinning a protocol; this test
-    // only needs steps in the notebook, so the provenance trigger sits out.
+
     await migrator.query(
       `alter table api.blocks disable trigger validate_scientific_block`,
     )
@@ -205,13 +197,11 @@ describe('EXP-02.1 experiment readiness', () => {
       )
     }
 
-    // The default rule is warn: listed, but the submission goes through.
     const listed = await readiness(author)
     expect(listed.mode).toBe('warn')
     expect(listed.ready).toBe(true)
     expect(listed.openSteps).toHaveLength(1)
 
-    // Block refuses an unfinished experiment.
     await author.query(`select api.set_submit_readiness_mode($1,'block')`, [WS])
     const blocked = await readiness(author)
     expect(blocked.mode).toBe('block')
@@ -219,7 +209,6 @@ describe('EXP-02.1 experiment readiness', () => {
     expect(blocked.openSteps.map((step) => step.blockId)).toEqual([openStep])
     expect(blocked.decisionMissing).toBe(true)
 
-    // Warn lists them but lets the submission through.
     await author.query(`select api.set_submit_readiness_mode($1,'warn')`, [WS])
     const warned = await readiness(author)
     expect(warned.mode).toBe('warn')
@@ -227,14 +216,12 @@ describe('EXP-02.1 experiment readiness', () => {
     expect(warned.openSteps).toHaveLength(1)
     expect(warned.decisionMissing).toBe(true)
 
-    // Off leaves them out altogether.
     await author.query(`select api.set_submit_readiness_mode($1,'off')`, [WS])
     const off = await readiness(author)
     expect(off.ready).toBe(true)
     expect(off.openSteps).toEqual([])
     expect(off.decisionMissing).toBe(false)
 
-    // Finishing the step and recording a decision clears block too.
     await author.query(`select api.set_submit_readiness_mode($1,'block')`, [WS])
     await migrator.query(
       `update api.blocks set payload = payload || '{"completed":true}'::jsonb where id=$1`,
@@ -287,10 +274,6 @@ describe('EXP-02.1 experiment readiness', () => {
       1,
     ])
 
-    // The resolver refuses a missing required parameter at creation, so this is an
-    // instance whose definition later required something its state does not carry
-    // (an upgrade or an imported instance). The state is still valid shape, which
-    // is all the state validator requires.
     await migrator.query(
       `select set_config('sheetbase.sheet_instance_write','rpc-v1',false)`,
     )
@@ -347,13 +330,12 @@ describe('EXP-02.1 experiment readiness', () => {
       'SB123',
     )
 
-    // Clear everything the list reports; the same submit then goes through.
     await migrator.query(
       `update api.comments set state='resolved', resolved_at=now(), resolved_by_user_id=$2
         where record_id=$1 and state='open'`,
       [RECORD, AUTHOR],
     )
-    // Sheet instances cannot be deleted; archiving takes one out of readiness.
+
     await migrator.query(
       `select set_config('sheetbase.sheet_instance_write','rpc-v1',false)`,
     )

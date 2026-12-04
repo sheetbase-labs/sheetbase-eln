@@ -5,10 +5,6 @@ import { ChartEncodingEditor } from '#/components/viz/chart-encodings'
 import { CHART_SPEC_VERSION } from '#/lib/chart-spec'
 import type { ChartColumn, ChartSpec } from '#/lib/chart-spec'
 
-/**
- * R5-STUDIO-02 encoding authoring. Assignments are controlled, so the story
- * keeps the spec in state and lets a drop or a menu choice actually land.
- */
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
 const OD = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa02'
@@ -55,7 +51,6 @@ const boundSpec: ChartSpec = {
   },
 }
 
-/** Last two characters of a binding's field id, or an em dash when unbound. */
 function short(binding: { fieldId: string } | null): string {
   return binding ? binding.fieldId.slice(-2) : '—'
 }
@@ -99,12 +94,10 @@ export const Bound: Story = {
   render: () => <Caller initialSpec={boundSpec} />,
 }
 
-/** Nothing bound yet: every role slot is empty and refuses nothing. */
 export const Unbound: Story = {
   render: () => <Caller initialSpec={emptySpec} />,
 }
 
-/** Narrow column — the field list and slots stack. */
 export const Narrow: Story = {
   render: () => (
     <div className="w-[320px]">

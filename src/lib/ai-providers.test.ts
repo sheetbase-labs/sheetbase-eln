@@ -54,24 +54,17 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-/** One request the provider made, as the transport actually received it. */
 interface RecordedRequest {
   url: string
   headers: Headers
   body: string
 }
 
-/** A real `fetch` and the requests it received. */
 interface RecordingFetch {
   fetchImpl: typeof fetch
   requests: RecordedRequest[]
 }
 
-/**
- * A real `fetch` that answers with the given response and records every
- * request, so the tests read what the provider sent rather than a mock's
- * argument list.
- */
 function recordingFetch(respond: () => Response): RecordingFetch {
   const requests: RecordedRequest[] = []
 
@@ -90,7 +83,6 @@ function recordingFetch(respond: () => Response): RecordingFetch {
   return { fetchImpl, requests }
 }
 
-/** The JSON body a provider posted, for the assertions below. */
 const sentBody = z.object({
   model: z.string(),
   usage: z.object({ include: z.boolean() }).optional(),
@@ -178,7 +170,6 @@ describe('OpenAI-compatible request', () => {
       citationIds: [],
     })
 
-    // ~100 input tokens, so at most 100 output tokens remain under the cap.
     expect(body.max_tokens).toBe(100)
   })
 
@@ -204,7 +195,6 @@ describe('OpenAI-compatible request', () => {
       usage: { prompt_tokens: 1_000, completion_tokens: 1_000 },
     })
 
-    // 1,000 × 3 µUSD + 1,000 × 15 µUSD = 18,000 µUSD.
     expect(parsed.costMicrousd).toBe(18_000)
   })
 

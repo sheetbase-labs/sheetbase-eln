@@ -4,17 +4,11 @@ import { fetchSheetInstance } from './sheet-instance-data'
 import { createAdHocTextField, mutateSheetLocalState } from './sheet-local-data'
 import type { LocalFieldChange } from './sheet-local-data'
 
-/** The most columns one batch can add (the database allows 32 field changes). */
 const MAX_COLUMNS = 32
 
-/** The most rows in one batch, and the most cells (the database's limits). */
 const MAX_ROWS_PER_BATCH = 200
 const MAX_CELLS_PER_BATCH = 1_000
 
-/**
- * A row address that keeps its place: the grid orders local rows by key, so
- * the first eight characters count the row and the rest is random.
- */
 function orderedRowKey(index: number): string {
   const tail = crypto.randomUUID().split('-')
 
@@ -27,10 +21,6 @@ function orderedRowKey(index: number): string {
   ].join('-')
 }
 
-/**
- * Fill a new ad hoc sheet with text columns and rows. The sheet starts with one
- * empty column; that column becomes the first heading and the rest are added.
- */
 export async function writeGridToSheet(
   client: DataClient,
   instanceId: string,

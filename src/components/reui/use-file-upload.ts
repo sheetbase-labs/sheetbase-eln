@@ -1,40 +1,3 @@
-/**
- * ReUI `use-file-upload`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/use-file-upload
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source. The item is the hook `registry:hook`, whose registry
- * `target` is `hooks/use-file-upload.ts`; it is placed here because ADR-0055
- * decision 2 names `src/components/reui/**` as where registry items land, and
- * the scoped lint relaxation in `eslint.config.js` goes with that directory.
- * The CLI strips the `"use client"` directive the registry ships (this is not a
- * Next.js app); nothing else is changed, and the item imports no `cn`, so there
- * is no import path to re-point.
- *
- * What it is: the pick-and-drop machinery only — a hidden file input, the four
- * drag handlers, `isDragging`, and its own size/type validation. It sends
- * nothing anywhere, and ReUI's own note says no example does: the transport,
- * the validation policy and the storage policy stay ours. The shipping surface
- * that composes it is `src/components/ui/file-drop.tsx`.
- *
- * Local patches after ADR-0057 (this file is first-party-maintained source; a
- * registry re-sync merges these rather than taking the item over them):
- * - `onFilesChange` is called from the action that changed the selection, not
- *   from inside the state updater. StrictMode runs an updater twice, so the
- *   registry form delivered one pick's callback twice; the next selection is
- *   computed from the current state and handed over once, after the same
- *   `onFilesAdded` and in the same order as before.
- * - Every object URL the hook mints is tracked, released when its entry is
- *   removed or cleared, and released when the hook unmounts. The registry form
- *   revoked only image previews and only from inside the updater, so a
- *   non-image preview and an unmount both leaked.
- * - Input value resets, preview revocation and callback delivery moved out of
- *   the updaters, which keeps the updaters pure.
- * - `handleDragLeave` narrows `relatedTarget` with `instanceof Node` rather
- *   than asserting it, and `onError` joined `addFiles`' dependency list (it was
- *   read there without being listed, so a changed callback was stale).
- */
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, InputHTMLAttributes } from 'react'
@@ -54,13 +17,13 @@ export type FileWithPreview = {
 }
 
 export type FileUploadOptions = {
-  maxFiles?: number // Only used when multiple is true, defaults to Infinity
-  maxSize?: number // in bytes
+  maxFiles?: number
+  maxSize?: number
   accept?: string
-  multiple?: boolean // Defaults to false
+  multiple?: boolean
   initialFiles?: FileMetadata[]
-  onFilesChange?: (files: FileWithPreview[]) => void // Callback when files change
-  onFilesAdded?: (addedFiles: FileWithPreview[]) => void // Callback when new files are added
+  onFilesChange?: (files: FileWithPreview[]) => void
+  onFilesAdded?: (addedFiles: FileWithPreview[]) => void
   onError?: (errors: string[]) => void
 }
 
@@ -114,11 +77,6 @@ export const useFileUpload = (
 
   const inputRef = useRef<HTMLInputElement>(null)
 
-  /**
-   * Every object URL this hook has minted, keyed by the file it previews. A
-   * preview is the hook's to release only when the hook made it: an
-   * `initialFiles` entry's `url` belongs to the caller.
-   */
   const previews = useRef(new Map<File, string>())
 
   const validateFile = useCallback(
@@ -162,12 +120,6 @@ export const useFileUpload = (
     [accept, maxSize],
   )
 
-  /**
-   * Mint an entry's preview and remember it, so removing the entry — or
-   * unmounting — releases exactly the URLs this hook created and never a
-   * caller's own `initialFiles` url. The preview handed back is the value the
-   * record holds, so what escapes is always the URL `releasePreview` revokes.
-   */
   const createPreview = useCallback(
     (file: File | FileMetadata): string | undefined => {
       if (!(file instanceof File)) return file.url
@@ -180,7 +132,6 @@ export const useFileUpload = (
     [],
   )
 
-  /** Release a preview this hook created; the caller's own `url` is not ours. */
   const releasePreview = useCallback((entry: FileWithPreview) => {
     if (!(entry.file instanceof File)) return
 
@@ -192,7 +143,6 @@ export const useFileUpload = (
     URL.revokeObjectURL(preview)
   }, [])
 
-  // A preview outlives no consumer: release whatever is left when this goes.
   useEffect(
     () => () => {
       for (const preview of previews.current.values()) {
@@ -237,15 +187,12 @@ export const useFileUpload = (
       const newFilesArray = Array.from(newFiles)
       const errors: string[] = []
 
-      // Clear existing errors when new files are uploaded
       setState((prev) => ({ ...prev, errors: [] }))
 
-      // In single file mode, clear existing files first
       if (!multiple) {
         clearFiles()
       }
 
-      // Check if adding these files would exceed maxFiles (only in multiple mode)
       if (
         multiple &&
         maxFiles !== Number.POSITIVE_INFINITY &&
@@ -261,7 +208,6 @@ export const useFileUpload = (
       const validFiles: FileWithPreview[] = []
 
       for (const file of newFilesArray) {
-        // Only check for duplicates if multiple files are allowed
         if (multiple) {
           const isDuplicate = state.files.some(
             (existingFile) =>
@@ -269,13 +215,11 @@ export const useFileUpload = (
               existingFile.file.size === file.size,
           )
 
-          // Skip duplicate files silently
           if (isDuplicate) {
             return
           }
         }
 
-        // Check file size
         if (file.size > maxSize) {
           errors.push(
             multiple
@@ -311,7 +255,6 @@ export const useFileUpload = (
           errors,
         }))
 
-        // Announced after the same callback the registry form called first.
         onFilesChange?.(nextFiles)
       } else if (errors.length > 0) {
         onError?.(errors)
@@ -321,7 +264,6 @@ export const useFileUpload = (
         }))
       }
 
-      // Reset input value after handling files
       if (inputRef.current) {
         inputRef.current.value = ''
       }
@@ -379,8 +321,6 @@ export const useFileUpload = (
     e.preventDefault()
     e.stopPropagation()
 
-    // A drag inside the field fires leave on the child it entered; only a leave
-    // whose related target is outside the field ends the drag.
     if (
       e.relatedTarget instanceof Node &&
       e.currentTarget.contains(e.relatedTarget)
@@ -402,13 +342,11 @@ export const useFileUpload = (
       e.stopPropagation()
       setState((prev) => ({ ...prev, isDragging: false }))
 
-      // Don't process files if the input is disabled
       if (inputRef.current?.disabled) {
         return
       }
 
       if (e.dataTransfer.files.length > 0) {
-        // In single file mode, only use the first file
         if (!multiple) {
           const file = e.dataTransfer.files[0]
           addFiles([file])
@@ -467,7 +405,6 @@ export const useFileUpload = (
   ]
 }
 
-// Helper function to format bytes to human-readable format
 export const formatBytes = (bytes: number, decimals = 2): string => {
   if (bytes === 0) return '0 Bytes'
 

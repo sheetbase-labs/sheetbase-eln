@@ -29,7 +29,6 @@ describe('demo notebook content', () => {
           })
 
           for (const block of blocks) {
-            // A grid is written as an ad hoc sheet, not stored as a block.
             if (block.type === 'grid') {
               expect(block.payload.columns.length, name).toBeGreaterThan(0)
               continue

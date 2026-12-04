@@ -10,10 +10,6 @@ import {
   updateAiFeatureFlagsSchema,
 } from './ai-feature-flags'
 
-/**
- * A client carrying the one member a test exercises. The functions under test
- * read only the member the stub supplies, never the rest of the client.
- */
 function stubClient(calls: Parameters<typeof dataClientTestDouble>[0]) {
   return dataClientTestDouble(calls)
 }

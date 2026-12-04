@@ -1,9 +1,3 @@
-/**
- * Adding a plate run: drop the file the plate reader wrote (CSV or Excel) or
- * paste it, say which wells are controls, and see the plate and its quality
- * before anything is saved. A run can belong to an experiment, and then lands
- * in that experiment's notebook by itself.
- */
 import { useState } from 'react'
 
 import { useRecordModelProjects } from '#/components/models/models-data'
@@ -44,21 +38,14 @@ export function NewRunDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** `stepBlockId` is the protocol step the person chose, or null for none. */
+
   onCreated: (run: PlateRunRow, stepBlockId: string | null) => void
-  /**
-   * The experiment the run belongs to, when the dialog was opened from one. It
-   * is fixed, and the notebook is left to the caller (it is already showing
-   * the run's block).
-   */
+
   experimentId?: string
-  /**
-   * Offer the experiment's protocol steps, so the caller can put the run in the
-   * step it is for. `stepBlockId` is the step to start on (the Now card's).
-   */
+
   chooseStep?: boolean
   stepBlockId?: string
-  /** A file already picked, such as one dropped on a notebook block. */
+
   initialFile?: File | null
 }) {
   return (
@@ -79,10 +66,6 @@ export function NewRunDialog({
   )
 }
 
-/**
- * The dialog's form. It is mounted only while the dialog is open, so opening
- * the dialog starts a new attempt rather than showing the last one's answers.
- */
 function NewRunBody({
   open,
   onOpenChange,
@@ -120,8 +103,6 @@ function NewRunBody({
 
   const experimentSamples = useExperimentSamples(experimentId).data ?? []
 
-  // The assay's design brings its controls and settings with it, so a second
-  // plate of the same assay needs none of them typed again.
   const assay = useAssaySetupChoice({ enabled: open, experimentId })
 
   const [analyseNow, setAnalyseNow] = useState(true)

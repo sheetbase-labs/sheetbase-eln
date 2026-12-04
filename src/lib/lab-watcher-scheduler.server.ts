@@ -1,19 +1,7 @@
-/**
- * Lab watchers: the sweep that runs the ones that are due.
- *
- * A watcher looks at the lab on its own schedule (hourly, daily or weekly) and
- * leaves a finding in its owner's Inbox for anything new. The database does
- * the looking in `internal.run_due_lab_watchers`; this only calls it on a
- * timer. Safe to run at any time and as often as wanted.
- *
- * Same start pattern as the other schedulers: an unref'd interval, never
- * started under test runners unless explicitly enabled.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from './logger'
 
-/** Fine enough for an hourly watcher, cheap enough to run all day. */
 export const LAB_WATCHER_INTERVAL_MS = 5 * 60 * 1000
 
 export interface LabWatcherConnection {
@@ -25,7 +13,6 @@ export interface LabWatcherDeps {
   connect: () => Promise<LabWatcherConnection>
 }
 
-/** Run every due watcher and return how many new findings they made. */
 export async function sweepLabWatchers(deps: LabWatcherDeps): Promise<number> {
   const conn = await deps.connect()
 
@@ -43,11 +30,6 @@ export async function sweepLabWatchers(deps: LabWatcherDeps): Promise<number> {
 let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 
-/**
- * The process-wide started flag. A development reload evaluates this module
- * again while the first scheduler's interval is still live, so the guard has
- * to live on `globalThis`, not in this module's scope.
- */
 declare global {
   var __sheetbaseLabWatcherSchedulerStarted: boolean | undefined
 }
@@ -101,7 +83,6 @@ export function startLabWatcherScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopLabWatcherScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

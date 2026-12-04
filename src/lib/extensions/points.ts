@@ -1,29 +1,3 @@
-/**
- * Extension points that run something: operations and analysis kinds.
- *
- * The older points (object actions, panels, commands) only describe where a
- * button goes. These two declare work a plugin does for the lab, so their
- * declarations are stricter: every input and output is named and typed, the
- * code is one named Python function in the plugin's package, and anything
- * unknown is rejected, never ignored.
- *
- * - An **operation** is something a plugin can do: named inputs in, named
- *   outputs back. One declaration becomes the assistant tool, the MCP tool, the
- *   API route, the pipeline action and the webhook events (see
- *   `operation-descriptors.ts`).
- * - An **analysis kind** gets dataset rows and returns a result table, with an
- *   optional chart, that the analysis block draws.
- *
- * The code runs in the same isolated, network-less container as pipeline
- * Python steps. A plugin never signs, approves or attests, and never owns
- * canonical data: whatever it returns is a result, and a write goes through a
- * card a person presses (assistant) or a pipeline a person published.
- *
- * Validation here is mirrored in `internal.validate_extension_runner_points`
- * for direct-SQL installs; `tests/db/extension-tool-points.test.ts` fails when
- * the two lists of points differ.
- */
-
 import { z } from 'zod'
 
 import type { ExtensionDataContributions } from './data-points'
@@ -50,11 +24,6 @@ export const EXTENSION_RUNNER_POINTS = [
   'storage-rules',
 ] as const
 
-/**
- * Every plugin point an administrator can switch off on its own: the two that
- * run work, the five that put a plugin into screens and tables (`hooks.ts`),
- * and panels (a panel with a screen or UI bundle).
- */
 export const EXTENSION_SWITCH_POINTS = [
   ...EXTENSION_RUNNER_POINTS,
   'blocks',
@@ -63,7 +32,7 @@ export const EXTENSION_SWITCH_POINTS = [
   'columns',
   'row-actions',
   'field-types',
-  // Whole screens a plugin draws itself (`ui-points.ts` holds the shapes).
+
   'pages',
   'settings-pages',
   'dashboard-widgets',
@@ -87,19 +56,17 @@ export const EXTENSION_FIELD_TYPES = [
 
 export type ExtensionFieldType = (typeof EXTENSION_FIELD_TYPES)[number]
 
-/** A named, typed value an extension reads or returns. */
 export interface ExtensionField {
   name: string
   type: ExtensionFieldType
   required: boolean
   description?: string
-  /** What a person sees next to the box. Falls back to the name. */
+
   label?: string
-  /** A unit shown beside a number, such as `µL` or `mg/mL`. */
+
   unit?: string
 }
 
-/** The Python function a declaration runs: `module:function` in the package's `python/` folder. */
 export interface ExtensionRunner {
   kind: 'python'
   entry: string
@@ -108,16 +75,13 @@ export interface ExtensionRunner {
 export interface ExtensionOperationDeclaration {
   id: string
   title: string
-  /** What the model reads to decide when to call it, and what the API lists. */
+
   description: string
-  /** `write` operations only ever run from a card a person presses. */
+
   access: 'read' | 'write'
   inputs: ExtensionField[]
   outputs: ExtensionField[]
-  /**
-   * Values an administrator sets once in Settings → Plugins (an address, a
-   * token). A secret is sealed; the function receives them as `_settings`.
-   */
+
   settings?: ExtensionOperationSetting[]
   runner: ExtensionRunner
 }
@@ -144,14 +108,14 @@ export interface ExtensionAnalysisKindDeclaration {
   id: string
   title: string
   description?: string
-  /** Dataset columns the person binds: numbers or categories. */
+
   inputs: Array<{
     name: string
     label: string
     type: 'number' | 'category'
     required: boolean
   }>
-  /** The data never leaves the isolated runner. */
+
   runner: ExtensionRunner
   result: {
     columns: ExtensionAnalysisColumn[]
@@ -172,14 +136,9 @@ export interface ExtensionRunnerContributions extends ExtensionDataContributions
 export const EXTENSION_ID_RE = /^[a-z][a-z0-9-]{0,48}$/
 export const EXTENSION_FIELD_NAME_RE = /^[a-z][a-z0-9_]{0,47}$/
 
-/**
- * Sanity bounds on a declaration, not on what a plugin may do: far above what
- * a real plugin declares, so a malformed file can't ask for a million of them.
- */
 export const MAX_EXTENSION_FIELDS = 500
 export const MAX_EXTENSION_DECLARATIONS = 1000
 
-/** `module:function`, lower case, in the package's python/ folder. */
 export const EXTENSION_ENTRY_RE =
   /^([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$/
 
@@ -205,7 +164,6 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function text(
-  // Declaration text is untrusted; the string schema verifies both representation and trimmed bounds before this predicate succeeds.
   value: unknown,
   min: number,
   max: number,
@@ -498,10 +456,6 @@ export function parseOperations(
   return out
 }
 
-/**
- * Settings are shared by name across a plugin's operations, so two operations
- * that declare the same name must agree on its label, secret and required.
- */
 function sharedSettingsAgree(
   operations: readonly ExtensionOperationDeclaration[],
   errors: string[],
@@ -681,10 +635,6 @@ export function parseAnalysisKinds(
   return out
 }
 
-/**
- * The name a plugin operation goes by everywhere: the assistant and MCP tool,
- * the pipeline action and the API route all use `plugin.<key>.<id>`.
- */
 export function pluginOperationName(
   pluginKey: string,
   operationId: string,
@@ -695,7 +645,6 @@ export function pluginOperationName(
 const PLUGIN_NAME_RE =
   /^plugin\.([a-z][a-z0-9-]{0,48})\.([a-z][a-z0-9-]{0,48})$/
 
-/** Splits `plugin.<key>.<id>`; null for anything else. */
 export function parsePluginName(
   name: string,
 ): { key: string; id: string } | null {
@@ -716,7 +665,6 @@ const JSON_SCHEMA_TYPE = {
   Pick<z.core.JSONSchema.JSONSchema, 'type' | 'pattern'>
 >
 
-/** The JSON schema a model or MCP client sees for a tool's declared inputs. */
 export function fieldsJsonSchema(fields: readonly ExtensionField[]) {
   const properties = new Map<
     string,

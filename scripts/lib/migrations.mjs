@@ -1,27 +1,11 @@
-/**
- * The migration list and the runner that applies it.
- *
- * Migrations 0000 to 0108 are the numbered history, listed in the frozen
- * `drizzle/meta/_journal.json`. Every migration after that is a plain
- * `drizzle/<YYYYMMDDHHMMSS>_<name>.sql` file with no journal entry, so two
- * branches that each add one never touch the same line and never need
- * renumbering. Order is by file name.
- *
- * Applied migrations are recognised by the hash of their SQL, as Drizzle
- * records it in `drizzle.__drizzle_migrations`, so an existing database
- * carries on from where it is and nothing is run twice. A migration that
- * merged late (an older timestamp than one already applied) still runs.
- */
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** First moment a timestamp-named migration may carry (2026-11-06T00:00:00Z). */
 export const TIMESTAMP_EPOCH_MS = Date.UTC(2026, 10, 6)
 
 export const TIMESTAMP_NAME = /^(\d{14})_([a-z0-9][a-z0-9_]*)\.sql$/
 
-/** `20261106230800` to milliseconds since the Unix epoch. */
 export function timestampMs(stamp) {
   const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(stamp)
 
@@ -31,13 +15,6 @@ export function timestampMs(stamp) {
   return Date.UTC(year, month - 1, day, hour, minute, second)
 }
 
-/**
- * Every migration in order, each with the `when` the ledger records. Numbered
- * migrations keep the value in the journal. A timestamped one gets a value
- * above every numbered one that still rises with its timestamp, so
- * "the newest applied `when`" keeps meaning "the newest migration" for
- * diagnostics, health checks and the upgrade backup.
- */
 export function listMigrations(folder = 'drizzle') {
   const journal = JSON.parse(
     readFileSync(join(folder, 'meta/_journal.json'), 'utf8'),
@@ -72,7 +49,6 @@ export function listMigrations(folder = 'drizzle') {
   return migrations
 }
 
-/** The list with each migration's SQL statements and the hash Drizzle records. */
 export function readMigrations(folder = 'drizzle') {
   return listMigrations(folder).map((migration) => {
     const sql = readFileSync(join(folder, `${migration.tag}.sql`), 'utf8')
@@ -85,7 +61,6 @@ export function readMigrations(folder = 'drizzle') {
   })
 }
 
-/** The same list in the journal's shape, for code that wants tags and `when`. */
 export function readJournal(folder = 'drizzle') {
   return {
     entries: listMigrations(folder).map(({ tag, when }, idx) => ({
@@ -98,10 +73,6 @@ export function readJournal(folder = 'drizzle') {
   }
 }
 
-/**
- * Apply what the database has not seen, all in one transaction (a failure
- * rolls the whole run back). Returns the tags it applied.
- */
 export async function applyMigrations(client, folder = 'drizzle') {
   const migrations = readMigrations(folder)
   await client.query('CREATE SCHEMA IF NOT EXISTS drizzle')

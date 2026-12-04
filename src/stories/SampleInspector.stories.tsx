@@ -8,15 +8,6 @@ import { SampleStateBanner } from '#/components/samples/sample-state-banner'
 import { UsageBalanceBar } from '#/components/samples/sample-usage'
 import type { SampleEvent, SampleRecord } from '#/lib/samples'
 
-/**
- * The sample inspector's surfaces — the hold meter, the printed-label preview,
- * the lifecycle banner, the recent-history list and the usage bar
- * (`src/components/samples/`). They are one file because they are one
- * screen: every one is rendered by SampleDetail / SampleLineage / SampleUsage,
- * and each reads only the sample it is given. The stories below show the real
- * states the data can be in, including the honest silences (no recorded hold,
- * no events, no banner) rather than the populated case alone.
- */
 const SAMPLE_ID = '0198d970-e266-4000-8000-0000000005a1'
 const NOW = new Date('2026-09-25T00:00:00.000Z')
 const CREATED = '2026-09-20T00:00:00.000Z'
@@ -36,9 +27,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// --- Hold meter ------------------------------------------------------------
-
-/** A live hold: the window runs from registration to the stored deadline. */
 export const HoldMeter: Story = {
   render: () => (
     <SampleHoldMeter
@@ -51,7 +39,6 @@ export const HoldMeter: Story = {
   ),
 }
 
-/** Past the deadline: the bar is full and takes the danger tone. */
 export const HoldMeterExpired: Story = {
   render: () => (
     <SampleHoldMeter
@@ -64,12 +51,9 @@ export const HoldMeterExpired: Story = {
   ),
 }
 
-/** A sample with no hold or expiry recorded says so rather than inventing a window. */
 export const HoldMeterNoWindow: Story = {
   render: () => <SampleHoldMeter now={NOW} record={{ createdAt: CREATED }} />,
 }
-
-// --- Label preview ---------------------------------------------------------
 
 const labelRecord = {
   identifier: 'SMP-2231',
@@ -81,19 +65,16 @@ const labelRecord = {
   properties: { holdCondition: '2–8 °C', holdUntil: '2026-10-04' },
 }
 
-/** The DEC-10 QR, the lot and the storage condition with its use-by. */
 export const LabelCard: Story = {
   render: () => (
     <SampleLabelCard host="app.sheetbase.test" record={labelRecord} />
   ),
 }
 
-/** Without a host there is no honest payload, so the card says "No code". */
 export const LabelCardNoCode: Story = {
   render: () => <SampleLabelCard host="" record={labelRecord} />,
 }
 
-/** Facts the sample does not carry are omitted, not filled with placeholders. */
 export const LabelCardIdentifierOnly: Story = {
   render: () => (
     <SampleLabelCard
@@ -102,8 +83,6 @@ export const LabelCardIdentifierOnly: Story = {
     />
   ),
 }
-
-// --- Lifecycle banner ------------------------------------------------------
 
 function sample(overrides: Partial<SampleRecord> = {}): SampleRecord {
   return {
@@ -179,7 +158,6 @@ const consumeEvent = event({
   createdAt: '2026-09-23T09:15:00.000Z',
 })
 
-/** Quarantined with its real reason and the action the detail page offers. */
 export const StateBannerQuarantined: Story = {
   render: () => (
     <SampleStateBanner
@@ -193,7 +171,6 @@ export const StateBannerQuarantined: Story = {
   ),
 }
 
-/** Past its hold: the window and the allowed-use rule both come from stored data. */
 export const StateBannerHoldExceeded: Story = {
   render: () => (
     <SampleStateBanner
@@ -219,7 +196,6 @@ export const StateBannerExpired: Story = {
   ),
 }
 
-/** Fully used: the date, actor and note are read from the consume event. */
 export const StateBannerConsumed: Story = {
   render: () => (
     <SampleStateBanner
@@ -242,7 +218,6 @@ export const StateBannerDisposed: Story = {
   ),
 }
 
-/** The normal lifecycle state is the silent one: the banner renders nothing. */
 export const StateBannerNormal: Story = {
   render: () => (
     <div className="flex flex-col gap-2">
@@ -254,8 +229,6 @@ export const StateBannerNormal: Story = {
     </div>
   ),
 }
-
-// --- Recent history --------------------------------------------------------
 
 const historyEvents: SampleEvent[] = [
   event({
@@ -283,14 +256,12 @@ function actorLabel(entry: SampleEvent): string | null {
   return null
 }
 
-/** The three most recent events, reduced to the design's day · actor · action line. */
 export const RecentHistory: Story = {
   render: () => (
     <SampleRecentHistory events={historyEvents} actorLabel={actorLabel} />
   ),
 }
 
-/** Only the newest three: the inspector is a summary, not the History tab. */
 export const RecentHistoryLimited: Story = {
   render: () => (
     <SampleRecentHistory
@@ -301,19 +272,15 @@ export const RecentHistoryLimited: Story = {
   ),
 }
 
-/** An honest empty list, not an empty container. */
 export const RecentHistoryEmpty: Story = {
   render: () => <SampleRecentHistory events={[]} actorLabel={actorLabel} />,
 }
 
-/** An event whose actor cannot be resolved still states what happened. */
 export const RecentHistoryUnknownActor: Story = {
   render: () => (
     <SampleRecentHistory events={[consumeEvent]} actorLabel={() => null} />
   ),
 }
-
-// --- Usage -----------------------------------------------------------------
 
 const balances = {
   sampleRecordId: SAMPLE_ID,
@@ -324,12 +291,10 @@ const balances = {
   free: 1600,
 }
 
-/** Used + reserved + free fill the registered volume exactly. */
 export const Usage: Story = {
   render: () => <UsageBalanceBar balances={balances} />,
 }
 
-/** A sample with no balance row yet: the bar is honestly empty. */
 export const UsageNoBalance: Story = {
   render: () => <UsageBalanceBar balances={null} />,
 }

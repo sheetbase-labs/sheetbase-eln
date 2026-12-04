@@ -21,7 +21,7 @@ describe('lake Parquet', () => {
     )
 
     expect(file.recordCount).toBe(3)
-    // Parquet files start and end with PAR1.
+
     const head = Buffer.from(file.bytes.subarray(0, 4)).toString()
 
     const tail = Buffer.from(

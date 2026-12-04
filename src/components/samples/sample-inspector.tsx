@@ -11,7 +11,6 @@ import { sampleStatus } from './samples-data'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** The quantity a sample carries, as the registry shows it. */
 function quantityLabel(record: SampleRecord): string {
   if (record.quantity == null) return '—'
 
@@ -28,7 +27,6 @@ function dayLabel(value: string | null): string | null {
   return formatDate(value)
 }
 
-/** The experiments that cite this sample, read from the links they wrote. */
 function useSampleCitations(sample: SampleRecord) {
   return useQuery({
     queryKey: ['ui-port', 'sample-inspector', 'citations', sample.id],
@@ -57,11 +55,6 @@ function useSampleCitations(sample: SampleRecord) {
   })
 }
 
-/**
- * The right-hand panel of the sample registry: what the selected sample is,
- * how much of it is left, what was made from it and where it was used. The
- * full record, with withdrawals and history, is one click away.
- */
 export function SampleInspector({ sample }: { sample: SampleRecord }) {
   const status = sampleStatus(
     sample.status,

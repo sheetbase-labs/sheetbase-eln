@@ -86,36 +86,6 @@ import {
 } from '#/components/models/model-approval'
 import { t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the model editor (MDL-02/MDL-03/R5-CONFIG-03).
- *
- * Edits a draft schema version while the published one stays in use; publishing
- * runs the CORE-05 RPC, so the capability and rules stay server-side.
- * `?state=denied` drives the acceptance suite.
- *
- * R5-CONFIG-03 adds the three things the design's editor carries and the ELN's
- * did not:
- *
- *  1. **Approval.** MDL-03 is in the accepted model, so this task is not
- *     reduced. The draft is submitted from here through the same reusable
- *     `api.approval_requests` RPCs the Versions tab uses, over the same draft
- *     version — submission never forks the draft. The accepted policy keeps a
- *     version locked while its request is open (SB085), so "edit after
- *     submitting" means editing the same draft again after a *return* (or
- *     withdraw), never a silent edit under review. Editing after an approval
- *     bumps the revision, which invalidates the approval, and the panel says so
- *     rather than letting a stale approval publish. Publication itself is
- *     refused by `internal.approval_publish_blocker` (SB084).
- *  2. **Conflict.** Every save sends the revision it read
- *     (`p_expected_revision`), the pattern MDL-03 established on Record Model
- *     versions. A save that lost the race is refused (SB001) and reconciled
- *     explicitly: Reload theirs, or Merge and keep editing when the two sides
- *     touched different fields, or Keep mine as an explicit overwrite when they
- *     overlap. A conflict never silently wins.
- *  3. **Field contracts.** The inspector authors canonical quantity metadata,
- *     category options, reference targets and scalar defaults. `category` is
- *     controlled vocabulary metadata, not a free-text display section.
- */
 export const Route = createFileRoute('/models/$modelId/edit')({
   validateSearch: z.object({
     field: z.string().optional().catch(undefined),
@@ -124,8 +94,6 @@ export const Route = createFileRoute('/models/$modelId/edit')({
   component: ModelEditRoute,
 })
 
-/** A workspace record model (addressed by key) edits through its own draft
- * editor; a dataset-schema model (uuid) keeps this one. */
 function ModelEditRoute() {
   const { modelId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -150,9 +118,7 @@ function useDatasetEditorContext() {
   const versions = useModelVersions(modelId)
 
   const draft = versions.data?.find((v) => v.lifecycle === 'draft') ?? null
-  // `chk_dataset_schema_versions_lifecycle` allows draft/active/retired: a
-  // version that has been published is `active` (or `retired`), never
-  // `published`. The in-use version is the highest non-draft one.
+
   const inUse = versions.data?.find((v) => v.lifecycle !== 'draft') ?? null
   const draftFields = useModelFields(draft?.id)
   const inherited = useInheritedColumnGroups(modelId)
@@ -213,8 +179,6 @@ function useDatasetPublication(
     ? canPublishDraft(requests, approvalRequired, draft.revision)
     : false
 
-  // The server locks a draft while a request is open (SB085), so the editor
-  // must not pretend to accept edits then.
   const locked = denied || pending !== null
   const canSubmitNow = Boolean(draft) && !denied && !pending && canEdit
 
@@ -336,8 +300,6 @@ function useDatasetDraftEditing({
   const [dirty, setDirty] = useState(false)
   const [conflict, setConflict] = useState<DraftConflict | null>(null)
 
-  // 'reconciling' while a refused stale save is being read back, 'blocked'
-  // after any other refusal; both stop the autosave until the author acts.
   const [saveState, setSaveState] = useState<
     'idle' | 'blocked' | 'reconciling'
   >('idle')
@@ -428,9 +390,6 @@ function useDatasetDraftEditing({
     },
     onError: async (cause: unknown, input) => {
       if (isStaleRevision(cause) && draft) {
-        // Never guess: read the server's current fields and revision, then let
-        // the author choose how to reconcile. `reconciling` keeps the autosave
-        // from firing again while that read is in flight.
         setSaveState('reconciling')
 
         const [freshFields, freshVersions] = await Promise.all([
@@ -457,9 +416,6 @@ function useDatasetDraftEditing({
         return
       }
 
-      // A refusal that is not a conflict (permission, a locked draft, a bad
-      // field contract) stops the autosave rather than retrying every second;
-      // the next edit or the resolved conflict resumes it.
       setSaveState('blocked')
       setError(
         isApprovalLock(cause)
@@ -471,10 +427,6 @@ function useDatasetDraftEditing({
 
   const { mutate: saveFields, isPending: saving } = save
 
-  // Debounced autosave of the draft while editing. It never runs while a save
-  // is in flight, while the draft is locked or conflicted, while a refusal is
-  // being reconciled, or while the draft would be refused — the row messages
-  // say which field to fix first.
   useEffect(() => {
     if (!dirty || locked || !draft || conflict || baseRevision === null) return
 
@@ -499,7 +451,6 @@ function useDatasetDraftEditing({
     saveFields,
   ])
 
-  /** Reload theirs: take the server's fields and revision as the new truth. */
   function reloadTheirs() {
     if (!conflict) return
     setRows(conflict.serverRows)
@@ -510,7 +461,6 @@ function useDatasetDraftEditing({
     setSaveState('idle')
   }
 
-  /** Merge and keep editing: keep both sides when they changed different fields. */
   function mergeTheirs() {
     if (!conflict) return
 
@@ -528,7 +478,6 @@ function useDatasetDraftEditing({
     setSaveState('idle')
   }
 
-  /** Keep mine: an explicit, deliberate overwrite of the server's version. */
   function keepMine() {
     if (!conflict) return
     rebase(conflict.serverRevision, conflict.serverRows)
@@ -569,9 +518,6 @@ type ModelEditorState = ReturnType<typeof useModelEditor>
 function ModelEditor() {
   const data = useDatasetEditorContext()
 
-  // A replacement draft is a new editing session, including selection,
-  // conflicts and pending local edits. Query refreshes of the same draft do
-  // not discard that session.
   return (
     <ModelEditorSession
       key={`${data.modelId}:${data.draft?.id ?? 'none'}`}
@@ -1256,10 +1202,6 @@ function EditorDialogs({ editor }: { editor: ModelEditorState }) {
   )
 }
 
-/**
- * The design's field editor: identity and the type-specific
- * configuration the canonical field shapes already carry.
- */
 function categoryMetadata(category: DatasetSchemaFieldInput['category']) {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The canonical decoder establishes legacy string labels or typed category metadata; labels carry no options.
   return typeof category === 'string' ? {} : (category ?? {})
@@ -1823,7 +1765,6 @@ function FieldBooleanDefault({
   )
 }
 
-/** A column type as people read it: a link is "a record", not "reference". */
 function fieldTypeName(type: string): string {
   return type === 'reference' ? t('library.models.edit.linkToARecord') : type
 }
@@ -1989,15 +1930,8 @@ function errorMessage(
   return message
 }
 
-/** Postgres-only inline flag groups (`(?i)`, `(?m)`, …); JS RegExp has none. */
 const POSTGRES_INLINE_FLAGS = /\(\?[ismxnp]+\)/g
 
-/**
- * Whether the stored pattern would survive being compiled where it is used. The
- * database compiles `validation.pattern` as a regular expression and refuses an
- * unusable one (SB071). Postgres-only inline flags are stripped before the
- * check, because JS `RegExp` rejects syntax the database accepts.
- */
 function patternCompiles(pattern: string): boolean {
   try {
     new RegExp(pattern.replace(POSTGRES_INLINE_FLAGS, ''))
@@ -2008,15 +1942,6 @@ function patternCompiles(pattern: string): boolean {
   }
 }
 
-/**
- * The field contract the server enforces on save
- * (`internal.replace_dataset_schema_version_fields`: `^[a-z][a-z0-9_]{0,59}$`
- * keys and 1–200 character labels) and on publish
- * (`internal.assert_publishable_dataset_schema_version`: a usable pattern,
- * numeric bounds, complete quantity metadata). `validateDraft` covers identity
- * and bounds only, so the rest is named inline rather than after a round-trip.
- * Values here are only stops: the server stays authoritative.
- */
 function fieldContractIssues(rows: readonly DraftField[]): Map<string, string> {
   const issues = new Map<string, string>()
 

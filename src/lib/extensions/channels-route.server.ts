@@ -1,17 +1,3 @@
-/**
- * GET/POST /api/plugins/channels: the notification channels plugins add, and
- * where a person wants theirs sent. Any signed-in member sees the channels that
- * are ready and manages their own; nobody can read or change anyone else's.
- *
- * - GET lists the channels, whether an administrator has finished setting each
- *   up, and the person's own choice for each;
- * - `save` turns a channel on for the person (where to send it, and which
- *   notifications);
- * - `remove` turns it off;
- * - `test` sends the person a test message through it right now.
- *
- * Server-only.
- */
 import { z } from 'zod'
 
 import { parseExtensionManifest } from './manifest'
@@ -51,7 +37,7 @@ export interface ChannelWire {
   description: string
   destinationLabel: string
   destinationHint: string | null
-  /** An administrator still has to finish setting it up. */
+
   ready: boolean
   mine: {
     destination: string
@@ -63,7 +49,7 @@ export interface ChannelWire {
 
 export interface ChannelsRouteDeps extends ExtensionRunRouteDeps {
   settings: SettingsStore
-  /** The address a test message links to. */
+
   baseUrl: string
 }
 
@@ -88,7 +74,6 @@ const installRowsSchema = z.array(installRowSchema)
 
 const subscriptionRowsSchema = z.array(subscriptionRowSchema)
 
-/** One install whose manifest offers notification channels. */
 type ChannelInstall = {
   install: z.infer<typeof installRowSchema>
   channels: NonNullable<
@@ -296,7 +281,6 @@ export async function handleChannels(
     })
   }
 
-  // test: send the person a message now, to where they saved, or tell them why not.
   const saved = z
     .array(z.object({ destination: z.string() }))
     .parse(

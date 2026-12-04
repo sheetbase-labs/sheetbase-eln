@@ -1,8 +1,3 @@
-/**
- * The three sections of the reagent lot page: what the lot is, every movement
- * of it, and where it has been used. Each one is handed the reads the page has
- * already made, so switching tabs costs no request.
- */
 import { Link } from '@tanstack/react-router'
 
 import { RecordResults } from '#/components/record/record-results'
@@ -130,7 +125,6 @@ const preparedWithColumns: RegistryColumn<PreparedWithLot>[] = [
   },
 ]
 
-/** The lot's certificate file as a link, or the code it was recorded under. */
 export function LotCertificateLabel({
   certificate,
   fallback,
@@ -349,7 +343,6 @@ export function LotUsedTab({
   )
 }
 
-/** The section the lot page's current tab shows. */
 export function LotTabPanel({
   tab,
   lotId,

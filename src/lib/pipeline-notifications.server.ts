@@ -11,27 +11,21 @@ import type {
 import { channelBody, emailMessage } from './notification-channels'
 import type { PythonInputRow } from './pipeline-python.server'
 
-/**
- * The JSON context the run hands its destination: the executor's own values, as
- * `pythonInputRowSchema` decodes them when an action reference is resolved.
- */
 export interface PipelineNotificationContext {
   parameters: PythonInputRow
   previous: PythonInputRow[]
   output: PythonInputRow
-  /** Every output of the run, the first one first. */
+
   outputs?: PythonInputRow[]
   actions: PythonInputRow
-  /** Per notification step: the result of the data step before it. */
+
   previousFor?: Record<string, PythonInputRow[]>
 }
 
-/** A completed run's facts, plus the deliveries queuing them recorded. */
 interface PipelineNotificationRunResult extends PipelineRunNotificationResult {
   notificationDeliveryIds?: string[]
 }
 
-/** Enqueue signed POSTs in the output transaction; the existing delivery engine owns retries. */
 export async function queuePipelineNotifications(
   conn: ExecConnection,
   run: { id: string; workspace_id: string; definition_version_id: string },
@@ -73,9 +67,6 @@ export async function queuePipelineNotifications(
 
     const channel = rows.at(0)
 
-    // A target that is gone or no longer active is an unavailable destination, not a
-    // destination to skip: PIPE-05.3 rolls the run back rather than reporting success for a
-    // notification that was never sent.
     if (!channel)
       throw new Error(
         'A webhook destination is unavailable. Choose an active destination and retry.',
@@ -106,14 +97,9 @@ export async function queuePipelineNotifications(
       })
     }
 
-    // PIPE-05.1: the destination's type decides the body — a Teams incoming webhook
-    // expects a card, and posting the signed JSON would be a 400 the engine cannot
-    // tell from a transient failure.
     const body = channelBody(rows[0]?.channel_type, payload)
 
     if (channel.channel_type === 'email') {
-      // PIPE-05.1: an email destination names a person; the address comes from their
-      // account, so a changed address is not a stale copy in the destination.
       const recipient = await conn.query<{ email: string }>(
         `SELECT email FROM internal."user" WHERE id = $1`,
         [channel.recipient_user_id],

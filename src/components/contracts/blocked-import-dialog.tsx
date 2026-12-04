@@ -21,10 +21,6 @@ import type { ContractGateReport } from '#/lib/data-contracts/types'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { useContractFields } from './contract-data'
 
-/**
- * What an import was refused for: the blocking rules that were broken, with the
- * rows that broke them, and a way to the contract.
- */
 export function BlockedImportDialog({
   report,
   open,

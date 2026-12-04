@@ -6,11 +6,6 @@ import { t } from '#/copy'
 import { dateTimeFormat } from '#/lib/intl-cache'
 import { formatDay } from '#/lib/format-date'
 
-/**
- * ADR-0049 — the client portal reads. Everything goes through the portal RPCs,
- * which are SECURITY DEFINER and scope to the caller's client; the client
- * viewer has no direct read access to records, blocks, projects or datasets.
- */
 export interface ClientPortalProject {
   projectId: string
   displayId: string | null
@@ -51,12 +46,6 @@ export interface ClientPortalReport {
   sharedAt: string
 }
 
-/**
- * The approved record document the PDF byte route renders. `blockSnapshot` is
- * the signed revision's frozen blocks; `reportSections` the frozen sections of
- * a report. `verificationCode` is the short form of the signed revision's
- * integrity digest a client checks against the CDMO audit trail.
- */
 export interface ClientPortalRecordDocument {
   recordId: string
   identifier: string
@@ -73,7 +62,7 @@ export interface ClientPortalRecordDocument {
   blockSnapshot: unknown
   scientificTables?: unknown
   sheetEvidence?: unknown
-  /** Immutable evidence from the selected revision, never today's profiles. */
+
   signatures?: ReadonlyArray<{
     id: string
     revisionId: string
@@ -81,7 +70,7 @@ export interface ClientPortalRecordDocument {
     signedAt: string
     signatureMeaning: string
     integrityDigest: string
-    /** How it was confirmed; "demo" marks a signature that is not a real one. */
+
     authMethod?: string
   }>
   reportSections: ReadonlyArray<{
@@ -171,15 +160,10 @@ export const clientPortalQueryKeys = {
     ['ui-port', 'client-portal', 'milestones', projectId] as const,
 }
 
-/**
- * Absolute short day the portal shows ("25 Sep"), on the same clock the project
- * page reads dates on, so a client elsewhere sees the day the lab means.
- */
 export function formatPortalDay(iso: string | null | undefined): string {
   return formatDay(iso)
 }
 
-/** The calendar day an instant falls on, on the display clock. */
 function displayDayKey(date: Date): string {
   return dateTimeFormat('en-CA', {
     timeZone: getDisplayTimeZone(),
@@ -189,7 +173,6 @@ function displayDayKey(date: Date): string {
   }).format(date)
 }
 
-/** Relative calendar date the portal shows: "Today" or "20 Sep". */
 export function formatPortalDate(
   iso: string | null | undefined,
   now: Date = appNow(),

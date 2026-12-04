@@ -1,7 +1,3 @@
-/**
- * A record's recent activity, from its timeline, with each person by name:
- * what the side panel and the notebook's Activity tab both list.
- */
 import { useMemo } from 'react'
 
 import { useRecordModelTimeline } from '#/components/models/models-data'

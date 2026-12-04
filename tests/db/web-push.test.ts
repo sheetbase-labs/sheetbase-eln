@@ -1,16 +1,3 @@
-/**
- * Phone alerts (migration 0071).
- *
- * Proves: a device is saved for the signed-in person and moves to whoever turns
- * alerts on there; only the owner can remove it; a notification queues one
- * alert per device for an event the person has phone alerts on for, carrying
- * the unread count and the record link; muting phone for an event queues
- * nothing; quiet hours hold an alert but not a signature request; a failed send
- * retries then dies; a device the push service has dropped is forgotten; a
- * finished timer's alert shares the page's tag; booking reminders go to
- * everyone on a booking once, only inside the 15 minute window, never for a
- * cancelled booking; the server key is made once.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -106,7 +93,7 @@ describe('devices', () => {
       `SELECT api.save_push_subscription($1,'BKey','authsecret','Pixel')`,
       [DEVICE_A],
     )
-    // Saving again is an update, not a second device.
+
     await ann.query(
       `SELECT api.save_push_subscription($1,'BKey2','authsecret','Pixel')`,
       [DEVICE_A],
@@ -209,7 +196,7 @@ describe('queueing an alert', () => {
     )
     const before = (await queued(ANN)).rows.length
     await notify(ANN, 'step_timer')
-    await notify(ANN, 'reagent_order') // not a phone event by default
+    await notify(ANN, 'reagent_order')
     expect((await queued(ANN)).rows).toHaveLength(before)
   })
 
@@ -265,8 +252,7 @@ describe('queueing an alert', () => {
     )
     const { rows } = await queued(ANN)
     expect(rows).toHaveLength(2)
-    // Both alerts are queued in one transaction, so they share created_at and
-    // their order is the random id's: look for the tag, not a position.
+
     expect(rows.map((row) => row.payload)).toContainEqual(
       expect.objectContaining({
         title: 'Timer finished',
@@ -289,7 +275,7 @@ describe('sending', () => {
     )
     expect(claimed.rows).toHaveLength(2)
     expect(claimed.rows[0]!.attempt).toBe(1)
-    // Nothing else is due while those are in flight.
+
     expect(
       (
         await migrator.query(
@@ -400,8 +386,8 @@ describe('booking reminders', () => {
     )
     await migrator.query(`DELETE FROM internal.push_deliveries`)
     const soon = await booking(10)
-    await booking(120) // too far off
-    await booking(5, 'cancelled') // cancelled
+    await booking(120)
+    await booking(5, 'cancelled')
     expect(
       (
         await migrator.query<{ n: number }>(
@@ -430,7 +416,7 @@ describe('booking reminders', () => {
       body: 'Plate reader slot · Plate reader PR-01',
       dedupe_tag: `booking-${soon}`,
     })
-    // Ann still has one device, so her reminder is queued for it; Ben has none.
+
     expect(
       (await queued(ANN)).rows.filter(
         (r) => r.event_type === 'booking_reminder',

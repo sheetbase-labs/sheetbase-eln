@@ -1,4 +1,3 @@
-/** Pipeline connection cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isPipelineConnectionAction } from './cards'
 import type {
@@ -14,7 +13,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPipelineConnectionAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed, in the person's session.
     const { runPipelineConnectionAction } = await import('./cards-run')
 
     return runPipelineConnectionAction(client, action)

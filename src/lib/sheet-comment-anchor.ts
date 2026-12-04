@@ -45,7 +45,6 @@ export const sheetCommentAnchorSchema = z.discriminatedUnion('targetKind', [
 
 export type SheetCommentAnchor = z.infer<typeof sheetCommentAnchorSchema>
 
-/** The grid boundary supplies identities, never persisted display coordinates. */
 export function sheetCommentAnchor(
   instanceId: string,
   targetKind: SheetCommentAnchor['targetKind'],
@@ -62,7 +61,6 @@ export function sheetCommentAnchor(
   })
 }
 
-/** Mark only surviving identities; hidden/deleted targets are not reassigned. */
 export function sheetCommentCells(
   anchor: SheetCommentAnchor,
   instanceId: string,
@@ -86,7 +84,6 @@ export function sheetCommentCells(
   )
 }
 
-/** Words (or a cell value) a reviewer is suggesting a replacement for. */
 export interface SuggestedEdit {
   quote: string
 }

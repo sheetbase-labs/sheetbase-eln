@@ -38,9 +38,6 @@ import { settingsAccessOf } from '#/lib/settings-access'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/** The settings shell. Sections sit in three places (Lab setup, Workspace,
- * Account), switched along the top, with the places' sections listed beside. SHELL-01.2: workspace administration sections are
- * omitted for a role that cannot open them (see `settings-nav.ts`). */
 export const Route = createFileRoute('/settings')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
@@ -64,8 +61,6 @@ function SettingsLayout() {
   const nav = React.useMemo(() => {
     const base = settingsNavForRole(role, access)
 
-    // Pages the lab's plugins add sit in Workspace, for the people who hold
-    // General (the same people who manage plugins).
     const added: SettingsNavItem[] = pluginPages.map((page) => ({
       place: 'workspace',
       cluster: t('plugins.page.cluster'),
@@ -91,7 +86,6 @@ function SettingsLayout() {
 
   const [pickerOpen, setPickerOpen] = React.useState(false)
 
-  // The section picker closes when the page changes, however the link was activated.
   React.useEffect(() => {
     setPickerOpen(false)
   }, [pathname])
@@ -104,7 +98,6 @@ function SettingsLayout() {
   const places = settingsPlaces.filter((p) => nav[p.key].length > 0)
   const sections = nav[place]
 
-  // The sections in their clusters, for the phone's section menu.
   const clusters = sections.reduce<
     { title: string | undefined; items: SettingsNavItem[] }[]
   >((groups, i) => {
@@ -118,8 +111,6 @@ function SettingsLayout() {
 
   const allowed = !current || canOpenSettingsItem(current, role, access)
 
-  // A section opened through its area at "view" is read-only; one a role may
-  // always open (their own signature) is not.
   const viewOnly =
     allowed &&
     current?.area != null &&
@@ -171,8 +162,7 @@ function SettingsLayout() {
         items={places.map((p) => ({
           key: p.key,
           label: p.label,
-          // A place opens on its first section inside Settings; Models,
-          // listed under Lab setup, opens its own page.
+
           link: (
             nav[p.key].find((i) => String(i.link.to).startsWith('/settings')) ??
             nav[p.key][0]

@@ -1,6 +1,3 @@
-/**
- * UI port — project membership read and management.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

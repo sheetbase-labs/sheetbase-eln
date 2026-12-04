@@ -8,17 +8,12 @@ import { t } from '#/copy'
 
 import type { SearchPageSearch } from './-search-page-model'
 
-/** What the assistant's last filter run has to say. */
 export type SearchAiState =
   | { phase: 'idle' }
   | { phase: 'running' }
   | { phase: 'done'; count: number; skipped: string[] }
   | { phase: 'failed'; message: string }
 
-/**
- * Plain English in, editable filters out: the assistant proposes a filter tree
- * for the words typed and the builder opens on what it understood.
- */
 export function useSearchAi({
   draft,
   setDraft,

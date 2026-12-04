@@ -4,11 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { RequestEditAccessDialog } from '#/components/notebook/notebook-viewer-actions'
 
-/**
- * The request-access dialog a viewer opens from the read-only bar. It is
- * controlled, so the wrapper owns `open`; submitting the request needs the
- * project, which the stories supply, and a query client for the mutation.
- */
 function Harness({ initiallyOpen }: { initiallyOpen?: boolean }) {
   const [open, setOpen] = useState(Boolean(initiallyOpen))
   const [requested, setRequested] = useState(false)
@@ -62,8 +57,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Closed: nothing is rendered until the viewer asks. */
 export const Default: Story = { render: () => <Harness /> }
 
-/** Open: the dialog explains what the request does. */
 export const Open: Story = { render: () => <Harness initiallyOpen /> }

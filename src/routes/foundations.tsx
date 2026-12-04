@@ -53,21 +53,6 @@ import { contrastRatio, oklchToSrgb } from '#/lib/contrast'
 import type { Oklch } from '#/lib/contrast'
 import { cn } from '#/lib/utils'
 
-/**
- * UI-001 visual review page. Shows the reconciled design tokens — colour,
- * typography, spacing, radius, focus rings — and the theme toggle
- * so a reviewer can compare production against DESIGN.md, the brand guide
- * mockup and the concept system without running Storybook.
- *
- * This is a review surface, not a product screen. It has no auth gate so a
- * reviewer can load it before sign-in is configured; it must not expose any
- * business data.
- */
-/**
- * The catalogue is development-only (UI-008). In production builds the route
- * redirects to `/` so no review surface ships to end users. It carries no
- * business data either way.
- */
 export const Route = createFileRoute('/foundations')({
   beforeLoad: () => {
     if (import.meta.env.PROD) {
@@ -90,7 +75,6 @@ function FoundationsPage() {
   )
 }
 
-/** The catalogue title and the theme switch every section below follows. */
 function CatalogueHeader() {
   const { theme, setTheme } = useTheme()
 
@@ -139,7 +123,6 @@ function CatalogueHeader() {
   )
 }
 
-/** Colour, type, spacing, focus and icons: the tokens a screen is built from. */
 function TokenSections() {
   return (
     <>
@@ -321,7 +304,6 @@ function TokenSections() {
   )
 }
 
-/** The production components the catalogue reviews, one section each. */
 function ComponentSections() {
   return (
     <>
@@ -384,7 +366,6 @@ function ComponentSections() {
   )
 }
 
-/** The contrast checks, the review guide and the footer. */
 function ClosingSections() {
   return (
     <>
@@ -577,11 +558,6 @@ const COLOUR_TOKENS: TokenSwatchProps[] = [
   },
 ]
 
-/**
- * Live showcase of the record header and contextual inspector (UI-004).
- * Demonstrates a fully-populated record header and a tabbed inspector with
- * properties, linked records, files, checks, activity and comments.
- */
 function RecordPreview() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -865,11 +841,6 @@ function NotebookVizPreview() {
   )
 }
 
-/**
- * Live showcase of the core primitives (UI-002). Every interactive element
- * here is real, not a screenshot — focus rings, disabled state, keyboard
- * behaviour and overlay semantics all work as they will in product screens.
- */
 function PrimitivesGrid() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -997,10 +968,6 @@ function TabsPreview() {
   )
 }
 
-// OKLCH token values mirrored from src/styles.css. The contrast test in
-// src/lib/contrast.test.ts is the authoritative check; the runtime ratios
-// here are computed from the same values so the review page can never show
-// a ratio that disagrees with the test.
 const CONTRAST_PAIRS: Array<{
   label: string
   fg: Oklch
@@ -1077,9 +1044,6 @@ function ContrastGrid() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {CONTRAST_PAIRS.map((p) => {
-        // Light-theme ratio. Dark theme uses the same foreground/background
-        // pairing with mirrored values (see src/lib/contrast.test.ts); the
-        // test is the authoritative check for both themes.
         const ratio = contrastRatio(oklchToSrgb(p.fg), oklchToSrgb(p.bg))
         const aa: 'pass' | 'fail' = ratio >= 4.5 ? 'pass' : 'fail'
 

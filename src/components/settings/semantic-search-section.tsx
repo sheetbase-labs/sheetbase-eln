@@ -18,11 +18,6 @@ import {
 import type { SemanticSettingsView } from '#/lib/semantic-search-actions'
 import { t } from '#/copy'
 
-/**
- * Settings, AI: search by meaning. Opt-in per workspace; names which model
- * reads the text and shows how much has been read so far.
- */
-
 const semanticKey = (workspaceId: string) => ['semantic-settings', workspaceId]
 
 interface FormState {
@@ -39,7 +34,6 @@ function toForm(view: SemanticSettingsView): FormState {
   }
 }
 
-/** Whether the chosen model is an outside service that has not been allowed. */
 function blockedByConsent(
   view: SemanticSettingsView,
   profile: string | null,
@@ -50,7 +44,6 @@ function blockedByConsent(
   return chosen?.dataClass === 'cloud' && !cloudAllowed
 }
 
-/** Keep the server snapshot and mutation receipts in sync. */
 function useSemanticSettings(workspaceId: string) {
   const queryClient = useQueryClient()
   const key = semanticKey(workspaceId)
@@ -59,13 +52,11 @@ function useSemanticSettings(workspaceId: string) {
     queryKey: key,
     queryFn: () => getSemanticSettingsFn({ data: { workspaceId } }),
     enabled: Boolean(workspaceId),
-    // Progress moves while the page is open.
+
     refetchInterval: (state) =>
       state.state.data?.settings.enabled ? 15_000 : false,
   })
 
-  /** Show the change at once, save it, and put the screen back on a failure.
-   * The toast offers Undo for a saved change. */
   const commit = async (patch: Partial<FormState>, undo = true) => {
     const current = queryClient.getQueryData<SemanticSettingsView>(key)
 
@@ -122,8 +113,6 @@ function useSemanticSettings(workspaceId: string) {
   return { query, commit, reread }
 }
 
-/** What keeps search by meaning off, in one banner; an owner gets a link to
- * the assistant setting that fixes each line. */
 function SemanticNotices({
   noModels,
   assistantOff,
@@ -180,9 +169,9 @@ export const SemanticSearchSection = memo(function SemanticSearchSection({
   assistantOn,
 }: {
   workspaceId: string
-  /** The workspace has recorded consent for cloud models (assistant section). */
+
   cloudAllowed: boolean
-  /** The assistant switch above: search by meaning follows it. */
+
   assistantOn: boolean
 }) {
   const { query, commit, reread } = useSemanticSettings(workspaceId)
@@ -218,8 +207,6 @@ export const SemanticSearchSection = memo(function SemanticSearchSection({
         title={t('settings.semanticSearch.enable')}
         checked={form.enabled}
         onCheckedChange={(enabled) => {
-          // Turning it on with no model chosen picks the first one that runs
-          // here, or the first one offered, so it is one step.
           const fallback =
             view.profiles.find((entry) => entry.dataClass !== 'cloud') ??
             view.profiles.at(0)

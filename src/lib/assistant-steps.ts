@@ -5,20 +5,6 @@ import { t } from '#/copy'
 import { cardAction } from './assistant-card-actions'
 import { WORKSPACE_TOOL_NAME } from './assistant-workspace'
 
-/**
- * What the assistant's step list says for each tool call.
- *
- * Every tool has its own wording, built from the tool and the arguments the
- * model gave it: "Opened sample SMP-0042", "Searched protocols for “PicoGreen”".
- * There is no generic fallback; `assistant-steps.test.ts` fails when a tool the
- * assistant can call has no entry here, so a new tool cannot ship without one.
- *
- * Steps are plain data (`StepWords`) first and text second, so that several
- * steps in a row can be said as one line ("Searched protocols, templates and
- * the workspace for “PicoGreen” (4 searches)") with each step still there to
- * expand.
- */
-
 export type StepState = 'running' | 'done' | 'failed'
 
 type Verb =
@@ -33,34 +19,32 @@ type Verb =
   | 'use'
   | 'prepare'
 
-/** Steps of one family that follow each other are said as one line. */
 type Family = 'search' | 'lookup' | 'open'
 
 export interface StepWords {
   verb: Verb
-  /** What the step touched, as a plain noun phrase: "protocols", "sample". */
+
   noun: string
-  /** The record's identifier, shown after the noun and linked by the row. */
+
   ref?: string
-  /** The words searched for, already quoted. */
+
   term?: string
-  /** A condition the lookup applied, such as "status is open". */
+
   where?: string
   family?: Family
-  /** Show the records the result named under the step. */
+
   lists?: boolean
-  /** The step is about one record the result names, when the call didn't. */
+
   refFromResult?: boolean
 }
 
-/** What the browser knows about one call: its input and, once back, its result. */
 export interface StepCall {
   toolName: string
   input: unknown
   state: StepState
-  /** Identifiers of the records the result named. */
+
   refs?: readonly string[]
-  /** Why the call failed, in the words the tool gave. */
+
   error?: string
 }
 
@@ -85,7 +69,6 @@ const stringArg = (args: Args, ...keys: string[]): string | undefined => {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A name or identifier the model passed, when it is not a bare row id. */
 const nameArg = (args: Args, ...keys: string[]): string | undefined => {
   const value = stringArg(args, ...keys)
 
@@ -100,7 +83,6 @@ const humane = (value: string): string => value.replaceAll('_', ' ')
 const termOf = (args: Args): string | undefined =>
   quoted(stringArg(args, 'query', 'contains', 'name', 'search', 'text'))
 
-/** "status is open, kind is sample" from an equality-filter object. */
 const whereOf = (args: Args): string | undefined => {
   const filters = z.record(z.string(), z.string()).safeParse(args.filters).data
 
@@ -113,7 +95,6 @@ const whereOf = (args: Args): string | undefined => {
   return parts.length > 0 ? parts.join(' and ') : undefined
 }
 
-/** The record a call names, by identifier when it gave one. */
 const recordArg = (args: Args, ...keys: string[]): string | undefined =>
   nameArg(args, ...(keys.length > 0 ? keys : ['record', 'recordId']))
 
@@ -162,7 +143,6 @@ const about = (verb: Verb, noun: string, ...keys: string[]) =>
 const plain = (verb: Verb, noun: string) =>
   (() => ({ verb, noun })) satisfies Spec
 
-/** Every tool the assistant reads with, by name. */
 const READ_SPECS = {
   'sheetbase.context.assemble': (args) => {
     const refs = z
@@ -352,7 +332,6 @@ const READ_SPECS = {
 
 const READ_STEPS = new Map<string, Spec>(Object.entries(READ_SPECS))
 
-/** A tool's last name part is what it does; the rest is what it does it to. */
 const proposalAction = (name: string): string => {
   const parts = name.split('.').slice(1)
   const action = humane(parts.at(-1) ?? '')
@@ -361,16 +340,12 @@ const proposalAction = (name: string): string => {
   return noun ? `${action} ${noun}` : action
 }
 
-/** Plug-in tools are `plugin.<plug-in>.<tool>`. */
 const PLUGIN_TOOL = /^plugin\.([^.]+)\.(.+)$/
 
-/** The names that have a hand-written reading, for the guard test. */
 export const READ_STEP_TOOLS: readonly string[] = [...READ_STEPS.keys()]
 
-/** What a change-proposing tool does, as it would follow "a card to". */
 export { proposalAction }
 
-/** The wording for one call. Calls to a change-proposing tool say what card they prepare. */
 export function stepWords(call: StepCall): StepWords {
   const args = argsOf(call.input)
   const spec = READ_STEPS.get(call.toolName)
@@ -378,7 +353,6 @@ export function stepWords(call: StepCall): StepWords {
   if (spec) {
     const words = spec(args)
 
-    // A lookup that took a bare row id names the record once the result does.
     return words.refFromResult && !words.ref && call.refs?.[0]
       ? { ...words, ref: call.refs[0] }
       : words
@@ -416,7 +390,6 @@ const verbWords = (verb: Verb) => ({
 const objectOf = (words: StepWords): string =>
   words.ref ? `${words.noun} ${words.ref}` : words.noun
 
-/** The object with what was searched for or filtered on: "protocols for “PicoGreen”". */
 function objectWith(object: string, words: StepWords): string {
   if (words.term) {
     return t('notebook.assistantPanel.step.objectFor', {
@@ -433,7 +406,6 @@ function objectWith(object: string, words: StepWords): string {
     : object
 }
 
-/** One step as a sentence. Identifiers in it are linked by the row. */
 export function stepLine(words: StepWords, state: StepState): string {
   return t('notebook.assistantPanel.step.line', {
     verb: verbWords(words.verb)[state === 'running' ? 'ing' : 'past'],
@@ -441,7 +413,6 @@ export function stepLine(words: StepWords, state: StepState): string {
   })
 }
 
-/** What went wrong, as the tool said it, in a form that follows a colon. */
 function reasonOf(error: string | undefined): string {
   const text = error?.trim().replace(/\.$/, '')
 
@@ -452,7 +423,6 @@ function reasonOf(error: string | undefined): string {
     : text
 }
 
-/** A failed step: what it could not do, and why. */
 export function failedLine(words: StepWords, error: string | undefined) {
   return t('notebook.assistantPanel.step.failed', {
     verb: verbWords(words.verb).base,
@@ -461,7 +431,6 @@ export function failedLine(words: StepWords, error: string | undefined) {
   })
 }
 
-/** The wording and the sentence for one call in whatever state it is in. */
 export function callLine(call: StepCall): string {
   const words = stepWords(call)
 
@@ -482,7 +451,6 @@ const plural = (noun: string): string =>
 
 const unique = (items: readonly string[]): string[] => [...new Set(items)]
 
-/** Calls that follow each other and read alike, said as one line. */
 export function mergedLine(steps: readonly StepWords[]): string {
   const first = steps.at(0)
 
@@ -542,12 +510,10 @@ export function mergedLine(steps: readonly StepWords[]): string {
   })
 }
 
-/** Can these two steps be said together? */
 export function sameFamily(a: StepWords, b: StepWords): boolean {
   return a.family !== undefined && a.family === b.family && a.verb === b.verb
 }
 
-/** What a finished lookup found, as "Found SMP-0042, SMP-0043 and 3 more". */
 export function foundLine(refs: readonly string[], shown = 4): string | null {
   if (refs.length === 0) return null
 
@@ -561,28 +527,15 @@ export function foundLine(refs: readonly string[], shown = 4): string | null {
     : t('notebook.assistantPanel.step.found', { refs: list(head) })
 }
 
-/** One line in the list: a single call, or several that read alike. */
 export interface StepItem {
   calls: StepCall[]
   words: StepWords[]
 }
 
-/**
- * A lookup that failed is the assistant's own business: it tries again or says
- * in its answer what it could not find, so the person never reads a tool's raw
- * complaint ("filter 'x' is not a readable column"). A card that could not be
- * prepared still shows, because it is something the person asked for.
- */
 export function isQuietFailure(call: StepCall): boolean {
   return call.state === 'failed' && READ_STEPS.has(call.toolName)
 }
 
-/**
- * The calls of one answer as list lines. Finished calls of one family that
- * follow each other become one item; a running or failed call always stands
- * alone, so what is happening and what went wrong stay in view. Failed
- * lookups are left out (`isQuietFailure`).
- */
 export function groupSteps(calls: readonly StepCall[]): StepItem[] {
   const items: StepItem[] = []
 
@@ -610,7 +563,6 @@ export function groupSteps(calls: readonly StepCall[]): StepItem[] {
   return items
 }
 
-/** The sentence for an item: one call as itself, several as one merged line. */
 export function itemLine(item: StepItem): string {
   const call = item.calls.at(0)
   const words = item.words.at(0)

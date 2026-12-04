@@ -1,4 +1,3 @@
-/** Words on the experiment edit cards, read as `t('features.experimentEdits.…')`. */
 export const copy = {
   cards: {
     save: { apply: 'Save changes', applying: 'Saving…', applied: 'Saved' },

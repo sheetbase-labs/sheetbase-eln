@@ -1,23 +1,3 @@
-/**
- * PIPE-03 — pipeline proposal block (the "accept, compare, reject" block from
- * `canvas/Notebook.dc.html`).
- *
- * A run's propose-mode action writes an agent-operation proposal
- * (`api.agent_operation_proposals`, AUTO-04). This block renders that proposal
- * in place and wires the design's three actions to the authority that exists
- * today: `decide_agent_operation` for Accept/Reject and `execute_agent_operation`
- * for the explicit apply step a `human_required` policy needs.
- *
- * Honesty rules (the reason this file exists):
- *  - Absence is stated, never implied by an inert control. A block with no
- *    linked proposal says so.
- *  - A proposal that is already decided (`succeeded`, `rejected`, `failed`,
- *    `cancelled`) renders its terminal state with no Accept/Reject/Execute.
- *  - A read-only rendering (notebook preview, viewer, signed) shows Compare and
- *    a route to the decision surface; it never renders decision controls.
- *  - The RPC is authoritative: if the caller may not decide, the server refuses
- *    and the refusal is shown rather than hidden by UI gating.
- */
 import { t } from '#/copy'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -45,12 +25,10 @@ import type {
 
 const dataClient = createDataClient()
 
-/** Shown where a block references a run but no proposal is pinned to it. */
 const PROPOSAL_ABSENT_MESSAGE = t(
   'notebook.pipelineOutputBlockProposal.noPipelineProposalIs',
 )
 
-/** Shown when a linked proposal exists but the caller cannot read the row. */
 const PROPOSAL_UNREADABLE_MESSAGE = t(
   'notebook.pipelineOutputBlockProposal.theLinkedPipelineProposal',
 )
@@ -75,11 +53,6 @@ const STATUS_LABEL: Record<AgentProposalStatus, string> = {
   cancelled: t('notebook.pipelineOutputBlockProposal.withdrawn'),
 }
 
-/**
- * Load one linked proposal. The query uses `agentOperationQueryKeys.proposal`,
- * keyed by id so a decision can write the RPC's returned row straight back
- * into the cache.
- */
 export function usePipelineProposalQuery(proposalId: string | null) {
   return useQuery({
     queryKey: agentOperationQueryKeys.proposal(proposalId ?? ''),
@@ -179,9 +152,9 @@ function ComparePanel({
 interface PipelineProposalBlockProps {
   proposal: AgentOperationProposal
   runId?: string | null
-  /** What the block shows now, for the Compare view. */
+
   currentOutput?: string | null
-  /** Preview / viewer / signed renderings must not offer decisions. */
+
   readOnly?: boolean
   pending?: 'approve' | 'reject' | 'execute' | null
   error?: string | null
@@ -340,7 +313,6 @@ function ProposalStatus({ proposal }: { proposal: AgentOperationProposal }) {
   )
 }
 
-/** Decision controls are gated by the persisted proposal state, never the preview. */
 function ProposalActions({
   status,
   readOnly,
@@ -413,7 +385,6 @@ function ProposalActions({
   )
 }
 
-/** Stated absence — no proposal is pinned to the block. */
 export function PipelineProposalAbsent({ className }: { className?: string }) {
   return (
     <p
@@ -429,7 +400,6 @@ export function PipelineProposalAbsent({ className }: { className?: string }) {
   )
 }
 
-/** The linked proposal exists but this caller cannot read the row. */
 export function PipelineProposalUnreadable({
   className,
 }: {

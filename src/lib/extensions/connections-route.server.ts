@@ -1,11 +1,3 @@
-/**
- * GET/POST /api/plugins/connections: how Settings → Plugins reads and sets what
- * a connector, a publisher or a notification channel asked an administrator
- * for (an address, a token). Owners and administrators only, checked by the
- * database as for every other plugin change. A secret is sealed when it is
- * saved and is never sent back: the page learns only that it is set.
- * Server-only.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
@@ -32,7 +24,7 @@ const bodySchema = z.strictObject({
   extensionId: z.string().uuid(),
   point: z.enum(SETTINGS_POINTS),
   itemId: z.string().regex(/^[a-z][a-z0-9-]{0,48}$/),
-  /** A value sets the setting; `null` clears it. Settings left out are kept. */
+
   values: z.record(z.string(), z.string().max(6000).nullable()),
 })
 
@@ -51,7 +43,7 @@ export interface ConnectionWire {
   itemId: string
   title: string
   hosts: string[]
-  /** Switched off by an administrator, so nothing here is used. */
+
   off: boolean
   settings: ReturnType<typeof describeSettings>
 }
@@ -125,7 +117,6 @@ export async function handlePluginConnections(
       }
     }
 
-    // One card for all of a plugin's operations: a setting is kept once by name.
     const shared = new Map<string, ExtensionOperationSetting>()
 
     for (const operation of manifest.contributions.operations ?? []) {
@@ -141,7 +132,7 @@ export async function handlePluginConnections(
         point: 'operations',
         itemId: 'operations',
         title: install.name,
-        // Operations reach the network through the plugin's own approved hosts.
+
         hosts: [],
         off: disabled.has('operations'),
         settings: describeSettings(
@@ -239,7 +230,7 @@ export async function handlePluginConnections(
       setting: 'connection',
       point: body.point,
       itemId: body.itemId,
-      // Which settings were set or cleared; never the values.
+
       names: writes.map((write) => write.name),
     },
   })

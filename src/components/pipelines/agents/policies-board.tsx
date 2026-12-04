@@ -41,12 +41,6 @@ import {
   TableRow,
 } from '#/components/ui/table'
 
-/**
- * The Agents Policies board: for each workflow, what it may do on its own, with
- * the numbered revisions of that policy beside it. The policy is controlled
- * configuration, so a change needs a reason and an e-signature.
- */
-
 const MODE_ICON: Record<PolicyMode, IconName> = {
   never: 'x',
   allowed: 'check',
@@ -85,7 +79,7 @@ export function AgentPoliciesBoard({
 }: {
   definitions: AgentDefinition[]
   revisions: AgentPolicyRevision[]
-  /** Open the change dialog on this workflow (from "Edit policy"). */
+
   initialDefinitionId?: string | null
   canChange: boolean
   onChange: (input: {

@@ -90,7 +90,6 @@ describe('persisted notebook output boundaries', () => {
 
     const rows = within(screen.getByRole('table')).getAllByRole('row')
 
-    // The header and the one result row; the plot's row and its column are not in the table.
     expect(rows).toHaveLength(2)
     expect(within(screen.getByRole('table')).queryByText('figure')).toBeNull()
   })
@@ -167,7 +166,7 @@ it('keeps an edited input focused when an earlier input is removed, without pers
   const secondName = screen.getAllByRole('textbox', { name: 'Name' })[1]
   secondName.focus()
   fireEvent.change(secondName, { target: { value: 'control' } })
-  // A remote refresh must not erase a name that has not blurred/saved yet.
+
   rerender(ui({ ...original, source: 'remote output' }))
   expect(secondName).toHaveProperty('value', 'control')
   fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])

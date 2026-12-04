@@ -1,40 +1,29 @@
-/**
- * Which sign-in methods an environment offers, read from configuration alone
- * so the sign-in screen, the auth server and the tests agree on one answer.
- */
 export interface OidcConfig {
   issuerUrl: string
   clientId: string
   clientSecret: string
   name: string
-  /** The claim that lists the person's groups; `groups` when not named. */
+
   groupsClaim?: string
-  /** Scopes to ask for besides openid, email and profile (some providers need `groups`). */
+
   extraScopes?: string[]
 }
 
-/**
- * Company single sign-on over SAML 2.0. Configured from the environment like
- * OIDC: one identity provider per installation. Everyone who signs in this way
- * must have an address in `emailDomains`; those are the domains the provider is
- * trusted to speak for, which is also what lets a SAML sign-in take over an
- * account that already exists for that address.
- */
 export interface SamlConfig {
   name: string
-  /** The provider's metadata XML, or else its entity id, sign-in URL and certificate. */
+
   idpMetadata?: string
   idpEntityId?: string
   idpSsoUrl?: string
   idpCert?: string
   emailDomains: string[]
-  /** Our entity id; the metadata address by default. */
+
   spEntityId?: string
   emailAttribute?: string
   nameAttribute?: string
-  /** The attribute that lists the person's groups. */
+
   groupsAttribute?: string
-  /** Accept assertions the provider did not sign as a whole (default: refuse). */
+
   allowUnsignedAssertions: boolean
 }
 
@@ -72,7 +61,6 @@ export interface AuthMethodEnv {
 export const OIDC_PROVIDER_ID = 'oidc'
 export const SAML_PROVIDER_ID = 'saml'
 
-/** A certificate pasted into an environment variable often loses its line breaks. */
 export function normalisePem(value: string): string {
   const trimmed = value.trim().replace(/\\n/g, '\n')
 
@@ -91,8 +79,6 @@ export function readSamlConfig(env: AuthMethodEnv): SamlConfig | null {
   if (!metadata && !manual) return null
   const emailDomains = parseAllowedDomains(env.SAML_EMAIL_DOMAINS)
 
-  // Without a domain nobody could be matched to this provider, and a sign-in
-  // could not be trusted to take over an existing account.
   if (emailDomains.length === 0) return null
 
   return {
@@ -133,12 +119,11 @@ export function readAuthMethods(env: AuthMethodEnv): AuthMethods {
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     oidc: oidc ? { name: oidc.name } : null,
     saml: saml ? { name: saml.name } : null,
-    // A sign-in link nobody can receive is worse than no button.
+
     emailLink: env.EMAIL_LOGIN_ENABLED === 'true' && Boolean(env.SMTP_HOST),
   }
 }
 
-/** Lower-cased domains from a comma-separated list; blanks are dropped. */
 export function parseAllowedDomains(raw: string | undefined): string[] {
   return (raw ?? '')
     .split(',')
@@ -146,10 +131,6 @@ export function parseAllowedDomains(raw: string | undefined): string[] {
     .filter(Boolean)
 }
 
-/**
- * A new account may be created by email link only from an allowed domain.
- * Existing accounts are never gated here.
- */
 export function mayCreateByEmailLink(
   email: string,
   allowedDomains: string[],

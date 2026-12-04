@@ -1,10 +1,3 @@
-/**
- * `/api/office-editor/*` — the session-authenticated side of the browser
- * editor. The browser asks for an editing session for a file; the answer is
- * the editor's address and a short-lived WOPI access token for that user and
- * file. Read-only whenever the experiment holding the file is signed or
- * archived: a signed record changes only through an amendment.
- */
 import { z } from 'zod'
 
 import { env } from '#/env.server'
@@ -25,11 +18,9 @@ import {
 } from '#/lib/request-auth'
 import type { SessionAuthDeps } from '#/lib/request-auth'
 
-/** A UUID as the editor session request names a file or a record. */
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** What the browser asks for: the file, the record holding it, and the mode. */
 const editorSessionRequest = z.object({
   fileRecordId: z.string().regex(UUID_PATTERN),
   recordId: z.string().regex(UUID_PATTERN).optional().catch(undefined),
@@ -57,7 +48,6 @@ function ok<Body extends z.core.util.JSONType>(body: Body): Response {
   })
 }
 
-/** `GET /api/office-editor/status` — whether the editor is switched on. */
 export async function handleEditorStatus(
   request: Request,
   auth: SessionAuthDeps,
@@ -71,7 +61,6 @@ export async function handleEditorStatus(
 
   if (!deps.config) return ok({ enabled: false })
 
-  // `?check=1` also asks the editor whether it answers, for the admin view.
   if (new URL(request.url).searchParams.get('check') !== '1') {
     return ok({ enabled: true })
   }
@@ -97,12 +86,6 @@ interface FileInfo {
   status: string
 }
 
-/**
- * `POST /api/office-editor/session` with `{ fileRecordId, recordId?, mode? }`.
- * `recordId` is the experiment the file sits in; with it the session is
- * read-only once that experiment is signed or archived. `mode: 'view'` asks for
- * the editor's exact-look viewer instead of an editing session.
- */
 export async function handleEditorSession(
   request: Request,
   auth: SessionAuthDeps,

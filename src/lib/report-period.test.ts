@@ -17,7 +17,6 @@ import {
   weekdaysIn,
 } from './report-period'
 
-// Wednesday 18 November 2026, 10:30 in London (UTC+0 in winter).
 const NOW = new Date('2026-11-18T10:30:00Z')
 
 describe('resolvePeriod', () => {
@@ -59,7 +58,6 @@ describe('resolvePeriod', () => {
   })
 
   it('follows the clock of the time zone, summer time included', () => {
-    // 1 September 2026 starts at 23:00 UTC the evening before in London (BST).
     const range = resolvePeriod(
       'previous_month',
       new Date('2026-09-15T12:00:00Z'),
@@ -71,7 +69,6 @@ describe('resolvePeriod', () => {
   })
 
   it('puts a late evening on the next day east of Greenwich', () => {
-    // 23:30 UTC on the 17th is already the 18th in Tokyo.
     expect(isoDay(new Date('2026-11-17T23:30:00Z'), 'Asia/Tokyo')).toBe(
       '2026-11-18',
     )
@@ -131,7 +128,6 @@ describe('days and months', () => {
   })
 
   it('finds the instant a day starts across a clock change', () => {
-    // Clocks go forward in London on 29 March 2026.
     expect(
       startOfDay(
         { year: 2026, month: 3, day: 29 },

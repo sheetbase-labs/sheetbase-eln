@@ -8,7 +8,6 @@ import { commentsQueryKeys, fetchCommentsForSheet } from '#/lib/comments-data'
 import { sheetCommentAnchorSchema } from '#/lib/sheet-comment-anchor'
 import type { SheetCommentAnchor } from '#/lib/sheet-comment-anchor'
 
-/** Own the comment draft and apply each requested deep link once. */
 export function useCanonicalWorkspaceComments({
   instance,
   actor,

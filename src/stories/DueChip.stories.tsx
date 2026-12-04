@@ -4,7 +4,6 @@ import { DueChip } from '#/components/ui/due-chip'
 
 const now = new Date('2026-09-25T09:00:00Z')
 
-/** Late, due today, tomorrow, in a few days, further off, and finished. */
 function Ladder() {
   return (
     <div className="flex flex-col items-start gap-2 bg-surface p-6 text-body">

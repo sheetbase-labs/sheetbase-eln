@@ -10,14 +10,6 @@ import { SimilarWorkPanel } from '#/components/search/similar-work-panel'
 
 import { DatasetChecks, DatasetFirstRows } from './-overview-parts'
 
-/**
- * R5-SURF-01 — the dataset detail index, which is the Overview screen the
- * Overview tab links to.
- *
- * Imports, Used by and History are selected by the `view` search parameter on
- * the parent dataset detail route (the layout renders the panel and skips this
- * Outlet), so each is a linkable, reloadable URL (`/datasets/<id>?view=imports`).
- */
 export const Route = createFileRoute('/datasets/$datasetId/')({
   component: DatasetOverview,
 })
@@ -48,11 +40,6 @@ function DatasetOverview() {
   )
 }
 
-/**
- * The dataset Overview: a look at its first rows, its checks, and how it
- * relates to the rest of the lab. Its identity and where it came from sit in
- * the header and the side panel.
- */
 function DatasetOverviewPanel({
   dataset,
   workspaceId,

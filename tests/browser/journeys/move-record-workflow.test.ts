@@ -1,11 +1,3 @@
-/**
- * A record moves by its workflow. A lab's own experiment workflow (Backlog,
- * Doing, Blocked, Checking, Shipped, Dropped) lets the author move an
- * experiment to any status from the status menu, keeps the rules (a review
- * status is not offered, moving back asks why), and reads its words and
- * categories everywhere. A built-in regulated lab still offers no way to
- * finish by hand. Each step asserts the stored status and category.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -110,14 +102,12 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
     await open(page, `/experiments/${id}/notebook`)
     const trigger = page.locator('[data-workflow-status-trigger]').first()
 
-    // The header reads the lab's word for the status.
     await expect(trigger).toContainText('Backlog')
     expect(await stored(id)).toMatchObject({
       status: 'backlog',
       category: 'not_started',
     })
 
-    // The menu groups the statuses by category; a status only a review sets is shown but not offered.
     let menu = await openMenu(page)
 
     for (const group of [
@@ -131,7 +121,7 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
     await expect(
       menu.getByRole('menuitem', { name: /Checking/ }),
     ).toHaveAttribute('aria-disabled', 'true')
-    // The owner may change the workflow, so the menu says where.
+
     await expect(
       menu.getByRole('menuitem', { name: 'Edit the workflow' }),
     ).toBeVisible()
@@ -151,7 +141,6 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
       category: 'done',
     })
 
-    // Moving back asks why, and keeps the reason with the change.
     menu = await openMenu(page)
     await menu.getByRole('menuitem', { name: /^Blocked/ }).click()
     const dialog = page.getByRole('dialog')
@@ -205,8 +194,7 @@ test('the experiments list reads a lab’s own status words and groups them unde
       db.query(`UPDATE api.records SET status = 'blocked' WHERE id = $1`, [id]),
     )
     await open(page, `/experiments?tab=inprogress`)
-    // The lab's Blocked is an active status, so the In progress tab lists it,
-    // in the lab's own word.
+
     const row = page.getByRole('row', { name: new RegExp(title) })
 
     await expect(row).toBeVisible({ timeout: 30_000 })
@@ -233,7 +221,6 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
   await expect(trigger).toContainText('In progress')
   let menu = await openMenu(page)
 
-  // Review and approval come only from a review.
   await expect(
     menu.getByRole('menuitem', { name: /In review/ }),
   ).toHaveAttribute('aria-disabled', 'true')
@@ -242,7 +229,6 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
   ).toHaveAttribute('aria-disabled', 'true')
   await menu.getByRole('menuitem', { name: /On hold/ }).click()
 
-  // A built-in experiment always says why.
   await page.getByRole('dialog').getByLabel('Reason').fill('Reagent late')
   await page
     .getByRole('dialog')
@@ -255,8 +241,7 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
   })
 
   menu = await openMenu(page)
-  // The design lab is regulated: experiments finish only through a signed
-  // review, so Complete is not a status here and Approved is set by approval.
+
   await expect(menu.getByRole('menuitem', { name: /Complete/ })).toHaveCount(0)
   await expect(
     menu.getByRole('menuitem', { name: /Approved/ }),
@@ -284,7 +269,6 @@ test('a lab that renamed its first status can still start an experiment', async 
   await useKanban(ws)
 
   try {
-    // The lab calls its not-started status Queued and has no "draft" at all.
     await withAdminDb(async (db) => {
       await db.query(
         `UPDATE api.record_workflow_statuses SET key = 'queued', label = 'Queued'
@@ -310,7 +294,6 @@ test('a lab that renamed its first status can still start an experiment', async 
     if (await starting.count())
       await starting.getByRole('button', { name: /^start/i }).click()
 
-    // It starts into the lab's first active status.
     await expect(trigger).toContainText('Doing', { timeout: 15_000 })
     expect(await stored(id)).toMatchObject({
       status: 'doing',

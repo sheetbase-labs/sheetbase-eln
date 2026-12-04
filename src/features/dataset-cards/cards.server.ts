@@ -22,11 +22,6 @@ import type { DataClient } from '#/lib/data-client'
 import { DATASET_CARDS } from './cards'
 import type { DatasetCardsProposeToolName } from './cards'
 
-/**
- * The dataset cards (see `cards.ts`). A dataset's columns are named by label;
- * the builder finds each column's ID in the dataset's current table version.
- */
-
 const covers = (tool: DatasetCardsProposeToolName): readonly string[] =>
   DATASET_CARDS.find((card) => card.tool === tool)?.covers ?? []
 
@@ -111,8 +106,6 @@ export function versionFields(client: DataClient, versionId: string) {
     `?schema_version_id=eq.${encodeURIComponent(versionId)}&select=${FIELD_COLUMNS}&order=display_order.asc`,
   )
 }
-
-// ---------------------------------------------------------------------------
 
 const addRowsSchema = cardSchema({
   dataset: datasetRef,
@@ -204,8 +197,6 @@ const addRows = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const createFromColumnsSchema = cardSchema({
   name: z.string().min(1).max(200).describe('The structure’s name.'),
   columns: z.array(columnSpec).min(1).max(60),
@@ -249,8 +240,6 @@ const createFromColumns = rpcCard({
     )
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const addColumnsSchema = cardSchema({
   dataset: datasetRef,
@@ -321,8 +310,6 @@ const addColumns = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const moveUnderSchema = cardSchema({
   table: tableRef('The measurement table to move'),
   under: tableRef('The measurement table it should extend').optional(),
@@ -360,8 +347,6 @@ const moveUnder = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const promoteColumnSchema = cardSchema({
   sheet: sheetRef,
@@ -444,8 +429,6 @@ const promoteColumn = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const applyPromotionSchema = cardSchema({
   sheet: sheetRef,
   column: z
@@ -524,8 +507,6 @@ const applyPromotion = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const promoteCalculationSchema = cardSchema({
   sheet: sheetRef,

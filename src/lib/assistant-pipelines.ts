@@ -2,21 +2,6 @@ import { z } from 'zod'
 
 import type { PipelineScheduleWire } from './pipelines/types'
 
-/**
- * Pipelines and plugins from the assistant: run a pipeline, retry or cancel a
- * run, publish its newest draft, retire it or bring it back, add a schedule,
- * switch a schedule on or off or delete it, and switch a plugin on or off or
- * remove it. Reading pipelines, runs, schedules and plugins is the lab list
- * tool's job (`pipelines`, `pipeline_runs`, `pipeline_schedules`, `plugins`).
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button runs the ordinary pipeline and plugin calls
- * as the signed-in person, so the database's own checks apply: stewards and
- * up publish, owners and admins manage plugins. A run that waits for a person
- * is answered on its run page, never from a card.
- */
-
 export const PIPELINE_RUN_TOOL = 'sheetbase.pipeline.run'
 export const PIPELINE_RETRY_TOOL = 'sheetbase.pipeline.retry'
 export const PIPELINE_CANCEL_TOOL = 'sheetbase.pipeline.cancel'
@@ -240,10 +225,8 @@ export const proposePluginRemoveSchema = z.strictObject({
   plugin,
 })
 
-/** The pipeline settings a run is given, as the card's schema carried them. */
 type PipelineRunParameters = z.infer<typeof pipelineParametersSchema>
 
-/** What a pipeline or plugin card does when its button is pressed. */
 export type PipelinesAction =
   | {
       kind: 'pipeline.run'

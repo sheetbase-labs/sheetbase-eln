@@ -67,10 +67,8 @@ const tabLabel: Record<ReportTab, string> = {
   archived: t('projects.reports.tabs.archived'),
 }
 
-/** Newest-updated first until the person sorts by a column header. */
 const DEFAULT_SORT: SortingState = [{ id: 'updatedAt', desc: true }]
 
-/** The address bar's filters, decoded once; anything unreadable is dropped. */
 const reportsSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   selected: z.string().optional().catch(undefined),
@@ -81,7 +79,6 @@ const reportsSearchSchema = z.object({
   tab: z.enum(tabs).optional().catch(undefined),
 })
 
-/** The report list's readable search state. */
 interface ReportsSearch {
   q?: string
   tab?: ReportTab
@@ -124,7 +121,6 @@ function ReportsRoute() {
   return isIndex ? <ReportsList /> : <Outlet />
 }
 
-/** A report put away: archived, or in the cancelled category of a lab's own workflow. */
 function isShelved(r: ReportListRow): boolean {
   return statusIsIn('report', r.status, 'cancelled', ['archived'])
 }
@@ -136,7 +132,6 @@ function inTab(r: ReportListRow, tab: ReportTab, userId: string): boolean {
     case 'mine':
       return r.createdByUserId === userId && !isShelved(r)
     case 'draft':
-      // Work under way is a draft too, in a lab's own workflow.
       return statusIsInAny(
         'report',
         r.status,
@@ -152,10 +147,8 @@ function inTab(r: ReportListRow, tab: ReportTab, userId: string): boolean {
   }
 }
 
-/** Rows while the list is still loading; one array so `useMemo` keeps its value. */
 const NO_REPORTS: ReportListRow[] = []
 
-/** How many reports each tab holds for this person. */
 function tabCounts(
   rows: ReportListRow[],
   userId: string,
@@ -175,7 +168,6 @@ function tabCounts(
   return out
 }
 
-/** The reports the chosen tab and the typed words show. */
 function visibleReports(
   rows: ReportListRow[],
   tab: ReportTab,
@@ -189,7 +181,6 @@ function visibleReports(
     .filter((r) => !q || `${r.identifier} ${r.title}`.toLowerCase().includes(q))
 }
 
-/** The report the details pane shows: the chosen row, the address bar's, or the first. */
 function selectedReport(
   visible: ReportListRow[],
   selectedId: string | null,
@@ -201,12 +192,10 @@ function selectedReport(
   )
 }
 
-/** The sort to apply: the person's own, else the newest-updated reports first. */
 function sortStateOf(sorting: SortingState): SortingState {
   return sorting.length ? sorting : DEFAULT_SORT
 }
 
-/** What a person reads about the selected report, beside the list. */
 function ReportDetails({
   report,
   userLabel,
@@ -271,7 +260,6 @@ function ReportDetails({
   )
 }
 
-/** What the list says when the current tab and search turn up nothing. */
 function ReportsEmpty({
   q,
   tab,
@@ -313,7 +301,6 @@ function ReportsEmpty({
   )
 }
 
-/** The list's tab strip: one tab per report state, carrying its count. */
 function ReportTabs({
   tab,
   counts,
@@ -344,7 +331,6 @@ function ReportTabs({
   )
 }
 
-/** The narrow-screen list of the same reports. */
 function ReportMobileList({
   rows,
   userLabel,
@@ -374,7 +360,6 @@ function ReportMobileList({
   )
 }
 
-/** The list's title row: the count, the new-report action and the tabs. */
 function ReportHeader({
   canWrite,
   pending,
@@ -431,8 +416,6 @@ function ReportsList() {
     })
   }, [navigate])
 
-  // The person's own sorting (a header click, or the Sort menu) is remembered;
-  // with none, the newest-updated reports lead.
   const view = useListView('reports')
 
   const sorting = sortStateOf(view.sorting)

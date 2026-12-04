@@ -1,4 +1,3 @@
-/** The plan tool for the model: one card that carries several steps. */
 import { defineAssistantServer } from '../define.server'
 import {
   buildPlanProposal,

@@ -40,7 +40,6 @@ describe('recordRefFromPath', () => {
 
 describe('assistant answer links', () => {
   it('opens a record link in-app on the experiment page, with no external warning', async () => {
-    // The identifier look-up is the one data call a link makes.
     vi.spyOn(notebookDataClient, 'list').mockResolvedValue([
       { identifier: 'EXP-4302', kind: 'experiment' },
     ])

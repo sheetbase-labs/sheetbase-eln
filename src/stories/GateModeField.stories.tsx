@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { GateModeField } from '#/components/settings/gate-mode-field'
 
-/** The block, warn or off picker the workspace gate settings share. */
 const options = [
   { value: 'block', label: 'Block', hint: 'The action is refused.' },
   { value: 'warn', label: 'Warn', hint: 'It is listed and goes through.' },

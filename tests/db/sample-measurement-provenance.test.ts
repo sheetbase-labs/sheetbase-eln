@@ -1,18 +1,3 @@
-/**
- * LAB-03 — sample measurement provenance.
- *
- * The sample Measurements tab reads `api.sample_measurement_provenance`, which
- * aggregates authoritative values from Dataset rows linked to the sample and
- * from instrument QC/integration, each with its source row. This suite proves:
- *
- *  - a value from a Dataset row linked by a `sample` reference field appears
- *    with its Dataset/row/field provenance;
- *  - a value from a row in a second dataset linked by its own reference column appears too;
- *  - an unlinked row in the same Dataset does not appear;
- *  - an integration/QC value appears with its run/instrument source;
- *  - a recorded measurement is a row of the Sample measurements dataset, so it is aggregated like any other linked row, named by its Measurement column;
- *  - another workspace's data is invisible and a non-member is refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -130,7 +115,6 @@ beforeAll(async () => {
     [SAMPLE, WS, OWNER, SAMPLE2, OTHER_SAMPLE, OTHER_WS, OTHER_OWNER],
   )
 
-  // --- WS Dataset with a reference link, a method field and a titre field ---
   await migrator.query(
     `insert into api.dataset_schema_definitions(id,workspace_id,key,name,lifecycle)
      values
@@ -190,7 +174,7 @@ beforeAll(async () => {
      values ($1,$2,$3,'recorded')`,
     [ROW_OTHER, DS_OTHER, OTHER_WS],
   )
-  // Linked row: sample reference + method + titre.
+
   await migrator.query(
     `insert into api.dataset_row_values(row_id,field_id,ordinal,reference_id) values ($1,$2,0,$3)`,
     [ROW_LINKED, REF_FIELD, SAMPLE],
@@ -203,7 +187,7 @@ beforeAll(async () => {
     `insert into api.dataset_row_values(row_id,field_id,ordinal,numeric_value) values ($1,$2,0,8.6e11::numeric)`,
     [ROW_LINKED, TITRE_FIELD],
   )
-  // Unlinked row in the same Dataset: references a different sample.
+
   await migrator.query(
     `insert into api.dataset_row_values(row_id,field_id,ordinal,reference_id) values ($1,$2,0,$3)`,
     [ROW_UNLINKED, REF_FIELD, SAMPLE2],
@@ -212,7 +196,7 @@ beforeAll(async () => {
     `insert into api.dataset_row_values(row_id,field_id,ordinal,numeric_value) values ($1,$2,0,999::numeric)`,
     [ROW_UNLINKED, TITRE_FIELD],
   )
-  // A second dataset, linked through its own sample reference column.
+
   await migrator.query(
     `insert into api.dataset_row_values(row_id,field_id,ordinal,reference_id) values ($1,$2,0,$3)`,
     [ROW_TEXT, TEXT_SAMPLE_FIELD, SAMPLE],
@@ -221,8 +205,7 @@ beforeAll(async () => {
     `insert into api.dataset_row_values(row_id,field_id,ordinal,numeric_value) values ($1,$2,0,310::numeric)`,
     [ROW_TEXT, TURBIDITY_FIELD],
   )
-  // Other workspace: a row linked to its own sample. It must never surface for
-  // the first workspace.
+
   await migrator.query(
     `insert into api.dataset_row_values(row_id,field_id,ordinal,reference_id) values ($1,$2,0,$3)`,
     [ROW_OTHER, REF_FIELD, OTHER_SAMPLE],
@@ -232,7 +215,6 @@ beforeAll(async () => {
     [ROW_OTHER, TITRE_FIELD],
   )
 
-  // --- Integration/QC on a run linked to the sample ---
   await migrator.query(
     `insert into api.instruments(id,workspace_id,name,display_id,instrument_type)
      values ($1,$2,'Endotoxin reader','INS-9001','other')`,
@@ -254,7 +236,6 @@ beforeAll(async () => {
     [QC, WS, RUN],
   )
 
-  // --- A bench reading is a row of the built-in Sample measurements dataset ---
   const writer = await actor(OWNER, WS)
   await writer.query(
     `select api.record_sample_measurement($1,'Bench reading',42,'TU/mL')`,
@@ -295,7 +276,6 @@ describe('sample_measurement_provenance', () => {
       fieldId: TITRE_FIELD,
     })
 
-    // A second dataset's reference column resolves too.
     const turbidity = rows.find((m) => m.provenance.fieldKey === 'turbidity')
     expect(turbidity).toMatchObject({
       measurement: 'Turbidity',
@@ -308,7 +288,6 @@ describe('sample_measurement_provenance', () => {
       rowId: ROW_TEXT,
     })
 
-    // Integration/QC value with its run/instrument source.
     const qc = rows.find((m) => m.provenance.kind === 'integration')
     expect(qc).toMatchObject({
       measurement: 'Endotoxin',

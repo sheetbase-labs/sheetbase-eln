@@ -1,8 +1,3 @@
-/**
- * The registry parts of a record's "new" form: the duplicate warning shown
- * under the name, and the sequence file reader that fingerprints a sequence so
- * a repeat is caught however it was written down.
- */
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -26,7 +21,7 @@ export function DuplicateNotice({
   matches: DuplicateMatch[]
   acknowledged: boolean
   onAcknowledge: (value: boolean) => void
-  /** Given when the registry takes lots: offers the entry as a lot of the first match. */
+
   onAddLot?: (match: DuplicateMatch) => void
   addingLot?: boolean
 }) {
@@ -103,7 +98,7 @@ export interface ReadSequence {
   name: string
   fingerprint: string
   length: number
-  // The sequence's topology, named `shape` for the record field it fills and the `{shape}` copy placeholder.
+
   // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names
   shape: 'circular' | 'linear'
   molecule: 'dna' | 'rna' | 'protein'

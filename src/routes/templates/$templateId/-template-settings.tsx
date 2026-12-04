@@ -1,8 +1,3 @@
-/**
- * The secondary editing of a template, opened from its notebook page: the
- * settings a person fills in when they use it, and which part each section
- * sits in. Both edit the same draft as the notebook.
- */
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -31,7 +26,6 @@ import { t } from '#/copy'
 
 type ScalarValueType = ParameterValueType
 
-/** What kind of section a placement is, in words. */
 function sectionKind(placement: NotebookTemplatePlacement): string {
   if (placement.kind === 'sheet') return t('library.templates.overview.sheet')
 
@@ -47,8 +41,6 @@ function parameterTypeName(parameter: Parameter): string {
     : t('library.templates.notebook.valueList')
 }
 
-/** The Sections table's columns; the editing variant adds the reorder and
- * remove controls in the actions column. */
 function sectionColumns(
   count: number,
   options: {
@@ -56,7 +48,7 @@ function sectionColumns(
     disabled?: boolean
     onMove?: (index: number, delta: number) => void
     onRemove?: (id: string) => void
-    /** The template's parts: adds a Part column. */
+
     parts?: readonly TemplatePart[]
     onSetPart?: (id: string, partId: string | null) => void
   } = {},
@@ -170,8 +162,6 @@ function targetKey(target: TemplateSettingTarget | null): string {
   return target ? `${target.placementId}|${target.definitionParameterId}` : ''
 }
 
-/** What a template setting is when nobody changes it. Typing keeps its own
- * text, so "80." survives until the number is finished. */
 function DefaultInput({
   parameter,
   disabled,
@@ -197,7 +187,6 @@ function DefaultInput({
   )
 }
 
-/** Which sheet setting a template setting feeds: only settings of its own type. */
 function FeedsSelect({
   parameter,
   targets,
@@ -259,15 +248,13 @@ function FeedsSelect({
   )
 }
 
-/** The Parameters table's columns; the editing variant adds Required and the
- * remove control. */
 function parameterColumns(options: {
   withActions?: boolean
   disabled?: boolean
   onRemove?: (id: string) => void
-  /** The sheet settings a template setting can feed, from the sheets placed. */
+
   targets: SettingTarget[]
-  /** What each template setting feeds now. */
+
   feeds: (parameterId: string) => TemplateSettingTarget | null
   onSetDefault?: (id: string, text: string) => void
   onSetFeeds?: (id: string, target: TemplateSettingTarget | null) => void
@@ -368,7 +355,6 @@ function parameterColumns(options: {
   return columns
 }
 
-/** The sections table, with the add form and its controls while editing. */
 export function SectionsSection({
   draft,
   placements,
@@ -434,10 +420,8 @@ export function SectionsSection({
   )
 }
 
-/** What the add form hands over for a new setting. */
 export type AddedParameter = Parameters<TemplateDraft['addParameter']>[0]
 
-/** The declared parameters table, with the add form while editing. */
 export function ParametersSection({
   draft,
   parameters,
@@ -519,7 +503,6 @@ export function ParametersSection({
   )
 }
 
-/** A section a notebook fills in: a person names it, and its key follows the name. */
 function AddSectionForm({
   disabled,
   takenKeys,
@@ -559,8 +542,6 @@ function AddSectionForm({
   )
 }
 
-/** Scalar parameters are the values a notebook asks for when it is made from
- * the template. */
 function AddParameterForm({
   disabled,
   targets,
@@ -578,7 +559,6 @@ function AddParameterForm({
   const [defaultText, setDefaultText] = useState('')
   const [feeds, setFeeds] = useState('')
 
-  /** Choosing a sheet setting to feed fills in what the setting already says. */
   const chooseFeeds = (value: string) => {
     setFeeds(value)
 
@@ -692,7 +672,7 @@ function AddParameterForm({
                   definitionParameterId: target.parameter.id,
                 }
               : null,
-            // A sheet setting's limits come with it.
+
             constraints: target?.parameter.constraints,
           })
           setLabel('')

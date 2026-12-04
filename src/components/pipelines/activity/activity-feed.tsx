@@ -40,7 +40,6 @@ const WHAT: Record<ActivityKind, { label: () => string; tone: Tone }> = {
   },
 }
 
-/** The history of a pipeline's versions, one row to a thing that happened. */
 export function ActivityFeed({
   events,
   actorLabel,
@@ -79,7 +78,7 @@ export function ActivityFeed({
         id: 'who',
         header: t('features.pipelineApprovals.activity.who'),
         accessorFn: (event) => event.actorId ?? '',
-        // Read at render, so names that arrive after the rows still show.
+
         cell: ({ row }) => actorLabel(row.original.actorId),
       },
       {

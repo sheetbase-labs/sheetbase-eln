@@ -1,28 +1,3 @@
-/**
- * The stock shadcn `tabs` item, the candidate for comparison pair `tab-family`.
- *
- * Source: the shadcn registry (`ui.shadcn.com/r/styles/new-york/tabs.json`,
- * where it is `registry:ui`, one file, dependency `@radix-ui/react-tabs`).
- * Read on 16 October 2026. The same item asked for from the pinned ReUI
- * registry is **not a ReUI item**: `reui.io/r/base-nova/tabs.json` redirects to
- * the catalogue and answers 404 `{"error":"Registry item not found","message":
- * "tabs is part of shadcn/ui, not a ReUI item. Install it with: npx
- * shadcn@latest add tabs"}`.
- *
- * Three edits, and nothing else, so the comparison measures the item rather
- * than a rewrite (ADR-0055 decision 2 permits both kinds of fix in this
- * directory):
- *
- * 1. `@radix-ui/react-tabs` → `radix-ui`, the unified Radix package this
- *    repository already depends on. As published the item needs a dependency
- *    the repository does not have; the primitives are the same ones.
- * 2. `cn` from `#/lib/utils`, the helper that teaches tailwind-merge the
- *    Sheetbase type scale.
- * 3. Restyled to Sheetbase tokens: `bg-muted` → `bg-surface-muted`,
- *    `text-muted-foreground` → `text-fg-muted`, `ring-offset-background` and
- *    `ring-ring` → the kit's `outline-focus` ring. An adoption would restyle
- *    anyway, so the comparison columns hold the tokens constant on both sides.
- */
 import * as React from 'react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 

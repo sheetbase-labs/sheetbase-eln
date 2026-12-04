@@ -18,13 +18,11 @@ describe('ConfirmDialogTrigger', () => {
     )
 
     const trigger = screen.getByRole('button', { name: 'Delete record' })
-    // The caller's element, not a button rendered around it.
+
     expect(trigger.className).toContain('my-own-trigger')
   })
 
   it('renders its own trigger button when asChild is off', () => {
-    // `asChild` used to be accepted and ignored, so this asked for a button and
-    // silently got something else.
     render(
       <ConfirmDialog>
         <ConfirmDialogTrigger asChild={false}>

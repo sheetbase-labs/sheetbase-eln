@@ -1,6 +1,3 @@
-/**
- * SRCH-01.2 — published Dataset cell values are searchable and RLS-scoped.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,14 +1,3 @@
-/**
- * What the assistant can reach, checked the way a chat reaches it.
- *
- * - Every tool the assistant defines passes the gateway's allowlist. A tool
- *   missing from it fails the whole chat, not only that tool, so this offers the
- *   complete set to a real turn.
- * - For everyday requests, the tool that does the job is among the tools sent to
- *   the model. Each turn sends only a small selection; a request whose tool is
- *   not selected cannot be done at all.
- * - A card that adds a material, applied, leaves a material with its fields.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { startWorld } from './world'
@@ -48,7 +37,6 @@ describe('the gateway allowlist', () => {
 
     world.script(() => ({ text: 'Offered everything.' }))
 
-    // No selection: the whole set goes to the gateway at once.
     const started = await streamAssistant(
       {
         workspaceId: world.workspaceId,
@@ -70,8 +58,6 @@ describe('the gateway allowlist', () => {
 
     expect(offered.length).toBe(toolkit.defs.length)
 
-    // Two tools sharing a name make one of them unreachable: the model's call
-    // lands on the other's schema and fails on keys it does not take.
     const names = toolkit.defs.map((def) => def.name)
 
     expect(
@@ -81,7 +67,6 @@ describe('the gateway allowlist', () => {
   })
 })
 
-/** What a person would type, and the tool that has to be on offer for it. */
 const INTENTS: Array<[request: string, tool: string]> = [
   ['Add a new material PBS 10x to the project', 'record__create'],
   ['Add a reagent called Trypsin with supplier Sigma', 'record__create'],

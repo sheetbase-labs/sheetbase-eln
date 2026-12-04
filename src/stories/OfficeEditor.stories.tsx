@@ -8,11 +8,6 @@ import {
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * The optional browser Office editor. The workspace switch is one read, which a
- * story seeds; the editor and the viewer would open a Collabora frame, which a
- * story never reaches, so the viewer shows the state it holds while it waits.
- */
 const STATUS_KEY = ['office-editor', 'status'] as const
 
 const on = screenQueryClient({
@@ -53,19 +48,15 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The editor is switched on and the file is one it opens. */
 export const Enabled: Story = { parameters: { client: on } }
 
-/** The workspace has not switched the editor on: the button is absent. */
 export const Disabled: Story = { parameters: { client: off } }
 
-/** A file the editor cannot open: the button is absent. */
 export const UnsupportedFile: Story = {
   parameters: { client: on },
   args: { fileName: 'scan.png' },
 }
 
-/** The in-block viewer while its session starts. */
 export const Viewer: Story = {
   parameters: { client: on },
   render: () => <OfficeViewer fileRecordId="file-1" version={1} />,

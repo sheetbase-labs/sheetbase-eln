@@ -2,8 +2,6 @@ import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
 
-/** Whether a publish request is waiting, and where the people who decide it
- * will find it. Start rules save straight away; a new version needs approval. */
 export function PublishingNote({
   pipelineId,
   waiting,

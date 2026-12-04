@@ -7,11 +7,6 @@ import { mutateSheetLocalState } from './sheet-local-data'
 
 const uuid = z.string().uuid()
 
-/**
- * GRID-02 — the server rejected a bulk write during pre-commit validation.
- * Carries the canonical per-row/field error list so the workspace can point
- * the scientist at the offending cell instead of committing partial state.
- */
 export class SheetBatchValidationError extends Error {
   readonly errors: Array<{ code: string; rowId?: string; fieldId?: string }>
 
@@ -30,13 +25,6 @@ export class SheetBatchValidationError extends Error {
   }
 }
 
-/**
- * GRID-02 — a range operation spans more than one authoritative commit group
- * (multiple datasets/record groups, or a mix of dataset, record and local
- * targets). Cross-authority atomicity is not available in one RPC, so the
- * operation is rejected before ANY write: dispatching the groups sequentially
- * could commit one and strand the rest behind a dangling pending state.
- */
 export class SheetMixedAuthorityWriteError extends Error {
   constructor() {
     super(
@@ -76,8 +64,6 @@ export type SheetCellWriteError =
   | 'stale'
   | 'conflict'
 
-/** Resolve from one authenticated, parsed composition snapshot. Labels, order,
- * A1 coordinates and caller-provided revision maps are deliberately absent. */
 export function resolveSheetWriteTarget(input: {
   composition: ComposedSheetSnapshot
   rowKey: string
@@ -158,7 +144,6 @@ export function resolveSheetWriteTarget(input: {
   }
 }
 
-/** The `code` a thrown PostgREST or proxy failure carries, if it carries one. */
 const thrownErrorSchema = z.looseObject({ code: z.coerce.string().optional() })
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; this function is the decoder that turns one into a SheetCellWriteError.
@@ -253,9 +238,6 @@ async function dispatchResolvedSheetCell(
   )
 }
 
-/** Public write orchestration: resolve stable IDs and CAS provenance from the
- * authenticated composition response, then dispatch through the existing
- * controlled owner RPC. */
 export function writeSheetCell(
   input: {
     composition: ComposedSheetSnapshot
@@ -296,34 +278,16 @@ export interface SheetCellWrite {
   value: unknown
 }
 
-/** A resolved cell whose target is already known to be a Dataset cell. */
 type DatasetCellWrite = {
   cell: SheetCellWrite
   target: Extract<SheetWriteTarget, { kind: 'dataset' }>
 }
 
-/** A resolved cell whose target is already known to be a Record field. */
 type RecordCellWrite = {
   cell: SheetCellWrite
   target: Extract<SheetWriteTarget, { kind: 'model' }>
 }
 
-/**
- * PLAT-05 — batch write-back. Resolves every cell against the authenticated
- * composition snapshot first (fail-fast before any write), then dispatches
- * grouped RPCs:
- *
- *   - Dataset-bound cells: ONE `commit_dataset_row_batch` per
- *     (dataset, expected revision) group instead of one RPC per cell;
- *   - Record-bound cells: one `update_record_custom_fields` per record;
- *   - Local cells: one `mutate_sheet_instance_local_state` for all of them.
- *
- * GRID-02: the groups dispatch sequentially with no cross-group atomicity,
- * so a change set spanning more than one commit group is rejected with
- * `SheetMixedAuthorityWriteError` before any RPC runs.
- * This is the paste/multi-cell-edit path: a 100-cell paste over bound columns
- * previously issued 100 sequential HTTP RPCs.
- */
 export async function writeSheetCells(
   input: {
     composition: ComposedSheetSnapshot
@@ -351,8 +315,6 @@ export async function writeSheetCells(
     }
   }
 
-  // Fail fast: resolve every target before any write begins, so a bad cell
-  // cannot leave earlier cells committed behind a dangling pending state.
   const resolved = input.cells.map((cell) => ({
     cell,
     target: resolveSheetWriteTarget({
@@ -390,12 +352,6 @@ export async function writeSheetCells(
     }
   }
 
-  // GRID-02: reject mixed-authority range operations before ANY write. The
-  // dispatch below commits per group sequentially with no cross-group
-  // atomicity, so a plan spanning more than one commit group (multiple
-  // (dataset, expected revision) groups, multiple records, or a mix of
-  // dataset/record/local targets) could commit one group and fail a later
-  // one while the UI reports nothing was written. Fail closed instead.
   const commitGroupCount =
     datasetGroups.size + recordGroups.size + (localCells.length > 0 ? 1 : 0)
 
@@ -411,10 +367,6 @@ export async function writeSheetCells(
           return v.toString(16)
         })
 
-  // One commit per (dataset, expected revision) group, with ONE row entry per
-  // canonical Dataset row — a rectangular paste writes the same rowId through
-  // several columns, and those values must merge into a single update
-  // operation (never multiple entries for the same row in one batch).
   for (const [key, group] of datasetGroups) {
     const [dataset, expectedDatasetRevision] = key.split(':')
 
@@ -438,8 +390,6 @@ export async function writeSheetCells(
         }
         rowsByRowId.set(t.rowId, entry)
       } else if (entry.expectedRevision !== t.expectedRowRevision) {
-        // Two cells on the same row from the same snapshot must agree on the
-        // row revision; a divergence means the composition is inconsistent.
         throw new Error('ambiguous_target')
       }
 
@@ -455,9 +405,6 @@ export async function writeSheetCells(
       }),
     )
 
-    // GRID-02: bulk validation runs before the authoritative commit so a
-    // rejected batch never reaches the write path. The server remains the
-    // validation authority; this call surfaces its decision before writes.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Groups are validated and committed one at a time; a refusal must stop the remaining groups before they are written.
     const validated = await client.rpc<{
       ok?: boolean
@@ -472,10 +419,6 @@ export async function writeSheetCells(
       throw new SheetBatchValidationError(validated.errors)
     }
 
-    // GRID-02: the commit RPC also returns ok:false (instead of throwing)
-    // when its internal validation fails — e.g. the dataset revision moved
-    // between validate and commit. A silent ok:false would report
-    // "Write-back saved." with nothing written; fail closed instead.
     const committed = await client.rpc<{
       ok?: boolean
       errors?: Array<{ code: string }>
@@ -491,7 +434,6 @@ export async function writeSheetCells(
     }
   }
 
-  // One update per record.
   for (const [recordId, group] of recordGroups) {
     const values: Record<string, SheetCellWrite['value']> = {}
 
@@ -507,7 +449,6 @@ export async function writeSheetCells(
     })
   }
 
-  // One local mutation for all local cells.
   if (localCells.length > 0) {
     await mutateSheetLocalState(
       {

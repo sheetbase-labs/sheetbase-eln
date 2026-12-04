@@ -46,12 +46,6 @@ import {
 } from '#/lib/client-sharing'
 import { canManageSettings } from '#/lib/settings-access'
 
-/**
- * Settings > Clients: create a client organisation, share individual approved
- * records with its portal, and preview what the client will see. Sharing never
- * signs or approves anything; only records that are already approved can be
- * shared, and the client sees them read-only.
- */
 export const Route = createFileRoute('/settings/workspace/clients')({
   component: ClientsSettings,
 })
@@ -459,8 +453,6 @@ function ClientShares({
   )
 }
 
-/** What the client's portal lists for them, with the same rules the portal
- * applies. It is a read of the portal's data, not a sign-in as the client. */
 function ClientPreview({
   clientId,
   clientName,

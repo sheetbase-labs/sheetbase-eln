@@ -11,7 +11,6 @@ export interface ImageSize {
   h: number
 }
 
-/** One unit of mark size: a mark looks the same on a small or large photo. */
 export function markScale({ w, h }: ImageSize): number {
   return Math.max(w, h) / 700
 }
@@ -42,7 +41,6 @@ export function arrowGeometry(
   }
 }
 
-/** Bake the marks into a PNG. The stored original is not touched. */
 export async function renderAnnotatedPng(
   src: string,
   annotations: readonly ImageAnnotation[],

@@ -100,7 +100,7 @@ export function createAndLinkSheetRecord(
     projectId: string
     modelKey: string
     title: string
-    /** Text, number, boolean or empty values the create form sends for the new Record. */
+
     customFields?: Record<string, string | number | boolean | null>
     writeTarget: SheetRecordWriteTarget
   },

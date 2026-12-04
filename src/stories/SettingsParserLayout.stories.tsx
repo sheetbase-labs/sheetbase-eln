@@ -4,10 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ParserLayoutEditor } from '#/components/settings/parser-layout-editor'
 import type { ParserLayout } from '#/lib/import/parser-layout'
 
-/**
- * How a parser reads a text file, with the sample-file preview. The sample is
- * dropped in the story, as it would be on the Instruments and parsers screen.
- */
 const meta = {
   title: 'Settings/Parser layout',
   decorators: [
@@ -35,12 +31,10 @@ function Editor({ initial }: { initial: ParserLayout }) {
   )
 }
 
-/** Nothing described yet: a file is read as a plain table. */
 export const Empty: Story = {
   render: () => <Editor initial={{}} />,
 }
 
-/** The TB-02 firmware 4 export: details, a later header, units, decimal commas. */
 export const TurbidimeterExport: Story = {
   render: () => (
     <Editor

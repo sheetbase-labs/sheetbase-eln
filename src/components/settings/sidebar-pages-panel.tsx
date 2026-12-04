@@ -20,10 +20,6 @@ import {
 import type { DataClient } from '#/lib/data-client'
 import { t } from '#/copy'
 
-/**
- * The pages a lab lists in everyone's sidebar. Unticking one takes it out of
- * the sidebar only; the page still opens from search and links.
- */
 export function SidebarPagesPanel({
   workspaceId,
   canManage,
@@ -42,7 +38,6 @@ export function SidebarPagesPanel({
     enabled: workspaceId !== '',
   })
 
-  // What was just ticked shows straight away, before the save comes back.
   const [draft, setDraft] = useState<string[] | null>(null)
   const hidden = draft ?? query.data ?? []
   const hiddenPages = new Set(hidden)
@@ -53,8 +48,7 @@ export function SidebarPagesPanel({
     onSuccess: async (_, pages) => {
       queryClient.setQueryData(sidebarPagesQueryKey(workspaceId), pages)
       setDraft(null)
-      // The sidebar is part of the shell, which reads it with the rest of
-      // the page context.
+
       queryClient.removeQueries({ queryKey: ROOT_CONTEXT_QUERY_KEY })
       await router.invalidate()
       toast(t('settings.sidebarPages.saved'))

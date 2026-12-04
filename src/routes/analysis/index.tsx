@@ -49,12 +49,6 @@ import {
 import { fetchDatasetSummaries } from '#/lib/dataset-explorer-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 
-/**
- * UI port (roadmap-4/ui-app3): the Analysis Studio home. Lists the workspace's
- * saved analyses (the real analysis_views) with the datasets you can start
- * from; the builder is at /analysis/new and a saved view opens at
- * /analysis/$analysisId. `?state=denied` drives the acceptance suite.
- */
 export const Route = createFileRoute('/analysis/')({
   validateSearch: (
     // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; analysisSearchSchema decodes every key this route reads.
@@ -65,7 +59,6 @@ export const Route = createFileRoute('/analysis/')({
 
 const client = createDataClient()
 
-/** The list's filters, as the URL carries them. */
 interface AnalysisSearch {
   tab?: 'mine' | 'cited' | 'drafts'
   q?: string
@@ -73,7 +66,6 @@ interface AnalysisSearch {
   filter?: FilterParam
 }
 
-/** A URL that names none of them usable reads as an unfiltered list. */
 const analysisSearchSchema = z.object({
   tab: z.enum(['mine', 'cited', 'drafts']).optional().catch(undefined),
   q: z.string().optional().catch(undefined),
@@ -113,7 +105,6 @@ function definitionRow(saved: AnalysisDefinitionWire): AnalysisRow {
   }
 }
 
-/** Every saved analysis, chart or statistic, opens at its own address. */
 function analysisHref(row: AnalysisRow) {
   return `/analysis/${encodeURIComponent(row.id)}`
 }
@@ -233,7 +224,7 @@ function AnalysisHome() {
         header: t('data.analysisList.kind'),
         size: 200,
         accessorFn: kindLabel,
-        // The same coloured dot on every row said nothing; the words do.
+
         cell: ({ row }) => <span>{kindLabel(row.original)}</span>,
       },
       {
@@ -284,9 +275,7 @@ function AnalysisHome() {
 
         return true
       }),
-    // `citedIds` resolves from its own query after the first render, so it has
-    // to be a dependency: without it a direct load of ?tab=cited filters against
-    // the empty set and never recomputes when the citations land.
+
     [rows, tab, needle, userId, citedIds],
   )
 

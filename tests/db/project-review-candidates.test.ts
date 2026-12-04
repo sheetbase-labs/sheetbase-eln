@@ -1,7 +1,3 @@
-/**
- * Submit dialog: only people with Review access on the project are offered as
- * reviewers, because a review decision is refused for anyone else.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,12 +1,3 @@
-/**
- * INT-03 — shared enterprise connector adapter layer (server-side).
- *
- * A thin seam between the INT-01 connector framework and vendor-specific
- * client code. Adapters implement connection testing, bounded discovery,
- * bounded preview and governed ingestion; the framework continues to own
- * runs, secrets, provenance, retry/idempotency and audit. Vendor specifics
- * stay inside each adapter — there is no second integration framework.
- */
 import { z } from 'zod'
 import type { DataClient } from '#/lib/data-client'
 import type { ConnectorWire } from '../types'
@@ -29,11 +20,11 @@ export interface ConnectorAdapterContext {
   workspaceId: string
   connector: ConnectorWire
   limits: ImportLimits
-  /** Decrypted secrets, in-process only (never returned to a browser). */
+
   secrets: Record<string, string>
-  /** Session token for file-platform retention reads (server-side only). */
+
   token: string
-  /** Reads a file_objects row (PostgREST in prod, injectable in tests). */
+
   readFileObject: (
     workspaceId: string,
     recordId: string,
@@ -98,9 +89,8 @@ export const connectorImportMappingsSchema = z.array(
 ) satisfies z.ZodType<ImportColumnMapping[]>
 
 export interface ConnectorImportRequest<TSource> {
-  /** Selector of the source object/table to import. */
   source: TSource
-  /** Project used to retain raw source evidence (storage adapters). */
+
   projectId?: string | null
   target: ConnectorImportTarget
   mappings?: ImportColumnMapping[]
@@ -117,19 +107,14 @@ export const connectorImportResultSchema = z.object({
 
 export type ConnectorImportResult = z.infer<typeof connectorImportResultSchema>
 
-/**
- * One enterprise connector adapter. `discover`/`preview` return bounded,
- * safe payloads; `ingest` runs the governed execution model end-to-end and
- * reports the finished run.
- */
 export interface EnterpriseConnectorAdapter<
   TSource = S3ConnectorConfig | PostgresConnectorConfig,
 > {
   readonly id: string
-  /** Required + optional secret names for this adapter. */
+
   readonly requiredSecrets: readonly string[]
   readonly optionalSecrets?: readonly string[]
-  /** Parse + validate non-secret config; throws a safe message when invalid. */
+
   parseConfig: (config: ConnectorWire['config']) => TSource
   testConnection: (
     context: ConnectorAdapterContext,
@@ -152,7 +137,6 @@ export interface EnterpriseConnectorAdapter<
   ) => Promise<ConnectorImportResult>
 }
 
-/** Non-generic structural view used by the operation dispatcher. */
 export interface AnyEnterpriseConnectorAdapter {
   id: string
   requiredSecrets: readonly string[]

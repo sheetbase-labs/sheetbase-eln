@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { FunctionAutocompleteDropdown } from '#/components/sheet/function-autocomplete'
 import { getFunctionSuggestions } from '#/lib/function-descriptions'
 
-/**
- * The formula function dropdown. It is a controlled list: the hook owns the
- * query, the cursor and the keyboard handling, and the dropdown renders
- * whatever suggestions it is handed — so the stories pass the same
- * suggestions `getFunctionSuggestions` produces.
- */
 const suggestions = getFunctionSuggestions('AV', 8)
 
 function Harness({
@@ -56,12 +50,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Suggestions for the typed prefix, with the first row highlighted. */
 export const Default: Story = {
   render: () => <Harness activeIndex={0} list={suggestions} />,
 }
 
-/** Arrow keys move the highlight without inserting. */
 export const KeyboardHighlight: Story = {
   render: () => (
     <Harness
@@ -71,8 +63,6 @@ export const KeyboardHighlight: Story = {
   ),
 }
 
-/** No prefix match: the dropdown renders nothing, so the editor's own
- * placeholder stays visible behind it. */
 export const NoSuggestions: Story = {
   render: () => <Harness activeIndex={-1} list={[]} />,
 }

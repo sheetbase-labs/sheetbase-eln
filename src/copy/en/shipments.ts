@@ -1,4 +1,3 @@
-/** Shipments: samples and materials leaving the lab or arriving at it. */
 export const shipments = {
   title: 'Shipments',
   paneLabel: 'Shipments',

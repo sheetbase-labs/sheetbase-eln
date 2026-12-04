@@ -4,11 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ImportProjectsDialog } from '#/components/projects/import-projects-dialog'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * The Import projects dialog: pick a CSV, check each line, then import the
- * lines that matched. It is shown open and waiting for a file; the preview
- * appears once a file is chosen.
- */
 const meta = {
   title: 'Projects/Import projects',
   component: ImportProjectsDialog,
@@ -32,5 +27,4 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Waiting for a CSV file. */
 export const Default: Story = {}

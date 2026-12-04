@@ -1,8 +1,3 @@
-/**
- * What every feature folder declares, gathered for the shared surfaces. The
- * surfaces (operation registry, event catalogue, API tables, agent policy,
- * assistant) read these instead of a list each feature would edit.
- */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 import type { LabTable } from '#/lib/lab-api-surface'
 import type { OperationDescriptor } from '#/lib/operations/descriptor'

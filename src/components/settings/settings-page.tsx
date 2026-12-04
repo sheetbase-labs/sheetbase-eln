@@ -8,8 +8,6 @@ import {
   PHONE_FOLD_ACTIONS,
 } from '#/components/inventory/list'
 
-// UI port (roadmap-4/ui-app3): the header and body chrome every settings page
-// shares; the section nav lives in the settings layout route.
 export function SettingsHeader({
   title,
   count,
@@ -22,17 +20,13 @@ export function SettingsHeader({
 }: {
   title: React.ReactNode
   count?: React.ReactNode
-  /** Extra classes for the count, e.g. `max-md:hidden` where it is said elsewhere. */
+
   countClassName?: string
   actions?: React.ReactNode
   children?: React.ReactNode
   border?: boolean
   className?: string
-  /**
-   * Where the actions sit on a phone. A form's Save belongs under the thumb,
-   * after the fields it saves, not above them: `bottom` pins it to the foot of
-   * the screen there, clear of the assistant button.
-   */
+
   phoneActions?: 'top' | 'bottom' | 'fold'
 }) {
   const phone = usePhone()
@@ -106,8 +100,6 @@ export function SettingsBody({
   )
 }
 
-// The design system's .check: a checkbox, its label and one muted line on the
-// consequence.
 export function CheckRow({
   title,
   body,
@@ -147,11 +139,6 @@ export function CheckRow({
   )
 }
 
-/**
- * The save bar of a settings form: it stays at the bottom of the page, next to
- * the fields it saves, and only appears once something has changed. `disabled`
- * covers a change that cannot be saved yet (a field that fails its check).
- */
 export function SettingsSaveBar({
   dirty,
   pending,

@@ -17,18 +17,6 @@ import {
   workspaceMemberQueryKeys,
 } from '#/components/projects/project-data'
 
-/** UI port (roadmap-4/ui-app3): the experiments list, mapped from real
- * experiment records. Protocol version and open issues are design fields the
- * data model does not carry yet and render as gaps; the model carries no
- * experiment start date either, so the list shows when the record was created.
- *
- * The database does the filtering: the tab, project, date window and search
- * text all become part of the read, and the tab counts are counted under the
- * same filters. The list then loads one page at a time
- * (`EXPERIMENT_LIST_PAGE_SIZE`) of exactly the rows the open tab counts, so a
- * workspace of any size neither misses rows nor shows a count its list cannot
- * reach. */
-
 export interface ExperimentListRow {
   uuid: string
   id: string
@@ -37,28 +25,26 @@ export interface ExperimentListRow {
   project: string
   ownerId: string
   owner: string
-  /** Who the experiment is assigned to, when someone is. */
+
   assignee: string | null
   status: { tone: Tone; label: string }
-  /** The stored status, which the next step is worked out from. */
+
   statusKey: string
-  /** Who it is assigned to, when someone is. */
+
   assigneeId: string | null
-  /** The reviewer it was submitted to, when one was chosen. */
+
   reviewerId: string | null
-  /** The day it is expected to finish, when one was planned. */
+
   plannedEnd: string | null
-  /** The status tab that lists this record, so the tabs filter the same
-   * statuses their counts count. Null only for a status the table does not
-   * know, which stays reachable in `all`. */
+
   statusTab: ExperimentStatusTab | 'archived' | null
   protocol: string
   protocolRecordId: string | null
-  /** The version of the protocol the experiment started on, when recorded. */
+
   protocolVersion: number | null
   created: string
   updated: string
-  /** The stored instants behind `created` and `updated`. */
+
   createdAt: string
   updatedAt: string
   recent: boolean
@@ -79,7 +65,6 @@ interface ExperimentWire {
   archived_at?: string | null
 }
 
-/** The list's tabs. `experiments.tsx` renders exactly these. */
 export type ExperimentTabKey =
   | 'open'
   | 'all'
@@ -92,35 +77,17 @@ export type ExperimentTabKey =
   | 'drafts'
   | 'archived'
 
-/** The tabs that group experiments by status. `all` is the whole workspace,
- * `mine` is the caller's own experiments and `open` is every status tab but
- * Approved, so none of those is a status tab. */
 export type ExperimentStatusTab = Exclude<
   ExperimentTabKey,
   'open' | 'all' | 'mine' | 'archived'
 >
 
-/**
- * Every status an experiment record can carry, and the status tab that lists
- * it. `api.start_experiment` leaves `draft`; `api.set_experiment_status` moves
- * the record through `in_progress` → `in_review` → `returned`/`approved`; and
- * the rows written before that lifecycle still carry `planned`, `paused` and
- * `on_hold`. `returned` stays in the review tab it came back from, exactly as
- * `planned` has a tab of its own beside Drafts. The remaining entries are the shared
- * record vocabulary this list renders for other kinds too, and sit with the
- * terminal stage.
- *
- * `tab` is what makes every experiment reachable from a tab: each status is
- * listed by exactly one, so the status tabs' counts add up to `all`.
- */
-/** How one experiment status reads in the list, and which tab lists it. */
 interface ExperimentStatusMeta {
   tone: Tone
   label: string
   tab: ExperimentStatusTab
 }
 
-/** Every status an experiment can hold, with its label: the Status filter's choices. */
 export function experimentStatusOptions(): { value: string; label: string }[] {
   return [...effectiveStatuses()].map(([value, meta]) => ({
     value,
@@ -128,7 +95,6 @@ export function experimentStatusOptions(): { value: string; label: string }[] {
   }))
 }
 
-/** Which status tab lists a category: the lab's own statuses sit with the stage they are in. */
 const TAB_FOR_CATEGORY = {
   not_started: 'drafts',
   active: 'inprogress',
@@ -137,11 +103,6 @@ const TAB_FOR_CATEGORY = {
   cancelled: 'approved',
 } as const satisfies Record<StatusCategory, ExperimentStatusTab>
 
-/**
- * The statuses experiments can hold: the built-in ones, and the ones a lab's
- * own experiment workflow adds or words differently. Without a workflow of its
- * own this is exactly the built-in table.
- */
 function effectiveStatuses(): ReadonlyMap<string, ExperimentStatusMeta> {
   const own = customWorkflowStatuses('experiment')
 
@@ -236,22 +197,18 @@ export function experimentStatus(status: string): {
       }
 }
 
-/** What narrows the list besides the open tab. The tab counts are counted under
- * the same scope, so a tab's number is the length of the list behind it. */
 export interface ExperimentListScope {
   projectId?: string
-  /** Only experiments changed at or after this instant. Unset reads all time. */
+
   since?: string
   query?: string
-  /** Projects and people whose names match the search text; the database
-   * cannot see names, so the app names them and the read matches their IDs. */
+
   matchProjectIds?: string[]
   matchOwnerIds?: string[]
-  /** The person's column filter, as a PostgREST `and=(...)` clause. */
+
   columnFilter?: string
 }
 
-/** The columns the experiments list can be filtered by, as the database holds them. */
 export const EXPERIMENT_FILTER_COLUMNS: PostgrestColumns = {
   identifier: 'identifier',
   title: 'title',
@@ -283,17 +240,13 @@ export const experimentListQueryKeys = {
     ['ui-port', 'experiments', 'tab-counts', userId, scope] as const,
 }
 
-/** One page of the experiments list. Loading is explicit: the route raises the
- * limit to load more, and the exact totals come from `useExperimentTabCounts`. */
 export const EXPERIMENT_LIST_PAGE_SIZE = 300
 
-/** The record filter every experiment read and count shares. */
 const EXPERIMENT_FILTER = 'kind=eq.experiment&deleted_at=is.null'
 
 const EXPERIMENT_SELECT =
   'select=id,project_id,identifier,title,status,created_by_user_id,assignee_user_id,reviewer_user_id,planned_end,created_at,updated_at,archived_at'
 
-/** The statuses a status tab lists, from the table above. */
 function statusesForTab(tab: ExperimentStatusTab): string[] {
   const statuses: string[] = []
 
@@ -304,7 +257,6 @@ function statusesForTab(tab: ExperimentStatusTab): string[] {
   return statuses
 }
 
-/** Every status still being worked on: all those whose tab is not Approved. */
 function openStatuses(): string[] {
   const statuses: string[] = []
 
@@ -315,8 +267,6 @@ function openStatuses(): string[] {
   return statuses
 }
 
-/** The PostgREST filters for the open tab and scope. These mirror the clauses
- * of `api.experiment_tab_counts`, so a list and its count cannot disagree. */
 export function experimentListFilters(filter: ExperimentListFilter): string[] {
   const clauses = [EXPERIMENT_FILTER]
 
@@ -402,11 +352,8 @@ export function toExperimentListRow(
   }
 }
 
-/** How far back "recent" reaches: the list's default date window. */
 export const RECENT_WINDOW_MS = 30 * 86_400_000
 
-/** The instant the default date window starts at, rounded down to the hour so
- * the list and its counts share one cache entry for the whole hour. */
 export function recentSince(): string {
   const hour = 3_600_000
 
@@ -422,8 +369,6 @@ export function useExperimentRecords(
   limit: number = EXPERIMENT_LIST_PAGE_SIZE,
   client: DataClient = notebookDataClient,
 ) {
-  // The tabs list statuses, which a lab's own workflow adds to; read again once
-  // its statuses have arrived.
   const words = useWorkflowWordsVersion()
 
   return useQuery({
@@ -431,8 +376,7 @@ export function useExperimentRecords(
       ...experimentListQueryKeys.page(workspaceId, filter, sort, limit),
       words,
     ],
-    // Keep the rows on screen while a new tab or search loads, so the list
-    // does not blank on every change.
+
     placeholderData: keepPreviousData,
     queryFn: () =>
       client.list<ExperimentWire>(
@@ -462,7 +406,6 @@ const TAB_KEYS: readonly ExperimentTabKey[] = [
   'archived',
 ]
 
-/** Every tab a count is kept for, in strip order, each starting at zero. */
 const EMPTY_TAB_COUNTS: ExperimentTabCounts = {
   open: 0,
   all: 0,
@@ -483,14 +426,6 @@ interface TabCountWire {
   mine: number | string
 }
 
-/**
- * Exact per-tab totals (and the workspace total on `all`). The list itself
- * loads one page at a time, so counting the loaded rows would understate a
- * busy workspace; these counts come from the database instead. One grouped
- * read (`api.experiment_tab_counts`) replaces a request per tab, and the
- * status table above files each status under its tab, so the status tabs add
- * up to `all` and match what their lists show.
- */
 export function useExperimentTabCounts(
   userId: string | undefined,
   scope: ExperimentListScope = {},
@@ -504,8 +439,6 @@ export function useExperimentTabCounts(
     enabled: enabled && Boolean(userId),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<ExperimentTabCounts> => {
-      // The grouped count knows nothing of a column filter, so under one each
-      // tab is counted by the same read that lists it.
       if (scope.columnFilter) {
         const counts: ExperimentTabCounts = { ...EMPTY_TAB_COUNTS }
 
@@ -577,10 +510,6 @@ interface OpenIssueWire {
   open_issues: number | string
 }
 
-/**
- * RM-119: open-issue counts per experiment, the uncleared dataset value flags
- * on the datasets the experiment produced (see `api.experiment_open_issue_counts`).
- */
 export function useExperimentOpenIssues(
   workspaceId: string | undefined,
   client: DataClient = notebookDataClient,
@@ -599,7 +528,6 @@ export function useExperimentOpenIssues(
   })
 }
 
-/** The workspace's people, for matching a search against owner names. */
 export function useWorkspaceMemberNames() {
   return useQuery({
     queryKey: workspaceMemberQueryKeys.identities,
@@ -638,8 +566,6 @@ export interface ExperimentProtocol {
   version: number | null
 }
 
-/** The protocol each experiment follows, from `record_links` (link_type
- * 'protocol', experiment as source). */
 export function useExperimentProtocols(
   experimentIds: string[],
   client: DataClient = notebookDataClient,
@@ -652,9 +578,6 @@ export function useExperimentProtocols(
     queryFn: async () => {
       const map = new Map<string, ExperimentProtocol>()
 
-      // One request per group of ids, all at once: the groups used to be read
-      // one after another, which put a dozen round trips between the list and
-      // its Protocol column.
       const rows = await listByIds(experimentIds, (inList) =>
         client.list<ProtocolLinkWire>(
           'record_links',

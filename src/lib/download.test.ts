@@ -29,8 +29,6 @@ describe('downloadTextFile', () => {
       vi.useFakeTimers()
       downloadTextFile('report.csv', 'a,b\n1,2', 'text/csv')
 
-      // A detached anchor is ignored by Firefox, so it has to be in the
-      // document when clicked.
       expect(attachedWhenClicked).toBe(true)
       expect(createObjectURL).toHaveBeenCalledTimes(1)
       const blob = createObjectURL.mock.calls[0][0]
@@ -39,9 +37,9 @@ describe('downloadTextFile', () => {
       if (!(blob instanceof Blob))
         throw new Error('no Blob reached the browser')
       expect(blob.type).toBe('text/csv')
-      // The anchor does not linger in the document.
+
       expect(document.querySelectorAll('a[download]')).toHaveLength(0)
-      // Revoking in the click's own tick drops the file in some browsers.
+
       expect(revokeObjectURL).not.toHaveBeenCalled()
 
       vi.advanceTimersByTime(BLOB_URL_LIFETIME_MS)
@@ -66,8 +64,6 @@ describe('downloadTextFile', () => {
       'download',
     )
 
-    // Without the download attribute the click navigates to the blob instead
-    // of saving it, so the helper has to say so rather than go quiet.
     Reflect.deleteProperty(HTMLAnchorElement.prototype, 'download')
 
     try {

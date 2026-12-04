@@ -1,8 +1,3 @@
-/**
- * Validation routes: start a run, and download the pack. Session only, and only
- * for someone who manages the audit settings in a workspace that has the
- * Regulated lab switch on (api.can_run_validation).
- */
 import {
   postgrestRpc,
   postgrestSelect,

@@ -1,16 +1,8 @@
 import { z } from 'zod'
 
-/**
- * The assistant's one way to drive the screen: put pages in panes. It names
- * pages by kind and id, never by address, so it cannot send anyone elsewhere.
- * The server checks the request; the browser then lays the panes out through
- * the same workspace actions a person uses.
- */
-
 export const WORKSPACE_TOOL_NAME = 'sheetbase.workspace.open'
 export const COMPOSE_WORKSPACE_EVENT = 'sheetbase:assistant-workspace'
 
-/** Most panes one request may open. */
 export const MAX_WORKSPACE_PANES = 4
 
 const RECORD_ROUTES = [
@@ -25,7 +17,6 @@ const RECORD_ROUTES = [
   'records',
 ] as const
 
-/** Pages that are only ever lists: the lab's day-to-day areas. */
 const LIST_ONLY_ROUTES = [
   'schedule',
   'requests',
@@ -78,7 +69,6 @@ export interface WorkspaceComposeRequest {
   name?: string
 }
 
-/** `null` when the request is not something the assistant may open. */
 export function parseWorkspaceRequest(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The assistant's tool call arrives as raw JSON; `workspaceRequestSchema.safeParse` below is the decode, and nothing above it reads the value.
   args: unknown,

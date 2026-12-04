@@ -1,7 +1,3 @@
-/**
- * The sliding tab mark: it measures the current tab, follows a change of tab,
- * and leaves the tabs to draw their own mark where it cannot measure.
- */
 import { act, render } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -34,7 +30,6 @@ function Strip() {
 }
 
 function measure() {
-  // A test DOM has no layout: each tab reports a box from its text.
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
     function (this: HTMLElement) {
       return this.textContent.length * 10
@@ -66,7 +61,6 @@ describe('TabIndicator', () => {
       getByText('All').click()
     })
 
-    // A later placement slides rather than jumps.
     expect(strip?.dataset.indicator).toBe('on')
     expect(mark?.style.getPropertyValue('--tab-x')).toBe('60px')
     expect(mark?.style.getPropertyValue('--tab-w')).toBe('30px')
@@ -75,7 +69,7 @@ describe('TabIndicator', () => {
 
   it('leaves the tabs their own mark where nothing can be measured', () => {
     vi.stubGlobal('ResizeObserver', NoopResizeObserver)
-    // A tab with no box (a hidden strip) cannot be measured.
+
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(0)
 
     const { container } = render(<Strip />)

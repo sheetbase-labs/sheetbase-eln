@@ -1,8 +1,3 @@
-/**
- * The body of a scheduled report email, and the files that go with it. Pure:
- * the email worker loads the lines, this turns them into text and CSV, so what
- * arrives in an inbox is the same arithmetic as the report on screen.
- */
 import { t } from '#/copy'
 import {
   bookingsCsv,
@@ -48,13 +43,11 @@ export type ReportData =
   | { kind: 'spend'; lines: SpendLine[] }
   | { kind: 'project_status'; rows: ProjectStatusRow[] }
 
-/** One section of a report email: its text lines and the CSV files that go with them. */
 interface ReportSection {
   text: string[]
   files: EmailAttachment[]
 }
 
-/** Past this many lines a section lists the leaders and says no more. */
 const LIST_LIMIT = 10
 
 function csvFile(
@@ -216,7 +209,6 @@ function statusSection(
   }
 }
 
-/** Where in the app the report lives, to link from the email. */
 export function reportPath(kind: ReportData['kind']): string {
   if (kind === 'instrument_usage') return '/instruments?tab=usage'
 

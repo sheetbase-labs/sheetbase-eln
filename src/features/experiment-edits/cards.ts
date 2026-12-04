@@ -2,20 +2,6 @@ import { z } from 'zod'
 
 import { QC_RULES } from '#/lib/run-qc'
 
-/**
- * Editing an experiment from the assistant: its parts, gates and plan, its
- * blocks, series and quality control, favourites and legal holds, and the
- * record types it is made from. Like every write, each is a card: the model
- * names things the way the lab does (EXP-4302, "part 3", "Plate reader QC"),
- * the server finds them and sends back a card saying what will change, and
- * nothing happens until the person presses its button, which calls the
- * ordinary RPC as them.
- *
- * Every tool here is one `action` of kind `experiment_edits.<op>`. The server
- * resolves names to ids and sends the RPC's own arguments; the browser sends
- * them as they are (`EDIT_RPCS` is the only place a name maps to an RPC).
- */
-
 export const EXPERIMENT_FIELDS_TOOL = 'sheetbase.experiment.set_fields'
 export const RECORD_TRANSITION_TOOL = 'sheetbase.record.transition'
 export const RECORD_FAVOURITE_TOOL = 'sheetbase.record.favourite'
@@ -112,7 +98,6 @@ export type ExperimentEditsProposeToolName =
   | typeof PROTOCOL_IMPORT_TOOL
   | typeof MODEL_FIELD_EDIT_TOOL
 
-/** What each tool does, in plain words that follow "a card to". */
 export const EXPERIMENT_EDITS_CARD_ACTIONS = {
   [EXPERIMENT_FIELDS_TOOL]: 'change an experiment’s reviewer or planned finish',
   [RECORD_TRANSITION_TOOL]: 'move a record to another status',
@@ -146,7 +131,6 @@ export const EXPERIMENT_EDITS_CARD_ACTIONS = {
   [MODEL_FIELD_EDIT_TOOL]: 'change a field in a record type’s draft version',
 } as const satisfies Record<ExperimentEditsProposeToolName, string>
 
-/** The RPC each card's button calls, by the card's action kind. */
 export const EDIT_RPCS = {
   'experiment_edits.fields': 'set_experiment_fields',
   'experiment_edits.transition': 'transition_record_status',
@@ -183,16 +167,14 @@ export const EDIT_RPCS = {
 
 export type ExperimentEditKind = keyof typeof EDIT_RPCS
 
-/** A JSON value, which is all an RPC argument may be. */
 export type EditJson =
   string | number | boolean | null | EditJson[] | { [key: string]: EditJson }
 
-/** What a card does when its button is pressed: one RPC, its arguments already resolved. */
 export type ExperimentEditsAction = {
   [K in ExperimentEditKind]: {
     kind: K
     params: Record<string, EditJson>
-    /** A page to open afterwards. */
+
     href?: string
   }
 }[ExperimentEditKind]
@@ -202,10 +184,6 @@ export function isExperimentEditsAction(action: {
 }): action is ExperimentEditsAction {
   return Object.hasOwn(EDIT_RPCS, action.kind)
 }
-
-// ---------------------------------------------------------------------------
-// What the model sends.
-// ---------------------------------------------------------------------------
 
 const title = z.string().min(1).max(120)
 const summary = z.string().min(1).max(400)

@@ -6,11 +6,6 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { LakehouseSettings } from '#/lib/pipelines/remote/client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
-/**
- * What the assistant can read about remote jobs and lakehouse SQL, as areas of
- * `sheetbase.pipeline_remote.read`, through the same calls as the app and as
- * the signed-in person.
- */
 export const PIPELINE_REMOTE_READ_AREAS = {
   remote_jobs:
     'Jobs pipeline runs sent to an HPC queue, newest first: state, queue, why one failed and when it must finish (openOnly: only those still going)',
@@ -40,7 +35,6 @@ export function pipelineRemoteReadDefs(): ProviderToolDef[] {
   ]
 }
 
-/** One job as the assistant is shown it. */
 interface RemoteJobListRow {
   id: string
   run_id: string

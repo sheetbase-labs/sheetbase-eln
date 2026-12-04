@@ -39,8 +39,6 @@ import {
   RegistryRetireButton,
 } from '#/components/registry/registry-lineage'
 
-/** The record's fields grouped by the section the model puts them in, in the
- * order the sections first appear; fields with no section follow, unnamed. */
 function fieldSections(fields: ModelFieldDefinition[]) {
   const groups = new Map<string, ModelFieldDefinition[]>()
 
@@ -54,23 +52,10 @@ function fieldSections(fields: ModelFieldDefinition[]) {
     .map(([name, grouped]) => ({ name, fields: grouped }))
 }
 
-/**
- * MDL-04.3 — a record page for a workspace model: the model's fields as a
- * details list, a banner for fields the model gained after this record was
- * created, who uses the record, the canonical record timeline, and the
- * integrations note. Everything is read from the model and the record; no
- * per-model page code.
- *
- * MOB-02.4: the fields already read as one column, so on a phone the page just
- * moves its actions to the end of that column as full-width targets
- * (`canvas/RecordPhone.dc.html`); the desktop header keeps them.
- */
 function usePinnedFields(
   modelKey: string,
   versionId: string | null | undefined,
 ) {
-  // A record given a subtype pins the subtype's version and carries every
-  // field from this model down to it.
   const types = useModelTypes()
 
   const pinnedType = typeForVersion(types.data ?? [], versionId)
@@ -147,8 +132,6 @@ function useRecordPage({
   const alerting = results.filter((r) => r.verdict === 'alert')
   const status = record ? pickerStatus(record.status) : null
   const isRegistry = Boolean(model.data?.is_registry)
-  // A field with a plugin's type, where that plugin also has a panel for this
-  // model, is shown by the panel; the plain list would only show its raw value.
 
   const shownByPanel = new Set(
     (fieldTypeLinks.data ?? [])
@@ -239,11 +222,6 @@ export function RecordModelRecord(props: {
   )
 }
 
-/**
- * The record's fields, checks, lineage and the records that use it, for the
- * Details tab of the shared record page. The page header there already says
- * the record's ID, name, status and dates, and History has a tab of its own.
- */
 export function RecordModelDetails(props: {
   modelKey: string
   recordId: string
@@ -492,7 +470,7 @@ function RecordDetailValues({
 }: {
   page: RecordPage
   record: NonNullable<RecordPage['record']>
-  /** The page header already says the ID, name, status and created date. */
+
   inShell: boolean
 }) {
   const {
@@ -508,7 +486,6 @@ function RecordDetailValues({
     fields.some((field) => field.logicalType === 'person'),
   )
 
-  // The fields the header already says, when the record page shows it.
   const inHeader = new Set(
     inShell
       ? headerFieldsWithValues(fields, record).map((f) => f.fieldName)
@@ -601,8 +578,6 @@ function RecordDetailValues({
   )
 }
 
-/** A field's value as the page says it: a date-typed field in the short
- * form of the record's own dates, the rest as the field's type reads. */
 function recordFieldText(
   field: ModelFieldDefinition,
   record: Pick<
@@ -618,8 +593,6 @@ function recordFieldText(
     : displayModelFieldValue(field, raw, people)
 }
 
-/** The model's header fields that hold a value on this record; an empty one
- * leaves its place to the page's own facts and stays in Details. */
 function headerFieldsWithValues(
   fields: ModelFieldDefinition[],
   record: Pick<
@@ -634,11 +607,6 @@ function headerFieldsWithValues(
   })
 }
 
-/**
- * The facts a record's model puts in the record page's header: the fields its
- * version marks "Show in header" that hold a value, read from the same
- * definition and record as Details.
- */
 export function useRecordHeaderFacts(
   modelKey: string,
   recordId: string,
@@ -664,7 +632,6 @@ export function useRecordHeaderFacts(
   }))
 }
 
-/** The ID and name rows, which the shared record page's header already says. */
 function identityRows(
   record: NonNullable<RecordPage['record']>,
   inShell: boolean,
@@ -730,7 +697,6 @@ function RecordRelated({
 }) {
   const { usedBy, timeline, timelineQuery, modelKey, model } = page
 
-  // On the shared page the side panel's Links already say what links here.
   if (inShell) return null
 
   return (
@@ -788,7 +754,6 @@ function RecordRelated({
   )
 }
 
-/** The records that link to this one. */
 function RecordUsedBy({ usedBy }: { usedBy: RecordPage['usedBy'] }) {
   return (
     <Section

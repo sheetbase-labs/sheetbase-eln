@@ -1,10 +1,3 @@
-/**
- * PLAT-05 — shared benchmark harness plumbing.
- *
- * Environment guard (refuses anything but a confirmed local development
- * loopback target), deterministic timing/percentile helpers and a JSON
- * report writer for the `perf/results/` output directory (gitignored).
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import type { QueryResult } from 'pg'
@@ -58,7 +51,6 @@ function assertLoopbackUrl(
   return value
 }
 
-/** Refuse destructive fixture/benchmark work unless the full opt-in is present. */
 export function assertPerfEnvironment(
   environment: Record<string, string | undefined> = process.env,
 ): PerfEnvironment {
@@ -94,7 +86,6 @@ export function assertPerfEnvironment(
   }
 }
 
-/** Connect as the privileged local migrator login (fixture setup only). */
 export async function adminClient(databaseUrl: string): Promise<Client> {
   const client = new Client({ connectionString: databaseUrl })
   await client.connect()
@@ -102,7 +93,6 @@ export async function adminClient(databaseUrl: string): Promise<Client> {
   return client
 }
 
-/** Connect as the authenticator login and switch to the request role. */
 export async function actorClient(
   pgrstDatabaseUrl: string,
   userId: string,
@@ -160,7 +150,6 @@ export function statsFor(samplesMs: number[], errors = 0): SampleStats {
   }
 }
 
-/** Round-trip measure one operation; returns duration ms. */
 export async function measure<T>(fn: () => Promise<T>): Promise<number> {
   const startedAt = process.hrtime.bigint()
   await fn()
@@ -188,12 +177,10 @@ export function round(value: number, digits = 1): number {
   return Math.round(value * factor) / factor
 }
 
-/** Sortable stable scenario id: scenario + size so results compare across runs. */
 export function scenarioId(name: string, size?: number | string): string {
   return size === undefined ? name : `${name}-${size}`
 }
 
-/** Build a scenario report from sampled durations. */
 export function recordScenario(
   input: Omit<ScenarioReport, 'p50_ms' | 'p95_ms' | 'p99_ms' | 'errors'> & {
     stats: SampleStats
@@ -214,11 +201,6 @@ export function recordScenario(
   }
 }
 
-/**
- * A run-scoped report accumulator. One JSON file per `perf` invocation (or
- * per orchestrated section), so before/after comparisons are simple and no
- * giant generated files are committed.
- */
 export interface PerfRunReport {
   environment: {
     cpu: string
@@ -250,7 +232,6 @@ export function writeReport(
   return file
 }
 
-/** Execute a query and return a summary of the plan. */
 const planNode = z.object({
   'Node Type': z.string(),
   'Index Name': z.string().optional(),
@@ -295,12 +276,10 @@ export function planSummary(result: QueryResult) {
   }
 }
 
-/** Human-readable number formatting for reports. */
 export function fmtNumber(value: number): string {
   return value.toLocaleString('en-GB')
 }
 
-/** Snapshot the benchmark environment (CPU/RAM/OS/Postgres/Node/commit). */
 export async function environmentSnapshot(
   admin: Client,
 ): Promise<PerfRunReport['environment']> {

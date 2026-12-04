@@ -1,21 +1,6 @@
-/**
- * Pipelines and plugins: making and publishing pipelines, running, retrying
- * and cancelling runs, their schedules, and switching plugins on and off.
- * Declared once, so the public API, the Python and TypeScript SDKs, MCP
- * (`sheetbase.lab.act`), the assistant and pipeline actions all come from
- * these entries. Their webhook events are the pipeline and plugin entries of
- * the event catalogue.
- *
- * Everything here acts as the person (or the personal token) that calls it,
- * so the database's own checks apply: stewards and up make pipelines and ask
- * for them to be published (an admin approves, see `pipeline-approvals`), anyone who can write runs them, and owners and admins manage
- * plugins. Answering a run that waits for a person stays with that person in
- * the app.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
-/** The workspace of the call: a pipeline step fills it in itself. */
 const workspace = (): OperationInput => ({
   ...input('p_workspace_id', 'uuid'),
   server: 'workspace',
@@ -32,7 +17,6 @@ const extensionId = (): OperationInput => ({
   description: 'The installed plugin, from `extensions`.',
 })
 
-/** An input with its one line for the docs and for agents. */
 const described = (
   name: string,
   type: OperationInput['type'],
@@ -74,7 +58,6 @@ const inputVersions = () =>
   )
 
 export const PIPELINES_EXTENSIONS_OPERATIONS = defineOperations([
-  // -- Pipelines and versions -------------------------------------------------
   {
     name: 'create_pipeline_definition',
     label: 'Create a pipeline',
@@ -123,7 +106,7 @@ export const PIPELINES_EXTENSIONS_OPERATIONS = defineOperations([
     inputs: [workspace(), versionId()],
     result: 'row:pipeline_definition_versions',
   },
-  // -- Runs -------------------------------------------------------------------
+
   {
     name: 'run_pipeline_version',
     label: 'Run a pipeline version',
@@ -163,7 +146,7 @@ export const PIPELINES_EXTENSIONS_OPERATIONS = defineOperations([
     assistant: { tool: 'sheetbase.pipeline.cancel' },
     pipeline: {},
   },
-  // -- Schedules --------------------------------------------------------------
+
   {
     name: 'create_pipeline_schedule',
     label: 'Add a pipeline schedule',
@@ -228,8 +211,7 @@ export const PIPELINES_EXTENSIONS_OPERATIONS = defineOperations([
     result: 'void',
     assistant: { tool: 'sheetbase.pipeline.schedule_delete' },
   },
-  // -- Plugins ----------------------------------------------------------------
-  // Installing a plugin takes its file: POST /api/plugins/install.
+
   {
     name: 'enable_extension',
     label: 'Switch a plugin on',

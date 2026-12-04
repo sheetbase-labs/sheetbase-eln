@@ -1,8 +1,3 @@
-/**
- * The event stream: every catalogued change in a workspace, in order, as
- * CloudEvents 1.0. This module only maps and shapes; reading rows (and the
- * permission filter) lives in `api.event_stream_page`.
- */
 import { EVENT_CATALOGUE, toCanonicalEnvelope } from '#/lib/event-catalogue'
 import type {
   CanonicalEventEnvelope,
@@ -12,7 +7,6 @@ import type { ChangeEventInput } from '#/lib/webhook-events'
 
 export const CLOUDEVENTS_TYPE_PREFIX = 'io.sheetbase.'
 
-/** One row as `api.event_stream_page` returns it (snake_case, no workspace). */
 export interface StreamRow {
   id: string
   sequence: number | string
@@ -46,7 +40,7 @@ export interface CloudEvent {
   subject: string
   time: string
   datacontenttype: 'application/json'
-  /** Extension attribute: the position in the workspace's log. */
+
   sequence: string
   data: Pick<CanonicalEventEnvelope, 'actor' | 'provenance' | 'data'>
 }
@@ -65,7 +59,6 @@ function holds(
   return true
 }
 
-/** The catalogue name for a change, honouring `when`; null when not catalogued. */
 export function streamEventName(
   entityType: string,
   operation: string,
@@ -87,7 +80,6 @@ export function streamEventName(
   return null
 }
 
-/** Every entity type the catalogue can produce, to narrow the database scan. */
 export const STREAM_ENTITY_TYPES: readonly string[] = Object.freeze([
   ...new Set(
     EVENT_CATALOGUE.flatMap((entry) =>
@@ -96,7 +88,6 @@ export const STREAM_ENTITY_TYPES: readonly string[] = Object.freeze([
   ),
 ])
 
-/** The kinds of change behind some event names, to narrow the database scan. */
 export function entityTypesFor(names: ReadonlySet<string>): readonly string[] {
   if (names.size === 0) return STREAM_ENTITY_TYPES
 
@@ -111,7 +102,6 @@ export function entityTypesFor(names: ReadonlySet<string>): readonly string[] {
   ]
 }
 
-/** Every catalogue name, for the `types` filter. */
 export function knownEventNames(): Set<string> {
   return new Set(EVENT_CATALOGUE.map((entry) => entry.name))
 }
@@ -169,7 +159,6 @@ export interface PublicEventPage {
   retentionDays: number
 }
 
-/** A database page as the public response: catalogued events only, filtered by name. */
 export function publicEventPage(
   workspaceId: string,
   page: StreamPage,
@@ -199,7 +188,6 @@ export function publicEventPage(
   }
 }
 
-/** One Server-Sent Events frame for an event. */
 export function sseFrame(event: CloudEvent): string {
   return `id: ${event.sequence}\nevent: ${event.type.slice(CLOUDEVENTS_TYPE_PREFIX.length)}\ndata: ${JSON.stringify(event)}\n\n`
 }

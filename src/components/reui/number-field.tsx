@@ -1,21 +1,5 @@
 'use client'
 
-/**
- * ReUI `number-field`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/number-field
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source. Registry installs carry no header of their own; this one
- * records the restyle (`cn` from `#/lib/utils`, classes on Sheetbase tokens) and
- * the local patches after ADR-0057, which makes this file first-party-maintained
- * source: a registry re-sync merges these rather than taking the item over them.
- * - The field's context value is memoised, so a re-render of the field does not
- *   re-render every part through a fresh provider value.
- * - `NumberFieldInput` omits the native `size` attribute from its props: the
- *   attribute's `number` and this component's `'sm' | 'default' | 'lg'`
- *   intersected to `undefined`, so the size fallback was unreachable.
- */
 import type { ReactNode } from 'react'
 import { createContext, useContext, useId, useMemo } from 'react'
 import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
@@ -50,9 +34,6 @@ const numberFieldButtonVariants = cva(
   'relative flex shrink-0 cursor-pointer items-center justify-center transition-colors pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:bg-surface-hover',
   {
     variants: {
-      // Ladders restored from the pre-rename source. Rhea was added after they
-      // were written, so its rungs are new: rhea tracks nova here because the
-      // shadcn Input is h-8 px-2.5 in both sheets, where luma is h-9 px-3.
       size: {
         sm: ['px-1.5', "[&_svg:not([class*='size-'])]:size-3.5"],
         default: ['px-2', "[&_svg:not([class*='size-'])]:size-4"],
@@ -66,10 +47,6 @@ const numberFieldButtonVariants = cva(
 )
 
 const numberFieldInputVariants = cva(
-  // The v3 kit draws the focus indicator on the input itself
-  // (`src/components/ui/input.tsx`), not on a wrapper: restyling to
-  // Sheetbase tokens means the same treatment here, so the focused control —
-  // and not only the group around it — shows the ring.
   'w-full min-w-0 flex-1 bg-transparent text-center tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
   {
     variants: {

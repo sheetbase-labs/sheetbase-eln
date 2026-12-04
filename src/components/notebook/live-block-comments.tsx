@@ -18,13 +18,6 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
 
-/**
- * Per-block discussion for a deployment without the collaboration room. The
- * threads are ordinary comment rows anchored to the block (the same rows the
- * notebook's Comments tab lists), so this works with the collaboration flag off
- * and needs no live connection. @mentions notify through the same path as any
- * other comment.
- */
 export function LiveBlockComments({
   workspaceId,
   recordId,

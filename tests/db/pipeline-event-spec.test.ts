@@ -1,8 +1,3 @@
-/**
- * Event trigger specs: the instrument filter and the input binding are
- * validated where every create and update passes, so a malformed value is
- * refused when the trigger is saved rather than when its first event arrives.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

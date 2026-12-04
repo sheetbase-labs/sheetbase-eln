@@ -121,7 +121,6 @@ const COLUMNS: ChartColumn[] = [
   { id: COL_ERR, label: 'SD', logicalType: 'decimal' },
 ]
 
-// Runtime rows are keyed by the stable schema-version fieldId.
 const ROWS = [
   { [COL_DAYS]: 0, [COL_GCN]: 2.31e8, [COL_REP]: 'Rep 1', [COL_ERR]: 1.2e7 },
   { [COL_DAYS]: 7, [COL_GCN]: 1.8e8, [COL_REP]: 'Rep 1', [COL_ERR]: 9.0e6 },
@@ -552,9 +551,6 @@ describe('materialiseChart', () => {
   })
 
   it('never rescues a retired fieldId through a matching label', () => {
-    // A different field now carries the retired binding's label; resolution
-    // is by stable fieldId only, so the chart reports missing_field instead
-    // of silently rebinding.
     const impostor: ChartColumn[] = [
       {
         id: '0198d970-e266-4000-8000-000000000099',
@@ -722,7 +718,6 @@ describe('SCI-01 distribution chart types', () => {
   }
 
   it('validates per-type field rules', () => {
-    // Histograms reject an x mapping.
     const histogram = distSpec({
       type: 'histogram',
       typeParams: { histogram: { bins: 10 } },
@@ -745,7 +740,6 @@ describe('SCI-01 distribution chart types', () => {
     )
     expect(validateChartSpec(histogram)).toEqual([])
 
-    // Heatmaps reject series grouping and error overlays but need x + y.
     const heatmap = distSpec({
       type: 'heatmap',
       fields: {
@@ -776,7 +770,7 @@ describe('SCI-01 distribution chart types', () => {
     ).toContainEqual(
       expect.objectContaining({ field: 'spec.overlays.errorBars' }),
     )
-    // Non-count aggregation requires an explicit value field.
+
     expect(
       validateChartSpec({
         ...heatmap,
@@ -789,7 +783,6 @@ describe('SCI-01 distribution chart types', () => {
       }),
     )
 
-    // Annotations are Cartesian-only and bounded.
     const annotated = distSpec({
       display: {
         axes: {
@@ -941,9 +934,6 @@ describe('SCI-01 distribution chart types', () => {
   })
 
   it('reports a missing dimension instead of throwing when a heatmap has no X', () => {
-    // Switching to heatmap from histogram/box (which clear the X mapping)
-    // used to reach the grid builder with a null column and throw, taking the
-    // whole route down. It must state the missing dimension instead.
     const spec = distSpec({
       type: 'heatmap',
       fields: { ...baseSpec().fields, x: null },
@@ -957,9 +947,6 @@ describe('SCI-01 distribution chart types', () => {
   })
 
   it('counts an omitted heatmap row once even when both dimensions are invalid', () => {
-    // Both dimensions here are numeric, so a null value misses its bin.
-    // A row invalid in either dimension is one omitted row — never a sum
-    // across the x and y dimensions.
     const spec = distSpec({
       type: 'heatmap',
       fields: {
@@ -978,13 +965,13 @@ describe('SCI-01 distribution chart types', () => {
     const m = materialiseChart(spec, DIST_COLUMNS, [
       { [COL_DAYS]: 0, [COL_GCN]: 1 },
       { [COL_DAYS]: 10, [COL_GCN]: 3 },
-      { [COL_DAYS]: 0, [COL_GCN]: null }, // invalid y only
-      { [COL_DAYS]: null, [COL_GCN]: 2 }, // invalid x only
+      { [COL_DAYS]: 0, [COL_GCN]: null },
+      { [COL_DAYS]: null, [COL_GCN]: 2 },
       { [COL_DAYS]: null, [COL_GCN]: 'oops' }, // invalid in BOTH dimensions
     ])
 
     expect(m.state.kind).toBe('ok')
-    // Three omitted ROWS — the doubly-invalid row contributes 1, not 2.
+
     expect(m.droppedPoints).toBe(3)
     expect(m.heatmap).toBeDefined()
     expect(m.heatmap?.cells.reduce((a, c) => a + c.count, 0)).toBe(2)

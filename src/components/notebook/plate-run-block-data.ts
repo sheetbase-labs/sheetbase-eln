@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { PLATE_RUN_BLOCK_VIEWS } from '#/lib/blocks/validators'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
-/** What the block holds. `pinned` is the database's copy of the result, never ours. */
 const pinnedSchema = z.looseObject({
   reference: z.string().optional().catch(undefined),
   name: z.string().optional().catch(undefined),
@@ -25,7 +24,6 @@ export const plateRunBlockPayload = z.looseObject({
 
 export type PlateRunBlockPayload = z.infer<typeof plateRunBlockPayload>
 
-/** Whether a block's payload already names a run. */
 export function plateRunBlockHasRun(
   payload: NotebookBlock['payload'],
 ): boolean {

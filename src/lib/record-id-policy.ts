@@ -1,13 +1,3 @@
-/**
- * CORE-04.10 Record-ID policy seam.
- *
- * CORE-04 uses the Model-owned generated identifier assigned by
- * `api.create_model_record`: `{PREFIX}-NNNN`. The `format` label below is
- * stored in saved sheet mappings, so it keeps its old spelling. Sheet creation must not
- * invent a second generator or accept user-supplied/override IDs. Future
- * Model-configurable modes can extend `RecordIdPolicy.mode` without changing
- * Sheet identity (UUID remains the relationship key).
- */
 import {
   KIND_PREFIX,
   identifierPattern,
@@ -32,7 +22,6 @@ export const CURRENT_RECORD_ID_POLICY: RecordIdPolicy = {
   owner: RECORD_ID_POLICY_OWNER,
 }
 
-/** Default prefixes `api.next_record_identifier` uses (compared in tests/db). */
 export const RECORD_KIND_PREFIX = new Map<string, string>([
   ['experiment', 'EXP'],
   ['protocol_template', 'PRT'],

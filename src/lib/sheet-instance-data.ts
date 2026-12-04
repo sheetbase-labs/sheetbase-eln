@@ -241,7 +241,6 @@ export async function restoreSheetInstance(
   return sheetInstanceFromWire(row)
 }
 
-/** Change a sheet's name and nothing else; the server moves the revision on. */
 export async function renameSheetInstance(
   id: string,
   expectedRevision: number,
@@ -263,10 +262,6 @@ export async function renameSheetInstance(
   return sheetInstanceFromWire(row)
 }
 
-/**
- * The sheets that belong to one project, newest change first. Archived sheets
- * are read only when asked for, so the default list is the working set.
- */
 export async function fetchProjectSheets(
   projectId: string,
   options: { archived?: boolean } = {},

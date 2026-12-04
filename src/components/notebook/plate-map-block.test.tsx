@@ -1,10 +1,3 @@
-/**
- * VIEW-02 plate_map block preview tests. Verifies the PlateMapBlockPreview
- * renders inside the shared representation frame (Live vs Snapshot badge),
- * resolves well→record links honestly (active/archived/missing), surfaces
- * linked-record context on well click with a stable-ID open action, and —
- * in frozen mode — reconstructs the pinned spec with no live reads.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -185,7 +178,7 @@ describe('PlateMapBlockPreview — live representation', () => {
         expect.objectContaining({ method: 'GET' }),
       )
     })
-    // Canonical open affordance carries the stable record ID.
+
     const sampleLink = screen.getByRole('link', { name: 'SMP-991' })
     expect(sampleLink.getAttribute('href')).toContain(RECORD_ID)
   })
@@ -236,7 +229,7 @@ describe('PlateMapBlockPreview — live representation', () => {
     })
     await user.click(screen.getByRole('button', { name: /A1 · Sample/ }))
     expect(screen.getByText(/missing — deleted or inaccessible/)).toBeTruthy()
-    // The stored observation stays visible even though the record is gone.
+
     expect(screen.getByRole('link', { name: 'SMP-991' })).toBeTruthy()
   })
 
@@ -261,7 +254,7 @@ describe('PlateMapBlockPreview — frozen reconstruction', () => {
     expect(screen.getByText('Submitted plate')).toBeTruthy()
     expect(screen.getByText('Snapshot')).toBeTruthy()
     expect(screen.queryByText('Live')).toBeNull()
-    // No live record reads in historical mode — not even after settling.
+
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /A1 · Sample/ })).toBeTruthy()
     })

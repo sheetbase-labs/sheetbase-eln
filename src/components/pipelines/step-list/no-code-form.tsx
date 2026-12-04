@@ -29,7 +29,6 @@ import {
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
 
-/** The pickers of a no-code step. Each change hands back the whole form. */
 export function NoCodeFormFields({
   kind,
   form,
@@ -41,10 +40,10 @@ export function NoCodeFormFields({
   kind: NoCodeKind
   form: NoCodeForm
   onChange: (form: NoCodeForm) => void
-  /** Columns of the rows the step reads, when a try or run has shown them. */
+
   columns: string[]
   inputs: Array<{ name: string }>
-  /** Columns of each declared input, when known. */
+
   inputColumns: Record<string, string[]>
 }) {
   const listId = useId()
@@ -160,7 +159,6 @@ function ConditionRows({
         ) : null}
         {form.conditions.map((condition, index) => (
           <div
-            // The list has no ids of its own; a condition is its place in it.
             // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Conditions are edited in place and reordered never, so their position is their identity.
             key={index}
             className="flex flex-wrap items-center gap-1.5"

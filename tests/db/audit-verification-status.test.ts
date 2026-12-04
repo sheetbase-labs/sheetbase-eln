@@ -1,8 +1,3 @@
-/**
- * Every member of a workspace can read when its audit trail and signed records
- * were last found intact. The nightly check writes the result; this only reads it.
- */
-// @requirement VAL-AUD-02
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -56,7 +51,6 @@ describe('api.audit_verification_status', () => {
     )
     expect(before.rows[0].status).toBeNull()
 
-    // The scheduled runner connects as the function owner, with no user session.
     await migrator.query('select api.run_audit_verification($1)', [WS])
 
     const after = await member.query<{
@@ -80,7 +74,7 @@ describe('api.audit_verification_status', () => {
       'select api.audit_verification_status() as status',
     )
     expect(own.rows[0].status).not.toBeNull()
-    // The caller's workspace is the only one it can ask about.
+
     const stranger = await actor('avs-nobody', WS)
     await expectDenied(
       stranger.query('select api.audit_verification_status()'),

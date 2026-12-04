@@ -1,12 +1,3 @@
-/**
- * DSET-05 — server-side import flow handlers (store → recognise → map →
- * review → commit).
- *
- * The browser never parses the file. Bytes are streamed into object storage,
- * recorded with their sha256 before parsing, then parsed, mapped and reviewed
- * here. Commit goes through `api.commit_dataset_import`, which wraps the one
- * canonical Dataset batch writer and takes exactly one snapshot.
- */
 import { createHash } from 'node:crypto'
 import type { ObjectStorage } from '#/lib/file-storage'
 import {
@@ -67,13 +58,6 @@ function asRow<T>(body: T | { error: unknown }): T | undefined {
   return body as T
 }
 
-/**
- * PostgREST returns a RAISE EXCEPTION as `{ code, message, details, hint }`,
- * where `code` is the SQLSTATE or the function's `SBxxx`. Its `message` names
- * the cause that actually applied, so commit rejections surface it instead of
- * a canned sentence that may be false for this Dataset.
- */
-/** The fields a PostgREST refusal carries: its SQLSTATE or `SBxxx` code, or its plain message. */
 const raisedErrorSchema = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
@@ -98,11 +82,6 @@ function raisedRpcError(
   return undefined
 }
 
-/**
- * The retained file's parser receipt must name the same cause the RPC raised,
- * not a fixed "regulated Dataset" sentence. `SB107` covers three distinct
- * parser causes; each maps to its own receipt.
- */
 function parserFailureForRaisedError(error: {
   code: string
   message: string
@@ -166,13 +145,12 @@ interface FieldWire {
   logical_type: string
   nullable: boolean
   quantity: z.core.util.JSONType
-  /** A link column's target, as the schema version stores it. */
+
   relationship?: {
     target?: { modelKey?: string | null } | null
   } | null
 }
 
-/** Map header→field selections onto the coercion layer's mapping shape. */
 export function mappingsFromDocument(
   document: ImportMappingDocument,
   fields: ImportTargetField[],
@@ -193,7 +171,6 @@ export function mappingsFromDocument(
   })
 }
 
-/** The planned key joins the parser's configured source headers, if present. */
 export function plannedKeyFromRow(
   parser: ImportParserDefinition | null,
   row: Record<string, string>,
@@ -207,7 +184,6 @@ export function plannedKeyFromRow(
   return parts.length > 0 ? parts.join('/').slice(0, 200) : undefined
 }
 
-/** The unit a Dataset field's quantity carries, in whichever key it was stored under. */
 const quantitySchema = z.object({
   storageUnit: z.string().optional(),
   symbol: z.string().optional(),
@@ -237,7 +213,6 @@ export function toTargetFields(fields: FieldWire[]): ImportTargetField[] {
   }))
 }
 
-/** Column views for the map step: field, unit, examples and match status. */
 export function buildColumnViews(
   document: ImportMappingDocument,
   sheet: ImportSheet,
@@ -279,7 +254,6 @@ interface ReviewRpcRow {
   flags: Array<{ fieldId: string; kind: string; reason: string }>
 }
 
-/** Flags first, capped — the browser never receives every outcome row. */
 export function sampleReviewRows(
   rows: ReviewRpcRow[],
   sheet: ImportSheet,
@@ -376,7 +350,6 @@ export async function readAndParse(
     )
 
   if (layout && file.format !== 'xlsx') {
-    // A parser that describes its file's layout reads the text itself.
     const read = readWithLayout(new TextDecoder().decode(bytes), layout)
 
     const sheet: ImportSheet = {
@@ -413,7 +386,6 @@ function parserByKey(
   return IMPORT_PARSERS.find((parser) => parser.key === key) ?? null
 }
 
-/** A parser version whose signature names a connector engine: its connector runs it, never the generic reader. */
 const engineSignature = z.object({
   signature: z.looseObject({ engine: z.json() }),
 })
@@ -437,8 +409,6 @@ const canonicalReaderSchema = z.object({
   }),
 })
 
-/** Only structural definitions use this file reader; connector engine IDs are
- * executed by their connector, never relabelled as the generic import reader. */
 async function canonicalReaders(token: string, versionId?: string) {
   const response = await postgrestSelect<z.core.util.JSONType[]>(
     'parser_versions',
@@ -483,9 +453,7 @@ async function ensureParsers(
   workspaceId: string,
 ): Promise<Map<string, ImportParserSummary>> {
   const summaries = new Map<string, ImportParserSummary>()
-  // The shipped readers are approved parser versions in every workspace, the
-  // same ones the folder agent and connector pages read with. Only a reader
-  // that ships as a draft (see IMPORT_PARSERS) is registered as one here.
+
   await postgrestRpc(
     'ensure_builtin_parsers',
     { p_workspace_id: workspaceId },
@@ -531,13 +499,6 @@ async function ensureParsers(
   return summaries
 }
 
-/**
- * The stored-file view shared by the upload response and the addressable
- * re-read. Both derive it from the retained bytes, so a reloaded map/check step
- * sees exactly what the upload saw. A re-read passes `record: false`: parse
- * status and parser-failure receipts belong to the upload, not to every reload
- * of a linked import.
- */
 async function buildFileView(
   context: SessionAuthContext,
   storage: ObjectStorage,
@@ -628,8 +589,6 @@ async function buildFileView(
   }
 
   if (!parser) {
-    // A parser that describes its file's layout may read a file the plain
-    // table reader sees as noise (details above the header, a plate grid).
     for (const reader of canonical) {
       if (
         !reader.layout ||
@@ -710,9 +669,7 @@ async function buildFileView(
   })
 
   const draftOptions = draftParsers.length ? draftParsers : shippedDrafts
-  // Never print the found headers as the expected example: that is the reason
-  // recognition failed, not guidance. Name the drafts a matching file would
-  // need approved, or say that only approved versions recognise a file.
+
   const foundHeaders = sheet.headers.slice(0, 6).join(', ')
 
   const draftReason = draftOptions.length
@@ -748,13 +705,6 @@ async function buildFileView(
   }
 }
 
-/**
- * GET /api/import/files?fileId=… — re-derive the stored import view so the
- * map/check step is reloadable and linkable (R5-SURF-04). The URL identifies
- * the stored import file, the stable identity `commit_dataset_import` pins
- * (`p_file_id`); the file name is not an identity. Read-only, and the caller's
- * workspace scopes the lookup: an unknown or foreign id is a plain not-found.
- */
 export async function handleImportFileRead(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,
@@ -793,7 +743,6 @@ export async function handleImportFileRead(
   )
 }
 
-/** POST /api/import/files — store (checksum first), parse, recognise. */
 export async function handleImportFileUpload(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,
@@ -1075,19 +1024,13 @@ async function prepareImport(
   }
 }
 
-/** The rows an import would create, and the field its parser's control column maps to. */
 interface BuiltRows {
   mapped: MappedImport
   controlFieldId: string | null
 }
 
-/** Identifiers per lookup: 30 of them stay under the 500-character query limit. */
 const RECORD_LOOKUP_CHUNK = 30
 
-/**
- * The records a file's link columns name, by identifier. Reads through the
- * person's own token, so a record they cannot see is as unknown as a typo.
- */
 async function lookUpRecordIds(
   token: string,
   identifiers: string[],
@@ -1125,10 +1068,6 @@ async function lookUpRecordIds(
   return found
 }
 
-/**
- * Person columns read names as well as user ids, so the workspace's people
- * become the column's options.
- */
 async function withPeople(
   fields: ImportTargetField[],
   token: string,
@@ -1206,7 +1145,6 @@ function commitRows(mapped: MappedImport) {
   })
 }
 
-/** POST /api/import/review: the file, Dataset and mapping to check. */
 const reviewBodySchema = z.object({
   fileId: z.string().optional(),
   datasetId: z.string().optional(),
@@ -1216,7 +1154,6 @@ const reviewBodySchema = z.object({
   sheetName: z.string().nullish(),
 })
 
-/** POST /api/import/commit: the reviewed preview and the identity to write it under. */
 const commitBodySchema = reviewBodySchema.extend({
   parserId: z.string().nullish(),
   experimentRecordId: z.string().nullish(),
@@ -1224,7 +1161,6 @@ const commitBodySchema = reviewBodySchema.extend({
   idempotencyKey: z.string().optional(),
 })
 
-/** POST /api/import/review — server-side outcome computation, no writes. */
 export async function handleImportReview(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,
@@ -1362,7 +1298,6 @@ interface ImportReviewResponseSummary {
   skipped: number
 }
 
-/** POST /api/import/commit — canonical batch + one snapshot + one receipt. */
 export async function handleImportCommit(
   request: Request,
   deps: SessionAuthDeps = realSessionAuthDeps,
@@ -1432,8 +1367,6 @@ export async function handleImportCommit(
     )
   }
 
-  // Manual mapping is a parser too: the generic format reader plus the
-  // mapping frozen in the receipt. It never bypasses regulated approval.
   const registered = selectedReader
     ? { status: 200, body: selectedReader.summary }
     : await postgrestRpc<{
@@ -1520,9 +1453,6 @@ export async function handleImportCommit(
   const previewBody = asRow(preview.body)
   const outcome = previewBody?.summary
 
-  // Controls (skipped) are shown in the review but never written: "skipped
-  // (controls); nothing dropped silently" (DSET-05.4). The outcome index is
-  // the 1-based position in the row list.
   const skipped = new Set(
     (previewBody?.rows ?? [])
       .filter((row) => row.outcome === 'skipped')
@@ -1571,10 +1501,6 @@ export async function handleImportCommit(
   const result = asRow(committed.body)
 
   if (committed.status >= 400 || !result || result.ok !== true) {
-    // A raised RPC names the cause that actually applied; collapsing every
-    // failure into one sentence reports a cause that may be false for this
-    // Dataset (DSET-06.2). Surface the raised message and keep any parser
-    // receipt in step with the cause that was actually raised.
     const raised =
       committed.status >= 400 ? raisedRpcError(committed.body) : undefined
 

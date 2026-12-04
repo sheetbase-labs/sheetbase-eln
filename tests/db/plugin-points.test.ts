@@ -1,8 +1,3 @@
-/**
- * Extension runner points, against real Postgres: the SQL manifest validator
- * agrees with the TypeScript one, the per-point switch is admin only and
- * audited, and secrets are not readable through the API.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { validateExtensionManifest } from '#/lib/extensions/manifest'
@@ -45,7 +40,6 @@ function exampleFiles(dir = '', out: Record<string, string> = {}) {
   return out
 }
 
-/** The stored manifest of the example plugin, as the install page builds it. */
 const sample = () =>
   structuredClone(buildPluginPackage(exampleFiles()).manifest) as any
 
@@ -137,8 +131,7 @@ describe('the data and search points in SQL', () => {
     valid: boolean
     manifest: { provides: Record<string, unknown> }
   }>
-  // The database checks the stored manifest; whether a function exists in the
-  // package's files is a package check, made before anything is stored.
+
   const packageOnly = new Set([
     'connectors: a parse function that does not exist',
     'barcode-formats: parse points at nothing',

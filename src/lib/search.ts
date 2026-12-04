@@ -1,23 +1,3 @@
-/**
- * Scientific search library (SCI-008, decision 0033).
- *
- * Provides the application-boundary types and helpers that sit on top of the
- * `api.search` RPC:
- *
- * - typed search result shapes (wire → domain mapping);
- * - block text extraction (a client-side copy of the PL/pgSQL `extract_jsonb_text`, kept
- *   in step by tests/db/search-text-mirror.test.ts, for
- *   client-side use and unit testing);
- * - search filter validation and RPC argument building;
- * - matched-context rendering (converts ts_headline `<b>` tags to safe React
- *   elements);
- * - deep link generation from result kind and project;
- * - TanStack Query key helpers.
- *
- * PostgreSQL and RLS remain authoritative. These helpers improve the UI and
- * drive validation; they must not be the only access-control boundary.
- */
-
 import { recordKindName } from '#/lib/record-kind-names'
 import { t } from '#/copy'
 import { z } from 'zod'
@@ -31,10 +11,6 @@ import { andFilters, decodeFilter, filterToRpc } from '#/lib/search-filter'
 import type { FilterParam, SearchSort } from '#/lib/search-filter'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 import { now as appNow } from '#/lib/clock'
-
-// ---------------------------------------------------------------------------
-// Wire shape (snake_case, as returned by PostgREST from the api.search RPC).
-// ---------------------------------------------------------------------------
 
 export interface SearchResultWire {
   result_type: string
@@ -53,19 +29,15 @@ export interface SearchResultWire {
   rank: string
   deep_link: string
   total_count: string
-  /** The thing a nested hit sits in: the sheet a comment is on, the dataset a row is in. */
+
   parent_title?: string | null
-  /** The per-type values the object carries, keyed as the filter builder reads them. */
+
   fields?: ModelFieldRecordValues['customFields'] | null
-  /** A notebook found by an embedded file's text: the block holding that file. */
+
   matched_block_id?: string | null
-  /** ...and the file's name. */
+
   matched_file_name?: string | null
 }
-
-// ---------------------------------------------------------------------------
-// Domain shape (camelCase, consumed by the UI).
-// ---------------------------------------------------------------------------
 
 export type SearchResultType =
   | 'record'
@@ -89,7 +61,6 @@ export type SearchResultType =
   | 'parser'
   | 'person'
 
-/** Object classes the global search covers. */
 export const SEARCH_RESULT_TYPES = [
   'record',
   'file',
@@ -131,7 +102,7 @@ export type MatchedField =
 
 export interface SearchResult {
   resultType: SearchResultType
-  /** Object-class identity; comment hits carry a Comment UUID, not a Record UUID. */
+
   recordId: string
   kind: string
   identifier: string
@@ -147,22 +118,17 @@ export interface SearchResult {
   rank: number
   deepLink: string
   totalCount: number
-  /** What a nested hit (comment, row, block) sits in; empty for top-level hits. */
+
   parentTitle: string
-  /** Per-type values, as `api.search` returns them for the filter builder. */
+
   fields: NonNullable<SearchResultWire['fields']>
-  /** The file block a notebook hit was found through, or null. */
+
   matchedBlockId: string | null
-  /** The name of the embedded file that matched, or empty. */
+
   matchedFileName: string
 }
 
-/** A search result; kept as a named alias for callers that cite the RPC row. */
 export type RpcSearchResult = SearchResult & { resultType: SearchResultType }
-
-// ---------------------------------------------------------------------------
-// Filters.
-// ---------------------------------------------------------------------------
 
 export interface SearchFilters {
   query: string
@@ -174,24 +140,17 @@ export interface SearchFilters {
   dateTo?: string
   limit?: number
   offset?: number
-  /** Object-class facet: narrows the search to one result type. */
+
   resultType?: SearchResultTypeFilter
-  /**
-   * Archived scope. `false` (or omitted by a caller that sets it) asks the RPC
-   * for live work only; `true` includes archived objects, flagged on each row.
-   * This is a query property pushed to `p_include_archived`, never a
-   * browser-side filter (R5-SHELL-04).
-   */
+
   includeArchived?: boolean
-  /** The builder's filter tree, ANDed with everything above. */
+
   filter?: GroupNode
   sort?: SearchSort
 }
 
-/** Object-class facet value for the search RPC. */
 export type SearchResultTypeFilter = (typeof SEARCH_RESULT_TYPES)[number]
 
-/** Record kinds that can be filtered. Matches the chk_records_kind constraint. */
 export const SEARCHABLE_KINDS = [
   'experiment',
   'protocol_template',
@@ -204,10 +163,6 @@ export const SEARCHABLE_KINDS = [
 ] as const
 
 export type SearchableKind = (typeof SEARCHABLE_KINDS)[number]
-
-// ---------------------------------------------------------------------------
-// Wire → domain mapper.
-// ---------------------------------------------------------------------------
 
 export function toSearchResult(row: SearchResultWire): RpcSearchResult {
   const resultType =
@@ -240,21 +195,10 @@ export function toSearchResult(row: SearchResultWire): RpcSearchResult {
   }
 }
 
-/** Open a notebook at the block a hit was found in (`#block-<id>`). */
 function withBlockAnchor(link: string, blockId: string | null | undefined) {
   return blockId && !link.includes('#') ? `${link}#block-${blockId}` : link
 }
 
-// ---------------------------------------------------------------------------
-// RPC argument builder.
-// ---------------------------------------------------------------------------
-
-/**
- * Build the arguments object for the `api.search` RPC from UI filters.
- * Strips empty/undefined values so the RPC defaults apply. Validates that
- * kind is a known record kind and resultType a known object class if
- * provided.
- */
 type SearchRpcArgs = {
   p_query: string
   p_limit: number
@@ -292,8 +236,6 @@ export function buildSearchRpcArgs(filters: SearchFilters): SearchRpcArgs {
 
   if (filters.resultType) args.p_result_type = filters.resultType
 
-  // The archived scope is only sent when the caller states it, so a caller that
-  // has no opinion keeps the RPC default rather than silently hiding work.
   if (filters.includeArchived !== undefined)
     args.p_include_archived = filters.includeArchived
   const filter = filterToRpc(filters.filter)
@@ -304,13 +246,6 @@ export function buildSearchRpcArgs(filters: SearchFilters): SearchRpcArgs {
 
   return args
 }
-
-// ---------------------------------------------------------------------------
-// Result grouping (SRCH-02).
-//
-// One grouping shared by the results page and the ⌘K palette so the two
-// surfaces never disagree about which section a result belongs to.
-// ---------------------------------------------------------------------------
 
 export const SEARCH_RESULT_GROUPS = [
   'Samples',
@@ -334,7 +269,6 @@ export const SEARCH_RESULT_GROUPS = [
 
 export type SearchResultGroup = (typeof SEARCH_RESULT_GROUPS)[number]
 
-/** The heading shown for a result group; the group itself stays the key. */
 export function searchResultGroupLabel(group: SearchResultGroup): string {
   switch (group) {
     case 'Samples':
@@ -374,10 +308,6 @@ export function searchResultGroupLabel(group: SearchResultGroup): string {
   }
 }
 
-/**
- * Canonical design section for a result. Samples win over the generic Records
- * bucket; rows and notebook text win over their owning record.
- */
 export function searchResultGroup(
   result: Pick<SearchResult, 'resultType' | 'kind' | 'matchedField'>,
 ): SearchResultGroup {
@@ -434,17 +364,12 @@ export function searchResultGroup(
 
 export interface SearchResultGroupBucket {
   group: SearchResultGroup
-  /** Results shown for this group (at most `maxPerGroup`). */
+
   results: SearchResult[]
-  /** Results in this group before truncation. */
+
   total: number
 }
 
-/**
- * Group results into the design sections, preserving canonical group order and
- * input order within each group. `maxPerGroup` truncates the displayed rows
- * (the palette uses this) while `total` stays honest for the header count.
- */
 export function groupSearchResults(
   results: SearchResult[],
   maxPerGroup?: number,
@@ -473,16 +398,6 @@ export function groupSearchResults(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Scope filtering (SRCH-02).
-//
-// The `search` RPC pushes `p_project_id` down for records, datasets and
-// sheets, but Notebook Templates are workspace-level and ignore it. Filtering
-// the returned page by project keeps a project-scoped palette or results page
-// honest.
-// ---------------------------------------------------------------------------
-
-/** The sentinel scope value meaning "search every project". */
 export const SEARCH_SCOPE_ALL = 'all'
 
 export function filterBySearchScope(
@@ -494,15 +409,6 @@ export function filterBySearchScope(
   return results.filter((result) => result.projectId === projectId)
 }
 
-// ---------------------------------------------------------------------------
-// New-tab URL (SRCH-02).
-// ---------------------------------------------------------------------------
-
-/**
- * Resolve a result or action destination to an absolute URL for
- * `window.open(..., '_blank')`. Pure so the new-tab behaviour is testable
- * without a browser.
- */
 export function searchResultNewTabUrl(
   deepLink: string,
   origin: string,
@@ -514,24 +420,15 @@ export function searchResultNewTabUrl(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Contextual actions (SRCH-02).
-//
-// Actions are registered by result kind, exactly as the design's "Actions"
-// section. They are rendered below the grouped results and only offered when
-// the current page proves the kind is present.
-// ---------------------------------------------------------------------------
-
 export interface SearchContextAction {
   id: string
   label: string
-  /** Route path without a query string, e.g. `/samples`. */
+
   to: string
-  /** Router search params for the destination. */
+
   search?: Record<string, string | number | boolean>
 }
 
-/** Build the href for an action, used for the ⌘↵ new-tab case. */
 export function searchActionHref(action: SearchContextAction): string {
   const params = new URLSearchParams()
 
@@ -544,11 +441,6 @@ export function searchActionHref(action: SearchContextAction): string {
   return query ? `${action.to}?${query}` : action.to
 }
 
-/**
- * Derive contextual actions from the current RPC page. A sample result offers
- * the sample register flow; the identifier in the label is the matched
- * sample, not the raw query.
- */
 export function contextualSearchActions(
   results: SearchResult[],
 ): SearchContextAction[] {
@@ -574,33 +466,27 @@ export function contextualSearchActions(
   return actions
 }
 
-// ---------------------------------------------------------------------------
-// URL filters → RPC filters (SRCH-02).
-// ---------------------------------------------------------------------------
-
-/** Page size for the results page, passed through as `p_limit`/`p_offset`. */
 export const SEARCH_PAGE_SIZE = 20
 
 export interface SearchUrlFilterInput {
   q?: string
-  /** Facet chips (group labels) selected on the results page. */
+
   type?: string[]
-  /** Selected project IDs. Multiple selections fall back to client filtering. */
+
   project?: string[]
   updated?: 'any' | '7d'
-  /** Owner (creator) user id; narrows the search to records they created. */
+
   owner?: string
-  /** Inclusive first day (yyyy-mm-dd) an object was last touched. */
+
   from?: string
-  /** Inclusive last day (yyyy-mm-dd) an object was last touched. */
+
   to?: string
   archived?: boolean
-  /** The builder's filter tree (the `filter` URL value, decoded). */
+
   filter?: GroupNode
   sort?: SearchSort
 }
 
-/** Object classes behind the groups that are not one of the original facets. */
 const GROUP_OBJECT_TYPES = new Map<string, string[]>([
   ['Instruments', ['instrument', 'instrument_run']],
   ['Bookings', ['booking']],
@@ -612,10 +498,8 @@ const GROUP_OBJECT_TYPES = new Map<string, string[]>([
   ['Parsers', ['parser']],
 ])
 
-/** A calendar day as written by an `<input type="date">`. */
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-/** The day if it is a real calendar day, else undefined. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw router input is decoded here; invalid and non-string days remain absent.
 export function parseSearchDay(value: unknown): string | undefined {
   const day = z.string().safeParse(value)
@@ -630,12 +514,10 @@ export function parseSearchDay(value: unknown): string | undefined {
     : undefined
 }
 
-/** UTC start of a day, or the end of it when `endOfDay`. */
 function dayBoundary(day: string, endOfDay: boolean): string {
   return `${day}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`
 }
 
-/** Start-of-day UTC anchor so the same URL yields a stable RPC date filter. */
 function updatedDateFrom(
   updated: SearchUrlFilterInput['updated'],
 ): string | undefined {
@@ -647,11 +529,6 @@ function updatedDateFrom(
   return from.toISOString()
 }
 
-/**
- * Map URL facets onto the single-valued RPC filters. The RPC accepts one
- * `p_result_type` and one `p_kind`; only an unambiguous single facet is pushed
- * down. Everything else stays a client-side filter so results are never lost.
- */
 export function urlFiltersToSearchFilters(
   input: SearchUrlFilterInput,
   offset: number,
@@ -708,8 +585,7 @@ export function urlFiltersToSearchFilters(
   if (input.filter && !filters.filter) filters.filter = input.filter
 
   if (input.sort) filters.sort = input.sort
-  // An explicit range wins over the "last 7 days" shortcut; the two are one
-  // facet in the UI, so only one of them is ever set at a time.
+
   const day = parseSearchDay(input.from)
 
   const dateFrom = day
@@ -722,23 +598,12 @@ export function urlFiltersToSearchFilters(
   if (lastDay) filters.dateTo = dayBoundary(lastDay, true)
 
   if (input.owner) filters.ownerId = input.owner
-  // Archived is a scope, not a client-side filter: the URL facet becomes the
-  // RPC's p_include_archived so the boundary is authoritative (R5-SHELL-04).
+
   filters.includeArchived = input.archived === true
 
   return filters
 }
 
-/**
- * Apply the URL facets to an RPC page. The server narrowing can be a superset
- * (for example `Records` still returns samples), so this is the authoritative
- * filter that matches the design's facet semantics.
- *
- * The archived scope is deliberately absent: it is carried by the query
- * (`includeArchived` → `p_include_archived`) so archived objects are never
- * filtered in the browser (R5-SHELL-04). By the time a page arrives here,
- * `input.archived` has already been applied at the boundary.
- */
 export function filterSearchResults(
   results: SearchResult[],
   input: SearchUrlFilterInput,
@@ -779,14 +644,6 @@ export function filterSearchResults(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Deep link generation.
-// ---------------------------------------------------------------------------
-
-/**
- * Generate a stable deep link for a search result. Matches the deep_link
- * column returned by the RPC so the client and server agree.
- */
 export function searchResultDeepLink(
   resultType: SearchResultType,
   recordId: string,
@@ -795,11 +652,6 @@ export function searchResultDeepLink(
   return searchResultDestination(resultType, recordId, ownerScopedLink)
 }
 
-/**
- * Parse the ts_headline output (which uses `<b>` tags for highlighting) into
- * an array of plain text segments and highlight segments, so the UI can
- * render highlights safely without dangerouslySetInnerHTML.
- */
 export interface ContextSegment {
   text: string
   highlighted: boolean
@@ -834,9 +686,6 @@ export function parseMatchedContext(context: string): ContextSegment[] {
   return segments
 }
 
-/**
- * Human-readable label for a matched field, shown in the result row.
- */
 export const MATCHED_FIELD_LABELS: Record<MatchedField, string> = {
   title: t('projects.search.matchedInTitle'),
   identifier: t('projects.search.matchedInIdentifier'),
@@ -861,17 +710,6 @@ export function matchedFieldLabel(field: string): string {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Block text extraction (a client-side copy of internal.extract_jsonb_text,
-// compared with it by tests/db/search-text-mirror.test.ts). The DB function is the authority for indexing; this
-// TypeScript function is for testing and potential client-side preview.
-// ---------------------------------------------------------------------------
-
-/**
- * Extract searchable plain text from a block payload. For rich_text blocks,
- * uses the canonical `richTextToPlainText` (ADR 0025). For other block types,
- * extracts string values from known payload fields.
- */
 export function extractBlockText(
   type: string,
   payload: NotebookBlock['payload'] | null,
@@ -996,11 +834,6 @@ function extractFromArrayField(
     .join(' ')
 }
 
-/**
- * Recursively extract all string values from a JSONB-like object. Finds the same
- * words as the PL/pgSQL `internal.extract_jsonb_text`; tests/db/search-text-mirror.test.ts
- * compares them.
- */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Permissive text-extraction boundary, not JSON validation: native objects and scientific numeric values remain accepted.
 export function extractAllStrings(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -1020,14 +853,6 @@ export function extractAllStrings(value: unknown): string {
   return ''
 }
 
-// ---------------------------------------------------------------------------
-// Data fetching.
-// ---------------------------------------------------------------------------
-
-/**
- * Execute a search through the same-origin /api/db proxy. Returns typed
- * domain results. The RPC returns an array of SearchResultWire rows.
- */
 export function executeSearch(
   client: DataClient,
   filters: SearchFilters,
@@ -1037,33 +862,19 @@ export function executeSearch(
   return client
     .rpc<SearchResultWire | SearchResultWire[]>('search', args)
     .then((raw) => {
-      // PostgREST returns an array for table-returning functions.
       const rows = Array.isArray(raw) ? raw : [raw]
 
       return rows.map(toSearchResult)
     })
 }
 
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
-
 export const searchQueryKeys = {
-  /**
-   * Every filter the `search` RPC reads is part of the key, derived from the
-   * filter object instead of listed by hand: a filter cannot change the request
-   * while leaving the cache entry it belongs to unchanged. `includeArchived`
-   * was missing from the hand-written list, so "Include archived" served the
-   * previous page's cache and never re-ran the search (R5-SHELL-04).
-   */
   search: (filters: SearchFilters) => {
     const parts: (string | number | boolean)[] = ['search-001', 'search']
 
     for (const [name, value] of Object.entries(filters).sort(([a], [b]) =>
       a < b ? -1 : a > b ? 1 : 0,
     )) {
-      // The filter tree is an object: `String()` would make every tree
-      // "[object Object]", so editing an applied filter served the old page.
       if (value !== undefined)
         parts.push(
           `${name}=${name === 'filter' ? JSON.stringify(value) : String(value)}`,
@@ -1074,27 +885,8 @@ export const searchQueryKeys = {
   },
 }
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Relevance ranking tiers.
-//
-// The RPC already weights title/identifier as tsvector weight A, so ts_rank
-// tends to surface them first. But "predictably" (checkbox 2) means exact
-// identifier matches ALWAYS come first, then structured matches, then fuzzy
-// text — not just usually. We derive a tier from the matched_field and sort
-// by (tier, rank) client-side so the ordering is deterministic regardless of
-// ts_rank score variations.
-// ---------------------------------------------------------------------------
-
 export type MatchTier = 0 | 1 | 2 | 3 | 4
 
-/**
- * Tier hierarchy:
- *   0 — exact identifier match (query equals or is a substring of identifier)
- *   1 — identifier field match (partial FTS match on identifier)
- *   2 — title field match
- *   3 — structured match (tags, status, kind)
- *   4 — fuzzy text match (block_text, file_metadata, properties, relationship)
- */
 export function matchTierForField(
   field: string,
   query: string,
@@ -1103,7 +895,6 @@ export function matchTierForField(
   const q = query.trim().toLowerCase()
 
   if (q && field === 'identifier') {
-    // Exact identifier match: the query is the identifier or a substring of it.
     if (identifier.toLowerCase().includes(q)) return 0
 
     return 1
@@ -1116,11 +907,6 @@ export function matchTierForField(
   return 4
 }
 
-/**
- * Rank results by match tier first, then by ts_rank (relevance score), then
- * by updated_at descending. This guarantees exact identifier and structured
- * matches appear before fuzzy text matches.
- */
 export function rankByTier(
   results: SearchResult[],
   query: string,
@@ -1128,7 +914,6 @@ export function rankByTier(
   const q = query.trim()
 
   if (!q) {
-    // Browse mode: keep updated_at order (RPC default).
     return [...results].sort(
       (a, b) =>
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
@@ -1147,15 +932,6 @@ export function rankByTier(
   })
 }
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Saved queries (client-side, localStorage, per workspace).
-//
-// Saved queries are persisted in localStorage scoped by workspace ID so they
-// don't leak across workspaces. No DB table needed — the task explicitly
-// allows localStorage for this.
-// ---------------------------------------------------------------------------
-
-/** The results-page facets a saved search restores (the URL search params). */
 export interface SavedSearchFacets {
   type?: string[]
   project?: string[]
@@ -1164,13 +940,10 @@ export interface SavedSearchFacets {
   from?: string
   to?: string
   archived?: boolean
-  /** The builder's filter tree as the compact `filter` URL value. */
+
   filter?: FilterParam
   sort?: SearchSort
-  /**
-   * The words typed, kept apart from the stored query because that column
-   * cannot be empty: a search of filters alone is saved under a stand-in.
-   */
+
   text?: string
 }
 
@@ -1178,9 +951,9 @@ export interface SavedQuery {
   id: string
   name: string
   query: string
-  /** Facets the results page had when the search was saved. */
+
   facets?: SavedSearchFacets
-  /** Object-class facet ('' = all). Older saved entries may omit it. */
+
   type?: string
   kind: string
   projectId: string
@@ -1188,11 +961,11 @@ export interface SavedQuery {
   ownerId: string
   dateRange: string
   ts: number
-  /** Who can see it: only the person who saved it, or everyone in the workspace. */
+
   visibility?: 'private' | 'workspace'
-  /** The person who saved it (account searches only). */
+
   savedBy?: string
-  /** When this person last opened it, if they have. */
+
   lastUsed?: number
 }
 
@@ -1234,7 +1007,7 @@ export function saveQuery(
   params: Omit<SavedQuery, 'id' | 'ts'>,
 ): SavedQuery[] {
   const existing = loadSavedQueries(workspaceId)
-  // Deduplicate by name + query + filters.
+
   const dedupKey = `${params.name}|${params.query}|${params.type ?? ''}|${params.kind}|${params.projectId}|${params.status}|${params.ownerId}|${params.dateRange}|${JSON.stringify(params.facets ?? null)}`
 
   const filtered = existing.filter((s) => {
@@ -1276,15 +1049,6 @@ export function deleteSavedQuery(
   return next
 }
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Semantic suggestions with clear provenance.
-//
-// Suggestions are derived ONLY from the already-fetched, RLS-filtered search
-// results — never from separate queries that could leak restricted counts or
-// snippets. Each suggestion carries a human-readable provenance label so the
-// user understands why it was offered.
-// ---------------------------------------------------------------------------
-
 export type SuggestionKind = 'identifier' | 'tag' | 'type'
 
 export interface SearchSuggestion {
@@ -1292,17 +1056,12 @@ export interface SearchSuggestion {
   kind: SuggestionKind
   label: string
   provenance: string
-  /** The query string to apply when the suggestion is accepted. */
+
   applyQuery: string
-  /** Optional kind filter to apply. */
+
   applyKind?: string
 }
 
-/**
- * Derive semantic suggestions from the current search results. Only offers
- * suggestions when their provenance is clear — i.e. they are directly
- * backed by visible results the user can already see.
- */
 export function deriveSuggestions(
   results: SearchResult[],
   query: string,
@@ -1313,8 +1072,6 @@ export function deriveSuggestions(
   const suggestions: SearchSuggestion[] = []
   const seen = new Set<string>()
 
-  // 1. Identifier suggestions: if the query partially matches an identifier,
-  //    offer the exact identifier.
   for (const r of results) {
     if (
       r.matchedField === 'identifier' &&
@@ -1335,11 +1092,7 @@ export function deriveSuggestions(
     }
   }
 
-  // 2. Tag suggestions: if results matched on tags, offer to refine.
   for (const r of results) {
-    // Tags are not in the search result shape, but the matched_field 'tags'
-    // tells us the result matched on tags. We can offer the query as a tag
-    // search suggestion.
     if (r.matchedField === 'tags') {
       const key = `tag-${r.identifier}`
 
@@ -1360,7 +1113,6 @@ export function deriveSuggestions(
     }
   }
 
-  // 3. Type suggestions: if results span multiple kinds, offer to filter.
   const kindCounts = new Map<string, number>()
 
   for (const r of results) {
@@ -1412,17 +1164,6 @@ function kindLabelForSuggestion(kind: string): string {
   )
 }
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — URL search parameter helpers.
-//
-// The route uses validateSearch + useSearch + useNavigate so filter and query
-// state lives in the URL. This makes searches shareable without embedding
-// secrets — only public filter dimensions (query, kind, project, status,
-// owner, date range, sort, selected result) are in the URL. No tokens,
-// session IDs, or internal IDs beyond the project/record IDs that are
-// already part of the application's public URL space.
-// ---------------------------------------------------------------------------
-
 export interface SearchUrlParams {
   q: string
   type: string
@@ -1447,10 +1188,6 @@ export const SEARCH_URL_DEFAULTS: SearchUrlParams = {
   selected: '',
 }
 
-/**
- * Parse and validate URL search params, applying defaults for missing/invalid
- * values. Used by the route's validateSearch.
- */
 const searchUrlSchema = z.object({
   q: z.string().catch(''),
   type: z.enum(SEARCH_RESULT_TYPES).or(z.literal('')).catch(''),
@@ -1479,19 +1216,11 @@ export function parseSearchUrl(search: SearchUrlInput): SearchUrlParams {
   return searchUrlSchema.parse(search)
 }
 
-/**
- * Serialize search params back to a plain object for navigate(). Strips
- // empty/default values so the URL stays clean.
- */
 export function serializeSearchUrl(
   params: Partial<SearchUrlParams>,
 ): SearchUrlParams {
   return { ...SEARCH_URL_DEFAULTS, ...params }
 }
-
-// ---------------------------------------------------------------------------
-// "Did you mean" (SRCH-01.4)
-// ---------------------------------------------------------------------------
 
 export interface DidYouMeanSuggestion {
   id: string
@@ -1512,10 +1241,6 @@ export async function searchDidYouMean(
     p_include_archived: includeArchived,
   })
 }
-
-// ---------------------------------------------------------------------------
-// Cell and file-content search (SRCH-01.2, SRCH-01.3)
-// ---------------------------------------------------------------------------
 
 export interface CellMatch {
   dataset_id: string
@@ -1561,12 +1286,6 @@ export async function searchFileContents(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Saved searches on the results page: the URL is the single description of a
-// search, so saving stores it and applying a saved search navigates to it.
-// ---------------------------------------------------------------------------
-
-/** The results page's URL search for a saved query. */
 export function savedQueryToSearch(saved: SavedQuery): {
   q: string
 } & SavedSearchFacets {
@@ -1599,7 +1318,6 @@ export function savedQueryToSearch(saved: SavedQuery): {
   return search
 }
 
-/** The facets of the results page worth keeping with a saved search. */
 export function facetsOfSearch(
   search: { q: string } & SavedSearchFacets,
 ): SavedSearchFacets {
@@ -1627,7 +1345,6 @@ export function facetsOfSearch(
   return facets
 }
 
-/** Save the results page's current search under a name, in this browser. */
 export function saveCurrentSearch(
   workspaceId: string,
   name: string,
@@ -1645,11 +1362,6 @@ export function saveCurrentSearch(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Saved searches on the person's account. They follow the person to a new
-// machine; the browser copy above is only what an earlier version left behind.
-// ---------------------------------------------------------------------------
-
 interface SavedSearchWire {
   id: string
   name: string
@@ -1658,7 +1370,7 @@ interface SavedSearchWire {
   created_at: string
   visibility?: 'private' | 'workspace'
   user_id?: string
-  /** The person's own use of it; row security leaves only their row. */
+
   saved_search_uses?: { last_used_at: string }[]
 }
 
@@ -1685,7 +1397,6 @@ function savedQueryFromWire(row: SavedSearchWire): SavedQuery {
 export const savedSearchQueryKey = (workspaceId: string) =>
   ['saved-searches', workspaceId] as const
 
-/** The person's saved searches, newest first. */
 export function fetchSavedSearches(client: DataClient): Promise<SavedQuery[]> {
   return client
     .list<SavedSearchWire>(
@@ -1717,12 +1428,11 @@ export function saveSearchOnAccount(
     p_query: search.q.trim(),
     p_facets: facetsOfSearch(search),
     p_visibility: visibility,
-    // What the API runs: the same inputs the results page sends to `search`.
+
     p_arguments: args,
   })
 }
 
-/** Note that the person opened a saved search, so it ranks as recently used. */
 export function touchSavedSearch(
   client: DataClient,
   id: string,
@@ -1730,10 +1440,6 @@ export function touchSavedSearch(
   return client.rpc<void>('touch_saved_search', { p_id: id })
 }
 
-/**
- * The searches to offer first: the ones opened most recently, then the newest
- * saved, so a person who has opened nothing yet still sees something.
- */
 export function recentSavedSearches(
   saved: readonly SavedQuery[],
   count: number,
@@ -1743,7 +1449,6 @@ export function recentSavedSearches(
     .slice(0, count)
 }
 
-/** Share a saved search with the workspace, or take it back to private. */
 export function setSavedSearchVisibility(
   client: DataClient,
   id: string,
@@ -1776,11 +1481,6 @@ export function deleteSavedSearchOnAccount(
   return client.rpc<void>('delete_saved_search', { p_id: id })
 }
 
-/**
- * Move searches an earlier version kept in this browser onto the account, then
- * forget the browser copy. Returns how many moved. Oldest first, so the account
- * keeps them in their original order.
- */
 export async function moveBrowserSavedSearches(
   client: DataClient,
   workspaceId: string,
@@ -1805,11 +1505,6 @@ export async function moveBrowserSavedSearches(
   return local.length
 }
 
-// ---------------------------------------------------------------------------
-// Facet counts. The server counts every match; the page only holds one page of
-// them, so counting what it has loaded understates both the types and projects.
-// ---------------------------------------------------------------------------
-
 interface SearchFacetWire {
   result_type: string
   kind: string
@@ -1824,8 +1519,6 @@ export interface SearchFacetRow {
   count: number
 }
 
-/** How many matches there are for each type and project, over the whole match
- * set rather than the page loaded. */
 export function fetchSearchFacets(
   client: DataClient,
   filters: SearchFilters,
@@ -1854,11 +1547,6 @@ export function fetchSearchFacets(
     )
 }
 
-/**
- * The counts the facet column shows: types counted under the chosen projects
- * and projects counted under the chosen types, so choosing one does not hide
- * what the other would have found.
- */
 export function summariseSearchFacets(
   rows: readonly SearchFacetRow[],
   chosen: { type?: readonly string[]; project?: readonly string[] },

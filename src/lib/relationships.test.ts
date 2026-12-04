@@ -1,9 +1,3 @@
-/**
- * KNOW-01 — relationships aggregation tests.
- *
- * Incoming/outgoing reads, typed labels, lifecycle mapping and
- * invisible-target handling against a fake DataClient (no network, no DB).
- */
 import { describe, expect, it } from 'vitest'
 
 import type { DataClient } from './data-client'
@@ -18,10 +12,6 @@ import {
   relationshipCounterpartyIds,
 } from './relationships'
 import type { RelationshipEndpoint } from './relationships'
-
-// ---------------------------------------------------------------------------
-// Fixtures.
-// ---------------------------------------------------------------------------
 
 function recordWire(
   id: string,
@@ -83,13 +73,11 @@ function endpoint(
   }
 }
 
-/** One canned answer this fake client gives when a query contains `part`. */
 interface CannedRoute {
   match: (resource: string, query: string) => boolean
   rows: unknown[]
 }
 
-/** Fake DataClient routing on (resource, query-substring) matchers. */
 function fakeClient(routes: CannedRoute[], calls: string[] = []): DataClient {
   const list = async <T>(resource: string, query = ''): Promise<T[]> => {
     calls.push(`${resource} ${query}`)
@@ -119,10 +107,6 @@ const on = (resource: string, part: string, rows: unknown[]): CannedRoute => ({
   match: (r, q) => r === resource && q.includes(part),
   rows,
 })
-
-// ---------------------------------------------------------------------------
-// Readers.
-// ---------------------------------------------------------------------------
 
 describe('fetchIncomingLinksForRecord', () => {
   it('queries by target_record_id and maps through the shared toLink', async () => {
@@ -322,13 +306,13 @@ describe('fetchRelationshipLinks', () => {
           target_record_id: 'rec-1',
           link_type: 'general',
         }),
-        // Same link id as an outgoing row: deduped to the outgoing side.
+
         linkWire('out-1', {
           source_record_id: 'rec-1',
           target_record_id: 'rec-2',
           link_type: 'sample',
         }),
-        // Self-loop: already counted as outgoing, dropped here.
+
         linkWire('self', {
           source_record_id: 'rec-1',
           target_record_id: 'rec-1',
@@ -424,10 +408,6 @@ describe('fetchRelationshipEndpoints', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Aggregation.
-// ---------------------------------------------------------------------------
-
 describe('lifecycleToRowState', () => {
   it('maps endpoints and absence to the honest row states', () => {
     expect(lifecycleToRowState(endpoint('a'), true)).toBe('available')
@@ -445,7 +425,7 @@ describe('lifecycleToRowState', () => {
     ).toBe('deleted')
     expect(lifecycleToRowState(null, true)).toBe('permission-restricted')
     expect(lifecycleToRowState(null, false)).toBe('missing')
-    // Deleted outranks archived when both are set.
+
     expect(
       lifecycleToRowState(
         endpoint('a', {
@@ -606,7 +586,7 @@ describe('buildRelationshipRows', () => {
     )
 
     const byId = new Map(outgoing.map((r) => [r.linkId, r]))
-    // Sample counterparty resolves through the samples surface.
+
     expect(byId.get('out-1')).toMatchObject({
       title: 'Cell line',
       identifier: 'SMP-2',
@@ -629,7 +609,7 @@ describe('buildRelationshipRows', () => {
       destination: null,
     })
     expect(incoming).toHaveLength(1)
-    // Invisible counterparty: generic title, no identifier, no destination.
+
     expect(incoming[0]).toMatchObject({
       direction: 'incoming',
       otherRecordId: 'rec-hidden',
@@ -744,7 +724,7 @@ describe('buildRelationshipRows duplicates and metadata', () => {
           createdAt: '2026-08-04T00:00:00Z',
           createdByUserId: 'user-1',
         },
-        // Same counterparty, different link type: a distinct edge.
+
         {
           id: 'other-type',
           sourceRecordId: 'rec-1',
@@ -763,7 +743,7 @@ describe('buildRelationshipRows duplicates and metadata', () => {
   it('collapses exact-duplicate edges into one row with a count', () => {
     const { outgoing } = buildRelationshipRows('rec-1', dupeLinks(), endpoints)
     expect(outgoing).toHaveLength(2)
-    // Oldest-first: the surviving row is the earliest edge.
+
     expect(outgoing[0]).toMatchObject({
       linkId: 'dup-1',
       duplicateCount: 2,

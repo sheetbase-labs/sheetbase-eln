@@ -29,8 +29,6 @@ import {
 import { requestPublication, setLakeSettings } from './open-data/client'
 import type { UpkeepAction, UpkeepActionResult } from './assistant-upkeep'
 
-/** Runs an upkeep card's action. Loaded only in the browser, when a button is pressed. */
-
 export async function runUpkeepAction(
   client: DataClient,
   action: UpkeepAction,

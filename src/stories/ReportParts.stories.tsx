@@ -24,12 +24,6 @@ import type {
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The report builder's parts (`src/components/reports/`): the registry
- * list, the report as a reader sees it, each section card, the two "add a
- * section" dialogs, the dialog that starts a report, and the documents
- * generated from one.
- */
 const RECORD_ID = '00000000-0000-4000-8000-00000000e701'
 const DEFINITION_ID = '00000000-0000-4000-8000-00000000e702'
 const WORKSPACE_ID = '00000000-0000-4000-8000-00000000e700'
@@ -134,8 +128,6 @@ const report: ReportDetail = {
   sections: [textSection, evidenceSection],
 }
 
-// --- Registry list ----------------------------------------------------------
-
 const listRow = (n: number, over: Partial<ReportListRow>): ReportListRow => ({
   recordId: `rec-${n}`,
   definitionId: `def-${n}`,
@@ -206,8 +198,6 @@ export const RegistryLoading: Story = {
   decorators: [inside(seeded([]), 1000)],
 }
 
-// --- Document ---------------------------------------------------------------
-
 export const Document: Story = {
   render: () => <ReportDocument report={report} />,
   decorators: [inside(seeded([]), 900)],
@@ -217,8 +207,6 @@ export const DocumentEmpty: Story = {
   render: () => <ReportDocument report={{ ...report, sections: [] }} />,
   decorators: [inside(seeded([]), 900)],
 }
-
-// --- Section cards ----------------------------------------------------------
 
 const card = (section: ReportSection, locked = false) => (
   <SectionCard
@@ -252,8 +240,6 @@ export const SectionMissingSource: Story = {
     card({ ...evidenceSection, validationStatus: 'missing_source' }),
   decorators: [inside(seeded([]), 760)],
 }
-
-// --- Add a section ----------------------------------------------------------
 
 export const AddText: Story = {
   render: () => (
@@ -312,8 +298,6 @@ export const AddEvidenceLoadFailed: Story = {
   decorators: [withApiReads('error'), inside(seeded([]))],
 }
 
-// --- New report -------------------------------------------------------------
-
 export const NewReport: Story = {
   render: () => <NewReportDialog workspaceId={WORKSPACE_ID} />,
   decorators: [
@@ -347,8 +331,6 @@ export const NewReport: Story = {
     await expect(await screen.findByRole('dialog')).toBeInTheDocument()
   },
 }
-
-// --- Generated documents ----------------------------------------------------
 
 const generations: ReportGeneration[] = [
   {

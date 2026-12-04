@@ -1,4 +1,3 @@
-/** People and continuity: handing work over, being away, sign-in by group, passkeys. */
 export const people = {
   handover: {
     menu: 'Hand over work',

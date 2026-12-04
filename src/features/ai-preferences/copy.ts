@@ -1,4 +1,3 @@
-/** AI preferences copy, read as `t('features.aiPreferences.…')`. */
 export const copy = {
   cards: {
     save: {

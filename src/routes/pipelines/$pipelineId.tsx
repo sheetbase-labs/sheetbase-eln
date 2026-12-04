@@ -40,7 +40,6 @@ import {
   pipelineTabs,
 } from './-pipeline-header-data'
 
-/** UI port (roadmap-4/ui-app3): the pipeline detail frame. */
 export const Route = createFileRoute('/pipelines/$pipelineId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth
@@ -127,18 +126,15 @@ function PipelineLayout() {
 
   const params = { pipelineId: d.id }
 
-  // What publishing would make: the saved draft, or the version after the published one.
   const nextVersion = draft?.version ?? (current ? current.version + 1 : 1)
   const { simple } = editor
 
-  // Something new to publish: a saved draft, or edits not saved yet.
   const changed = Boolean(draft) || (simple ? simple.dirty : editor.dirty)
 
   const canPublish = changed && (simple ? simple.complete : editor.canSave)
 
   const owner = d.created_by_user_id ? members[d.created_by_user_id] : undefined
 
-  // A pipeline started from a template is Simple until it has a version of its own.
   const mode =
     !current && !draft && startingTemplate
       ? 'simple'

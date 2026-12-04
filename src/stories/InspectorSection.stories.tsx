@@ -7,7 +7,6 @@ import {
 import { Property, PropertyList } from '#/components/scientific/property-list'
 import { Button } from '#/components/ui/button'
 
-/** Section chrome: a dividing rule, a title, and an optional action. */
 const meta = {
   title: 'Record/Inspector sections/Section',
   component: InspectorSection,
@@ -36,7 +35,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** An action sits on the title row, right-aligned. */
 export const WithAction: Story = {
   args: {
     action: (
@@ -47,8 +45,6 @@ export const WithAction: Story = {
   },
 }
 
-/** Only the first section drops its top rule, so stacked sections read as one
- * column rather than a card. */
 export const Stacked: Story = {
   render: (args) => (
     <InspectorSectionStack>

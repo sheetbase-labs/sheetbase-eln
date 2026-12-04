@@ -1,11 +1,3 @@
-/**
- * Pipelines, build H: a job on an HPC queue and SQL over the lakehouse.
- *
- * The migration adds the two step kinds, a check on their settings when a
- * version is saved, the table of jobs a run sent, and the steward's switch for
- * lakehouse SQL. The runner and the callback talk to a fake scheduler here; the
- * database is the real one.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -232,7 +224,6 @@ describe('the lakehouse switch', () => {
     const owner = await actor(OWNER, WS)
     await owner.query('select api.set_pipeline_lakehouse_sql($1, false)', [WS])
 
-    // The runner calls it as the app, on the connection of the run's person.
     await setActorJwt(migrator, OWNER, WS)
 
     await expect(
@@ -243,10 +234,6 @@ describe('the lakehouse switch', () => {
     ).rejects.toThrow(/open tables are off|lakehouse SQL is off/)
   })
 })
-
-// ---------------------------------------------------------------------------
-// A job from the run's side, through the callback and the sweep.
-// ---------------------------------------------------------------------------
 
 const CONNECTION: HpcConnection = {
   key: 'campus-hpc',
@@ -340,7 +327,7 @@ describe('a remote job step', () => {
 
     expect(first.kind).toBe('waiting')
     expect(submitted).toHaveLength(1)
-    // The step names no secret, so the default is the one asked for and kept with the job.
+
     expect(secretsAsked.at(-1)).toBe('HPC_SUBMIT_KEY')
     expect(
       (
@@ -357,7 +344,6 @@ describe('a remote job step', () => {
       /^https:\/\/eln\.example\.org\/api\/remote-jobs\/.+\/input$/,
     )
 
-    // A second pass finds the job and does not send it again.
     const again = await runRemoteJobStep({
       conn: migrator,
       run: { id: RUN, workspace_id: WS },
@@ -372,7 +358,6 @@ describe('a remote job step', () => {
     const id = first.kind === 'waiting' ? first.job.id : ''
     const token = env.SHEETBASE_JOB_TOKEN
 
-    // The job reads the step before it, with its key and no one else's.
     const wrong = await handleRemoteJobInput(
       post('not-the-key', {}),
       id,
@@ -408,7 +393,6 @@ describe('a remote job step', () => {
 
     expect(done).toEqual({ kind: 'rows', rows: [{ batch: 'B1', slope: 0.31 }] })
 
-    // The key stops working once the job is done.
     const late = await handleRemoteJobResult(
       post(token, { rows: [] }),
       id,
@@ -473,7 +457,6 @@ describe('a remote job step', () => {
     expect(sent.kind).toBe('waiting')
     expect(submitted).toHaveLength(1)
 
-    // The run waits for its job; one that is not waiting is cancelled instead.
     await migrator.query(
       `update api.pipeline_runs set status = 'waiting' where id = $1`,
       [RUN],

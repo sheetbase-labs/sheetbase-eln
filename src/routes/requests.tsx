@@ -7,15 +7,10 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 
 type RequestTab = 'mine' | 'triage' | 'all'
 
-/** Which requests tab the URL asked for; the page defaults to the caller's own. */
 interface RequestsSearch {
   tab?: RequestTab
 }
 
-/**
- * Requests: ask the lab for work through a form made from a model, and follow
- * it from asked to done (migration 0076).
- */
 export const Route = createFileRoute('/requests')({
   validateSearch: (search): RequestsSearch => ({
     tab:

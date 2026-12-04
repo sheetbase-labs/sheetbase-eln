@@ -28,11 +28,6 @@ import {
   fetchInheritedColumns,
 } from './dataset-subtype-data'
 
-/**
- * Measurement table subtypes. A subtype holds its parent's columns in each of
- * its versions, so data recorded against it has every column of the tables
- * above it; the database refuses a version that drops or retypes one.
- */
 export function useMeasurementTables() {
   return useQuery({
     queryKey: measurementTableKeys.all,
@@ -41,7 +36,6 @@ export function useMeasurementTables() {
   })
 }
 
-/** "Subtype of ViCell", linked, for a measurement table's header. */
 export function TableSubtypeOf({ id }: { id: string }) {
   const tables = useMeasurementTables().data ?? []
   const parent = tableAncestors(tables, id).at(0)
@@ -106,7 +100,6 @@ function useInheritedColumns(id: string) {
   return { parent, inherited }
 }
 
-/** The columns `id` gets from the tables above it, as fields-table groups. */
 export function useInheritedColumnGroups(id: string): {
   groups: InheritedGroup[]
   keys: ReadonlySet<string>

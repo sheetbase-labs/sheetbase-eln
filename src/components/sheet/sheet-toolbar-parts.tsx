@@ -1,9 +1,3 @@
-/**
- * The sheet toolbar's quiet pieces: the one save line for the whole table and
- * the "More" menu that holds the less frequent tools. The design keeps the
- * toolbar to a save state and a couple of controls; everything else is one
- * click further away.
- */
 import { useSyncExternalStore } from 'react'
 
 import { t } from '#/copy'
@@ -24,7 +18,6 @@ import { cn } from '#/lib/utils'
 
 const PHONE_TOOLBAR_QUERY = '(max-width: 640px)'
 
-/** The phone query, or null where the page has no media queries (tests). */
 function phoneQuery(): MediaQueryList | null {
   return 'matchMedia' in globalThis
     ? globalThis.matchMedia(PHONE_TOOLBAR_QUERY)
@@ -41,7 +34,6 @@ function subscribePhone(onChange: () => void): () => void {
   return () => query.removeEventListener('change', onChange)
 }
 
-/** True at phone width, where the toolbar folds its view switches into More. */
 export function usePhoneToolbar(): boolean {
   return useSyncExternalStore(
     subscribePhone,
@@ -52,13 +44,12 @@ export function usePhoneToolbar(): boolean {
 
 export type SheetSaveState = 'saved' | 'saving' | 'failed' | 'read-only'
 
-/** One calm line for the whole table: did my edits save? */
 export function SheetSaveStatus({
   state,
   detail,
 }: {
   state: SheetSaveState | null
-  /** Why a save failed, shown on hover. */
+
   detail?: string
 }) {
   if (!state) return null
@@ -101,12 +92,10 @@ export function SheetSaveStatus({
   )
 }
 
-/** A thin upright rule between toolbar groups. */
 export function SheetToolbarRule() {
   return <span aria-hidden="true" className="tx-vr" />
 }
 
-/** An on/off switch with its label, for a view that is off by default. */
 export function SheetToolbarSwitch({
   on,
   label,
@@ -141,7 +130,6 @@ export interface SheetMoreItem {
   onSelect: () => void
 }
 
-/** The tools a sheet needs now and then, behind one button. */
 export function SheetMoreMenu({
   groups,
 }: {

@@ -8,10 +8,8 @@ import { ProjectsToolbar } from './projects-toolbar'
 import type { useProjectSelection } from './use-project-selection'
 import type { ProjectRow } from './types'
 
-/** Plumbing the rows carry that is not something to filter by. */
 const PROJECT_FILTER: RowFilterOptions = { hide: ['updated', 'lead'] }
 
-/** The loaded list: its controls, the table and the footer. */
 export function ProjectsListBody({
   view,
   projects,

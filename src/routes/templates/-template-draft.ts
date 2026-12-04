@@ -1,8 +1,3 @@
-/**
- * The Sections view's draft: the edits a person makes to a template version
- * before they save it as a new version. A published version pins work already
- * made, so nothing here writes over the version it started from.
- */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -22,11 +17,8 @@ import type {
 } from '#/lib/notebook-template'
 import { t } from '#/copy'
 
-/** The scalar value types a parameter may declare. */
 type ScalarValueType = ParameterValueType
 
-/** Orders are unique positive integers, so every add, remove and move rewrites
- * them as 1..n. */
 function withOrders(
   placements: NotebookTemplatePlacement[],
 ): NotebookTemplatePlacement[] {
@@ -36,17 +28,11 @@ function withOrders(
   }))
 }
 
-/** A setting of the sheet a placement pins, which a template setting can feed. */
 export interface TemplateSettingTarget {
   placementId: string
   definitionParameterId: string
 }
 
-/**
- * A setting's default, read from what a person typed. Numbers become numbers,
- * so a threshold of 80 is stored as 80 and compares as one; anything the type
- * can't read is left out and the save says so.
- */
 export function parameterDefaultFromText(
   valueType: ScalarValueType,
   text: string,
@@ -66,19 +52,17 @@ export function parameterDefaultFromText(
   return trimmed
 }
 
-/** A setting's default as text for a field or a cell; empty when it has none. */
 export function defaultAsText(value: Parameter['defaultValue']): string {
   return value === undefined ? '' : JSON.stringify(value).replace(/^"|"$/g, '')
 }
 
-/** The inline draft's state and every edit it accepts. */
 export interface TemplateDraft {
   draft: NotebookTemplateConfiguration | null
   saveError: string | null
   saving: boolean
-  /** The placements in display order, as the version or the draft holds them. */
+
   placements: NotebookTemplatePlacement[]
-  /** The draft's placements in display order; empty while not editing. */
+
   editPlacements: NotebookTemplatePlacement[]
   parts: TemplatePart[]
   startEditing: () => void
@@ -93,19 +77,19 @@ export interface TemplateDraft {
     label: string
     required: boolean
     valueType: ScalarValueType
-    /** What the setting is when nobody changes it; empty leaves it unset. */
+
     defaultText?: string
     feeds?: TemplateSettingTarget | null
     constraints?: Parameter['constraints']
   }) => void
   removeParameter: (id: string) => void
-  /** Change what a setting is when nobody changes it; empty clears it. */
+
   setParameterDefault: (id: string, text: string) => void
-  /** Choose the sheet setting a template setting feeds, or none. */
+
   setParameterFeeds: (id: string, target: TemplateSettingTarget | null) => void
   setParts: (next: TemplatePart[]) => void
   setSignOff: (on: boolean) => void
-  /** Change the draft, opening one from the version shown when none is open. */
+
   edit: (
     change: (
       config: NotebookTemplateConfiguration,
@@ -139,9 +123,6 @@ export function useTemplateDraft(
       return createNotebookTemplateVersion(templateId, revision, configuration)
     },
     onSuccess: (saved) => {
-      // The header and the tab counts read this list, so show the saved version
-      // now rather than after the invalidation's refetch lands. The refetch
-      // still runs, so anything the server returns later wins.
       queryClient.setQueryData<NotebookTemplateVersion[]>(
         templateDataQueryKeys.versions(templateId),
         (current) =>
@@ -218,7 +199,7 @@ export function useTemplateDraft(
 
     setDraft({
       ...nextDraft,
-      // A section whose part was removed goes back to the first part.
+
       placements: draft.placements.map((placement) =>
         placement.kind !== 'section_placeholder' &&
         placement.partId &&
@@ -259,7 +240,6 @@ export function useTemplateDraft(
     })
   }
 
-  /** Mappings from a template setting to the sheet settings it feeds. */
   const withFeeds = (
     placementsIn: NotebookTemplatePlacement[],
     parameterId: string,
@@ -271,7 +251,6 @@ export function useTemplateDraft(
       const kept = placement.parameterMappings.filter(
         (mapping) =>
           mapping.templateParameterId !== parameterId &&
-          // One template setting feeds a sheet setting; a later choice replaces it.
           !(
             target &&
             target.placementId === placement.id &&
@@ -328,7 +307,7 @@ export function useTemplateDraft(
     setDraft({
       ...draft,
       parameters: draft.parameters.filter((parameter) => parameter.id !== id),
-      // A sheet setting it fed goes back to the sheet's own default.
+
       placements: withFeeds(draft.placements, id, null),
     })
   }
@@ -358,8 +337,6 @@ export function useTemplateDraft(
     setDraft({ ...draft, placements: withFeeds(draft.placements, id, target) })
   }
 
-  /** The RPC and the parser hold the same invariants, so the payload is checked
-   * here first — the save error names the field that is wrong. */
   const saveDraft = () => {
     if (!draft) return
 

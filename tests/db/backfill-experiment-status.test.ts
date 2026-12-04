@@ -1,7 +1,3 @@
-/**
- * Experiments reviewed before the status followed the review are brought in
- * line with their latest review submission by migration 0026.
- */
 import { readFileSync } from 'node:fs'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -61,7 +57,7 @@ async function reviewed(state: string): Promise<string> {
              '${USER}', 'sess', 'authenticated', now(), $3, $4)`,
     [id, revision.rows[0]!.id, `backfill-${counter}`, state],
   )
-  // Put it back to how it looked before the trigger existed.
+
   await migrator.query(
     `UPDATE api.records SET status = 'in_progress' WHERE id = $1`,
     [id],

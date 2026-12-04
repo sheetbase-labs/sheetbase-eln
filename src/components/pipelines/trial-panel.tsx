@@ -12,19 +12,13 @@ const OUTPUT_NOTE: Record<'create' | 'append' | 'none', string> = {
   none: t('data.trialPanel.pipelineHasOutputSo'),
 }
 
-/**
- * The answer to "Try draft": what the draft produced on the Dataset Versions
- * chosen, or why it could not. Always says that nothing was kept, and says so
- * plainly when the draft has been edited since, so an old answer is not read as
- * the current one.
- */
 export function TrialPanel({
   result,
   stale,
   onTryAgain,
 }: {
   result: PipelineTrialWire
-  /** The draft was edited after this was produced. */
+
   stale: boolean
   onTryAgain: () => void
 }) {

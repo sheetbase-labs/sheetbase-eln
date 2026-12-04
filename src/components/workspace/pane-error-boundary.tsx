@@ -7,7 +7,7 @@ import { t } from '#/copy'
 
 interface PaneErrorBoundaryProps {
   children: ReactNode
-  /** Called when the person asks to try the page again. */
+
   onRetry?: () => void
 }
 
@@ -15,7 +15,6 @@ interface PaneErrorBoundaryState {
   failed: boolean
 }
 
-/** What a pane shows in place of a page that could not render. */
 export function PaneFailure({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" data-pane-failed className="min-w-0 flex-1">
@@ -33,7 +32,6 @@ export function PaneFailure({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** A route inside a pane that threw while rendering: shown in that pane only. */
 export function PaneRouteError({
   error,
   reset,
@@ -48,12 +46,6 @@ export function PaneRouteError({
   return <PaneFailure onRetry={reset} />
 }
 
-/**
- * Keeps a page that throws while it renders inside its own pane. Without it a
- * render error climbs to the nearest boundary, which can be the whole
- * workspace; with it the other panes, the tab strip and the shelf carry on and
- * the person can try the page again or close the pane.
- */
 export class PaneErrorBoundary extends Component<
   PaneErrorBoundaryProps,
   PaneErrorBoundaryState

@@ -4,13 +4,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { SUBMIT_READINESS_OPERATIONS } from './operations'
 
-/**
- * Submit readiness from the assistant: change whether open steps and a missing
- * decision stop a submission. A card, like every write: nothing happens until
- * the person presses its button, which calls `set_submit_readiness_mode` in
- * their own session.
- */
-
 export const SUBMIT_READINESS_TOOL = 'sheetbase.submit_readiness.set'
 
 export const SUBMIT_READINESS_PROPOSE_TOOL_NAMES: readonly string[] =
@@ -32,7 +25,6 @@ export const proposeSubmitReadinessSchema = z.strictObject({
     ),
 })
 
-/** What the card does when its button is pressed. */
 export type SubmitReadinessAction = {
   kind: 'submit_readiness.set'
   workspaceId: string

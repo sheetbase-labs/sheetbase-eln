@@ -4,10 +4,6 @@ import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import { Spinner } from '#/components/ui/spinner'
 
-/**
- * The v3 button set: 28px (`md`, the default), border before shadow, and one
- * decisive blue for the primary action. `sm` is 24px inside dense rows.
- */
 const meta = {
   title: 'UI/Button',
   component: Button,

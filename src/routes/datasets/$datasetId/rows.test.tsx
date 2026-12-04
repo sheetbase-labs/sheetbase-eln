@@ -1,8 +1,3 @@
-/**
- * DSET-03.3 — the dataset Rows grid. The grid reads one window of a snapshot's
- * rows at a time and reaches the rest through "Load more", and the flagged
- * filter counts rows rather than the flags sitting on them.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -19,7 +14,6 @@ import type { DataClient } from '#/lib/data-client'
 
 import { Route } from './rows'
 
-/** The route options the file-route factory stores; this suite reads `component`. */
 interface FileRouteOptions {
   component?: React.ComponentType
 }
@@ -33,7 +27,6 @@ interface RowsSearch {
   live?: boolean
 }
 
-/** The route search the mocked route echoes back to the screen. */
 interface RouteFixtures {
   search: RowsSearch
 }
@@ -57,8 +50,6 @@ const routeContext = vi.hoisted(() => ({
   },
 }))
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -75,7 +66,7 @@ vi.mock('@tanstack/react-router', () => ({
     useRouteContext: () => ({ context: routeContext.value }),
     options: config,
   }),
-  // The rows screen's no-snapshot empty state offers the snapshots tab.
+
   Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
 }))
 
@@ -110,9 +101,6 @@ const FIELDS = [
   },
 ]
 
-/** Four active flags, sitting on three rows: r-1 twice, r-2 once, and r-110
- * once — the last sits beyond the first page, so it is outside the loaded
- * window until "Load more" reaches it. */
 const FLAGS = [
   ['fl-1', 'r-1', 'f-1'],
   ['fl-2', 'r-1', 'f-2'],
@@ -168,7 +156,6 @@ function page(offset: number) {
   }
 }
 
-/** The rows screen, as the mocked file route stores it. */
 function rowsRoute(): React.ComponentType {
   const component = Route.options.component
 
@@ -285,8 +272,6 @@ describe('dataset rows grid', () => {
 
     await user.click(screen.getByRole('button', { name: /Load more/ }))
 
-    // The grid virtualises its rows, so the second page's last row is not in
-    // the DOM; the screen's own count is what says every row is loaded.
     expect(await screen.findByText(/Showing 120 of 120 rows/)).toBeTruthy()
     expect(dataClient.rpc).toHaveBeenCalledWith('query_dataset_version_rows', {
       p_dataset_version_id: 'v-1',
@@ -311,15 +296,11 @@ describe('dataset rows grid', () => {
     fixtures.search = { flagged: true }
     renderGrid()
 
-    // The flagged filter reads the loaded window, so the count does too: two
-    // flagged rows are loaded, matching "Showing 2 of 120 rows".
     expect(await screen.findByText('Only flagged rows (2)')).toBeTruthy()
     expect(screen.getByText(/Showing 2 of 120 rows/)).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: /Load more/ }))
 
-    // The flag on r-110 arrives with the rest of the snapshot, and the count
-    // converges on it as the result line does.
     expect(await screen.findByText('Only flagged rows (3)')).toBeTruthy()
     expect(screen.getByText(/Showing 3 of 120 rows/)).toBeTruthy()
   })
@@ -334,8 +315,6 @@ describe('dataset rows grid', () => {
     renderGrid()
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
 
-    // Each change lands before the previous navigation has echoed `q` back, so
-    // a field rendered straight from the route would lose the earlier keys.
     fireEvent.change(field, { target: { value: 'Q' } })
     fireEvent.change(field, { target: { value: 'QA' } })
     fireEvent.change(field, { target: { value: 'QA3' } })
@@ -363,7 +342,6 @@ describe('dataset rows grid', () => {
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
     expect(field.value).toBe('')
 
-    // A tab or a "Clear search" changes the route's query without a keystroke.
     fixtures.search = { q: 'QA3' }
     view.rerender(tree)
 

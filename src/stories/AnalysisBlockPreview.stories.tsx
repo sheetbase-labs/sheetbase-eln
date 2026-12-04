@@ -4,13 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { AnalysisBlockPreview } from '#/components/notebook/block-preview'
 import type { FrozenAnalysis } from '#/lib/analysis-block'
 
-/**
- * The analysis block's read view (SCI-03). Its payload names a saved
- * analysis; the preview renders what the block carries — the cited method,
- * the frozen numbers when they exist, and an honest state when none is
- * configured. A named analysis is read from its definition, so the stories
- * supply that read: in flight on first paint, and refused when it fails.
- */
 function client(behaviour: 'pending' | 'refused') {
   return new QueryClient({
     defaultOptions: {
@@ -45,10 +38,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Nothing configured yet: the block says what to do. */
 export const Unconfigured: Story = { args: { payload: {} } }
 
-/** A named analysis: its definition read is in flight, as on first paint. */
 export const NamedAnalysis: Story = {
   args: {
     payload: {
@@ -59,7 +50,6 @@ export const NamedAnalysis: Story = {
   },
 }
 
-/** The saved analysis cannot be read: the block says so instead of guessing. */
 export const ReadRefused: Story = {
   args: {
     payload: {

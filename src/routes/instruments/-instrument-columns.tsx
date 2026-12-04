@@ -22,8 +22,6 @@ import type {
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** LAB-06.2 — one person's qualification to run an instrument, as
- * `instrument_qualification_list` reports it. */
 export interface QualificationRow {
   user_id: string
   user_name: string | null
@@ -32,7 +30,6 @@ export interface QualificationRow {
   qualified_for: string | null
 }
 
-/** The calibration history's columns. */
 export function calibrationColumnsOf(
   userLabel: (userId: string) => string,
 ): RegistryColumn<InstrumentCalibrationRow>[] {
@@ -79,7 +76,6 @@ export function calibrationColumnsOf(
   ]
 }
 
-/** The run queue's columns. */
 export function runColumnsOf(): RegistryColumn<InstrumentRunRow>[] {
   return [
     {
@@ -172,7 +168,6 @@ export function runColumnsOf(): RegistryColumn<InstrumentRunRow>[] {
   ]
 }
 
-/** The qualification table's columns; the revoke action is owner-only. */
 export function qualificationColumnsOf({
   canQualify,
   onRevoke,
@@ -218,7 +213,6 @@ export function qualificationColumnsOf({
               </span>
             ),
             cell: ({ row }: { row: { original: QualificationRow } }) => (
-              // One quiet menu per row: four red buttons read as alarms.
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={

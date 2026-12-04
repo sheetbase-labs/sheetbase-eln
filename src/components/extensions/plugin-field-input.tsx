@@ -1,12 +1,3 @@
-/**
- * A form field whose input is a plugin's own screen (a field type's `input`):
- * a structure drawer for a molecule field, a sequence editor for a DNA field.
- *
- * The screen is told the field and its current value and hands back a new value
- * with `sheetbase.setValue(…)`. What it hands back is checked exactly as a
- * typed value would be: by the field type's rules in the form, and by the
- * database when the record is saved.
- */
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -14,13 +5,12 @@ import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { PluginFrame } from './plugin-frame'
 import { t } from '#/copy'
 
-/** What a field-type plugin's screen sends up: the new value, or null when cleared. */
 const pluginValueSchema = z.union([z.string(), z.null()])
 
 export interface PluginFieldInputSource {
   extensionKey: string
   pluginName: string
-  /** The field type's id. */
+
   itemId: string
   title: string
   operations: Record<string, 'read' | 'write'>

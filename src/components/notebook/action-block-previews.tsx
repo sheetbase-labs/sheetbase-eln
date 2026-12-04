@@ -1,10 +1,3 @@
-/**
- * R5-NOTE-02 — read-only renderers for the sign-and-attach blocks.
- *
- * Kept beside the block editor rather than inside block-preview.tsx so the
- * preview switch only gains two cases; the semantics (what a state means) live
- * in src/lib/notebook-action-blocks.ts and are not re-derived here.
- */
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Status } from '#/components/ui/status'
@@ -46,7 +39,6 @@ const CORRECTIVE_STATUS_TONE: Record<CorrectiveActionStatus, Tone> = {
   void: 'stored',
 }
 
-/** Honest placeholder for a payload that does not match the block's schema. */
 function InvalidPayload({ type }: { type: string }) {
   return (
     <p

@@ -1,13 +1,3 @@
-/**
- * The signed record as a document a person reads: a cover that says what the
- * record is and who signed it, then the notebook in the order it was written
- * (headings, steps, materials, key numbers, the conclusion, the sheets with
- * their number formats), then an appendix that names the attached files and the
- * integrity digest. Rendered from the frozen revision, never from live reads.
- *
- * pdf-lib with the standard fonts keeps the output deterministic and free of a
- * browser; characters outside WinAnsi are mapped by `safeText`.
- */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 import { z } from 'zod'
@@ -40,7 +30,6 @@ export interface ReportSignature {
   authMethod: string
 }
 
-/** What the report needs of an evidence package; every field beyond the digest is optional. */
 export interface ReportInput {
   identifier: string
   title: string
@@ -58,11 +47,10 @@ export interface ReportInput {
   files: Array<{ id: string; checksum: string; byteSize: string }>
   workspaceName?: string
   userNames?: ReadonlyMap<string, string>
-  /** Drawn figures by block id; blocks without one point to the notebook. */
+
   figures?: ReadonlyMap<string, PdfFigure>
 }
 
-/** `21 Sep 2026, 13:10 UTC`: unambiguous and the same wherever it is read. */
 export function reportDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const parsed = new Date(value)
@@ -123,7 +111,6 @@ function textOf(node: ProseNode | undefined): string {
 
 type Payload = Record<string, z.infer<typeof z.json>>
 
-/** A stored value that is one cell of text or a number. */
 type Cell =
   | string
   | number
@@ -142,7 +129,6 @@ const text = z
   .catch('')
   .transform((v) => v.trim())
 
-/** One cell of a stored table: numbers read the way a scientist writes them. */
 function reportCell(raw: Cell): string {
   const n = z.number().safeParse(raw)
 
@@ -151,7 +137,6 @@ function reportCell(raw: Cell): string {
   return text.parse(raw)
 }
 
-/** The columns whose every filled cell is a number or a magnitude, so they align right. */
 function numericColumns(count: number, rows: string[][]): Set<number> {
   const out = new Set<number>()
 
@@ -162,7 +147,6 @@ function numericColumns(count: number, rows: string[][]): Set<number> {
   return out
 }
 
-/** The stored text of a payload field, or an empty string. */
 function field(payload: Payload, key: string): string {
   return text.parse(payload[key])
 }
@@ -199,7 +183,6 @@ class Layout {
     if (this.y - height < MARGIN + FOOTER) this.newPage()
   }
 
-  /** Greedy wrap by the font's real widths. */
   wrap(value: string, font: PDFFont, size: number, width: number): string[] {
     const lines: string[] = []
 
@@ -280,7 +263,6 @@ class Layout {
     this.y -= 10
   }
 
-  /** A table that wraps its cells and repeats the header on each page. */
   table(
     head: string[],
     rows: string[][],
@@ -291,7 +273,6 @@ class Layout {
 
     if (cols === 0) return
 
-    // Width follows the longest content of a column, kept between bounds.
     const longest = head.map((h, i) =>
       Math.max(
         h.length,
@@ -839,7 +820,6 @@ export async function renderRecordReportPdf(
   const state = { shown: false }
 
   for (const block of blocks) {
-    // A run of steps is introduced once; any other block ends the run.
     if (block.type !== 'procedure_step') state.shown = false
 
     drawBlock(layout, input, block, sheets, state)

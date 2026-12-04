@@ -44,7 +44,6 @@ beforeEach(() => {
 })
 
 function serveWorkbook(sheets: PreviewSheet[]) {
-  // Real XLSX bytes exercise loadPreview and its workbook decoder, not a module replacement.
   const files: Zippable = {
     'xl/workbook.xml': strToU8(
       `<workbook xmlns:r="r"><sheets>${sheets.map((sheet, i) => `<sheet name="${sheet.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
@@ -60,7 +59,6 @@ function serveWorkbook(sheets: PreviewSheet[]) {
     )
   }
 
-  // Even an empty workbook has a worksheet; it is a valid empty document.
   if (sheets.length === 0) {
     serveWorkbook([{ name: 'Empty', rows: [], totalRows: 0, totalColumns: 0 }])
 
@@ -72,8 +70,7 @@ function serveWorkbook(sheets: PreviewSheet[]) {
 
 afterEach(() => {
   cleanup()
-  // The full-size view stays open across remounts by design, so a case that
-  // opened it would otherwise leave it open for the next.
+
   closeExpandedFiles()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -217,7 +214,6 @@ describe('office file block', () => {
   })
 
   describe('with the browser editor running', () => {
-    // Its own file: whether a block is full size is remembered per file.
     const editorPayload = { ...payload, fileRecordId: 'file-2' }
 
     it('shows the real Office view in place of the built-in preview', async () => {

@@ -15,7 +15,6 @@ import { displayTimeOrDuration, formatDuration } from '#/lib/time-duration'
 import { personName } from '#/lib/well-person'
 import type { SheetPromoteLocalField } from './sheet-promote'
 
-/** Known labels are display-only; stored identity remains the Record UUID. */
 export function recordCellDisplayText(
   labels: Record<string, { identifier: string; title: string } | undefined>,
   value: SheetbaseGridCellValue,
@@ -28,7 +27,6 @@ export function recordCellDisplayText(
   return snapshot ? formatRecordReferenceLabel(snapshot) : recordId.data
 }
 
-/** Project canonical field presentation into the neutral grid editor contract. */
 export function canonicalWorkspaceGridColumn(
   column: CanonicalSheetGridColumn,
   canWrite: boolean,
@@ -36,16 +34,11 @@ export function canonicalWorkspaceGridColumn(
     string,
     { identifier: string; title: string } | undefined
   >,
-  /**
-   * The Details view: header bands name each column's owner and every header
-   * carries its source badge. The everyday view leaves both off. A
-   * quantity's unit follows each value in both views; headers carry the
-   * name only.
-   */
+
   details = true,
-  /** Workspace members' names by user id, for person columns. */
+
   people?: ReadonlyMap<string, string>,
-  /** The names a person column offers: lab members, not client guests. */
+
   peopleChoices?: readonly string[],
 ): SheetbaseGridColumn {
   const kind = column.presentation.kind
@@ -69,8 +62,7 @@ export function canonicalWorkspaceGridColumn(
       ...base,
       type: 'number',
       displayText: (value) => withUnit(value, unit),
-      // A column with a unit takes "2 g" as well as a number, so it edits as
-      // text; the number editor would drop the unit.
+
       editText: (stored) => stored,
     }
 
@@ -89,8 +81,6 @@ export function canonicalWorkspaceGridColumn(
           : displayTimeOrDuration('time', value),
     }
 
-  // A duration is typed as text (`2 h 30 min`) and stored as seconds; the
-  // grid's number editor would refuse the units, and its sort is numeric-aware.
   if (kind === 'duration')
     return {
       ...base,
@@ -111,7 +101,6 @@ export function canonicalWorkspaceGridColumn(
 
   if (kind === 'datetime-local') return { ...base, type: 'datetime' }
 
-  // A person is picked by name and stored as their user id.
   if (kind === 'person-picker')
     return {
       ...base,
@@ -136,7 +125,6 @@ export function canonicalWorkspaceGridColumn(
     }
   }
 
-  // A link column the person cannot edit still shows the record, not its id.
   if (kind === 'record-picker') {
     return {
       ...base,
@@ -163,14 +151,12 @@ export function canonicalWorkspaceGridColumn(
   return { ...base, type: 'text' }
 }
 
-/** The Details view's header band: who owns the columns. */
 function ownerBand(column: CanonicalSheetGridColumn): string {
   if (column.origin === 'bound') return column.sourceLabel ?? column.group
 
   return column.group
 }
 
-/** The band's second line: what an edit to these columns makes. */
 function ownerBandNote(column: CanonicalSheetGridColumn): string {
   if (column.origin === 'calculation')
     return t('notebook.sheetEditLine.bandDerived')
@@ -180,7 +166,6 @@ function ownerBandNote(column: CanonicalSheetGridColumn): string {
     : t('notebook.sheetEditLine.bandBound')
 }
 
-/** A number with its unit after it; an empty or non-numeric cell is left to the grid. */
 function withUnit(
   value: SheetbaseGridCellValue,
   unit: string,
@@ -199,7 +184,6 @@ function withUnit(
   return `${text} ${unit}`
 }
 
-/** A reference picker is scoped to the field's own relationship target. */
 export function recordPickerTargetModelKey(
   field: FieldDefinition | null,
 ): string | null {
@@ -208,7 +192,6 @@ export function recordPickerTargetModelKey(
   return target?.kind === 'model' ? target.modelKey : null
 }
 
-/** Only active local fields belong to the Sheet and can be promoted. */
 export function promotableLocalField(
   instance: SheetInstance,
   column: CanonicalSheetGridColumn | undefined,

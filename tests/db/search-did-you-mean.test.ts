@@ -1,7 +1,3 @@
-/**
- * SRCH-01.4 — "did you mean" suggests near-miss identifiers under the caller's
- * RLS.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

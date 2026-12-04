@@ -26,9 +26,6 @@ import {
   withAdminDb,
 } from './helpers'
 
-// Identity, workspace membership and a native signing credential are fixtures.
-// Scientific work, project access, certification, review and signing use the
-// real application. This is not OAuth or email-enrolment acceptance.
 test.use({
   viewport: { width: 1440, height: 1000 },
   deviceScaleFactor: 2,
@@ -130,8 +127,6 @@ test('an imported plate analysis remains reconstructable after independent revie
         page.getByRole('button', { name: 'Submit for review', exact: true }),
       ).toBeVisible()
     } catch (error) {
-      // This step has failed intermittently in CI only. Say what the page
-      // showed, so the next failure names its cause instead of a timeout.
       const header = await page
         .locator('[data-page-header]')
         .first()
@@ -167,8 +162,7 @@ test('an imported plate analysis remains reconstructable after independent revie
       experimentTitle,
     )
     const datasetName = uniqueName('Plate observations')
-    // The block saves itself as it appears and can remount once, which would
-    // put the target choice back to its default; choose again until it holds.
+
     await expect(async () => {
       await page
         .getByRole('radio', { name: /^Start a new dataset like/ })
@@ -179,13 +173,11 @@ test('an imported plate analysis remains reconstructable after independent revie
         /ELISA and turbidity.*Version 2/,
         2_000,
       )
-      // A remount after the pick puts the target back to its default and the
-      // name field goes; only a choice that still shows the field has held.
+
       await expect(page.getByLabel('New dataset name')).toBeVisible({
         timeout: 2_000,
       })
-      // The block can remount again while it saves and replace the field, so
-      // the name is typed inside the retry and kept only if it is still there.
+
       await page
         .getByLabel('New dataset name')
         .fill(datasetName, { timeout: 2_000 })
@@ -194,8 +186,7 @@ test('an imported plate analysis remains reconstructable after independent revie
         { timeout: 1_000 },
       )
     }).toPass({ timeout: 30_000 })
-    // Consecutive observations 1..96 in ×10¹¹ cp/mL have n=96 and mean/median=48.5.
-    // The expectation is independent of the application's statistics code.
+
     const csv = [
       'Sample label,Plate,Well,Dilution,Capsid titre',
       ...Array.from({ length: 96 }, (_, index) => {
@@ -217,11 +208,11 @@ test('an imported plate analysis remains reconstructable after independent revie
     await page
       .getByLabel('Source unit for Capsid titre', { exact: true })
       .fill('×10¹¹ cp/mL')
-    // The columns map themselves, so the import is offered straight away.
+
     await expect(
       page.getByRole('button', { name: 'Import 96 rows' }),
     ).toBeEnabled()
-    // The mapping and review survive reload in the same notebook block.
+
     await expect(importBlock.getByText(/Saving…|Editing…/)).toHaveCount(0)
     await reload(page)
     await page.getByRole('button', { name: 'Import 96 rows' }).click()
@@ -270,7 +261,7 @@ test('an imported plate analysis remains reconstructable after independent revie
       }))
     const datasetBefore = await readDataset()
     expect(datasetBefore.rows).toHaveLength(96)
-    // Provision only the reusable definition. Every working value below is UI-authored.
+
     const fields = await withAdminDb(async (client) => {
       const db = drizzle(client, { schema })
       const [dataset] = await db
@@ -429,7 +420,7 @@ test('an imported plate analysis remains reconstructable after independent revie
         `[role="gridcell"][aria-rowindex="${row}"][aria-colindex="${column}"]`,
       )
     await expect(cell(1, 2)).toBeVisible()
-    // A number cell shows its unit after the value (`1200 cp/mL`).
+
     const cellNumber = async (row: number, column: number) =>
       Number((await cell(row, column).innerText()).split(' ')[0])
     const valueText = (value: number) =>
@@ -455,15 +446,13 @@ test('an imported plate analysis remains reconstructable after independent revie
       await page.keyboard.press('Enter')
       await expect(cell(index + 1, 3)).toHaveText(String(factor))
     }
-    // The remaining observations are undiluted. Complete every operand so
-    // review checks can refuse genuinely incomplete calculations unchanged.
+
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.evaluate(() =>
       navigator.clipboard.writeText(Array(94).fill('1').join('\n')),
     )
     await cell(3, 3).click()
-    // The paste's own save: it writes many cells, where the typed cells above
-    // write one each and may still be landing.
+
     const pasted = page.waitForResponse(
       (response) =>
         response.url().endsWith('/rpc/mutate_sheet_instance_local_state') &&
@@ -526,7 +515,7 @@ test('an imported plate analysis remains reconstructable after independent revie
       exact: true,
     })
     await expect(legend.getByRole('listitem')).toHaveCount(96)
-    // Many series must remain available without squeezing the plot away.
+
     await expect
       .poll(() =>
         studioPanes
@@ -544,8 +533,7 @@ test('an imported plate analysis remains reconstructable after independent revie
           }),
       )
       .toBe(true)
-    // A refresh can redraw the chart and take the focus with it; focus and
-    // scroll again until the legend holds its place at the end.
+
     await expect(async () => {
       await legend.focus({ timeout: 2_000 })
       await page.keyboard.press('End')
@@ -583,8 +571,7 @@ test('an imported plate analysis remains reconstructable after independent revie
     const experimentOption = citation.getByRole('option', {
       name: new RegExp(experimentTitle),
     })
-    // The picker searches as you type; search the title again if a slow first
-    // search left the new experiment out.
+
     await expect(async () => {
       await citation.getByRole('combobox').fill('')
       await citation.getByRole('combobox').fill(experimentTitle)
@@ -612,8 +599,7 @@ test('an imported plate analysis remains reconstructable after independent revie
       .getByRole('checkbox', { name: new RegExp(reviewer.name) })
       .check()
     await submit.getByRole('button', { name: 'Submit', exact: true }).click()
-    // The review opens as the reading room, which can take longer than the
-    // default 5s to compile on a busy runner.
+
     await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/, {
       timeout: 30_000,
     })
@@ -648,23 +634,18 @@ test('an imported plate analysis remains reconstructable after independent revie
     await reviewerPage
       .getByRole('button', { name: new RegExp(experimentTitle) })
       .click()
-    // Inbox activation opens the actual submitted revision in the same pane.
-    // The stand-alone review page hands an experiment's review on to the
-    // experiment's Review tab once its code and the record have loaded, and
-    // the first time the reviewer opens that page the CI dev server compiles
-    // it, which can take longer than the default 5 second wait.
+
     await expect(reviewerPage).toHaveURL(new RegExp(`${revisionPath}$`), {
       timeout: 30_000,
     })
-    // The reading room runs the reviewer checks itself: there is no Checks tab
-    // to open, and the bar says nothing unless one fails.
+
     await expect(reviewerPage.getByText('Checks passed')).toHaveCount(0)
     const approve = reviewerPage.getByRole('button', {
       name: 'Approve and sign',
       exact: true,
     })
     await approve.click()
-    // Approving and signing are one dialog: the decision, then the signature.
+
     const approving = reviewerPage.waitForResponse((response) =>
       response.url().endsWith('/rpc/approve_review'),
     )
@@ -706,7 +687,7 @@ test('an imported plate analysis remains reconstructable after independent revie
     await page
       .getByRole('region', { name: 'Frozen sheet evidence', exact: true })
       .screenshot({ path: `${artifactDirectory}/signed-frozen-sheet.png` })
-    // A submitted notebook locks its attached live Sheet; never bypass that lock.
+
     await open(page, sheetPath)
     await expect(
       page.getByRole('button', { name: 'Add column', exact: true }),
@@ -732,7 +713,7 @@ test('an imported plate analysis remains reconstructable after independent revie
         return opacity
       }),
     ).toBe(1)
-    // Alt-click keeps the analysis in view and opens its evidence beside it.
+
     await page
       .getByRole('link', { name: 'Open dataset', exact: true })
       .click({ modifiers: ['Alt'] })

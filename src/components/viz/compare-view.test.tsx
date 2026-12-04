@@ -1,8 +1,3 @@
-/**
- * VIEW-03 — Compare surface component tests. The preview renders through
- * the existing chart renderer; these tests cover faceting controls bound to
- * explicit fields and the promote-to-ChartSpec hand-off.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -98,7 +93,6 @@ function renderCompare(
   return { onPromote }
 }
 
-/** Open a column picker and choose the column with this label. */
 async function pickColumn(field: HTMLElement, label: string) {
   await userEvent.click(field)
   await userEvent.click(await screen.findByRole('option', { name: label }))
@@ -108,11 +102,10 @@ describe('CompareView', () => {
   it('shows grouped series with statistics and honest null counts', () => {
     renderCompare(baseConfig())
     const table = screen.getByRole('table', { name: 'Compare group summary' })
-    // Group rows surface by explicit field value.
+
     expect(within(table).getByText('A')).toBeDefined()
     expect(within(table).getByText('B')).toBeDefined()
-    // The null pH in group B is counted, never averaged: the single value
-    // fills min/mean/median/max alike.
+
     expect(within(table).getAllByText('6.8')).toHaveLength(4)
     expect(
       screen.getByText(/1 null values excluded from statistics/),
@@ -123,7 +116,6 @@ describe('CompareView', () => {
     renderCompare(baseConfig())
     const facet = screen.getByLabelText('Facet field')
 
-    // The active groupBy field is never offered as a facet.
     await userEvent.click(facet)
 
     const options = (await screen.findAllByRole('option')).map(
@@ -133,7 +125,7 @@ describe('CompareView', () => {
     expect(options.some((name) => name.includes('Buffer'))).toBe(false)
     expect(options.some((name) => name.includes('Time (h)'))).toBe(true)
     await userEvent.click(screen.getByRole('option', { name: 'Time (h)' }))
-    // Mixed facets report honestly instead of picking one.
+
     expect(screen.getAllByText('mixed').length).toBeGreaterThan(0)
   })
 
@@ -153,7 +145,6 @@ describe('CompareView', () => {
       baseConfig({ viewType: 'distribution', timeField: null }),
     )
 
-    // No time control for distributions; the promote path still holds.
     expect(screen.queryByLabelText('Time field')).toBeNull()
     fireEvent.click(
       screen.getByRole('button', { name: 'Use in a chart or analysis' }),
@@ -171,10 +162,6 @@ describe('CompareView', () => {
     ).toBeNull()
   })
 })
-
-// ---------------------------------------------------------------------------
-// R5-STUDIO-03 — A/B sides, swap and row matching
-// ---------------------------------------------------------------------------
 
 const AB_COLUMNS: ChartColumn[] = [
   { id: 'c-train', label: 'Train', logicalType: 'category' },
@@ -255,7 +242,6 @@ function renderAbCompare(rows: ChartRow[] = AB_ROWS) {
   )
 }
 
-/** The cells of the A/B row whose key cell reads `key`. */
 function pairCells(key: string): string[] {
   const table = screen.getByRole('table', { name: 'A/B comparison' })
 
@@ -274,7 +260,6 @@ describe('CompareView A/B controls', () => {
   it('pairs the two default sides by dataset row key and states the rule', () => {
     renderAbCompare()
 
-    // The rule the pairing uses is on screen, verbatim.
     expect(
       screen.getByText(/matched by the dataset row key/, {
         selector: '[data-compare-match-rule]',
@@ -288,9 +273,8 @@ describe('CompareView A/B controls', () => {
     expect(headers[1].textContent).toContain('A · A')
     expect(headers[2].textContent).toContain('B · B')
 
-    // r2 is present on both sides: A 82, B 90, Δ +8.
     expect(pairCells('r2').slice(1, 4)).toEqual(['82', '90', '+8'])
-    // r9 exists only on side B and is reported as unmatched, never dropped.
+
     expect(pairCells('r9')[4]).toContain('B only')
 
     const summary = screen.getByText(/rows matched/)
@@ -310,7 +294,6 @@ describe('CompareView A/B controls', () => {
     expect(headers[1].textContent).toContain('A · B')
     expect(headers[2].textContent).toContain('B · A')
 
-    // The same pair, read the other way round: A 90, B 82, Δ −8.
     expect(pairCells('r2').slice(1, 4)).toEqual(['90', '82', '-8'])
     expect(pairCells('r9')[4]).toContain('A only')
   })
@@ -318,7 +301,6 @@ describe('CompareView A/B controls', () => {
   it('re-pairs and re-states the rule when "match rows by" changes', async () => {
     renderAbCompare()
 
-    // Field matching re-keys the rows on the chosen field value.
     fireEvent.change(screen.getByLabelText('Match rows by'), {
       target: { value: 'field' },
     })
@@ -330,7 +312,6 @@ describe('CompareView A/B controls', () => {
     ).toBeTruthy()
     expect(pairCells('S2').slice(1, 4)).toEqual(['82', '90', '+8'])
 
-    // Position matching re-keys on the run order within each side and says so.
     fireEvent.change(screen.getByLabelText('Match rows by'), {
       target: { value: 'position' },
     })
@@ -339,7 +320,7 @@ describe('CompareView A/B controls', () => {
         selector: '[data-compare-match-rule]',
       }),
     ).toBeTruthy()
-    // The first row of each side pairs: A 80 against B 79.
+
     expect(pairCells('#1').slice(1, 4)).toEqual(['80', '79', '-1'])
   })
 
@@ -383,10 +364,6 @@ describe('CompareView A/B controls', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// DSET-01.2 flag exclusion and the interactive preview's selection
-// ---------------------------------------------------------------------------
-
 describe('CompareView flag exclusion and selection', () => {
   const FLAGGED_ROWS: ChartRow[] = [
     { [CHART_ROW_ID_KEY]: 'r1', [TIME]: 0, [PH]: 7.0, [BUFFER]: 'A' },
@@ -424,7 +401,7 @@ describe('CompareView flag exclusion and selection', () => {
     ])
 
     expect(screen.getByText(/rows · 2 groups/).textContent).toContain('3 rows')
-    // The flagged 7.2 is gone from the group statistics.
+
     const table = screen.getByRole('table', { name: 'Compare group summary' })
     expect(within(table).queryByText('7.2')).toBeNull()
   })
@@ -433,7 +410,6 @@ describe('CompareView flag exclusion and selection', () => {
     renderCompare(baseConfig())
     expect(screen.queryByText(/^Selected /)).toBeNull()
 
-    // The chart renderer loads on first use, so wait for the plot to draw.
     const hit = await waitFor(
       () => {
         const circle = document.querySelector('circle[r="9"]')
@@ -443,7 +419,7 @@ describe('CompareView flag exclusion and selection', () => {
 
         return circle
       },
-      // The first import transforms the renderer and the charts package.
+
       { timeout: 10_000 },
     )
 

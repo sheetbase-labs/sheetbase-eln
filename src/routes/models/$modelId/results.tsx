@@ -21,11 +21,6 @@ import type {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/**
- * The Results tab of a measurement table: its rows across every dataset you can
- * open, live or at each dataset's newest snapshot, with the dataset and snapshot
- * of each row. The same call the API, assistant and pipelines use.
- */
 export const Route = createFileRoute('/models/$modelId/results')({
   component: ModelResults,
 })

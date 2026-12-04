@@ -1,10 +1,3 @@
-/**
- * Gates between parts of an experiment (see the experiment_gates migration): a
- * gate block holds back what is below it, a part can open when earlier work is
- * done, a gate that blocks is enforced in the database, one that warns can be
- * gone past with a reason, and gates from a template stay.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -41,7 +34,6 @@ async function experimentWithSteps(
   title: string,
   texts: string[],
 ): Promise<{ recordId: string; stepIds: string[] }> {
-  // The steps are copied into the experiment when its protocol is pinned.
   const protocol = crypto.randomUUID()
   await migrator.query(
     `insert into api.records(id,workspace_id,kind,identifier,title,status,created_by_user_id)
@@ -155,7 +147,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** An experiment whose protocol is pinned, so it has `texts.length` copied steps in page order. */
 async function experiment(title: string, texts: string[] = []) {
   const { rows } = await owner.query(
     `select id from api.create_record($1::uuid,'experiment',$2)`,
@@ -266,12 +257,6 @@ async function gates(recordId: string): Promise<Gate[]> {
   return rows as Gate[]
 }
 
-/**
- * The page checks the conditions it can see (steps, parts, dates) as
- * soon as something is ticked, then the database answers again. Both must say
- * the same: whether each is met, whether it only warns, and what is missing.
- * Conditions the page cannot see (samples, fields, sheet cells) are left out.
- */
 async function expectPageToAgree(
   recordId: string,
   conditions: GateCondition[],
@@ -366,7 +351,6 @@ const HALF = [
   ['P4', '', ''],
 ]
 
-/** A grid written as an ad hoc sheet: the notebook's only table. */
 async function insertGrid(
   recordId: string,
   grid: { columns: string[]; rows: string[][] },
@@ -380,7 +364,6 @@ async function insertGrid(
   return insert(recordId, 'sheet', { instanceId: rows[0].id }, after)
 }
 
-/** Replace the rows of a sheet, keeping its column headings. */
 async function fillTable(blockId: string, rows: string[][]) {
   const { rows: current } = await migrator.query(
     `select i.id, i.state from api.blocks b
@@ -413,7 +396,6 @@ async function refused(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code })
 }
 
-/** An experiment with a confluence table and a gate under it. */
 async function gated(mode: 'warn' | 'block', title = 'Gated') {
   const { recordId } = await experiment(title)
   const table = await insertGrid(recordId, CONFLUENCE)
@@ -463,7 +445,7 @@ describe('a gate block', () => {
     const { recordId, table, gate } = await gated('block')
     const [closed] = await gates(recordId)
     expect(closed.blocking).toBe(true)
-    // Above the gate is fine: that is where the table is filled in.
+
     await fillTable(table.id, HALF)
     await refused(
       owner.query(`select api.insert_block($1,'rich_text',$2::jsonb,1,$3)`, [
@@ -476,7 +458,7 @@ describe('a gate block', () => {
     await fillTable(table.id, FILLED)
     const text = await insert(recordId, 'rich_text', DOC, gate.id)
     expect(text.id).toBeTruthy()
-    // Closing it again holds back edits to what is already below.
+
     await fillTable(table.id, HALF)
     const { rows } = await migrator.query(
       `select version from api.blocks where id=$1`,
@@ -575,7 +557,7 @@ describe('going on anyway', () => {
       created_by_user_id: OWNER,
       missing: ['P3 and P4 have no Confluence (%)'],
     })
-    // A second go is the same go.
+
     await owner.query(`select api.override_gate($1,null,'again')`, [gate.id])
     expect(
       (
@@ -680,7 +662,7 @@ describe('conditions', () => {
       )
     }
     const [now] = await gates(recordId)
-    // Only the date is left, and a date never blocks.
+
     expect(now.missing).toEqual(['Not before 1 Jan 2999'])
     expect(now.met).toBe(false)
     expect(now.blocking).toBe(false)
@@ -920,15 +902,13 @@ describe('a sheet that reads a dataset', () => {
       [rows[1], fieldOd],
     )
     expect((await gates(recordId))[0].met).toBe(true)
-    // The notice goes out as the dataset's cell is written, not at the next page load.
+
     expect(
       (await feed(since))
         .filter((event) => event.payload.recordId === recordId)
         .map((event) => event.wire),
     ).toEqual(['experiment.gate_opened'])
 
-    // The same dataset read below a gate that blocks: writing the dataset's
-    // cells is held back like writing the sheet.
     const { recordId: other } = await experiment('Dataset sheet below a gate')
     const top = await insert(other, 'rich_text', DOC)
     const below = (
@@ -1000,7 +980,7 @@ describe('the rule that opens a part', () => {
       owner.query(`select api.set_step_done($1,true)`, [stepIds[2]]),
       'SB150',
     )
-    // Finishing part 1 opens part 2.
+
     for (const id of stepIds.slice(0, 2)) {
       await owner.query(`select api.set_step_done($1,true)`, [id])
     }
@@ -1055,7 +1035,7 @@ describe('the rule that opens a part', () => {
     )
     await owner.query(`select api.set_step_done($1,true)`, [stepIds[0]])
     await owner.query(`select api.set_step_done($1,true)`, [stepIds[1]])
-    // Taking a tick off is always allowed.
+
     await owner.query(`select api.set_step_done($1,false)`, [stepIds[0]])
   })
 })
@@ -1086,7 +1066,7 @@ describe('gates from a template', () => {
     expect(
       (await gates(recordId)).map((g) => [g.block_id, g.from_template]),
     ).toEqual([[gate.id, true]])
-    // It can still be gone past.
+
     await owner.query(`select api.override_gate($1,null,'because')`, [gate.id])
   })
 
@@ -1126,7 +1106,6 @@ describe('gates from a template', () => {
       ],
     })
 
-    // A new version cannot carry a table.
     await expect(
       owner.query(
         `select api.create_notebook_template($1,$2,'Old table',null,$3::jsonb)`,
@@ -1134,7 +1113,6 @@ describe('gates from a template', () => {
       ),
     ).rejects.toBeTruthy()
 
-    // One published before tables became sheets still makes a notebook.
     const created = (
       await owner.query(
         `select api.create_notebook_template($1,$2,'Old table',null,$3::jsonb) result`,
@@ -1236,8 +1214,7 @@ describe('gates from a template', () => {
         },
       ],
     }
-    // A template version cannot be written with a table any more, so it is
-    // written with a note and the table put back, as an old version had it.
+
     const written = {
       ...configuration,
       placements: configuration.placements.map((p) =>
@@ -1290,14 +1267,14 @@ describe('gates from a template', () => {
       { title: 'Seed', steps_in_order: true, gate_from_template: true },
       { title: 'Dose', steps_in_order: false, gate_from_template: true },
     ])
-    // The gate is not armed in the template version, and stays armed here.
+
     const { rows: blocks } = await migrator.query(
       `select payload from api.blocks where record_id=$1 and type='gate'`,
       [recordId],
     )
     expect(blocks[0].payload.pending).toBeUndefined()
     expect(blocks[0].payload.fromTemplate).toBe(true)
-    // Filling in the table opens the gate: it points at this experiment's table.
+
     const { rows: table } = await migrator.query(
       `select id from api.blocks where record_id=$1 and type='sheet'`,
       [recordId],
@@ -1382,7 +1359,7 @@ describe('gates from a template', () => {
     const gate = page[1]
     expect(gate.payload.pending).toBeUndefined()
     expect(gate.payload.fromTemplate).toBe(true)
-    // Only the condition on a step comes across; it resolves to the copied step.
+
     expect(gate.payload.conditions).toEqual([
       { kind: 'step_done', blockId: stepOne },
     ])
@@ -1391,7 +1368,7 @@ describe('gates from a template', () => {
     ).rows[0]
     expect(status.met).toBe(false)
     expect(status.from_template).toBe(true)
-    // The step below the gate is held back until the step above is done.
+
     const below = (
       await migrator.query(`select version from api.blocks where id=$1`, [
         page[2].id,

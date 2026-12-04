@@ -1,9 +1,3 @@
-/**
- * The English catalogue: every piece of text the app shows. Each area of
- * the app has its own file, and this index joins them. English is the
- * source language, so its exact strings decide the shape every other
- * language must match.
- */
 import { account } from './account'
 import { agentRequests, agents } from './agents'
 import { automation } from './automation'
@@ -33,7 +27,7 @@ import { featureCopy } from '../../features/copy.gen'
 
 export const en = {
   common,
-  /** Each feature folder's copy (`src/features/<name>/copy.ts`). */
+
   features: featureCopy,
   account,
   agents,

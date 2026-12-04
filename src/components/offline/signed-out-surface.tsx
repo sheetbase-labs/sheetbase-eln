@@ -5,14 +5,6 @@ import { Notice } from '#/components/ui/alert'
 import { webSignOutRetentionStorage } from '#/lib/offline/retention'
 import type { SignOutRetentionStorage } from '#/lib/offline/retention'
 
-/**
- * EXP-05.5 — the `SignedOut` surface (canvas/SignedOut.dc.html).
- *
- * Signing out ends the session on this browser but leaves the device store
- * untouched, so the user is told what happened to their unsynced work. The
- * wording only promises retention when the retention marker actually reports
- * drafts waiting; a plain sign-out does not claim edits that do not exist.
- */
 export function SignedOutSurface({
   retained,
   className,
@@ -35,12 +27,6 @@ export function SignedOutSurface({
   )
 }
 
-/**
- * How many unsynced drafts this device kept when its last user signed out.
- * Read from the retention marker after mount, so SSR renders the plain
- * sign-out copy and hydration cannot mismatch. Zero when the marker is absent
- * (a device that never signed out, or storage that is denied).
- */
 export function useRetainedDrafts(storage?: SignOutRetentionStorage): number {
   const [retained, setRetained] = useState(0)
   useEffect(() => {

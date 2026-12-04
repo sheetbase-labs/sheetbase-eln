@@ -6,13 +6,13 @@ export interface CheckResult {
   id: string
   kind: CheckKind
   title: string
-  /** What the check does, in words a validation team can put in a protocol. */
+
   method: string
-  /** What counts as a pass. */
+
   expected: string
   requirements: string[]
   status: CheckStatus
-  /** What was found. */
+
   detail: string
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A check records the JSONB evidence it gathered; a stored run is decoded against z.record(z.string(), z.json()) when it is read back.
   evidence: Record<string, unknown>

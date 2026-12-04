@@ -46,7 +46,6 @@ function onKey(action: () => void) {
   }
 }
 
-/** A plasmid map: the sequence as a ring with its features on it. */
 export function CircularMap({
   sequence,
   selectedId,
@@ -62,8 +61,6 @@ export function CircularMap({
   const thick = laneCount > 4 ? 10 : 16
   const gap = thick + 4
 
-  // Labels go outside the ring, longest feature first, skipping any that would
-  // sit on top of one already placed. Every feature is in the list below.
   const labels = useMemo(() => {
     const placed: number[] = []
     const out: { f: SequenceFeature; angle: number }[] = []
@@ -258,12 +255,10 @@ export function CircularMap({
 }
 
 export interface LinearMapProps extends SequenceMapProps {
-  /** The window on the sequence, 1-based and inclusive. */
   from: number
   to: number
 }
 
-/** A linear map of a stretch of the sequence, with a ruler. */
 export function LinearMap({
   sequence,
   selectedId,

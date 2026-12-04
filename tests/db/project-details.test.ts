@@ -1,6 +1,3 @@
-/**
- * PROJ-01.1 — clients, project details and stable display ids.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

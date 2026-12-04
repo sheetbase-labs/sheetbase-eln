@@ -1,15 +1,8 @@
-/**
- * Minimal ZIP reader for .eln imports. Reads the central directory, supports
- * stored and deflated entries, and refuses encrypted, ZIP64 and oversize
- * archives. Entry names are returned as stored; callers must treat them as
- * untrusted (see `isSafeEntryName`).
- */
 import { inflateRawSync } from 'node:zlib'
 
 export interface ZipLimits {
-  /** Maximum number of entries accepted. */
   maxEntries: number
-  /** Maximum total uncompressed bytes accepted. */
+
   maxUncompressedBytes: number
 }
 
@@ -25,7 +18,6 @@ export class ZipReadError extends Error {
   }
 }
 
-/** Reject absolute paths, drive letters, backslashes and `..` traversal. */
 export function isSafeEntryName(name: string): boolean {
   if (!name || name.startsWith('/') || name.includes('\\')) return false
 

@@ -1,8 +1,3 @@
-/**
- * SCI-007 API contract proof. Experiment overview records, blocks, links,
- * configuration and historical revisions travel through the same-origin
- * /api/db PostgREST proxy. The admin connection is used only for fixtures.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

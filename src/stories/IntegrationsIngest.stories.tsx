@@ -10,18 +10,6 @@ import type { ConnectorWire } from '#/lib/connectors/types'
 import { holdRead, screenQueryClient, withApiReads } from './screen-stories'
 import type { FailedRead, ReadSeed } from './screen-stories'
 
-/**
- * The left-hand column of a connector's detail page
- * (`src/routes/settings/workspace/integrations/$connectorId.tsx`): the instrument
- * ingestion panel and the enterprise source panel (S3 / PostgreSQL).
- *
- * Both panels read the published Schema Versions, the fields of the chosen
- * version and the projects a raw file can be retained into. Those reads are
- * seeded here, and `withApiReads` answers whatever a story leaves unseeded so
- * no read leaves the page. The panels' *runs* (discovery, preview, import) are
- * mutations behind `/api/connectors/source` and `/api/import/*`, so no story
- * drives one — they are covered by `tests/db/int-03-enterprise.test.ts`.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-0000000000w1'
 const CONNECTOR_ID = '0198d970-e266-4000-8000-0000000c0001'
 const SCHEMA_VERSION_ID = '0198d970-e266-4000-8000-0000000000v1'
@@ -54,8 +42,6 @@ function provider(data: ReadSeed[], failed: FailedRead[] = []) {
   )
 }
 
-// --- Instrument ingestion --------------------------------------------------
-
 const schemas: PublishedSchemaOption[] = [
   {
     schemaDefinitionId: '0198d970-e266-4000-8000-0000000000s1',
@@ -67,7 +53,6 @@ const schemas: PublishedSchemaOption[] = [
   },
 ]
 
-/** The published fields the mapping is suggested against. */
 const fields: CanonicalDatasetSchemaField[] = [
   {
     field_id: 'field-well',
@@ -103,7 +88,6 @@ const fields: CanonicalDatasetSchemaField[] = [
     display_order: 3,
   },
   {
-    // Retired after v3: it must not appear as a mapping target.
     field_id: 'field-unit',
     key: 'unit',
     label: 'Unit',
@@ -156,7 +140,6 @@ const PLATE_CSV = new File(
   { type: 'text/csv' },
 )
 
-/** At rest: the target Schema, the project to retain the raw file in, a run to write into. */
 export const InstrumentOutput: Story = {
   decorators: [provider(ingestSeeds)],
   render: () => (
@@ -168,12 +151,6 @@ export const InstrumentOutput: Story = {
   ),
 }
 
-/**
- * A file picked and a Schema chosen, which is when the panel can show what it
- * will actually write: the column mapping the parser implies and the first rows
- * of the retained payload. Both were reached through the panel's own file field
- * and Schema select, so this is the component's state and not a fixture.
- */
 export const MappedToSchema: Story = {
   decorators: [provider(ingestSeeds)],
   render: () => (
@@ -202,11 +179,6 @@ export const MappedToSchema: Story = {
   },
 }
 
-/**
- * No published Schema Version exists, so the panel can name no target and its
- * run button cannot become enabled. The panel states this by offering only the
- * placeholder rather than by an empty-state of its own.
- */
 export const NoPublishedSchema: Story = {
   decorators: [
     provider([
@@ -223,12 +195,6 @@ export const NoPublishedSchema: Story = {
   ),
 }
 
-/**
- * The panel's reads were refused: its form renders as it always does, with every
- * select carrying only its placeholder and the run button disabled, because the
- * panel has no loading or failure chrome of its own — a *pending*, *refused* or
- * *failed* read all look like this.
- */
 export const ReadsRefused: Story = {
   decorators: [
     provider(
@@ -247,8 +213,6 @@ export const ReadsRefused: Story = {
     />
   ),
 }
-
-// --- Enterprise sources ----------------------------------------------------
 
 function connector(overrides: Partial<ConnectorWire>): ConnectorWire {
   return {
@@ -292,11 +256,6 @@ const postgresConnector = connector({
   },
 })
 
-/**
- * An S3-compatible source before discovery. Discovery, the bounded preview and
- * the import each need the server-side adapter, so the reachable state here is
- * the panel at rest, with the two server actions it offers.
- */
 export const ObjectStorageAtRest: Story = {
   decorators: [
     provider([{ key: ['connectors', 'source', 'projects'], value: projects }]),
@@ -306,7 +265,6 @@ export const ObjectStorageAtRest: Story = {
   ),
 }
 
-/** The same, for an external PostgreSQL source. */
 export const DatabaseAtRest: Story = {
   decorators: [provider([])],
   render: () => (
@@ -317,12 +275,6 @@ export const DatabaseAtRest: Story = {
   ),
 }
 
-/**
- * A connector with no enterprise adapter in its config (an instrument, a
- * webhook, or an unconfigured storage connector): the panel returns `null`
- * rather than an empty frame, because the connector detail page renders it only
- * for an adapter that exists. The silence is the contract.
- */
 export const NoEnterpriseAdapter: Story = {
   decorators: [provider([])],
   render: () => (

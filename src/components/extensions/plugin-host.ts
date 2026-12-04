@@ -1,10 +1,3 @@
-/**
- * Runs what a plugin's screen asks Sheetbase to do for it (see
- * `host-capabilities.ts`). Everything goes through the person's own data
- * client, so what they may see and change is all a plugin can reach. Whether a
- * plugin may ask, and the confirmation of a change, are the frame's job; this
- * file does the work.
- */
 import {
   addParent,
   asRole,
@@ -19,21 +12,16 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import type { JsonObject } from '#/lib/workspace-admin'
 import { z } from 'zod'
 
-/** A plugin's message arguments: the object it handed the frame, unread. */
 const hostInputSchema = z.record(z.string(), z.unknown())
 
 type HostInput = z.infer<typeof hostInputSchema>
 
-/** A stored block payload: the JSON object the block type owns. */
 type BlockPayload = NotebookBlock['payload']
 
-/** One stored JSON object, as a plugin's arguments arrive. */
 const storedObject = z.record(z.string(), z.json())
 
-/** A required, non-empty text argument. */
 const requiredText = z.string().min(1)
 
-/** The words a request needs, or the sentence saying which one is missing. */
 function textOf(input: HostInput, key: string, what: string): string {
   const parsed = requiredText.safeParse(input[key])
 
@@ -42,7 +30,6 @@ function textOf(input: HostInput, key: string, what: string): string {
   return parsed.data
 }
 
-/** A stored object argument, or none when the plugin did not send one. */
 function objectOf(input: HostInput, key: string): JsonObject {
   return storedObject.safeParse(input[key]).data ?? {}
 }
@@ -56,9 +43,8 @@ export class HostRequestError extends Error {
 }
 
 export interface HostEnvironment {
-  /** The record the screen is on, when it is on one. */
   recordId: string | null
-  /** Put a block in the notebook below this one. Not offered where nothing is being edited. */
+
   insertBelow?: (type: string, payload: BlockPayload) => void
 }
 
@@ -85,7 +71,6 @@ async function projectOf(recordId: string): Promise<string> {
   return project
 }
 
-/** One-line description of a change, for the question the person is asked. */
 export function describeHostChange(
   name: HostCapabilityName,
   input: HostInput,
@@ -259,7 +244,6 @@ export async function runHostRequest(
             'duplicate',
           )
 
-        // A registry without some of the fields: try the ones it must have.
         const fallback = storedObject.safeParse(input.fallbackCustomFields)
 
         if (!fallback.success) throw error

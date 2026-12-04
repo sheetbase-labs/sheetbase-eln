@@ -1,10 +1,3 @@
-/**
- * AnalysisFigureGuide entry-point tests (ASSIST-03). The studio mount
- * derives live guide state and routes accepts to the studio's canonical
- * paths: propose runs the identical promote hand-off (spec passes the
- * canonical validator), and the record-less embed accept navigates to the
- * notebook surface instead of writing.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -95,8 +88,7 @@ describe('AnalysisFigureGuide', () => {
     expect(
       screen.getByLabelText(/Step 2: Compare configured \(Current\)/),
     ).toBeTruthy()
-    // The propose accept only exists on the chart step — an invalid config
-    // offers navigation, never a promote executor.
+
     expect(
       screen.queryByRole('button', {
         name: 'Propose chart from compare config',

@@ -32,7 +32,6 @@ const answer = (body: string): ReadAnswer => ({
   contentRange: null,
 })
 
-/** Learns `reads` for the page at `learnedAt`, as the app would, into localStorage. */
 function learn(learnedAt: string, reads: ReadSpec[]) {
   vi.useFakeTimers()
   let observer: ((read: ReadSpec) => void) | null = null
@@ -47,15 +46,12 @@ function learn(learnedAt: string, reads: ReadSpec[]) {
 
   const router: WarmStartRouter = { subscribe: () => () => undefined }
 
-  // The page the app opens on is learned as it loads.
   warm.install(router, learnedAt)
   reads.forEach((read) => observer?.(read))
   vi.advanceTimersByTime(7000)
   vi.useRealTimers()
 }
 
-/** Runs the inline script at `pathname`; returns the batches it sent. */
-/** What the batch route answers: its results, or something malformed. */
 interface BatchReply {
   results: ReadAnswer[]
 }
@@ -76,8 +72,7 @@ function runScript(pathname: string, reply: (reads: ReadSpec[]) => BatchReply) {
       return new Response(JSON.stringify(reply(reads)), { status: 200 })
     }),
   )
-  // The script is page markup: run it in the page's global scope, as the
-  // browser does.
+
   runInThisContext(earlyReadsScript)
 
   return sent
@@ -146,7 +141,7 @@ describe('early reads', () => {
 
   it('leaves every read to the page when reads are kept unbatched', () => {
     learn('/', [get('/my_profile')])
-    // A browser spec that answers reads by their own URL sets this first.
+
     Reflect.set(globalThis, UNBATCHED_FLAG, true)
 
     expect(runScript('/', () => ({ results: [answer('[]')] }))).toEqual([])
@@ -164,7 +159,7 @@ describe('early reads', () => {
       2,
     )
     expect((await held.get('/inbox_counts'))?.body).toBe('"/inbox_counts"')
-    // Taken once: a second start finds nothing left.
+
     expect(adoptEarlyReads(() => undefined)).toBe(0)
   })
 
@@ -205,19 +200,17 @@ describe('warming a record on a resting pointer', () => {
     document.body.append(list)
     warmOnRest(list, (pathname) => warmed.push(pathname))
 
-    // A pointer passing over the row on its way somewhere else.
     over(row)
     vi.advanceTimersByTime(REST_MS / 2)
     out(row)
     vi.advanceTimersByTime(REST_MS)
     expect(warmed).toEqual([])
 
-    // Resting on it starts it, and resting again soon after does not.
     over(row)
     vi.advanceTimersByTime(REST_MS)
     over(row)
     vi.advanceTimersByTime(REST_MS)
-    // A list has no record to start.
+
     over(samples)
     vi.advanceTimersByTime(REST_MS)
 

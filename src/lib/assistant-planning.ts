@@ -3,18 +3,6 @@ import { z } from 'zod'
 import type { CreateRepeatInput } from './recurring'
 import type { ManifestLine } from './shipments'
 
-/**
- * Planning and follow-up from the assistant: starting an experiment from a
- * template, handing work to someone or asking them, repeating a booking,
- * starting a step timer, sending and receiving shipments.
- *
- * Like booking, the model names things in the person's words, the server finds
- * them and sends back a card, and nothing happens until the person presses the
- * button. The card then calls the same RPCs the pages call, as the signed-in
- * person, so every permission and rule still applies. Signing, approving and
- * deciding stay with people and have no tool here.
- */
-
 export const INBOX_READ_TOOL = 'sheetbase.inbox.read'
 export const STEPS_READ_TOOL = 'sheetbase.steps.read'
 export const SERIES_READ_TOOL = 'sheetbase.series.read'
@@ -408,7 +396,6 @@ export const proposeShipmentReceiveSchema = z.strictObject({
   conditionNote: z.string().max(1_000).optional(),
 })
 
-/** What a planning card does when its button is pressed. */
 export type PlanningAction =
   | {
       kind: 'experiment.start'
@@ -432,7 +419,7 @@ export type PlanningAction =
   | {
       kind: 'timer.start'
       blockId: string
-      /** Set when the timer is on one item of a checklist. */
+
       itemId?: string | null
       seconds: number | null
     }
@@ -528,15 +515,9 @@ export function isPlanningAction(action: {
   ].includes(action.kind)
 }
 
-/** What running a card gave back, for the card to link to. */
 export interface PlanningActionResult {
   openHref?: string
 }
-
-// ---------------------------------------------------------------------------
-// The dates a repeat falls on, so the card shows the dates the database will
-// make. tests/db/recurring-work.test.ts compares it with internal.recurring_dates.
-// ---------------------------------------------------------------------------
 
 function isoWeekdayOf(dayText: string): number {
   const d = new Date(`${dayText}T12:00:00Z`).getUTCDay()
@@ -558,7 +539,6 @@ function daysBetween(from: string, to: string): number {
   )
 }
 
-/** The dates a repeat lands on, first to last, up to `limit`. */
 export function repeatDates(input: {
   firstDay: string
   frequency: 'daily' | 'weekly' | 'monthly'

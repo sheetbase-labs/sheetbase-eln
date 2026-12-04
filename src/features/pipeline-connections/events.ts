@@ -1,4 +1,3 @@
-/** Webhook events for pipeline connections: an address approved, changed or removed. */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
 import { WEBHOOK_SSE_PIPELINE } from '../define'

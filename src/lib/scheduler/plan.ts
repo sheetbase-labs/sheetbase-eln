@@ -1,25 +1,9 @@
-/**
- * The lab scheduler's planner: where the parts of an experiment can go.
- *
- * Pure. Given the parts still to do (each with the day it was meant for, who
- * does it, how long it takes, which instruments it needs and how long to wait
- * after it), the lab's working hours, who is away, what is already booked and the
- * rules each instrument has, it lays the parts out in order and says, for every
- * slot, what stands in its way. It never books anything: a person looks at the
- * plan and accepts it (`api.accept_schedule_proposal`), and the database applies
- * the booking rules again then.
- *
- * Times are minutes since the Unix epoch, in whole minutes, so the arithmetic is
- * exact; the lab's time zone only decides where a working day starts and ends.
- */
-
 export interface WorkingHours {
-  /** IANA time zone, such as `Europe/London`. */
   timezone: string
-  /** Minutes after local midnight the working day starts and ends. */
+
   startMinute: number
   endMinute: number
-  /** ISO weekdays that are worked: 1 is Monday, 7 is Sunday. */
+
   days: readonly number[]
 }
 
@@ -40,11 +24,11 @@ export interface PlanPart {
   partId: string
   number: number
   title: string
-  /** Days from the experiment's day 0. */
+
   dayOffset: number
   assigneeUserId: string | null
   handsOnMinutes: number
-  /** How long to wait after this part before the next can start (an incubation). */
+
   waitAfterMinutes: number
   needs: PlanNeed[]
 }
@@ -61,21 +45,20 @@ export interface ResourceRules {
 }
 
 export interface PlanInput {
-  /** The calendar day (`2026-11-07`) that day 0 of the experiment falls on. */
   anchorOn: string
-  /** Nothing is placed before this moment (epoch minutes). */
+
   notBefore: number
   hours: WorkingHours
-  /** The parts still to do, in order. */
+
   parts: PlanPart[]
-  /** What is already booked, by instrument. */
+
   busy: ReadonlyMap<string, readonly Busy[]>
   rules: ReadonlyMap<string, ResourceRules>
-  /** Days a person is away, by user id, as `[from, to]` calendar days, inclusive. */
+
   absences: ReadonlyMap<string, ReadonlyArray<readonly [string, string]>>
-  /** Why a person cannot book an instrument (`resourceId:userId`), such as no current qualification. */
+
   gaps: ReadonlyMap<string, string>
-  /** Who the plan is for, when a part has no assignee. */
+
   requesterId: string
 }
 
@@ -102,27 +85,23 @@ export interface PlanItem {
   resourceId: string | null
   resourceName: string | null
   assigneeUserId: string | null
-  /** ISO timestamps; null when no slot was found. */
+
   startsAt: string | null
   endsAt: string | null
   minutes: number
-  /** The calendar day it landed on, in the lab's time zone. */
+
   plannedOn: string | null
   conflicts: Conflict[]
 }
 
 export interface PlanResult {
   items: PlanItem[]
-  /** Conflicts that stop something being booked as proposed. `later_than_planned` is only a note. */
+
   conflictCount: number
 }
 
 const MAX_DAYS_SEARCHED = 90
 const SLOT_STEP = 5
-
-// ---------------------------------------------------------------------------
-// Time zones
-// ---------------------------------------------------------------------------
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
@@ -190,7 +169,6 @@ function localParts(epochMinutes: number, timezone: string): LocalParts {
   }
 }
 
-/** Minutes the zone is ahead of UTC at that moment. */
 function offsetMinutes(epochMinutes: number, timezone: string): number {
   return Math.round(
     (localParts(epochMinutes, timezone).asUtcMs - epochMinutes * 60_000) /
@@ -198,7 +176,6 @@ function offsetMinutes(epochMinutes: number, timezone: string): number {
   )
 }
 
-/** The moment a local clock time (`2026-11-07`, minute of the day) happens. */
 export function localToEpoch(
   date: string,
   minuteOfDay: number,
@@ -207,7 +184,7 @@ export function localToEpoch(
   const [y, m, d] = date.split('-').map(Number)
   const naive = Date.UTC(y, m - 1, d, 0, minuteOfDay) / 60_000
   let guess = naive - offsetMinutes(naive, timezone)
-  // Across a clock change the offset at the guess can differ; settle on it.
+
   guess = naive - offsetMinutes(guess, timezone)
 
   return guess
@@ -237,10 +214,6 @@ function iso(epochMinutes: number): string {
   return new Date(epochMinutes * 60_000).toISOString()
 }
 
-// ---------------------------------------------------------------------------
-// Planning
-// ---------------------------------------------------------------------------
-
 function isAway(
   absences: PlanInput['absences'],
   userId: string | null,
@@ -253,7 +226,6 @@ function isAway(
   )
 }
 
-/** The first moment from `from` the instrument is free for `minutes`, on this day's working hours. */
 function freeSlot(
   busy: readonly Busy[],
   from: number,
@@ -320,7 +292,6 @@ export function planSchedule(input: PlanInput): PlanResult {
 
       if (t >= dayEnd) continue
 
-      // Try to fit every instrument the part needs, one after another, on this day.
       const trial: Array<{ need: PlanNeed; start: number }> = []
       let ok = true
       let at = t
@@ -346,7 +317,7 @@ export function planSchedule(input: PlanInput): PlanResult {
       }
 
       if (!ok) continue
-      // The person's own time has to fit too.
+
       const first = trial.length > 0 ? trial[0].start : t
 
       if (

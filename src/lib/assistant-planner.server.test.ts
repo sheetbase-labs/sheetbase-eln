@@ -19,8 +19,6 @@ const PROJECT = { id: 'proj-1', title: 'Cell assays', key: 'CA' }
 function context(
   rows: Partial<Record<string, unknown[]>> = {},
 ): LabToolContext {
-  // A real data client over the read boundary the tools use, so the rows named
-  // below are what those reads answer.
   const client = createDataClient(async (input) => {
     const url = new URL(
       input instanceof Request ? input.url : input,
@@ -118,7 +116,6 @@ describe('planner assistant card', () => {
     expect(built.ok).toBe(false)
   })
 
-  // Recorded from a live chat: the first two calls of a PicoGreen request.
   it('accepts a call that leaves out the titles and runs the summary long', async () => {
     const { title: _title, experimentTitle: _experiment, ...rest } = base
 

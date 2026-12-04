@@ -25,8 +25,6 @@ import type { DatasetVersion } from '../$datasetId'
 import { formatDate } from '#/lib/format-date'
 import { z } from 'zod'
 
-/** DSET-03.2 — one flag-level change on a compared row. A kind or source
- * change arrives as the old flag removed and the new one added. */
 interface FlagDelta {
   fieldId: string
   kind: string
@@ -51,15 +49,8 @@ interface ComparePayload {
   }[]
 }
 
-/** DSET-03.3 — comparison page size. The server supports p_limit/p_offset, so
- * the route asks for one window at a time and extends it through the visible
- * "Load more" control instead of fetching a fixed first 100 rows. */
 const COMPARE_PAGE_SIZE = 100
 
-/** UI port (roadmap-4/ui-app3): the dataset Compare tab, wired to
- * compare_dataset_versions. Flag-only changes (added, cleared or changed
- * reason/kind/source) are shown alongside value changes. */
-/** The Compare tab's search: which two snapshots are being compared. */
 interface CompareSearch {
   from?: string
   to?: string
@@ -88,7 +79,6 @@ const label = {
 
 const badgeVariant = { added: 'add', removed: 'del', changed: 'chg' } as const
 
-/** A value change or a flag change rendered on the same diff row. */
 interface DiffEntry {
   key: string
   isFlag: boolean
@@ -99,7 +89,6 @@ interface DiffEntry {
   to: unknown
 }
 
-/** A compared value as the diff shows it: blank for nothing, its own text otherwise. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A snapshot's stored values are JSONB of no shape this screen knows; each form is read below and anything else renders as it stringifies.
 function diffText(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -112,17 +101,14 @@ function diffText(value: unknown): string {
 
   if (Array.isArray(value)) return value.map((item) => diffText(item)).join(',')
 
-  // A nested JSON object stringifies the way `String()` renders one.
   return '[object Object]'
 }
 
-/** One grid row: a compared row and one of its value or flag changes. */
 interface CompareGridRow {
   row: ComparePayload['rows'][number]
   entry: DiffEntry
 }
 
-/** Human label for a flag kind, falling back to the raw value if unknown. */
 function flagKindLabel(kind: string): string {
   const labels: Record<string, string | undefined> = FLAG_KIND_LABELS
 
@@ -155,7 +141,6 @@ function entriesForRow(row: ComparePayload['rows'][number]): DiffEntry[] {
     : [{ key: 'none', isFlag: false, fieldId: null, from: null, to: null }]
 }
 
-/** The two snapshot pickers: never the same snapshot on both sides. */
 function SnapshotPickers({
   versions,
   from,
@@ -188,7 +173,6 @@ function SnapshotPickers({
   )
 }
 
-/** One side of the comparison: the snapshots that side may name. */
 function SnapshotPicker({
   id,
   caption,
@@ -223,7 +207,6 @@ function SnapshotPicker({
   )
 }
 
-/** How much changed between the two snapshots. */
 function ComparisonMetrics({ data }: { data: ComparePayload | undefined }) {
   const metrics: Array<[string, number | undefined]> = [
     [t('data.datasetCompare.rowsAdded'), data?.counts.added],
@@ -248,7 +231,6 @@ function ComparisonMetrics({ data }: { data: ComparePayload | undefined }) {
   )
 }
 
-/** Which two snapshots the address names, corrected so it is never the same one twice. */
 function chooseSnapshots(versions: DatasetVersion[], search: CompareSearch) {
   const versionIds = new Set(versions.map((version) => version.id))
 
@@ -267,7 +249,6 @@ function chooseSnapshots(versions: DatasetVersion[], search: CompareSearch) {
   return { from, to: chosen }
 }
 
-/** The comparison's columns, given the field names and row numbering they read. */
 function compareColumns(
   labelByField: Map<string, string>,
   rowNumber: Map<string, number>,
@@ -284,8 +265,7 @@ function compareColumns(
           {label[row.original.row.kind]}
         </Badge>
       ),
-      // The bespoke table inset this first column to 12px rather than the 24px
-      // every other table's first column takes.
+
       meta: {
         headerClassName: `pl-3! ${stickyHead}`,
         cellClassName: `pl-3! ${stickyCell}`,
@@ -313,7 +293,6 @@ function compareColumns(
   ]
 }
 
-/** Which field or flag changed on this row. */
 function CompareFieldCell({
   entry,
   labelFor,
@@ -334,21 +313,18 @@ function CompareFieldCell({
   return entry.fieldId ? labelFor(entry.fieldId) : '—'
 }
 
-/** The before/after values of this row's change. */
 function CompareValueCell({ entry }: { entry: DiffEntry }) {
   if (!entry.isFlag && !entry.fieldId) return '—'
 
   return <Diff before={diffText(entry.from)} after={diffText(entry.to)} />
 }
 
-/** What the comparison's read reports about itself. */
 interface ComparisonState {
   isPending: boolean
   isError: boolean
   error: unknown
 }
 
-/** The diff itself: loading, refused, changes, or nothing changed. */
 function ComparisonResults({
   diff,
   entries,
@@ -393,7 +369,6 @@ function ComparisonResults({
   )
 }
 
-/** One snapshot's name and date, or the stand-in when neither side names it. */
 function describeVersion(
   versions: DatasetVersion[],
   id: string | undefined,
@@ -411,8 +386,7 @@ function Compare() {
   const navigate = useNavigate({ from: Route.fullPath })
   const versions = useDatasetVersions(datasetId)
   const list = versions.data ?? []
-  // Never compare a snapshot with itself: the RPC would compare a version to
-  // itself and every counter would report nothing changed.
+
   const { from, to } = chooseSnapshots(list, search)
 
   const diff = useInfiniteQuery({
@@ -435,8 +409,6 @@ function Compare() {
   const data = diff.data?.pages.at(0)
   const entries = diff.data?.pages.flatMap((page) => page.rows) ?? []
 
-  // DSET-03.2 — field names come from the schema version fields; the compare
-  // payload carries field ids only.
   const fieldIds = useMemo(() => {
     const ids = new Set<string>()
 
@@ -471,14 +443,10 @@ function Compare() {
     ]),
   )
 
-  // One grid row per diff entry: the bespoke table flattened each compared row's
-  // entries into its own rows.
   const gridRows: CompareGridRow[] = entries.flatMap((r) =>
     entriesForRow(r).map((entry) => ({ row: r, entry })),
   )
 
-  // A snapshot stores no row number, so the table names each changed row by
-  // its position in this comparison (the page the server returns is ordered).
   const rowNumber = new Map<string, number>()
 
   entries.forEach((row, index) => {

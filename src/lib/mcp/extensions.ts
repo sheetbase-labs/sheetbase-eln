@@ -13,17 +13,6 @@ import { invokeWithHostCalls } from '../extensions/operation-host.server'
 import type { Scope } from '../api-credential-scopes'
 import type { McpContext, McpTool } from './handler'
 
-/**
- * Tools an installed plugin adds to MCP.
- *
- * Listed per call from the workspace's enabled installs, so switching an
- * extension or one of its points off removes the tools at once. A read tool
- * runs straight away as the person the token belongs to. A write tool is an
- * agent action request, like `sheetbase.lab.act`: the workspace's agent
- * permission decides, and by default a person approves it in the Inbox, when
- * the plugin runs as them. Personal tokens only.
- */
-
 type Item = RunnerItem<ExtensionOperationDeclaration>
 
 const READ_ANY = (scopes: readonly Scope[]) =>
@@ -59,7 +48,7 @@ export async function listExtensionMcpTools(
           ? `${item.declaration.description} (Plugin: ${item.extensionName}. Follows the workspace's agent permissions: it may wait for a person to approve it.)`
           : `${item.declaration.description} (Plugin: ${item.extensionName}.)`,
       // SAFETY: fieldsJsonSchema constructs an object JSON Schema from the
-      // declared field catalogue, with properties, required and additionalProperties.
+
       inputSchema: fieldsJsonSchema(
         item.declaration.inputs,
       ) as McpTool['inputSchema'],
@@ -78,7 +67,6 @@ export type ExtensionMcpOutcome =
   | { ok: 'waiting'; requestId: string; message: string }
   | { ok: false; message: string; code?: string }
 
-/** The action key an extension tool's request is recorded under. */
 export function extensionActionKey(key: string, id: string): string {
   return `plugin.${key.replaceAll('-', '_')}.${id.replaceAll('-', '_')}`
 }
@@ -109,7 +97,7 @@ export async function callExtensionMcpTool(
 
   try {
     // SAFETY: args comes from the MCP JSON decoder. checkDeclaredValues
-    // only projects its declared keys and never constructs non-JSON values.
+
     input = checkDeclaredValues(declaration.inputs, args, 'input') as {
       [name: string]: z.JSONType
     }
@@ -121,9 +109,6 @@ export async function callExtensionMcpTool(
     }
   }
 
-  // `approved`: a write that was approved (or allowed to run on its own) by
-  // the workspace's agent permission, so the changes it makes into the app on
-  // the person's behalf may be made. A read may call in to read.
   const run = async (approved = false) => {
     try {
       const outcome = await invokeWithHostCalls(
@@ -219,7 +204,6 @@ export async function callExtensionMcpTool(
     return { ok: 'waiting', requestId: request.id, message: WAITING }
   }
 
-  // Auto: run now, then record how it ended.
   const outcome = await run(true)
   await context.client
     .rpc('finish_agent_action', {

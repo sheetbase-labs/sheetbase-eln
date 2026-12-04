@@ -1,13 +1,3 @@
-/**
- * Scheduled reports (migration 0100): a report that is emailed to chosen people
- * on a daily, weekly or monthly rhythm. The schedule lives in the database; the
- * email worker builds each report when it falls due (see
- * `scheduled-reports.server.ts`) and queues one email per person, with the
- * detail attached as a CSV file.
- *
- * Reads go straight to `api.scheduled_reports` under row-level security;
- * every change goes through an RPC.
- */
 import type { DataClient } from '#/lib/data-client'
 import { t } from '#/copy'
 import { SCHEDULED_PERIODS } from '#/lib/report-period'
@@ -58,11 +48,11 @@ export interface ScheduledReport {
   period: ScheduledPeriod
   openHours: number
   frequency: Frequency
-  /** 0 is Sunday. */
+
   weekday: number
-  /** 1 to 28. */
+
   monthDay: number
-  /** 0 to 23, read in `timeZone`. */
+
   sendHour: number
   timeZone: string
   recipientUserIds: string[]
@@ -195,7 +185,6 @@ function clock(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
-/** "Every Monday at 08:00", in words. */
 export function describeSchedule(report: {
   frequency: Frequency
   weekday: number

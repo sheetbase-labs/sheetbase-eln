@@ -11,36 +11,21 @@ import {
 import { PENDING_EXPOSURE } from './integration-pending'
 import { LAB_RPCS, LAB_TABLES } from './lab-api-surface'
 
-/**
- * Integration guard (Gareth, 2026-11-06): every feature must be reachable by
- * the assistant, MCP, the API and webhooks, not just the UI.
- *
- * This test covers the API/MCP/docs side: every table, view or function in
- * the `api` schema, from the first migration on (the whole app, not only what
- * was built after the guard), must be on the external allowlist or listed with
- * a reason in `integration-exemptions.ts`. MCP reads come from the same allowlist
- * (`sheetbase.canonical.read`) and MCP actions from `lab-api-surface.ts`.
- */
 const DRIZZLE_DIR = join(process.cwd(), 'drizzle')
 
 function migrationFiles(): string[] {
   return readdirSync(DRIZZLE_DIR)
     .filter(
-      (file) =>
-        // The baseline and every numbered migration, then every
-        // timestamp-named one (`20261106235405_name.sql`).
-        /^\d{4}_.+\.sql$/.test(file) || /^\d{14}_.+\.sql$/.test(file),
+      (file) => /^\d{4}_.+\.sql$/.test(file) || /^\d{14}_.+\.sql$/.test(file),
     )
     .sort()
 }
 
-/** The `api` objects a migration history leaves in place. */
 interface ApiObjects {
   tables: Set<string>
   functions: Set<string>
 }
 
-/** api.* names still present after all guarded migrations ran in order. */
 function apiObjects(): ApiObjects {
   const tables = new Set<string>()
   const functions = new Set<string>()
@@ -60,7 +45,6 @@ function apiObjects(): ApiObjects {
     )) {
       const set = match[1].toLowerCase() === 'function' ? functions : tables
 
-      // A later CREATE in the same file wins over an earlier DROP.
       const created = new RegExp(
         `create\\s+(?:or\\s+replace\\s+)?${match[1]}\\s+(?:if\\s+not\\s+exists\\s+)?"?api"?\\."?${match[2]}"?(?![a-z_0-9])`,
         'i',
@@ -79,7 +63,7 @@ describe('API integration guard', () => {
   it('finds the migrations it is meant to guard', () => {
     expect(migrationFiles()).toContain('0000_baseline.sql')
     expect(migrationFiles().length).toBeGreaterThan(20)
-    // The oldest part of the app is in scope too, not only newer features.
+
     expect(tables.has('calendar_bookings')).toBe(true)
     expect(functions.has('create_booking')).toBe(true)
     expect(tables.has('reagent_orders')).toBe(true)
@@ -161,7 +145,6 @@ describe('API integration guard', () => {
   })
 
   it('documents every lab table and action in a page of docs/api', () => {
-    // Any page: a feature documents its own in a page of its own.
     const dir = join(process.cwd(), 'docs/api')
 
     const doc = readdirSync(dir)

@@ -5,11 +5,6 @@ import { FieldForm } from '#/components/plugins/field-form'
 import type { FieldValues } from '#/components/plugins/field-form'
 import type { ExtensionField } from '#/lib/extensions/points'
 
-/**
- * The form a plugin's declared inputs become: a calculator's inputs, an
- * exporter's options, a connector's parameters. The label and unit come from
- * the plugin, and a name with no label is spelled out.
- */
 const fields: ExtensionField[] = [
   { name: 'reactions', type: 'integer', required: true, label: 'Reactions' },
   {

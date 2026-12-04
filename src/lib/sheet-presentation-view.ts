@@ -1,25 +1,9 @@
-/**
- * GRID-04 — saved working views for canonical Sheets.
- *
- * The whole presentation object (sorts, filters, freeze, hidden columns,
- * widths, order, density) is local working state. A saved view is one
- * presentation snapshot per Sheet Instance in localStorage, following the
- * Dataset Explorer's `DatasetViewSpec` pattern: persisted state is treated as
- * untrusted browser input and re-validated against the Sheet's active columns
- * before it can be restored, so stale or hand-edited storage cannot introduce
- * unknown columns, blow past the schema limits or smuggle in unexpected keys.
- *
- * Presentation is never scientific state: restoring a view changes only how
- * the grid is displayed, not the Dataset, the composed matrix semantics or
- * any analysis input.
- */
 import { z } from 'zod'
 
 import type { SheetPresentation } from './sheet-instance'
 
 const jsonValue = z.json()
 
-/** A value as browser storage hands it over: plain JSON, checked field by field. */
 export type StoredJson = z.output<typeof jsonValue>
 
 const storedPresentation = z.record(z.string(), jsonValue)
@@ -62,12 +46,6 @@ function boundedIds(
   return [...seen]
 }
 
-/**
- * Re-validate a persisted presentation against the Sheet's active columns and
- * the canonical limits. Anything unknown is dropped and out-of-range values
- * are clamped, so a restore can only ever produce a state the schema itself
- * would accept.
- */
 export function sanitizeSheetPresentation(
   value: StoredJson | null,
   columnIds: ReadonlySet<string>,
@@ -182,7 +160,6 @@ export function saveSheetView(
   }
 }
 
-/** Raw persisted view (untrusted); sanitise before use. */
 export function loadSheetView(
   instanceId: string,
   storage?: Storage,

@@ -1,8 +1,3 @@
-/**
- * The client portal: the section comes from the URL (`?tab=`), so a portal
- * section is linkable and Back returns to the previous one, and only a client
- * account is offered the Reply action.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route } from './client-portal'
 
 // SAFETY: `client-portal.tsx` declares `component` in its route options, so the
-// factory-built route always carries one; the router reads it the same way.
+
 const ClientPortalRoute = Route.options.component as React.ComponentType
 
 const portal = vi.hoisted(() => ({
@@ -184,9 +179,6 @@ describe('client portal', () => {
     }
     renderPortal()
 
-    // The account is the Owner (as /settings/workspace/members reports), so the
-    // portal must not claim the viewer is a client viewer. It marks the page as
-    // a preview in the topbar and names the role in the access panel.
     expect(await screen.findAllByText('Client view preview')).toHaveLength(2)
     expect(screen.queryByText('Client viewer')).toBeNull()
     expect(screen.getByText('Owner')).toBeTruthy()

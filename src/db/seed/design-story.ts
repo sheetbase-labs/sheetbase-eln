@@ -1,10 +1,3 @@
-/**
- * The EXP-0142 story the design shows across Overview, Notebook, Inbox and the
- * project pages: who is on it, what it follows, its protocol steps and the
- * notebook body (materials, method, working sheet, observations, result
- * summary). Everything here is written with plain upserts so reseeding is a
- * no-op once the story exists.
- */
 import { and, eq, sql } from 'drizzle-orm'
 
 import * as schema from '../schema'
@@ -82,10 +75,6 @@ const PROTOCOL_STEPS = [
   },
 ] as const
 
-/**
- * The story is history the design already shows, so writing it must not also
- * emit fresh "created block" events stamped with today's real clock.
- */
 export async function seedDesignExperimentStory(db: Db): Promise<void> {
   await db.execute(
     sql`alter table api.blocks disable trigger change_event_blocks`,
@@ -100,15 +89,12 @@ export async function seedDesignExperimentStory(db: Db): Promise<void> {
   }
 }
 
-/** The filtrate samples the experiment made and used: the design lists all
- * twelve on its Samples tab. Linking is idempotent, so it runs on every seed. */
 async function linkStorySamples(db: Db): Promise<void> {
   const identifiers = [
     'SMP-2231',
     ...Array.from({ length: 11 }, (_, i) => `SMP-${2240 + i}`),
   ]
 
-  // They were made on the dates the design shows, not on the day of seeding.
   const made = new Map([
     ['SMP-2231', '2026-09-20T16:30:00Z'],
     ['SMP-2249', '2026-09-25T09:34:00Z'],
@@ -139,7 +125,6 @@ async function linkStorySamples(db: Db): Promise<void> {
   }
 }
 
-/** The instrument exports and the datasheet the experiment holds. */
 async function linkStoryFiles(db: Db): Promise<void> {
   for (const identifier of ['FILE-0002', 'FILE-0003', 'FILE-0004']) {
     const targetId = await recordId(db, identifier)
@@ -172,8 +157,6 @@ async function writeStory(db: Db): Promise<void> {
 
   if (exists.length) return
 
-  // Who and when: the overview inspector reads the reviewer and planned end
-  // from the record's own columns.
   await db.execute(sql`
     update api.records
        set reviewer_user_id = ${MEI},
@@ -181,7 +164,6 @@ async function writeStory(db: Db): Promise<void> {
            created_at = ${'2026-09-21T13:10:00Z'}
      where id = ${EXP_0142}`)
 
-  // What it follows and what follows it.
   const protocolId = await recordId(db, 'PRT-021')
 
   const upstream = [
@@ -224,8 +206,6 @@ async function writeStory(db: Db): Promise<void> {
       on conflict do nothing`)
   }
 
-  // Notebook body. Objective stays as seeded; Observations moves behind the
-  // working sheet.
   await db.execute(sql`
     update api.blocks set "order" = 20
      where record_id = ${EXP_0142}
@@ -334,8 +314,6 @@ async function writeStory(db: Db): Promise<void> {
     })),
   ]
 
-  // The experiment's steps are copies of the protocol's reusable procedure, so
-  // the protocol carries the same steps and an immutable revision of them.
   if (protocolId) {
     const definitions = PROTOCOL_STEPS.map((step, index) => ({
       id: STORY_BLOCK(30 + index),
@@ -382,8 +360,6 @@ async function writeStory(db: Db): Promise<void> {
       .onConflictDoNothing({ target: schema.revisions.id })
   }
 
-  // Execution steps take their actor from the request claims, so write the
-  // body in one transaction that carries the author's claims.
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`select set_config('request.jwt.claims', ${JSON.stringify({ sub: GARETH, workspace_id: PROCESS })}, true)`,
@@ -404,8 +380,6 @@ async function writeStory(db: Db): Promise<void> {
     }
   })
 
-  // Completing a step stamps the real clock; pin each to the date the design
-  // shows. The validation trigger would restamp it, so step it aside briefly.
   await db.execute(
     sql`alter table api.blocks disable trigger validate_scientific_block`,
   )

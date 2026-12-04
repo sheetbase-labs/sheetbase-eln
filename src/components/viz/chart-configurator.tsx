@@ -32,11 +32,10 @@ export interface ChartConfiguratorProps {
   spec: ChartSpec
   onSpecChange: (spec: ChartSpec) => void
   idPrefix?: string
-  /** `rail` is a narrow stacked encoding column; `wrap` is the horizontal toolbar. */
+
   layout?: 'wrap' | 'rail'
 }
 
-/** Controlled chart authoring controls shared by every full-size chart surface. */
 export function ChartConfigurator({
   source,
   spec,
@@ -172,8 +171,6 @@ function AuthoringBindings({
     heatmap: <Icon name="grid" className="size-3.5" aria-hidden />,
   }
 
-  /** Switching types keeps the spec coherent: fields that carry no meaning
-   * for the new type are cleared and stale type-specific params dropped. */
   function setType(next: ChartSpec['type']) {
     onSpecChange(changeAuthoringType(spec, numericColumns, next))
   }
@@ -185,8 +182,6 @@ function AuthoringBindings({
     onSpecChange(changeAuthoringField(spec, columns, key, fieldId))
   }
 
-  // Histograms and box plots measure fields.y directly (no x mapping);
-  // heatmaps use x/y as grid dimensions and never group by series.
   const showXField = spec.type !== 'histogram' && spec.type !== 'box'
   const showSeriesField = spec.type !== 'heatmap'
 
@@ -315,7 +310,6 @@ function AuthoringBindings({
   )
 }
 
-/** Error columns are shared by the explicit interval and statistics controls. */
 function authoringErrorColumns(
   source: CanonicalDatasetSource,
   spec: ChartSpec,
@@ -562,10 +556,6 @@ function AuthoringOverlays({
                 })
 
               if (value === 'field') {
-                // Explicit field: keep the column already named, otherwise
-                // take the first column that reads as an error interval, so
-                // choosing the option lands on a real column instead of
-                // snapping back to the previous choice.
                 const fieldId =
                   spec.overlays.errorBars?.fieldId ?? errorColumns[0]?.id
 

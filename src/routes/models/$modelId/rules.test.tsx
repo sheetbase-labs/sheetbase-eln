@@ -18,8 +18,6 @@ import {
   vi,
 } from 'vitest'
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight']) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -113,7 +111,6 @@ const fixtureFetch: typeof fetch = (input, init) => {
   throw new Error(`Unexpected request: ${request.method} ${request.url}`)
 }
 
-// Keep the real singleton DataClient and domain mappers; fixture only HTTP.
 vi.stubGlobal('fetch', fixtureFetch)
 
 const { Route } = await import('./rules')

@@ -1,11 +1,3 @@
-/**
- * `extractAllStrings` (src/lib/search.ts) is the app's copy of
- * `internal.extract_jsonb_text`, which builds the text the search index is
- * made from. The database is the authority; the app copy feeds previews and
- * tests. Search only sees words, so the two must produce the same words, not
- * the same spacing or key order (jsonb sorts keys by length, objects in
- * JavaScript keep insertion order).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

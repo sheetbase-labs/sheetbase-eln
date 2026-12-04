@@ -2,7 +2,6 @@ import DOMPurify from 'dompurify'
 
 import { openArchive, parseXml, partText } from './zip'
 
-/** The tags a converted document may keep; everything else is dropped. */
 const ALLOWED_TAGS = [
   'p',
   'br',
@@ -34,10 +33,6 @@ const ALLOWED_TAGS = [
   'blockquote',
 ]
 
-/**
- * Clean converted document HTML. The file is someone else's content, so only
- * a short list of tags and attributes survives and links open in a new tab.
- */
 export function sanitiseDocumentHtml(html: string): string {
   const clean = DOMPurify.sanitize(html, {
     ALLOWED_TAGS,

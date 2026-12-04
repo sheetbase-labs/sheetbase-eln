@@ -31,11 +31,6 @@ import { qualificationQueryKey } from './-instrument-queries'
 
 const intakeDataClient = createDataClient()
 
-/**
- * Every read the instrument record makes: the instrument and its runs,
- * calibrations, parsers, last import, next booking, history and users, plus the
- * certificate projects, intake connector, qualifications and open requests.
- */
 export function useInstrumentPageQueries({
   instrumentId,
   workspaceId,
@@ -105,8 +100,6 @@ export function useInstrumentPageQueries({
     staleTime: 60_000,
   })
 
-  // People who have asked to be qualified: an owner sees everyone's open
-  // requests, anyone else only their own (the table's policy decides).
   const openRequests = useQuery({
     queryKey: qualificationRequestsQueryKey(instrumentId),
     enabled: instrumentId.length > 0,

@@ -1,24 +1,3 @@
-/**
- * SCI-02 — small deterministic statistics kernel; R5-STUDIO-01 — linear-model
- * inference and assumption tests.
- *
- * Deliberately narrow (the roadmap forbids a giant statistical package): the
- * descriptive summaries, linear-interpolation quantiles, ordinary
- * least-squares algebra and the sampling distributions its p-values need.
- * Every function is pure, environment-independent (no locale-dependent
- * sorting or formatting) and returns null — never a fabricated number — when
- * the statistic is undefined for the data at hand.
- *
- * This module is the single authority for every quantity an analysis reports:
- * the live studio and frozen-evidence reconstruction both execute it, so a
- * rerun over the same rows reproduces the same numbers, intervals and
- * p-values. `analysisMethod()` in `analysis-definition.ts` names the method
- * and its runner; the R5-STUDIO-01 decision (see the commit that introduced
- * it) records why the computation stays in this shared kernel instead of a
- * server-side statistics runtime.
- */
-
-/** Linear-interpolation quantile on an ascending-sorted array (p·(n−1)). */
 export function quantileSorted(sorted: number[], p: number): number {
   if (sorted.length === 0) return NaN
   const h = (sorted.length - 1) * p
@@ -28,7 +7,6 @@ export function quantileSorted(sorted: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (h - lo)
 }
 
-/** Ascending numeric sort (codepoint-stable, environment-independent). */
 export function sortNumbers(values: number[]): number[] {
   return [...values].sort((a, b) => a - b)
 }
@@ -36,9 +14,9 @@ export function sortNumbers(values: number[]): number[] {
 export interface SummaryStats {
   n: number
   mean: number
-  /** Sample standard deviation (n−1 denominator); null when n < 2. */
+
   sd: number | null
-  /** Standard error of the mean; null when n < 2. */
+
   se: number | null
   min: number
   q1: number
@@ -73,31 +51,16 @@ export function summaryStats(values: number[]): SummaryStats | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Special functions — deterministic, dependency-free
-//
-// R5-STUDIO-01: a least-squares fit that states its method needs the sampling
-// distributions behind its p-values. Rather than pulling a statistics package
-// into the bundle (the roadmap forbids a browser statistics engine), the two
-// functions every t and F p-value reduces to are implemented here: the
-// Lanczos log-gamma and its continued-fraction incomplete beta. χ² with two
-// degrees of freedom — the only χ² this kernel reports (Jarque–Bera,
-// Breusch–Pagan) — is exp(−x/2) in closed form.
-// ---------------------------------------------------------------------------
-
-/** Lanczos g = 7 coefficients (standard 9-term set). */
 const LANCZOS_COEFFICIENTS = [
   0.99999999999980993, 676.5203681218851, -1259.1392167224028,
   771.32342877765313, -176.61502916214059, 12.507343278686905,
   -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
 ] as const
 
-/** Natural logarithm of the gamma function (Lanczos approximation). */
 export function logGamma(x: number): number {
   if (!(x > 0)) return Number.NaN
 
   if (x < 0.5) {
-    // Reflection: Γ(x)Γ(1−x) = π / sin(πx).
     return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x)
   }
 
@@ -113,7 +76,6 @@ export function logGamma(x: number): number {
   )
 }
 
-/** Continued fraction for the incomplete beta (Lentz's method). */
 function betaContinuedFraction(a: number, b: number, x: number): number {
   const maxIterations = 300
   const epsilon = 3e-14
@@ -156,7 +118,6 @@ function betaContinuedFraction(a: number, b: number, x: number): number {
   return h
 }
 
-/** Regularized incomplete beta function I_x(a, b) for a, b > 0. */
 export function regularizedIncompleteBeta(
   a: number,
   b: number,
@@ -182,17 +143,12 @@ export function regularizedIncompleteBeta(
     : 1 - (front * betaContinuedFraction(b, a, 1 - x)) / b
 }
 
-/**
- * Two-sided p-value of a Student t statistic: the tail probability the
- * reported coefficient estimates are tested against.
- */
 export function tTwoSidedP(t: number, df: number): number {
   if (!Number.isFinite(t) || !(df > 0)) return Number.NaN
 
   return regularizedIncompleteBeta(df / 2, 0.5, df / (df + t * t))
 }
 
-/** Upper-tail p-value of an F statistic with (df1, df2) degrees of freedom. */
 export function fUpperP(f: number, df1: number, df2: number): number {
   if (!(f >= 0) || !(df1 > 0) || !(df2 > 0) || !Number.isFinite(f))
     return Number.NaN
@@ -202,57 +158,32 @@ export function fUpperP(f: number, df1: number, df2: number): number {
   return regularizedIncompleteBeta(df2 / 2, df1 / 2, df2 / (df2 + df1 * f))
 }
 
-/**
- * Upper-tail p-value of a χ² statistic with two degrees of freedom. Every
- * two-df test in this kernel (Jarque–Bera normality, Breusch–Pagan
- * heteroscedasticity) reduces to exp(−x/2) exactly.
- */
 export function chiSquare2UpperP(x: number): number {
   if (!Number.isFinite(x)) return Number.NaN
 
   return x <= 0 ? 1 : Math.exp(-x / 2)
 }
 
-/**
- * Ordinary least squares fit with full linear-model inference.
- *
- * Fit of y against the basis [1, x, x², … x^degree].
- *
- * The predictor is centred on its mean and scaled by its standard deviation
- * before the normal equations are formed. Raw-x Vandermonde matrices square
- * an already bad condition number — predictors like 100000, 100001, … make
- * x⁴ columns ~10²⁰ and the fit silently garbage. In scaled coordinates the
- * same data is well-conditioned for every degree the validator allows
- * (1–4); the solved coefficients are then expanded back to raw-x
- * coefficients via the binomial theorem, and the coefficient covariance is
- * carried through the same change of basis, so standard errors, intervals
- * and p-values describe the coefficients the caller actually reports.
- *
- * Returns null when the system is singular (fewer observations than
- * coefficients, zero predictor variance, or elimination meets a pivot
- * below 1e-12 in scaled space).
- */
 export interface LinearModelFit {
-  /** Raw-x-space coefficients, lowest order first. */
   coefficients: number[]
-  /** Raw-x-space coefficient covariance ((degree+1)²); NaN without residual df. */
+
   covariance: number[][]
-  /** Residual standard error; null when there is no residual df. */
+
   sigma: number | null
-  /** n − (degree + 1). */
+
   dfResidual: number
   r2: number
-  /** Adjusted R²; null when there is no residual df. */
+
   adjR2: number | null
   rmse: number
-  /** Overall F for every non-intercept term; null when not estimable. */
+
   f: number | null
   fP: number | null
-  /** Hat values (leverage), in observation order. */
+
   leverage: number[]
-  /** Residuals y − ŷ, in observation order. */
+
   residuals: number[]
-  /** Largest Cook's distance; null when no residual df or a perfect fit. */
+
   maxCooksDistance: number | null
 }
 
@@ -267,8 +198,6 @@ export function olsFitWithInference(
 
   if (n < size) return null
 
-  // Centre and scale: t = (x − μ) / σ (population std). A constant
-  // predictor has zero variance → no unique fit beyond the intercept.
   const mean = xs.reduce((acc, v) => acc + v, 0) / n
   const variance = xs.reduce((acc, v) => acc + (v - mean) ** 2, 0) / n
   const scale = Math.sqrt(variance)
@@ -279,7 +208,6 @@ export function olsFitWithInference(
     return null
   const ts = size > 1 ? xs.map((v) => (v - mean) / scale) : xs
 
-  // Normal equations: (XᵀX) β = Xᵀy with Vandermonde X over t.
   const ata: number[][] = Array.from({ length: size }, () =>
     Array.from({ length: size }, () => 0),
   )
@@ -300,7 +228,6 @@ export function olsFitWithInference(
     }
   }
 
-  // Gaussian elimination with partial pivoting on the augmented matrix.
   const aug: number[][] = ata.map((row, i) => [...row, atb[i]])
 
   for (let col = 0; col < size; col++) {
@@ -338,8 +265,6 @@ export function olsFitWithInference(
   if (size === 1) {
     coefficients = betaT
   } else {
-    // Expand p(t) with t = (x − μ)/σ back into raw-x coefficients:
-    // β_k·((x−μ)/σ)^k = β_k·σ^(−k)·Σ_j C(k,j)·x^j·(−μ)^(k−j).
     const expanded = Array.from({ length: size }, () => 0)
 
     for (let k = 0; k < size; k++) {
@@ -355,8 +280,6 @@ export function olsFitWithInference(
     coefficients = expanded
   }
 
-  // (TᵀT)⁻¹ supplies leverage and — through the same change of basis — the
-  // covariance of the *reported* raw-x coefficients.
   const ataInverse = invertMatrix(ata)
 
   if (!ataInverse) return null
@@ -387,7 +310,6 @@ export function olsFitWithInference(
 
   for (const y of ys) ssTot += (y - meanY) ** 2
 
-  // fitQuality stays the single authority for R² and RMSE.
   const quality = fitQuality(xs, ys, coefficients)
   const dfResidual = n - size
   const sigma = dfResidual >= 1 ? Math.sqrt(ssRes / dfResidual) : null
@@ -433,7 +355,6 @@ export function olsFitWithInference(
   } else if (size === 1) {
     covariance = [[sigmaSquared * ataInverse[0][0]]]
   } else {
-    // basis[j][k] is the coefficient of x^j contributed by the scaled term t^k.
     const basis = Array.from({ length: size }, () =>
       Array.from({ length: size }, () => 0),
     )
@@ -483,7 +404,6 @@ export function olsFitWithInference(
   }
 }
 
-/** Invert a square matrix by Gauss–Jordan elimination; null when singular. */
 function invertMatrix(matrix: number[][]): number[][] | null {
   const n = matrix.length
 
@@ -522,10 +442,6 @@ function invertMatrix(matrix: number[][]): number[][] | null {
   return aug.map((row) => row.slice(n))
 }
 
-/**
- * Coefficients only, for callers that fit a curve and report no inference
- * (the chart fit overlay). Inference callers use `olsFitWithInference`.
- */
 export function olsFit(
   xs: number[],
   ys: number[],
@@ -573,10 +489,6 @@ export function fitQuality(
   }
 }
 
-/**
- * Two-tailed 95% Student t critical value. Lookup is coarse and
- * deterministic so interval overlays do not depend on a stats package.
- */
 export function tCritical95(df: number): number {
   if (df < 1) return Number.NaN
 
@@ -605,7 +517,6 @@ export function tCritical95(df: number): number {
   return 1.96
 }
 
-/** Mean ± t·SEM two-sided 95% interval. Null when n < 2. */
 export function meanConfidenceInterval(values: number[]): {
   lo: number
   hi: number
@@ -625,11 +536,6 @@ export function meanConfidenceInterval(values: number[]): {
   }
 }
 
-/**
- * 95% confidence band of the fitted mean for a degree-1 OLS line.
- * Higher-degree bands are omitted: the interval formula used here is the
- * standard linear-model mean band, not a general polynomial band.
- */
 export function linearMeanConfidenceBand(
   xs: number[],
   ys: number[],
@@ -662,28 +568,19 @@ export function linearMeanConfidenceBand(
   })
 }
 
-// ---------------------------------------------------------------------------
-// One-way ANOVA and residual diagnostics (R5-STUDIO-01)
-//
-// All of these are closed-form, so a method statement can name exactly what
-// was tested. Where a test is undefined for the data at hand the function
-// returns null rather than a fabricated number; the caller reports the check
-// as not run instead of guessing.
-// ---------------------------------------------------------------------------
-
 export interface OneWayAnovaGroupStat {
   group: string
   n: number
   mean: number
   sd: number | null
   se: number | null
-  /** Two-sided 95% confidence interval of the group mean; null when n < 2. */
+
   ci95: { lo: number; hi: number } | null
 }
 
 export interface OneWayAnovaResult {
   groups: OneWayAnovaGroupStat[]
-  /** Total observations across the non-empty groups. */
+
   n: number
   grandMean: number
   ssBetween: number
@@ -692,22 +589,14 @@ export interface OneWayAnovaResult {
   dfWithin: number
   msBetween: number
   msWithin: number
-  /** F statistic for equal group means. */
+
   f: number
-  /** Upper-tail p-value of F. */
+
   p: number
-  /** η² = SS_between / SS_total. */
+
   etaSquared: number
 }
 
-/**
- * One-way fixed-effects analysis of variance over pre-grouped values.
- *
- * Returns null when the F test is undefined: fewer than two non-empty
- * groups, no within-group residual degrees of freedom (N − k < 1), or zero
- * within-group variance (every group perfectly constant). The caller then
- * reports the check as not run, never as a pass.
- */
 export function oneWayAnova(
   groups: Array<{ group: string; values: number[] }>,
 ): OneWayAnovaResult | null {
@@ -771,20 +660,14 @@ export function oneWayAnova(
 }
 
 export interface NormalityTestResult {
-  /** Jarque–Bera statistic (χ² with 2 df). */
   statistic: number
   p: number
   skewness: number
-  /** Excess kurtosis (m₄/m₂² − 3). */
+
   excessKurtosis: number
   n: number
 }
 
-/**
- * Jarque–Bera test of normality: n/6·(S² + (K−3)²/4) against χ²(2).
- * Returns null below eight observations, where the asymptotic test says
- * nothing trustworthy.
- */
 export function jarqueBeraTest(values: number[]): NormalityTestResult | null {
   const n = values.length
 
@@ -820,18 +703,11 @@ export function jarqueBeraTest(values: number[]): NormalityTestResult | null {
 }
 
 export interface HeteroscedasticityTestResult {
-  /** Breusch–Pagan LM statistic (n·R² of the auxiliary regression). */
   statistic: number
   df: number
   p: number
 }
 
-/**
- * Breusch–Pagan test against the fitted values: regress the squared
- * residuals on the fitted values and report n·R² as χ²(1). Returns null when
- * there is nothing to test — fewer than three observations, constant fitted
- * values, or constant squared residuals (a perfect fit).
- */
 export function breuschPaganTest(
   fitted: number[],
   residuals: number[],
@@ -854,19 +730,12 @@ export function breuschPaganTest(
 }
 
 export interface VarianceTestResult {
-  /** Brown–Forsythe (median-centred Levene) F statistic. */
   f: number
   df1: number
   df2: number
   p: number
 }
 
-/**
- * Brown–Forsythe test for equal group variances: one-way ANOVA over the
- * absolute deviations from each group median. The median centring makes it
- * robust to the non-normality that already fails an ANOVA's residual check,
- * so the two checks do not merely repeat each other.
- */
 export function brownForsytheTest(
   groups: Array<{ group: string; values: number[] }>,
 ): VarianceTestResult | null {

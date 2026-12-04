@@ -9,17 +9,6 @@ import type { ParserSettingsRow, ParserTestFile } from '#/lib/parser-settings'
 import { holdRead, screenQueryClient, withApiReads } from './screen-stories'
 import type { FailedRead, ReadSeed } from './screen-stories'
 
-/**
- * Instruments and parsers (`src/routes/settings/lab/instruments.tsx`): the
- * workspace's canonical parser versions, the retained-file validation that
- * approves one, and the draft form.
- *
- * The screen reads three things — the parser catalogue, the retained test files
- * and the instrument list — and writes only through the actions, none of which
- * a story presses. `role` is not a read: it is the capability the screen gates
- * its buttons on (see `#/lib/capability`), which is how the restricted story
- * differs from the steward ones.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-0000000000w1'
 
 const DRAFT_VERSION_ID = 'version-tb02-4'
@@ -90,7 +79,6 @@ const parsers: ParserSettingsRow[] = [
   },
 ]
 
-/** The TB-02 firmware change: an approved layout parser and a newer version waiting. */
 const firmwareParsers: ParserSettingsRow[] = [
   {
     id: 'parser-tb02-fw4',
@@ -145,7 +133,6 @@ const firmwareParsers: ParserSettingsRow[] = [
   },
 ]
 
-/** A workspace with a parser that has never had a version created for it. */
 const parsersWithoutVersions: ParserSettingsRow[] = [
   { ...parsers[0], parser_versions: [] },
 ]
@@ -216,12 +203,6 @@ const fileKey = (fileId?: string) => [
   fileId,
 ]
 
-/**
- * A story's read client. `useInstruments` carries a 15s `staleTime` of its own,
- * which outranks the harness's client-level `Infinity`, so its seed is stamped
- * an hour ahead — the static snapshot is then the only answer that read can
- * give while the story is open.
- */
 function provider(data: ReadSeed[], failed: FailedRead[] = []) {
   const client = screenQueryClient({ data })
 
@@ -242,12 +223,6 @@ const catalogue: ReadSeed = {
   value: parsers,
 }
 
-/**
- * A new draft, selected: it has been created but never tested, so the version
- * list shows its status and the section below it offers the retained-file
- * validation. Approve is unavailable until that validation has run and passed,
- * and the draft form at the foot is where a version starts.
- */
 export const DraftVersion: Story = {
   decorators: [
     provider([catalogue, { key: fileKey(TB02_FILE_ID), value: files }]),
@@ -262,11 +237,6 @@ export const DraftVersion: Story = {
   ),
 }
 
-/**
- * An approved version: the validation it passed, its evidence, and the QA
- * approval it carries. Neither action can change it — an approved definition is
- * not edited in place — so both buttons are unavailable.
- */
 export const ApprovedVersion: Story = {
   decorators: [
     provider([catalogue, { key: fileKey(TB02_FILE_ID), value: files }]),
@@ -281,12 +251,6 @@ export const ApprovedVersion: Story = {
   ),
 }
 
-/**
- * A retained file the parser refused: the screen reports it on the file's own
- * row, with the admin update the refusal asked for. This version is validated,
- * so both Validate and Approve are available — the point being that approving
- * this version is a decision, not something the screen blocks.
- */
 export const RetainedFileRefused: Story = {
   decorators: [
     provider([catalogue, { key: fileKey(FAILED_FILE_ID), value: files }]),
@@ -301,11 +265,6 @@ export const RetainedFileRefused: Story = {
   ),
 }
 
-/**
- * A parser an admin made without code for a new firmware: it reads the details
- * above the table, the semicolons, the decimal commas and the unit in the column
- * name. Version 1 is in use; version 2 is tested and waiting.
- */
 export const LayoutParser: Story = {
   decorators: [
     provider([
@@ -325,10 +284,6 @@ export const LayoutParser: Story = {
   ),
 }
 
-/**
- * No parser version has been created in this workspace: the list says so and
- * the draft form is the next step.
- */
 export const NoVersionsYet: Story = {
   decorators: [
     provider([
@@ -342,22 +297,11 @@ export const NoVersionsYet: Story = {
   render: () => <ParserSettings workspaceId={WORKSPACE_ID} role="owner" />,
 }
 
-/**
- * The screen was handed no workspace, so neither read is enabled and neither
- * runs — which is also the only reachable way to see what this screen does
- * *before* its catalogue answers. It states the empty case rather than a loading
- * one, and offers no draft form, because `isSuccess` is what gates the form.
- */
 export const NoActiveWorkspace: Story = {
   decorators: [provider([])],
   render: () => <ParserSettings workspaceId="" role="owner" />,
 }
 
-/**
- * The catalogue read was refused: the screen states the message and offers no
- * draft form — it will not offer an action whose write the same refusal would
- * reject. The versions list renders empty rather than wrong.
- */
 export const ReadRefused: Story = {
   decorators: [
     provider(
@@ -371,12 +315,6 @@ export const ReadRefused: Story = {
   render: () => <ParserSettings workspaceId={WORKSPACE_ID} role="owner" />,
 }
 
-/**
- * A member without the governed-schema capabilities (`schema.edit`,
- * `schema.publish`): the catalogue and its versions are readable, and every
- * action that would change them is absent rather than disabled. This is the
- * screen's restricted state, and it is decided by the role, not by the read.
- */
 export const WithoutSchemaAuthority: Story = {
   decorators: [
     provider([catalogue, { key: fileKey(TB02_FILE_ID), value: files }]),

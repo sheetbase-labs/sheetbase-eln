@@ -11,15 +11,9 @@ import { AiProviderError } from './types'
 import type { ProviderDeps, ProviderProfile } from './types'
 import type { PublicProviderProfile } from './profiles'
 
-/**
- * Server-only provider configuration. Workspace settings select a profile id;
- * keys stay in the deployment environment and never reach the database, the
- * browser or a log line.
- */
-
 export interface ProviderConfiguration {
   profiles: ProviderProfile[]
-  /** Present when the deployment value is present but invalid. */
+
   error: string | null
 }
 
@@ -47,7 +41,6 @@ function keyAvailable(profile: ProviderProfile): boolean {
   return value !== undefined && value.trim() !== ''
 }
 
-/** What a settings screen may see of the configured providers: no keys. */
 export interface PublicProviderConfiguration {
   profiles: PublicProviderProfile[]
   error: string | null
@@ -70,12 +63,6 @@ export interface ResolvedProvider {
   estimatedMicrousdPerToken: number
 }
 
-/**
- * Resolve one workspace's selected profile. Throws `AiProviderError` with a
- * bounded message when the profile is absent, malformed or has no key; the
- * caller turns that into an explicit unavailable state rather than falling
- * back to a different provider silently.
- */
 export function resolveProvider(
   profileId: string,
   deps: ProviderDeps = {},

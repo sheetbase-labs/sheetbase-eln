@@ -1,14 +1,3 @@
-/**
- * Liquid-handler worklists: turn a plate layout into a list of transfers,
- * write that list in the formats the common robots read (Opentrons, Tecan
- * GWL, Hamilton, Echo, plain CSV), and read the robot's log back to see what
- * was actually moved.
- *
- * Pure and deterministic. A worklist that cannot be built safely (a source
- * well asked for more than it holds, more samples than source wells) says so
- * in `issues` rather than being trimmed quietly.
- */
-
 import { FORMAT_DIMENSIONS, parseWellCode, wellCode } from './plate-map'
 import type { PlateFormat } from './plate-map'
 
@@ -26,14 +15,13 @@ export const WORKLIST_MODES = ['stamp', 'cherry_pick'] as const
 
 export type WorklistMode = (typeof WORKLIST_MODES)[number]
 
-/** One destination well to be filled. */
 export interface DestinationWell {
   wellCode: string
-  /** What goes in: a sample record id, or null for a named reagent. */
+
   sampleId?: string | null
-  /** Name of what goes in (sample identifier, or e.g. "DMSO"). */
+
   label: string
-  /** Volume to transfer into this well, in µL. */
+
   volumeUl: number | null
 }
 
@@ -61,7 +49,7 @@ export interface WorklistIssue {
 
 export interface WorklistPlan {
   transfers: Transfer[]
-  /** Source well → the thing it must hold and how much is drawn from it. */
+
   sources: Array<{
     well: string
     label: string
@@ -76,17 +64,17 @@ export interface BuildOptions {
   mode: WorklistMode
   sourcePlate: string
   sourceFormat: PlateFormat
-  /** Destination plate format; defaults to the source format. */
+
   destFormat?: PlateFormat
   destPlate: string
-  /** Used for destination wells that have no volume of their own. */
+
   defaultVolumeUl?: number
-  /** Working volume of one source well; a warning is raised past it. */
+
   sourceWellVolumeUl?: number
-  /** Smallest and largest volume the instrument can move. */
+
   minVolumeUl?: number
   maxVolumeUl?: number
-  /** Order transfers by source well (default) or destination well. */
+
   order?: 'source' | 'destination'
 }
 
@@ -96,7 +84,6 @@ function columnMajorIndex(code: string, rows: number): number {
   return p ? p.col * rows + p.row : Number.MAX_SAFE_INTEGER
 }
 
-/** Plan the transfers for a set of destination wells. */
 export function buildWorklist(
   destinations: DestinationWell[],
   options: BuildOptions,
@@ -255,9 +242,7 @@ export function buildWorklist(
   return { transfers, sources, issues }
 }
 
-/** One hit to pick: where it sits on the plate it was read from. */
 export interface HitToPick {
-  /** The well on the source plate to draw from (its first well on the run). */
   wellCode: string
   sampleId?: string | null
   label: string
@@ -271,11 +256,10 @@ export interface HitWorklistOptions {
   volumeUl: number | undefined
   minVolumeUl?: number
   maxVolumeUl?: number
-  /** Working volume of one source well; a warning is raised past it. */
+
   sourceWellVolumeUl?: number
 }
 
-/** The hits of an analysis, each with the first well it was read in. */
 export function hitsToPick(analysis: {
   samples: Array<{
     hit: boolean
@@ -293,12 +277,6 @@ export function hitsToPick(analysis: {
     }))
 }
 
-/**
- * Plan picking the hits into a new plate: one transfer per hit, from its own
- * well on the source plate into the next free well of the destination plate,
- * filled down the columns. Never trims quietly: a hit with no room left, or a
- * volume the robot cannot move, is reported in `issues`.
- */
 export function buildHitWorklist(
   hits: HitToPick[],
   options: HitWorklistOptions,
@@ -410,27 +388,22 @@ function round(v: number, places = 3): number {
   return Math.round(v * f) / f
 }
 
-/** Well position counted down columns (Tecan, Hamilton), starting at 1. */
 export function wellPosition(code: string, rows: number): number {
   const p = parseWellCode(code)
 
   return p ? p.col * rows + p.row + 1 : 0
 }
 
-// ---------------------------------------------------------------------------
-// Writers
-// ---------------------------------------------------------------------------
-
 export interface WriteOptions {
   sourceFormat: PlateFormat
   destFormat: PlateFormat
-  /** Tecan: liquid class and labware type names. */
+
   liquidClass?: string
   tecanSourceType?: string
   tecanDestType?: string
-  /** Echo: plate type name, e.g. "384PP_AQ_BP". */
+
   echoSourceType?: string
-  /** Opentrons: labware load names and pipette. */
+
   opentronsSourceLabware?: string
   opentronsDestLabware?: string
   opentronsPipette?: string
@@ -471,7 +444,6 @@ export function toCsv(transfers: Transfer[]): string {
   ].join('\n')
 }
 
-/** Echo cherry-pick list; volumes are in nL. */
 export function toEchoCsv(
   transfers: Transfer[],
   options: WriteOptions,
@@ -504,10 +476,6 @@ export function toEchoCsv(
   ].join('\n')
 }
 
-/**
- * Tecan Gemini worklist (.gwl): an aspirate (A) and dispense (D) per
- * transfer, with a tip wash (W) after each. Volumes in µL.
- */
 export function toTecanGwl(
   transfers: Transfer[],
   options: WriteOptions,
@@ -533,7 +501,6 @@ export function toTecanGwl(
   return lines.join('\n')
 }
 
-/** Hamilton transfer list: one row per transfer, positions counted down columns. */
 export function toHamiltonCsv(
   transfers: Transfer[],
   options: WriteOptions,
@@ -565,7 +532,6 @@ export function toHamiltonCsv(
   ].join('\n')
 }
 
-/** An OT-2 Python protocol (API 2.15) that runs the transfer list. */
 export function toOpentronsProtocol(
   transfers: Transfer[],
   options: WriteOptions & { title?: string },
@@ -613,7 +579,6 @@ export const WORKLIST_FILE_EXTENSION: Record<WorklistFormat, string> = {
   opentrons: 'py',
 }
 
-/** Write a plan in one of the supported formats. */
 export function writeWorklist(
   format: WorklistFormat,
   transfers: Transfer[],
@@ -633,23 +598,19 @@ export function writeWorklist(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Reading the robot's log back
-// ---------------------------------------------------------------------------
-
 export type TransferStatus = 'done' | 'short' | 'failed' | 'skipped' | 'missing'
 
 export interface LogEntry {
   sourceWell: string
   destWell: string
-  /** Volume actually moved, in µL; null when the log does not say. */
+
   actualUl: number | null
   status: 'ok' | 'failed' | 'skipped'
 }
 
 export interface ReconciledTransfer extends Transfer {
   status: TransferStatus
-  /** What was really moved, in µL. */
+
   movedUl: number
 }
 
@@ -686,16 +647,10 @@ function wellOf(cell: string | undefined): string | null {
 
 export interface ParsedRunLog {
   entries: LogEntry[]
-  /** Unit the volumes were in; converted to µL on the way in. */
+
   warnings: string[]
 }
 
-/**
- * Read a transfer log. Understands the headings the worklist CSV, an Echo
- * transfer report and most robots' exports use: source and destination well,
- * an actual/transferred volume, and a status or exception column. `unit`
- * says what the volume column is in; Echo reports are in nL.
- */
 export function parseRunLog(
   text: string,
   options: { volumeUnit?: 'ul' | 'nl' | 'ml' } = {},
@@ -780,11 +735,6 @@ export function parseRunLog(
   return { entries, warnings }
 }
 
-/**
- * Match a log to the planned transfers by source and destination well. A
- * transfer with no log line is "missing"; one that moved under 95% of what
- * was asked is "short".
- */
 export function reconcileRunLog(
   planned: Transfer[],
   entries: LogEntry[],
@@ -818,7 +768,6 @@ export function reconcileRunLog(
   })
 }
 
-/** Total moved out of each source sample, for recording withdrawals. */
 export function withdrawalsFrom(
   reconciled: ReconciledTransfer[],
 ): Array<{ sampleId: string; label: string; totalUl: number }> {

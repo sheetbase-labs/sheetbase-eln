@@ -1,7 +1,3 @@
-/**
- * OpenAPI row/insert/patch schemas for every API-07 allowlisted table.
- * Column lists match live `api.*` (snake_case PostgREST wire).
- */
 import { EXTERNAL_TABLE_ACCESS } from '#/lib/external-token'
 import { labTableRowSchemas } from '#/lib/lab-api-schemas'
 import type { JsonSchema } from '#/lib/public-api-rpc-contracts'
@@ -38,12 +34,10 @@ function row(
   }
 }
 
-/** JSON Schema documents keyed by table or column name. */
 export interface JsonSchemaMap {
   readonly [key: string]: JsonSchema
 }
 
-/** Required column names keyed by table. */
 export interface RequiredColumns {
   readonly [table: string]: string[]
 }

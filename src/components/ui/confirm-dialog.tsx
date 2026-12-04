@@ -3,12 +3,6 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Button } from './button'
 import { DialogClose, DialogContent, DialogFooter } from './dialog'
 
-/**
- * UI port (roadmap-4/ui-app3): a confirmation dialog with the shape the legacy
- * AlertDialog had (Trigger / Content / Header / Title / Description / Footer /
- * Cancel / Action), implemented on app-3's v3 Dialog so screens can move off the
- * legacy kit without rewriting their structure.
- */
 export const ConfirmDialog = DialogPrimitive.Root
 
 export function ConfirmDialogContent({
@@ -32,15 +26,12 @@ export function ConfirmDialogTrigger({
   React.ComponentProps<typeof DialogPrimitive.Trigger>,
   'children' | 'render'
 > & {
-  /** `true` (default): the child element is the trigger. `false`: the trigger
-   * renders its own button and the children are its label. */
   asChild?: boolean
   children: React.ReactNode
 }) {
   if (asChild) {
     // SAFETY: `asChild` means the caller passes the element that becomes the
-    // trigger. `children` is typed `ReactNode` only because the label branch
-    // passes text.
+
     return (
       <DialogPrimitive.Trigger
         {...props}

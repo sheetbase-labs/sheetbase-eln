@@ -1,7 +1,3 @@
-/**
- * Approvals a personal token may make: deciding an approval request and a
- * review. Signing is not here; it still needs a fresh password check in the app.
- */
 import { APPROVAL_OPERATIONS } from './operations'
 import { defineFeature } from '../define'
 

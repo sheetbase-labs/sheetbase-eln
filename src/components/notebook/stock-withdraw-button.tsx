@@ -8,11 +8,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { isWithdrawn, withdrawItemFromStock } from '#/lib/stock-withdraw'
 import type { WithdrawableItem } from '#/lib/stock-withdraw'
 
-/**
- * Withdraw a materials-block item from stock for this experiment. Once done
- * the item carries the withdrawal note, so the same row cannot be withdrawn
- * twice by accident, and the stock ledger shows the use.
- */
 export function StockWithdrawButton({
   item,
   experimentId,
@@ -22,7 +17,7 @@ export function StockWithdrawButton({
 }: {
   item: WithdrawableItem
   experimentId: string
-  /** The item's current note, which holds the withdrawn marker. */
+
   note?: string
   onWithdrawn: (note: string) => void
   client?: DataClient
@@ -32,9 +27,6 @@ export function StockWithdrawButton({
   const withdraw = useMutation({
     mutationFn: () => withdrawItemFromStock(client, item, { id: experimentId }),
     onSuccess: (result) => {
-      // Both registry generations still have readers. Refresh their stock and
-      // ledger families, not the notebook alone. Sample withdrawal also links
-      // the sample to the experiment.
       const affectedKeys =
         item.kind === 'material'
           ? [

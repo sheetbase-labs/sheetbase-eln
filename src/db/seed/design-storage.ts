@@ -1,8 +1,3 @@
-/**
- * Demo storage and labels: a lab with a -80 °C freezer, a fridge, a liquid
- * nitrogen tank and two cold rooms, the boxes samples are filed in (the sample positions step fills them),
- * and three label templates. Idempotent: skipped once the site exists.
- */
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'

@@ -10,7 +10,6 @@ const workspaceId = '00000000-0000-4000-8000-000000000300'
 let appearanceClient: Client | undefined
 let originalAppearance: Appearance | undefined
 
-/** One row of the Inbox read state this spec resets (RM-116). */
 interface SeenItemRow {
   user_id: string
   workspace_id: string
@@ -59,11 +58,7 @@ test.beforeEach(async ({ page }) => {
         )
       ).rows[0].appearance,
     )
-  // RM-116 keeps the caller's Inbox read state in `api.work_item_views`, and
-  // Home states the totals of the authorities it reads: acknowledged work is
-  // not outstanding work. The design database is shared and durable, so how
-  // much of the seeded work an earlier run acknowledged is not this spec's to
-  // inherit — reset it, and put it back afterwards.
+
   const adminConnectionString = process.env.MIGRATION_DATABASE_URL
   if (
     !adminConnectionString ||
@@ -148,8 +143,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       page.getByRole('heading', { name: 'Continue working' }),
     ).toBeVisible({ timeout: 20000 })
-    // Each job has one way in: no counts row repeating the sections below,
-    // no second New, notebook or AI button, no extra Inbox links.
+
     const main = page.locator('main')
     await expect(page.getByRole('navigation', { name: 'Summary' })).toHaveCount(
       0,
@@ -185,7 +179,7 @@ for (const theme of ['light', 'dark'] as const) {
       }),
     )
     expect(submissions.length).toBeGreaterThan(0)
-    // The whole row opens the review; there is no separate Review button.
+
     await expect(
       main.getByRole('button', { name: 'Review', exact: true }),
     ).toHaveCount(0)
@@ -211,9 +205,6 @@ for (const theme of ['light', 'dark'] as const) {
 test('Home surfaces unavailable exact totals instead of zero or preview lengths', async ({
   page,
 }, testInfo) => {
-  // Home reads its totals as `Prefer: count=exact` reads of the authorities it
-  // names — Datasets with errors among them — so an authority that answers
-  // without an exact total must fail the page rather than becoming a total.
   const unavailable = '**/api/db/rpc/dataset_list_summary?**'
   await page.route(unavailable, async (route) => {
     if (route.request().headers().prefer !== 'count=exact')
@@ -225,8 +216,7 @@ test('Home surfaces unavailable exact totals instead of zero or preview lengths'
     })
   })
   await page.goto('/')
-  // Home degrades one section at a time: the counts say they are unavailable
-  // (a dash, never a zero or a preview length) and the rest of the page stays.
+
   const notice = page.getByText('Part of Home couldn’t be loaded.')
   await expect(notice).toBeVisible({ timeout: 20000 })
   await expect(page.getByText('Not available right now: Counts.')).toBeVisible()
@@ -284,7 +274,7 @@ test('A Home review row reaches the submitted revision workspace', async ({
   expect(destination).toMatch(/^\/review\/[\da-f-]+$/)
   await action.click()
   await expect(page).toHaveURL(new RegExp(`${destination}$`))
-  // The reading room: one review bar with the decision in it.
+
   await expect(
     page.getByRole('region', { name: 'Review', exact: true }),
   ).toBeVisible({
@@ -312,8 +302,6 @@ test('Home has an explicit empty-review state without fabricated review actions'
   await expect(page.locator('main a[href^="/review/"]')).toHaveCount(0)
 })
 
-// Render-contract coverage only. These intercepted first-run responses are
-// not a substitute for the full seeded HomeFirstRun acceptance scenario.
 for (const theme of ['light', 'dark'] as const) {
   test(`Home ${theme} access labels distinguish Edit plus Review from Review only`, async ({
     page,
@@ -321,10 +309,7 @@ for (const theme of ['light', 'dark'] as const) {
     if (!appearanceClient)
       throw new Error('Home appearance fixture unavailable')
     await appearanceClient.query('select api.set_user_appearance($1)', [theme])
-    // Each label is read on a page of its own: the spec answers these reads by
-    // URL, and a second visit on the same page can send them as one batch the
-    // answers never see. Scripts and answers are set on the context, so every
-    // page gets them.
+
     const context = page.context()
 
     await context.addInitScript(() =>

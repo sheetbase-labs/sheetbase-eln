@@ -1,19 +1,9 @@
-/**
- * Keep the screen on while someone is doing something they cannot touch the
- * phone for: a timer running, a code being scanned, a protocol being followed.
- * The browser drops the lock whenever the page is hidden, so it is taken again
- * when the page comes back. Browsers without the API just let the screen dim.
- */
 import { useEffect } from 'react'
 
 export function wakeLockSupported(nav: Navigator = navigator): boolean {
   return 'wakeLock' in nav
 }
 
-/**
- * Holds a screen wake lock while `active`. Returns nothing: the lock is a
- * courtesy, never a requirement, so a refusal is silent.
- */
 export function useWakeLock(active: boolean): void {
   // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- Release subscriptions use the effect's AbortSignal and cleanup aborts it; Chrome native listener controls verify none survive unmount.
   useEffect(() => {

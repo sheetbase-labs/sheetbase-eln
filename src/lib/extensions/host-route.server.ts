@@ -1,21 +1,3 @@
-/**
- * POST /api/plugins/host: a plugin screen uses the app. Every tool the MCP
- * server has is open to it under the tool's own MCP name (`sheetbase.lab.act`,
- * `sheetbase.canonical.read`, `sheetbase.search` and the rest), run as the
- * person using the screen. There is no separate list for plugins: a tool added
- * for agents and the API is there for plugins the moment it exists.
- *
- * What stands between a screen and an action:
- * - the plugin asked for the scope at install (`permissions`, shown to the
- *   administrator who added it), and the tool needs that scope;
- * - for `sheetbase.lab.act`, anything that changes data is only run once the
- *   screen host has asked the person (`confirmed`), and is run straight away
- *   because that person just said yes, not put through the agent permission
- *   queue a second time;
- * - the database: row-level security and each action's own role checks decide
- *   what the person can do.
- * Every call is written to the change log under the plugin. Server-only.
- */
 import { z } from 'zod'
 
 import { VALID_SCOPES } from '../api-credential-scopes'
@@ -45,7 +27,6 @@ import type { ExtensionRuntimeDeps } from './runtime.server'
 
 const idPattern = /^[a-z][a-z0-9-]{0,48}$/
 
-/** One answer from a tool: the protocol envelope this route reads. */
 const toolResultSchema = z.object({
   content: z.array(z.object({ text: z.string().optional() })).optional(),
   isError: z.boolean().optional(),
@@ -59,7 +40,7 @@ const EMPTY_TOOL_RESULT: ToolResult = {}
 const bodySchema = z.strictObject({
   extensionKey: z.string().regex(idPattern),
   point: z.string().regex(idPattern),
-  /** An MCP tool name, such as `sheetbase.lab.act`. */
+
   name: z.string().regex(/^[a-zA-Z][a-zA-Z0-9._-]{0,99}$/),
   arguments: z.record(z.string(), z.unknown()).default({}),
   confirmed: z.boolean().default(false),
@@ -146,7 +127,6 @@ export async function handlePluginHost(
   )
 }
 
-/** The change-log payload written for one call into the app. */
 type HostCallAuditPayload = {
   change: 'used-app'
   extensionKey: string
@@ -164,7 +144,7 @@ export type HostCallOutcome =
       status: number
       code: string
       message: string
-      /** For `confirmation_needed`: what the action does, in words. */
+
       summary?: string
     }
 
@@ -191,11 +171,6 @@ export interface HostCall {
   confirmed: boolean
 }
 
-/**
- * One call into the app for a plugin: checks the scope the plugin asked for,
- * asks for confirmation of a change, runs it as the person and audits it. Used
- * by the screen route below and by Python operations that call into the app.
- */
 export async function performHostCall(
   deps: Pick<PluginHostRouteDeps, 'runtime'>,
   call: HostCall,
@@ -253,7 +228,7 @@ export async function performHostCall(
       actor: { kind: 'user', id: call.userId },
       scopes: granted,
       // SAFETY: `AiFeatureFlagKey` is derived from `AI_FEATURE_FLAG_KEYS`, so mapping
-      // every key to `true` produces exactly `Record<AiFeatureFlagKey, boolean>`.
+
       flags: Object.fromEntries(
         AI_FEATURE_FLAG_KEYS.map((key) => [key, true]),
       ) as AiFeatureFlags,

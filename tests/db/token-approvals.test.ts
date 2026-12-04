@@ -1,8 +1,3 @@
-/**
- * A personal token (a `credential_id`, no `session_id`) may decide an approval
- * request as its owner, with every existing rule still applying. In a regulated
- * lab the same call needs a signed-in session.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

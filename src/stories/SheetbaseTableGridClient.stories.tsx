@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SheetbaseTableGridClient } from '#/components/sheet/sheetbase-table-grid-client'
 import type { SheetbaseGridProps } from '#/components/sheet/sheetbase-grid'
 
-/**
- * COMP-06.2/.3 — the `sheetbase-table` adapter, rendering the real engine
- * over static rows. No queries and no persistence: writes reach
- * `onCellsChange`, which the stories leave unbound.
- */
 const columns: SheetbaseGridProps['columns'] = [
   { id: 'time', label: 'Time (h)', source: 'bound', type: 'number' },
   { id: 'od', label: 'OD₆₀₀', source: 'bound', type: 'number' },
@@ -58,29 +53,22 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Bound, local and derived-style columns in one sheet. */
 export const Default: Story = {}
 
-/** Read-only: selection and copy stay live, editing does not. */
 export const ReadOnly: Story = { args: { readOnly: true } }
 
-/** Spare rows at the end for entry. */
 export const SpareRows: Story = { args: { spareRows: 3 } }
 
-/** The draft “new run” row after the last populated row. */
 export const AppendRow: Story = {
   args: { appendRow: { label: 'New run' }, spareRows: 3 },
 }
 
-/** A sheet with its schema but no rows yet — the empty state is the grid. */
 export const NoRows: Story = { args: { rows: [] } }
 
-/** Column resizing and reordering enabled, as a full workspace sets them. */
 export const ResizableAndReorderable: Story = {
   args: { resizable: true, reorderable: true, rowHeaders: false },
 }
 
-/** Narrow viewport: the engine scrolls horizontally rather than squashing. */
 export const Narrow: Story = {
   decorators: [
     (Story) => (

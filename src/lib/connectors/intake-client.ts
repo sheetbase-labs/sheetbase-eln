@@ -1,9 +1,3 @@
-/**
- * The browser's side of instrument intake: upload a kept file, try a failed one
- * again, and read or dismiss the problems left behind. The work itself happens
- * on the server (`/api/connectors/intake`) so every route reads files with the
- * same approved parsers.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
@@ -104,7 +98,6 @@ export async function postIntake(
 const PROBLEM_COLUMNS =
   'id,connector_id,instrument_id,file_name,source,code,message,parser_key,file_record_id,attempts,created_at,last_attempt_at'
 
-/** Open problems, newest first, for one instrument or one connector. */
 export function fetchIntakeProblems(
   client: DataClient,
   scope: { instrumentId?: string; connectorId?: string },

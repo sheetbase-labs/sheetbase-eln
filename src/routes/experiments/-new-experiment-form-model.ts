@@ -20,18 +20,12 @@ import {
 } from './-new-experiment-form-data'
 import type { StartFrom } from './-new-experiment-form-data'
 
-/** The new-experiment page's search: what the linking page handed over. */
 export type NewExperimentSearch = CreateContextSearch & {
   protocol?: string
   template?: string
   series?: string
 }
 
-/**
- * The new-experiment form's model: the author's answers, the reads behind the
- * pickers, the project and start-from choices that follow from them, and the
- * create call itself.
- */
 export function useNewExperimentForm(search: NewExperimentSearch) {
   const navigate = useNavigate()
 
@@ -50,8 +44,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const [projectId, setProjectId] = useState(search.project ?? '')
   const [title, setTitle] = useState('')
-  // null until the author chooses: until then the project's default reviewer
-  // stands in, so the reviewer is chosen once and carried to Submit.
+
   const [reviewerId, setReviewerId] = useState<string | null>(null)
   const [plannedEnd, setPlannedEnd] = useState('')
 
@@ -79,15 +72,12 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
   const { members, protocols, protocolVersions, templates, sample, series } =
     sources
 
-  // A protocol handed over by the page that linked here (`?protocol=<record>`)
-  // selects its newest effective version once the versions load.
   const handedProtocolVersion = search.protocol
     ? (protocolVersions.data ?? []).find(
         (v) => v.protocol_record_id === search.protocol,
       )
     : undefined
 
-  // The account's write access to each project, read once per assignment page.
   const writableProjectIds = useMemo(
     () =>
       new Set(
@@ -134,8 +124,6 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const addedFields = useAddedFieldDraft('experiment')
 
-  // The create answers by navigating to the new notebook, whose own reads are
-  // made fresh; this screen holds no list of experiments to invalidate.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const create = useMutation({
     mutationFn: () =>
@@ -168,7 +156,6 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
       })
     },
     onError: (error) => {
-      // A corrected form must not be answered with the earlier refusal.
       setIdempotencyKey(crypto.randomUUID())
       toast.error(createErrorMessage(error, startFrom === 'template'))
     },
@@ -234,7 +221,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
     attemptCreate,
     createButtonLabel: createButtonLabelOf(create.isPending, startNow),
     trail: breadcrumbTrail(project.effectiveProject),
-    /** One list of ways to start: blank, a template, or a protocol version. */
+
     chooseStart: (kind: StartFrom, id: string) => {
       setStartFrom(kind)
 
@@ -249,12 +236,12 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
         setAcknowledged(false)
       }
     },
-    /** Reset the protocol's acknowledgement when a different version is picked. */
+
     chooseProtocol: (id: string) => {
       setProtocolVersionId(id)
       setAcknowledged(false)
     },
-    /** A different template starts its answers and idempotency key afresh. */
+
     chooseTemplate: (id: string) => {
       setTemplateId(id)
       setTemplateValues({})

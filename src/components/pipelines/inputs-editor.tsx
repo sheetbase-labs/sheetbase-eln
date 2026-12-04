@@ -14,12 +14,6 @@ import {
   useDatasetVersionFields,
 } from '#/components/pipelines/pipelines-data'
 
-/**
- * The tables a pipeline reads. Each input is a name the SQL uses; the author
- * can pick any Dataset Version as an example to see the column keys the table
- * will have, and click a column to put it into the transform. The example is
- * a guide only: a run is always started with the Dataset Version it is given.
- */
 export function InputsEditor({
   inputs,
   onChange,
@@ -27,7 +21,7 @@ export function InputsEditor({
 }: {
   inputs: PipelineInput[]
   onChange: (inputs: PipelineInput[]) => void
-  /** Put text (a column reference) into the transform. */
+
   onInsert: (text: string) => void
 }) {
   const { rows, change } = useEditorRows(inputs, onChange)
@@ -136,8 +130,6 @@ function InputRow({
           onValueChange={(value) => {
             setExample(value)
 
-            // The example's schema is what this input will usually be given, so
-            // the Run dialog narrows its list to it unless the author chose one.
             const schemaId = (choices.data ?? []).find(
               (choice) => choice.id === value,
             )?.schemaId

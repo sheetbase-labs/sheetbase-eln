@@ -38,8 +38,6 @@ interface ClientWire {
   name: string
 }
 
-/** UI port (roadmap-4/ui-app3): project Settings wired to update_project_details
- * and archive_project / unarchive_project. */
 export const Route = createFileRoute('/projects/$projectId/settings')({
   component: ProjectSettings,
 })
@@ -195,9 +193,6 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
 
   const saving = save.isPending
 
-  // Every failure of the save must be visible: the RPC (stale revision,
-  // validation, RLS) and the guard that refuses an archived project both throw
-  // errors whose message is what the lead needs to act on.
   const saveError = save.error
     ? save.error instanceof Error
       ? save.error.message

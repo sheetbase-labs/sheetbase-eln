@@ -1,4 +1,3 @@
-/** The lab logo: `GET` serves it, `PUT` stores one, `DELETE` removes it. */
 import { createFileRoute } from '@tanstack/react-router'
 
 import {

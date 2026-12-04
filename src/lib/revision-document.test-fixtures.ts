@@ -1,7 +1,3 @@
-/**
- * R5-NOTE-01 fixtures: one frozen revision, the revision it is marked against,
- * and comment wires for the anchors the annotated document has to resolve.
- */
 import type { CommentWire } from './comments-data'
 import type {
   CanonicalRevisionEntity,
@@ -60,11 +56,6 @@ export interface DocumentFixtures {
   after: CanonicalRevisionEnvelope
 }
 
-/**
- * One scientific table, identical in both revisions: it carries no change, so
- * the marked document has no section for it. A comment anchored to it must
- * still be shown rather than dropped.
- */
 const UNCHANGED_TABLE: CanonicalRevisionEntity = {
   id: 'table-1',
   name: 'Transfection results',
@@ -72,10 +63,6 @@ const UNCHANGED_TABLE: CanonicalRevisionEntity = {
   rows: [{ id: 'row-1', titre: '1.2e10' }],
 }
 
-/**
- * `after` inserts one block, removes one block, changes one block's text and
- * leaves one block and the record metadata untouched.
- */
 export function documentFixtures(): DocumentFixtures {
   const before = envelope([
     richTextBlock('block-objective', 0, 'Measure virus stability at 4 °C.'),
@@ -124,7 +111,6 @@ export function documentFixtures(): DocumentFixtures {
   return { before, after }
 }
 
-/** A comment wire with the fields the document view reads, plus overrides. */
 export function commentFixture(
   overrides: Partial<CommentWire> & { id: string },
 ): CommentWire {

@@ -14,7 +14,6 @@ import {
 } from './cards'
 import { buildOpenDataProposal, openDataProposalDefs } from './cards.server'
 
-/** Stands in for the ontology service: one hit, always water. */
 const search = () =>
   Promise.resolve([
     {

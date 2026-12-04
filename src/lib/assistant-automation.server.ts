@@ -23,13 +23,6 @@ import { worklistReference } from './plate-runs'
 import { proposalReference } from './scheduler'
 import type { ScheduleProposalWire } from './scheduler'
 
-/**
- * Cards for robots and the scheduler (see `assistant-automation.ts`). Each
- * builder finds what the person named under their own access, checks what it
- * can and returns a card saying exactly what will change. Nothing is written
- * here.
- */
-
 export type AutomationOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

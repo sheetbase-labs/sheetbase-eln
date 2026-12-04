@@ -1,13 +1,3 @@
-/**
- * What an instrument file says about each sample, as the run's results.
- *
- * A file that names samples (a "Sample" column) gives each of them a link to
- * the run that measured it, and one result per reading or verdict. The release
- * gate reads these, so a sample's checks can pass from real instrument data
- * instead of values typed in. Nothing here guesses: a column is a reading only
- * when its cells are numbers, and a verdict only when its cells say pass, fail
- * or warning.
- */
 import type { DataClient } from '../data-client'
 import type { ParsedInstrumentPayload } from './registry'
 
@@ -25,10 +15,9 @@ export interface SampleResult {
 }
 
 export interface RunResultsOutcome {
-  /** Samples now linked to the run. */
   linked: number
   checks: number
-  /** Identifiers in the file that match no sample the person can see. */
+
   unknown: string[]
 }
 
@@ -38,7 +27,6 @@ const SAMPLE_HEADER =
 const VERDICT_HEADER =
   /^(qc([\s_-]?(status|result|flag|verdict))?|pass[\s/_-]?fail|verdict|result|status|flag)$/i
 
-/** Columns that are about the row, not a reading of the sample. */
 const NOT_A_READING =
   /^(time|timestamp|date|datetime|well|position|row|col|column|index|id|no|number|dilution|dilution factor|operator|notes?|comments?|replicate|run|batch|lot)s?$/i
 
@@ -67,11 +55,6 @@ function readingOf(cell: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-/**
- * The per-sample results in a parsed file: empty when the file doesn't name its
- * samples. The unit of a reading comes from the file's own details
- * ("Turbidity unit"), when the parser kept one.
- */
 export function sampleResultsFromPayload(
   payload: ParsedInstrumentPayload,
 ): SampleResult[] {
@@ -92,7 +75,6 @@ export function sampleResultsFromPayload(
       !NOT_A_READING.test(header.trim()),
   )
 
-  // A column is a reading only if every filled cell in it is a number.
   const readings = candidates.filter((header) => {
     const filled = payload.rows
       .map((row) => (row[header] ?? '').trim())
@@ -148,7 +130,6 @@ export function sampleResultsFromPayload(
 
 const CHUNK = 400
 
-/** Links the run to its samples and records their results, in a few calls. */
 export async function recordRunSampleResults(
   client: DataClient,
   input: { workspaceId: string; runId: string; results: SampleResult[] },

@@ -1,9 +1,3 @@
-/**
- * Demo subtypes: a "Cell culture run" kind of Experiment with fields of its
- * own and one run recorded with it, and a "ViCell BLU" measurement table that
- * keeps every ViCell column and adds one. Idempotent: each piece is created
- * only when it is missing.
- */
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
@@ -82,7 +76,7 @@ export async function seedDesignSubtypes(db: Db): Promise<void> {
       'An experiment that grows cells, with the culture conditions recorded.',
       'CCR', 'experiment', 'published', 1, ${GARETH}, ${GARETH})
     on conflict do nothing`)
-  // Published versions are immutable, so a reseed keeps the one it has.
+
   await db.execute(sql`
     insert into api.record_model_versions(id, workspace_id, model_id, version,
       revision, lifecycle, definition, reason, published_at,

@@ -1,8 +1,3 @@
-/**
- * The Agent page's saved conversations: each is one person's own (nobody else
- * reads, renames or deletes it, admins included), saving keeps the title, and
- * starting and deleting one produce change events without the messages.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

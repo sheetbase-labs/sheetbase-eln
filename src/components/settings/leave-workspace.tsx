@@ -27,10 +27,6 @@ function leaveMessage(error: Error): string {
   return t('account.leave.couldNotLeave')
 }
 
-/**
- * Leave the workspace you're in (Profile). Owners can leave once someone else
- * owns it, and you can't leave the only workspace you belong to.
- */
 export function LeaveWorkspace({
   workspaceId,
   workspaceName,
@@ -38,7 +34,7 @@ export function LeaveWorkspace({
 }: {
   workspaceId: string
   workspaceName: string
-  /** How many other workspaces the person belongs to. */
+
   otherWorkspaces: number
 }) {
   const [confirming, setConfirming] = useState(false)
@@ -47,7 +43,6 @@ export function LeaveWorkspace({
     mutationFn: () =>
       client.rpc('leave_workspace', { p_workspace_id: workspaceId }),
     onSuccess: () => {
-      // A full load re-resolves the person's workspaces and lands on another.
       window.location.assign('/')
     },
   })

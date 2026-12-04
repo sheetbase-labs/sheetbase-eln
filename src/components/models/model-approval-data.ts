@@ -7,23 +7,15 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import type { ApprovalDecision } from './model-approval'
 import { listByIds } from '#/lib/chunk-ids'
 
-/**
- * MDL-03.3 — the client read side of the approval store.
- *
- * Reads only: `api.approval_requests` and its decisions under the caller's
- * RLS. Mutations stay with the RPC wrappers in `src/lib/approval-requests.ts`,
- * so the browser cannot write the workflow tables directly.
- */
-
 const DECISION_SELECT =
   'id,request_id,workspace_id,user_id,role,decision,reason,created_at'
 
 export interface ModelApprovalIndex {
   requests: ApprovalRequest[]
   decisions: ApprovalDecision[]
-  /** Requests per `object_id` (version), newest first. */
+
   byVersion: Map<string, ApprovalRequest[]>
-  /** Decisions per `request_id`, oldest first. */
+
   byRequest: Map<string, ApprovalDecision[]>
 }
 
@@ -64,12 +56,6 @@ function buildIndex(
   return { requests, decisions, byVersion, byRequest }
 }
 
-/**
- * Read the approval requests (and their decisions) for a set of dataset schema
- * version ids in one round trip. Every version of a model is fetched together
- * so the Versions tab can show an approval state per row and the full trail for
- * the draft without a query per row.
- */
 export function useModelApprovalIndex(
   versionIds: readonly string[],
   client: DataClient = notebookDataClient,

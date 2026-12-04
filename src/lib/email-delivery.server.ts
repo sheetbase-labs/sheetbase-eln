@@ -1,11 +1,3 @@
-/**
- * WORK-03.4 — the email delivery worker.
- *
- * Claims due rows from the durable outbox and hands each to the transport,
- * then records the outcome (sent or backoff/dead-letter). The transport is
- * injected so the queue logic is testable without SMTP; production wires an
- * SMTP transport from the environment when it is configured.
- */
 export interface EmailDeliveryRow {
   id: string
   workspace_id: string
@@ -14,7 +6,7 @@ export interface EmailDeliveryRow {
   event_type: string
   subject: string
   body: string
-  /** Files sent with the message (a report's CSV), or null for none. */
+
   attachments?: EmailAttachmentFile[] | null
   attempt: number
 }
@@ -51,10 +43,6 @@ export interface EmailWorkerResult {
 
 export const EMAIL_MAX_ATTEMPTS = 5
 
-/**
- * Process up to `limit` due deliveries. A send failure is recorded so the
- * outbox schedules the backoff (or dead-letters after the final attempt).
- */
 export async function processEmailDeliveries(
   query: EmailQuery,
   transport: EmailTransport,
@@ -99,12 +87,6 @@ export async function processEmailDeliveries(
   return result
 }
 
-// ---------------------------------------------------------------------------
-// SMTP transport (WORK-03.4). Configured from the environment; the worker
-// only runs when SMTP_HOST is set. `nodemailer` is loaded lazily so the
-// transport is initialised only when email is actually configured.
-// ---------------------------------------------------------------------------
-
 export interface SmtpConfig {
   host: string
   port: number
@@ -129,7 +111,6 @@ export function readSmtpConfig(
   }
 }
 
-/** Build a transport over the configured SMTP server. */
 export async function createSmtpTransport(
   config: SmtpConfig,
 ): Promise<EmailTransport> {

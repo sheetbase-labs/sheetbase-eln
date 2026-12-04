@@ -30,12 +30,10 @@ import {
 import { rich, t } from '#/copy'
 import { z } from 'zod'
 
-/** A notebook that can take the target version: the registry's use read. */
 type TemplateNotebookRow = NonNullable<
   ReturnType<typeof useTemplateUsers>['data']
 >[number]
 
-/** The eligible-notebooks table's columns. */
 function eligibleColumns(
   templateId: string,
   targetVersion: number,
@@ -79,13 +77,6 @@ function eligibleColumns(
   ]
 }
 
-/** UI port (roadmap-4/ui-app3): take a new template version into one notebook.
- * A new version never changes existing work; the owner chooses. Apply runs the
- * CORE-06 upgrade RPC with the record's structure version so a stale page is
- * refused, and is recorded in the notebook's history as a template update.
- * Conflicts that need per-sheet decisions are stated with their allowed
- * outcomes, not guessed. */
-/** The update screen's URL search, decoded once: anything else reads as absent. */
 const templateUpdateSearchSchema = z.object({
   record: z.string().optional().catch(undefined),
 })

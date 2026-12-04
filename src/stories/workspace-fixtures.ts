@@ -1,7 +1,6 @@
 import { leaf } from '#/lib/pane-tree'
 import type { SavedLayout, WorkspaceTab } from '#/lib/workspace-state'
 
-/** Static workspace fixtures the multiplex stories share. */
 export const TABS: WorkspaceTab[] = [
   {
     id: 'tab-1',

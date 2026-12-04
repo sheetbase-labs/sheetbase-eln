@@ -1,7 +1,3 @@
-/**
- * The plain values behind a template's settings: a setting's kind of value in
- * words, and the sheet settings a template setting can feed.
- */
 import type { useSheetDefinitions } from '#/components/templates/templates-data'
 import type { NotebookTemplatePlacement } from '#/lib/notebook-template'
 import type { Parameter, ParameterValueType } from '#/lib/parameter'
@@ -18,20 +14,16 @@ const VALUE_TYPE_COPY = {
   reference: 'library.templates.notebook.valueRecord',
 } as const satisfies Record<ParameterValueType, string>
 
-/** A setting's kind of value, in words. */
 export function valueTypeLabel(valueType: ParameterValueType): string {
   return t(VALUE_TYPE_COPY[valueType])
 }
 
-/** A scalar setting of a sheet a placement pins, which a template setting can feed. */
 export interface SettingTarget {
   placementId: string
   sheetTitle: string
   parameter: Parameter
 }
 
-/** The scalar settings of every sheet the template places, for a template
- * setting to feed. */
 export function sheetSettingTargets(
   placements: NotebookTemplatePlacement[],
   versionsById: ReturnType<typeof useSheetDefinitions>['versionsById'],

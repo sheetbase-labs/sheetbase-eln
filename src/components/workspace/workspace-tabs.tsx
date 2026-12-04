@@ -7,10 +7,6 @@ import { t } from '#/copy'
 
 import { LayoutGlyph } from './workspace-presets'
 
-/**
- * The tab strip: one tab per arrangement of panes, each renamed in place when
- * the bar hands down the id being edited.
- */
 export function WorkspaceTabStrip({
   tabs,
   activeTabId,
@@ -25,7 +21,7 @@ export function WorkspaceTabStrip({
   tabs: WorkspaceTab[]
   activeTabId: string
   editingId: string | null
-  /** The tab id being renamed to save its layout rather than to rename it. */
+
   savingId: string | null
   onSwitch: (id: string) => void
   onClose: (id: string) => void

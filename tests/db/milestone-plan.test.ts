@@ -1,11 +1,3 @@
-/**
- * R5-CONFIG-05 — the milestone plan's evidence layer.
- *
- * Covers the three claims the plan surface makes: risk is derived by
- * `api.milestone_risks` from the stated rule, a dependency cycle cannot be
- * stored, a moved date records who was notified, and a plan can be started
- * from another project's plan through the canonical milestone RPCs.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -86,8 +78,7 @@ beforeAll(async () => {
       ($4,$5,'TGT','Target plan',$6)`,
     [RISK_PROJECT, CYCLE_PROJECT, SOURCE_PROJECT, TARGET_PROJECT, WS, OWNER],
   )
-  // SET-02: reading a project's tasks needs project access, not just
-  // workspace membership. The viewer can read the risk project only.
+
   await grantProjectAccess(migrator, {
     workspaceId: WS,
     projectId: RISK_PROJECT,
@@ -96,7 +87,6 @@ beforeAll(async () => {
     canEdit: false,
   })
 
-  // Risk fixtures: one milestone per risk state, plus the 14-day boundary.
   await migrator.query(
     `insert into api.study_tasks
        (id,workspace_id,project_id,title,task_type,status,due_at)
@@ -133,7 +123,6 @@ beforeAll(async () => {
     [WS, riskUnfinishedPredecessor, riskDependencyOpen],
   )
 
-  // Cycle fixtures.
   await migrator.query(
     `insert into api.study_tasks
        (id,workspace_id,project_id,title,task_type,status,due_at)
@@ -143,8 +132,6 @@ beforeAll(async () => {
     [cycleA, cycleB, cycleC, WS, CYCLE_PROJECT],
   )
 
-  // Template fixture: two phases, a completed client-visible milestone and an
-  // open internal one, each with a condition.
   await migrator.query(
     `insert into api.study_workstreams(id,workspace_id,project_id,name,position)
      values ($1,$3,$4,'Upstream',1),($2,$3,$4,'Downstream',2)`,
@@ -220,7 +207,7 @@ describe('R5-CONFIG-05 milestone risk', () => {
     expect(byTitle.get('Dependency open')?.blocking_title).toBe(
       'Unfinished predecessor',
     )
-    // Due in 20 days with an open condition is outside the 14-day window.
+
     expect(byTitle.get('Far but open')?.risk).toBe('on_track')
     expect(byTitle.get('Comfortable')?.risk).toBe('on_track')
   })
@@ -317,7 +304,6 @@ describe('R5-CONFIG-05 date history', () => {
     expect(history[0]!.changed_by_user_id).toBe(OWNER)
     expect(history[0]!.to_due_at.toISOString().slice(0, 10)).toBe('2026-10-23')
 
-    // The UI's stale banner hangs off this: the old version loses the race.
     await expectDenied(
       owner.query(
         `select api.move_study_task_due($1,$2,'2026-10-30T00:00:00Z'::timestamptz,'Second change',false)`,
@@ -388,7 +374,6 @@ describe('R5-CONFIG-05 start from a template', () => {
       conditions.every((row) => row.linked_record_identifier === null),
     ).toBe(true)
 
-    // The source plan is untouched: completion is not reset there.
     const { rows: source } = await migrator.query<{ status: string }>(
       `select status from api.study_tasks where id = $1`,
       [sourceCompleted],

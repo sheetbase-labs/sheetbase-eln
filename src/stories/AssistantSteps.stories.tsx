@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { stepCallOf } from '#/components/assist/chat/step-call'
 import { StepList } from '#/components/assist/chat/steps'
 
-/**
- * The assistant's step list: what each lookup did, in words, with the records
- * it named. Searches that follow each other read as one line that opens to show
- * each one, and a failed step says what it could not do and why.
- */
 const meta = {
   title: 'Assistant/StepList',
   component: StepList,

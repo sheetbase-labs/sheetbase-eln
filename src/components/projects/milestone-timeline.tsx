@@ -10,12 +10,6 @@ import {
   formatRange,
 } from '#/lib/format-date'
 
-/**
- * The project plan timeline (R5-CONFIG-05): a month/week scale, a today
- * marker, phase bars, client-visible rings and dependency elbows, drawn from
- * real milestone dates and real dependency edges. Pure functions are exported
- * so the scale and windowing can be tested without a route.
- */
 export type MilestoneScale = 'month' | 'week'
 
 // react-doctor-disable-next-line react-doctor/only-export-components -- The scale options are drawn by the control and read by its test; the timeline is their only owner.
@@ -29,7 +23,7 @@ export interface PlanMilestone {
   title: string
   dueAt: string | null
   status: StudyTaskStatus
-  /** 'unknown' when the risk read model has no row for this milestone. */
+
   risk: MilestoneRiskState | 'unknown'
   clientVisible: boolean
   workstreamId: string | null
@@ -48,7 +42,6 @@ export interface PlanDependency {
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Monday 00:00 of the week containing `time`. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the week scale is unit-tested without rendering the timeline.
 export function startOfWeek(time: number): number {
   const date = new Date(time)
@@ -59,16 +52,11 @@ export function startOfWeek(time: number): number {
   return date.getTime()
 }
 
-/** The first and last instant the scale draws. */
 export interface TimelineWindow {
   start: number
   end: number
 }
 
-/**
- * The window the scale draws: whole months or whole weeks that contain every
- * milestone date and today, so the today marker is always in range.
- */
 // react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the window is unit-tested without rendering the timeline.
 export function timelineWindow(
   dates: number[],
@@ -100,7 +88,6 @@ export interface TimelineTick {
   label: string
 }
 
-/** Month or week ticks across the window. */
 // react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the scale ticks are unit-tested without rendering the timeline.
 export function timelineTicks(
   start: number,
@@ -143,10 +130,6 @@ export interface PhaseBand {
   end: number
 }
 
-/**
- * One band per phase that has milestones, in the phases' own order, with an
- * "Unphased" band last. A band's range is the span of its milestones' dates.
- */
 // react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the phase bands are unit-tested without rendering the timeline.
 export function phaseBands(
   milestones: PlanMilestone[],
@@ -182,7 +165,6 @@ export function phaseBands(
   return bands
 }
 
-/** The milestones in a band, and the range their dates span. */
 interface PhaseSpan {
   milestones: PlanMilestone[]
   start: number
@@ -222,21 +204,13 @@ const riskLabel = (risk: PlanMilestone['risk']) =>
 const BAND_HEIGHT = 66
 const HEADER_HEIGHT = 24
 
-/** Diamonds sit in the upper part of a band, their label underneath. */
 const BAND_CENTRE = 22
 
-/** Height of one row of milestone labels under the diamonds. */
 const LABEL_ROW = 13
 const LABEL_ROWS = 2
 
-/** Share of the scale a label needs before the next one may share its row. */
 const LABEL_SPAN_PERCENT = 11
 
-/**
- * The label row (0 or 1) of each milestone in a band. Neighbouring dates sit
- * close together on the scale, so a label whose neighbour is too near drops
- * to the second row instead of printing over it.
- */
 // react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the label rows are unit-tested without rendering the timeline.
 export function labelRows(
   positions: { id: string; percent: number }[],
@@ -257,10 +231,6 @@ export function labelRows(
   return rows
 }
 
-/**
- * The scale switch and the plan summary line above the timeline. Owns the
- * arrow-key roving between month and week.
- */
 function TimelineHeader({
   milestones,
   scale,

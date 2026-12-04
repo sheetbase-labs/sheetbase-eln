@@ -1,21 +1,3 @@
-/**
- * WORK-01.5 / QA2-Inbox-1 — the one Inbox predicate.
- *
- * "Needs action" is stated once here so the sidebar badge, Home's counts and
- * the Inbox list itself cannot disagree: an item needs action when it is
- * neither something the person follows nor something they have marked seen
- * (`api.work_item_views`) nor something the model already reports as done
- * today. The Inbox list filters its rows with these functions.
- *
- * The two *counts* — the sidebar badge and Home, which must state one number
- * however large the workspace is — cannot be a length of a page of rows, so
- * they are counted server-side by `api.inbox_needs_action_counts()`
- * (former migration 0433), which applies these same
- * rules in SQL over the same two read models and is covered against this file
- * by `tests/db/inbox-needs-action-counts.test.ts`.
- */
-
-/** The fields every Inbox identity is computed from. */
 export interface WorkItemIdentity {
   kind: string
   state: string
@@ -37,18 +19,10 @@ export type WorkItemType =
   | 'agents'
   | 'following'
 
-/**
- * Stable key for an Inbox item across reloads: the identity
- * `mark_work_items_seen` stores and every surface reads back.
- */
 export function itemKey(item: WorkItemIdentity): string {
   return `${item.kind}:${item.sourceId ?? item.recordId ?? item.identifier ?? item.title ?? 'Untitled'}`
 }
 
-/**
- * The kinds the Reviews filter shows. `api.inbox_needs_action_counts()`
- * counts the same list for Home's "to review" chip, so the two stay in step.
- */
 const REVIEW_KINDS: ReadonlySet<string> = new Set([
   'review_requested',
   'witness_requested',
@@ -57,7 +31,6 @@ const REVIEW_KINDS: ReadonlySet<string> = new Set([
   'witness_signed',
 ])
 
-/** The Inbox type filter a kind belongs to. */
 export function workItemType(kind: string): WorkItemType {
   if (REVIEW_KINDS.has(kind)) return 'reviews'
 
@@ -103,7 +76,6 @@ export function workItemType(kind: string): WorkItemType {
   return 'following'
 }
 
-/** Which Inbox tab an item belongs to. */
 export function itemTab(
   item: WorkItemIdentity,
   seen: ReadonlySet<string>,
@@ -117,7 +89,6 @@ export function itemTab(
   return 'needs-action'
 }
 
-/** Whether an item is still waiting on the person. */
 export function needsAction(
   item: WorkItemIdentity,
   seen: ReadonlySet<string>,
@@ -126,8 +97,7 @@ export function needsAction(
 }
 
 export interface InboxCounts {
-  /** Every needs-action item, the sidebar badge's number. */
   total: number
-  /** The subset the Inbox's Reviews filter (and Home's "to review" chip) shows. */
+
   reviews: number
 }

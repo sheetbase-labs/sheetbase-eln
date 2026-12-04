@@ -1,8 +1,3 @@
-/**
- * The reads behind the new-experiment form: the projects the account can see
- * and write to, the workspace's people, the protocols and published templates
- * it can start from, and whatever page handed the form a sample or a series.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { buildTemplateRows } from '#/components/templates/templates-data'
@@ -14,7 +9,6 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { fetchMyProjectAssignments } from '#/lib/workspace-access'
 
-/** One project as the picker needs it: its access is resolved separately. */
 export interface ProjectOption {
   id: string
   title: string
@@ -23,17 +17,9 @@ export interface ProjectOption {
   default_reviewer_user_id?: string | null
 }
 
-/**
- * How long the form waits for the reads that gate the picker. The form cannot
- * stay inert on a read that never settles — a stalled request, a hydration
- * mismatch or a dead proxy all look identical to the author — so past the
- * deadline the form states the failure and offers a retry.
- */
 export const FORM_READ_TIMEOUT_MS = 10_000
 
-/** Reject when `read` has not answered within the form's budget. */
 export function withDeadline<T>(read: Promise<T>, label: string): Promise<T> {
-  // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
   const deadline = new Promise<never>((_resolve, reject) => {
     setTimeout(
       () =>
@@ -49,12 +35,9 @@ export function withDeadline<T>(read: Promise<T>, label: string): Promise<T> {
     )
   })
 
-  // The losing side is handled by `race`, so a late rejection is never
-  // unhandled — and a settled read leaves only one idle timer behind.
   return Promise.race([read, deadline])
 }
 
-/** What a page that linked here handed over, and whether a template is wanted. */
 interface NewExperimentSources {
   sampleId?: string
   seriesId?: string
@@ -76,15 +59,11 @@ export function useNewExperimentSources({
         ),
         t('projects.newExperiment.projectList'),
       ),
-    // Read again on every visit: a project made a moment ago must be pickable,
-    // and a list cached for a minute left the form with nothing to create in.
+
     staleTime: 0,
     retry: false,
   })
 
-  // Which of those projects the caller may write to. `api.projects` returns
-  // every project the account can *view*; the create RPC inserts under
-  // `records_live_insert`, so a view-only default fails with a raw RLS error.
   const assignments = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'project-access'],
     queryFn: () =>
@@ -134,7 +113,6 @@ export function useNewExperimentSources({
     staleTime: 60_000,
   })
 
-  // Published notebook templates, only once the author asks to start from one.
   const templates = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'templates'],
     enabled: templateWanted,
@@ -151,8 +129,6 @@ export function useNewExperimentSources({
     staleTime: 60_000,
   })
 
-  // A sample handed over by the page that linked here: it is linked to the new
-  // experiment, and named in the form so the author sees what will be linked.
   const sample = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'sample', sampleId],
     queryFn: async () =>
@@ -170,7 +146,6 @@ export function useNewExperimentSources({
     staleTime: 60_000,
   })
 
-  // A series handed over by its page: the new experiment joins it once made.
   const series = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'series', seriesId],
     queryFn: async () =>

@@ -14,12 +14,6 @@ import type { AnalysisDefinitionWire } from '#/lib/analysis-definitions-data'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import type { AnalysisDefinition } from '#/lib/analysis-definition'
 
-/**
- * SCI-02 analysis studio. The panel reads its saved definitions through a
- * query, so these stories seed the query cache with static wires and a
- * `staleTime: Infinity` client: no request leaves the browser, and the panel
- * still renders the real saved-definition list it would show on load.
- */
 const WORKSPACE_ID = '00000000-0000-4000-8000-00000000ffff'
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
@@ -121,10 +115,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Nothing selected yet: the studio waits for a dataset and lists the saves. */
 export const Default: Story = {}
 
-/** A workspace that has not saved an analysis yet. */
 export const NoSavedAnalyses: Story = {
   decorators: [
     (Story) => (
@@ -137,7 +129,6 @@ export const NoSavedAnalyses: Story = {
   ],
 }
 
-/** One dataset to choose from — the select still opens. */
 export const SingleDataset: Story = {
   args: { datasets: datasets.slice(0, 1) },
 }
@@ -160,7 +151,6 @@ function DefinitionControlsCaller() {
   )
 }
 
-/** The actual field-binding controls retain optional grouping and measured-field edits. */
 export const DefinitionControls: Story = {
   render: () => <DefinitionControlsCaller />,
   play: async ({ canvasElement }) => {
@@ -211,7 +201,6 @@ function EditorCaller() {
   )
 }
 
-/** The editor uses the production session and real query state seeded with fixture reads. */
 export const SavedDefinitionEditor: Story = {
   render: () => <EditorCaller />,
   play: async ({ canvasElement }) => {

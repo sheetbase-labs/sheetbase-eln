@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { paneKind, workspaceHref } from '#/lib/workspace-state'
 import type { PeekTarget } from './peek-card'
 
-/** A link whose target is a single record: the things that can be peeked. */
 export function recordAnchor(
   target: EventTarget | null,
 ): HTMLAnchorElement | null {
@@ -18,10 +17,6 @@ export function recordAnchor(
   return anchor
 }
 
-/**
- * The record link that holds keyboard focus. A focused list row stands for the
- * record link inside it, so Space on a row peeks that record.
- */
 export function focusedRecordAnchor(): HTMLAnchorElement | null {
   const active = document.activeElement
 
@@ -40,27 +35,18 @@ export function focusedRecordAnchor(): HTMLAnchorElement | null {
 
 const ID_PATTERN = /^[A-Z]{2,5}-[A-Z0-9-]{2,}$/
 
-/** True only for a mouse or trackpad: the keyboard hints make sense there. */
 const canHover = () =>
   'matchMedia' in window &&
   window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
-/** Touch-and-hold time before a record link peeks. */
 export const LONG_PRESS_MS = 450
 
 export const LINK_MIME = 'application/x-sheetbase-link'
 
-/** Set on a drag that carries a page (a list, a new-record form), not a record. */
 export const PAGE_MIME = 'application/x-sheetbase-page'
 
-/** Marks a shell link (the New menu, the sidebar) that can be dragged into a pane. */
 export const PANE_LINK_ATTRIBUTE = 'data-pane-link'
 
-/**
- * Everything that happens to a record link before it becomes a pane: the
- * hover hint after 400 ms, the peek card, and dragging it to a pane edge or
- * the shelf. The workspace host decides what each outcome does.
- */
 export function useRecordLinks(
   root: React.RefObject<HTMLElement | null>,
   onLongPress?: (anchor: HTMLAnchorElement) => void,
@@ -85,14 +71,12 @@ export function useRecordLinks(
 
   // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- the hover and hold timers are created by the handlers this effect registers, and the returned cleanup clears both (clearHint cancels the hover timer, cancelHold the hold timer).
   useEffect(() => {
-    // Dialogs portal out of the workspace, but their record links peek too.
     const inside = (node: Element | null) =>
       !!node &&
       ((!!root.current && root.current.contains(node)) ||
         !!node.closest('[data-slot="dialog-content"]'))
 
     const onOver = (event: MouseEvent) => {
-      // Touch fires emulated mouseover after a tap; no hover, no hint.
       if (!canHover()) return
       const anchor = recordAnchor(event.target)
 
@@ -104,8 +88,7 @@ export function useRecordLinks(
       if (!current) return
       timer.current = window.setTimeout(() => {
         const rect = current.getBoundingClientRect()
-        // Above the link, so it never covers the next row you are reading;
-        // below only when the link is at the very top of the window.
+
         const above = rect.top - 30
         setHint({
           left: Math.max(4, Math.min(rect.left, window.innerWidth - 230)),
@@ -151,8 +134,6 @@ export function useRecordLinks(
 
     const onDragEnd = () => setDragging(false)
 
-    // Touch: hold a record link to peek it. The press that opens the peek
-    // must not also follow the link or raise the iOS link callout.
     let hold: number | null = null
     let origin = { x: 0, y: 0 }
     let fired = false
@@ -243,7 +224,6 @@ export function useRecordLinks(
     }
   }, [root, clearHint])
 
-  /** Build a peek for the link under the cursor or holding focus. */
   const peekHovered = useCallback(
     (
       paneLabel: (el: Element) => string | undefined,

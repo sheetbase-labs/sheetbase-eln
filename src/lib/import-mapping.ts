@@ -1,6 +1,3 @@
-/**
- * DATA-01 column mapping and fail-closed coercion against a pinned schema.
- */
 import { parseWellPosition } from './well-person'
 import { z } from 'zod'
 
@@ -11,10 +8,8 @@ import { convertQuantity, sameUnit } from './lab-units'
 import type { ImportSheet } from './import-parse'
 import type { ScientificColumnWire } from './scientific-sheet-data'
 
-/** A value this mapper hands to a Dataset row or Record custom field. */
 export type ImportCellValue = string | number | boolean | null | undefined
 
-/** The scalar representations a coerced cell may take; anything else is refused. */
 const importCellValueSchema = z.union([
   z.string(),
   z.number(),
@@ -22,10 +17,8 @@ const importCellValueSchema = z.union([
   z.null(),
 ])
 
-/** A pinned logical type; an unrecognised one is read as text, as it always was. */
 const columnLogicalTypeSchema = z.enum(FIELD_LOGICAL_TYPES).catch('text')
 
-/** Schema-field quantity metadata read from the pinned column wire. */
 const quantityUnitMetadataSchema = z.looseObject({
   storageUnit: z.unknown().optional(),
   symbol: z.unknown().optional(),
@@ -39,11 +32,11 @@ export interface ImportTargetField {
   logicalType: string
   nullable: boolean
   options?: Array<{ id: string; key?: string; label: string }>
-  /** DSET-05.3 — the Schema field's unit, shown in the map step. */
+
   unit?: string | null
-  /** For a link column, the record type it points at (a model key). */
+
   targetModelKey?: string | null
-  /** Dataset field UUID vs Record model field name / title. */
+
   kind: 'dataset-field' | 'record-field' | 'record-title' | 'record-status'
 }
 
@@ -56,7 +49,6 @@ export type ImportColumnMapping =
       sourceUnit?: string | null
     }
 
-/** Header annotations are suggestions, not a conversion or target-unit guess. */
 export function importHeaderUnit(header: string): string | null {
   return (
     /(?:\(([^()]+)\)|\[([^[\]]+)\])\s*$/
@@ -67,11 +59,6 @@ export function importHeaderUnit(header: string): string | null {
   )
 }
 
-/**
- * A source unit must be declared for a number field. One of the same kind as
- * the field's unit ("g" into mg) is converted by the database as the rows are
- * written, and what the file held is kept; any other unit is refused.
- */
 export function importUnitError(
   field: ImportTargetField,
   sourceUnit?: string | null,
@@ -94,7 +81,6 @@ export function importUnitError(
   return `${field.label}: source unit ${source} does not match storage unit ${target} and can't be converted to it. Choose a field stored in a unit of the same kind as ${source}.`
 }
 
-/** A number from a file in another unit of the field's kind, for the database to convert. */
 function inSourceUnit(
   field: ImportTargetField,
   value: ImportCellValue,
@@ -128,11 +114,7 @@ export interface MappedImportRow {
   values: Record<string, ImportCellValue>
   title?: string
   status?: string
-  /**
-   * DSET-01.3 — optional sample/well key. When set, a Dataset import fills a
-   * matching active planned row instead of creating a duplicate. Ignored for
-   * Record imports.
-   */
+
   plannedKey?: string
 }
 
@@ -148,8 +130,7 @@ export function suggestImportMappings(
 ): ImportColumnMapping[] {
   return headers.map((source) => {
     const normalised = source.trim().toLowerCase()
-    // `Capsid titre (×10¹⁰ vg/mL)` names the field `Capsid titre`; the
-    // annotation is read separately as a suggested source unit.
+
     const bare = normalised.replace(/\s*(?:\([^()]+\)|\[[^[\]]+\])\s*$/, '')
 
     const field = fields.find((item) => {
@@ -181,7 +162,6 @@ export function datasetFieldsFromColumns(
     }))
 }
 
-/** Read a display unit from a Schema field's quantity metadata. */
 function columnUnit(quantity: ScientificColumnWire['unit']): string | null {
   const metadata = quantityUnitMetadataSchema.safeParse(quantity)
 
@@ -245,19 +225,12 @@ export function recordFieldsFromModel(
 const RECORD_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-/** A link cell's identifier as the lookup keys it: case does not matter. */
 export function linkIdentifierKey(identifier: string): string {
   return identifier.trim().toUpperCase()
 }
 
-/**
- * Record ids by identifier (`linkIdentifierKey`), for the link columns of a
- * file. A file names records the way people do (SMP-2231); the column stores
- * the record's id.
- */
 export type ImportRecordIds = ReadonlyMap<string, string>
 
-/** The identifiers a file's link columns hold, so they can be looked up once. */
 export function linkIdentifiersToResolve(
   sheet: ImportSheet,
   mappings: ImportColumnMapping[],
@@ -279,7 +252,6 @@ export function linkIdentifiersToResolve(
   return [...found]
 }
 
-/** A link cell that names no record: flagged on its row, never dropped. */
 class UnknownRecordError extends Error {}
 
 export function mapImportSheet(
@@ -431,7 +403,6 @@ export function coerceImportValue(
       return well
     }
 
-    // A name or user id; the database checks the person is in the workspace.
     case 'person': {
       const person = (field.options ?? []).find(
         (item) =>

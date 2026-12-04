@@ -36,7 +36,6 @@ const STATUS: Record<
   failed: { tone: 'bad', label: t('data.reproduce.failed') },
 }
 
-/** Matches, Differs or Could not re-run, as a status dot and word. */
 export function ReproductionBadge({
   status,
 }: {
@@ -59,7 +58,6 @@ function summaryOf(
   return reproduction.summary
 }
 
-/** Reproduce a run, then refresh what the page shows about it. */
 export function useReproduceRun(
   runId: string,
   onDone?: (reproduction: PipelineReproductionWire) => void,
@@ -93,7 +91,6 @@ export function useReproduceRun(
   })
 }
 
-/** One result: the verdict in words, then what changed. */
 export function ReproductionResult({
   reproduction,
 }: {
@@ -179,7 +176,6 @@ type ChangeLine = {
   now: string
 }
 
-/** Every changed cell is a line; an added or removed row is one line of its values. */
 function changeLines(
   changes: {
     change: PipelineReproductionWire['changes'][number]
@@ -380,7 +376,6 @@ function ReproductionChanges({
   ) : null
 }
 
-/** Which row a change is in: the values that did not change, since rows have no number. */
 function rowLabel(row: DiffRow, changed: string[]): string {
   const changedColumns = new Set(changed)
 
@@ -406,10 +401,6 @@ function formatCell(value: DiffCell | undefined): string {
   return String(value)
 }
 
-/**
- * The Reproduce section of a run: the button, the newest result with what
- * changed, and the earlier checks.
- */
 export function RunReproductions({
   runId,
   canReproduce,
@@ -468,11 +459,6 @@ export function RunReproductions({
   )
 }
 
-/**
- * On a dataset snapshot a pipeline made: where it came from, and a button to
- * check it can be made again. The result is shown in place, with a way into the
- * run for what changed.
- */
 export function SnapshotReproduce({
   runId,
   pipelineId,

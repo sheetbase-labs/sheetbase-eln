@@ -4,12 +4,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { PIPELINE_STARTS_OPERATIONS } from './operations'
 
-/**
- * Start rules from the assistant: change when a pipeline may start. A card,
- * like every write: nothing happens until the person presses its button,
- * which calls `set_pipeline_start_rules` in their own session.
- */
-
 export const PIPELINE_START_RULES_TOOL = 'sheetbase.pipeline.start_rules_set'
 
 export const PIPELINE_STARTS_PROPOSE_TOOL_NAMES: readonly string[] =
@@ -69,7 +63,6 @@ export const proposeStartRulesSchema = z.strictObject({
     ),
 })
 
-/** What the card does when its button is pressed. */
 export type PipelineStartsAction = {
   kind: 'pipeline.start_rules'
   workspaceId: string

@@ -4,11 +4,6 @@ import { ImportReceipt } from '#/components/import/import-receipt'
 
 import { screenRoutes } from './screen-stories'
 
-/**
- * A committed import as a read-only receipt: what was imported, with which
- * parser and mapping, into which snapshot. The one thing it offers is a
- * corrected file, which a story never uploads.
- */
 const receipt = {
   id: '0198d970-e266-4000-8000-0000000000e1',
   dataset_id: 'dataset-1',
@@ -68,10 +63,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A committed import with its mapping and outcome. */
 export const Committed: Story = {}
 
-/** An import with no mapping recorded: it says it was mapped by hand. */
 export const NoRecordedMapping: Story = {
   args: {
     receipt: {

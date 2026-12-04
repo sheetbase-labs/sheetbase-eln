@@ -1,8 +1,3 @@
-/**
- * The Agent page: a full-page chat with the assistant and the person's saved
- * conversations. The chat itself is the assistant (same tools, confirm cards,
- * budget and agent policies); this folder is only the saved conversations.
- */
 import { defineFeature } from '../define'
 import { ASSISTANT_CONVERSATION_LAB_TABLES } from './api-tables'
 import {

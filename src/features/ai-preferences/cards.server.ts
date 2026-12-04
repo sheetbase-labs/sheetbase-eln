@@ -21,12 +21,6 @@ import {
 import type { AiPreferenceAction, AiPreferenceProposeToolName } from './cards'
 import type { AiPreferenceRow } from './preferences.server'
 
-/**
- * Cards for the assistant's memory (see `cards.ts`). Each builder checks what
- * is already saved and returns a card that says exactly what will be kept,
- * changed or forgotten. Nothing is written here.
- */
-
 export type AiPreferenceOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -116,7 +110,6 @@ async function findPreference(
 const label = (row: { topic: string | null; body: string }) =>
   row.topic ? `${row.topic}: ${row.body}` : row.body
 
-/** Whether the person may save for the whole lab, so a card never promises it falsely. */
 async function managesAi(
   client: DataClient,
   workspaceId: string,

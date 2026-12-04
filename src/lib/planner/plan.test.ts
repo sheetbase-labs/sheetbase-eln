@@ -110,7 +110,7 @@ describe('parsePlanAnswer', () => {
     expect(plan.parts[1].needs).toEqual([
       { instrumentId: 'i-1', name: 'Plate reader', minutes: 30 },
     ])
-    // 9 conditions in triplicate, plus 9 control wells.
+
     expect(plateCounts(plan)).toEqual({ samples: 27, controls: 9 })
     expect(
       plan.plate?.wells.find((w) => w.role === 'sample')?.sampleLabel,
@@ -151,7 +151,7 @@ describe('parsePlanAnswer', () => {
         w.includes('sample the plan named was not found'),
       ),
     ).toBe(true)
-    // 5 mL asked of 2 mL left.
+
     expect(
       plan.warnings.some((w) => w.startsWith('SAM-0002 has 2 mL left')),
     ).toBe(true)

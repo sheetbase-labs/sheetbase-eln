@@ -26,13 +26,6 @@ import type { LabToolContext } from './assistant-lab-tools.server'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for instruments, runs and connectors (see `assistant-instruments.ts`).
- * Each builder finds what the person named under their own access, checks
- * what it can, and returns a card saying exactly what will change. Nothing is
- * written here.
- */
-
 export type InstrumentsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

@@ -47,7 +47,6 @@ export function validateQuantity(
   return { error: null, remainingAfter: free - quantity, valid: true }
 }
 
-/** JavaScript can throw non-Error values too; they use the generic refusal. */
 export function describeWithdrawError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Arbitrary thrown values enter here: DataClientError codes and native Error messages are preserved; non-Errors use the generic refusal.
   error: unknown,

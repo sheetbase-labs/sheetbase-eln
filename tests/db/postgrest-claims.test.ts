@@ -1,17 +1,3 @@
-/**
- * AUTH-003 contract proof: the JWT minted by `mintPostgrestToken` carries the
- * minimal claim set, and when those claims are placed into the
- * `request.jwt.claims` session setting — exactly what PostgREST does after
- * verifying the request JWT — they are readable from SQL via
- * `api.claim_probe()`. AUTH-004's RLS policies will read the same setting.
- *
- * PostgREST itself is not booted here (the local orb has no PostgREST
- * binary). The contract being fixed is the claim shape and its propagation
- * into session settings, not PostgREST's JWT verification, which is the
- * library's responsibility. The token is minted with the real server secret
- * and verified with `jose` using that same secret, so the test exercises the
- * full round-trip the proxy performs at request time.
- */
 import { jwtVerify } from 'jose'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -65,8 +51,6 @@ async function connectAsAuthenticated(): Promise<Client> {
 }
 
 async function setClaims(client: Client, claimsJson: string): Promise<void> {
-  // PostgREST sets request.jwt.claims as a session GUC from the verified JWT
-  // payload. is_local=false keeps it for the session so the next query sees it.
   await client.query("SELECT set_config('request.jwt.claims', $1, false)", [
     claimsJson,
   ])
@@ -80,7 +64,7 @@ describe('minted PostgREST token', () => {
     expect(verifiedPayload.role).toBe('authenticated')
     expect(verifiedPayload.iat).toBeTypeOf('number')
     expect(verifiedPayload.exp).toBeTypeOf('number')
-    // Short-lived: expiry is within the requested ttl of issuance.
+
     const ttl = verifiedPayload.exp! - verifiedPayload.iat!
     expect(ttl).toBeLessThanOrEqual(CLAIM_INPUT.ttlSeconds)
     expect(ttl).toBeGreaterThan(0)
@@ -103,9 +87,6 @@ describe('claim propagation into PostgreSQL session settings', () => {
   })
 
   it('yields no workspace context when claims are missing', async () => {
-    // The defensive foundation for AUTH-004 RLS: with no GUC set, the probe
-    // returns NULL, so any policy reading request.jwt.claims must treat the
-    // request as having no workspace — zero rows, never an error.
     const client = await connectAsAuthenticated()
     await client.query('RESET request.jwt.claims')
 
@@ -116,8 +97,6 @@ describe('claim propagation into PostgreSQL session settings', () => {
   })
 
   it('yields no workspace context when claims are malformed', async () => {
-    // Defensive: a non-JSON value in the GUC must not raise. RLS helpers
-    // built on this probe must treat garbage as "no workspace" (zero rows).
     const client = await connectAsAuthenticated()
     await setClaims(client, 'not-json')
 
@@ -128,7 +107,6 @@ describe('claim propagation into PostgreSQL session settings', () => {
   })
 
   it('keeps the claim set isolated per session', async () => {
-    // A second connection with different claims must not see the first.
     const first = await connectAsAuthenticated()
     await setClaims(
       first,

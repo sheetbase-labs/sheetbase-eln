@@ -4,11 +4,6 @@ import { PREVIEW_UNZIP_MAX_BYTES } from './kinds'
 
 export type Archive = Record<string, Uint8Array>
 
-/**
- * Unzip the parts of an Office or OpenDocument file a preview reads. Parts
- * outside `wanted` are never inflated, and the archive is refused when the
- * parts it would inflate declare more than the cap (zip-bomb guard).
- */
 export function openArchive(
   bytes: Uint8Array,
   wanted: (name: string) => boolean,
@@ -47,7 +42,6 @@ export function parseXml(xml: string): Document {
   return doc
 }
 
-/** Resolve `target` (as written in a .rels file) against the part `from`. */
 export function resolvePart(from: string, target: string): string {
   if (target.startsWith('/')) return target.slice(1)
   const parts = from.split('/').slice(0, -1)
@@ -92,7 +86,6 @@ const IMAGE_TYPES: ReadonlyMap<string, string> = new Map([
   ['bmp', 'image/bmp'],
 ])
 
-/** Media type of an embedded picture a browser can draw, else null. */
 export function imageTypeOf(part: string): string | null {
   const extension = part.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1]
 

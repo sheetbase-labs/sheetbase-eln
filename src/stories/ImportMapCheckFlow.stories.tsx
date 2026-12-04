@@ -11,12 +11,6 @@ import type {
   ImportReviewResponse,
 } from '#/lib/import/types'
 
-/**
- * R5-SURF-04 steps 2 and 3 for one stored import. The stored file, the
- * Dataset list and the server review are seeded from static fixtures; the
- * flow is controlled through `search`, so the wrapper keeps it in state and
- * lets the step change when the flow advances.
- */
 const DATASETS_QUERY_KEY = ['ui-port', 'import', 'datasets'] as const
 const IMPORT_ID = 'file-1'
 const DATASET_ID = 'ds-1'
@@ -158,7 +152,7 @@ function client() {
     defaultOptions: {
       queries: {
         retry: false,
-        // The review read is the only unseeded one and is served from here.
+
         queryFn: async () => review,
       },
     },
@@ -170,12 +164,6 @@ function client() {
   return instance
 }
 
-/**
- * A client whose stored-file read has already failed with the server's own
- * not-found code, the way `fetchImportFile` reports an unknown or foreign id.
- * `retryOnMount` is off so the primed error is the state the flow renders
- * rather than one the component immediately refetches past.
- */
 function notFoundClient() {
   const instance = new QueryClient({
     defaultOptions: {
@@ -199,7 +187,6 @@ function notFoundClient() {
   return instance
 }
 
-/** The stored file exists but was never pinned to a Dataset. */
 function untargetedClient() {
   const instance = new QueryClient({
     defaultOptions: {
@@ -252,12 +239,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Step 2: the file's headers against the Dataset's fields. */
 export const MapColumns: Story = {
   render: () => <Caller initialSearch={{ step: 'map', dataset: DATASET_ID }} />,
 }
 
-/** Step 3: the rows the mapping produces, with flags and skips stated. */
 export const ReviewRows: Story = {
   render: () => (
     <Caller
@@ -270,14 +255,12 @@ export const ReviewRows: Story = {
   ),
 }
 
-/** The Dataset was deleted or is not visible: the flow says which. */
 export const TargetUnavailable: Story = {
   render: () => (
     <Caller initialSearch={{ step: 'map', dataset: 'ds-missing' }} />
   ),
 }
 
-/** A file the server could not parse: no mapping is offered. */
 export const UnparsedFile: Story = {
   decorators: [
     (Story) => (
@@ -304,10 +287,6 @@ export const UnparsedFile: Story = {
   render: () => <Caller initialSearch={{ step: 'map', dataset: DATASET_ID }} />,
 }
 
-/**
- * The id names no retained import: the flow states that and offers the upload
- * step, rather than an empty map step.
- */
 export const ImportNotFound: Story = {
   decorators: [
     (Story) => (
@@ -321,10 +300,6 @@ export const ImportNotFound: Story = {
   render: () => <Caller initialSearch={{ step: 'map' }} />,
 }
 
-/**
- * The stored file was never pinned to a Dataset: the flow says so and offers
- * the restart, rather than reading columns against nothing.
- */
 export const NoTarget: Story = {
   decorators: [
     (Story) => (

@@ -1,9 +1,3 @@
-/**
- * Record workflows: the built-in workflows are today's statuses and review
- * rules, a kind follows its own workflow before the workspace default, every
- * status has a category, and only roles given the Workflows settings area may
- * manage workflows.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -193,9 +187,8 @@ describe('a kind follows its own workflow, then the workspace default', () => {
         'Signed off',
       ])
 
-      // Another kind still follows the default.
       expect((await workflow(SCIENTIST, 'experiment')).source).toBe('workspace')
-      // Another workspace sees none of it.
+
       expect((await workflow(OUTSIDER, 'report', OTHER_WS)).source).toBe(
         'built_in',
       )
@@ -292,7 +285,6 @@ describe('every record status has a category', () => {
         [WS, PROJECT, kind, `RWF-${n}`, status, OWNER],
       )
     }
-    // Read as the migrator: the records sit in a project nobody was given.
 
     const { rows } = await migrator.query<{
       kind: string

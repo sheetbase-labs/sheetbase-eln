@@ -60,10 +60,6 @@ import {
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** The project-access levels a lead can grant here. They are the permission
- * `set_project_member` accepts, and they match the Access column and the
- * "How access works" copy. The lead's own level (owner) is set with the
- * project, not on this screen. */
 const accessLevels = [
   { value: 'editor' },
   { value: 'reviewer' },
@@ -81,9 +77,6 @@ const accessLabel = (level: string) =>
     ? t(`projects.projectMembers.access.${level}`)
     : undefined
 
-/** The project's people, backed by `project_members` / `set_project_member` /
- * `remove_project_member`. It sits in the project's Settings. Training and
- * groups are not in the model yet; client users arrive with the portal. */
 export function ProjectMembers({ projectId }: { projectId: string }) {
   const { context } = projectRoute.useRouteContext()
   const { project } = useProjectSummary(projectId)

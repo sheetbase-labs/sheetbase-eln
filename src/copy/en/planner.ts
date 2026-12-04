@@ -1,6 +1,3 @@
-/**
- * The experiment planner.
- */
 export const planner = {
   plans: {},
   dialog: {

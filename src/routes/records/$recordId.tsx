@@ -6,12 +6,6 @@ import {
 } from '#/lib/identifier-resolution'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/**
- * EXP-01.1 — the record page is a layout: the header and tabs live in the
- * child routes, and each tab is its own URL. The parent only resolves auth and
- * passes the context down. An experiment has one page, so its record URL
- * redirects to `/experiments/$expId` here, before anything renders.
- */
 export const Route = createFileRoute('/records/$recordId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth

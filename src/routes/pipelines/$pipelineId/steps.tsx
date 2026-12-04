@@ -17,7 +17,6 @@ import { SimpleEditor } from '#/components/pipelines/simple/simple-editor'
 import { recipeOf } from '#/lib/pipelines/simple/compile'
 import { templateById } from '#/lib/pipelines/templates'
 
-/** The Standard editor: every step in order, with the selected step's settings beside it. */
 export const Route = createFileRoute('/pipelines/$pipelineId/steps')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
@@ -31,7 +30,6 @@ export const Route = createFileRoute('/pipelines/$pipelineId/steps')({
   component: PipelineSteps,
 })
 
-/** A Simple pipeline is edited as a recipe; every other mode in the step list below. */
 function PipelineSteps() {
   const { pipelineId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -68,7 +66,6 @@ function StandardSteps() {
 
   if (!editor.config || !editor.aiContext) return null
 
-  // Advanced: the version file is the editor.
   if (editor.advanced)
     return (
       <div className="pb-scope flex min-w-0 flex-1 flex-col">

@@ -9,13 +9,6 @@ import { authClient } from '#/lib/auth-client'
 import { safeNextPath } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/**
- * The code prompt after an emailed sign-in link, for an account that turned
- * two-factor on. There is no session yet: Better Auth holds a short-lived
- * challenge cookie, and the session starts only when a code (or a one-time
- * backup code) is accepted. `?next=` is the same validated same-origin path the
- * sign-in screen uses.
- */
 export const Route = createFileRoute('/sign-in_/two-factor')({
   validateSearch: parseTwoFactorSearch,
   component: TwoFactorPrompt,

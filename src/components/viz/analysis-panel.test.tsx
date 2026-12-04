@@ -1,8 +1,3 @@
-/**
- * SCI-02 analysis panel interaction tests. The panel composes dataset
- * selection, definition authoring, pure execution and saved-definition
- * persistence over canonical Datasets through the real DataClient transport.
- */
 import userEvent from '@testing-library/user-event'
 import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -228,7 +223,7 @@ beforeEach(() => {
     { time: 0, recovery: 80, condition: '20C' },
     { time: 24, recovery: 70, condition: '20C' },
   ]
-  // A fresh transport identity gives each test an isolated DataClient read cache.
+
   dataClient = createDataClient((...args) => transport(...args))
 })
 
@@ -384,7 +379,7 @@ describe('AnalysisPanel', () => {
           />
         </TestQueryProvider>,
       )
-      // The name box says what it is, so it does not read as a button.
+
       expect(await screen.findByText('Name')).toBeTruthy()
       expect(
         screen.getByRole('textbox', { name: 'Analysis name' }),
@@ -590,7 +585,7 @@ describe('AnalysisPanel', () => {
 
   it('runs a grouped descriptive analysis against live rows', async () => {
     await runDescriptive()
-    // Groups appear in codepoint-sorted order with computed statistics.
+
     expect(screen.getByText('20C')).toBeTruthy()
     expect(screen.getByText('4C')).toBeTruthy()
     expect(screen.getByText('median')).toBeTruthy()
@@ -629,7 +624,7 @@ describe('AnalysisPanel', () => {
     expect(select.textContent).toBe('Select a dataset')
     rerender(tree([DATASET]))
     await waitFor(() => expect(select.textContent).toContain('Stability'))
-    // A later choice of "no dataset" is the person's and is kept.
+
     await choose(userEvent.setup(), 'Analysis dataset', 'Select a dataset')
     rerender(tree([DATASET]))
     expect(select.textContent).toBe('Select a dataset')
@@ -916,7 +911,7 @@ describe('AnalysisPanel', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Delete Recovery summary' }),
     )
-    // The row action asks first: nothing is deleted until the dialog's action.
+
     expect(deleted).toEqual([])
     expect(screen.getByText('Delete this saved analysis?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -925,14 +920,12 @@ describe('AnalysisPanel', () => {
 
   it('states the method and its checks alongside the numbers', async () => {
     await runDescriptive()
-    // R5-STUDIO-01: the result names the model it ran and its version before
-    // any number is read.
+
     expect(screen.getByText('One-way ANOVA')).toBeTruthy()
     expect(screen.getByText('Method version 1')).toBeTruthy()
     expect(screen.getByText('Between groups')).toBeTruthy()
     expect(screen.getByText('Assumption checks')).toBeTruthy()
-    // Four observations cannot support Jarque–Bera; the check says so rather
-    // than reporting a pass.
+
     expect(
       screen.getByText(/Jarque–Bera needs at least 8 residuals/),
     ).toBeTruthy()
@@ -1000,7 +993,7 @@ describe('AnalysisResultTable', () => {
     expect(within(table).getAllByText('duplicate')).toHaveLength(2)
     expect(within(table).getAllByRole('row')).toHaveLength(11)
     expect(within(table).queryAllByRole('textbox')).toHaveLength(0)
-    // Only the column headings are buttons (they sort); no row holds a control.
+
     expect(
       within(table)
         .queryAllByRole('button')
@@ -1073,8 +1066,6 @@ describe('AnalysisResultTable', () => {
   })
 
   it('renders the term table, the method and a failed check as it stands', () => {
-    // Deliberately heteroscedastic: the residual spread is far larger over
-    // the second half, so the constant-variance check must fail visibly.
     const noise = [0.1, -0.1, 0.1, -0.1, 0.1, -0.1, 8, -8, 8, -8, 8, -8]
 
     const definition: AnalysisDefinition = {

@@ -11,9 +11,6 @@ import { instantiateTemplate } from './templates'
 import { prepareTimerAlerts } from './step-timer-alert'
 import type { PlanningAction, PlanningActionResult } from './assistant-planning'
 
-/** Runs a planning card's action. Loaded only in the browser, when a button is pressed. */
-
-/** The arguments `update_experiment_part` takes; a call sets only the ones it changes. */
 type UpdateExperimentPartArgs = {
   p_part_id: string
   p_title?: string
@@ -22,7 +19,6 @@ type UpdateExperimentPartArgs = {
   p_clear_assignee?: true
 }
 
-/** Run a planning card's action through the ordinary RPCs. */
 export async function runPlanningAction(
   client: DataClient,
   action: PlanningAction,
@@ -69,7 +65,6 @@ export async function runPlanningAction(
 
       return { openHref: '/schedule' }
     case 'timer.start':
-      // A browser only allows asking for alerts from the press itself.
       await prepareTimerAlerts()
       await startStepTimer(
         action.blockId,

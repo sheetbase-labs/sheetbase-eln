@@ -1,7 +1,3 @@
-/**
- * A generated report as a Word document: a real heading structure, so it can be
- * edited, with the version and fingerprint in the footer of every page.
- */
 import {
   AlignmentType,
   BorderStyle,

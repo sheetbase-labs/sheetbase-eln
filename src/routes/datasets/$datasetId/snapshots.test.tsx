@@ -1,8 +1,3 @@
-/**
- * DSET-03.3 — the dataset Snapshots tab. Verifies the manual "Create snapshot"
- * action (writer-only, label, success toast and RPC refusal toast) and the
- * complete snapshot inspector with its compare link.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -36,8 +31,6 @@ const routeContext = vi.hoisted(() => ({
   },
 }))
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -45,7 +38,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-/** The props this route hands to a link, as the mocked Link renders them. */
 interface SnapshotLinkProps {
   to?: string
   params?: Record<string, string>
@@ -240,8 +232,7 @@ describe('dataset snapshots route', () => {
         expect.stringContaining('Gareth P. · saved by hand'),
       ),
     )
-    // One confirmed save writes one snapshot and closes the dialog; a second
-    // click is only possible once it is reopened deliberately.
+
     expect(product.snapshotDataset).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
@@ -306,7 +297,7 @@ describe('dataset snapshots route', () => {
     renderRoute()
 
     await screen.findByText('S-15')
-    // Default selection is the newest snapshot (S-15).
+
     expect(screen.getByText('sha256:abc123')).toBeTruthy()
     expect(screen.getByText(/Signed record 11111111/)).toBeTruthy()
     expect(screen.getByText('Saved by hand')).toBeTruthy()
@@ -437,7 +428,7 @@ describe('dataset snapshots route', () => {
       screen.getByText(/Links and citations still open this page/),
     ).toBeTruthy()
     expect(screen.getByText(/nothing left to compare/)).toBeTruthy()
-    // The warning banner targets the prunable snapshot, not the tombstone.
+
     expect(screen.queryByText(/due for row removal/)).toBeNull()
   })
 })

@@ -1,7 +1,3 @@
-/**
- * ADMIN-001 integration proof for workspace invitations, membership
- * administration, sessions, project access, audit export, and settings.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -196,7 +192,6 @@ describe('ADMIN-001 invitations', () => {
   })
 
   it('refuses an invitation that grants a project the inviter cannot manage', async () => {
-    // MEMBER_A can view PROJ_A but not manage it, and is not an admin either.
     const owner = await asAuthenticated(OWNER_B, WS_B)
     await expectDenied(
       owner.query(
@@ -442,7 +437,7 @@ describe('ADMIN-001 project access', () => {
         `SELECT * FROM api.grant_project_access($1, $2, $3, 'viewer')`,
         [WS_A, PROJ_A, MEMBER_A],
       ),
-      // The 0323 entry guard fails closed before the capability check.
+
       '42501',
     )
     const owner = await asAuthenticated(OWNER_A, WS_A)

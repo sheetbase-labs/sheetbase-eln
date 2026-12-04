@@ -6,17 +6,13 @@ export interface GlobalShortcutDestination {
   label: string
 }
 
-/**
- * The global shortcuts (SHELL-03). Handlers and destinations are injected so
- * the catalogue is testable and the shell owns navigation and dialog state.
- */
 export interface GlobalShortcutHandlers {
   openPalette: () => void
   openHelp: () => void
   toggleRail: () => void
   navigate: (to: string) => void
   destinations: GlobalShortcutDestination[]
-  /** Optional: opens the shell's Create menu (the design's `C`). */
+
   openCreate?: () => void
 }
 

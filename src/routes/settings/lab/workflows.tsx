@@ -6,7 +6,6 @@ import { SettingsHeader } from '#/components/settings/settings-page'
 import { canManageSettings } from '#/lib/settings-access'
 import { t } from '#/copy'
 
-/** Settings → Lab setup → Sample workflows: the steps a sample moves through. */
 export const Route = createFileRoute('/settings/lab/workflows')({
   validateSearch: (search) => {
     const workflow = z.string().catch('').parse(search.workflow)

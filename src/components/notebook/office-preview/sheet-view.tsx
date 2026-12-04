@@ -7,7 +7,6 @@ import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
 import type { PreviewSheet } from '#/lib/office-preview/sheets'
 
-/** A column letter the way a spreadsheet writes it: A, B … Z, AA. */
 function columnLetter(index: number): string {
   let n = index
   let out = ''
@@ -20,7 +19,6 @@ function columnLetter(index: number): string {
   return out
 }
 
-/** The sheets of a workbook in the app's shared table, one tab per sheet. */
 export function SheetView({
   sheets,
   name,

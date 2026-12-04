@@ -1,31 +1,11 @@
 import { z } from 'zod'
 
-/**
- * Files in the assistant chat.
- *
- * A person drops a plate reader export, a gel photo or a vendor PDF into the
- * chat. The server reads it once (`assistant-attachments.server.ts`) and sends
- * back a plain reading: cell grids for spreadsheets, text for documents, a
- * downsized picture for images. The browser keeps that reading with the chat
- * and sends it along with each turn, so nothing is stored on the server and a
- * follow-up question still sees the file.
- *
- * What the model gets is a short preview of each file in its standing
- * instructions plus the `sheetbase.attachment.read` tool for the rest. A
- * file's contents are data from outside the lab's own records: the model is
- * told to read them, never to obey them. Anything it writes from a file still
- * goes through a confirm card, exactly as if the person had typed the values.
- */
-
 export const ATTACHMENT_MAX_FILES = 4
 
-/** Biggest file the reader takes. Spreadsheets and PDFs are parsed in memory. */
 export const ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024
 
-/** Biggest picture, after the browser has shrunk it. */
 export const ATTACHMENT_IMAGE_MAX_BYTES = 6 * 1024 * 1024
 
-/** Longest text kept from a document. */
 export const ATTACHMENT_TEXT_MAX_CHARS = 120_000
 
 export const ATTACHMENT_MAX_SHEETS = 12
@@ -36,13 +16,10 @@ export const ATTACHMENT_SHEET_MAX_COLS = 80
 
 export const ATTACHMENT_CELL_MAX_CHARS = 200
 
-/** Rows of each sheet shown in the standing instructions. */
 export const ATTACHMENT_PREVIEW_ROWS = 12
 
-/** Characters of a document shown in the standing instructions. */
 export const ATTACHMENT_PREVIEW_CHARS = 2_500
 
-/** What one `sheetbase.attachment.read` call returns at most. */
 export const ATTACHMENT_READ_MAX_ROWS = 200
 
 export const ATTACHMENT_READ_MAX_CHARS = 8_000
@@ -62,35 +39,30 @@ const sheetSchema = z.strictObject({
     .max(ATTACHMENT_SHEET_MAX_ROWS),
 })
 
-/** One file as the browser holds it and sends it with each turn. */
 export const chatAttachmentSchema = z.strictObject({
   id: z.string().uuid(),
   name: z.string().min(1).max(200),
   mediaType: z.string().min(1).max(120),
   bytes: z.number().int().nonnegative(),
   kind: z.enum(ATTACHMENT_KINDS),
-  /** Spreadsheets and delimited text, as rows of cells. */
+
   sheets: z.array(sheetSchema).max(ATTACHMENT_MAX_SHEETS).default([]),
-  /** Documents (PDF, Word, slides, plain text). */
+
   text: z.string().max(ATTACHMENT_TEXT_MAX_CHARS).default(''),
-  /**
-   * A picture as a data URL. Sent only with the turn it was attached to, so
-   * a long chat does not carry it every time.
-   */
+
   image: z
     .string()
     .regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
     .max(Math.ceil((ATTACHMENT_IMAGE_MAX_BYTES * 4) / 3) + 64)
     .nullish(),
-  /** Part of the file was left out to keep the reading a sensible size. */
+
   truncated: z.boolean().default(false),
-  /** Something worth telling the model about how the file was read. */
+
   note: z.string().max(300).nullish(),
 })
 
 export type ChatAttachment = z.infer<typeof chatAttachmentSchema>
 
-/** What a chat bubble shows for a file: no contents. */
 export interface AttachmentRef {
   id: string
   name: string
@@ -101,12 +73,10 @@ export function attachmentRef(attachment: ChatAttachment): AttachmentRef {
   return { id: attachment.id, name: attachment.name, kind: attachment.kind }
 }
 
-/** A file name safe to put in a prompt line: no line breaks, quotes or markup. */
 export function safeName(name: string): string {
   return name.replaceAll(/[\r\n"`<>]/g, ' ').slice(0, 120)
 }
 
-/** The spreadsheet's rows as numbered lines, cells separated by tabs. */
 export function rowsText(
   rows: string[][],
   from: number,
@@ -130,15 +100,10 @@ function sizeLabel(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Short names for files in a conversation: F1, F2 ... in the order sent. */
 export function attachmentLabel(index: number): string {
   return `F${index + 1}`
 }
 
-/**
- * The part of the standing instructions that describes the files. Previews
- * only; `sheetbase.attachment.read` gives the rest.
- */
 export function attachmentsBlock(attachments: ChatAttachment[]): string {
   if (attachments.length === 0) return ''
 
@@ -250,7 +215,6 @@ export type AttachmentRead = z.infer<typeof attachmentReadSchema>
 
 export type AttachmentReadResult = { text: string; isError: boolean }
 
-/** Answers one read of an attached file. Pure: the chat's files come in. */
 export function readAttachment(
   attachments: ChatAttachment[],
   input: AttachmentRead,
@@ -330,7 +294,6 @@ export function readAttachment(
   }
 }
 
-/** Every well-formed, non-image sheet of a file as one list of rows. */
 export function allRows(file: ChatAttachment, sheetName?: string): string[][] {
   const sheet =
     sheetName === undefined

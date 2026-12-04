@@ -22,11 +22,6 @@ function toneFor(similarity: number) {
   return 'none' as const
 }
 
-/**
- * "Have we done this before?": earlier work that reads like this experiment or
- * dataset, from the vectors already stored (no model call), under the person's
- * own access. Absent when the lab has not turned on search by meaning.
- */
 export function SimilarWorkPanel({
   workspaceId,
   objectType,

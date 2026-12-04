@@ -6,10 +6,8 @@ import { t } from '#/copy'
 import { formatVolume } from './-sample-details-data'
 import { PurposeLink } from './-sample-purpose-link'
 
-/** One property row: its label and the value the canonical reads gave it. */
 export type PropertyItem = [React.ReactNode, React.ReactNode]
 
-/** The design's Properties list, with the capsid titre's dataset provenance. */
 export function samplePropertyItems({
   volume,
   capsid,
@@ -89,7 +87,6 @@ export function samplePropertyItems({
   ]
 }
 
-/** The design's Storage and release list. */
 export function sampleStorageItems({
   sample,
   holdLimit,

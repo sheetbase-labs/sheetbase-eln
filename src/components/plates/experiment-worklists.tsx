@@ -1,8 +1,3 @@
-/**
- * The worklists made for an experiment, on its Data tab: the transfers a
- * liquid handler was given for its plates, what they move and whether the
- * robot has done them. Opening one completes or cancels it in place.
- */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'

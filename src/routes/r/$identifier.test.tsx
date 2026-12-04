@@ -8,7 +8,7 @@ interface RouterDouble {
   identifier: string
   navigate: ReturnType<typeof vi.fn>
   resolve: ReturnType<typeof vi.fn>
-  /** Filled by the router double when the route registers its component. */
+
   component: React.ComponentType | undefined
 }
 
@@ -46,7 +46,6 @@ vi.mock('#/lib/object-resolver', async () => ({
   resolveObjectByIdentifier: hoisted.resolve,
 }))
 
-/** The component the route registered with the router double. */
 function routeComponent(): React.ComponentType {
   const component = hoisted.component
 

@@ -1,13 +1,3 @@
-/**
- * Sign-off per part of an experiment (see the part_sign_off migration).
- *
- * A part can need a signature. When its steps are done the person who did the
- * work signs it: the part is frozen with a digest, the next part opens, and
- * the signed part cannot be changed until someone amends it with a reason.
- * Another person can be asked to countersign. The database decides all of
- * this; these are the reads and writes the page uses, and the same functions
- * serve the API, the assistant and pipelines.
- */
 import type { DataClient } from '#/lib/data-client'
 import { requestSignatureStepUp } from '#/lib/signatures'
 
@@ -20,7 +10,6 @@ export const partSignoffQueryKeys = {
     ['notebook', 'part-signoffs', 'preview', partId] as const,
 }
 
-/** One row of `api.record_part_signoffs`. */
 export interface PartSignoffStatus {
   partId: string
   partNumber: number
@@ -95,7 +84,6 @@ export function fetchPartSignoffs(
     )
 }
 
-/** What signing a part would cover; the digest is what the password check binds to. */
 export interface PartSignoffPreview {
   partId: string
   recordId: string
@@ -142,7 +130,6 @@ export function previewPartSignoff(
     }))
 }
 
-/** A request to sign or countersign a part, for the person asked. */
 export interface PartSignoffRequest {
   id: string
   recordId: string
@@ -167,7 +154,6 @@ interface PartSignoffRequestWire {
   created_at: string
 }
 
-/** The open requests addressed to one person on one experiment. */
 export function fetchPartSignoffRequests(
   client: DataClient,
   recordId: string,
@@ -193,7 +179,6 @@ export function fetchPartSignoffRequests(
     )
 }
 
-/** A signature, countersign or amendment as the sign-off history shows it. */
 export interface PartSignoffEntry {
   id: string
   partId: string
@@ -222,7 +207,6 @@ interface PartSignoffEntryWire {
   signed_at: string
 }
 
-/** Every signature given on the parts of an experiment, oldest first. */
 export function fetchPartSignoffEntries(
   client: DataClient,
   recordId: string,
@@ -288,11 +272,6 @@ export function fetchPartAmendments(
     )
 }
 
-/**
- * Sign a part (or countersign it). The password check asks the server for a
- * one-use token tied to this part and this digest; the write spends it. Nothing
- * here remembers the password.
- */
 export async function signExperimentPart(
   client: DataClient,
   input: {
@@ -302,7 +281,7 @@ export async function signExperimentPart(
     digest: string
     confirmation: string
     password: string
-    /** People to ask to countersign, when the part was just signed. */
+
     countersignUserIds?: readonly string[]
   },
 ) {
@@ -333,7 +312,6 @@ export async function signExperimentPart(
   })
 }
 
-/** Ask a person to sign a finished part, or to countersign a signed one. */
 export function requestPartSignoff(
   client: DataClient,
   input: { partId: string; userId: string; note?: string },
@@ -349,7 +327,6 @@ export function requestPartSignoff(
   )
 }
 
-/** Reopen a signed part, with the reason. */
 export function amendExperimentPart(
   client: DataClient,
   partId: string,
@@ -361,7 +338,6 @@ export function amendExperimentPart(
   )
 }
 
-/** Require a signature on the parts of an experiment that are not signed yet, or stop requiring it. */
 export function setPartsSignOff(
   client: DataClient,
   recordId: string,
@@ -374,10 +350,6 @@ export function setPartsSignOff(
   }>('set_parts_sign_off', { p_record_id: recordId, p_required: required })
 }
 
-/**
- * Who to name for the part a request is for: the first open request addressed
- * to this person, sign requests before countersign requests.
- */
 export function requestFor(
   requests: readonly PartSignoffRequest[],
   partId: string,

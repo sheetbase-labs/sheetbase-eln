@@ -18,13 +18,6 @@ import {
   normalizeEngineScalar,
 } from './scientific-literals'
 
-/**
- * COMP-06.4 — the server's calculation contract on the `sheetbase-table` engine
- * (ADR-0048 option (b)). These cases pin the behaviour the server and its
- * trusted writer depend on: stable-identity addressing, typed results, the
- * persisted error codes and the serial date codec.
- */
-
 const tableId = '11111111-1111-4111-8111-111111111111'
 
 it('records the installed engine without relabelling historical semantic profiles', () => {
@@ -100,7 +93,7 @@ describe('scientific workbook on the sheetbase-table engine', () => {
       value: 6,
       source: '=A1*2',
     })
-    // A text literal that looks like a formula stays inert text.
+
     expect(workbook.get({ tableId, rowId: r3, columnId: c3 })).toMatchObject({
       status: 'literal',
       value: '=SUM(9)',

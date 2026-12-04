@@ -24,18 +24,6 @@ import type { VersionField } from './cards.server'
 import { readStoredSheet } from './stored-file.server'
 import type { StoredFile } from './stored-file.server'
 
-/**
- * The import card: rows from a file into a dataset. The file is either one
- * dropped into this chat, or one already kept in the workspace. The card shows
- * which column of the file goes to which column of the dataset and how many
- * rows would be added, and nothing is written until the person presses the
- * button.
- *
- * A chat file has no stored original, so its rows are added with the ordinary
- * row call and the reason names the file. A workspace file goes through the
- * app's import, which keeps the file, the parser and a receipt with the rows.
- */
-
 const IMPORT = DATASET_CARDS.find(
   (card) => card.tool === 'sheetbase.dataset.import_file',
 )
@@ -87,7 +75,6 @@ async function findStoredFile(
 }
 
 interface Mapped {
-  /** Source heading and the dataset column it goes to, in file order. */
   pairs: Array<{ source: string; field: VersionField | null }>
   matched: number
 }
@@ -154,7 +141,6 @@ function attachmentRows(
   }
 }
 
-/** The import card, reading kept files with `read` (the tests give it a fake). */
 export const importFileCard = (readFile: typeof readStoredSheet) =>
   rpcCard({
     tool: 'sheetbase.dataset.import_file',

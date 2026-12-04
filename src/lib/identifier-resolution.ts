@@ -1,21 +1,6 @@
-/**
- * Display-identifier resolution (DSYS-06). The design and the URL contract
- * address entities by their stable display identifier (`PRJ-0217`, `EXP-0142`,
- * `SMP-2231`, `DS-0311`, `INS-0007`, `SHT-0019`, `CB-0012`, `PL-0003`), while
- * the app addresses rows by UUID. Route `beforeLoad` calls
- * `resolveIdentifierParam` so both forms work; a resolved identifier redirects
- * to the canonical UUID URL, so links and the URL bar stay UUID-based.
- *
- * The lookup itself is server-side (`identifier-resolution.server.ts`) and
- * runs under the caller's session claims, so PostgREST row-level security and
- * an explicit workspace filter keep one workspace from resolving another's
- * identifier. An unresolved identifier (missing, or another workspace's)
- * is left untouched: the route renders its own not-found state.
- */
 import { createServerFn } from '@tanstack/react-start'
 import { redirect } from '@tanstack/react-router'
 
-/** The entity families a route can address by display identifier. */
 export type IdentifierEntity =
   | 'project'
   | 'experiment'
@@ -35,7 +20,6 @@ export interface ResolveIdentifierInput {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Canonical row ids are UUIDs; anything else is treated as a display id. */
 export function isUuid(value: string): boolean {
   return UUID.test(value)
 }
@@ -43,9 +27,6 @@ export function isUuid(value: string): boolean {
 const resolveIdentifierFn = createServerFn({ method: 'POST' })
   .validator((input: ResolveIdentifierInput) => input)
   .handler(async ({ data }): Promise<string | null> => {
-    // Static imports cannot work here: this module is reachable from the client
-    // bundle (routes import `resolveIdentifierParam`), and the Start import
-    // protection rejects a static edge to server-only modules.
     const [{ getRequestHeaders }, { getCurrentContext }] = await Promise.all([
       import('@tanstack/react-start/server'),
       import('#/lib/current-user'),
@@ -66,8 +47,6 @@ const resolveIdentifierFn = createServerFn({ method: 'POST' })
     })
   })
 
-/** Rewrite the display id in a path with its canonical UUID, keeping the rest
- * of the path (child tabs), the query and the hash. */
 export function canonicaliseIdentifierPath(
   href: string,
   from: string,
@@ -90,12 +69,6 @@ type ResolveIdentifier = (
 const defaultResolve: ResolveIdentifier = (input) =>
   resolveIdentifierFn({ data: input })
 
-/**
- * Route `beforeLoad` helper: a UUID param passes through; a display-id param is
- * resolved and, when it maps to a row in the caller's workspace, redirected to
- * the canonical UUID URL. An unresolved identifier is left alone so the route's
- * own not-found state renders instead of an error page.
- */
 export async function resolveIdentifierParam(
   input: { entity: IdentifierEntity; ref: string; href: string },
   resolve: ResolveIdentifier = defaultResolve,
@@ -137,8 +110,6 @@ type ResolveRecordKind = (ref: string) => Promise<string | null>
 const defaultResolveKind: ResolveRecordKind = (ref) =>
   recordKindFn({ data: { ref } })
 
-/** The experiment tab a generic record path maps to, or null when the path is
- * not one an experiment page replaces (evidence and other tabs stay put). */
 export function experimentPathForRecordPath(
   pathname: string,
   search: string,
@@ -154,12 +125,6 @@ export function experimentPathForRecordPath(
   return `/experiments/${encodeURIComponent(ref)}/notebook${search}${hash}`
 }
 
-/**
- * Route `beforeLoad` helper for `/records/$recordId`: an experiment has one
- * page, so its record URL (and the notebook tab of it) redirects there before
- * the record route renders anything. Other kinds, and the record's other tabs,
- * are left alone.
- */
 export async function redirectExperimentRecord(
   input: { ref: string; pathname: string; search: string; hash: string },
   resolve: ResolveRecordKind = defaultResolveKind,

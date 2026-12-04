@@ -28,7 +28,7 @@ describe('theme cookie (R5-SHELL-02)', () => {
     expect(parseThemeCookie('')).toBeNull()
     expect(parseThemeCookie('session=abc')).toBeNull()
     expect(parseThemeCookie(`${THEME_COOKIE}=sepia`)).toBeNull()
-    // A cookie whose name merely ends with the theme name must not match.
+
     expect(parseThemeCookie(`x${THEME_COOKIE}=dark`)).toBeNull()
   })
 

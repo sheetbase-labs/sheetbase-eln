@@ -1,4 +1,3 @@
-/** Real PostgreSQL: a subscription's destination type decides what is sent. */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -74,7 +73,6 @@ it('sends each destination the body its type needs', async () => {
   await processChangeEvent(await approvalEvent(), migratorUrl())
   await processRetries(migratorUrl())
 
-  // Only the two address-based destinations are posted to.
   expect(receiver.post).toHaveBeenCalledTimes(2)
   const bodies = receiver.post.mock.calls.map((call) =>
     JSON.stringify(call).includes('MessageCard') ? 'card' : 'json',

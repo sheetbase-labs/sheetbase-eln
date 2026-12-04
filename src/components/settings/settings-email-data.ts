@@ -1,14 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
 
-/**
- * Changing an email address (account basics). Both the person and a workspace
- * administrator ask for a change here; the address only changes when the link
- * sent to the NEW address is opened (`confirmEmailChangeFn`).
- *
- * Server-only modules are imported inside the handlers: the settings routes
- * import this file in the client bundle.
- */
-
 export type EmailChangeRequestResult =
   | { status: 'sent'; email: string }
   | { status: 'link'; email: string; link: string }
@@ -55,8 +46,6 @@ export const requestEmailChangeFn = createServerFn({ method: 'POST' })
 
     if (!context) throw new Error('Your session has ended. Sign in again.')
 
-    // Asking for someone else's change is an administrator's job, in a
-    // workspace they both belong to.
     const forAdmin = Boolean(data.userId && data.userId !== context.user.id)
     let targetId = context.user.id
 
@@ -92,9 +81,6 @@ export const requestEmailChangeFn = createServerFn({ method: 'POST' })
     const config = readSmtpConfig()
 
     if (!config) {
-      // Without a mail server the link can only be handed over by hand. An
-      // administrator may do that; a person asking for their own change only
-      // may on a disposable development install, where there is no mailbox.
       if (forAdmin || isDevAuthFreeEnabled()) {
         return { status: 'link', email: created.newEmail, link }
       }
@@ -137,7 +123,6 @@ export type EmailChangeConfirmResult =
   | { ok: true; email: string }
   | { ok: false; reason: 'invalid_link' | 'expired' | 'address_taken' }
 
-/** Open the link from the new address. Needs no sign-in: the link is the proof. */
 export const confirmEmailChangeFn = createServerFn({ method: 'POST' })
   .validator((input: { token: string }) => input)
   .handler(async ({ data }): Promise<EmailChangeConfirmResult> => {
@@ -166,7 +151,7 @@ export const confirmEmailChangeFn = createServerFn({ method: 'POST' })
 
     if (!result.ok) return result
     logger.info('email address changed', { change: 'email' })
-    // Tell the old address, so a change nobody expected is noticed.
+
     const config = readSmtpConfig()
 
     if (config) {

@@ -586,7 +586,7 @@ describe('assistant tools', () => {
     expect(
       events.find((e) => e.type === 'tool' && e.phase === 'start'),
     ).toMatchObject({ name: 'sheetbase.search' })
-    // Usage across both steps is summed into one finish.
+
     expect(events.at(-1)).toMatchObject({
       type: 'finish',
       usage: { tokensUsed: 100, costMicrousd: 10 },
@@ -713,7 +713,7 @@ describe('assistant workspace requests', () => {
       parseWorkspaceRequest({ pages: [{ route: 'samples', id: '../x' }] }),
     ).toBeNull()
     expect(parseWorkspaceRequest({ pages: [] })).toBeNull()
-    // The lab's own pages open as lists, never with an id.
+
     expect(
       parseWorkspaceRequest({
         pages: [{ route: 'schedule' }, { route: 'requests' }],

@@ -36,11 +36,6 @@ import {
 } from '#/lib/agent-conversations'
 import type { ConversationSummary } from '#/lib/agent-conversations'
 
-/**
- * The left of the Agent page: the person's chats, newest first in groups
- * (Today, Yesterday, Previous 7 days, Earlier), with a search box, and rename
- * and delete on each row. The list is theirs alone.
- */
 export function AgentHistory({
   workspaceId,
   activeId,

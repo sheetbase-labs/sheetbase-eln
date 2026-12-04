@@ -16,11 +16,6 @@ import { t } from '#/copy'
 
 import type { UsageEntry } from './-sample-usage-data'
 
-/**
- * The Usage table: withdrawals and live reservations in one grid, with the
- * Withdraw and Reserve buttons the sample frame owns, and the empty state
- * beside them.
- */
 export function UsageSection({
   rows,
   rowCount,
@@ -77,7 +72,6 @@ export function UsageSection({
   )
 }
 
-/** The experiments that list this sample, linked from the sample's side. */
 export function LinkedExperimentsSection({
   experiments,
 }: {

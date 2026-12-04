@@ -30,7 +30,6 @@ import type {
   PipelineScheduleWire,
 } from '#/lib/pipelines/types'
 
-/** Each way a trigger can decline to run, in words, and how serious it is. */
 const ACTIVITY_LABELS: Record<
   PipelineScheduleActivityKind,
   { label: string; tone: 'ok' | 'stored' | 'warn' | 'bad' }
@@ -129,11 +128,6 @@ function ScheduleRunsGrid({ runs }: { runs: ScheduleRun[] }) {
   )
 }
 
-/**
- * One trigger's history: the runs it started and, beside them, the times it
- * chose not to run and why — so "nothing happened at 09:00" has an answer on
- * the page rather than in a log.
- */
 export function ScheduleHistoryDialog({
   open,
   onOpenChange,
@@ -143,7 +137,7 @@ export function ScheduleHistoryDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   schedule: PipelineScheduleWire
-  /** The trigger in words, for the heading. */
+
   title: string
 }) {
   const runs = useScheduleRuns(schedule.id, open)

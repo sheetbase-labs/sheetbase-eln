@@ -51,8 +51,6 @@ import {
   experimentTrail,
 } from './-experiment-facts'
 
-/** The experiment page: one frame, one URL. Notebook is the default tab and the
- * working surface; Summary, Samples, Data and Review sit beside it. `/records/$recordId/notebook` redirects here for experiments. */
 export const Route = createFileRoute('/experiments/$expId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth
@@ -72,11 +70,6 @@ export const Route = createFileRoute('/experiments/$expId')({
   component: ExperimentLayout,
 })
 
-/**
- * Re-exported from `-experiment-data.ts`, which owns the experiment row's reads
- * and query keys, so the experiment tabs that import them from this route keep
- * working.
- */
 export type { RecordLinkWire } from './-experiment-data'
 
 export {
@@ -89,7 +82,7 @@ export {
 function ExperimentLayout() {
   const { expId } = Route.useParams()
   const { context } = Route.useRouteContext()
-  // A viewer reads the record; the buttons that change it are not theirs.
+
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
   const record = useExperimentRecord(expId)
   const links = useExperimentLinks(expId)
@@ -110,8 +103,6 @@ function ExperimentLayout() {
   const { regulated } = useRegulatedLab(e?.workspace_id)
   const workflow = useRecordWorkflow('experiment')
 
-  // The same read the notebook makes, so it is one request: the submitted
-  // version a reviewer decides on, and who it was sent to.
   const review = useQuery({
     queryKey: notebookQueryKeys.review(expId),
     queryFn: () => fetchNotebookReviewContext(notebookDataClient, expId),
@@ -143,8 +134,6 @@ function ExperimentLayout() {
     review: review.data,
   })
 
-  // The pane header says why the notebook is read-only: the reviewer reads
-  // the submitted version, and an approved record is locked.
   useReportFrozen(
     experimentFrozenReason({
       reviewing: nextStep.reviewing,
@@ -292,7 +281,6 @@ function ExperimentLayout() {
   )
 }
 
-/** The approval's lock, with whether this person may amend it. */
 function experimentLock(
   e: { id: string; locked_at: string | null; archived_at: string | null },
   canWrite: boolean,

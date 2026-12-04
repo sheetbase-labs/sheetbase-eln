@@ -1,9 +1,3 @@
-/**
- * Notes from plugin reactions (migration plugin_notes): they show in the
- * Inbox of the person they are for, for two weeks, nobody else sees them, and
- * only the app can write them.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

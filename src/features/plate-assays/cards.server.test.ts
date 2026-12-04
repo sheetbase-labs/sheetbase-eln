@@ -127,7 +127,7 @@ describe('the plate cards', () => {
       projectId: 'p1',
       experimentId: 'e1',
     })
-    // Two blanks, then two samples in two wells each.
+
     expect(made.wells).toHaveLength(6)
     expect(made.wells.filter((well) => well.sampleId === 's1')).toHaveLength(2)
   })

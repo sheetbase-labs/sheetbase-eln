@@ -6,7 +6,6 @@ import { t } from '#/copy'
 
 import { changeSetColumns } from './-versions-columns'
 
-/** One version's recorded definition changes, or the note that there were none. */
 export function ChangeSetTable({
   entries,
   label,

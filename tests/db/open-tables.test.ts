@@ -1,17 +1,3 @@
-/**
- * Open tables (lakehouse) and publishing, against a freshly migrated database.
- *
- * Proves:
- *  - only integrations managers turn open tables on, and only with data access;
- *  - a pass writes Parquet files and DuckLake catalogue rows for model views and
- *    dataset versions, skips what has not changed and picks up what has;
- *  - the pass reads as the person who turned it on, and stops when they lose
- *    data access;
- *  - lake logins are limited to the workspace's catalogue and stop working when
- *    revoked;
- *  - a publication goes queued -> draft -> published, and only a person can
- *    make the draft public.
- */
 import { createHash } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -50,7 +36,6 @@ async function as(user: string): Promise<Client> {
   return client
 }
 
-/** An object store held in memory. */
 function memoryStorage(): ObjectStorage & { objects: Map<string, Uint8Array> } {
   const objects = new Map<string, Uint8Array>()
   return {
@@ -181,7 +166,7 @@ describe('turning open tables on', () => {
       viewer.query(`SELECT api.set_lake_settings($1, true)`, [WS]),
       'SB060',
     )
-    // An analyst who may manage integrations but has no data access.
+
     await migrator.query(
       `insert into api.settings_access(workspace_id,area,role,level) values($1,'integrations','analyst','manage')
        on conflict do nothing`,
@@ -235,7 +220,6 @@ describe('a pass', () => {
     )
     expect(dataset?.snapshots).toHaveLength(1)
 
-    // The catalogue and the file store agree.
     const schema = `lake_${WS.replaceAll('-', '')}`
     const files = await migrator.query<{
       path: string
@@ -641,7 +625,7 @@ describe('ontology terms', () => {
       [WS, fieldId],
     )
     expect(linked.rows[0].label).toBe('water')
-    // Linking the same term again keeps one row.
+
     await owner.query(
       `SELECT api.link_ontology_term($1,'schema_field',$2,'chebi','http://purl.obolibrary.org/obo/CHEBI_15377','H2O')`,
       [WS, fieldId],

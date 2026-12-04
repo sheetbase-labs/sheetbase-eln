@@ -10,10 +10,6 @@ import { t } from '#/copy'
 
 import type { SearchPageSearch } from './-search-page-model'
 
-/**
- * The chips under the toolbar: the record of what narrows the list, the way
- * the Experiments list shows its own.
- */
 export function SearchChipsRow({
   search,
   treeFilter,
@@ -63,10 +59,6 @@ export function SearchChipsRow({
   )
 }
 
-/**
- * The builder under the toolbar, full width, so a question with groups reads
- * as one block. Apply folds it back to the chips.
- */
 export function SearchBuilderPanel({
   treeFilter,
   filterFields,

@@ -105,7 +105,6 @@ describe('fillPlate', () => {
       blanks: 0,
     })
 
-    // A 4-parameter curve: low 0.05, high 2.5, mid 20, slope 1.
     const reading = (c: number) => 0.05 + (2.5 - 0.05) / (1 + (20 / c) ** 1)
 
     const readout: Record<string, number> = {}

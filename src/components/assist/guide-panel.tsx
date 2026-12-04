@@ -1,13 +1,3 @@
-/**
- * ASSIST-03 — Guide panel.
- *
- * Step-aware guidance display: step list with done/current/blocked states,
- * missing-prerequisite explanations (ASSIST-01 grounded explanations where
- * they fit), and next-action buttons that navigate to or invoke the existing
- * surface/accept path. The panel never mutates anything itself — accept
- * actions call the host's `onAccept` (which executes the ordinary canonical
- * operation) and navigation is plain links. Marked as assistance throughout.
- */
 import { t } from '#/copy'
 import type {
   GuideAcceptKey,

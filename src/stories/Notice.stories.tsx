@@ -3,17 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Banner, Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 
-/**
- * The v3 Notice and Banner (DSYS). `Notice` is a local message beside what it
- * describes; `Banner` is the page-wide strip under the header. Both take a
- * tone, derive `role` from it (`alert` for `bad`, `status` otherwise), and
- * carry an icon, a title and an action slot.
- *
- * Six hand-rolled alert chromes on the app-3 bridge vocabulary were deleted in
- * favour of this pair; the boards below are the shapes those sites needed:
- * a load failure, a retryable history failure, a page strip, and the
- * block-conflict choice.
- */
 const meta = {
   title: 'UI/v3 Notice and Banner',
   component: Notice,

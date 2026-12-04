@@ -1,10 +1,3 @@
-/**
- * The server's own backup schedule. Every hour it looks for workspaces whose
- * backup is due (by their frequency) and makes one. Several replicas are
- * harmless: a unique index lets only one run per workspace at a time, and the
- * second finds a fresh result and skips. Guarded like the other schedulers and
- * never started under test runners unless explicitly enabled.
- */
 import { logger } from '#/lib/logger'
 
 import {
@@ -46,7 +39,6 @@ export function createBackupTick(
   }
 }
 
-/** Backups asked for through the API or the assistant are picked up this often. */
 export const BACKUP_REQUEST_INTERVAL_MS = 30 * 1000
 
 export function createRequestTick(
@@ -98,8 +90,7 @@ export function startBackupScheduler(
   globalThis.__sheetbaseBackupSchedulerStarted = true
 
   const tick = createBackupTick(options.makeDeps)
-  // The first pass waits a minute so a deploy's own start-up is not slowed,
-  // then every hour.
+
   backupBootTimer = setTimeout(() => void tick(), options.bootDelayMs ?? 60_000)
   backupBootTimer.unref()
   backupTimer = setInterval(

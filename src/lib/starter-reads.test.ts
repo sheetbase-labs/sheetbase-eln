@@ -20,7 +20,6 @@ const ids = {
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
-/** What the script left on the page under `name`, read as `schema` says. */
 const left = <T>(name: string, schema: z.ZodType<T>): T | undefined =>
   schema.optional().parse(Object.getOwnPropertyDescriptor(window, name)?.value)
 
@@ -37,7 +36,6 @@ describe('starter reads', () => {
       for (const read of reads) {
         const text = `${read.path}\n${'body' in read ? read.body : ''}`
 
-        // Another record's id, or a date, would only ever be right once.
         expect(text).not.toMatch(UUID)
         expect(text).not.toMatch(/20\d\d-\d\d-\d\d/)
       }

@@ -16,11 +16,6 @@ import {
   HomeUnavailable,
 } from './-home-parts'
 
-/** UI port (roadmap-4/ui-app3): Home, matching the reference — a status chip
- * row, Awaiting your review, Continue working, and an inspector with Today,
- * Needs attention and Recent activity — all on real data. When the user has no
- * personal recents yet, Home shows the first-run setup state instead. */
-/** What Home reads from the URL: whether the first-run setup asked to open. */
 interface HomeSearch {
   setup?: true
 }
@@ -37,8 +32,6 @@ export const Route = createFileRoute('/')({
       throw redirect(signInRedirect(location))
     }
 
-    // A client viewer has no Home: the portal is their whole product, so they
-    // land there instead of on a workspace page they cannot use.
     if (context.workspace?.role === 'client_viewer') {
       throw redirect({ to: '/client-portal' })
     }

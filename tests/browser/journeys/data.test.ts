@@ -1,7 +1,3 @@
-/**
- * Journeys DATA-01 to DATA-23: bringing data in, structuring it and finding
- * it again, as a scientist or steward would, in the seeded design workspace.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -39,7 +35,7 @@ test('DATA-02 an instrument offers Upload a file whether or not delivery is fail
   page,
 }) => {
   await open(page, '/instruments')
-  // Upload is on the instrument's own page.
+
   await page.getByRole('table').getByRole('link').first().click()
   await expect(page).toHaveURL(/\/instruments\/[0-9a-f-]{36}/)
   await page.getByRole('button', { name: 'More instrument actions' }).click()

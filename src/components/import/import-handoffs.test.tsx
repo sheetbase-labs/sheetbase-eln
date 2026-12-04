@@ -22,7 +22,6 @@ import type { FileColumnsResult } from './file-columns-step'
 
 const http = await importHandoffsTestServer()
 
-// FileColumnsStep's module-level DataClient captures the real URL-adapted fetch.
 const { FileColumnsStep } = await import('./file-columns-step')
 const { PluginPullPanel } = await import('./plugin-pull-panel')
 const clients: QueryClient[] = []

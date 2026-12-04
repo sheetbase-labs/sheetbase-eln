@@ -1,12 +1,3 @@
-/**
- * REV-007 Review & Approvals workspace route tests.
- *
- * Covers the pure stepper/state derivation (superseded, withdrawn, approved,
- * rejected, returned), the action-button permission guards (terminal state,
- * permission loss, missing digest), confirmation consequence text, and
- * stale-action / permission-loss / superseded error surfacing from the
- * transition RPCs (renderError maps the server guard codes the UI shows).
- */
 import {
   cleanup,
   act,
@@ -109,8 +100,6 @@ vi.mock('@tanstack/react-router', () => ({
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- the route imports server functions that build their chain at module scope; the stub keeps that chain real enough to import while no server function runs in the browser suite.
 vi.mock('@tanstack/react-start', () => {
-  // The route imports server functions that chain `.middleware()`/`.validator()`
-  // at module scope; the mock must stay chainable or the import throws.
   interface MockChain {
     middleware: () => MockChain
     validator: () => MockChain
@@ -178,7 +167,6 @@ function submission(
 
 const DIGEST = 'a'.repeat(64)
 
-/** The SB008 check evidence a revision needs before a signature is offered. */
 function passingCheckResult() {
   return {
     id: 'check-1',
@@ -205,16 +193,11 @@ function passingCheckResult() {
   }
 }
 
-/** Whether a button is disabled (avoids the HTMLElement/ButtonElement cast
- * divergence between tsc and eslint). Native disabled buttons carry the
- * attribute, so this is reliable for shadcn Button output. */
 function isDisabled(name: string): boolean {
   return screen.getByRole('button', { name }).hasAttribute('disabled')
 }
 
 afterEach(() => cleanup())
-
-// ---------------------------------------------------------------------------
 
 describe('statusLabel', () => {
   it('maps known states to human-readable labels', () => {
@@ -381,8 +364,6 @@ describe('buildStepperState', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-
 describe('renderError — stale / superseded / permission-loss surfacing', () => {
   it('maps the not-active guard (SB004) to a clear message', () => {
     expect(renderError(new DataClientError('SB004', 'x', 409))).toMatch(
@@ -428,8 +409,6 @@ describe('renderError — stale / superseded / permission-loss surfacing', () =>
     expect(renderError(new Error('network down'))).toBe('network down')
   })
 })
-
-// ---------------------------------------------------------------------------
 
 function makePermission({
   canReview,
@@ -623,10 +602,10 @@ describe('ActionButtons — confirmation consequence text', () => {
     for (const [, label, nextStateRe] of cases) {
       fireEvent.click(screen.getByRole('button', { name: label }))
       const dialog = await screen.findByRole('alertdialog')
-      // The next state label is rendered alongside the "cannot be undone" warning.
+
       expect(within(dialog).getByText(nextStateRe)).toBeTruthy()
       expect(within(dialog).getByText(/can’t be undone/)).toBeTruthy()
-      // Close the dialog for the next iteration.
+
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     }
   })
@@ -719,8 +698,6 @@ describe('ActionButtons — stale and permission-loss error surfacing', () => {
   })
 })
 
-// Ensure deriveReviewActionPermission is exercised end-to-end here too, so
-// the route test guards against a regression in the shared derivation.
 describe('deriveReviewActionPermission integration', () => {
   it('blocks a non-reviewer and a non-submitter entirely', () => {
     const p = deriveReviewActionPermission({
@@ -736,8 +713,6 @@ describe('deriveReviewActionPermission integration', () => {
   })
 })
 
-// NOTE-04: from the submit flow's success state (the review workspace), the
-// working Notebook and the frozen evidence snapshot must both stay reachable.
 describe('WorkspaceHeader — post-submission navigation', () => {
   const revision = {
     id: 'rev-1',
@@ -861,8 +836,7 @@ describe('witness picker effective project authority', () => {
         expect((picker as HTMLButtonElement).disabled).toBe(false),
       )
       await user.click(picker)
-      // The unreadable member is still named, and the picker states why they
-      // cannot be asked instead of hiding them.
+
       const witnessList = (await screen.findAllByRole('dialog')).at(-1)!
       await within(witnessList).findByRole('option', { name: /View only/ })
       expect(
@@ -973,7 +947,7 @@ describe('witness picker effective project authority', () => {
         })
       })
       await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3))
-      // The refresh is still in flight: nothing on screen changes.
+
       expect(screen.queryByText(/loading/i)).toBeNull()
       // SAFETY: the same witness picker `<button>` as above.
       expect((picker as HTMLButtonElement).disabled).toBe(false)
@@ -1074,11 +1048,6 @@ describe('witness picker effective project authority', () => {
     }
   })
 })
-
-// ---------------------------------------------------------------------------
-// REV-01.3 — private reviewer drafts, "Return with N comments", and the
-// author's returned banner.
-// ---------------------------------------------------------------------------
 
 function commentWire(
   id: string,
@@ -1217,7 +1186,7 @@ describe('REV-01.3 — author returned banner', () => {
     expect(
       screen.getByText(/1 comment to resolve before you resubmit/),
     ).toBeTruthy()
-    // The author is told who returned it, by name — never a user id.
+
     expect(screen.getByRole('status').textContent).toContain('by Reviewer A')
     const resubmit = screen.getByRole('button', { name: 'Resubmit (1 open)' })
     expect(resubmit.hasAttribute('disabled')).toBe(true)
@@ -1247,8 +1216,6 @@ describe('REV-01.3 — author returned banner', () => {
 
 describe('REV-01.3 — author resolve and reply path', () => {
   it('lets the author comment on a returned review', () => {
-    // The author is neither the active reviewer nor the withdrawer, but a
-    // returned submission must still let them resolve or reply.
     expect(
       canCommentOnRevision({
         canReview: false,
@@ -1256,7 +1223,7 @@ describe('REV-01.3 — author resolve and reply path', () => {
         state: 'returned',
       }),
     ).toBe(true)
-    // A reviewer on the active round comments directly (no drafts required).
+
     expect(
       canCommentOnRevision({
         canReview: true,
@@ -1264,7 +1231,7 @@ describe('REV-01.3 — author resolve and reply path', () => {
         state: 'submitted',
       }),
     ).toBe(true)
-    // An outsider on an active review cannot comment.
+
     expect(
       canCommentOnRevision({
         canReview: false,
@@ -1334,11 +1301,6 @@ describe('REV-01.3 — author resolve and reply path', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// R5-SHELL-05 — the signing session outliving its session, and the signing
-// lock that a direct URL must not bypass.
-// ---------------------------------------------------------------------------
-
 function certifiedReviewer(userId: string) {
   return {
     userId,
@@ -1405,7 +1367,7 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
         />
       </QueryClientProvider>,
     )
-    // The dialog renders once eligibility and certification resolve.
+
     await screen.findByLabelText('Signing password')
     fireEvent.change(screen.getByLabelText('Signing password'), {
       target: { value: 'local-signing-password' },
@@ -1434,7 +1396,7 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
           search: { state: 'expired-signing', next: '/review/rev-1' },
         }),
       )
-      // Nothing was recorded, and the dead retry is not left open.
+
       expect(signRevisionMock).not.toHaveBeenCalled()
       expect(onOpenChange).toHaveBeenCalledWith(false)
     } finally {
@@ -1459,8 +1421,7 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
       expect(alert.textContent).toContain(
         'Signing is locked for 15 minutes after three failed attempts.',
       )
-      // The lock is enforced by the step-up endpoint: no token, no signature,
-      // and no navigation lets the person around it.
+
       expect(signRevisionMock).not.toHaveBeenCalled()
       expect(navigateMock).not.toHaveBeenCalled()
     } finally {
@@ -1470,11 +1431,6 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
     }
   })
 })
-
-// ---------------------------------------------------------------------------
-// QA-182 / QA-183 / QA-184 — the decision dialog's pending state, and the
-// stated reasons behind a signing control that cannot be used.
-// ---------------------------------------------------------------------------
 
 function revisionFixture() {
   return {
@@ -1536,8 +1492,6 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
-    // The RPC is still running: the dialog is open, the action is disabled and
-    // neither it nor Cancel can be used again.
     const pending = await within(dialog).findByRole('button', {
       name: 'Submitting…',
     })
@@ -1580,8 +1534,7 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
     expect(
       await within(dialog).findByText('amendment refused by the server'),
     ).toBeTruthy()
-    // The dialog is still on screen, nothing was recorded, and the record was
-    // not reported as unlocked.
+
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(createAmendmentMock).toHaveBeenCalledTimes(1)
     expect(onAfterAmendment).not.toHaveBeenCalled()

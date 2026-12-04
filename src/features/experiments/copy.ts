@@ -1,8 +1,3 @@
-/**
- * Words for the experiments feature, read as `t('features.experiments.…')`.
- * `cards` holds the buttons on the assistant's experiment, alias and label
- * template cards.
- */
 export const copy = {
   cards: {
     startExperiment: {

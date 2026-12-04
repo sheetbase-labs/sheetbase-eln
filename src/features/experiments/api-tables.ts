@@ -1,10 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Experiments and reviews on the external API: record aliases, formulas, label templates and the review history. Read only; changes go
- * through the actions in `operations/declarations/experiments.ts`. Spread
- * into `LAB_TABLES`.
- */
 export const EXPERIMENT_LAB_TABLES = {
   record_aliases: {
     summary:

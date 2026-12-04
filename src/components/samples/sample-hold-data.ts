@@ -4,18 +4,6 @@ import { now as clockNow } from '#/lib/clock'
 import type { RecordWire } from '#/lib/notebook-data'
 import { formatDate, formatDay } from '#/lib/format-date'
 
-/**
- * LAB-03 / step 4 — the sample inspector's hold-time meter (SampleDetail).
- *
- * LAB-02 step 1 adds the real hold-limit fields to a sample:
- * `holdCondition` (label), `holdStartedAt` (harvest/registration) plus
- * `holdDurationDays`, or an explicit `holdUntil` deadline. This meter prefers
- * those: the window runs from the hold start (falling back to the record's
- * registered `createdAt`) to the effective deadline. For older samples that
- * only carry an `expiryDate`, that remains the fallback. When nothing usable
- * is stored it reports that honestly instead of inventing a window.
- */
-
 const DAY_MS = 86_400_000
 
 export interface HoldMeterRecord {
@@ -58,10 +46,6 @@ function readNumber(record: HoldMeterRecord, key: string): number | null {
   return null
 }
 
-/**
- * Resolve the effective deadline: `holdUntil` wins, else the hold start plus
- * `holdDurationDays`, else a legacy `expiryDate`.
- */
 function resolveHold(
   record: HoldMeterRecord,
 ): { start: Date; expiry: Date; condition: string | null } | null {
@@ -90,10 +74,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
-/**
- * Derive the hold/expiry state, or null when the sample carries no usable
- * expiry date. Pure so the boundary cases are unit tested.
- */
 export function computeSampleHold(
   record: HoldMeterRecord,
   now: Date = clockNow(),
@@ -146,7 +126,6 @@ export function formatHoldDate(date: Date): string {
   return formatDate(date, { timeZone: 'UTC' })
 }
 
-/** The short form a printed label has room for, e.g. "4 Oct". */
 export function formatHoldDateShort(date: Date): string {
   return formatDay(date, { timeZone: 'UTC' })
 }

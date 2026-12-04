@@ -10,15 +10,6 @@ import type { SampleLabelPrintEvent } from '#/lib/samples'
 
 import { PrintLabelButton, SampleLabelPrint } from './sample-label-print'
 
-/**
- * LAB-05.2 — browser print of a sample label.
- *
- * The print document is asserted field by field, and the print itself is
- * asserted on the call the action makes to the sample's event path
- * (`record_sample_label_print`, the sample-event RPC) rather than on a
- * fabricated event row.
- */
-
 const HOST = 'app.sheetbase.test'
 
 const LABEL_RECORD = {
@@ -32,7 +23,6 @@ const LABEL_RECORD = {
 
 const SAMPLE = { id: 's-1', identifier: 'SMP-2231', metadataVersion: 7 }
 
-/** The sample_events row the print RPC appends. */
 const PRINT_EVENT = {
   id: 'event-1',
   operation: 'print',
@@ -183,13 +173,10 @@ describe('PrintLabelButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'Print label' }))
 
-    // The browser prints the document, which carries the label's fields.
     expect(print).toHaveBeenCalledTimes(1)
     expect(screen.getByText('SMP-2231')).toBeTruthy()
     expect(screen.getByText('2–8 °C · use by 4 Oct')).toBeTruthy()
 
-    // The print is recorded on the sample through the existing sample-event
-    // RPC, with the print note — not a direct insert into the event table.
     await waitFor(() => expect(http).toHaveBeenCalledTimes(1))
     expect(http.mock.calls[0][0]).toBe('/api/db/rpc/record_sample_label_print')
     expect(http.mock.calls[0][1]?.method).toBe('POST')

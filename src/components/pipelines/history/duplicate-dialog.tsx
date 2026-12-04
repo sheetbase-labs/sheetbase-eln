@@ -28,7 +28,6 @@ const keyFrom = (name: string) =>
     .replace(/^[^a-z]+/, '')
     .slice(0, 60)
 
-/** Make a new pipeline from one version of this one, in the mode it was written in. */
 export function DuplicateDialog({
   open,
   onOpenChange,

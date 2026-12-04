@@ -35,7 +35,7 @@ function fakeQuery(rows: EmailDeliveryRow[]) {
       calls.push(sql)
 
       // SAFETY: the worker asks for EmailDeliveryRow rows, which is exactly
-      // what this fixture holds; the generic mirrors the transport contract.
+
       const answered = (
         sql.includes('claim_due_email_deliveries') ? rows : []
       ) as Row[]
@@ -237,8 +237,6 @@ describe('real SMTP TLS boundary', () => {
 
     if (!address.success) throw new Error('No SMTP port')
 
-    // A separate Node process loads the real transport. NODE_EXTRA_CA_CERTS
-    // supplies fixture trust at startup without relaxing certificate checks.
     const moduleUrl = new URL('./email-delivery.server.ts', import.meta.url)
       .href
 

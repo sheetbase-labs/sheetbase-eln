@@ -76,7 +76,6 @@ describe('primed reads', () => {
     await client.patch('records', '?id=eq.1', { title: 'x' })
     await client.list('records', '?id=eq.1')
 
-    // The prime, the write, and a fresh read after it.
     expect(fetchImpl).toHaveBeenCalledTimes(3)
   })
 

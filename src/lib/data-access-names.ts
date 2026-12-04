@@ -29,10 +29,6 @@ export const dataAccessKeys = {
   columns: ['data-access', 'columns'] as const,
 }
 
-/**
- * The names the database gave each model's reporting view and each field's
- * column, for members with data access. Nothing is fetched for anyone else.
- */
 export function useReportingNames(): ReportingNames {
   const enabled = useDataAccess()
 

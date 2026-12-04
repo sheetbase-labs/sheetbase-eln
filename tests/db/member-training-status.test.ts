@@ -1,11 +1,3 @@
-/**
- * LAB-07 / PROJ-03 — the members Training column reads exact-version training.
- *
- * The requirement is the effective, still-current protocol versions pinned by
- * the projects a member can view, minus that member's acknowledgements. A
- * version whose periodic review is already due counts as overdue while the
- * member is untrained.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -64,7 +56,7 @@ beforeAll(async () => {
       ADMIN,
     ],
   )
-  // TRAINED, UNTRAINED and ADMIN can view the project; UNRELATED cannot.
+
   for (const user of [ADMIN, TRAINED, UNTRAINED]) {
     await grantProjectAccess(migrator, {
       workspaceId: WS,
@@ -95,7 +87,6 @@ async function actor(userId: string, workspaceId = WS): Promise<Client> {
   return client
 }
 
-/** An effective protocol version pinned by `project`, with an optional due date. */
 async function effectiveVersion(
   project = PROJECT,
   reviewDueAt: string | null = null,
@@ -201,7 +192,7 @@ describe('LAB-07 / PROJ-03 member training status', () => {
     const admin = await actor(ADMIN)
     await effectiveVersion()
     const rows = await status(admin)
-    // UNRELATED has authority on the other project only, which pins nothing.
+
     expect(rows.find((row) => row.user_id === UNRELATED)).toMatchObject({
       training_required: '0',
     })
@@ -210,7 +201,7 @@ describe('LAB-07 / PROJ-03 member training status', () => {
   it('is readable to workspace admins only, and never across workspaces', async () => {
     const untrained = await actor(UNTRAINED)
     expect(await status(untrained)).toEqual([])
-    // The other workspace's owner reads only their own members, never this one.
+
     const outsider = await actor(OUTSIDER, OTHER_WS)
     expect((await status(outsider)).map((row) => row.user_id)).toEqual([
       OUTSIDER,

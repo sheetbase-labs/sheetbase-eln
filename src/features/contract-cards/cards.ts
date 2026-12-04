@@ -1,7 +1,6 @@
 import { isRpcActionOf } from '#/lib/assistant-rpc-cards'
 import type { RpcAction, RpcCardInfo } from '#/lib/assistant-rpc-cards'
 
-/** Data contract and lineage cards (see `#/lib/assistant-rpc-cards`). */
 export const CONTRACT_CARDS = [
   {
     tool: 'sheetbase.contract.save',

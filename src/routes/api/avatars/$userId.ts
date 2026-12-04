@@ -1,4 +1,3 @@
-/** A workspace member's profile photo. */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleAvatarDownload } from '#/lib/avatar-routes'

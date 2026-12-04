@@ -15,12 +15,6 @@ import type {
   SubmitReadinessProposeToolName,
 } from './cards'
 
-/**
- * The readiness card (see `cards.ts`). The builder reads the rule now in force
- * under the person's own access and returns a card that says what changes.
- * Nothing is written here; the button runs the ordinary call as the person.
- */
-
 export type SubmitReadinessOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

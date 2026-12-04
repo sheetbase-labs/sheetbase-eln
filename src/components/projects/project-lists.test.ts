@@ -1,10 +1,3 @@
-/**
- * R5-SURF-02 — the project-scoped list reads.
- *
- * The point of these tests is the boundary: every read must carry the project
- * filter to PostgREST/the RPC so a page of results is never filtered in the
- * browser, and rows/counts must share one predicate.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import type { DataClient } from '#/lib/data-client'
@@ -23,10 +16,9 @@ import {
 const PROJECT = '00000000-0000-4000-8000-0000000000a1'
 const OTHER = '00000000-0000-4000-8000-0000000000b2'
 
-/** A data client for these tests: the reads a page uses, and no others. */
 function asClient<Stub>(client: Stub): DataClient {
   // SAFETY: each call site supplies exactly the methods its page reads, and
-  // those supply the answers the page decodes; nothing else is called.
+
   return client as DataClient
 }
 

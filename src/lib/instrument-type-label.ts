@@ -6,7 +6,6 @@ const KNOWN: ReadonlyMap<string, string> = new Map([
   ['ph_meter', 'pH meter'],
 ])
 
-/** An instrument's type the way a scientist writes it ("qPCR", "Plate reader"). */
 export function instrumentTypeLabel(type: string): string {
   const known = KNOWN.get(type.toLowerCase())
 
@@ -16,7 +15,6 @@ export function instrumentTypeLabel(type: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : type
 }
 
-/** The type under a name or id, left out when it only says "Other". */
 export function instrumentTypeOrNothing(type: string): string {
   return type.toLowerCase() === 'other' ? '' : instrumentTypeLabel(type)
 }

@@ -24,10 +24,8 @@ import {
 } from './$recordId/-notebook-page'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/** One search value a link carries, as the router accepts it. */
 type LinkSearch = Record<string, string>
 
-/** The props the router's `Link` is given: the destination and its parameters. */
 interface MockLinkProps extends React.ComponentProps<'a'> {
   to?: string
   params?: Record<string, string>
@@ -35,20 +33,17 @@ interface MockLinkProps extends React.ComponentProps<'a'> {
   children: React.ReactNode
 }
 
-/** One recorded `Link` destination: the route, its parameters and its search. */
 interface LinkCall {
   to?: string
   params?: Record<string, string>
   search?: LinkSearch
 }
 
-/** Where the router says the page is: the search it was opened with. */
 interface RouterLocation {
   search: LinkSearch
   hash: string
 }
 
-// Record router Link invocations so tests can assert canonical destinations.
 const linkCalls = vi.hoisted(() => {
   const calls: LinkCall[] = []
 
@@ -60,9 +55,6 @@ const routerLocation = vi.hoisted((): RouterLocation => ({
   hash: '',
 }))
 
-// Stub the router Link as a plain anchor that interpolates $params so no
-// route tree is required. createFileRoute/redirect are stubbed so the route
-// module loads without a router context.
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and these suites render one notebook surface on its own; the recorded Link is how they assert the canonical destinations it builds.
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: async () => {} }),
@@ -110,12 +102,9 @@ afterEach(() => {
   routerLocation.search = {}
 })
 
-// jsdom lacks the Range geometry prosemirror reads when the editor scrolls
-// the selection into view after an undo/redo; stub it like the
-// NotebookDocument tests do.
 beforeAll(() => {
   document.elementFromPoint = () => null
-  // jsdom reports no layout, so its own empty rect list is what the editor reads.
+
   const noRects = document.createElement('div').getClientRects()
 
   Range.prototype.getClientRects = () => noRects
@@ -148,11 +137,6 @@ const archivedRecord: NotebookRecord = {
   archivedAt: '2026-07-19T00:00:00.000Z',
 }
 
-/**
- * The header's print-only provenance line. On screen the record's kind, status,
- * notebook lifecycle, project and dates live in the inspector, where each is
- * labelled; the header itself is the title, the identifier and the actions.
- */
 function provenance(): string {
   return (
     document.querySelector('[data-testid="record-provenance"]')?.textContent ??
@@ -170,7 +154,6 @@ function renderWithQuery(ui: React.ReactNode) {
   )
 }
 
-/** The record's actions are in one ⋯ menu; open it and name what it offers. */
 async function menuActions() {
   await userEvent.click(
     screen.getByRole('button', { name: 'More record actions' }),
@@ -197,7 +180,7 @@ describe('StickyRecordHeader', () => {
     expect(provenance()).toContain('In progress')
     expect(provenance()).toContain('Working')
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy()
-    // One main button; the rest are in the ⋯ menu.
+
     expect(
       screen.getByRole('button', { name: 'More record actions' }),
     ).toBeTruthy()
@@ -251,8 +234,6 @@ describe('StickyRecordHeader', () => {
     expect(screen.queryByText('qPCR')).toBeNull()
   })
 
-  // NOTE-04: the submit dialog's readiness checklist reflects the live
-  // unsaved-draft signal routed from NotebookDocument.
   it('surfaces unsaved drafts in the submit dialog readiness checklist', async () => {
     const user = userEvent.setup()
 
@@ -613,8 +594,7 @@ describe('NotebookCanvas — locked record', () => {
         onRetry={() => {}}
       />,
     )
-    // The read-only document renders the block content without an add-block
-    // control.
+
     expect(screen.queryByText('+ Block')).toBeNull()
   })
 })
@@ -649,8 +629,7 @@ describe('NotebookCanvas', () => {
         />
       </QueryClientProvider>,
     )
-    // The editable path is never handed to a viewer: no add-block control,
-    // even though the record is neither archived nor locked.
+
     expect(screen.queryByText('+ Block')).toBeNull()
   })
 
@@ -755,10 +734,10 @@ describe('NotebookCanvas', () => {
 
     expect(container.querySelector('#block-b1')).toBeTruthy()
     expect(container.querySelector('#block-b2')).toBeTruthy()
-    // structured heading and paragraph content render
+
     expect(screen.getByText('Objective')).toBeTruthy()
     expect(screen.getByText('Objective text.')).toBeTruthy()
-    // archived record renders blocks read-only
+
     const readOnly = container.querySelectorAll('[data-state="read-only"]')
     expect(readOnly.length).toBe(2)
   })
@@ -768,7 +747,7 @@ describe('NotebookCanvas', () => {
       {
         id: 'bX',
         recordId: 'r1',
-        type: 'quantum_state', // not in BLOCK_TYPES
+        type: 'quantum_state',
         payload: { foo: 'bar' },
         payloadSchemaVersion: 1,
         order: 1,
@@ -858,14 +837,14 @@ describe('NotebookInspector', () => {
         />
       </QueryClientProvider>,
     )
-    // Canonical inspector tabs retain the existing metadata view.
+
     expect(screen.getByRole('tab', { name: 'Properties' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'History' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Activity' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Comments' })).toBeTruthy()
-    // Properties is the default; identifier appears in PropertyList
+
     expect(screen.getByText('EXP-2025-0001')).toBeTruthy()
-    // Tags render as outline badges within Properties
+
     expect(screen.getByText('stability')).toBeTruthy()
     expect(screen.getByText('qPCR')).toBeTruthy()
   })
@@ -907,7 +886,7 @@ describe('NotebookInspector', () => {
       await screen.findByText('No comments yet on this record'),
     ).toBeTruthy()
     expect(fetch).toHaveBeenCalledWith(expect.anything(), record.id)
-    // A live notebook takes comments of its own, anchored to the record.
+
     expect(
       screen.getByRole('textbox', { name: 'New comment body' }),
     ).toBeTruthy()
@@ -1140,7 +1119,7 @@ describe('NotebookInspector', () => {
         currentUserName="Viewer V."
       />,
     )
-    // The record was created by u1, not by whoever is looking at it.
+
     expect(screen.queryByText('Viewer V.')).toBeNull()
   })
 
@@ -1226,12 +1205,6 @@ describe('NotebookCanvas — editable path', () => {
   })
 })
 
-// NOTE-01: undo restores a deleted first block with one server-
-// authoritative insert_block call that resolves position against both
-// original neighbours (after=null, before=the survivor), so there is no
-// second corrective move to fail. These tests prove the position contract
-// end to end: the restored block re-lands at the head of the record from
-// the RPC's (id, order) list, and a rejected insert writes nothing.
 function blockWire(id: string, text: string, order: number) {
   return {
     id,
@@ -1294,10 +1267,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         (b) => b.id,
       )
 
-    // delete_block removes the first block; undo re-inserts it in a single
-    // server-authoritative RPC that resolves position against both anchors —
-    // there is no second move to fail. The RPC returns the restored
-    // (id, order) list, which the cache applies verbatim.
     const rpc = vi.fn(async (name: string) => {
       switch (name) {
         case 'delete_block':
@@ -1346,9 +1315,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    // One RPC, positioned between both original neighbours (after=null,
-    // before='b2' — the first-block case the old non-atomic undo could not
-    // express and had to patch up with a second move).
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenNthCalledWith(
       2,
@@ -1360,8 +1326,7 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         p_expected_structure_version: 2,
       }),
     )
-    // The restored block sits at its original position from the RPC's order
-    // list; the undo status is dismissed as fully restored.
+
     expect(cachedIds()).toEqual(['b1-restored', 'b2'])
     expect(screen.queryByText('Block deleted.')).toBeNull()
   })
@@ -1388,9 +1353,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         (b) => b.id,
       )
 
-    // delete_block succeeds; the undo insert is rejected server-side. There
-    // is no partial state to reconcile: the delete stands, nothing was
-    // re-inserted, and the record stays honest about what exists.
     let deleted = false
 
     const rpc = vi.fn(async (name: string) => {
@@ -1436,7 +1398,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(cachedIds()).toEqual(['b2'])
 
-    // The undo insert fails: no block is added, no order list applied.
     await expect(
       (async () => {
         await user.click(screen.getByRole('button', { name: 'Undo' }))

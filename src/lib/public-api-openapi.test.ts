@@ -35,7 +35,6 @@ const packageJson = z
   .object({ scripts: z.record(z.string(), z.string()) })
   .parse(JSON.parse(readFileSync('package.json', 'utf8')))
 
-// These are OpenAPI 3.1 / JSON Schema keywords, not application field names.
 const schemaContract = z.strictObject({
   $ref: z.string().optional(),
   type: z
@@ -152,7 +151,6 @@ function rpcRequestSchema(name: string) {
   return body.content['application/json'].schema
 }
 
-/** The parameters of a lab RPC, or undefined for one declared elsewhere. */
 function labParams(name: string): number | undefined {
   return Object.entries(LAB_RPCS).find(([rpc]) => rpc === name)?.[1].params
     .length
@@ -160,9 +158,6 @@ function labParams(name: string): number | undefined {
 
 describe('API-03 external OpenAPI', () => {
   it('keeps generate-routes and adds openapi:generate', () => {
-    // The route generator still exists alongside the OpenAPI one. It runs the
-    // wrapper, not `tsr generate` directly: the raw generator strips the
-    // committed SSR registration block from routeTree.gen.ts.
     expect(packageJson.scripts['generate-routes']).toContain(
       'scripts/generate-routes.mjs',
     )
@@ -174,8 +169,7 @@ describe('API-03 external OpenAPI', () => {
   it('describes one external surface covering both credential kinds', () => {
     expect(spec.info.title).toBe('Sheetbase external API')
     const description = spec.info.description
-    // Service credentials act as the workspace identity; personal tokens act
-    // as their creating member.
+
     expect(description).toMatch(/role: 'api_client'/)
     expect(description).toMatch(/role: 'authenticated'/)
     expect(description).toMatch(/creating member/)
@@ -412,7 +406,6 @@ describe('API-03 external OpenAPI', () => {
       expect(schema.required ?? []).toEqual(contract.required)
       const propertyNames = Object.keys(schema.properties ?? {})
 
-      // A lookup that takes no arguments (such as the member list) has none.
       if (labParams(name) !== 0) expect(propertyNames.length).toBeGreaterThan(0)
       expect(propertyNames.every((key) => key.startsWith('p_'))).toBe(true)
     }
@@ -757,7 +750,6 @@ function assertConcreteSchema(
       objectNode.additionalProperties !== undefined
 
     if (objectNode.properties) {
-      // schemaContract validates the property dictionary and each child schema.
       const properties = objectNode.properties
       expect(
         Object.keys(properties).length,

@@ -1,17 +1,10 @@
-/**
- * Notebook content for the demo's experiments: what a scientist would have
- * written down, in the shape of the real blocks (objective, method, a results
- * table, a headline metric, observations, a conclusion). Every number comes
- * from a hash of the experiment's identifier, so a reseed writes the same
- * notebook and the text always agrees with the table beside it.
- */
 import { createHash } from 'node:crypto'
 
 export interface Readout {
   name: string
   unit: string
   base: number
-  /** Relative spread across conditions: 0.1 is plus or minus 10 %. */
+
   spread: number
   digits: number
   higherIsBetter?: boolean
@@ -20,7 +13,7 @@ export interface Readout {
 export interface Topic {
   title: string
   objective: string
-  /** Replaces the kit's method paragraph when the experiment differs. */
+
   method?: string
   factor?: string
   conditions?: readonly string[]
@@ -28,7 +21,6 @@ export interface Topic {
 }
 
 export interface Kit {
-  /** One per experiment in the project, in the order they were run. */
   topics: readonly Topic[]
   factor: string
   conditions: readonly string[]
@@ -163,11 +155,10 @@ export interface BuildInput {
   status: string
   topic: Topic
   kit: Kit
-  /** First free block order in the record. */
+
   firstOrder: number
 }
 
-/** The blocks that make up one experiment's notebook, in reading order. */
 export function buildNotebook(input: BuildInput): NotebookBlock[] {
   const { identifier, status, topic, kit } = input
   const factor = topic.factor ?? kit.factor
@@ -213,7 +204,7 @@ export function buildNotebook(input: BuildInput): NotebookBlock[] {
     status === 'in_review' || status === 'returned' || status === 'approved'
 
   const cells = measure(identifier, conditions, readouts)
-  // Work in progress has the last condition still to read out.
+
   const pending = finished ? -1 : cells.length - 1
   blocks.push({
     type: 'grid',

@@ -19,8 +19,6 @@ import type { ScientificScalar } from '#/lib/scientific-literals'
 
 export type ScientificLogicalType = FieldLogicalType
 
-/** Known wire properties retain their original optional/required contract.
- * The decoders retain extra scientific JSON without exposing an untyped index. */
 type ScientificWire<Schema extends z.ZodType> = Pick<
   z.infer<Schema>,
   keyof ModelMetadataPatch<z.infer<Schema>>
@@ -46,7 +44,7 @@ export const scientificColumnSchema = modelMetadataSchema({
   unit: modelFieldUnitSchema.nullable(),
   validation: modelFieldValidationSchema,
   width: z.number().nullable(),
-  /** Optional numeric format override (for example `0.0E+0`). */
+
   format: z.string().nullable().optional(),
   options: z.array(scientificOptionSchema),
 })
@@ -77,9 +75,9 @@ export const scientificTableSchema = modelMetadataSchema({
   schema_version: z.number(),
   lifecycle: z.string(),
   columns: z.array(scientificColumnSchema),
-  /** Present in the `scientific_table_metadata` RPC result; omitted by some stubs. */
+
   record_id: z.string().optional(),
-  /** SCI-010: dataset schema binding. null for legacy unbound sheets. */
+
   dataset_schema_id: z.string().nullable().optional(),
   dataset_schema_revision: z.number().nullable().optional(),
   dataset_schema: scientificDatasetSchemaBindingSchema.nullable().optional(),
@@ -99,8 +97,6 @@ export const scientificRowSchema = modelMetadataSchema({
   version: z.number(),
 })
 
-/** Missing fields read as undefined; an explicit non-JSON value is still
- * rejected by scientificRowSchema, rather than omitted or converted. */
 export type ScientificRowWire = ScientificWire<typeof scientificRowSchema> &
   Partial<z.infer<typeof pipelineJsonObjectSchema>>
 
@@ -427,7 +423,6 @@ export async function mutateScientificFormula(
   input: FormulaMutationInput,
   fetchImpl: typeof fetch = fetch,
 ) {
-  // Reject non-finite replacement values before JSON serialization changes them.
   pipelineJsonObjectSchema.parse(input)
 
   const response = await fetchImpl('/api/formulas', {
@@ -534,12 +529,6 @@ export async function recordScientificExport(
   )
 }
 
-/**
- * Delete rows from a scientific table by ID via PostgREST. The database
- * trigger on the dynamic table raises an exception (23514) if any row has
- * formula targets or is referenced by formula dependencies — the error is
- * surfaced to the caller.
- */
 export async function deleteScientificRows(
   client: DataClient,
   resource: string,
@@ -580,8 +569,7 @@ export async function addScientificColumn(
     p_unit: modelFieldUnitSchema.nullable().parse(input.unit ?? null),
     p_validation: modelFieldValidationSchema.parse(input.validation),
     p_options: input.options ?? null,
-    // Undefined means no default. The SQL contract deliberately also treats
-    // JSON null as omitted; required defaults therefore cannot be null.
+
     p_default: Object.hasOwn(input, 'defaultValue')
       ? pipelineJsonValueSchema.optional().parse(input.defaultValue)
       : null,
@@ -649,7 +637,6 @@ export interface CellValidationError {
   message: string
 }
 
-/** Strict, total conversion at the client boundary. Throws before any RPC. */
 export function decodeScientificValue(
   column: ScientificColumnWire,
   input: ScientificColumnWire['default_value'],

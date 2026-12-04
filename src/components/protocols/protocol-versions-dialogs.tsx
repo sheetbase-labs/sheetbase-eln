@@ -1,8 +1,3 @@
-/**
- * The four dialogs the versions panel can show: submit a version, approve it,
- * return it, or withdraw it. Apart from the panel so that file holds only the
- * component and the table.
- */
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -21,11 +16,10 @@ import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { t } from '#/copy'
 import type { RowDialog } from './protocol-versions'
 
-/** What the panel's dialogs need from it: the open one, and what each answer does. */
 export interface VersionDialogsProps {
   dialog: RowDialog | null
   busy: boolean
-  /** The approval request the open dialog answers, when it answers one. */
+
   pendingRequestId: string | null
   onClose: () => void
   onSubmit: (summary: string, resume: ProtocolVersion | undefined) => void

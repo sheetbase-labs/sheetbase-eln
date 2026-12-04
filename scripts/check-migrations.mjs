@@ -1,18 +1,3 @@
-/**
- * Pull request check on migrations added by this branch (against the base,
- * default `origin/main`).
- *
- * A migration that sorts before one already on the base is applied late by a
- * database that has moved past it. That is harmless when the two touch
- * different tables, functions or policies, so it only fails when a newer
- * migration on the base touches the same object. Otherwise it passes with a
- * notice and the PR needs no rebase. The fix for a real overlap is to rebase
- * and rename the file with a fresh timestamp (`pnpm db:new` makes one).
- *
- * Also rejects new numbered migrations and any change to the frozen journal.
- *
- * Usage: node scripts/check-migrations.mjs [base-ref]
- */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 

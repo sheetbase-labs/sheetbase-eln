@@ -1,9 +1,3 @@
-/**
- * Temperature (or any other measurement) kept for a freezer, fridge, incubator
- * or room: the latest reading against its limits, a chart, and a way to log a
- * reading by hand. Probes and loggers send readings the same way instruments do;
- * the people who manage storage are told when one goes out of range.
- */
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -37,7 +31,6 @@ import { t } from '#/copy'
 
 import { readingKind } from './storage-reading-kind'
 
-/** How many out-of-range measurements sit in each location or below it. */
 export function useOutOfRangeCounts(tree: StorageTree | undefined) {
   const feeds = useOutOfRangeStorageFeeds()
 
@@ -64,7 +57,6 @@ export function useOutOfRangeCounts(tree: StorageTree | undefined) {
   }, [feeds.data, tree])
 }
 
-/** A line above the tree naming what is outside its limits right now. */
 export function OutOfRangeNotice({
   tree,
   onSelect,
@@ -227,9 +219,9 @@ export function StorageReadingsSection({
   canSetLimits,
 }: {
   node: StorageNode
-  /** Anyone who can write in the workspace. */
+
   canLog: boolean
-  /** The people who manage storage. */
+
   canSetLimits: boolean
 }) {
   const kind = readingKind(node)

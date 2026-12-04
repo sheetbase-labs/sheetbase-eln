@@ -36,7 +36,6 @@ const requestRow = (state: string) => ({
   state,
 })
 
-/** A fetcher that answers each RPC by name and records the call order. */
 function rpcClient(
   answers: Record<
     string,

@@ -1,9 +1,3 @@
-/**
- * Simple pipelines: a Simple version carries its recipe, a Standard one does
- * not, a pipeline never goes back to a simpler mode, Convert drops the recipe
- * and keeps the compiled steps, and Duplicate copies a version into a new
- * pipeline in the mode it was written in.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

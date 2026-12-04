@@ -1,8 +1,3 @@
-/**
- * Show changes: the change list under the grid and one cell's history beside
- * it. Both read the same recorded changes; showing them is optional, keeping
- * them is not.
- */
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import './sheet-board.css'
@@ -11,24 +6,23 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 
 export interface SheetChangeRow {
   id: string
-  /** The cell the change is on, as `cellAddressKey` names it. */
+
   cellKey: string
   who: string
   when: string
-  /** "Row 9 · Load" */
+
   cell: string
   before: string
   after: string
-  /** False for the first change after a sheet was made with values in it. */
+
   beforeKnown: boolean
   reason: string | null
-  /** Whether the change is written. Recorded changes always are. */
+
   save?: 'saved' | 'saving' | 'failed'
-  /** Try a failed change again. */
+
   onRetry?: () => void
 }
 
-/** The change's own save state: a small mark and a word. */
 function SaveState({ row }: { row: SheetChangeRow }) {
   const save = row.save ?? 'saved'
 
@@ -66,7 +60,6 @@ function SaveState({ row }: { row: SheetChangeRow }) {
   )
 }
 
-/** The 7px write mark: filled when saved or failed, a ring while saving. */
 export function SheetWriteMark({
   state,
 }: {
@@ -86,7 +79,6 @@ export function SheetWriteMark({
   )
 }
 
-/** Before → after, with the old value struck through. */
 function BeforeAfter({ row }: { row: SheetChangeRow }) {
   if (!row.beforeKnown) return <span>{row.after || '—'}</span>
 

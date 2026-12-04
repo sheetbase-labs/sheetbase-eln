@@ -1,13 +1,3 @@
-/**
- * Pipeline connections as operations: the places a pipeline web call may
- * reach. One declaration each gives the token API entry, the MCP action, the
- * assistant card name and the webhook events.
- *
- * A connection holds an address and the names of its secrets, never their
- * values. Setting a secret is done in the app only (see `feature.ts`), and
- * there is no pipeline action: a pipeline must not change where pipelines may
- * send data.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

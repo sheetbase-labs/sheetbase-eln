@@ -6,17 +6,6 @@ import type { AssistantDeps, AssistantSource, Failure } from './assistant'
 import { AI_OBJECT_REF_KINDS } from './ai-context'
 import type { GatewayUsage } from './ai-gateway'
 
-/**
- * In-page AI. One governed call for the small helpers that live inside a page
- * (explain this, rewrite that, summarise these blocks) as opposed to the chat.
- *
- * It goes through the same readiness rules, context assembly and gateway as
- * the assistant: the workspace switch and the assistant flag decide whether it
- * runs, the person's own access decides what the model may see, and every call
- * is budgeted and logged. It never writes anything. The caller shows the text
- * as a suggestion and the person decides what to do with it.
- */
-
 export const PAGE_AI_MAX_TEXT_CHARS = 20_000
 export const PAGE_AI_MAX_INSTRUCTION_CHARS = 12_000
 export const PAGE_AI_MAX_OBJECT_REFS = 4
@@ -69,9 +58,9 @@ export const pageAiSchema = z
   .strictObject({
     workspaceId: z.string().uuid(),
     task: z.enum(PAGE_AI_TASKS),
-    /** What the person asked for, e.g. "make this more formal". */
+
     instruction: z.string().max(PAGE_AI_MAX_INSTRUCTION_CHARS).default(''),
-    /** The text being worked on: a selection, a block, a draft. */
+
     text: z.string().max(PAGE_AI_MAX_TEXT_CHARS).default(''),
     objectRefs: z
       .array(
@@ -104,12 +93,11 @@ export type PageAiResult =
       mode: 'built-in' | 'provider'
       sources: AssistantSource[]
       usage: GatewayUsage
-      /** Always true: the text is model output and is shown as a suggestion. */
+
       generated: true
     }
   | Failure
 
-/** The prompt body: the instruction, then the text, in labelled parts. */
 export function buildPageAiPrompt(input: PageAiInput): string {
   const parts: string[] = []
 
@@ -123,10 +111,6 @@ export function buildPageAiPrompt(input: PageAiInput): string {
   return parts.join('\n\n')
 }
 
-/**
- * Run one in-page call. Pure orchestration over the same deps the assistant
- * uses; the server function resolves them from the verified session.
- */
 export async function runPageAi(
   input: PageAiInput,
   deps: AssistantDeps,

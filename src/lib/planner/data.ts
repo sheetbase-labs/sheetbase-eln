@@ -1,9 +1,5 @@
 import { z } from 'zod'
 
-/**
- * The experiment planner's database calls: what the planner may choose from,
- * and creating the experiment a plan describes.
- */
 import type { DataClient } from '#/lib/data-client'
 
 import {
@@ -23,11 +19,6 @@ export interface PlannedExperiment {
   reservations: number
 }
 
-/**
- * Create the experiment a plan describes, with its parts, plate, worklist, the
- * samples set aside and, when asked, a request for a schedule. It is one
- * database call: everything is made, or nothing is.
- */
 export function createPlannedExperiment(
   client: DataClient,
   input: { projectId: string; plan: ExperimentPlan },
@@ -45,7 +36,6 @@ interface RecordWire {
   properties: Record<string, z.core.util.JSONType> | null
 }
 
-/** What the planner may choose from: active protocols, live instruments and samples with stock. */
 export async function fetchPlannerContext(
   client: DataClient,
 ): Promise<PlannerContext> {

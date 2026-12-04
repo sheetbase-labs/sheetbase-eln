@@ -3,7 +3,6 @@ import type { DataClient } from '#/lib/data-client'
 import type { FeatureActionResult } from '../define'
 import type { ReportsAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runReportsAction(
   client: Pick<DataClient, 'rpc'>,
   action: ReportsAction,

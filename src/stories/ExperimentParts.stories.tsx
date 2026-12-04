@@ -17,12 +17,6 @@ import type { ChartSpec } from '#/lib/chart-spec'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Pieces of an experiment's page (`src/components/experiments/`) and the
- * saved-trails list that sits above a record's evidence
- * (`src/components/audit/saved-trails`): booking an instrument, saving the
- * experiment as a template, the results board, and the trails people saved.
- */
 const EXP_ID = '0198d970-e266-4000-8000-000000000e01'
 
 const meta = {
@@ -59,8 +53,6 @@ function inside(queryClient: QueryClient, width = 960) {
 
 const seeded = (data: ReadSeed[]) => screenQueryClient({ data })
 
-// --- Reviewer band and Submit label ------------------------------------------
-
 export const WaitingForYourReview: Story = {
   render: () => (
     <ReviewerBand
@@ -85,8 +77,6 @@ export const SubmitButtonLabels: Story = {
   ),
   decorators: [inside(seeded([]), 480)],
 }
-
-// --- Save as template -------------------------------------------------------
 
 const experiment = {
   id: EXP_ID,
@@ -116,8 +106,6 @@ export const SaveAsTemplateBadKey: Story = {
   ),
   decorators: [inside(seeded([]), 480)],
 }
-
-// --- Results board ----------------------------------------------------------
 
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
 const TITRE = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa02'
@@ -249,8 +237,6 @@ export const ResultsDecisionOnly: Story = {
   ),
   decorators: [withApiReads('error'), inside(seeded([]))],
 }
-
-// --- Saved trails -----------------------------------------------------------
 
 export const TrailsSaved: Story = {
   render: () => <SavedTrails recordId={EXP_ID} />,

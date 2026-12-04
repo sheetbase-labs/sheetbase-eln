@@ -1,7 +1,3 @@
-/**
- * API-002 integration proof: the role and schema privilege model.
- * Runs against a real, freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -15,8 +11,7 @@ const clients: Array<Client> = []
 
 beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
-  // Probe objects with no grants: the privilege model, not the object,
-  // decides access.
+
   await migrator.query('CREATE TABLE api.probe (id int PRIMARY KEY)')
   await migrator.query('CREATE TABLE internal.probe (id int PRIMARY KEY)')
 })
@@ -34,8 +29,6 @@ async function connectAs(role: 'authenticator'): Promise<Client> {
 
 describe('role and schema privileges', () => {
   it('lets the migration role create objects in both schemas', async () => {
-    // The beforeAll probe creation ran as the migrator role;
-    // reaching this assertion proves DDL works without the superuser.
     const { rows } = await migrator.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pg_tables
        WHERE schemaname IN ('api', 'internal') AND tablename = 'probe'`,

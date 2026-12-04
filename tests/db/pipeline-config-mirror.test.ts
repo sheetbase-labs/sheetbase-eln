@@ -1,11 +1,3 @@
-/**
- * The pipeline configuration rules live twice: in `src/lib/pipelines/config.ts`
- * (the authoring page and the executor) and in the database
- * (`api.pipeline_config_errors`, `api.pipeline_run_request_errors` and the
- * `runs` column of `internal.pipeline_step_kinds`). This suite puts the same
- * configurations and run requests through both and fails, naming the case,
- * when one accepts what the other refuses.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -131,11 +123,13 @@ describe('a configuration is accepted by the page exactly when the database acce
   for (const [label, value] of cases) {
     it(label, async () => {
       const page = validatePipelineConfig(value).length === 0
-      // The database may refuse by returning errors or by raising one.
+
       const database = await migrator
         .query<{
           e: unknown[]
-        }>(`select api.pipeline_config_errors($1::jsonb) as e`, [JSON.stringify(value)])
+        }>(`select api.pipeline_config_errors($1::jsonb) as e`, [
+          JSON.stringify(value),
+        ])
         .then(
           ({ rows }) => rows[0].e.length === 0,
           () => false,

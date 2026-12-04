@@ -1,15 +1,3 @@
-/**
- * API-005 follow-up integration proof: a scoped external credential can read
- * and write projects through the api_client role + RLS, while a wrong-scope,
- * revoked, or cross-workspace token cannot. Runs against a freshly migrated
- * sheetbase_test database.
- *
- * The test mints real api_client JWTs (signed with PGRST_JWT_SECRET) and sets
- * request.jwt.claims + SET ROLE api_client against an authenticator client,
- * which is exactly what PostgREST does per request. resolveExternalToken is
- * exercised against the real credential row so revocation-at-use and scope
- * enforcement are tested against the database, not stubbed.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { and, eq } from 'drizzle-orm'
 import { decodeJwt } from 'jose'
@@ -84,13 +72,7 @@ afterAll(async () => {
   await migrator.end()
 })
 
-/**
- * Simulates what PostgREST does: connects as authenticator, switches to
- * api_client, and installs the jwt claims as a GUC. Returns a client that
- * sees exactly what an external request with this token would see.
- */
 async function asApiClient(claims: Record<string, unknown>): Promise<Client> {
-  // Reuse the authenticator connection helper from the db test layer.
   const { Client } = await import('pg')
   const url = new URL(process.env.PGRST_DB_URI ?? '')
   url.hostname = 'localhost'
@@ -146,8 +128,7 @@ describe('api_client RLS isolation', () => {
       scopes: ['projects:write'],
       role: 'api_client',
     })
-    // Attempt to insert a row claiming WS_B while the active workspace claim
-    // is WS_A — RLS WITH CHECK must reject it.
+
     await expect(
       client.query(
         `INSERT INTO api.projects (workspace_id, key, title) VALUES ('${WS_B}', 'sneaky', 'Sneaky')`,
@@ -242,7 +223,7 @@ describe('resolveExternalToken (revocation + scope at use time)', () => {
       scopes: ['projects:read'],
     })
     const token = await mintApiClientToken(SECRET, {
-      workspaceId: WS_B, // tampered / misconfigured
+      workspaceId: WS_B,
       credentialId: cred.id,
       scopes: ['projects:read'],
     })
@@ -721,7 +702,7 @@ describe('resolveExternalToken (personal tokens)', () => {
     const token = await mintPersonalApiToken(SECRET, {
       workspaceId: WS_A,
       credentialId: cred.id,
-      // A real user, but not the member the token acts as.
+
       userId: OWNER_B,
       scopes: ['projects:read'],
     })
@@ -876,8 +857,7 @@ describe('personal tokens (same allowlist, human attribution)', () => {
       userId: OWNER_A,
       scopes: ['models:write'],
     })
-    // A personal token is not a browser session: no session_id claim exists,
-    // even though the role is `authenticated`.
+
     expect(decodeJwt(token)).not.toHaveProperty('session_id')
 
     const client = await asPersonalTokenClient(token)
@@ -893,7 +873,6 @@ describe('personal tokens (same allowlist, human attribution)', () => {
   })
 })
 
-/** Installs a minted personal-token JWT exactly as PostgREST would. */
 async function asPersonalTokenClient(token: string): Promise<Client> {
   const { Client: PgClient } = await import('pg')
   const url = new URL(process.env.PGRST_DB_URI ?? '')

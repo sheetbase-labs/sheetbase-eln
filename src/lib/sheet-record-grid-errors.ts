@@ -2,7 +2,6 @@ import type { z } from 'zod'
 
 import type { pipelineJsonObjectSchema } from './pipelines/types'
 
-/** The row values a paste preserved and the edits layered over them. */
 type SheetRecordRowValues = z.input<typeof pipelineJsonObjectSchema>
 
 export type SheetRecordGridErrorKind =

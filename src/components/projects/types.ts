@@ -1,15 +1,8 @@
 import type { Tone } from '#/components/ui/status'
 
-/**
- * UI port: the shape the Projects screen renders. Mapped from the ELN's
- * `project_list_summary` RPC (see `src/routes/projects.tsx`); app-3's fixture
- * fields that the backend does not yet carry (milestone, member summary,
- * started date) are optional and render as gaps until their capabilities land.
- */
 export type ProjectRow = {
-  /** UUID, for links to /projects/$projectId. */
   uuid: string
-  /** Display id (PRJ-nnnn) or key when the backend has none yet. */
+
   id: string
   name: string
   client: string

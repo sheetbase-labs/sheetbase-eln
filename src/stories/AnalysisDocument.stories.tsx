@@ -20,13 +20,6 @@ import {
   stubDataClient,
 } from './screen-stories'
 
-/**
- * The parts of an analysis document: the source's fields, the stack of charts,
- * the settings of the chosen chart, the Data/Diagnostics/Versions tabs, and the
- * dialog that runs the analysis on other data. They take an already-resolved
- * dataset, so the fixture below is the rows the analysis would carry; no read
- * is issued.
- */
 const columns = [
   { id: 'time', label: 'Time', logicalType: 'decimal', unit: 'h' },
   { id: 'od', label: 'OD600', logicalType: 'decimal' },
@@ -137,7 +130,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The source's columns with the part each plays in the charts. */
 export const Fields: Story = {
   render: () => (
     <div className="flex">
@@ -147,7 +139,6 @@ export const Fields: Story = {
   parameters: { viewport: { defaultViewport: 'desktop' } },
 }
 
-/** No dataset resolved yet. */
 export const FieldsNoDataset: Story = {
   render: () => (
     <div className="flex">
@@ -156,7 +147,6 @@ export const FieldsNoDataset: Story = {
   ),
 }
 
-/** Two charts of one analysis, one under another, with the first selected. */
 export const Charts: Story = {
   render: () => {
     const [selected, setSelected] = useState(0)
@@ -177,7 +167,6 @@ export const Charts: Story = {
   },
 }
 
-/** The settings of the selected chart. */
 export const Settings: Story = {
   render: () => (
     <div className="w-[320px]">
@@ -193,7 +182,6 @@ export const Settings: Story = {
   ),
 }
 
-/** The same settings for someone who cannot edit. */
 export const SettingsReadOnly: Story = {
   render: () => (
     <div className="w-[320px]">
@@ -209,7 +197,6 @@ export const SettingsReadOnly: Story = {
   ),
 }
 
-/** Data, Diagnostics and Versions under the charts. */
 export const Tabs: Story = {
   render: () => (
     <div className="w-[720px] max-w-full">
@@ -231,7 +218,6 @@ export const Tabs: Story = {
   ),
 }
 
-/** Run the analysis on other data. */
 export const Duplicate: Story = {
   render: () => {
     const [open, setOpen] = useState(true)

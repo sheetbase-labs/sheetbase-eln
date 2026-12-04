@@ -1,7 +1,3 @@
-/**
- * An instrument's booking rules: who may book it (trained on which procedures)
- * and for how long. Anyone can read them; instrument managers change them.
- */
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'

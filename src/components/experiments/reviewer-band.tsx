@@ -4,11 +4,6 @@ import { Icon } from '#/components/icons'
 import { formatDate } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/**
- * Tells the assigned reviewer, on the experiment itself, that it is waiting
- * for them and which version they are reading. Approve and Request changes
- * are in the header beside it.
- */
 export function ReviewerBand({
   ownerName,
   submittedAt,
@@ -18,7 +13,7 @@ export function ReviewerBand({
   ownerName: string
   submittedAt?: string
   revisionId?: string
-  /** Set on the author's own page: who the review is waiting for. */
+
   waitingFor?: string
 }) {
   return (
@@ -62,10 +57,6 @@ export function ReviewerBand({
   )
 }
 
-/**
- * The band an experiment shows while it is in review: to the reviewer, that it
- * is waiting for them; to the author, who it is waiting for.
- */
 export function ReviewStatusBand({
   reviewing,
   inReview,

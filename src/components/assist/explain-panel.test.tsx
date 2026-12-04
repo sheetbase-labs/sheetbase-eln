@@ -1,8 +1,3 @@
-/**
- * ExplainPanel tests (ASSIST-01). The panel is read-only: it renders the
- * grounded facts, marks model phrasing as assistance, and offers no
- * mutation path.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -56,7 +51,7 @@ describe('ExplainPanel', () => {
     )
     expect(screen.getByText(/Worded by/)).toBeTruthy()
     expect(screen.getByText('Stub phrasing.')).toBeTruthy()
-    // Grounded facts stay rendered alongside the phrasing.
+
     expect(
       screen.getAllByText(/\[Block rule missing_required_field\]/).length,
     ).toBeGreaterThan(0)

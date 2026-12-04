@@ -1,7 +1,3 @@
-/**
- * WORK-01.1 — a submission's due date comes from the project's default review
- * period (7 days when unset), and an explicit due date overrides it.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

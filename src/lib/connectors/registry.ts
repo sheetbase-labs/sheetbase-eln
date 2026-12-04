@@ -1,16 +1,3 @@
-/**
- * INT-01 — Connector SDK surface.
- *
- * Future integrations plug in here instead of inventing their own execution,
- * security or provenance model. Two extension points:
- *
- * - `CONNECTOR_TYPE_CATALOGUE`: static descriptors used by the product UI.
- * - `PARSERS`: ingestion parsers keyed by stable `parserId`. A parser turns an
- *   instrument payload into metadata + a tabular sheet with explicit identity
- *   (`parserId@version`) that is recorded in the run's provenance. Parsers are
- *   pure: no network, no side effects — validation and commit always go
- *   through the canonical Dataset RPCs afterwards.
- */
 import type { ConnectorDirection, ConnectorType } from './types'
 import { t } from '#/copy'
 import type { AsmCapture } from '#/lib/instrument-data/asm'
@@ -55,25 +42,19 @@ export const CONNECTOR_TYPE_CATALOGUE: ConnectorTypeDescriptor[] = [
   },
 ]
 
-/** Structured output of one instrument payload parsed by a registered parser. */
 export interface ParsedInstrumentPayload {
-  /** Instrument/vendor metadata extracted from headers (serial, plate id, ...). */
   metadata: Record<string, string>
-  /** Column headers of the data table. */
+
   headers: string[]
   rows: Array<Record<string, string>>
   warnings: string[]
-  /**
-   * The Allotrope (ASM) document a converter made from the file. Kept with the
-   * instrument run; never stored in the connector run's result.
-   */
+
   asm?: AsmCapture
 }
 
 export interface IngestionParser {
-  /** Stable identity recorded in run results and change event payloads. */
   readonly parserId: string
-  /** Bumped on any behavioural change to parsing so provenance stays honest. */
+
   readonly version: number
   readonly label: string
   parse: (text: string) => ParsedInstrumentPayload

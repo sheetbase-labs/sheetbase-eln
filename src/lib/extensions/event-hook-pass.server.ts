@@ -1,9 +1,3 @@
-/**
- * Runs plugin reactions, and the hooks that follow a save, on their own
- * schedule. Webhooks are only worked out for workspaces that have one, so
- * these keep a cursor per workspace and read the change log themselves
- * (migration plugin_hook_cursor).
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { mapEventType, buildEventPayload } from '#/lib/webhook-events'
@@ -11,7 +5,6 @@ import type { ChangeEventInput } from '#/lib/webhook-events'
 
 const BATCH = 200
 
-/** Reads new events for every workspace with a reaction switched on. Returns how many it looked at. */
 export async function runEventHookPass(
   connectionString: string = env.DATABASE_URL,
 ): Promise<number> {
@@ -27,8 +20,6 @@ export async function runEventHookPass(
                OR jsonb_array_length(COALESCE(manifest -> 'contributions' -> 'record-hooks', '[]'::jsonb)) > 0)`,
     )
 
-    // The plugin runtime is only loaded once a workspace has a reaction on, so
-    // a lab without one never pays for it when the server starts.
     const { runEventHooks, runRecordHooks } =
       workspaces.length > 0
         ? {

@@ -14,11 +14,6 @@ import {
 } from '#/lib/extensions/outgoing-client'
 import type { ChannelWire } from '#/lib/extensions/outgoing-client'
 
-/**
- * The other ways notifications can reach this person, added by plugins (a chat
- * message, say). Shows nothing until a plugin adds one. Which notifications
- * are sent follows the choice made here: the ones that alert the phone, or all.
- */
 export function PluginChannels() {
   const channels = useQuery({
     queryKey: channelsQueryKey,

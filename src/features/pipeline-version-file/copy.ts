@@ -1,4 +1,3 @@
-/** The version file editor and its messages, read as `t('features.pipelineVersionFile.…')`. */
 export const copy = {
   problems: {
     mustBeMapping:

@@ -15,13 +15,8 @@ import { SequenceFileViewer } from './sequence-viewer'
 import { summaryLine } from './sequence-summary'
 import { linkedSequencesKey, useLinkedSequences } from './use-linked-sequences'
 
-/** The one-line summary, re-exported so callers keep one import. */
 export { summaryLine } from './sequence-summary'
 
-/**
- * The sequences on a record, a sample or a notebook: each is a stored GenBank
- * or FASTA file linked to it, and opens as a map.
- */
 export function SequencePanel({
   recordId,
   projectId,
@@ -29,7 +24,7 @@ export function SequencePanel({
   className,
 }: {
   recordId: string
-  /** The project the file is stored in: the host record's project. */
+
   projectId: string | null
   canEdit: boolean
   className?: string
@@ -47,7 +42,7 @@ export function SequencePanel({
 
       if (!isSequenceFileName(file.name))
         throw new Error(t('sequences.notSequence', { name: file.name }))
-      // Browsers do not know these extensions; plain text is what they are.
+
       const asText = new File([file], file.name, { type: 'text/plain' })
 
       return uploadFileToExperiment(notebookDataClient, {

@@ -103,9 +103,7 @@ test('real history selection, category/actor counts and server CSV agree', async
     await database.query(`DELETE FROM api.data_exports WHERE workspace_id=$1`, [
       workspaceId,
     ])
-    // The audit chain is append-only and a workspace delete cascades its
-    // entries, so the guard is disabled for that delete alone and re-enabled
-    // inside the same transaction, the way the audit fixtures do.
+
     await database.query('BEGIN')
     try {
       await database.query(

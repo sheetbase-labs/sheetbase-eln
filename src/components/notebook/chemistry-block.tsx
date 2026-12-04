@@ -1,11 +1,3 @@
-/**
- * Chemistry blocks: a drawn structure, and a drawn reaction with its table.
- *
- * The drawing is made in a dialog with the chemistry editor, which is loaded the
- * first time anyone draws or views one. The block keeps the drawing and what is
- * worked out from it (formula, weight, SMILES), so the notebook, search and the
- * printed record never need the drawing library.
- */
 import DOMPurify from 'dompurify'
 import { z } from 'zod'
 import {
@@ -78,12 +70,6 @@ import {
 } from '#/lib/chemistry-draw'
 import type { MoleculeFacts, Ocl } from '#/lib/chemistry-draw'
 
-// ---------------------------------------------------------------------------
-// Reading the payload
-// ---------------------------------------------------------------------------
-
-// Decode editable fields without discarding extension metadata on a saved drawing.
-// Domain limits and cross-row invariants remain enforced by validateBlock at save.
 const structurePayload = z.looseObject({
   molfile: z.string().catch(''),
   title: z.string().optional(),
@@ -118,7 +104,6 @@ const reactionPayload = z.looseObject({
   limitingId: z.string().nullable().optional(),
 })
 
-/** The chemistry library, once it has loaded; null until then. */
 function useOcl(): Ocl | null {
   const [ocl, setOcl] = useState<Ocl | null>(null)
   useEffect(() => {
@@ -135,16 +120,11 @@ function useOcl(): Ocl | null {
   return ocl
 }
 
-// ---------------------------------------------------------------------------
-// Pictures
-// ---------------------------------------------------------------------------
-
 function Picture({
   svg,
   label,
   empty,
 }: {
-  /** null while loading or when nothing is drawn. */
   svg: string | null
   label: string
   empty: ReactNode
@@ -243,10 +223,6 @@ function Facts({ payload }: { payload: StructurePayload }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Previews
-// ---------------------------------------------------------------------------
-
 export function StructurePreview({ payload }: { payload: unknown }) {
   const p = structurePayload.parse(payload)
 
@@ -274,10 +250,6 @@ export function ReactionPreview({ payload }: { payload: unknown }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// The reaction table
-// ---------------------------------------------------------------------------
-
 const ROLE_LABEL: Record<ReactionRole, string> = {
   reactant: t('notebook.chemistry.roleReactant'),
   reagent: t('notebook.chemistry.roleReagent'),
@@ -285,7 +257,6 @@ const ROLE_LABEL: Record<ReactionRole, string> = {
   product: t('notebook.chemistry.roleProduct'),
 }
 
-/** A number box: shows what was typed, or what was worked out, in a lighter tone. */
 function AmountInput({
   label,
   value,
@@ -343,7 +314,6 @@ function useReactionTable() {
   return table
 }
 
-// Stable cell components keep typing focus; context supplies current render data.
 function buildColumns(
   editing: boolean,
   hasDensity: boolean,
@@ -372,7 +342,7 @@ function buildColumns(
           label={`${label}: ${r.name || r.formula || ROLE_LABEL[r.role]}`}
           value={r[field]}
           worked={worked}
-          // A drawn molecule's weight comes from the drawing.
+
           disabled={field === 'mw' && Boolean(r.structureCode)}
           onChange={(value) => edit.update(r.id, amountPatch(r, field, value))}
         />
@@ -519,7 +489,6 @@ function buildColumns(
   ]
 
   if (!editing) {
-    // The read view has no room for what only the editor needs.
     return columns.filter(
       (column) =>
         column.id !== 'limiting' && (column.id !== 'density' || hasDensity),
@@ -600,10 +569,6 @@ export function ReactionTable({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Drawing
-// ---------------------------------------------------------------------------
-
 type Drawn =
   | { kind: 'structure'; molfile: string; facts: MoleculeFacts | null }
   | {
@@ -613,7 +578,6 @@ type Drawn =
       components: ReturnType<typeof drawnComponents>
     }
 
-/** The chemistry editor in a dialog. It hands back what was drawn when saved. */
 function DrawingDialog({
   mode,
   initial,
@@ -723,18 +687,12 @@ function DrawingDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Editors
-// ---------------------------------------------------------------------------
-
 function useChemistryAutosave<T extends BlockEditorProps['block']['payload']>(
   type: 'structure' | 'reaction',
   { block, save, offline, onStatusChange }: BlockEditorProps,
   initial: T,
   schema: z.ZodType<T>,
 ) {
-  // Edited in place like the other blocks: while offline the page's save keeps
-  // the payload on the device and sends it on reconnect.
   const { canQueue } = useOfflineEdits()
 
   const holdOffline =
@@ -828,7 +786,6 @@ export function StructureEditor(props: BlockEditorProps) {
   const draft = autosave.draft
   const ocl = useOcl()
 
-  // Weight and formula for a drawing saved before they were kept with it.
   const facts = useMemo(
     () => (ocl && draft.molfile ? moleculeFacts(ocl, draft.molfile) : null),
     [ocl, draft.molfile],

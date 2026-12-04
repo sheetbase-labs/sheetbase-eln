@@ -80,30 +80,17 @@ import type {
   JsonRpcResponse,
 } from './protocol'
 
-/**
- * MCP server handler.
- *
- * Tools are the existing bounded catalogue (AUTO-PLUS-01/AUTO-04): reads call
- * canonical RPCs, drafts and mutations go through `propose_agent_operation`.
- * Nothing here reaches a table directly, and nothing here can sign, approve,
- * submit or execute on a person's behalf.
- *
- * The handler is pure with respect to transport: the HTTP route authenticates
- * the credential, mints a scoped client and passes both in. Tests call the
- * handler with a fake client, so no network or database is required.
- */
-
 export const CONTEXT_TOOL_NAME = 'sheetbase.context.assemble'
 
 export interface McpContext {
   workspaceId: string
   actor: AiContextActor
   scopes: Scope[]
-  /** Workspace AI access flags. They can only reduce what scopes allow. */
+
   flags: AiFeatureFlags
   client: DataClient
   credentialId: string
-  /** The person's database token for this request, for tools that call the file routes. Never logged. */
+
   token?: string
 }
 
@@ -134,13 +121,6 @@ const READ_SCOPES: Scope[] = [
   'lab:read',
 ]
 
-/**
- * The operation's own write scope, in addition to `agent_operations:write`.
- * The proposal RPC auto-executes a safe draft when the acting person holds
- * the capability, so a credential that lacks the underlying write scope must
- * not reach it: otherwise an `agent_operations:write`-only token could cause
- * a real schema or pipeline write through the owner's capabilities.
- */
 const OPERATION_WRITE_SCOPE = {
   'dataset_schema.create': 'schema:write',
   'sheet_definition.create': 'schema:write',
@@ -191,13 +171,6 @@ function hasAnyReadScope(scopes: Scope[]): boolean {
   return READ_SCOPES.some((scope) => scopes.includes(scope))
 }
 
-/**
- * Every write scope an operation tool needs before it reaches the proposal
- * RPC. Direct operations name one scope. Workflow creation/advance is more
- * conservative: the first/next pinned operation may belong to any of the
- * three write families, so all three are required rather than guessing from
- * an opaque plan.
- */
 function requiredWriteScopes(entry: AgentToolEntry): Scope[] {
   if (entry.operationKind) {
     return [OPERATION_WRITE_SCOPE[entry.operationKind]]
@@ -241,8 +214,6 @@ function toMcpTool(entry: AgentToolEntry): McpTool | null {
       annotations: toolAnnotations(entry),
     }
   } catch {
-    // Fail closed: an unrepresentable schema is not offered rather than
-    // offered with a permissive schema.
     return null
   }
 }
@@ -563,7 +534,7 @@ async function callCatalogueTool(
 
   if (entry.mode === 'read') {
     // SAFETY: entry.inputSchema validated this named read tool's fields and
-    // defaults; ReadArguments lists the read catalogue's possible fields.
+
     const input = args as ReadArguments
 
     const result = await context.client.rpc<unknown>(
@@ -582,13 +553,9 @@ async function callCatalogueTool(
     return toolError('This tool requires a personal token.')
   }
 
-  // The generic proposal tool carries the operation inside `operation`.
-  // Gate the embedded kind with the same write-scope rule as its dedicated
-  // tool, otherwise `agent_operations:write` alone would bypass the gate.
   if (entry.name === 'sheetbase.agent.propose') {
     // SAFETY: sheetbase.agent.propose's inputSchema validated its strict
-    // proposal envelope and provenance. operation remains a JSON object,
-    // not an AgentOperation, until the named operation schema checks it.
+
     const input = args as AgentProposeArgs
 
     if (input.workspaceId !== context.workspaceId) {
@@ -622,9 +589,6 @@ async function callCatalogueTool(
       )
     }
 
-    // The canonical RPC validates opaque operation payloads. Do not cast
-    // catalogue JSON to AgentOperation: nested definitions intentionally
-    // remain opaque in some catalogue schemas.
     const proposal = await context.client.rpc('propose_agent_operation', {
       p_workspace_id: context.workspaceId,
       p_title: input.title,
@@ -639,7 +603,7 @@ async function callCatalogueTool(
 
   if (entry.name === 'sheetbase.agent.workflow_create') {
     // SAFETY: workflow_create's inputSchema validated its workspace, plan,
-    // budget, initial usage, provenance and idempotency key above.
+
     const input = args as WorkflowCreateArgs
 
     if (input.workspaceId !== context.workspaceId) {
@@ -702,8 +666,7 @@ async function callCatalogueTool(
   }
 
   // SAFETY: every remaining draft/mutate entry's inputSchema validates its
-  // operation's JSON envelope. Opaque nested fields remain JSON and are
-  // validated by the canonical proposal RPC, not asserted as domain objects.
+
   const operation = args as { [field: string]: z.JSONType }
 
   const operationWorkspace =
@@ -1181,8 +1144,6 @@ async function dispatch(
     case 'ping':
       return {}
     case 'tools/list': {
-      // Tools an administrator-installed extension adds, from the workspace's
-      // enabled installs at this moment.
       const { listExtensionMcpTools } = await import('./extensions')
 
       return {
@@ -1306,7 +1267,6 @@ async function dispatch(
   }
 }
 
-/** Handle one JSON-RPC message. Notifications produce no response. */
 export async function handleMcpMessage(
   message: JsonRpcMessage,
   context: McpContext,
@@ -1341,7 +1301,6 @@ export async function handleMcpMessage(
   }
 }
 
-/** Handle a parsed HTTP body. MCP 2025-06-18 has no JSON-RPC batching. */
 export async function handleMcpBody(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON is untrusted; the protocol schema guards below validate it before dispatch.
   body: unknown,

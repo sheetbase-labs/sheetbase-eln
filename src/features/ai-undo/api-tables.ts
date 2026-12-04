@@ -1,8 +1,3 @@
-/**
- * The sets of changes the assistant made, readable with a personal token
- * (`lab:read`). They are one person's own, so a service credential, which has
- * no person, reads none.
- */
 import type { LabTable } from '#/lib/lab-api-surface'
 
 export const AI_UNDO_LAB_TABLES = {

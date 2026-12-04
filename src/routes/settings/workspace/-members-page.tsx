@@ -116,11 +116,9 @@ const Route = getRouteApi('/settings/workspace/members')
 const dataClient = createDataClient()
 const roles = [...ASSIGNABLE_WORKSPACE_ROLES]
 
-/** One member as the list reads them: flat words, so the filter, search, sort
- * and group all work from the same values the columns show. */
 interface MemberRow {
   id: string
-  /** The person's user id; `memberId` so the filter does not offer it. */
+
   memberId: string
   name: string
   username: string
@@ -162,7 +160,7 @@ type MemberDialogState =
       email: string
       link: string
       reissued?: boolean
-      /** Whether the install emailed it: absent when it has no mail server. */
+
       emailed?: 'sent' | 'failed'
     }
   | {
@@ -204,8 +202,6 @@ export function Members({
 }) {
   const { context } = Route.useRouteContext()
 
-  // ADR-0049: a client account is not an internal member, so
-  // keep restricted reads in a child that never mounts for client accounts.
   if (context.workspace?.role === 'client_viewer') {
     return (
       <>
@@ -248,8 +244,6 @@ function useMemberDirectory({
   const canManage = canManageSettings(context.workspace, 'members')
 
   const [dialog, setDialog] = useState<MemberDialogState | null>(
-    // J-SET-02: "invite another administrator" deep-links here with the dialog
-    // already open on the Administrator role.
     search.invite === 'admin' && canManage ? { kind: 'invite' } : null,
   )
 
@@ -312,8 +306,6 @@ function useMemberDirectory({
     context.user,
   )
 
-  // The projects the inviter can add someone to: the ones they manage. The
-  // database holds the same rule when the invitation is created.
   const grantableProjects = useQuery({
     queryKey: ['settings-members-grantable-projects', workspaceId],
     queryFn: async () => {
@@ -787,7 +779,6 @@ function InternalMembers({
   )
 }
 
-/** The roster itself: a scrolling grid, or stacked rows on a phone, or the first-run note. */
 function MembersListArea({
   empty,
   loading,
@@ -834,8 +825,6 @@ function MembersListArea({
     <div
       className="shrink-0"
       style={{
-        // The list scrolls inside its own area, so a thousand members is one
-        // screenful and the sections below stay in reach.
         height: `min(${Math.max(shownCount, 3) * 33 + 40}px, 62dvh)`,
       }}
     >
@@ -852,14 +841,8 @@ function MembersListArea({
   )
 }
 
-/** How many members the phone list draws at first, and each time the end of it comes into view. */
 const PHONE_PAGE = 60
 
-/**
- * The phone's members: stacked rows, whole row tappable. A thousand people
- * are drawn a page at a time, the next page coming in as the end scrolls into
- * view, so the list stays quick and the settings below it stay reachable.
- */
 function MemberPhoneList({
   rows,
   onOpen,
@@ -1105,8 +1088,6 @@ function useMemberManagement({
       }),
   })
 
-  // Mail the link when the install can send mail; the copy-link dialog stays
-  // either way, as the fallback when there is no mail server or it fails.
   const emailInvitation = async (result: {
     invitation: { id: string }
     token: string
@@ -1140,7 +1121,7 @@ function useMemberManagement({
       })),
     onSuccess: (result) => {
       invalidate()
-      // The link is shown once, as the database keeps only a hash of the token.
+
       setDialog({
         kind: 'invite-link',
         email: result.invitation.email,
@@ -1154,8 +1135,6 @@ function useMemberManagement({
       }),
   })
 
-  // A lost link cannot be shown again, but a pending invitation can be given a
-  // new one without revoking it and starting over.
   const reissue = useMutation({
     mutationFn: (invitationId: string) =>
       reissueInvitation(dataClient, { workspaceId, invitationId }).then(
@@ -1436,7 +1415,6 @@ function MembersDialog({
   }
 }
 
-/** "Away until 12 Nov · Priya covers", beside the name of someone who is away. */
 function AwayBadge({
   absence,
   nameOf,
@@ -1460,7 +1438,6 @@ function AwayBadge({
   )
 }
 
-/** Suspending and reinstating both change access at once, so both ask first. */
 function MembershipConfirmDialog({
   kind,
   name,
@@ -1471,7 +1448,7 @@ function MembershipConfirmDialog({
 }: {
   kind: 'suspend' | 'reinstate'
   name: string
-  /** A prompt about the work the person still holds, when suspending. */
+
   openWork?: React.ReactNode
   busy: boolean
   onCancel: () => void
@@ -1530,7 +1507,7 @@ function InviteDialog({
 }: {
   initialRole: WorkspaceRole
   clients: { id: string; code: string; name: string }[]
-  /** Projects the inviter can add the person to. */
+
   projects: { id: string; title: string }[]
   busy: boolean
   onClose: () => void
@@ -1550,14 +1527,9 @@ function InviteDialog({
     null,
   )
 
-  // A viewer joins as a viewer, anyone else as an editor, unless chosen.
   const level: InvitedProjectLevel =
     projectLevel ?? (role === 'viewer' ? 'viewer' : 'editor')
 
-  // The empty address is invalid from the first paint, but the dialog opens
-  // before anyone has used the field, so the message waits for the first
-  // keystroke or blur. Send stays disabled until the address is valid either
-  // way, which needs no message.
   const [emailUsed, setEmailUsed] = useState(false)
   const emailErrorId = useId()
   const emailValid = /.+@.+\..+/.test(email.trim())
@@ -1727,7 +1699,6 @@ function InvitationProjects({
   )
 }
 
-/** The one-time link for a new invitation, with a Copy control. */
 function InviteLinkDialog({
   email,
   link,
@@ -1737,9 +1708,9 @@ function InviteLinkDialog({
 }: {
   email: string
   link: string
-  /** A replacement link: the one sent before no longer works. */
+
   reissued?: boolean
-  /** Whether the link was also emailed; absent when the install has no mail server. */
+
   emailed?: 'sent' | 'failed'
   onClose: () => void
 }) {

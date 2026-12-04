@@ -1,8 +1,3 @@
-/**
- * Record aliases and label templates on the change feed: adding and removing
- * another name for a record, and adding or archiving a label template, write
- * the events their webhook names pick on.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
@@ -85,7 +80,6 @@ it('writes another name added to and taken off a record', async () => {
 })
 
 it('writes a label template added and archived', async () => {
-  // Saved as the owner, as the label settings screen saves it.
   await setActorJwt(migrator, OWNER, WS)
   const { rows } = await migrator.query<{ id: string }>(
     `insert into api.label_templates(workspace_id,name,record_kind,created_by_user_id)

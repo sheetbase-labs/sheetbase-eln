@@ -15,12 +15,6 @@ import {
 } from './cards'
 import type { DataInAction } from './cards'
 
-/**
- * The card that puts a dataset in a sheet (see `assistant.ts`). The builder
- * looks up the dataset and the experiment as the signed-in person, so a card
- * only ever names things they can see.
- */
-
 export type DataInOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

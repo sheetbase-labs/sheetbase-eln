@@ -1,8 +1,3 @@
-/**
- * Execution policies (PIPE-01) — disabling a policy removes a delegation, so
- * it asks first; and a workspace with no service credential says why the form
- * cannot create one.
- */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -64,7 +59,7 @@ describe('AgentPoliciesPanel', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Disable' }))
-    // The click opens the confirmation; the delegation is still enabled.
+
     expect(onDisable).not.toHaveBeenCalled()
     expect(await screen.findByRole('alertdialog')).toBeTruthy()
 
@@ -97,7 +92,7 @@ describe('AgentPoliciesPanel', () => {
         .getByRole('button', { name: 'Create policy' })
         .hasAttribute('disabled'),
     ).toBe(true)
-    // The reason is stated, with the route to the surface that creates one.
+
     const create = screen.getByRole('link', { name: 'Open API and SDK' })
     expect(create.getAttribute('href')).toBe('/settings/account/api')
   })

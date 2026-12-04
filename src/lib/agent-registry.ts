@@ -1,8 +1,3 @@
-/**
- * The agent registry the Agents page shows: the workflows (named automations
- * with a trigger, an owner and a policy), their runs, the numbered revisions of
- * the policy, and how a proposal reads from a person's point of view.
- */
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -65,7 +60,7 @@ export interface AgentDefinition {
   kind: 'ai' | 'rule'
   description: string
   trigger_label: string
-  /** Empty means every project. */
+
   project_ids: string[]
   owner_user_id: string | null
   model_label: string | null
@@ -81,9 +76,9 @@ export interface AgentRun {
   definition_id: string
   run_number: number
   outcome: 'proposed' | 'no_change' | 'sent' | 'failed'
-  /** The headline in the workflow list. */
+
   summary: string
-  /** The line in the run history. */
+
   detail: string
   proposal_id: string | null
   started_at: string
@@ -190,14 +185,12 @@ export function signAgentOperation(
   })
 }
 
-/** "25 Sep 10:12", the short stamp the board uses. */
 export function shortStamp(iso: string | null | undefined): string {
   if (!iso) return '—'
 
   return formatDate(iso, { year: false, time: true })
 }
 
-/** "22 Sep", or "Yesterday" for the day before `now`. */
 export function shortDay(iso: string, now: Date): string {
   const day = new Date(iso)
   const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
@@ -243,7 +236,6 @@ export function actionLabel(kind: string): string {
 
 export type Risk = 'high' | 'medium' | 'low'
 
-/** The risk the policy evidence states, when it states one. */
 const statedRisk = z.object({
   risk: z.enum(['high', 'medium', 'low']).optional(),
 })
@@ -258,8 +250,6 @@ export function proposalRisk(proposal: AgentOperationProposal): Risk {
 
 export type ProposalStage = 'needs' | 'waiting' | 'decided'
 
-/** Where a proposal sits for this person. A pending proposal is theirs when it
- * is routed to them, or to nobody in particular and they may approve it. */
 export function proposalStage(
   proposal: AgentOperationProposal,
   me: { userId: string | null; canApprove: boolean },
@@ -306,7 +296,6 @@ export function proposalStatusLabel(
   }
 }
 
-/** "PR-0412" for a proposal, falling back to nothing when it has no number. */
 export function proposalNumber(proposal: AgentOperationProposal): string {
   return proposal.display_id ?? ''
 }
@@ -317,7 +306,6 @@ export interface ProposalEvidence {
   approverRole: string | null
 }
 
-/** The evidence a policy evaluation recorded, as the proposal carries it. */
 const policyEvidence = z.object({
   evidence: z
     .array(
@@ -364,17 +352,14 @@ const renderedChange = z.object({
 
 export type RenderedChange = z.infer<typeof renderedChange>
 
-/** A preview that carries the agent's own rendered change, when it wrote one. */
 const renderedPreview = z.object({ rendered: renderedChange.optional() })
 
-/** What the agent says the change looks like, when it said. */
 export function proposalRendered(
   proposal: AgentOperationProposal,
 ): RenderedChange | null {
   return renderedPreview.safeParse(proposal.preview).data?.rendered ?? null
 }
 
-/** The record a proposal names, as its policy evaluation targeted it. */
 const policyTarget = z.object({
   identifier: z.string().optional(),
   context: z.string().optional(),
@@ -399,7 +384,6 @@ export function proposalSubject(
   }
 }
 
-/** "Revision 14 · Anna B. (QA)" style lines for the policy changes list. */
 export function revisionTitle(
   revision: AgentPolicyRevision,
   nameOf: (userId: string | null) => string | null,
@@ -411,13 +395,11 @@ export function revisionTitle(
     : `Revision ${revision.revision}`
 }
 
-/** The word and tone a run shows. */
 export interface RunStatus {
   label: string
   tone: 'review' | 'ok' | 'bad' | 'stored'
 }
 
-/** The word and tone a run shows, from its proposal when it made one. */
 export function runStatus(
   run: AgentRun,
   proposal: AgentOperationProposal | undefined,
@@ -453,7 +435,6 @@ export function runStatus(
   }
 }
 
-/** The run's own line in the history: "#31 · PR-0412 · waiting for you". */
 export function runLine(
   run: AgentRun,
   proposal: AgentOperationProposal | undefined,
@@ -472,7 +453,6 @@ export function runLine(
     .join(' · ')
 }
 
-/** What the Last run column says about the workflow. */
 export function lastRunLabel(
   definition: AgentDefinition,
   last: AgentRun | undefined,
@@ -498,7 +478,6 @@ export function lastRunLabel(
   return { label: last.summary || status.label, tone: status.tone }
 }
 
-/** "10:12" today, "Yesterday", or "22 Sep". */
 export function lastRunTime(iso: string, now: Date): string {
   const at = new Date(iso)
 
@@ -507,7 +486,6 @@ export function lastRunTime(iso: string, now: Date): string {
   return shortDay(iso, now)
 }
 
-/** A short phrase for what a workflow's policy asks for, e.g. "Blocks need approval". */
 export function policySummary(policy: AgentPolicy): string {
   const writes: Array<[string, PolicyMode]> = [
     ['Blocks', policy.notebook_blocks],

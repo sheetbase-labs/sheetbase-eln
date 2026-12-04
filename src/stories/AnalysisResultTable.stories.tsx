@@ -5,12 +5,6 @@ import { runAnalysis } from '#/lib/analysis-definition'
 import type { AnalysisDefinition } from '#/lib/analysis-definition'
 import type { ChartColumn, ChartRow } from '#/lib/chart-spec'
 
-/**
- * R5-STUDIO-01 result panel. Results come from the real kernel
- * (`runAnalysis`) over a static fixture, so the method summary, the tables
- * and the assumption checks are the ones the panel would report — nothing is
- * hand-written to look right.
- */
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
 const RECOVERY = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa02'
@@ -70,15 +64,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Grouped descriptive statistics — one block per condition, plus ANOVA. */
 export const Descriptive: Story = {}
 
-/** Polynomial regression: the term table reports estimates with intervals. */
 export const Regression: Story = {
   args: { result: resultOf(regression) },
 }
 
-/** A single ungrouped run reports under the `all` group. */
 export const SingleGroup: Story = {
   args: {
     result: resultOf({

@@ -13,7 +13,6 @@ export type LiteralCodecResult =
 
 const DAY = 86_400_000
 
-/** Excel serial epoch (`nullDate` 1899-12-30) shared with the package engine. */
 export const SCIENTIFIC_SERIAL_EPOCH_MS = Date.UTC(1899, 11, 30)
 const NULL_DATE = SCIENTIFIC_SERIAL_EPOCH_MS
 const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -94,7 +93,7 @@ function timestampSerial(value: string) {
 
   if (!match)
     throw new Error('Timestamp must be RFC 3339 with an explicit offset.')
-  // RegExpExecArray does not model optional capture groups accurately.
+
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const milliseconds = Number((match[7] ?? '').padEnd(3, '0'))
 
@@ -144,7 +143,6 @@ function safeNumber(text: string, integer: boolean) {
   return number
 }
 
-/** Converts authoritative values to the engine's scalar input. Dates and timestamps become serials. */
 export function encodeScientificLiteral(
   type: ScientificLogicalType,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw literal codec boundary: each logical type below applies its historical native String coercion or exact Boolean check without restricting scientific input beforehand.
@@ -179,7 +177,6 @@ export function encodeScientificLiteral(
   }
 }
 
-/** A time of day is a fraction of a day, as spreadsheets count it. */
 function timeSerial(value: string) {
   const canonical = parseTimeOfDay(value)
 
@@ -189,7 +186,6 @@ function timeSerial(value: string) {
   return (hours * 3_600 + minutes * 60 + seconds) / 86_400
 }
 
-/** A duration enters formulas as its seconds. */
 function durationSeconds(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw literal boundary; anything other than a stored seconds value is refused.
   value: unknown,
@@ -200,7 +196,6 @@ function durationSeconds(
   return value
 }
 
-/** HH:MM:SS for a fraction of a day; whole days wrap round the clock. */
 function timeFromSerial(serial: number) {
   const total = Math.round((((serial % 1) + 1) % 1) * 86_400) % 86_400
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -208,11 +203,6 @@ function timeFromSerial(serial: number) {
   return `${pad(Math.floor(total / 3_600))}:${pad(Math.floor((total % 3_600) / 60))}:${pad(total % 60)}`
 }
 
-/**
- * Normalizes an engine scalar to the persisted scalar shape. The engine carries
- * constructed dates as `Date`; storage and citation carry the Excel serial, so
- * the adapter converts at this boundary and never changes the persisted value.
- */
 export function normalizeEngineScalar(
   value: ScientificScalar | Date,
 ): ScientificScalar
@@ -229,7 +219,6 @@ const isoDate = (serial: number) =>
 const isoTimestamp = (serial: number) =>
   new Date(NULL_DATE + serial * DAY).toISOString()
 
-/** Validates a derived scalar against its logical SQL target; never implicitly casts. */
 export function decodeScientificResult(
   type: ScientificLogicalType,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Engine outputs enter here before logical SQL-target validation; schema-backed scalar checks below preserve ordered type-specific VALUE diagnostics for malformed native results.

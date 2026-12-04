@@ -44,14 +44,8 @@ const TONE: Record<RepeatRow['schedule']['status'], Tone> = {
   ended: 'draft',
 }
 
-/** Only the first few refusals are listed under a repeat; the rest are counted. */
 const SHOWN_NOT_MADE = 3
 
-/**
- * The repeats of one kind: what each repeats, how many it has made, what it
- * could not make and why, with pause, resume and stop. Opens from the Schedule
- * (bookings) and the experiments list (experiments).
- */
 export function RepeatingDialog({
   kind,
   workspaceId,
@@ -60,9 +54,9 @@ export function RepeatingDialog({
 }: {
   kind: RepeatKind
   workspaceId: string | undefined
-  /** What each repeat is for: an instrument's or a template's name, by id. */
+
   names?: ReadonlyMap<string, string>
-  /** Extra buttons in the footer, e.g. "Start on a schedule". */
+
   actions?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -265,7 +259,6 @@ export function RepeatingDialog({
   )
 }
 
-/** The not-made line a repeat carries, in the one line the table has for it. */
 function notMadeLine(row: RepeatRow): string {
   const hidden = row.notMade.length - SHOWN_NOT_MADE
 

@@ -1,13 +1,3 @@
-/**
- * MOB-02.4 — the workspace model record page on a phone.
- *
- * The page is already one column of fields, so the phone treatment is the
- * action placement `canvas/RecordPhone.dc.html` draws: the header keeps the
- * desktop actions and, below the phone breakpoint, they reappear at the end of
- * the column as full-width 44px targets (`size="lg"` → `h-11`). jsdom cannot
- * evaluate the media queries, so the split is proved by the responsive classes,
- * as `app-shell.test.tsx` does for the phone shell.
- */
 import { cleanup, render as plainRender, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -32,7 +22,6 @@ import { RecordModelRecord } from './record-model-record'
 
 const queryClients = new Set<QueryClient>()
 
-// The real singleton DataClient captures fetch during module initialisation.
 const transport = vi.hoisted(() => {
   const fetch = vi.fn<typeof globalThis.fetch>()
 
@@ -96,8 +85,6 @@ async function render(
     }
   })
 
-  // Loaded-page tests keep their original fixture scope; cold queries are
-  // exercised separately below through the same real transport and providers.
   if (options.prefetch !== false)
     await Promise.all([
       client.fetchQuery({
@@ -174,12 +161,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The class tokens on the element that wraps the action, not a substring. */
 function wrapperClasses(button: HTMLElement): string[] {
   return (button.parentElement?.className ?? '').split(/\s+/)
 }
 
-/** The integrations note's text, which must follow the record's history. */
 function integrationsNote(): string {
   return screen
     .getByText(/integrations appear in the history/)
@@ -226,7 +211,6 @@ describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
   it('moves the record actions to the end of the phone column', async () => {
     await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
 
-    // The record's essentials read in the single column either way.
     expect(screen.getAllByText('HEK293 WCB lot 3').length).toBeGreaterThan(0)
     expect(screen.getAllByText('CB-0012').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Cell bank').length).toBeGreaterThan(0)
@@ -238,7 +222,7 @@ describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
       const [desktop, phone] = buttons
       expect(wrapperClasses(desktop)).toContain('max-md:hidden')
       expect(wrapperClasses(phone)).toContain('md:hidden')
-      // 44px full-width touch target, as the phone canvas draws them.
+
       expect(phone.className).toContain('h-11')
     }
   })
@@ -246,8 +230,6 @@ describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
   it('reads the record status the same way in the header and the details', async () => {
     await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
 
-    // The stored code is `draft`; both surfaces name it the way the rest of
-    // the app does, and the raw code is never shown.
     expect(screen.getAllByText('Draft')).toHaveLength(2)
     expect(screen.queryByText('draft')).toBeNull()
   })
@@ -273,8 +255,6 @@ describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
     ]
     await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
 
-    // Created (11 Jul 2026) and the date field both read as short dates; the
-    // raw ISO string never surfaces.
     expect(screen.getByText('14 Jul 2026')).toBeTruthy()
     expect(screen.getByText('2 May 2026')).toBeTruthy()
     expect(screen.queryByText('2026-05-02')).toBeNull()

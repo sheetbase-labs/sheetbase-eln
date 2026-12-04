@@ -1,9 +1,3 @@
-/**
- * REUSE-03: upgrade availability, impact previews, and explicit adoption.
- * Availability never auto-applies and stays silent unless a newer published
- * version exists; impact summaries reuse the preview validators fail-closed;
- * adoption is preview-first with old/new version evidence.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -27,10 +21,6 @@ const BLOCK_ID = '99999999-9999-4999-8999-999999999999'
 
 const CONFLICT_ID = 'parameter-removed:aaaaaaaa-bbbbbbbb-cccccccc-dddddddd-eeee'
 
-/**
- * A patch over the wire preview. These fixtures deliberately supply both valid
- * and invalid shapes, so the parser under test owns the value contract.
- */
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type PreviewPatch = Record<string, unknown>
 

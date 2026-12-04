@@ -1,11 +1,5 @@
 import type { WorkItem } from './data'
 
-/**
- * Inbox items that say the same thing about the same object: a connector
- * whose imports keep failing the same way, a reminder raised twice. They are
- * separate work items (each run failed on its own), but listing them one
- * under another makes the Inbox look busier than it is.
- */
 export function repeatKey(item: WorkItem): string {
   return [
     item.kind,
@@ -17,20 +11,16 @@ export function repeatKey(item: WorkItem): string {
 
 export interface InboxEntry {
   item: WorkItem
-  /** The repeat group this row belongs to. */
+
   group: string
-  /** How many items the group holds; set on the row that stands for it. */
+
   count: number
-  /** The rows of the group: the first stands for it, the rest are repeats. */
+
   members: WorkItem[]
-  /** A repeat shown under its group's first row, because it is expanded. */
+
   repeat: boolean
 }
 
-/**
- * Fold repeats into the first (newest-listed) item of each group, in list
- * order. An expanded group lists its other items straight after the first.
- */
 export function collapseRepeats(
   items: readonly WorkItem[],
   expanded: ReadonlySet<string>,

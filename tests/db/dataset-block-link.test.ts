@@ -1,10 +1,3 @@
-/**
- * DATA-23 — a dataset linked from the notebook is a link on its experiment.
- *
- * The `/linked` block keeps the dataset in its payload; a trigger writes the
- * `dataset` row in `record_links` that the Links tab, "Used by" and results
- * read, by the dataset's display id and with no target record.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

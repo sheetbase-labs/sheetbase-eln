@@ -1,8 +1,3 @@
-/**
- * J-INS-04 / J-INS-06 — the parser page reached from a failed import tells a
- * person without edit rights who can act, and lets an approver get back to the
- * import they were fixing.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,

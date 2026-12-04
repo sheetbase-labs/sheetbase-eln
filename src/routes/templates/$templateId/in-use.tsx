@@ -40,24 +40,12 @@ import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the records made from this template, grouped by
- * the exact version each started from. Records stay on their version until
- * their owner takes a newer one; signed records never change. R5-CONFIG-04 adds
- * the records-by-version matrix, wires the project filter, states how far the
- * in-use set is behind the current version, and states how many records the
- * viewer cannot see — from the workspace-wide instantiation count, not from
- * `?state=denied` alone. `?state=denied` renders the restricted view the
- * acceptance suite drives without a restricted account.
- */
-/** The filters this page reads from the URL; anything else is ignored. */
 interface InUseSearch {
   version?: string
   project?: string
   state?: 'denied'
 }
 
-/** A URL that names none of them usable reads as an unfiltered page. */
 const inUseSearchSchema = z.object({
   version: z.string().optional().catch(undefined),
   project: z.string().optional().catch(undefined),
@@ -72,7 +60,6 @@ export const Route = createFileRoute('/templates/$templateId/in-use')({
   component: TemplateInUse,
 })
 
-/** How one record's progress is painted and named. */
 interface RecordStatus {
   tone: Tone
   label: string
@@ -133,9 +120,6 @@ function updateCell(
   )
 }
 
-/** The records-on-a-version table's columns; `projects` resolves the project
- * name and `updateCell` states whether the record can move to the current
- * version. */
 function inUseRecordColumns({
   projects,
   userLabel,
@@ -264,7 +248,6 @@ function inUseMatrixColumns(
   ]
 }
 
-/** Why some records are missing, and what moving to the current version does. */
 function InUseNotices({
   restrictedView,
   unlistedCount,
@@ -339,7 +322,6 @@ function InUseNotices({
   )
 }
 
-/** Version and project filters, and how many of the records they show. */
 function InUseFilters({
   versions,
   projects,
@@ -415,7 +397,6 @@ function InUseFilters({
   )
 }
 
-/** One section per template version, each listing the records made from it. */
 function InUseGroups({
   groups,
   current,
@@ -490,7 +471,6 @@ function InUseGroups({
   )
 }
 
-/** The used-by matrix and what updating or retiring a version does. */
 function InUseInspector({
   matrix,
   totals,
@@ -560,11 +540,6 @@ function TemplateInUse() {
 
   const rows = useMemo(() => users.data ?? [], [users.data])
 
-  // Only the records in projects this viewer can open are listed, but the
-  // workspace-scoped instantiation count says how many records were made from
-  // these versions in total, so the page can say how many it is not showing
-  // instead of guessing from the URL. Unknown count (still loading, or the
-  // read failed) states nothing.
   const made = useTemplateMadeCount(list.map((v) => v.id))
 
   const unlistedCount =

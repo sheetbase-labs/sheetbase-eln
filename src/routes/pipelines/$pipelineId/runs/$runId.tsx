@@ -73,9 +73,6 @@ import {
   useWorkspaceMemberNames,
 } from '#/components/pipelines/pipelines-data'
 
-/** UI port (roadmap-4/ui-app3): a pipeline run's record — status, log, inputs
- * used and outputs kept; a `waiting` run also shows its confirm prompt and the
- * controls that answer it (PIPE-02.4). */
 export const Route = createFileRoute('/pipelines/$pipelineId/runs/$runId')({
   component: RunPage,
 })
@@ -101,7 +98,7 @@ function useRunRecord() {
   )
 
   const runInputs = useRunInputs(Object.values(run.data?.input_versions ?? {}))
-  // Re-render when the person's time zone is applied or changed.
+
   useDisplayTimeZone()
   const prompts = useRunPrompts(runId)
   const remoteJobs = useRunRemoteJobs(runId)
@@ -148,8 +145,6 @@ function useRunRecord() {
 
   const r = run.data
 
-  // A retry is pinned to the version the run failed on. When the pipeline has
-  // since published a newer version, the same inputs can be run on that one.
   const currentPublished = (versions.data ?? []).find(
     (v) => v.lifecycle === 'published',
   )
@@ -160,7 +155,6 @@ function useRunRecord() {
     !!currentPublished &&
     currentPublished.id !== r.definition_version_id
 
-  // The newest prompt is the one a waiting run is paused on.
   const promptList = prompts.data ?? []
 
   const prompt = promptList.length
@@ -178,8 +172,6 @@ function useRunRecord() {
 
   const nameOf = (userId: string) => members.data?.[userId] ?? userId
 
-  // A running run is stopped through api.cancel_pipeline_run; a waiting run is
-  // moved on by answering its prompt (a Stop decision cancels it there).
   const cancel = useMutation({
     mutationFn: () => {
       if (!r) throw new Error(t('data.pipelineRun.runLoadedYet'))
@@ -308,7 +300,6 @@ function RunPage() {
   )
 }
 
-/** The job a waiting run is paused on, when it waits on one and not on a person. */
 function waitingJob(record: LoadedRunRecord) {
   const jobs = record.remoteJobs.data ?? []
 
@@ -502,13 +493,7 @@ function RunActions({ record }: { record: LoadedRunRecord }) {
       />
     )
 
-  // A run waiting for a cluster job can be cancelled too; one waiting for a
-  // person is moved on by answering its prompt.
-  if (
-    r.status === 'running' ||
-    // Anything else that reaches here is waiting.
-    openRemoteJob(record.remoteJobs.data ?? [])
-  )
+  if (r.status === 'running' || openRemoteJob(record.remoteJobs.data ?? []))
     return (
       <ConfirmDialog>
         <ConfirmDialogTrigger>
@@ -593,7 +578,6 @@ function RunBanners({ record }: { record: LoadedRunRecord }) {
   )
 }
 
-/** A prompt's own text often opens with the banner's headline; say it once. */
 function withoutLead(text: string | undefined, lead: string) {
   if (!text?.startsWith(lead)) return text
 
@@ -680,7 +664,6 @@ function RunDecision({ record }: { record: LoadedRunRecord }) {
   const { prompt, r, nameOf, answer, prompts, remoteJobs } = record
   const jobs = remoteJobs.data ?? []
 
-  // A run that waits on a cluster job has no prompt: the job is what it waits on.
   if (!prompt && r.status === 'waiting' && jobs.length > 0)
     return <RemoteJobPanel jobs={jobs} />
 
@@ -700,9 +683,6 @@ function RunDecision({ record }: { record: LoadedRunRecord }) {
       }
     />
   ) : r.status === 'waiting' ? (
-    // A waiting run always raises a prompt; if it is not here yet (or
-    // not readable), say so rather than leave the banner's promise
-    // without a control.
     <Notice tone="info">
       {prompts.isLoading
         ? t('data.pipelineRun.loadingDecisionPrompt')

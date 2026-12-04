@@ -74,8 +74,7 @@ describe('canonicalSheetGridMatrix', () => {
     const editableBound = '30000000-0000-4000-8000-000000000001'
     const derivedBound = '30000000-0000-4000-8000-000000000002'
     const composedRow = `sb-row-v1:${'a'.repeat(64)}`
-    // EXP-04.2: the pinned Definition names each binding's Dataset parameter,
-    // and the composed rows carry the snapshot revisions the header cites.
+
     const configuration = validSheetDefinitionConfiguration()
     const [bindingA, bindingB] = configuration.bindings
 
@@ -431,7 +430,7 @@ describe('typed editing coercion (GRID-03)', () => {
         parseSheetCellInput(categoryField, 'Retired label'),
       ),
     ).toBe('invalid_value')
-    // A retired option's id parses but is not selectable vocabulary.
+
     expect(
       validateCanonicalCell(
         categoryField,
@@ -485,7 +484,7 @@ describe('typed editing coercion (GRID-03)', () => {
     expect(parseSheetCellInput(decimal, '1,200.5')).toBe(1200.5)
     expect(parseSheetCellInput(integer, '1,200')).toBe(1200)
     expect(parseSheetCellInput(integer, '-12,345')).toBe(-12345)
-    // Ambiguous or malformed groupings never coerce; they fail closed.
+
     expect(parseSheetCellInput(decimal, '12,34')).toBe('12,34')
     expect(validateCanonicalCell(decimal, '12,34')).toBe('invalid_value')
   })
@@ -542,8 +541,6 @@ describe('clear contents updates (GRID-02 review fixes)', () => {
       (row, col) => (row === 0 && col === 0 ? 1.2e9 : 'filled'),
     )
 
-    // Row 0 col 0 is editable and filled; col 1 is derived (skipped);
-    // row 1 col 0 is editable and filled; row 1 col 1 derived (skipped).
     expect(updates).toEqual([
       [0, 0, null],
       [1, 0, null],
@@ -706,7 +703,7 @@ describe('applySheetPresentation (GRID-04)', () => {
       'Titer',
     ])
     expect(matrix.data).toEqual([['derived', 12]])
-    // Row identity is untouched by presentation resequencing.
+
     expect(matrix.rowKeys).toEqual([rowId])
   })
 
@@ -748,9 +745,6 @@ describe('applySheetPresentation (GRID-04)', () => {
 
 describe('clear contents with visual→physical columns (GRID-04)', () => {
   it('resolves the typed contract on the physical column behind a moved visual column', () => {
-    // Visual column 0 actually shows the physical column 1 (Recovery,
-    // derived): the clear must skip it even though the matrix's editable
-    // column sits at visual position 1.
     const updates = clearContentsUpdates(
       bulkColumns,
       [{ from: { row: 0, col: 0 }, to: { row: 0, col: 1 } }],
@@ -834,14 +828,12 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
     expect(
       hotFiltersToPresentationFilters(
         [
-          // By-value checkbox list and text/date predicates have no
-          // canonical counterpart.
           {
             column: 0,
             conditions: [{ name: 'by_value', args: [['x', 'y']] }],
           },
           { column: 1, conditions: [{ name: 'contains', args: ['a'] }] },
-          // OR groups cannot be restored faithfully as AND entries.
+
           {
             column: 2,
             conditions: [
@@ -850,7 +842,7 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
             ],
             operation: 'disjunction',
           },
-          // Coordinates outside the display matrix are never writes.
+
           { column: 9, conditions: [{ name: 'eq', args: [1] }] },
         ],
         columns,
@@ -892,7 +884,7 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
         operation: 'conjunction',
       },
       { column: 2, conditions: [{ name: 'not_empty' }] },
-      // Session-visual: dropped on capture, so it must not resurrect.
+
       { column: 1, conditions: [{ name: 'begins_with', args: ['S'] }] },
     ]
 
@@ -909,7 +901,6 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
       columns,
     )
 
-    // Re-capturing what was applied reproduces exactly the persisted shape.
     const reStack = new Map<
       number,
       { column: number; conditions: Array<{ name: string; args: unknown[] }> }
@@ -930,13 +921,7 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
     ).toEqual(sanitized?.filters)
   })
 
-  // #113 — a saved filter on a column that the view itself hides must not
-  // vanish: the restore maps condition column IDs through the canonical
-  // (full, pre-hidden-projection) column list, and the capture carries
-  // hidden-column filters across instead of overwriting them.
   it('restores a saved filter on a hidden column through the canonical columns (#113)', () => {
-    // Canonical [col-a, col-x, col-b]; the view hides col-x → display
-    // [col-a, col-b]. col-x remains a restorable canonical column.
     const canonicalColumns = [{ id: 'col-a' }, { id: 'col-x' }, { id: 'col-b' }]
     const displayColumns = [{ id: 'col-a' }, { id: 'col-b' }]
 
@@ -944,23 +929,17 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
       { columnId: 'col-x', operator: 'equals', value: 5 },
     ]
 
-    // Mapping through the DISPLAY subset would silently drop the filter.
     expect(
       presentationFiltersToHotAdditions(savedFilters, displayColumns),
     ).toEqual([])
 
-    // Through the canonical list the condition survives as a plugin
-    // addition at the canonical index even though the column is hidden.
     const additions = presentationFiltersToHotAdditions(
       savedFilters,
       canonicalColumns,
     )
 
     expect(additions).toEqual([{ column: 1, name: 'eq', args: [5] }])
-    // The plugin can only hold conditions for columns the grid contains
-    // (an out-of-range condition trims every row), so the projection
-    // withholds the hidden column's condition while keeping visible ones
-    // at their display indexes.
+
     expect(
       filterAdditionsToDisplayColumns(
         [...additions, { column: 0, name: 'eq', args: ['visible'] }],
@@ -975,11 +954,9 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
     const displayColumns = [{ id: 'col-a' }]
 
     const previous: SheetPresentation['filters'] = [
-      // Hidden while col-x is concealed — the plugin cannot express it.
       { columnId: 'col-x', operator: 'equals', value: 5 },
     ]
 
-    // The user now filters col-a; the capture must not evict col-x.
     const captured: SheetPresentation['filters'] = [
       { columnId: 'col-a', operator: 'is-empty' },
     ]
@@ -1002,9 +979,8 @@ describe('grid filter ⇄ presentation.filters mapping (GRID-04)', () => {
     const displayColumns = [{ id: 'col-a' }]
 
     const previous: SheetPresentation['filters'] = [
-      // Retired column — not restorable, must not resurrect.
       { columnId: 'col-gone', operator: 'is-empty' },
-      // Still applied through the plugin — already in the capture.
+
       { columnId: 'col-a', operator: 'equals', value: 1 },
     ]
 

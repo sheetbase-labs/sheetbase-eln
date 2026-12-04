@@ -1,19 +1,3 @@
-/**
- * Shards test files by measured run time instead of by count, and starts the
- * longest first.
- *
- * Vitest's default shard splits files evenly by number, so a handful of
- * minute-long files can land together and set the wall time for the whole
- * run. Here each file goes, longest first, to the shard with the least work so
- * far (greedy bin packing). Every file still runs in exactly one shard, and the
- * assignment depends only on the file list and the timings, so it is the same
- * on every machine.
- *
- * Times come from a committed JSON file of `{ "<path>": seconds }`; a file not
- * in it counts as UNKNOWN_SECONDS. Refresh it with
- * `node scripts/update-test-timings.mjs <report.json>...` from the reports the
- * CI test jobs upload.
- */
 import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
 
@@ -53,7 +37,7 @@ export function timedSequencer(timingsFile: string) {
 
   try {
     // SAFETY: the file is written only by scripts/update-test-timings.mjs as
-    // a flat object of path to seconds; a missing file falls through below.
+
     timings = JSON.parse(readFileSync(timingsFile, 'utf8')) as Record<
       string,
       number
@@ -80,8 +64,6 @@ export function timedSequencer(timingsFile: string) {
       return packed[shard.index - 1].map((file) => byKey.get(file)!)
     }
 
-    // Longest first, so a long file starts at once instead of after the
-    // short ones and finishing last.
     override async sort(files: TestSpecification[]) {
       return [...files].sort(
         (a, b) => this.seconds(this.key(b)) - this.seconds(this.key(a)),

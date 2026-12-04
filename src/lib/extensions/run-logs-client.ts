@@ -1,7 +1,3 @@
-/**
- * Browser side of a plugin's Logs view: its recent runs, from the
- * `extension_run_logs` table (administrators only; the database checks it).
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -22,7 +18,6 @@ export type PluginRunLog = z.infer<typeof pluginRunLogSchema>
 export const pluginRunLogsQueryKey = (extensionId: string) =>
   ['plugins', 'run-logs', extensionId] as const
 
-/** The plugin's newest runs first; a plugin keeps at most 200. */
 export async function listPluginRunLogs(
   client: DataClient,
   extensionId: string,

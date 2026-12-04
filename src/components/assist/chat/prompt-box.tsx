@@ -9,26 +9,18 @@ import { attachmentRef } from '#/lib/assistant-attachments'
 import type { ChatAttachment } from '#/lib/assistant-attachments'
 import { AttachmentChips } from './attachment-chips'
 
-/** Files the box can take: dropped, pasted or picked. Leave out for a box with none. */
 export interface PromptBoxFiles {
-  /** Files waiting to go with the next question. */
   waiting: ChatAttachment[]
-  /** Names being read. */
+
   reading: string[]
   error: string | null
   onAdd: (files: File[]) => void
   onRemove: (id: string) => void
 }
 
-/** What the picker offers: the kinds the reader takes. */
 const FILE_ACCEPT =
   '.csv,.tsv,.txt,.xlsx,.xls,.pdf,.docx,.doc,.pptx,.odt,.json,image/png,image/jpeg,image/webp'
 
-/**
- * The message box, after the AI Elements `PromptInput`: one rounded field that
- * grows with the text, Enter to send, Shift+Enter for a new line, and a send
- * button that becomes a stop button while an answer is on its way.
- */
 export function PromptBox({
   value,
   onChange,
@@ -52,7 +44,6 @@ export function PromptBox({
   const picker = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
-  // Grow with the text up to a cap, then scroll.
   useLayoutEffect(() => {
     const element = ref.current
 
@@ -74,7 +65,7 @@ export function PromptBox({
   }
 
   const hasFiles = (files?.waiting.length ?? 0) > 0
-  // A question can go with only a file: the box then asks for the obvious.
+
   const canSend = !disabled && !busy && (value.trim() !== '' || hasFiles)
 
   function onDragOver(event: DragEvent<HTMLFormElement>) {

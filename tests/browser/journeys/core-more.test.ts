@@ -1,9 +1,3 @@
-/**
- * Journeys CORE-15 to CORE-24: running on a sample, bringing data in, picking
- * work back up, repeating a run, and finding what uses a dataset. Written
- * against the seeded design workspace; a journey that creates data names it
- * uniquely so a re-run reads only what it made.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -18,7 +12,6 @@ import {
 const SAMPLE = '00000000-0000-4000-8000-0000000003d0'
 const SAMPLE_ID = 'SMP-1002'
 const AAV9_PROJECT = '00000000-0000-4000-8000-000000000320'
-/** A seeded dataset no experiment is linked to. */
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -81,7 +74,7 @@ test('CORE-19 duplicating an experiment starts a run that follows it', async ({
   await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}\/notebook/)
   await expect(page).not.toHaveURL(new RegExp(original))
   await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}\/notebook/)
-  // The new run links back to the experiment it was made from.
+
   const run = new URL(page.url()).pathname.split('/')[2]
   await open(page, `/experiments/${run}/data/links`)
   await expect(page.getByText(title).first()).toBeVisible()
@@ -95,7 +88,7 @@ test('CORE-23 samples are linked to an experiment from its Samples tab', async (
   await open(page, `/experiments/${id}/samples`)
   await page.getByRole('button', { name: /link a sample/i }).click()
   const picker = page.getByRole('dialog')
-  // A scientist with no history has no recent samples, so they type an ID.
+
   await picker.getByRole('combobox').fill('SMP-1002')
   await picker.getByRole('option', { name: /SMP-1002/ }).click()
   await picker.getByRole('button', { name: /^link/i }).click()

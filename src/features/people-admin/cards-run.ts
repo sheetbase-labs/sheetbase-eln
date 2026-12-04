@@ -6,7 +6,6 @@ import type { FeatureActionResult } from '../define'
 import { PEOPLE_ADMIN_RPC } from './cards'
 import type { PeopleAdminAction } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
 export async function runPeopleAdminAction(
   client: Pick<DataClient, 'rpc'>,
   action: PeopleAdminAction,
@@ -17,7 +16,6 @@ export async function runPeopleAdminAction(
       { ...action.params },
     )
 
-    // The new link is shown once, to the person who pressed the button.
     return {
       openHref: action.openHref ?? undefined,
       note: invitationLink(window.location.origin, made.token),

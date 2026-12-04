@@ -36,8 +36,7 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
     const details = await actor.query(
       "select id,revision,started_on::text,default_reviewer_user_id,agreement_reference from api.projects where display_id='PRJ-0217'",
     )
-    // The seed moves the design timeline forward to the real today, by whole
-    // days, so the start keeps its place relative to the design's dates.
+
     const shifted =
       (Date.parse(`${details.rows[0].started_on}T00:00:00Z`) -
         Date.parse('2026-08-03T00:00:00Z')) /
@@ -51,11 +50,7 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
       'select * from api.project_members($1) order by user_id',
       [details.rows[0].id],
     )
-    // AAV9 access follows the Settings Access matrix: Process Development
-    // leads, Upstream and Downstream may edit, so Tom (Upstream, Downstream)
-    // is a member alongside the named team and the QA group. The seed's
-    // development person (the fixture owner here) joins as the lead's twin,
-    // with the lead's access, so they are a member too.
+
     expect(members.rows.map((row) => row.user_id)).toEqual([
       FIXTURE_USER_ID,
       DESIGN_USER_IDS.gareth,

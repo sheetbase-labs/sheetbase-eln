@@ -41,7 +41,6 @@ import { ReportReadinessPanel } from './-report-readiness'
 import { ReportSections } from './-report-sections'
 import { REPORT_TABS } from './-report-tabs'
 
-/** The tab a URL may ask for; anything else opens the builder. */
 const reportSearchSchema = z.object({
   section: z.enum(REPORT_TABS).optional().catch(undefined),
 })
@@ -60,11 +59,6 @@ export const Route = createFileRoute('/reports/$reportId')({
   component: ReportPage,
 })
 
-/**
- * Reading a report needs view access to its project; generating it needs edit
- * or review access, and checking and changing it need edit access. A report
- * on no project follows the workspace role, which the database still decides.
- */
 function useReportAccess(projectId: string | null | undefined) {
   const permissions = useQuery({
     queryKey: ['project-permissions', 'mine'],

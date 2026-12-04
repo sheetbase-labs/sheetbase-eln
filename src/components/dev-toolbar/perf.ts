@@ -2,15 +2,15 @@ import * as React from 'react'
 
 export interface PerfReadout {
   fps: number | null
-  /** Largest contentful paint, ms. */
+
   lcp: number | null
-  /** Cumulative layout shift. */
+
   cls: number
-  /** Slowest interaction so far, ms. */
+
   inp: number | null
   longTasks: number
   longTaskMs: number
-  /** Used JS heap in MB (Chromium only). */
+
   heapMb: number | null
   domNodes: number
 }
@@ -20,19 +20,16 @@ interface LayoutShiftEntry extends PerformanceEntry {
   readonly hadRecentInput: boolean
 }
 
-/** The DOM types do not declare the layout-shift fields on `PerformanceEntry`. */
 function isLayoutShiftEntry(
   entry: PerformanceEntry,
 ): entry is LayoutShiftEntry {
   return 'value' in entry && 'hadRecentInput' in entry
 }
 
-/** Chromium reports used JS heap size on `performance`; no standard type declares it. */
 interface ChromiumPerformance extends Performance {
   readonly memory?: { readonly usedJSHeapSize: number }
 }
 
-/** The metrics gathered between two readouts. */
 interface PerfSamples {
   lcp: number | null
   cls: number
@@ -52,7 +49,6 @@ const empty: PerfReadout = {
   domNodes: 0,
 }
 
-/** `PerformanceObserverInit` plus the Event Timing spec's `durationThreshold`. */
 interface PerfObserverInit extends PerformanceObserverInit {
   durationThreshold?: number
 }
@@ -71,16 +67,10 @@ function observe(
 
     return observer
   } catch {
-    // The browser does not report this metric.
     return null
   }
 }
 
-/**
- * Live performance numbers for the toolbar: frame rate, the Web Vitals this
- * page has seen so far, long tasks, memory and DOM size. Sampled once a second,
- * and only while `enabled`.
- */
 export function usePerf(enabled: boolean): PerfReadout {
   const [readout, setReadout] = React.useState<PerfReadout>(empty)
 
@@ -164,7 +154,6 @@ export function usePerf(enabled: boolean): PerfReadout {
   return readout
 }
 
-/** Good, needs work, poor: the Web Vitals thresholds, for colouring a number. */
 export function grade(
   metric: 'lcp' | 'cls' | 'inp' | 'fps',
   value: number | null,

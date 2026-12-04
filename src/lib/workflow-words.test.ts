@@ -48,7 +48,7 @@ describe('a lab’s own status words', () => {
 
     expect(customStatusCategory('shipped', 'report')).toBe('done')
     expect(statusIsIn('report', 'shipped', 'done', ['approved'])).toBe(true)
-    // A status the workflow no longer names keeps its built-in meaning.
+
     expect(statusIsIn('report', 'approved', 'done', ['approved'])).toBe(true)
     expect(statusIsIn('report', 'doing', 'done', ['approved'])).toBe(false)
   })

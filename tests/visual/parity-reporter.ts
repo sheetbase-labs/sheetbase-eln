@@ -11,7 +11,6 @@ import {
   DESIGN_STATES,
 } from './design-states'
 
-/** Count only executed, successful full-screen comparisons as parity. */
 export default class ParityReporter implements Reporter {
   private results = new Map<string, TestResult['status']>()
 

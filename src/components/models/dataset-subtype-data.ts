@@ -31,7 +31,6 @@ export async function fetchMeasurementTables(
   }))
 }
 
-/** The tables above `id`, nearest first. */
 export function tableAncestors(
   tables: readonly MeasurementTable[],
   id: string,
@@ -89,7 +88,6 @@ const COLUMN_TYPES = {
   reference: t('library.models.datasetSubtypeUi.reference'),
 }
 
-// Display-only projection. Never rewrite or guess scientific quantity metadata.
 const inheritedColumnQuantitySchema = z
   .object({
     symbol: z.string().optional().catch(undefined),
@@ -122,7 +120,6 @@ export function columnTypeLabel(
   return unit ? `${type} · ${unit}` : type
 }
 
-/** Each ancestor's published columns, from the top of the chain down. */
 export async function fetchInheritedColumns(
   client: DataClient,
   tables: readonly MeasurementTable[],

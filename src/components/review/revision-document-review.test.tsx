@@ -29,8 +29,6 @@ import {
 
 import { RevisionDocumentReview } from './revision-document-review'
 
-// Production notebook clients capture fetch at import time. Control only their
-// HTTP transport; the real notebook previews and DataClient still run.
 const transport = vi.hoisted(() => {
   const fetcher = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', fetcher)
@@ -92,18 +90,15 @@ describe('RevisionDocumentReview', () => {
       />,
     )
 
-    // Insertion: the added block reads inside <ins>.
     const inserted = screen.getByText(
       'Harvest at 72 h and measure genome titre.',
     )
 
     expect(inserted.closest('ins')).not.toBeNull()
 
-    // Deletion: the removed block keeps its frozen text inside <del>.
     const deleted = screen.getByText('Remove after review.')
     expect(deleted.closest('del')).not.toBeNull()
 
-    // Inline marks for the changed sentence.
     expect(screen.getByLabelText('Removed text').textContent).toBe(
       'Cells were seeded at 2.0 × 10⁶ cells/mL.',
     )
@@ -111,12 +106,10 @@ describe('RevisionDocumentReview', () => {
       'Cells were seeded at 2.0 × 10⁶ cells/mL and transfected at 1.0 µg DNA/mL.',
     )
 
-    // Unchanged content renders plainly: no marks, no change gutter.
     const unchanged = blockSection(container, 'block-objective')
     expect(unchanged.querySelector('ins, del, [data-doc-gutter]')).toBeNull()
     expect(screen.getByText('Measure virus stability at 4 °C.')).toBeTruthy()
 
-    // One gutter bar per changed block, and the change card sits inside the block.
     expect(container.querySelectorAll('[data-doc-gutter]')).toHaveLength(3)
     expect(
       blockSection(container, 'block-method').querySelector(
@@ -145,7 +138,6 @@ describe('RevisionDocumentReview', () => {
       />,
     )
 
-    // Location → comment: the block's marker focuses the comment card.
     const marker = screen.getByRole('button', {
       name: /Show 1 comment on/,
     })
@@ -155,7 +147,6 @@ describe('RevisionDocumentReview', () => {
       'comment-block',
     )
 
-    // Comment → location: the card's action focuses the block it is about.
     fireEvent.click(
       screen.getByRole('button', { name: /Show the place this comment/ }),
     )
@@ -213,8 +204,7 @@ describe('RevisionDocumentReview', () => {
     expect(region.textContent).toContain(
       'Written against a different comparison revision.',
     )
-    // Nothing is re-anchored: neither thread renders beside the block or change
-    // it was originally written against.
+
     expect(container.querySelectorAll('[data-comment-id]')).toHaveLength(2)
     expect(
       blockSection(container, 'block-method').querySelector(
@@ -472,7 +462,6 @@ describe('RevisionDocumentReview', () => {
       />,
     )
 
-    // The diff owner reads the identity first; the preview adapter reads it next.
     expect(hints).toEqual(['string', 'string'])
     expect(screen.getByText('Measure virus stability at 4 °C.')).toBeTruthy()
   })

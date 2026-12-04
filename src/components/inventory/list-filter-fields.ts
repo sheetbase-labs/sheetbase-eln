@@ -8,13 +8,6 @@ import { t } from '#/copy'
 import { cellKind, filterCell } from '#/lib/list-filter'
 import type { FilterRecord } from '#/lib/list-filter'
 
-/**
- * The columns a list offers to filter by. A list names the ones it has, with
- * the type that decides the operators and the value picker: text gets
- * "contains", numbers and dates get ranges, a status or a person gets a list
- * to choose from. Project and Person look themselves up as the person types.
- */
-
 export const textFilter = (id: string, label: string): SheetbaseField => ({
   id,
   label,
@@ -39,7 +32,6 @@ export const flagFilter = (id: string, label: string): SheetbaseField => ({
   dataType: 'boolean',
 })
 
-/** A column with a fixed set of values: a status, a kind, a stage. */
 export function choiceFilter(
   id: string,
   label: string,
@@ -53,7 +45,6 @@ export function choiceFilter(
   }
 }
 
-/** The fields every record list can add: Project and Owner. */
 export function useRecordFilterFields(): {
   project: SheetbaseField
   owner: SheetbaseField
@@ -79,20 +70,13 @@ export function useRecordFilterFields(): {
   )
 }
 
-/** "storage_temp" reads "Storage temp". */
 function humanKey(key: string): string {
   const spaced = key.replaceAll(/[_-]+/g, ' ').trim()
 
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-/**
- * The fields a model adds to its records, read from the values a list holds:
- * each key becomes a filter field typed by what it stores (a number, a date, a
- * yes/no, or text). A key whose values are all empty is left out.
- */
 export function customValueFields(
-  // A model's stored field values are any JSON; `filterCell` reads each one.
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   rows: readonly (Readonly<Record<string, unknown>> | null | undefined)[],
   prefix = 'fields.',
@@ -117,9 +101,7 @@ export function customValueFields(
   }))
 }
 
-/** A row's model values under the same ids `customValueFields` gave them. */
 export function customValueRecord(
-  // A model's stored field values are any JSON; `filterCell` reads each one.
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   values: Readonly<Record<string, unknown>> | null | undefined,
   prefix = 'fields.',
@@ -132,11 +114,6 @@ export function customValueRecord(
   )
 }
 
-/**
- * A choice field whose options are the distinct values the rows hold: a
- * status, a supplier, a location. Sorted, so the picker reads the same order
- * every time.
- */
 export function choicesFrom<T>(
   id: string,
   label: string,

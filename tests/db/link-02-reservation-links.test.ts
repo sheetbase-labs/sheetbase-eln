@@ -1,7 +1,3 @@
-/**
- * LINK-02: reserving a sample for an experiment links the experiment to the
- * sample in `record_links`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

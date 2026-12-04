@@ -13,16 +13,6 @@ import { savedSearchQueryKey } from '#/lib/search'
 import type { SavedQuery } from '#/lib/search'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Searching and picking records (`src/components/search/`,
- * `src/components/record-picker/`): the saved-searches popover, the icon a
- * result leads with, the experiment picker and the record picker.
- *
- * The record picker reads the workspace search through a client built when
- * the module loads, so a story cannot hand it results; with no server behind
- * Storybook it shows its failed-search state, which is recorded in
- * `docs/development/storybook-coverage.md`.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-000000000001'
 
 const saved = (
@@ -88,7 +78,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** The popover on a results page: save the current search, jump to a recent one. */
 export const Saved: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -105,7 +94,6 @@ export const Saved: Story = {
   ),
 }
 
-/** No saved searches yet. */
 export const SavedEmpty: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -122,7 +110,6 @@ export const SavedEmpty: Story = {
   ),
 }
 
-/** The icons results lead with: records by kind, then other object types. */
 export const ResultIcons: Story = {
   render: () => (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-label">
@@ -170,7 +157,6 @@ function Experiment({ initial }: { initial: string }) {
   )
 }
 
-/** The experiment picker over a list the page already holds. */
 export const ExperimentChoose: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -179,7 +165,6 @@ export const ExperimentChoose: Story = {
   ),
 }
 
-/** A chosen experiment names itself in the field. */
 export const ExperimentChosen: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -188,7 +173,6 @@ export const ExperimentChosen: Story = {
   ),
 }
 
-/** The record picker panel with no server behind it: its failed-search state. */
 export const Picker: Story = {
   render: () => (
     <div className="flex h-[420px] w-[560px] flex-col rounded-md border border-border">
@@ -197,7 +181,6 @@ export const Picker: Story = {
   ),
 }
 
-/** A picker limited to samples and experiments, as the pool dialog offers it. */
 export const PickerLimited: Story = {
   render: () => (
     <div className="flex h-[420px] w-[560px] flex-col rounded-md border border-border">
@@ -212,7 +195,6 @@ export const PickerLimited: Story = {
   ),
 }
 
-/** The picker as a dialog. */
 export const PickerInDialog: Story = {
   render: () => (
     <RecordPickerDialog

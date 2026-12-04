@@ -1,22 +1,3 @@
-/**
- * Runs the data and search points of a plugin: importers, exporters, previews,
- * search providers, connectors, checks, same-thing rules and event reactions.
- * Server-only.
- *
- * Each goes through the same gate as every plugin call (`openExtensionPoint`:
- * the plugin is enabled in this workspace and an administrator has that part
- * switched on), the Python runs in the isolated runner with no network and no
- * database, the answer is checked before anything uses it, and the call is
- * written to the workspace's change log as `extension.invoked`. A plugin only
- * sees what a call hands it, and nothing it returns is trusted: tables are
- * bounded, text is length-limited, and every failure reaches the person as a
- * plain sentence.
- *
- * A connector cannot reach the network from the runner, so it works in two
- * steps: the plugin says which requests to make, this module makes them (only
- * to hosts the connector declared, only over HTTPS) and the plugin turns the
- * answers into rows.
- */
 import { z } from 'zod'
 
 import { validateConnectorEndpointUrl } from '../connectors/enterprise/host-policy.server'
@@ -52,7 +33,6 @@ import type {
   ExtensionStorageRuleDeclaration,
 } from './data-points'
 
-/** One row a plugin returns or reads: JSON values keyed by column name. */
 type Row = Record<string, JsonValue>
 
 export const IMPORT_MAX_CONTENT_BYTES =
@@ -102,7 +82,6 @@ export type Declarations = {
   'storage-rules': ExtensionStorageRuleDeclaration
 }
 
-/** Opens the plugin and the declaration, runs `work`, audits the outcome. */
 export async function withItem<
   TPoint extends keyof Declarations & DataItemPoint,
   T,
@@ -124,8 +103,7 @@ export async function withItem<
   )
 
   // SAFETY: `point` is one of the manifest's contribution keys, and every
-  // entry under it was declared with this shape when the package was installed
-  // (the install gate validates each contribution against its own schema).
+
   const declaration = (
     resolved.manifest.contributions[point] as
       Array<Declarations[TPoint] & { id: string }> | undefined
@@ -174,10 +152,6 @@ function columnsOf(rows: Row[]): string[] {
   return [...seen]
 }
 
-// ---------------------------------------------------------------------------
-// Importers.
-// ---------------------------------------------------------------------------
-
 export interface ImportedTable {
   columns: string[]
   rows: Row[]
@@ -187,7 +161,7 @@ export async function runExtensionImporter(
   args: Caller & {
     importerId: string
     filename: string
-    /** The file as text, or base64 when the importer is declared `base64`. */
+
     content: string
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -195,12 +169,6 @@ export async function runExtensionImporter(
   return readFileWithPlugin('importers', args.importerId, args, deps)
 }
 
-/**
- * An instrument parser reads the file an instrument writes. It is run like an
- * importer; the difference is that the file must also carry the text the
- * parser declared in `contains` (checked on text files), so two parsers can
- * share an extension and each take only its own instrument's files.
- */
 export async function runExtensionInstrumentParser(
   args: Caller & {
     parserId: string
@@ -272,10 +240,6 @@ async function readFileWithPlugin(
   return { ...value, durationMs }
 }
 
-// ---------------------------------------------------------------------------
-// Exporters.
-// ---------------------------------------------------------------------------
-
 export interface ExportedFile {
   filename: string
   mime: string
@@ -286,7 +250,7 @@ export interface ExportedFile {
 export async function runExtensionExporter(
   args: Caller & {
     exporterId: string
-    /** The name the file gets, without the extension. */
+
     name: string
     rows: Row[]
     options: unknown
@@ -334,10 +298,6 @@ export async function runExtensionExporter(
 
   return { ...value, durationMs }
 }
-
-// ---------------------------------------------------------------------------
-// File previews.
-// ---------------------------------------------------------------------------
 
 const previewAnswer = z.union([
   z.strictObject({
@@ -404,18 +364,12 @@ export async function runExtensionPreview(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Search providers.
-// ---------------------------------------------------------------------------
-
-/** What a search provider is handed: the query, the documents, and a stage if set. */
 interface SearchProviderInput {
   query: string
   documents: SearchDocument[]
   stage?: string
 }
 
-/** What a provider is handed for each record it looks through. */
 export interface SearchDocument {
   id: string
   type: string
@@ -440,19 +394,14 @@ export interface SearchHit {
   snippet: string | null
 }
 
-/**
- * A provider can also ask the app to rank what a hook put in one of the
- * plugin's own indexes (see `index` in a hook's answer): by a vector, by
- * words, or both. The app does the ranking, as the person searching.
- */
 const nearestAnswer = z
   .strictObject({
     index: z.string().regex(INDEX_NAME_RE),
     vector: z.array(z.number().finite()).min(1).optional(),
     text: z.string().optional(),
-    /** How many of the index's closest entries to take; the plugin's choice. */
+
     limit: z.number().int().positive().optional(),
-    /** Hand those records back to the provider to check and score. */
+
     verify: z.boolean().optional(),
   })
   .refine((value) => value.vector || (value.text ?? '').trim() !== '', {
@@ -477,7 +426,7 @@ export async function runExtensionSearch(
     providerId: string
     query: string
     documents: SearchDocument[]
-    /** `plan` asks an indexed provider what to look up; `rank` hands it what the index found. */
+
     stage?: 'plan' | 'rank'
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -496,8 +445,6 @@ export async function runExtensionSearch(
 
       const known = new Set(documents.map((document) => document.id))
 
-      // The stage names which question of a multi-stage search this is; the
-      // plugin is handed it only when the person's search set one.
       const stageInput: SearchProviderInput = {
         query: args.query,
         documents,
@@ -539,7 +486,6 @@ export async function runExtensionSearch(
         }
       }
 
-      // A provider can only point at records it was handed.
       return {
         hits: parsed.data
           .filter((hit) => known.has(hit.id))
@@ -556,10 +502,6 @@ export async function runExtensionSearch(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Checks.
-// ---------------------------------------------------------------------------
-
 const checkAnswer = z.strictObject({
   status: z.enum(['pass', 'warn', 'fail']),
   message: z.string().min(1).max(300),
@@ -573,13 +515,11 @@ export interface CheckOutcome {
   durationMs: number
 }
 
-/** A table block's payload: column headings and the cell grid beneath them. */
 const tablePayloadSchema = z.object({
   columns: z.array(z.coerce.string()).optional(),
   rows: z.array(z.array(z.coerce.string().nullish())).optional(),
 })
 
-/** A table block (`columns` headings, `rows` arrays) as one object per row, by input name. */
 export function tableToCheckRows<Payload>(
   payload: Payload,
   declaration: ExtensionCheckDeclaration,
@@ -631,9 +571,9 @@ export function tableToCheckRows<Payload>(
 export async function runExtensionCheck(
   args: Caller & {
     checkId: string
-    /** The bound columns, by the names the check declared. */
+
     rows?: Row[]
-    /** Or a table block's payload and which column each input reads. */
+
     table?: { payload: unknown; columns: Record<string, string> }
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -666,10 +606,6 @@ export async function runExtensionCheck(
 
   return { ...value, durationMs }
 }
-
-// ---------------------------------------------------------------------------
-// Same-thing rules.
-// ---------------------------------------------------------------------------
 
 export async function runExtensionSamenessKey(
   args: Caller & { keyId: string; values: unknown },
@@ -710,23 +646,18 @@ export async function runExtensionSamenessKey(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Event reactions.
-// ---------------------------------------------------------------------------
-
 export interface HookNote {
   title: string
   body: string | null
 }
 
-/** What a plugin answered after an event or a save. Notes are parsed here; the rest is applied by the caller. */
 export type HookAnswer = AfterAnswer
 
 export async function runExtensionEventHook(
   args: Caller & {
     hookId: string
     event: { name: string; entityType: string; entityId: string; data: unknown }
-    /** The record the event is about, so the plugin can see it. */
+
     record?: RecordSnapshot | null
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -766,26 +697,22 @@ export async function runExtensionEventHook(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Save and upload hooks.
-// ---------------------------------------------------------------------------
-
 export interface RecordHookInput {
   when: 'created' | 'edited' | 'uploaded' | 'status-changed'
-  /** What the record is (or will be, for a hook that runs before the save). */
+
   record: RecordSnapshot
-  /** The record as it was; null for a new one. */
+
   previous: RecordSnapshot | null
-  /** Names of the fields that changed. */
+
   changed: string[]
-  /** Before and after, for the fields the change log records (title, status, folder). */
+
   changes: Record<string, { from: unknown; to: unknown }>
   file?: {
     name: string
     media_type: string
     byte_size: number
     checksum: string | null
-    /** The contents, in the encoding the hook asked for. Absent when it asked for none. */
+
     content?: string
     encoding?: 'text' | 'base64'
   } | null
@@ -853,10 +780,6 @@ export async function runExtensionRecordHook(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Connectors.
-// ---------------------------------------------------------------------------
-
 const requestPlan = z.strictObject({
   requests: z
     .array(
@@ -874,7 +797,6 @@ const requestPlan = z.strictObject({
     .max(CONNECTOR_MAX_REQUESTS),
 })
 
-/** Headers a plugin may not set: the app speaks for itself on those. */
 export const FORBIDDEN_HEADERS = new Set([
   'host',
   'cookie',
@@ -917,7 +839,6 @@ export const defaultFetch: ConnectorFetch = async (url, init) => {
 
   const response = await fetch(url, request)
 
-  // A redirect could lead off the approved host; a plugin names the final URL.
   if (response.status >= 300 && response.status < 400)
     throw new ExtensionRunError(
       'redirected',
@@ -955,13 +876,11 @@ export const defaultFetch: ConnectorFetch = async (url, init) => {
   return { status: response.status, body }
 }
 
-/** The request a connector may make: the approved URL and the headers to send. */
 export interface CheckedConnectorRequest {
   url: URL
   headers: Record<string, string>
 }
 
-/** Checks one request a plugin asked for against what the connector declared. */
 export function checkConnectorRequest(
   declaration: Pick<ExtensionConnectorDeclaration, 'hosts'>,
   request: { url: string; headers?: Record<string, string> },
@@ -1006,7 +925,7 @@ export async function runExtensionConnector(
   args: Caller & {
     connectorId: string
     parameters: unknown
-    /** What the person typed for the connector's settings; never stored. */
+
     settings: Record<string, string>
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -1040,7 +959,6 @@ export async function runExtensionConnector(
           .map((setting) => [setting.name, given(setting.name)]),
       )
 
-      // 1. The plugin says which requests to make.
       const planned = await runPackage(deps, args.workspaceId, resolved, {
         inputs: {},
         parameters: {
@@ -1057,7 +975,6 @@ export async function runExtensionConnector(
           'The plugin’s request plan isn’t a list of requests (url, optional headers).',
         )
 
-      // 2. The app makes them, to the declared hosts and nowhere else.
       const checked = plan.data.requests.map((request) =>
         checkConnectorRequest(declaration, request),
       )
@@ -1103,7 +1020,6 @@ export async function runExtensionConnector(
         clearTimeout(timer)
       }
 
-      // 3. The plugin turns the answers into rows.
       const parsed = await runPackage(deps, args.workspaceId, resolved, {
         inputs: {},
         parameters: {
@@ -1123,14 +1039,9 @@ export async function runExtensionConnector(
   return { ...value, durationMs }
 }
 
-// ---------------------------------------------------------------------------
-// Barcode formats.
-// ---------------------------------------------------------------------------
-
 export const BARCODE_MAX_MODULES = 4000
 export const BARCODE_MAX_SIDE = 160
 
-/** A code ready to draw: it is data, so no plugin code ever runs where it is shown. */
 export type BarcodeDrawing =
   { kind: 'bars'; modules: string } | { kind: 'grid'; rows: string[] }
 
@@ -1207,7 +1118,6 @@ const decodedAnswer = z.strictObject({
   value: z.string().min(1).max(200).nullable(),
 })
 
-/** Turns the text a scanner read into the value the plugin says it stands for, or null when it is not one of its codes. */
 export async function runExtensionBarcodeParse(
   args: Caller & { formatId: string; text: string },
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -1247,10 +1157,6 @@ export async function runExtensionBarcodeParse(
   return value
 }
 
-// ---------------------------------------------------------------------------
-// Label formats.
-// ---------------------------------------------------------------------------
-
 export const LABEL_MAX_LINES = 12
 
 export interface LabelLine {
@@ -1276,7 +1182,7 @@ export async function runExtensionLabelFormat<
   args: Caller & {
     formatId: string
     kind: string
-    /** The record's fields; the plugin reads the ones its format names. */
+
     record: Fields
     template: { widthMm: number; heightMm: number }
   },
@@ -1324,22 +1230,17 @@ export async function runExtensionLabelFormat<
   return { lines: value, durationMs }
 }
 
-// ---------------------------------------------------------------------------
-// Storage rules.
-// ---------------------------------------------------------------------------
-
 export interface StorageRulePlace {
-  /** The names above the position, outermost first: site, room, unit, shelf, rack, box. */
   path: string[]
-  /** The box's own name, or the typed place for a place that isn't in the storage setup. */
+
   box: string | null
-  /** A1, B7 … or null for a typed place. */
+
   position: string | null
-  /** The coldest and warmest the place is kept at, in °C, when known. */
+
   temperatureC: { min: number | null; max: number | null } | null
-  /** The kind of unit above it (freezer, fridge, incubator …) when known. */
+
   unitType: string | null
-  /** How many positions the box has and how many are taken, when it is a box. */
+
   capacity: number | null
   held: number | null
 }
@@ -1359,7 +1260,7 @@ export async function runExtensionStorageRule<
 >(
   args: Caller & {
     ruleId: string
-    /** The sample's fields; the plugin reads the ones its rule names. */
+
     sample: Fields
     to: StorageRulePlace
     from: string | null

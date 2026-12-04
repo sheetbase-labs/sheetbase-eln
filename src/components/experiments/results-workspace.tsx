@@ -65,7 +65,6 @@ interface Decision {
   action: React.ReactNode
 }
 
-/** The experiment's outputs, as the board lists them down the left. */
 function OutputList({
   outputs,
   selectedKey,
@@ -129,7 +128,6 @@ function OutputList({
   )
 }
 
-/** The decision the experiment reached, with the action that records it. */
 function DecisionPane({ decision }: { decision: Decision }) {
   return (
     <div className="flex flex-col gap-3">
@@ -149,7 +147,6 @@ function DecisionPane({ decision }: { decision: Decision }) {
   )
 }
 
-/** The table output: one row per series, one column per numeric field. */
 function SummaryPane({
   title,
   summary,
@@ -242,7 +239,6 @@ function SummaryPane({
   )
 }
 
-/** A figure output: the cited analysis, drawn from its source dataset. */
 function FigurePane({
   title,
   view,
@@ -317,7 +313,6 @@ function FigurePane({
   )
 }
 
-/** The middle of the board: whichever output is selected. */
 function ResultsBody({
   selected,
   decision,
@@ -389,7 +384,6 @@ function ResultsBody({
   return <Muted>{t('projects.resultsWorkspace.nothing')}</Muted>
 }
 
-/** What the selected output read, its rules, and where it came from. */
 function ResultDetails({
   view,
   datasetName,
@@ -491,14 +485,6 @@ function ResultDetails({
   )
 }
 
-/**
- * The ExpResults board: the experiment's outputs down the left (figures and
- * tables from the analyses it cites, then the decision), the selected output
- * in the middle, and its data, rules and provenance on the right. A figure is
- * the cited analysis rendered live from its source dataset; the table
- * summarises the same rows by series. Flagged values stay out of both unless
- * the rule is switched off.
- */
 export function ResultsWorkspace({
   expId,
   views,
@@ -567,7 +553,6 @@ export function ResultsWorkspace({
   const queryClient = useQueryClient()
   const notebookBlocks = useNotebookAnalysisBlocks(expId)
 
-  // A figure already in the notebook is found by the title it was cited under.
   const inNotebook = Boolean(
     selectedView &&
     notebookBlocks.data?.some(

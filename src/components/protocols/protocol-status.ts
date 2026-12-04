@@ -1,14 +1,8 @@
-/**
- * The status vocabulary the protocols registry and the protocol page render
- * (ADR-0011's component). Data rather than markup, so both screens paint a
- * protocol status the same way.
- */
 import { t } from '#/copy'
 
 import type { Tone } from '#/components/ui/status'
 import { statusWord } from '#/lib/status-words'
 
-/** How a protocol status is painted and named. */
 export interface ProtocolStatus {
   tone: Tone
   label: string

@@ -48,11 +48,6 @@ import type {
 } from './-instrument-page-state'
 import type { instrumentIntake } from './-instrument-summary-data'
 
-/**
- * The instrument record once its reads have answered, on the shared record
- * page: Details (how data gets in, who may run it), Bookings, Calibration,
- * Service, Data and History, with its other fields in the side panel.
- */
 export function InstrumentRecord({
   instrument,
   intake,

@@ -26,11 +26,6 @@ import type {
   PipelineConnectionProposeToolName,
 } from './cards'
 
-/**
- * Cards for pipeline connections (see `cards.ts`). Each builder finds the
- * connection the model named under the person's own access and returns a card
- * that says exactly what changes. Nothing is written here.
- */
 export type PipelineConnectionOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 

@@ -4,12 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Sheet, SheetContent } from './sheet'
 
-/**
- * On an iPhone a bottom sheet sits on the home indicator, so it must pad by the
- * safe area (or by `--kb-safe-bottom` while the keyboard hook is running). The
- * assistant's message box has been covered twice when this padding went
- * missing.
- */
 describe('SheetContent bottom edge', () => {
   afterEach(cleanup)
 

@@ -1,18 +1,3 @@
-/**
- * Keeps a workspace's open tables up to date.
- *
- * One pass reads what the person who turned open tables on can see (model
- * views and dataset versions), writes Parquet files for whatever changed to
- * the configured file store, and records each change as a DuckLake snapshot in
- * the workspace's catalogue (see ducklake.ts). It runs off the request path,
- * from the scheduler in lake-scheduler.server.ts or when someone asks for a
- * refresh.
- *
- * Row-level security is applied at export time: every read happens as the
- * person the tables are written as, so the lake holds exactly what that person
- * can see. Anyone with a lake login reads all of it. That is why only roles
- * with data access can turn it on or hold a login.
- */
 import { createHash, randomUUID } from 'node:crypto'
 import type { QueryResultRow } from 'pg'
 import { z } from 'zod'
@@ -34,7 +19,7 @@ export interface LakeConnection {
 export interface LakeRefreshDeps {
   connect: () => Promise<LakeConnection & { end: () => Promise<void> }>
   storage: ObjectStorage
-  /** Public address of the app, used for the catalogue's data path. */
+
   baseUrl: string
 }
 
@@ -45,26 +30,24 @@ export interface LakeRefreshResult {
   failed: number
 }
 
-/** Rows read for one table in one pass; a bigger table is not written. */
 export const LAKE_MAX_ROWS = 2_000_000
 
-/** Dataset versions written per table per pass; the rest follow next pass. */
 const VERSIONS_PER_PASS = 25
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024
 
 interface LakeSource {
   kind: 'model_view' | 'dataset'
-  /** Stable key within the workspace. */
+
   key: string
   label: string
   tableName: string
-  /** Changes whenever the content may have changed. */
+
   fingerprint: string
   columns: LakeColumn[]
   labels: Array<{ key: string; label: string; unit: string | null }>
-  /** Reads every row, as lists aligned with `columns`. */
+
   rows: () => Promise<unknown[][]>
-  /** For a dataset: one entry per version, oldest first. */
+
   versions?: Array<{
     id: string
     label: string
@@ -86,7 +69,6 @@ interface LakeTableRow extends QueryResultRow {
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 
-/** A column or table name Parquet readers and SQL both accept. */
 export function lakeName(raw: string, fallback: string): string {
   const cleaned = raw
     .toLowerCase()
@@ -138,7 +120,6 @@ function datasetType(logicalType: string): LakeType {
   }
 }
 
-/** One value read from a data view or a dataset page; pg gives dates for timestamptz. */
 type LakeCellValue =
   | string
   | number
@@ -150,7 +131,6 @@ type LakeCellValue =
 
 const jsonObject = z.record(z.string(), z.json())
 
-/** Arrays and objects (a field that holds several values) become JSON text. */
 function cell(value: LakeCellValue): string | LakeCellValue {
   if (value === null) return value
 
@@ -169,8 +149,6 @@ async function asExporter<T>(
   await conn.query('BEGIN READ ONLY')
 
   try {
-    // Reads run with the least privilege that can read the reporting views, and
-    // row level security sees the exporter's claims.
     const ready = (
       await conn.query<{ ready: boolean }>(
         `SELECT internal.reporting_ready() AS ready`,
@@ -203,7 +181,6 @@ interface ViewInfo {
   columns: Array<{ name: string; type: string }>
 }
 
-/** What views the workspace has and their columns; read before the role switch. */
 async function discoverViews(
   conn: LakeConnection,
   workspaceId: string,
@@ -475,7 +452,7 @@ async function writeFiles(
     await deps.storage.putStream(
       lakeFileKey(workspaceId, tableName, name),
       // SAFETY: `parquet.bytes` is a plain `Uint8Array` view of a Node buffer; a
-      // Blob part accepts any array buffer view, whatever buffer backs it.
+
       new Blob([parquet.bytes as BlobPart]).stream(),
       MAX_FILE_BYTES,
     )
@@ -491,7 +468,6 @@ async function writeFiles(
   return files
 }
 
-/** One pass for one workspace. */
 export async function refreshWorkspaceLake(
   deps: LakeRefreshDeps,
   input: { workspaceId: string; exporterUserId: string },
@@ -516,7 +492,6 @@ export async function refreshWorkspaceLake(
       )
     ).rows[0].s
 
-    // What the exporter may see right now.
     const views = await discoverViews(conn, workspaceId)
 
     const sources = await asExporter(
@@ -621,7 +596,6 @@ export async function refreshWorkspaceLake(
       }
     }
 
-    // Tables whose source is gone, or no longer visible to the exporter.
     const live = new Set(sources.map((s) => `${s.kind}:${s.key}`))
 
     for (const row of known) {
@@ -684,7 +658,6 @@ async function writeSource(
   const snapshots = [...(knownRow?.snapshots ?? [])]
 
   if (source.kind === 'dataset' && source.versions) {
-    // Every dataset version is a snapshot of the table, oldest first.
     const done = new Set(snapshots.map((s) => s.versionId))
 
     const pending = source.versions
@@ -732,7 +705,6 @@ async function writeSource(
     }
 
     if (pending.length === 0) {
-      // Nothing new; keep the fingerprint current.
       await conn.query(
         `UPDATE api.lake_tables SET source_fingerprint = $2, updated_at = now() WHERE id = $1`,
         [knownRow?.id, source.fingerprint],
@@ -809,7 +781,7 @@ async function writeSource(
       JSON.stringify(snapshots),
       tableId,
       snapshotId,
-      // A dataset with versions still to write is looked at again next pass.
+
       source.kind === 'dataset' &&
       source.versions &&
       snapshots.length < source.versions.length

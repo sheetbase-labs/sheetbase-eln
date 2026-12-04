@@ -1,23 +1,7 @@
-/**
- * Reading a plate by a standard curve: what an ELISA, a protein or DNA assay
- * asks for. The plate has standards of known concentration; a curve is fitted
- * to their readings, and each sample's reading is read back off it as a
- * concentration, multiplied by how far the sample was diluted. The answer is a
- * number per sample ("7.3 × 10¹¹ cp/mL"), not a hit.
- *
- * Whether a plate is read this way is the assay's choice (`config.method`,
- * remembered on its design), not something guessed from the file or the name.
- *
- * Nothing here guesses: with too few standards, a curve that will not fit, or a
- * reading outside what the standards cover, the sample says so and carries no
- * concentration.
- */
-
 import { curveInverse, curveValue, fitCurve } from './curve-fit'
 import type { CurveModel, CurveParameters } from './curve-fit'
 import { summaryStats } from './stats'
 
-/** The wells of one plate this module needs: roles and concentrations. */
 export interface QuantifyWell {
   wellCode: string
   role: string
@@ -25,16 +9,15 @@ export interface QuantifyWell {
   sampleLabel?: string | null
   concentration?: number | null
   concentrationUnit?: string | null
-  /** How far the sample in this well was diluted (1 = neat). */
+
   dilution?: number | null
 }
 
 export interface StandardPoint {
-  /** The concentration of the standard. */
   x: number
-  /** Its mean reading. */
+
   y: number
-  /** Wells behind the mean. */
+
   n: number
 }
 
@@ -45,10 +28,10 @@ export interface StandardCurve {
   unit: string | null
   r2: number
   converged: boolean
-  /** The lowest and highest standard: the range the curve can be trusted over. */
+
   lo: number
   hi: number
-  /** The curve's reading at the lowest and highest standard. */
+
   yLo: number
   yHi: number
 }
@@ -61,21 +44,21 @@ export interface QuantifiedSample {
   sampleId: string | null
   label: string
   wells: string[]
-  /** Wells that gave a concentration inside the standards' range. */
+
   n: number
-  /** Mean reading of the sample's wells. */
+
   response: number | null
-  /** How far the sample was diluted. */
+
   dilution: number
-  /** What the curve reads, before the dilution is put back. */
+
   concentration: number | null
-  /** The answer: the concentration times the dilution. */
+
   result: number | null
   unit: string | null
-  /** Spread of the per-well answers, in percent. */
+
   cv: number | null
   status: QuantifiedStatus
-  /** Some wells fell outside the range while others did not. */
+
   partlyOutOfRange: boolean
 }
 
@@ -164,7 +147,6 @@ type WellOutcome =
   | { status: 'ok'; concentration: number }
   | { status: 'below_range' | 'above_range' | 'no_signal' }
 
-/** One reading, read off the curve. */
 function readWell(curve: StandardCurve, y: number | null): WellOutcome {
   if (y === null) return { status: 'no_signal' }
   const rising = curve.yHi > curve.yLo
@@ -184,7 +166,6 @@ function readWell(curve: StandardCurve, y: number | null): WellOutcome {
   return { status: 'ok', concentration: x }
 }
 
-/** Quantify every sample of a plate against the plate's own standards. */
 export function quantifyPlate(
   wells: readonly QuantifyWell[],
   response: (wellCode: string) => number | null,

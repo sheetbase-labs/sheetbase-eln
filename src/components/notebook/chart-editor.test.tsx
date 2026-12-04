@@ -1,9 +1,3 @@
-/**
- * SCI-004 chart block editor interaction tests. Verifies the editor's
- * dataset/type/field controls drive saves, freeze/unfreeze actions call
- * the lifecycle callbacks, frozen state disables controls, and all
- * controls are keyboard-accessible with proper labels, using real query providers.
- */
 import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -214,7 +208,7 @@ describe('BlockEditor — chart: dataset and type controls', () => {
       )
     })
     await choose(user, 'Dataset', /Stability readings/)
-    // Wait for the columns query to resolve so field options appear.
+
     await waitFor(() => {
       expect(screen.getByLabelText('X field')).toBeTruthy()
     })
@@ -291,7 +285,7 @@ describe('BlockEditor — chart: dataset and type controls', () => {
     expect(typeSelect.value).toBe('line')
     await user.selectOptions(typeSelect, 'scatter')
     expect(typeSelect.value).toBe('scatter')
-    // Selecting bar also works.
+
     await user.selectOptions(typeSelect, 'bar')
     expect(typeSelect.value).toBe('bar')
   })
@@ -308,7 +302,7 @@ describe('BlockEditor — chart: field mapping controls', () => {
         save={okSave}
       />,
     )
-    // Wait for column options to load.
+
     await waitFor(() => {
       const sel = screen.getByLabelText('X field')
       expect(sel.innerHTML).toContain('c3')

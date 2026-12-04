@@ -19,12 +19,6 @@ import { requireBuiltInModel } from '#/lib/built-in-models'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import { WORKSPACE_ID, experimentFields, modelTypes } from './model-fixtures'
 
-/**
- * The page for a built-in model such as Experiment and the fields a workspace
- * added to it (`src/components/models/`): the layout with its header and
- * tabs, the Fields tab, the added-fields panel on an object, and the inputs
- * the create form shows. Reads are seeded into the cache the hooks use.
- */
 const model = requireBuiltInModel('experiment')
 const OBJECT_ID = '0198d970-e266-4000-8000-0000000007e1'
 const active = experimentFields.filter((field) => field.lifecycle !== 'retired')
@@ -88,7 +82,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** The whole page for an admin: header, subtypes, actions and tabs. */
 export const Layout: Story = {
   render: () => (
     <QueryClientProvider client={withFields}>
@@ -103,7 +96,6 @@ export const Layout: Story = {
   ),
 }
 
-/** Without schema rights the Add field button is disabled with the reason. */
 export const LayoutViewer: Story = {
   render: () => (
     <QueryClientProvider client={withFields}>
@@ -118,7 +110,6 @@ export const LayoutViewer: Story = {
   ),
 }
 
-/** The Fields tab: fixed standard fields, then the fields this workspace added. */
 export const FieldsTab: Story = {
   render: () => (
     <QueryClientProvider client={withFields}>
@@ -135,7 +126,6 @@ export const FieldsTab: Story = {
   ),
 }
 
-/** The Add field dialog open over the tab. */
 export const AddFieldDialog: Story = {
   render: () => (
     <QueryClientProvider client={withFields}>
@@ -152,7 +142,6 @@ export const AddFieldDialog: Story = {
   ),
 }
 
-/** No fields added yet: only the standard fields. */
 export const FieldsTabNoAddedFields: Story = {
   render: () => (
     <QueryClientProvider client={bare}>
@@ -169,7 +158,6 @@ export const FieldsTabNoAddedFields: Story = {
   ),
 }
 
-/** The added fields on an object's inspector, with their values and an edit action. */
 export const AddedFieldsInspector: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -181,7 +169,6 @@ export const AddedFieldsInspector: Story = {
   ),
 }
 
-/** The same fields as a page section, read-only. */
 export const AddedFieldsSection: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -198,7 +185,6 @@ export const AddedFieldsSection: Story = {
   ),
 }
 
-/** The inputs the create form generates for added fields, with a validation message. */
 export const AddedFieldInputsForm: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -220,7 +206,6 @@ function FormSection() {
   return <AddedFieldsFormSection draft={draft} showErrors={false} />
 }
 
-/** The create-form block: the type picker and the model's asked fields. */
 export const CreateFormSection: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -232,7 +217,6 @@ export const CreateFormSection: Story = {
   ),
 }
 
-/** The type name of an object, falling back to the model's name. */
 export const TypeName: Story = {
   parameters: { layout: 'centered' },
   render: () => (

@@ -43,7 +43,6 @@ const BALANCES: SampleQuantityBalances = {
   free: 1600,
 }
 
-/** A sample whose unit is unknown: the balance is the only unit source. */
 const NO_UNIT_SAMPLE = {
   id: 's-2',
   identifier: 'SMP-2232',

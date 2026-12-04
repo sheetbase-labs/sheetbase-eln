@@ -1,8 +1,3 @@
-/**
- * Changes to record types and their fields reach the change feed (and so
- * webhooks, the live feed and pipeline triggers), from whichever way they are
- * made. Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -106,12 +101,12 @@ describe('record type and field events', () => {
       `update api.record_models set description = 'Adherent lines' where workspace_id = $1 and key = 'cell_line'`,
       [WS],
     )
-    // A save that changes nothing sends nothing.
+
     await migrator.query(
       `update api.record_models set description = 'Adherent lines' where workspace_id = $1 and key = 'cell_line'`,
       [WS],
     )
-    // Reaching the trigger as a person, so the change has an actor.
+
     await owner
       .query(
         `update api.record_models set name = 'Cell lines' where workspace_id = $1 and key = 'cell_line'`,
@@ -136,8 +131,7 @@ describe('record type and field events', () => {
     expect(version.rows).toHaveLength(1)
     const wires = (await feed(before)).map((event) => event.wire)
     expect(wires).toContain('model.version.created')
-    // Publishing needs an approval; the event for it is `model.version.published`
-    // (a version update whose effect is `published`).
+
     expect(
       mapEventType('record_model_version', 'update', { effect: 'published' }),
     ).toBe('model.version.published')

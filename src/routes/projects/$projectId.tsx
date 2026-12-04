@@ -33,8 +33,6 @@ import { statusLabel, statusTone } from './-project-status'
 import { projectFacts } from './-project-facts'
 import { ProjectSidePanel } from './-project-side'
 
-/** UI port (roadmap-4/ui-app3): the project detail frame. Overview and
- * Settings are ported; Folders and Members tabs land with theirs. */
 export const Route = createFileRoute('/projects/$projectId')({
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth
@@ -61,9 +59,6 @@ function ProjectLayout() {
 
   useRecentViewTracking('project', query.isSuccess ? project?.id : null)
 
-  // Header counts share the tabs' queries (same predicate builders), so a tab's
-  // count and its list total always agree. The Experiments count is the
-  // canonical `project_list_summary.experiment_count` for the same predicate.
   const id = project?.id ?? ''
   const samplesCount = useProjectRecordCount(id, 'sample')
   const datasetsCount = useProjectDatasetCount(id)
@@ -72,7 +67,7 @@ function ProjectLayout() {
   if (!project) return <ProjectUnavailable query={query} />
 
   const params = { projectId: project.id }
-  // An archived project never shows in the sidebar or a follow list.
+
   const live = !project.archivedAt
   const onOverview = Boolean(matchRoute({ to: '/projects/$projectId', params }))
 
@@ -111,7 +106,6 @@ function ProjectLayout() {
   )
 }
 
-/** Favourite, for a live project. The top bar's New makes an experiment in it. */
 function ProjectActions({
   projectId,
   live,
@@ -126,14 +120,12 @@ function ProjectActions({
   )
 }
 
-/** How many milestones the project has, once they have loaded. */
 function milestoneCount(
   items: readonly { kind: string }[] | undefined,
 ): number | string {
   return items?.filter((m) => m.kind === 'milestone').length ?? '—'
 }
 
-/** The project's sections, Overview first and Settings at the far end. */
 function projectTabs({
   params,
   milestones,

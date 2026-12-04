@@ -1,12 +1,3 @@
-/**
- * The assistant, as a person uses it: ask on the Agent page, read the answer,
- * press Apply on its cards one after another, and open what it made.
- *
- * The model is scripted (a real server speaking the provider protocol on a
- * fixed port the app server is told about, see playwright.config.ts); the app,
- * the database and every card's change are real. Each test asserts what the
- * person sees and what the database holds afterwards.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -24,10 +15,8 @@ test.setTimeout(180_000)
 const USER_ID = '00000000-0000-4000-8000-000000000310'
 const WORKSPACE_ID = '00000000-0000-4000-8000-000000000300'
 
-/** Held while a spec owns the workspace's AI settings (see ai-assistant.test.ts). */
 const AI_SETTINGS_LOCK = 735700100
 
-/** Keeps names unique so a test can be run again against the same database. */
 const RUN = Date.now().toString(36)
 
 let admin: Client
@@ -39,9 +28,7 @@ test.beforeAll(async () => {
   model = await startMockModel(BROWSER_MODEL_PORT)
   admin = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL })
   await admin.connect()
-  // ai-assistant.test.ts turns the same workspace's AI off and on, and may run
-  // in another worker at the same time: whoever holds the lock has the
-  // settings to itself until its connection closes.
+
   await admin.query('select pg_advisory_lock($1)', [AI_SETTINGS_LOCK])
   original = (
     await admin.query(
@@ -97,7 +84,6 @@ async function openAgent(page: Page) {
 }
 
 async function ask(page: Page, question: string) {
-  // Enter sends; the dev tools button floats over the Ask button.
   const box = page.getByTestId('assistant-question')
   await box.fill(question)
   await box.press('Enter')
@@ -129,14 +115,12 @@ test('a record in an answer opens in the app, not as an external link', async ({
   await expect(link).toBeVisible()
   await link.click()
 
-  // It opened the record (in a pane), and no "Open external link?" check came up.
   await expect(page.getByText('Open external link?')).toHaveCount(0)
   await expect(page.getByText(experiment.title).first()).toBeVisible({
     timeout: 60_000,
   })
 })
 
-/** An experiment with an empty notebook, in a project of its own. */
 async function makeExperiment(name: string) {
   const project = (
     await admin.query<{ id: string }>(
@@ -228,9 +212,6 @@ test('three notebook text cards apply one after another and the notebook shows t
     )
     .toContain(texts[2])
 
-  // The first visit compiles the notebook route in the dev server, and the dev
-  // server may reload the page once it has optimised a dependency: load it
-  // again until every block is there.
   await expect(async () => {
     await page.goto(`/experiments/${experiment.id}/notebook`, {
       waitUntil: 'domcontentloaded',
@@ -324,8 +305,6 @@ for (const [device, viewport] of [
 
     await openAgent(page)
 
-    // Not getByRole('log'): other live regions (toasts) share that role, and one
-    // appearing first would be measured instead of the chat.
     const list = page.getByTestId('conversation')
     const scroller = list.locator('> div').first()
 
@@ -338,7 +317,7 @@ for (const [device, viewport] of [
     await expect(page.getByTestId('assistant-answer').last()).toContainText(
       'Line 40',
     )
-    // The list followed the answer to its end without anyone scrolling.
+
     await expect.poll(fromBottom).toBeLessThan(24)
     await expect(page.getByTestId('assistant-scroll-latest')).toHaveCount(0)
 
@@ -347,24 +326,18 @@ for (const [device, viewport] of [
     await expect(page.getByTestId('assistant-answer').last()).toContainText(
       'Line 40',
     )
-    // Following means the list never let go; if this fails the person-only
-    // release fired by itself, and the distance below is the symptom.
+
     await expect(list).toHaveAttribute('data-following', 'true')
     await expect.poll(fromBottom).toBeLessThan(24)
 
-    // The first save puts the chat's id in the address, and the page reloads
-    // its data when that lands, which can be well after the answer on a busy
-    // runner. Let it finish before reading, so it cannot move the list under
-    // the person's wheel.
     await expect(page).toHaveURL(/[?&]c=/)
 
-    // Scrolling up to read stops the following and shows the way back.
     await list.hover()
     await page.mouse.wheel(0, -800)
     await expect.poll(fromBottom).toBeGreaterThan(200)
     const button = page.getByTestId('assistant-scroll-latest')
     await expect(button).toBeVisible()
-    // The position settles where the wheel left it and stays there.
+
     let held = -1
     await expect
       .poll(async () => {
@@ -384,15 +357,11 @@ for (const [device, viewport] of [
   })
 }
 
-// --- One way into the AI: the buttons became suggested questions ---------
-
 const DATASET_ID = '00000000-0000-4000-8000-0000000003f6'
 
-/** Home may open the first-visit lab setup over itself; set it aside. */
 async function openHome(page: Page) {
   await open(page, '/')
-  // It appears once the page's reads land, so give it time to, and carry on
-  // when it never does.
+
   const dialog = page.getByRole('dialog')
   const showed = await dialog
     .waitFor({ state: 'visible', timeout: 20_000 })
@@ -405,9 +374,7 @@ async function openHome(page: Page) {
   }
 }
 
-/** Open the assistant from the keyboard, the way in beside the Agent page. */
 async function openAssistant(page: Page) {
-  // ⌘J opens it once the workspace's AI settings have loaded.
   await expect(async () => {
     await page.keyboard.press('Control+j')
     await expect(page.getByTestId('assistant-panel')).toBeVisible({
@@ -418,10 +385,6 @@ async function openAssistant(page: Page) {
   return page.getByTestId('assistant-panel')
 }
 
-/**
- * Press a suggested question in the panel and follow it through: the person's
- * message appears, the assistant is sent the question, and its answer shows.
- */
 async function askSuggestion(page: Page, suggestion: string, answer: string) {
   model.use(() => ({ text: answer }))
   const before = model.requests.length
@@ -483,7 +446,7 @@ test('New › Experiment from a plan: the plan is read first, then the experimen
 
   await open(page, '/experiments')
   await page.getByTestId('new-primary').click({ button: 'right' })
-  // The old Plan with AI button is gone from the page; the New menu has it.
+
   await expect(page.getByRole('button', { name: 'Plan with AI' })).toHaveCount(
     0,
   )
@@ -494,13 +457,12 @@ test('New › Experiment from a plan: the plan is read first, then the experimen
   await dialog
     .getByPlaceholder('Describe the experiment')
     .fill('Read a plate after one day')
-  // A project the signed-in person can add experiments to.
+
   await dialog
     .getByLabel('Project')
     .selectOption({ label: 'AAV9 process transfer' })
   await dialog.getByRole('button', { name: 'Draw up a plan' }).click()
 
-  // Step 2: the plan is shown to read; nothing exists yet.
   await expect(
     page.getByRole('dialog', { name: 'Read the plan' }),
   ).toBeVisible()
@@ -515,7 +477,6 @@ test('New › Experiment from a plan: the plan is read first, then the experimen
     ).rowCount,
   ).toBe(0)
 
-  // Step 3: Create experiment makes it, and opens it.
   await page.getByRole('button', { name: 'Create experiment' }).click()
   await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}/, {
     timeout: 60_000,

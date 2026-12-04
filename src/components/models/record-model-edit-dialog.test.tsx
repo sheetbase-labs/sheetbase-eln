@@ -24,7 +24,6 @@ import { RecordModelEditDialog } from './record-model-edit-dialog'
 import { RecordModelEdit } from './record-model-edit'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
-// The production singleton captures fetch when its module is initialised.
 const draftTransport = vi.hoisted(() => {
   const transport = vi.fn<typeof fetch>()
 

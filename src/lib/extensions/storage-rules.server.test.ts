@@ -14,7 +14,6 @@ import type { ExtensionStorageRuleDeclaration } from './data-points'
 import type { ExtensionRuntimeDeps } from './runtime.server'
 import type { RecordSnapshot } from './hook-answers'
 
-/** The plugin's Python, as the runner would run it; each case sets the verdict. */
 const executePython = vi.fn<ExtensionRuntimeDeps['executePython']>(
   async () => ({ rows: [], logs: [], runtime: 'unit' }),
 )
@@ -28,11 +27,6 @@ function declaration(id: string): ExtensionStorageRuleDeclaration {
   }
 }
 
-/**
- * The installed plugin the real rule runtime opens: one enabled plugin whose
- * manifest declares the two rules these cases switch between. Only Python is
- * faked, at the transport seam the runtime already takes.
- */
 const runtime: ExtensionRuntimeDeps = {
   loadInstall: async () => ({
     id: 'e1',
@@ -60,7 +54,6 @@ const runtime: ExtensionRuntimeDeps = {
   now: () => 0,
 }
 
-/** A hook store no storage move reaches: reaching one is a mistake, not a pass. */
 function unusedHookStore(): HookStore {
   const unused = () =>
     Promise.reject(new Error('a storage move never touches the hook store'))

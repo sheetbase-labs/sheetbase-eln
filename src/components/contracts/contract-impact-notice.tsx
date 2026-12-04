@@ -8,13 +8,8 @@ import { describeRule, kindLabel } from '#/lib/data-contracts/rules'
 import type { ContractTarget } from '#/lib/data-contracts/types'
 import { useContractForTarget } from './contract-data'
 
-/** The fields of the version about to be published, as the contract check reads them. */
 type ContractFieldDraft = Parameters<typeof contractImpact>[1][number]
 
-/**
- * Shown beside a version that is about to be published: the contract rules the
- * new fields would break, so nobody finds out from a failed import later.
- */
 export function ContractImpactNotice({
   target,
   nextFields,

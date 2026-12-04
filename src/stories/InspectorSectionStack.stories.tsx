@@ -5,10 +5,6 @@ import {
   InspectorSectionStack,
 } from '#/components/record/inspector-sections'
 
-/**
- * The stack is the one element that owns the 16px cadence between inspector
- * sections; stories render three sections so the rhythm is visible.
- */
 const meta = {
   title: 'Record/Inspector sections/Section stack',
   component: InspectorSectionStack,
@@ -45,5 +41,4 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A caller-supplied class can tighten or loosen the stack for one surface. */
 export const CustomSpacing: Story = { args: { className: 'space-y-8' } }

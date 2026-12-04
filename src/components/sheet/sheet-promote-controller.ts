@@ -33,7 +33,7 @@ export interface SheetPromoteProps {
   client?: DataClient
   expectedRevision?: number | null
   triggerLabel?: string
-  /** Omit for internal visibility, or control it from the column menu. */
+
   open?: boolean
   onOpenChange?: (open: boolean) => void
   trigger?: boolean
@@ -101,7 +101,6 @@ export function useSheetPromote({
       setReason('')
       setDefinitionId('')
     } catch (e) {
-      // Compatibility and draft-version refusals belong to the server.
       setError(describeColumnPromotionError(e))
     } finally {
       setBusy(false)

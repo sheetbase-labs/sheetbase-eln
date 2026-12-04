@@ -1,13 +1,3 @@
-/**
- * Which roles reach each settings area, as the workspace configured it
- * (Settings → Members and roles → Roles and permissions).
- *
- * The database is authoritative: `api.settings_access_level` and
- * `api.has_settings_access` resolve the same mapping for every settings RPC
- * and for `api.has_capability`. This module holds the defaults so the nav and
- * the pages can decide what to show without a round trip.
- */
-
 import { z } from 'zod'
 
 export const SETTINGS_AREAS = [
@@ -46,8 +36,6 @@ export const SETTINGS_AREA_LABELS: Record<SettingsArea, string> = {
   workflows: 'Workflows',
 }
 
-/** The roles an owner can set a level for. An owner always manages every
- * area, and client viewers never reach settings. */
 export const SETTINGS_ACCESS_ROLES = [
   'admin',
   'steward',
@@ -59,20 +47,17 @@ export const SETTINGS_ACCESS_ROLES = [
 
 export type SettingsAccessRole = (typeof SETTINGS_ACCESS_ROLES)[number]
 
-/** The levels a role can hold in an area, weakest first. */
 export const SETTINGS_LEVELS = ['none', 'view', 'manage'] as const
 
 export type SettingsLevel = (typeof SETTINGS_LEVELS)[number]
 
 export type SettingsAccessMap = Record<SettingsArea, SettingsLevel>
 
-/** One level per area, decoded at the boundary where the map is built. */
 const settingsAccessMapSchema = z.record(
   z.enum(SETTINGS_AREAS),
   z.enum(SETTINGS_LEVELS),
 )
 
-/** One stored choice: a role's level for an area. */
 export interface SettingsAccessRow {
   area: string
   role: string
@@ -85,8 +70,6 @@ const STEWARD_AREAS: ReadonlySet<SettingsArea> = new Set([
   'storage',
 ])
 
-/** What a role gets where the workspace made no choice. Keep in step with
- * `internal.settings_access_default`. */
 export function defaultSettingsLevel(
   area: SettingsArea,
   role: string | null | undefined,
@@ -98,8 +81,6 @@ export function defaultSettingsLevel(
   return 'none'
 }
 
-/** The roles `member` shares a column with: the matrix shows Scientist for
- * both, and a choice is stored against each. */
 export const MEMBER_CLASS_ROLES = ['member', 'scientist'] as const
 
 function asLevel(value: string): SettingsLevel | null {
@@ -108,7 +89,6 @@ function asLevel(value: string): SettingsLevel | null {
     : null
 }
 
-/** The level one role has in one area, given the stored choices. */
 export function settingsLevelFor(
   area: SettingsArea,
   role: string | null | undefined,
@@ -122,7 +102,6 @@ export function settingsLevelFor(
   return (stored && asLevel(stored.level)) || defaultSettingsLevel(area, role)
 }
 
-/** Every area's level for one role. */
 export function resolveSettingsAccess(
   role: string | null | undefined,
   rows: readonly SettingsAccessRow[] = [],
@@ -134,8 +113,6 @@ export function resolveSettingsAccess(
   )
 }
 
-/** The levels for a workspace context: the server-resolved map when the
- * context carries one, else the role's defaults. */
 export function settingsAccessOf(
   workspace:
     | { role?: string | null; settingsAccess?: SettingsAccessMap | undefined }
@@ -152,7 +129,6 @@ export function settingsLevelOf(
   return settingsAccessOf(workspace)[area]
 }
 
-/** Can the signed-in role change this area's settings? */
 export function canManageSettings(
   workspace: Parameters<typeof settingsAccessOf>[0],
   area: SettingsArea,
@@ -160,7 +136,6 @@ export function canManageSettings(
   return settingsLevelOf(workspace, area) === 'manage'
 }
 
-/** Can the signed-in role open this area at all (view or manage)? */
 export function canOpenSettings(
   workspace: Parameters<typeof settingsAccessOf>[0],
   area: SettingsArea,
@@ -174,7 +149,6 @@ export const SETTINGS_LEVEL_LABELS: Record<SettingsLevel, string> = {
   manage: 'Manage',
 }
 
-/** What each role can do, in the words a scientist would use. */
 export const ROLE_PLAIN_DESCRIPTIONS: Record<string, string> =
   Object.fromEntries([
     [
@@ -208,12 +182,6 @@ export const ROLE_PLAIN_DESCRIPTIONS: Record<string, string> =
     ],
   ])
 
-/**
- * The day-to-day work a role can be allowed or not. Everyone who could write
- * before can still until the workspace changes a role's choice; the choice is
- * stored with the settings access choices, under `work_<key>`. Keep in step
- * with `api.has_capability` (`work.<key>`).
- */
 export const WORK_PERMISSIONS = [
   'comments',
   'records',
@@ -242,7 +210,6 @@ const WORK_DEFAULT_ROLES: ReadonlySet<string> = new Set([
   'reviewer',
 ])
 
-/** Whether a role may do this kind of work, given the stored choices. */
 export function workPermissionAllowed(
   permission: WorkPermission,
   role: string | null | undefined,

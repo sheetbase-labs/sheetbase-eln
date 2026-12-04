@@ -1,8 +1,3 @@
-/**
- * Rules the app needs for its first render are written twice, once in
- * TypeScript and once in SQL. Each case here runs both on the same input and
- * fails naming the pair when they differ.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -70,7 +65,6 @@ describe('release rules', () => {
       `select internal.canonical_sample_release_rules() as rules`,
     )
 
-    // The database also gives each rule a key; the app doesn't need it.
     const inDatabase = rows[0]!.rules.map(({ key: _key, ...rest }) => rest)
 
     expect(
@@ -81,7 +75,6 @@ describe('release rules', () => {
 })
 
 describe('what agents may never do or always need a person for', () => {
-  // Every action the lab API has, plus keys that sit on the edge of each rule.
   const keys = [
     ...Object.keys(LAB_RPCS),
     'sign_record',
@@ -150,9 +143,6 @@ describe('public email domains', () => {
 })
 
 describe('model rule conditions', () => {
-  // Typed values, as saved. The form also lets text typed into a number field
-  // count as that number, which the database doesn't, so mixed cases are left
-  // out on purpose.
   const values = { passage: 34, name: 'cell', clean: true, empty: null }
 
   const conditions: Array<[string, ModelRuleCondition]> = [

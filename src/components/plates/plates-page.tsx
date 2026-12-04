@@ -1,8 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * The Plates page: plate reads checked against their own controls, potency
- * across plates, and the worklists that move liquid for them.
- */
+
 import { useColumnFilter } from '#/components/inventory/column-filter'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -46,7 +43,7 @@ export function PlatesPage({
   canWrite: boolean
   workspaceId: string
   runId?: string
-  /** Open the new run dialog at once, with the file another page handed over. */
+
   startNew?: boolean
   onOpenRun: (id: string | undefined) => void
 }) {
@@ -112,7 +109,6 @@ export function PlatesPage({
     )
   }
 
-  // The top bar's New makes the run; the blank state offers the same step.
   const emptyNewButton = canWrite ? (
     <Button onClick={() => setCreating(true)}>{t('plates.newRun')}</Button>
   ) : null
@@ -189,7 +185,6 @@ export function PlatesPage({
   )
 }
 
-/** The runs and worklists tabs search, filter, sort and group; the others do not. */
 function PlatesToolbar({
   tab,
   q,

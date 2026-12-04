@@ -35,11 +35,6 @@ import { t } from '#/copy'
 
 const client = createDataClient()
 
-/**
- * Members and roles → "Directory sync". The lab's identity provider adds,
- * changes and switches off people here by itself, using a token made on this
- * page. Only people who manage members see it.
- */
 export function DirectorySyncSection({
   workspaceId,
   canManage,

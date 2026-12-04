@@ -6,13 +6,12 @@ import { fieldWire } from './dataset-schema-definition-rpc'
 export type EvolutionClass = 'compatible' | 'migration-requiring' | 'breaking'
 
 export interface EvolutionPreview {
-  /** The server's classification; it may add classes this client does not name yet. */
   classification?: string
   blocked?: boolean
   ok?: boolean
   reason?: string | null
   impact?: unknown
-  /** MODEL-04: steward-facing migration guidance from preview_model_field_evolution. */
+
   guidance?: string[]
   advancesLiveDatasets?: boolean
   copiesValues?: boolean
@@ -87,21 +86,6 @@ export async function applyModelFieldEvolution(
   })
 }
 
-/**
- * SHEET-02.4 — the direct promotion path is gone from the client.
- *
- * A promotion is a request now (SHEET-02.1), decided by an approval (MDL-03) and applied by
- * api.apply_column_promotion (SHEET-02.2), so nothing here calls `promote_local_field` any
- * more: the dialog asks, the approval decides, the settle applies. The wrappers that called it
- * directly were left behind with no caller, and they are removed rather than kept as a second
- * way to promote a column.
- *
- * The `promote_local_field` RPC itself is retained. The request flow records a `model_field`
- * promotion but cannot yet apply one — api.apply_column_promotion refuses any target that is
- * not a dataset schema — so retiring the RPC now would remove the only working path for that
- * target. It retires with the model-field apply, not before it.
- */
-
 export async function previewCalculationPromotion(
   client: DataClient,
   input: {
@@ -136,20 +120,9 @@ export async function promoteCalculation(
   })
 }
 
-// ---------------------------------------------------------------------------
-// SHEET-02.3 — column promotion as a request.
-//
-// `request_column_promotion` is the only path a UI may take: it forks a draft
-// Dataset Schema Version, records a pending `api.column_promotions` row and
-// raises the MDL-03 approval, writing nothing to the dataset. The direct
-// `promote_local_field` path (wrapped above) applies immediately and is not
-// what a promotion dialog should call.
-// ---------------------------------------------------------------------------
-
 export type ColumnPromotionState =
   'pending' | 'approved' | 'returned' | 'applied' | 'withdrawn'
 
-/** Wire shape of an `api.column_promotions` row (snake_case). */
 export interface ColumnPromotion {
   id: string
   sheet_instance_id: string
@@ -160,11 +133,7 @@ export interface ColumnPromotion {
   model_key: string | null
   state: ColumnPromotionState
   approval_request_id: string | null
-  /**
-   * What was asked for. On a `returned` promotion SHEET-02.2 overwrites this
-   * with the approver's decision reason, so a returned row carries the reason
-   * the reviewer gave.
-   */
+
   reason: string | null
   requested_by_user_id: string
   requested_at: string
@@ -222,7 +191,6 @@ export function listInstanceColumnPromotions(
   )
 }
 
-/** Promotions still waiting on a decision or on being applied, workspace-wide. */
 export function listOpenColumnPromotions(
   client: DataClient,
   instanceId?: string,
@@ -238,18 +206,13 @@ export function listOpenColumnPromotions(
 export interface ColumnPromotionApplyResult {
   ok?: boolean
   state?: string
-  /** True when the dataset was written; false when the decision was a return. */
+
   applied?: boolean
   reason?: string | null
   datasetId?: string
   datasetVersionId?: string
 }
 
-/**
- * Settle a decided promotion. After an approval this writes the dataset and
- * retires the local column; after a return or withdrawal it only records the
- * outcome. The server refuses while the approval is still pending.
- */
 export function applyColumnPromotion(
   client: DataClient,
   promotionId: string,
@@ -261,7 +224,6 @@ export function applyColumnPromotion(
   })
 }
 
-/** The server's reason for refusing a promotion, in the language of the UI. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A catch handler receives arbitrary thrown values; DataClientError is checked first and anything else gets the generic message.
 export function describeColumnPromotionError(error: unknown): string {
   if (!(error instanceof DataClientError))

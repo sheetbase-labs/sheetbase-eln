@@ -88,48 +88,19 @@ import { blockTypeLabel } from './block-labels'
 
 export type { AutosaveStatus, SaveResult } from './block-editor'
 
-/**
- * The editable notebook document (ELN-005). Owns the per-block editing,
- * insertion, duplication and deletion UX on top of the read-only canvas
- * from ELN-004. The parent supplies async mutation callbacks that perform
- * the RPCs and invalidate the route's queries; this component owns:
- *
- * - draft vs committed state (transient editor state is never stored as
- *   scientific content — drafts live in BlockEditor's local state);
- * - per-block saving/error state, including stale_version surfacing;
- * - a keyboard-accessible block picker for insertion;
- * - duplicate and delete actions with confirmation and undo where safe;
- * - a stable selection target and URL anchor per block (#block-<id>) so
- *   comments and review can refer to a block later.
- *
- * `readOnly` disables all mutations (archived, signed and view-only
- * notebooks). A read-only notebook that is neither archived nor signed shows
- * the view-only actions — request edit access, copy selection, comment
- * (EXP-04.5); a signed one shows its signatures.
- */
-
 export interface NotebookDocumentProps {
   record: NotebookRecord
   blocks: NotebookBlockData[]
-  /**
-   * Persist a validated payload for a block (ELN-007). Returns a structured
-   * result so each editor's autosave state machine can branch on conflict /
-   * validation / transient. The route reads the latest expected version and
-   * the client identity is attached automatically by `createDataClient`.
-   */
+
   onSaveBlock: (
     block: NotebookBlockData,
     payload: NotebookBlockData['payload'],
   ) => Promise<SaveResult<NotebookBlockData['payload']>>
-  /** Live-event stream offline? Holds autosaves while true. */
+
   offline?: boolean
-  /**
-   * Notified whenever the document-level "unsaved work at risk" signal
-   * changes (any block dirty / saving / retrying / offline / failed /
-   * conflict). Callers wire `beforeunload` and router blockers to it.
-   */
+
   onUnsavedWorkChange?: (hasUnsavedWork: boolean) => void
-  /** Insert a new block of `type`, optionally after `afterBlockId`. */
+
   onInsertBlock: (
     type: string,
     afterBlockId?: string,
@@ -138,36 +109,31 @@ export interface NotebookDocumentProps {
       payload?: NotebookBlockData['payload']
     },
   ) => Promise<string | undefined>
-  /** Pin a protocol to an empty protocol-reference block. */
+
   onPinProtocol?: (
     block: NotebookBlockData,
     protocolRecordId: string,
   ) => Promise<void>
-  /** SCI-003: attach an uploaded file to an empty file block. */
+
   onAttachFile?: (block: NotebookBlockData, file: File) => Promise<void>
-  /** Put a worksheet of an attached Excel file in the notebook as a sheet. */
+
   onMakeSheet?: (
     block: NotebookBlockData,
     request: MakeSheetRequest,
   ) => Promise<void>
-  /** SCI-004: freeze a chart block into an immutable snapshot. */
+
   onFreezeChart?: (block: NotebookBlockData) => Promise<void>
-  /** SCI-03: freeze an analysis block into immutable evidence. */
+
   onFreezeAnalysis?: (block: NotebookBlockData) => Promise<void>
-  /** SCI-03: return a frozen analysis block to live state. */
+
   onUnfreezeAnalysis?: (block: NotebookBlockData) => Promise<void>
-  /** SCI-004: remove the frozen snapshot so the chart can be edited again. */
+
   onUnfreezeChart?: (block: NotebookBlockData) => Promise<void>
-  /** Duplicate an existing block (same type/payload, inserted after it). */
+
   onDuplicateBlock: (block: NotebookBlockData) => Promise<string | undefined>
-  /** Delete a block. */
+
   onDeleteBlock: (block: NotebookBlockData) => Promise<void>
-  /**
-   * Re-insert a previously deleted block (undo) at its original position.
-   * The server resolves the insert atomically against both neighbours, so
-   * a resolved promise means the block is restored exactly where it was.
-   * Resolves with the restored block id.
-   */
+
   onUndoDelete?: (
     type: string,
     payload: NotebookBlockData['payload'],
@@ -176,13 +142,7 @@ export interface NotebookDocumentProps {
       beforeBlockId: string | null
     },
   ) => Promise<{ id: string } | undefined>
-  /**
-   * Move a block to a new position described by its future neighbours
-   * (ELN-006). Either neighbour may be null: (null, B) → start, (A, null)
-   * → end, (A, B) → between A and B. Resolve on success, reject on error
-   * (stale_version surfaces as a thrown DataClientError). Omit to render
-   * movement affordances disabled/hidden (read-only callers).
-   */
+
   onMoveBlock?: (
     block: NotebookBlockData,
     destination: {
@@ -190,11 +150,7 @@ export interface NotebookDocumentProps {
       beforeBlockId: string | null
     },
   ) => Promise<void>
-  /**
-   * Replace `block` with a new block of `type` (slash command). Inserts the
-   * new block and removes the old one atomically from the user's
-   * perspective. Returns the new block's id so the caller can focus it.
-   */
+
   onReplaceBlock?: (
     block: NotebookBlockData,
     type: string,
@@ -204,40 +160,26 @@ export interface NotebookDocumentProps {
     },
   ) => Promise<string | undefined>
   readOnly?: boolean
-  /** A signed part is locked for everyone: no access request or comment bar applies. */
+
   partLocked?: boolean
-  /** NOTE-02: anchors of currently collapsed sections (route presentation state). */
+
   collapsedSections?: ReadonlySet<string>
-  /** NOTE-02: toggle a section's collapsed state. Absent on read-only canvases. */
+
   onToggleSection?: (anchorId: string) => void
   frozenSheetEvidence?: Map<string, FrozenSheetEvidence>
-  /**
-   * EXP-04.4: the selected cell of a live Sheet block, lifted out of the grid
-   * so the surrounding inspector can describe it. Null when the sheet has no
-   * selection (or its editor unmounted).
-   */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
-  /**
-   * COLLAB-02: active workspace id used to build block comment anchors;
-   * omit to disable the affordance. Actual write access is enforced
-   * server-side.
-   */
+
   collaborationWorkspaceId?: string
-  /** COLLAB-02: workspace role hint for the block comment composer. */
+
   collaborationRole?: string
-  /**
-   * R5-NOTE-02: the revision a sign-and-attach block is read against. Absent on
-   * a live canvas, where the blocks read as "applies to the next submission".
-   */
+
   actionBlockContext?: ActionBlockContext
-  /** Block deep link from the owning router, without the leading #. */
+
   initialBlockHash?: string
-  /** Replace the owning route's hash; an empty string clears the selection. */
+
   onBlockHashChange?: (hash: string) => void
-  /**
-   * Draw a block the notebook does not own itself, such as a template's sheet
-   * layout. Return null to let the notebook draw it as usual.
-   */
+
   renderBlock?: (block: NotebookBlockData) => React.ReactNode | null
   className?: string
 }
@@ -261,8 +203,6 @@ export function NotebookDocument(props: NotebookDocumentProps) {
 
 const NOTE02_EMPTY_COLLAPSED_SECTIONS: ReadonlySet<string> = new Set<string>()
 
-/** Document-level selection, keyboard actions, mutations and unsaved-work lifetime. */
-/** How a deep-linked block is brought to the top while the page lays out. */
 const SCROLL_TICK_MS = 120
 const SETTLED_TICKS = 4
 const SCROLL_GIVE_UP_MS = 6000
@@ -282,7 +222,7 @@ function useNotebookDocument({
   partLocked = false,
   initialBlockHash = '',
   onBlockHashChange,
-  /** NOTE-02 section collapse — presentation state only, route-owned. */
+
   collapsedSections,
   onToggleSection,
 }: NotebookDocumentProps) {
@@ -294,8 +234,6 @@ function useNotebookDocument({
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [selectionBlocks, setSelectionBlocks] = React.useState(blocks)
 
-  // Normalize canonical removal before children render. A newly inserted id
-  // that has not appeared in canonical props yet remains selected until it does.
   if (selectionBlocks !== blocks) {
     setSelectionBlocks(blocks)
 
@@ -311,20 +249,11 @@ function useNotebookDocument({
 
   const committedSelectionRef = React.useRef<string | null>(null)
 
-  /**
-   * Where the caret should land when the next block's editor mounts. Arrow
-   * keys that cross between two prose rows carry the caret with them — down
-   * into the start of the row below, up into the end of the row above — so the
-   * rows read as one text. A click clears it, because a click puts the caret
-   * where the pointer is.
-   */
   const [caretHint, setCaretHint] = React.useState<{
     blockId: string
     to: 'start' | 'end'
   } | null>(null)
 
-  // Per-block error messages for insert / duplicate / delete (ELN-005).
-  // Save errors are owned per-editor by `useAutosave` (ELN-007).
   const [errorById, setErrorById] = React.useState<Record<string, string>>({})
 
   const [confirmDelete, setConfirmDelete] =
@@ -338,24 +267,12 @@ function useNotebookDocument({
     afterBlockId: string | null
     beforeBlockId: string | null
     label: string
-    /** What the banner says. Defaults to the delete copy. */
+
     message?: string
-    /**
-     * Set when the undo has to restore the row above as well, because a join
-     * moved this row's content into it.
-     */
+
     restorePayload?: { blockId: string; payload: NotebookBlockData['payload'] }
   } | null>(null)
 
-  // --- Movement (ELN-006) -------------------------------------------------
-  // `optimisticOrder` holds a temporary id ordering applied immediately on
-  // a move so the UI feels instant; it is cleared on success (the canonical
-  // blocks from the route's query cache then render) or restored to the
-  // pre-move snapshot on rejection. `movingId` marks the block whose RPC is in
-  // flight so its row can show a subtle pending state, and `draggingId` marks
-  // the block a pointer, touch or keyboard drag is currently holding. The
-  // list itself lives in `notebook-block-reorder.tsx` so the
-  // component-comparison harness drives the same code this document ships.
   const [optimisticOrder, setOptimisticOrder] = React.useState<string[] | null>(
     null,
   )
@@ -369,11 +286,6 @@ function useNotebookDocument({
     stale: boolean
   } | null>(null)
 
-  // --- Autosave status aggregation (ELN-007) ---------------------------
-  // Each editable editor reports its autosave status; the document
-  // aggregates a set of block ids whose status is not `clean` to drive the
-  // navigation guard. Save errors and saving state are owned per-editor by
-  // `useAutosave`, so the document no longer tracks `savingId`/`errorById`.
   const [unsavedBlockIds, setUnsavedBlockIds] = React.useState<Set<string>>(
     new Set(),
   )
@@ -411,10 +323,6 @@ function useNotebookDocument({
     [onBlockHashChange],
   )
 
-  // Editors with unsaved work remain mounted when the user moves to another
-  // block, so a slow save, offline draft, validation failure, or conflict
-  // cannot disappear merely because selection changed. Remove status only
-  // after the canonical block itself is removed (delete/replace).
   React.useEffect(() => {
     const currentIds = new Set(blocks.map((block) => block.id))
     const map = statusByIdRef.current
@@ -432,8 +340,6 @@ function useNotebookDocument({
     const previousSelection = committedSelectionRef.current
     committedSelectionRef.current = selectedId
 
-    // A remote canonical deletion has no event handler to update its route.
-    // Notify only after the normalized selection commits, not during render.
     if (
       previousSelection &&
       selectedId === null &&
@@ -453,17 +359,10 @@ function useNotebookDocument({
   }, [onUnsavedWorkChange])
 
   React.useEffect(() => {
-    // Publish the committed navigation-guard signal when it changes, not each
-    // time the owner passes a new callback: a callback that sets state in the
-    // owner would otherwise re-render the owner, hand back a new callback and
-    // run this again until React stopped it.
     // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent
     unsavedWorkChangeRef.current?.(hasUnsavedWork)
   }, [hasUnsavedWork])
 
-  // Warn before tab close only when unsaved work genuinely remains at risk
-  // (ELN-007). We cannot reliably finish async saves during unload, so the
-  // native browser prompt is the truthful signal.
   React.useEffect(() => {
     if (!hasUnsavedWork) return
 
@@ -477,11 +376,6 @@ function useNotebookDocument({
     return () => window.removeEventListener('beforeunload', handler)
   }, [hasUnsavedWork])
 
-  // Follow the owning router's deep links, but do not scroll again when a
-  // local selection is reflected back through that router. A link can land
-  // before its block has rendered (a fresh page load, or a block that was only
-  // just added) and a plot above it can push it down once it draws, so keep
-  // bringing the block to the top until it has stayed there for a moment.
   React.useEffect(() => {
     const hash = initialBlockHash
     const fromSelection = selectionHashRef.current === hash
@@ -536,7 +430,6 @@ function useNotebookDocument({
 
   const gates = useGates()
 
-  // A gate needs something to wait on before it can exist, so the dialog comes first.
   const [gateTarget, setGateTarget] = React.useState<{
     afterBlockId?: string
     replace?: NotebookBlockData
@@ -584,7 +477,6 @@ function useNotebookDocument({
     replace?: NotebookBlockData
   } | null>(null)
 
-  /** The bench calculator's answer goes in as a measured value that keeps its workings. */
   async function handleCalculatorInsert(insert: CalculatorInsert) {
     const target = calculatorTarget
 
@@ -725,8 +617,6 @@ function useNotebookDocument({
     if (!undo || !onUndoDelete) return
 
     try {
-      // A join moved the row below into the row above, so undoing it has to
-      // put both rows back: the row's own content first, then the row itself.
       if (undo.restorePayload) {
         const target = blockById.get(undo.restorePayload.blockId)
 
@@ -758,28 +648,21 @@ function useNotebookDocument({
       setUndo(null)
       selectAndFocus(result.id)
     } catch {
-      // The insert itself failed; nothing was restored.
       setUndo(null)
     }
   }
 
-  // Only the primary pane of a workspace edits; the others read.
   const paneReadOnly = usePaneReadOnly()
   const { makePrimary, editingPane } = usePaneContext()
   const isReadOnly = readOnly || paneReadOnly || record.archivedAt !== null
-  // EXP-04.5: a signed (locked) record shows its signatures inline, and a
-  // view-only reader gets the actions they still have. Archived records are
-  // neither: they are read-only for everyone and no access request applies.
+
   const isSigned = record.lockedAt !== null
 
   const viewerActions =
     isReadOnly && record.archivedAt === null && !isSigned && !partLocked
 
-  // A signed section only reads where a query client exists — presentational
-  // and pre-hydration renders must not open a connection.
   const hasQueryClient = React.useContext(QueryClientContext) !== undefined
 
-  // Cell operations belong to SheetKeyboardShortcuts, not block navigation.
   const committedInsert = React.useRef(handleInsert)
   React.useLayoutEffect(() => {
     committedInsert.current = handleInsert
@@ -814,9 +697,7 @@ function useNotebookDocument({
         ...definition,
         when: (event: KeyboardEvent) =>
           definition.id === 'notebook-comment-selection'
-            ? // From a sheet's grid the sheet comments on its selected cell; the
-              // block's own comments take the key everywhere else.
-              Boolean(commentButton()) &&
+            ? Boolean(commentButton()) &&
               !(
                 event.target instanceof HTMLElement &&
                 event.target.closest('[role="grid"]')
@@ -829,11 +710,6 @@ function useNotebookDocument({
     }, [isReadOnly, selectedId]),
   )
 
-  // --- Sections (NOTE-02) -------------------------------------------------
-  // The outline is a projection of rich_text heading nodes; collapse is
-  // presentation state owned by the route and never persisted. Collapsed
-  // content is removed from view but printed (print:contents), so printed
-  // and exported structure is always complete.
   const sectionCollapsed = collapsedSections ?? NOTE02_EMPTY_COLLAPSED_SECTIONS
   const outlineEntries = React.useMemo(() => notebookOutline(blocks), [blocks])
 
@@ -847,11 +723,6 @@ function useNotebookDocument({
     [sectionSpans, sectionCollapsed],
   )
 
-  // NOTE-02 same-block collapse: nodes inside a collapsed section's own
-  // rich_text block are hidden at the node level (read preview skips them
-  // with a print-restoring class; the active Tiptap editor hides the
-  // matching ProseMirror nodes via node decorations). Still presentation
-  // state — nothing here touches the persisted payload.
   const hiddenNodeIndexesByBlockId = React.useMemo(
     () => collapsedSectionNodeIndexes(sectionSpans, sectionCollapsed),
     [sectionSpans, sectionCollapsed],
@@ -880,10 +751,6 @@ function useNotebookDocument({
     return map
   }, [onToggleSection, outlineEntries, sectionCollapsed])
 
-  // --- Movement (ELN-006) -------------------------------------------------
-  // The effective ordered list is the canonical `blocks` unless an
-  // optimistic move is in flight, in which case `optimisticOrder` overrides
-  // the ordering (the block objects are still looked up from `blocks`).
   const orderedIds = React.useMemo(() => {
     if (!optimisticOrder) return blocks.map((b) => b.id)
 
@@ -900,10 +767,6 @@ function useNotebookDocument({
 
   const canMove = !isReadOnly && !!onMoveBlock && blocks.length > 1
 
-  /**
-   * The Alt+arrow path and the block menu's Move up/down, which are the same
-   * call: one position, through the same optimistic writer a drop uses.
-   */
   function moveByOne(block: NotebookBlockData, direction: 'up' | 'down') {
     if (!canMove) return
     const target = moveTargetIndex(orderedIds, block.id, direction)
@@ -912,12 +775,6 @@ function useNotebookDocument({
     void performMove(block, target)
   }
 
-  /**
-   * Prose-run membership by block id. Rows inside a multi-row run render
-   * continuously, so the writing reads as one document rather than as a stack
-   * of framed boxes. Derived from the effective ordering so an in-flight move
-   * cannot momentarily split a run.
-   */
   const proseRuns = React.useMemo(
     () =>
       proseRunMembers(
@@ -930,7 +787,6 @@ function useNotebookDocument({
   )
 
   function focusBlockAnchor(blockId: string) {
-    // Defer so the reordered DOM has committed before we focus.
     requestAnimationFrame(() => {
       const el = documentRef.current?.querySelector<HTMLElement>(
         `[id="block-${blockId}"]`,
@@ -954,17 +810,11 @@ function useNotebookDocument({
     })
   }
 
-  /**
-   * Optimistically reorder and persist a move. The optimistic ordering is
-   * applied immediately, the RPC is fired, and on rejection the exact
-   * pre-move order is restored and a contextual error is shown. Selection
-   * and focus stay on the moved block in both outcomes.
-   */
   async function performMove(block: NotebookBlockData, targetIndex: number) {
     if (!onMoveBlock) return
     const baseline = orderedIds
     const destination = neighboursForTarget(baseline, block.id, targetIndex)
-    // No-op: same neighbours as the current position.
+
     const currentIdx = baseline.indexOf(block.id)
 
     if (
@@ -979,8 +829,6 @@ function useNotebookDocument({
       return
     }
 
-    // Build the optimistic ordering by removing the block and inserting it
-    // at the target index within the remaining list.
     const without = baseline.filter((id) => id !== block.id)
     const clamped = Math.max(0, Math.min(targetIndex, without.length))
     const nextOrder = [...without]
@@ -991,13 +839,9 @@ function useNotebookDocument({
 
     try {
       await onMoveBlock(block, destination)
-      // Success: clear the optimistic override; the route's query cache now
-      // holds the canonical order returned by the RPC.
+
       setOptimisticOrder(null)
     } catch (err) {
-      // Remove the optimistic override so the route's structure refetch can
-      // become visible. Until that refetch settles, the canonical props are
-      // still the exact pre-move order.
       setOptimisticOrder(null)
 
       const stale =
@@ -1012,19 +856,12 @@ function useNotebookDocument({
       setMoveError({ blockId: block.id, message, stale })
     } finally {
       setMovingId(null)
-      // Keep selection on the moved block and refocus its anchor so keyboard
-      // users do not lose their place after a move or a rollback.
+
       setSelectedId(block.id)
       focusBlockAnchor(block.id)
     }
   }
 
-  // --- Notion-like keyboard & slash command handlers ----------------------
-
-  /**
-   * Focus a block's anchor element and select it. Deferred via rAF so the
-   * DOM has settled after reorders/inserts before we focus.
-   */
   function selectAndFocus(blockId: string) {
     setSelectedId(blockId)
     setActiveId(blockId)
@@ -1034,17 +871,14 @@ function useNotebookDocument({
         `[id="block-${blockId}"]`,
       )
 
-      // A block that already put the cursor in one of its fields (a new
-      // checklist, say) keeps it; focusing the frame would take it away.
       if (el?.contains(document.activeElement)) return
 
       el?.focus()
     })
   }
 
-  /** Slash command: replace the current empty text block with a new type. */
   async function handleSlashCommand(block: NotebookBlockData, type: string) {
-    if (type === 'rich_text') return // handled in the editor itself
+    if (type === 'rich_text') return
 
     if (type === CALCULATOR_PICKER_TYPE) {
       setCalculatorTarget({ afterBlockId: block.id, replace: block })
@@ -1091,10 +925,7 @@ function useNotebookDocument({
     }
   }
 
-  /** Enter at end of a text block → create a new empty text block below. */
   async function handleEnterAtEnd(block: NotebookBlockData) {
-    // A second Enter while the first is still being answered must not make a
-    // second block.
     if (enterAtEndPendingRef.current) return
     enterAtEndPendingRef.current = true
 
@@ -1117,7 +948,6 @@ function useNotebookDocument({
     } finally {
       enterAtEndPendingRef.current = false
 
-      // What was typed while the block was being made goes into it.
       void hold?.release(
         newId
           ? () =>
@@ -1129,18 +959,6 @@ function useNotebookDocument({
     }
   }
 
-  /**
-   * Backspace at the start of a block.
-   *
-   * Inside a prose run this is a join, not a delete: the rows are one document
-   * as far as the author is concerned, so Backspace at the start of a paragraph
-   * pulls it up into the row above and the row boundary disappears. Rows the
-   * server will not accept are never deleted — the join is saved first, and a
-   * failed save leaves the row exactly where it was.
-   *
-   * Outside a prose run, or when the row brings nothing with it (it is empty),
-   * the previous behaviour stands: delete the block and focus its neighbour.
-   */
   async function handleBackspaceAtStart(block: NotebookBlockData) {
     const idx = orderedIds.indexOf(block.id)
     const prevId = idx > 0 ? orderedIds[idx - 1] : null
@@ -1180,8 +998,6 @@ function useNotebookDocument({
       }
 
       if (!saved) {
-        // The row above did not take the text, so the row below stays exactly
-        // where it is. Deleting it here would lose the paragraph it carries.
         setErrorById((prev) => ({
           ...prev,
           [previous.id]: t('notebook.notebookDocument.couldNotJoinThe2'),
@@ -1193,9 +1009,6 @@ function useNotebookDocument({
       try {
         await onDeleteBlock(block)
       } catch (err) {
-        // The text is already in the row above, so the row below must not be
-        // left behind: it would duplicate the paragraph. Say so rather than
-        // silently leaving both.
         const message =
           err instanceof Error
             ? err.message
@@ -1222,8 +1035,6 @@ function useNotebookDocument({
     }
 
     if (action === 'none') {
-      // A row with content and nothing to join into is left exactly as it is:
-      // the key does nothing, as it did before joins existed.
       return
     }
 
@@ -1257,7 +1068,6 @@ function useNotebookDocument({
     }
   }
 
-  /** ArrowUp at start of first paragraph → the caret continues in the row above. */
   function handleArrowUpFromStart(block: NotebookBlockData) {
     const idx = orderedIds.indexOf(block.id)
 
@@ -1267,7 +1077,6 @@ function useNotebookDocument({
     selectAndFocus(target)
   }
 
-  /** ArrowDown at end of last paragraph → the caret continues in the row below. */
   function handleArrowDownFromEnd(block: NotebookBlockData) {
     const idx = orderedIds.indexOf(block.id)
 
@@ -1322,11 +1131,6 @@ function useNotebookDocument({
 
     if (!canMove) return
 
-    // Alt+Arrow moves the focused block up/down by one position. The row is
-    // focusable (tabIndex 0 below) so keyboard users can reorder without a
-    // pointer. The menu items below provide the same moves for users who
-    // prefer a discoverable affordance, and the grip handle carries the
-    // sortable item's own lift-and-move keyboard sensor.
     if (e.altKey && e.key === 'ArrowUp') {
       e.preventDefault()
       moveByOne(block, 'up')
@@ -1470,7 +1274,6 @@ function NotebookDocumentContent(props: NotebookDocumentProps) {
         onDraggingChange={(draggedId) => {
           setDraggingId(draggedId)
 
-          // A new drag supersedes any move error still on screen.
           if (draggedId) setMoveError(null)
         }}
       >
@@ -1522,7 +1325,6 @@ function NotebookDocumentFooter({
       orderedIds.length > 0 &&
       blockById.get(orderedIds[orderedIds.length - 1] ?? '')?.type !==
         'rich_text' ? (
-        // A notebook ending on evidence still offers an empty paragraph below it.
         <div data-print-hide>
           <Button
             variant="quiet"
@@ -1650,7 +1452,6 @@ function NotebookDocumentDialogs({
   )
 }
 
-/** One stable block row, including its draft-preserving editor and section affordances. */
 function NotebookDocumentBlockRow({
   id,
   index,
@@ -1707,15 +1508,9 @@ function NotebookDocumentBlockRow({
         frame={{
           label: blockLabel(block),
           continuous: !!proseRun,
-          // A sheet is a card with its own toolbar along its top edge, so
-          // the row's tools sit in the left gutter under the grip.
+
           toolbarInGutter: block.type === 'sheet',
           title:
-            // Display only: editable payload fields belong to the
-            // block's single autosave/conflict state machine below.
-            // Chart and plate_map render their own payload.title
-            // internally (ChartFrame header, plate map caption).
-            // Suppress the wrapper title to avoid duplication.
             block.type !== 'chart' && block.type !== 'plate_map' && title.trim()
               ? title
               : undefined,
@@ -1809,7 +1604,6 @@ function NotebookDocumentBlockDiscussion({
     <>
       <BlockCoEditBadge blockId={blockId} active={active} />
       {notebook.hasQueryClient && collaborationWorkspaceId ? (
-        // Ordinary comment rows work with or without a live room.
         <LiveBlockComments
           workspaceId={collaborationWorkspaceId}
           recordId={record.id}
@@ -1824,7 +1618,6 @@ function NotebookDocumentBlockDiscussion({
   )
 }
 
-/** Insert seams and collapsed-section summaries never own the editable payload. */
 function NotebookDocumentBlockTail({
   block,
   notebook,
@@ -1867,10 +1660,7 @@ function NotebookDocumentBlockTail({
         <div
           className={cn(
             'group/insert relative',
-            // A seam inside a prose run must not push the paragraphs
-            // apart: the run is one column, so the affordance floats over
-            // the boundary on a zero-height element instead of occupying
-            // a row of its own.
+
             insideProseRun ? 'h-0' : 'flex h-4 items-center justify-center',
           )}
           data-insertion-gap={`after-${block.id}`}
@@ -1880,10 +1670,7 @@ function NotebookDocumentBlockTail({
           <div
             className={cn(
               insideProseRun
-                ? // On a touch screen there is no hover to reveal it,
-                  // so the hidden button would swallow taps on the
-                  // text it floats over. Typing / inserts there.
-                  'absolute inset-x-0 -top-2 flex h-4 items-center justify-center pointer-coarse:pointer-events-none'
+                ? 'absolute inset-x-0 -top-2 flex h-4 items-center justify-center pointer-coarse:pointer-events-none'
                 : 'contents',
             )}
           >
@@ -1943,7 +1730,6 @@ function CollapsedNotebookSection({
   )
 }
 
-/** Project document state onto the native row's focus, gate and print contract. */
 function notebookBlockRowAttributes(
   block: NotebookBlockData,
   notebook: ReturnType<typeof useNotebookDocument>,
@@ -1968,8 +1754,6 @@ function notebookBlockRowAttributes(
   return {
     id: `block-${block.id}`,
     className: cn(
-      // Owner decision, 2026-10-15: prose is full width, not centred in a 680px measure.
-      // The insert seam owns spacing; collapsed content is restored for printing.
       'w-full',
       movingId === block.id && 'opacity-60',
       gates?.held.has(block.id) && 'opacity-45',
@@ -1997,7 +1781,6 @@ function notebookBlockRowAttributes(
     'data-active': activeId === block.id || undefined,
     'data-selected': selectedId === block.id || undefined,
     onFocus: (event) => {
-      // Keep preview links/timer controls mounted until their own event lands.
       if (
         event.target instanceof Element &&
         event.target.closest('a[href], [data-keep-preview]')
@@ -2012,7 +1795,6 @@ function notebookBlockRowAttributes(
       }
     },
     onClick: () => {
-      // A pointer, rather than the prior arrow key, determines the next caret position.
       setCaretHint(null)
       selectBlock(block)
     },
@@ -2020,7 +1802,6 @@ function notebookBlockRowAttributes(
   }
 }
 
-/** A block the page draws itself, else the notebook's own view of it. */
 function NotebookDocumentBlockBody(props: {
   block: NotebookBlockData
   notebook: ReturnType<typeof useNotebookDocument>
@@ -2033,7 +1814,6 @@ function NotebookDocumentBlockBody(props: {
   )
 }
 
-/** Choose the read view without unmounting an editor that still owns unsaved work. */
 function NotebookBuiltInBlockBody({
   block,
   notebook,
@@ -2074,7 +1854,6 @@ function NotebookBuiltInBlockBody({
     )
   }
 
-  // New prose/import blocks open for writing; plugin screens always retain their editor.
   const opensForWriting =
     block.type === 'dataset_import' ||
     (block.type === 'plate_run' && !plateRunBlockHasRun(block.payload)) ||
@@ -2108,7 +1887,6 @@ function NotebookBuiltInBlockBody({
   )
 }
 
-/** Bind one editor to the document's canonical mutations and keyboard actions. */
 function NotebookDocumentBlockEditor({
   block,
   notebook,
@@ -2154,7 +1932,7 @@ function NotebookDocumentBlockEditor({
       }
       headingAnchorPrefix={`section-${block.id}`}
       hiddenRichTextNodeIndexes={hiddenNodeIndexesByBlockId.get(block.id)}
-      // Mid-run an empty row is an empty line, not an invitation.
+
       placeholder={
         proseRuns[block.id]
           ? undefined
@@ -2199,12 +1977,3 @@ function NotebookDocumentBlockEditor({
 function blockLabel(block: NotebookBlockData): string {
   return blockTypeLabel(block.type)
 }
-
-/**
- * Visible title for blocks that lack their own heading. Blocks that render
- * their own title internally (rich_text with a heading node, materials,
- * protocol_reference, chart, plate_map, metric, file) return undefined so
- * NotebookBlock doesn't add a duplicate header.
- */
-// NOTE: blockTitle removed — titles are now user-editable via the block
-// payload's optional `title` field. When empty, no heading space is rendered.

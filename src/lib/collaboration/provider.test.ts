@@ -22,7 +22,6 @@ let collab: ReturnType<typeof createCollabServer>
 let port: number
 const open: CollabProvider[] = []
 
-// The provider speaks to a real server; the "cookie" names the person.
 class PersonSocket extends WebSocket {
   static who = 'ada'
   constructor(url: string) {

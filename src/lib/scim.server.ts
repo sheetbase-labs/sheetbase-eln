@@ -1,9 +1,3 @@
-/**
- * The SCIM 2.0 endpoint (`/api/scim/v2`): an identity provider creates,
- * changes and switches off people, and keeps groups, with a per-workspace
- * bearer token made in Settings. The rules live in the database
- * (`internal.scim_*`, migration 0106); this file speaks the protocol.
- */
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
@@ -36,7 +30,6 @@ export interface ScimPrincipal {
   actorUserId: string | null
 }
 
-/** What the endpoint needs from the database; tests supply their own. */
 export interface ScimStore {
   authenticate: (secretHash: string) => Promise<ScimPrincipal | null>
   listUsers: (
@@ -72,10 +65,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const MAX_BODY = 1024 * 1024
 
-/** A database call's error code, when it carries one. */
 const DATABASE_ERROR = z.object({ code: z.string() })
 
-/** The calls the database raises with codes the protocol has words for. */
 function fromDatabase<Thrown>(error: Thrown): never {
   if (error instanceof ScimError) throw error
 
@@ -123,7 +114,7 @@ async function one<T>(sql: string, values: unknown[]): Promise<T | null> {
     const { rows } = await query(sql, values)
 
     // SAFETY: the query selects `to_jsonb`-built `doc`, which is the SCIM
-    // document the caller's T describes (a user or a group).
+
     return (rows[0]?.doc ?? null) as T | null
   })
 }
@@ -229,7 +220,7 @@ export const databaseScimStore: ScimStore = {
 
 export interface ScimDeps {
   store: ScimStore
-  /** The address people reach the app on; the SCIM base is `${baseUrl}/api/scim/v2`. */
+
   baseUrl: string
 }
 
@@ -238,7 +229,6 @@ const defaults = (): ScimDeps => ({
   baseUrl: env.BETTER_AUTH_URL.replace(/\/+$/, ''),
 })
 
-// A provider's full sync can be a few thousand calls; this is per token.
 const callLimit = createRateLimiter({ maxRequests: 600, windowSeconds: 60 })
 const failedLimit = createRateLimiter({ maxRequests: 30, windowSeconds: 60 })
 
@@ -295,7 +285,6 @@ function checkId(id: string): void {
   if (!uuid.test(id)) throw new ScimError(404, null, 'Not found.')
 }
 
-/** Everything under `/api/scim/v2`. `path` is what follows that prefix. */
 export async function handleScimRequest(
   request: Request,
   path: string,
@@ -482,7 +471,6 @@ async function users(
   if (method === 'PUT') {
     const changes = readUser(await readBody(request))
 
-    // PUT replaces the user; a missing active means still active.
     const doc = await store.updateUser(principal, id, {
       ...changes,
       externalId: changes.externalId ?? null,

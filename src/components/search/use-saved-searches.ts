@@ -16,20 +16,15 @@ import {
 import type { SavedQuery, SavedSearchFacets } from '#/lib/search'
 import { t } from '#/copy'
 
-/**
- * The saved searches a person can see, and what they can do with them: the
- * list, the ways to change it, and who may do what. The results page's popover
- * and the saved searches page both read it, so they never disagree.
- */
 export function useSavedSearches({
   workspaceId,
   userId,
   role,
 }: {
   workspaceId: string
-  /** The signed-in person: their searches are theirs to change. */
+
   userId?: string
-  /** Their role in the workspace, which decides who can share and tidy up. */
+
   role?: string | null
 }) {
   const queryClient = useQueryClient()
@@ -38,7 +33,6 @@ export function useSavedSearches({
   const list = useQuery({
     queryKey: key,
     queryFn: async () => {
-      // Searches an earlier version kept in this browser move onto the account.
       await moveBrowserSavedSearches(notebookDataClient, workspaceId).catch(
         () => 0,
       )
@@ -96,7 +90,6 @@ export function useSavedSearches({
     onSuccess: refresh,
   })
 
-  // Opening a search ranks it as recently used; losing that note is harmless.
   const markUsed = (s: SavedQuery) => {
     void touchSavedSearch(notebookDataClient, s.id)
       .then(refresh)
@@ -113,7 +106,6 @@ export function useSavedSearches({
       : t('projects.savedSearches.failed')
     : null
 
-  // Anyone who can add records can share; viewers keep searches to themselves.
   const canShare = hasCapability(role, 'record.create')
   const isManager = hasCapability(role, 'schema.edit')
 

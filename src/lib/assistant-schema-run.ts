@@ -1,10 +1,6 @@
 import type { DataClient } from './data-client'
 import type { SchemaAction, SchemaActionResult } from './assistant-schema'
 
-/**
- * Runs a record type, sheet definition or template card's action as the
- * person. Loaded only in the browser, when a button is pressed.
- */
 export async function runSchemaAction(
   client: DataClient,
   action: SchemaAction,

@@ -1,12 +1,3 @@
-/**
- * Freezer and room readings (migration 0097).
- *
- * Proves: anyone who can write in the workspace can send or log readings for a
- * storage unit or a room (a viewer and a stranger cannot); a new Temperature feed
- * starts with the place's own range as its limits; going out of range tells the
- * people who manage storage once, and tells them again when it is back; limits
- * are for the people who manage storage; instruments keep working as before.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -185,7 +176,6 @@ describe('going out of range', () => {
     )
     expect((await unitFeed('Temperature'))!.out_of_range_since).not.toBeNull()
 
-    // Still out of range: nobody is told again.
     await sendUnit(scientist, [{ feed: 'Temperature', value: -55 }])
     expect(await alarms()).toHaveLength(2)
 
@@ -197,7 +187,6 @@ describe('going out of range', () => {
     )
     expect((await unitFeed('Temperature'))!.out_of_range_since).toBeNull()
 
-    // The same moments are events for webhooks and the stream.
     const { rows: events } = await migrator.query<{
       operation: string
       payload: { state: string; feed: string; storageUnitId: string }
@@ -234,7 +223,7 @@ describe('reading them back', () => {
     expect(out.rows[0]!.query_storage_readings).toMatchObject([
       { feed: 'Temperature', state: 'high' },
     ])
-    // Someone from another workspace sees none of it.
+
     const stranger = await actor(STRANGER, OTHER_WS)
     const none = await stranger.query<{ query_storage_readings: unknown[] }>(
       'select api.query_storage_readings(null,null,false,100)',

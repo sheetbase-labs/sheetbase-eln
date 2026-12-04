@@ -1,4 +1,3 @@
-/** The changes `plate_run.linked`, `plate_run.unlinked`, `plate_run.measurements_published` and `plate_design.assay_setup_saved` are delivered from, pinned by the event catalogue test. */
 export const PLATE_RUN_EVENT_FIXTURES: ReadonlyArray<{
   name: string
   entityType: string

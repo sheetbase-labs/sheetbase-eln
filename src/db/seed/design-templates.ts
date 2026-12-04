@@ -1,10 +1,3 @@
-/**
- * The notebook template story the Templates boards tell: "Depth-filter
- * clarification screen" with four published versions, an open draft v5, the
- * sheet definitions it pins (Clarification runs, Pressure and ΔP), approvals,
- * and the experiments made from each version. Published template and sheet
- * definition versions are immutable, so every write is insert-if-missing.
- */
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import * as schema from '../schema'
@@ -46,7 +39,6 @@ const COL_B = {
 
 const CALC = { stepYield: id(0x30), meets: id(0x31), dp: id(0x32) }
 
-/** The pass threshold: a setting of the sheet definition (v5) that the template feeds. */
 const YIELD_THRESHOLD = {
   definitionParameter: id(0x71),
   templateParameter: id(0x70),
@@ -81,7 +73,7 @@ interface ColumnSpec {
     id: string
     source: string
     inputs: string[]
-    /** Scalar parameters of the definition the formula reads, after the columns. */
+
     parameters?: string[]
   }
 }
@@ -178,7 +170,6 @@ function sheetConfiguration(
   }
 }
 
-/** Clarification runs: what each sheet version holds. */
 function clarificationColumns(version: number): ColumnSpec[] {
   const specs: ColumnSpec[] = [
     {
@@ -231,8 +222,6 @@ function clarificationColumns(version: number): ColumnSpec[] {
       description: 'From the ELISA and turbidity model',
     })
 
-  // v5 reads its own titres: step yield is titre out over titre in, as a
-  // percentage, and Meets criteria holds it up against the yield threshold.
   if (version >= 5)
     specs.push(
       {
@@ -392,7 +381,6 @@ function narrative(
   return { id: id(0x50 + n), kind: 'narrative', order, blockType, payload }
 }
 
-/** The template's placements for a template version, in order. */
 function placements(version: number, sheetAVersion: string) {
   const out: Array<
     | ReturnType<typeof narrative>
@@ -456,7 +444,7 @@ function placements(version: number, sheetAVersion: string) {
       order: 0,
       definitionVersionId: sheetAVersion,
       title: 'Clarification runs',
-      // From v5 the template's yield threshold feeds the sheet's own setting.
+
       parameterMappings:
         version >= 5
           ? [
@@ -544,7 +532,6 @@ const TEMPLATE_VERSIONS = [
 
 const DRAFT = { id: id(0x65), version: 6 }
 
-/** The template's settings: the yield threshold feeds the Clarification sheet from v5. */
 function templateParameters(version: number) {
   return version >= 5
     ? [yieldThresholdParameter(YIELD_THRESHOLD.templateParameter)]
@@ -695,9 +682,6 @@ export async function seedDesignTemplateStory(db: Db) {
       .where(eq(schema.notebookTemplateVersions.id, v.id))
   }
 
-  // An earlier seed left v5 as an open draft (Max ΔP, load widened to 300 L/m²).
-  // It is published now with the calculating Clarification sheet, and the open
-  // draft moves on to v6.
   await db
     .update(schema.notebookTemplateVersions)
     .set({
@@ -728,7 +712,6 @@ export async function seedDesignTemplateStory(db: Db) {
       ),
     )
 
-  // Draft v6: the open draft carries v5's settings and sheet on.
   const draftExists = await db
     .select({ id: schema.notebookTemplateVersions.id })
     .from(schema.notebookTemplateVersions)
@@ -751,7 +734,6 @@ export async function seedDesignTemplateStory(db: Db) {
     })
   }
 
-  // v1 and v2 were retired once v3 and v4 replaced them; retiring is e-signed.
   for (const v of TEMPLATE_VERSIONS.slice(0, 2)) {
     await db
       .update(schema.notebookTemplateVersions)
@@ -771,8 +753,6 @@ export async function seedDesignTemplateStory(db: Db) {
       )
   }
 
-  // Each published version was approved when it went out (direct rows: the
-  // approval RPCs sign as the caller and stamp the real time).
   for (const v of TEMPLATE_VERSIONS) {
     const existing = await db
       .select({ id: schema.approvalRequests.id })
@@ -810,7 +790,6 @@ export async function seedDesignTemplateStory(db: Db) {
     })
   }
 
-  // The 13 experiments made from the template, as the InUse board lists them.
   const pinsByVersion: Array<[string, string[]]> = [
     [TEMPLATE_VERSIONS[0].id, ['EXP-0101', 'EXP-0097']],
     [TEMPLATE_VERSIONS[1].id, ['EXP-0121', 'EXP-0116', 'EXP-0109']],
@@ -829,8 +808,6 @@ export async function seedDesignTemplateStory(db: Db) {
         ),
       )
 
-  // Identifiers the seed lacks are topped up with other experiments, so each
-  // version keeps the board's count (2, 3, 4 and 4).
   const targets = [2, 3, 4, 4]
 
   for (const [index, [versionId]] of pinsByVersion.entries()) {

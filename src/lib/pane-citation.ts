@@ -1,19 +1,12 @@
-/**
- * Drag-to-cite: drop a link from one pane onto the primary pane's notebook and
- * it is cited there. The notebook gets a linked-record block naming the object,
- * and the experiment is linked to it so it shows on its Links tab.
- */
 import type { DataClient } from './data-client'
 import { fetchRecord } from './notebook-data'
 import { insertBlock } from './notebook-mutations'
 import { isDuplicateLinkError } from './scientific-records'
 
-/** Section path segments mapped to the kind of object each one holds. */
 interface SectionKinds {
   [section: string]: string
 }
 
-/** The part of the app a link points into, and the kind of object it holds. */
 const SECTIONS: SectionKinds = {
   experiments: 'experiment',
   samples: 'sample',
@@ -27,11 +20,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export interface CitationTarget {
   kind: string
-  /** The path segment naming the object: a display ID or a UUID. */
+
   reference: string
 }
 
-/** What an in-app address points at, or null when it is not an object page. */
 export function citationTarget(href: string): CitationTarget | null {
   const [section, reference] = href.split(/[?#]/)[0].split('/').filter(Boolean)
   const kind = section ? SECTIONS[section] : undefined
@@ -46,7 +38,6 @@ export interface ResolvedCitation {
   title: string
 }
 
-/** Look the target up so the citation carries its identity, not just a URL. */
 export async function resolveCitation(
   client: DataClient,
   target: CitationTarget,
@@ -111,8 +102,6 @@ function linkTypeFor(kind: string): string {
   return kind === 'protocol_template' ? 'protocol' : kind
 }
 
-/** Cite an object in a notebook. Citing the same object twice adds the block
- * again (the person asked for it) but links it only once. */
 export async function citeInNotebook(
   client: DataClient,
   input: { recordId: string; cited: ResolvedCitation },

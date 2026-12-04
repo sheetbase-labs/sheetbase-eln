@@ -2,7 +2,6 @@ import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
 import { t } from '#/copy'
 
-/** Saves the analysis and puts it in the experiment the studio was opened from. */
 export function SaveAndAddButton({
   identifier,
   ready,

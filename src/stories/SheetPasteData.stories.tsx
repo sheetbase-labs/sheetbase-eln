@@ -5,10 +5,6 @@ import { userEvent, within } from 'storybook/test'
 import { Button } from '#/components/ui/button'
 import { SheetPasteData } from '#/components/sheet/sheet-paste-data'
 
-/**
- * Bring a table into a working sheet by pasting it from a spreadsheet. The
- * dialog is portalled, so the story owns the trigger and holds it open.
- */
 function Harness({ busy = false }: { busy?: boolean }) {
   const [open, setOpen] = useState(true)
 
@@ -36,10 +32,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Open with nothing pasted yet. */
 export const Empty: Story = { render: () => <Harness /> }
 
-/** A table pasted from a spreadsheet, read as columns and rows. */
 export const Pasted: Story = {
   render: () => <Harness />,
   play: async () => {
@@ -51,5 +45,4 @@ export const Pasted: Story = {
   },
 }
 
-/** While the pasted table is being added. */
 export const Busy: Story = { render: () => <Harness busy /> }

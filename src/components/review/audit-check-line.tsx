@@ -12,14 +12,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/**
- * An information icon whose tooltip holds the quiet notes under a signed
- * record, sitting next to the section heading (it renders as the heading row's
- * siblings): what the signatures bind to (`note`) and when the audit trail and
- * signatures were last found intact. A failed check is not tucked away: it
- * stays on the page as a warning. Says nothing about the check while the
- * answer loads, and never claims a check that hasn't run.
- */
 export function AuditCheckLine({ note }: { note?: string }) {
   const status = useQuery({
     queryKey: auditVerificationKeys.status,

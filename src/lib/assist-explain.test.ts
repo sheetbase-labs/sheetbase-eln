@@ -251,7 +251,7 @@ describe('assist-explain grounding', () => {
     expect(merged.citations[1]?.label).toContain('Visible experiment')
     expect(merged.citations[1]?.deepLink).toBe('/records/rec-1')
     expect(merged.citations[2]?.label).toContain('Assay')
-    // Grounded facts stay primary: original claims untouched and first.
+
     expect(merged.why).toEqual(base.why)
     expect(merged.citations[0]).toEqual(base.citations[0])
   })

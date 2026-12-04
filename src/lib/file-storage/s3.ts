@@ -1,12 +1,3 @@
-/**
- * S3-compatible `ObjectStorage`: AWS S3, Cloudflare R2, Backblaze B2, Garage,
- * SeaweedFS or any service that speaks the S3 API. Only plain object
- * PUT/GET/HEAD/DELETE are used, so nothing here is specific to one provider.
- *
- * An upload is first spooled to a temporary file while it is counted against
- * the size cap and hashed, then sent with its exact length. That keeps memory
- * flat and lets the service verify the bytes it receives.
- */
 import { createReadStream } from 'node:fs'
 import { mkdtemp, open, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -34,7 +25,6 @@ export interface S3StorageConfig {
   prefix: string
 }
 
-/** The fields an S3 refusal carries: the service error's name and HTTP status. */
 const storageError = z.object({
   name: z.string().nullish(),
   $metadata: z.object({ httpStatusCode: z.number().nullish() }).nullish(),
@@ -72,7 +62,7 @@ export class S3ObjectStorage implements ObjectStorage {
                 secretAccessKey: config.secretAccessKey,
               }
             : undefined,
-        // Some S3-compatible services reject the newer default checksum headers.
+
         requestChecksumCalculation: 'WHEN_REQUIRED',
         responseChecksumValidation: 'WHEN_REQUIRED',
       })

@@ -1,8 +1,3 @@
-/**
- * R5-SURF-01 — the dataset Imports tab reads `api.dataset_import_list`
- * (DSET-02.3). A committed import must appear in that dataset's Imports tab for
- * a workspace member, and must not leak to a non-member.
- */
 import { randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -141,7 +136,7 @@ describe('R5-SURF-01 dataset Imports tab read model', () => {
       dataset_id: dataset,
       status: 'committed',
     })
-    // The provenance the tab renders: file, parser and row outcome.
+
     expect(rows[0].source_provenance).toMatchObject({
       filename: 'readings.csv',
     })

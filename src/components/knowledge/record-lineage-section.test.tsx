@@ -1,12 +1,3 @@
-/**
- * KNOW-02 — per-object lineage section tests.
- *
- * The pure `RecordLineageList` renders the seeded miniature (existing table
- * representation, seed row excluded) with evidence-vs-live destinations; the
- * live `RecordLineageSection` renders the same through its query seam. The
- * standalone `/lineage` explorer was retired (SHELL-04 DEC-03), so no
- * full-explorer deep-link is rendered.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
@@ -80,7 +71,7 @@ function makeGraph() {
   const links = [
     makeLink('l-up', 'up-id', SEED_ID, 'EXP-SEED-1'),
     makeLink('l-down', SEED_ID, 'down-id', 'EXP-DOWN-1'),
-    // Hard-purged target: honest missing row, never a link.
+
     makeLink('l-gone', SEED_ID, null, 'GONE-1'),
   ]
 
@@ -104,11 +95,6 @@ function makeGraph() {
   return buildLineageGraph(records, links, reviews, [], [], [], SEED_ID, 2)
 }
 
-/**
- * The live section reads its graph through the real query client; the seeded
- * miniature is put in the cache under the key the section asks for, so no
- * transport is stubbed and the component's own query wiring is exercised.
- */
 function renderWithGraph(node: ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -138,7 +124,7 @@ describe('RecordLineageList', () => {
     expect(
       screen.getByRole('link', { name: /EXP-DOWN-1/ }).getAttribute('href'),
     ).toBe('/experiments/down-id')
-    // The seed's own row describes the viewed object, not its lineage.
+
     expect(screen.queryByText('EXP-SEED-1')).toBeNull()
   })
 

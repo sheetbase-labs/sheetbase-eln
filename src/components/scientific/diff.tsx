@@ -2,10 +2,6 @@ import type { ReactNode } from 'react'
 
 import { cn } from '#/lib/utils'
 
-/**
- * Diff marker (DSYS-04): a before/after pair that stays legible without
- * colour, using `<del>` for the old value and `<ins>` for the new.
- */
 export interface DiffProps {
   before?: ReactNode
   after?: ReactNode

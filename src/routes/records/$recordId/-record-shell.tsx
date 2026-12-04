@@ -1,10 +1,3 @@
-/**
- * A record of a lab's own model (a registry entry, an incident, a request) on
- * the shared record page. It opens on Details, the fields its model defines;
- * the notebook, links, revisions and signatures sit beside it, History at the
- * far end. The notebook stays mounted on every tab so its Submit, Sign and ⋯
- * actions stay in the header wherever the reader is.
- */
 import {
   getRouteApi,
   useNavigate,
@@ -63,12 +56,6 @@ const Route = getRouteApi('/records/$recordId/notebook')
 
 type RecordRouteContext = ReturnType<typeof Route.useRouteContext>['context']
 
-/**
- * Experiments have one page: `/experiments/$expId` (its Notebook tab is this
- * same surface). A link to the record notebook of an experiment, old or new,
- * lands there, with the revision search and block anchor kept. Every other
- * record kind opens on the shared record page.
- */
 export function RecordNotebookRoute() {
   const { context } = Route.useRouteContext()
   const { recordId } = Route.useParams()
@@ -95,20 +82,16 @@ export function RecordNotebookRoute() {
 
   if (isExperiment) return <NotebookSkeleton />
 
-  // Loading, refused and missing records keep the notebook's own states.
   if (!record.data)
     return <RecordNotebookPage context={context} recordId={recordId} />
 
   return (
-    // A registry entry, incident or request is edited in place: sending it for
-    // review is possible, but it is not the page's one main action.
     <RecordActionsProvider submitVariant="secondary">
       <RecordShell context={context} record={record.data} />
     </RecordActionsProvider>
   )
 }
 
-/** A revision or block in the address means the notebook is what was asked for. */
 function useOpeningTab(): RecordShellTab {
   const search = useRouterState({ select: (state) => state.location.search })
   const hash = useRouterState({ select: (state) => state.location.hash })
@@ -235,7 +218,6 @@ function RecordShell({
   )
 }
 
-/** The record's status, in the shared words and ring. */
 function recordShellStatus(
   record: NotebookRecord,
 ): NonNullable<Parameters<typeof RecordPage>[0]['status']> {

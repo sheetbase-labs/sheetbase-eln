@@ -1,17 +1,3 @@
-/**
- * A lab's own workflow cannot be used to skip a review or a signature.
- *
- * A regulated lab gives experiments a custom workflow that needs review and a
- * signature. Every way of changing a status is tried by someone who may edit
- * the record: the move function, the experiment function, the template
- * function, a direct write to the table (what the data API exposes), a report
- * update, and a token. Each one is refused for the statuses only a review, an
- * approval or a signature may set, and for a done status the workflow reaches
- * only through review. The review itself still moves the record into those
- * statuses, in the lab's words, and a signed record stays signed.
- *
- * @requirement VAL-WFL-01
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -55,7 +41,6 @@ async function token(userId = AUTHOR) {
 
 type Status = [string, string, string, boolean?, string?]
 
-/** A regulated lab's workflow in its own words: review, an approval, then a signature. */
 const REGULATED: Status[] = [
   ['todo', 'To do', 'not_started', true],
   ['doing', 'Doing', 'active'],
@@ -163,7 +148,6 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
     for (const to of GUARDED) {
       const { version } = await snapshot(id)
 
-      // The move function.
       await refused(
         person.query('SELECT api.move_record($1, $2, $3, $4)', [
           id,
@@ -172,7 +156,7 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
           'why',
         ]),
       )
-      // The experiment function.
+
       await refused(
         person.query('SELECT api.set_experiment_status($1, $2, $3, $4)', [
           id,
@@ -181,7 +165,7 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
           'why',
         ]),
       )
-      // The template function.
+
       await refused(
         person.query('SELECT api.transition_record_status($1, $2, $3)', [
           id,
@@ -189,7 +173,7 @@ describe('a regulated lab’s own workflow keeps its review and signature', () =
           version,
         ]),
       )
-      // A direct write to the table, as the data API does it.
+
       await refused(
         person.query(`UPDATE api.records SET status = $2 WHERE id = $1`, [
           id,

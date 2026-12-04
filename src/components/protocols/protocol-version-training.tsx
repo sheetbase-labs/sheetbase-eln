@@ -16,7 +16,6 @@ import {
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** Acknowledgement belongs to the exact frozen version, never the record. */
 export function ProtocolVersionTraining({
   version,
   members,
@@ -33,13 +32,7 @@ export function ProtocolVersionTraining({
   currentUserId: string
   acknowledging: boolean
   error?: string
-  /**
-   * GOV-01 / LAB-07 — whether the signed-in identity is a workspace writer,
-   * the exact capability `api.acknowledge_protocol_version` gates on
-   * (former migration 0335). A viewer's write is refused, so the control must not be
-   * offered to them. Supplied by the surface from the same
-   * `api.is_workspace_writer` RPC the server checks.
-   */
+
   writer: boolean
   onAcknowledge: () => void
 }) {

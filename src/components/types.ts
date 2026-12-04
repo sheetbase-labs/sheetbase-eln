@@ -1,6 +1,5 @@
 import type { Tone } from '#/components/ui/status'
 
-// Shapes the backend will return. They mirror the records in the design: stable IDs, pinned versions, immutable snapshots.
 export type Person = { id: string; name: string; initials: string }
 
 export type Notification = {
@@ -19,7 +18,7 @@ export type NotificationTarget =
   | { kind: 'sheet'; id: string }
 
 export type Snapshot = {
-  id: string // S-15
+  id: string
   savedAt: string
   madeBy: string
   rows: number
@@ -31,7 +30,7 @@ export type Snapshot = {
 }
 
 export type Dataset = {
-  id: string // DS-0311
+  id: string
   name: string
   model: string
   experiment: string
@@ -79,7 +78,7 @@ export type RecordRow = {
 }
 
 export type Model = {
-  id: string // MDL-0019
+  id: string
   name: string
   kind: 'Record' | 'Measurement'
   version: string

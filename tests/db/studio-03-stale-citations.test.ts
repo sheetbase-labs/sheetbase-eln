@@ -1,24 +1,3 @@
-/**
- * R5-STUDIO-03 — database contract proof for stale analysis sources and
- * citations.
- *
- * Proven here:
- * - the canonical staleness rule (`api.analysis_view_source_status`): a source
- *   is current while the pinned schema version number and dataset revision
- *   match, stale when either moves, and removed when the dataset no longer
- *   resolves in the view's workspace — while metadata-only edits (the name)
- *   are irrelevant;
- * - `keep` records the actor, the view version and the pinned revisions through
- *   the existing change-event history and changes nothing on the row;
- * - `update` re-pins to the live schema version and revision, bumps the view
- *   version and leaves submitted evidence byte-identical;
- * - a cited analysis refuses both a direct source change (the guard trigger)
- *   and the `update` resolution, while still allowing `keep` and metadata-only
- *   edits — a cited analysis keeps the sources it cited;
- * - the citation list (`api.analysis_view_citations`) reports the citing record
- *   and its signed/locked state from the existing citation records, and the
- *   reads are workspace-scoped and owner-gated.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -89,7 +68,6 @@ async function authenticated(user: string): Promise<Client> {
   return client
 }
 
-/** A minimal stored ChartSpec; the view row validates nothing about its body. */
 function specFor(datasetId: string): Record<string, unknown> {
   return {
     specVersion: 1,
@@ -138,7 +116,6 @@ async function status(client: Client, viewId: string): Promise<StatusRow> {
   return result.rows[0].status as StatusRow
 }
 
-/** The live (schema version number, revision) pair for a dataset. */
 async function livePin(
   client: Client,
   datasetId: string,
@@ -256,8 +233,6 @@ describe('R5-STUDIO-03 stale analysis sources', () => {
     const live = await livePin(migrator, DATASET_A)
     const view = await insertView(owner, 'Revised source', DATASET_A, [live])
 
-    // A rename moves nothing the frozen source pins, so the source stays
-    // current — "newer" is defined by the pinned pair, not by updated_at.
     await migrator.query(
       `UPDATE api.datasets SET name='Renamed A' WHERE id=$1`,
       [DATASET_A],
@@ -300,8 +275,6 @@ describe('R5-STUDIO-03 stale analysis sources', () => {
     const live = await livePin(migrator, DATASET_C)
     const view = await insertView(owner, 'Removed source', DATASET_C, [live])
 
-    // The dataset moves out of the view's workspace; it no longer resolves
-    // there, which is "removed" rather than "stale".
     await migrator.query(
       `UPDATE api.datasets
           SET workspace_id=$2, schema_version_id=$3, primary_project_id=NULL
@@ -315,7 +288,6 @@ describe('R5-STUDIO-03 stale analysis sources', () => {
     expect(result.sources[0].live).toBeNull()
     expect(result.sources[0].detail).toMatch(/no longer available/)
 
-    // A removed source cannot be "updated to a newer version".
     const version = await owner.query(
       'SELECT version FROM api.analysis_views WHERE id=$1',
       [view.id],
@@ -363,15 +335,13 @@ describe('R5-STUDIO-03 resolving a stale source', () => {
       'SELECT * FROM api.analysis_views WHERE id=$1',
       [view.id],
     )
-    // The pins move to the live pair; the stored spec is untouched.
+
     expect(after.rows[0].source_revisions).toEqual([
       { datasetId: DATASET_A, ...live },
     ])
     expect(after.rows[0].charts).toEqual(view.charts)
     expect(after.rows[0].version).toBe(view.version + 1)
 
-    // Submitted evidence is byte-identical: no revision evidence, signature or
-    // record lock changed because an uncited draft re-pinned its sources.
     const evidenceAfter = await migrator.query(
       `SELECT to_jsonb(r) AS evidence FROM api.revisions r WHERE r.record_id=$1 ORDER BY r.created_at`,
       [RECORD],
@@ -388,7 +358,6 @@ describe('R5-STUDIO-03 resolving a stale source', () => {
     expect(signaturesAfter.rows).toEqual(signaturesBefore.rows)
     expect(lockedAfter.rows).toEqual(lockedBefore.rows)
 
-    // The resolution is recorded on the existing history path, with the actor.
     const event = await migrator.query(
       `SELECT actor_user_id, operation, payload FROM api.change_events
         WHERE entity_type='analysis_view' AND entity_uuid=$1
@@ -423,7 +392,7 @@ describe('R5-STUDIO-03 resolving a stale source', () => {
       'SELECT version, charts, source_revisions FROM api.analysis_views WHERE id=$1',
       [view.id],
     )
-    // `keep` writes history only: the row is byte-identical.
+
     expect(after.rows[0].version).toBe(view.version)
     expect(after.rows[0].charts).toEqual(view.charts)
     expect(after.rows[0].source_revisions).toEqual(view.source_revisions)
@@ -496,7 +465,6 @@ describe('R5-STUDIO-03 citations', () => {
     )
     const live = await livePin(migrator, DATASET_A)
 
-    // The guard trigger refuses an in-place source change for the request role.
     await expect(
       owner.query(
         'UPDATE api.analysis_views SET source_revisions=$2::jsonb WHERE id=$1',
@@ -504,7 +472,6 @@ describe('R5-STUDIO-03 citations', () => {
       ),
     ).rejects.toThrow(/cited by 1 record/)
 
-    // The resolution path refuses the same move.
     await expect(
       owner.query('SELECT api.resolve_analysis_view_sources($1,$2,$3)', [
         view.id,
@@ -513,7 +480,6 @@ describe('R5-STUDIO-03 citations', () => {
       ]),
     ).rejects.toThrow(/cited by 1 record/)
 
-    // A metadata-only edit is still allowed on a cited analysis.
     await owner.query(
       `UPDATE api.analysis_views SET export_settings='{"format":"csv"}'::jsonb WHERE id=$1`,
       [view.id],
@@ -526,7 +492,6 @@ describe('R5-STUDIO-03 citations', () => {
     expect(afterEdit.rows[0].charts).toEqual(view.charts)
     expect(afterEdit.rows[0].source_revisions).toEqual(view.source_revisions)
 
-    // Keeping the pinned versions stays available and changes no evidence.
     const kept = await owner.query(
       'SELECT api.resolve_analysis_view_sources($1,$2,$3) AS result',
       [view.id, view.version + 1, 'keep'],

@@ -12,10 +12,6 @@ import {
 import { createDataClient } from './data-client'
 import type { Favourite, FavouriteObjectKind } from './favourites'
 
-// ---------------------------------------------------------------------------
-// Fixtures.
-// ---------------------------------------------------------------------------
-
 const T0 = '2026-08-31T10:00:00Z'
 const T1 = '2026-08-31T11:00:00Z'
 const T2 = '2026-08-31T12:00:00Z'
@@ -73,10 +69,6 @@ class NativeFavouriteResponse extends Response {
   }
 }
 
-// ---------------------------------------------------------------------------
-// orderFavourites — deterministic ordering and capping.
-// ---------------------------------------------------------------------------
-
 describe('orderFavourites', () => {
   it('orders most recently favourited first with kind-then-id tiebreak', () => {
     const ordered = orderFavourites([
@@ -132,10 +124,6 @@ describe('orderFavourites', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// applyFavouriteChange — pure toggle semantics for optimistic updates.
-// ---------------------------------------------------------------------------
-
 describe('applyFavouriteChange', () => {
   it('adds a pin when not present', () => {
     const next = applyFavouriteChange([], 'record', 'r-1', true)
@@ -168,15 +156,11 @@ describe('applyFavouriteChange', () => {
       'dataset:r-1',
       'record:r-1',
     ])
-    // Unfavouriting one kind does not touch the other.
+
     const afterUnfavourite = applyFavouriteChange(next, 'dataset', 'r-1', false)
     expect(afterUnfavourite).toEqual([favourite('record', 'r-1', T0)])
   })
 })
-
-// ---------------------------------------------------------------------------
-// fetchFavourites / setFavourite — the PostgREST/RPC contract.
-// ---------------------------------------------------------------------------
 
 describe('fetchFavourites', () => {
   it('reads RLS-scoped rows through the /api/db boundary, newest first', async () => {
@@ -315,10 +299,6 @@ describe('setFavourite', () => {
     )
   })
 })
-
-// ---------------------------------------------------------------------------
-// resolveFavouriteItems — canonical labels, destinations, lifecycle.
-// ---------------------------------------------------------------------------
 
 describe('resolveFavouriteItems', () => {
   it('resolves independent canonical kinds concurrently without changing input order when reads finish out of order', async () => {
@@ -535,7 +515,6 @@ describe('resolveFavouriteItems', () => {
       ],
     )
 
-    // Hidden at read time — never deleted; unfavouriting is the only removal.
     expect(items).toEqual([])
   })
 
@@ -574,10 +553,6 @@ describe('resolveFavouriteItems', () => {
     expect(items).toEqual([])
   })
 })
-
-// ---------------------------------------------------------------------------
-// fetchFavouriteItems — the one-shot home read.
-// ---------------------------------------------------------------------------
 
 describe('fetchFavouriteItems', () => {
   it('fetches rows then resolves labels, preserving the order and cap', async () => {
@@ -637,9 +612,6 @@ describe('fetchFavouriteItems', () => {
   })
 
   it('resolves past hidden favourites before applying the visible cap', async () => {
-    // A hidden (archived) favourite sits newest. Capping raw rows before
-    // resolution would consume the whole visible budget on it; resolving a
-    // wider window first must surface the next open favourite instead.
     const client = listClient((url) => {
       const resource = url.pathname.split('/').at(-1)
 

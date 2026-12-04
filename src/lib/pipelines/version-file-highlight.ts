@@ -1,9 +1,3 @@
-/**
- * Colours for the version file: which stretch of each line is a key, a string,
- * a comment, a reference or SQL. Like the SQL tokenizer it only decides colour;
- * the file is checked by `checkVersionFile`. The spans of a line always join
- * back to exactly that line, so they can be drawn behind the textarea.
- */
 import { tokenizeSql } from './sql-highlight'
 
 export type SpanKind = 'key' | 'str' | 'cm' | 'ref' | 'sid' | 'kw' | 'plain'
@@ -16,7 +10,6 @@ export interface Span {
 const KEY_LINE = /^(\s*)(- +)?([A-Za-z_][\w-]*)(:)(?=\s|$)(.*)$/
 const BLOCK_START = /^[|>][+-]?\d*\s*(#.*)?$/
 
-/** Strings, references and keys inside a value (a flow map keeps keys there). */
 const VALUE_PART =
   /(\s#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')|(\$[A-Za-z_]\w*|\{\{[^}]*\}\})|([A-Za-z_][\w-]*)(?=:(?:\s|$))/g
 
@@ -77,7 +70,6 @@ export function pythonSpans(text: string): Span[] {
   return spans
 }
 
-/** One list of spans per line of the file. */
 export function highlightFile(text: string): Span[][] {
   const out: Span[][] = []
 
@@ -159,7 +151,6 @@ export function highlightFile(text: string): Span[][] {
   return out
 }
 
-/** The coloured stretches of the file as offsets into its text, for the editor. */
 export function fileTokens(
   text: string,
 ): Array<{ from: number; to: number; kind: SpanKind }> {
@@ -173,7 +164,6 @@ export function fileTokens(
       at += span.text.length
     }
 
-    // The line break the file's lines were split on.
     at += 1
   }
 

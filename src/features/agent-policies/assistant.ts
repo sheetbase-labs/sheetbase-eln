@@ -1,4 +1,3 @@
-/** Agent permission cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isAgentPolicyAction } from './cards'
 import type { AgentPolicyAction, AgentPolicyProposeToolName } from './cards'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isAgentPolicyAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed, in the person's session.
     const { runAgentPolicyAction } = await import('./cards-run')
 
     return runAgentPolicyAction(client, action)

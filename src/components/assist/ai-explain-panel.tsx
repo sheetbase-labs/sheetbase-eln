@@ -5,10 +5,6 @@ import { phraseExplanation } from '#/lib/assist-explain'
 import type { AssistExplanation } from '#/lib/assist-explain'
 import { usePageAi } from '#/lib/use-page-ai'
 
-/**
- * The grounded explanation, plus a plain-words rewording from the workspace's
- * model when AI is available. With AI off the panel is exactly the facts.
- */
 export function AiExplainPanel({
   explanation,
 }: {

@@ -4,10 +4,8 @@ import type { DataClient } from './data-client'
 import { instantiateNotebookTemplateVersion } from './notebook-template-data'
 import type { NotebookTemplateInstantiationResult } from './notebook-template-data'
 
-/** The arguments the transport hands an RPC. */
 type RpcArguments = Parameters<DataClient['rpc']>[1]
 
-/** The instantiation answer, without the composition the fixture leaves out. */
 type RpcAnswerResult = Omit<NotebookTemplateInstantiationResult, 'composition'>
 
 type RpcAnswer = (name: string, args: RpcArguments) => RpcAnswerResult

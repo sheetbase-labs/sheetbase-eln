@@ -1,7 +1,3 @@
-/**
- * Help-centre content. Static copy that ships with the release; the release
- * card and support desk are the only parts read per deployment (`#/lib/help`).
- */
 import type { LinkProps } from '@tanstack/react-router'
 
 import type { Tone } from '#/components/ui/status'

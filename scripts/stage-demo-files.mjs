@@ -1,13 +1,5 @@
 #!/usr/bin/env node
-/**
- * Puts the demo's instrument files into the app's own file storage (the database).
- *
- * The design seed records files that instruments sent, but it runs somewhere
- * other than the app, so the bytes would never reach the app's storage and
- * "Try again" on an intake problem would find nothing to read. This copies
- * them in at start-up. It only runs on the auth-free demo, and never
- * overwrites a file that is already there.
- */
+
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'

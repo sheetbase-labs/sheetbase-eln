@@ -26,14 +26,10 @@ interface SettingsRow {
   ai_max_cost_microusd_per_call: number
 }
 
-/** Held while a spec owns the workspace's AI settings (see assistant-conversations.test.ts). */
 const AI_SETTINGS_LOCK = 735700100
 
 let lock: Client | undefined
 
-// assistant-conversations.test.ts sets the same workspace's AI up for its
-// scripted model and may run in another worker at the same time: wait until it
-// is done, and keep the settings to this file until its tests end.
 test.beforeAll(async () => {
   test.setTimeout(600_000)
   lock = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL })
@@ -157,14 +153,12 @@ test('assistant answers with a cited dataset and does not change it', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
-  // No assistant button in the page or the top bar: it opens from ⌘J and the
-  // Agent page.
+
   await expect(page.getByTestId('ask-ai-button')).toHaveCount(0)
   await page.screenshot({
     path: '.amp/in/artifacts/ai-entry-points.png',
   })
 
-  // ⌘J opens it once the workspace's AI settings have loaded.
   await expect(async () => {
     await page.keyboard.press('Control+j')
     await expect(page.getByTestId('assistant-panel')).toBeVisible({
@@ -204,7 +198,7 @@ test('assistant controls are hidden when the workspace has AI off', async ({
   await page.goto(`/datasets/${DATASET_ID}`)
   await waitForHydration(page)
   await expect(page.getByText(DATASET_TITLE).first()).toBeVisible()
-  // Let the settings load, then ⌘J must still open nothing.
+
   await page.waitForTimeout(2_000)
   await page.keyboard.press('Control+j')
   await expect(page.getByTestId('assistant-panel')).toHaveCount(0)

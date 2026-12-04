@@ -1,7 +1,3 @@
-/**
- * What the assistant can list about pipeline connections: their names,
- * addresses, status and the names of their secrets (never the values).
- */
 import { z } from 'zod'
 
 import type { ProviderToolDef } from '#/lib/ai-providers/types'

@@ -3,29 +3,9 @@ import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-/**
- * Storybook coverage guard (ADR-0055).
- *
- * Every component module under src/components must be exercised by a story, or be recorded as a
- * deliberate skip in `docs/development/storybook-coverage.md`. Storybook is
- * checked nowhere else: a component with no story renders nowhere, and before
- * this guard the only way to notice was to read the catalogue by hand.
- *
- * Two things are deliberately *not* how this works:
- *
- * - A story file whose *name* matches the component is not coverage. The check
- *   is on the module a story imports.
- * - A support import counts. A story that composes `Button` as a fixture is
- *   exercising `button.tsx` in Storybook, which is what this guard is for.
- *
- * The unit is the module, not each export: a module is what a story covers and
- * what the record names.
- */
-
 const ROOT = process.cwd()
 const RECORD = join(ROOT, 'docs/development/storybook-coverage.md')
 
-/** The surfaces this guard owns: every component under src/components. */
 const SCOPE = ['src/components']
 
 const ICON_MODULES: string[] = []
@@ -43,11 +23,6 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/**
- * The names a module exports as values. Type-only exports are dropped: a type
- * has no rendered surface, so `export interface DataGridI18nLabels` is not a
- * component and `export type { Foo }` is not a re-export of one.
- */
 function exportedValueNames(source: string): string[] {
   const names = new Set<string>()
 
@@ -74,14 +49,12 @@ function exportedValueNames(source: string): string[] {
   return [...names]
 }
 
-/** A module in scope that renders something: it exports a component-shaped value. */
 function isComponentModule(path: string): boolean {
   const source = readFileSync(join(ROOT, path), 'utf8')
 
   return exportedValueNames(source).some((name) => /^[A-Z]/.test(name))
 }
 
-/** Every story file the Storybook config picks up. */
 function storyFiles(): string[] {
   const stories: string[] = []
 
@@ -94,11 +67,6 @@ function storyFiles(): string[] {
   return stories
 }
 
-/**
- * The module specifiers a story imports. Bare `#/…` and repo-relative forms are
- * both accepted; an index module is reachable by its directory, because
- * `import { Icon } from '#/components/icons'` resolves to `icons/index.tsx`.
- */
 function importedSpecifiers(source: string): string[] {
   const specifiers: string[] = []
 
@@ -128,7 +96,6 @@ function specifierForms(path: string): string[] {
   return [...forms]
 }
 
-/** The component modules this guard owns, as repo-relative paths, sorted. */
 function componentModules(): string[] {
   const modules = new Set<string>()
 
@@ -151,7 +118,6 @@ function componentModules(): string[] {
   return [...modules].sort()
 }
 
-/** Modules named by a story, keyed however the story spells the import. */
 function modulesWithStories(): Set<string> {
   const covered = new Set<string>()
   const stories = storyFiles()
@@ -175,11 +141,6 @@ function modulesWithStories(): Set<string> {
   return covered
 }
 
-/**
- * The skips in the record: the rows of every `| Module | Why no story |` table,
- * in any section, keyed by the module's repo-relative path. Other tables are
- * notes for readers and are not read here.
- */
 function recordedSkips(): Map<string, string> {
   const record = readFileSync(RECORD, 'utf8')
   const skips = new Map<string, string>()
@@ -241,9 +202,6 @@ describe('storybook coverage', () => {
   })
 
   it('records no skip that is no longer needed', () => {
-    // The same anti-rot rule as the adoption guard: a recorded skip fails as
-    // soon as its reason stops being true, so the table cannot quietly become a
-    // blanket exemption.
     const stale = [...skips.keys()].filter(
       (path) => covered.has(path) || !modules.includes(path),
     )
@@ -259,8 +217,6 @@ describe('storybook coverage', () => {
   })
 
   it('finds the surfaces it is meant to guard', () => {
-    // A rename or a move that empties the scope would otherwise pass silently:
-    // no modules means no failures.
     expect(modules.length).toBeGreaterThan(400)
   })
 })

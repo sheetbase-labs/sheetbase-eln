@@ -1,11 +1,3 @@
-/**
- * Which data requests may travel together in one read batch (see
- * `read-batch.ts` and `postgrest-batch.ts`). A batch only ever carries reads:
- * every table read, and the functions below, which are all declared STABLE in
- * the database (`tests/db/batchable-reads.test.ts` checks that). A function
- * that writes, even one that only notes a view, is never listed, so batching
- * can never reorder or merge a change.
- */
 export const BATCHABLE_READ_RPCS: ReadonlySet<string> = new Set([
   'audit_events',
   'inbox_needs_action_counts',
@@ -20,7 +12,6 @@ export const BATCHABLE_READ_RPCS: ReadonlySet<string> = new Set([
   'workspace_members_list',
 ])
 
-/** A data path as the client builds it: `/records?id=eq.…` or `/rpc/name`. */
 export function isBatchableRead(
   method: string | undefined,
   path: string,

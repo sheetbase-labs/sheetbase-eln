@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ObjectHistoryDialog } from '#/components/audit/object-history-dialog'
 import type { AuditEventWire } from '#/lib/audit-history'
 
-/**
- * GOV-03 history surface for objects whose main workspace is a full-bleed
- * editor. The dialog reads its own paginated stream when it opens, so the
- * stories seed the first page (or refuse the read): click the History trigger
- * to see the timeline the story provides.
- */
 const OBJECT_ID = '0198d970-e266-4000-8000-000000000030'
 
 function event(overrides: Partial<AuditEventWire> = {}): AuditEventWire {
@@ -99,16 +93,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The trigger as the catalogue row renders it; click to open the stream. */
 export const Default: Story = {}
 
-/** A caller-named trigger for surfaces that say what is being read. */
 export const CustomTriggerLabel: Story = {
   args: { triggerLabel: 'Sheet history' },
 }
 
-/** A refused read inside the dialog reports the failure rather than an
- * empty timeline. */
 export const ReadRefused: Story = {
   decorators: [
     (Story) => (

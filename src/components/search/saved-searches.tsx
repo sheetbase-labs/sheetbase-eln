@@ -13,16 +13,8 @@ import { recentSavedSearches, savedQueryToSearch } from '#/lib/search'
 import type { SavedSearchFacets } from '#/lib/search'
 import { t } from '#/copy'
 
-/** How many searches the popover lists; the page holds the rest. */
 const RECENT = 5
 
-/**
- * The results page's quick access to saved searches: save what the page shows,
- * jump back to one of the latest, or open the full list. A saved search is the
- * page's URL under a name, private to the person who saved it unless they share
- * it with the workspace. Managing them (rename, share, delete) happens on the
- * saved searches page, which stays readable at any number of searches.
- */
 export function SavedSearches({
   workspaceId,
   current,
@@ -31,7 +23,7 @@ export function SavedSearches({
   role,
 }: {
   workspaceId: string
-  /** The search the page is showing now; saving stores this. */
+
   current: { q: string } & SavedSearchFacets
   onApply: (search: { q: string } & SavedSearchFacets) => void
   userId?: string

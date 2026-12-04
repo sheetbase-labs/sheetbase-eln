@@ -1,4 +1,3 @@
-/** The assistant's read of what it remembers: the lab's preferences and the person's own. */
 import { z } from 'zod'
 
 import type { ProviderToolDef } from '#/lib/ai-providers/types'

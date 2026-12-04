@@ -1,10 +1,3 @@
-/**
- * Unit conversion. A number typed with a unit ("2 g") into a column stored in
- * another unit of the same kind (mg) is stored in the column's unit (2000),
- * on dataset rows, a sheet's own cells and record fields alike. What was typed
- * is kept in api.quantity_entries. A unit of another kind is refused. The
- * database's unit table and conversions match src/lib/lab-units.ts.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

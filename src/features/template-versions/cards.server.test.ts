@@ -20,7 +20,6 @@ const base = { title: 'T', summary: 'S' }
 const urlOf = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof Request ? new URL(input.url) : new URL(input, 'http://x')
 
-/** Answers each table by name; a table may answer by the request instead. */
 function routed(answer: (url: URL) => core.util.JSONType[]): LabToolContext {
   const fetchFixture: typeof fetch = async (input) =>
     Response.json(answer(urlOf(input)))
@@ -120,7 +119,6 @@ describe('the template version cards', () => {
       source_notebook_template_version_id: 'v1',
     }
 
-    // The notebook's own version is asked for by id; the newest by template.
     const answer =
       (records: core.util.JSONType[]) =>
       (url: URL): core.util.JSONType[] => {

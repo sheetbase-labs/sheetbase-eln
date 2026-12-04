@@ -2,8 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { handleScimRequest } from '#/lib/scim.server'
 
-// SCIM 2.0: an identity provider keeps people and groups in step. The bearer
-// token is made in Settings; nothing here reads a session or a cookie.
 const handle = ({
   request,
   params,

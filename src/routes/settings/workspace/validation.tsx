@@ -32,9 +32,6 @@ import {
 import type { CheckStatus } from '#/lib/validation/types'
 import { t } from '#/copy'
 
-/** Settings → Validation: run the installation and operation checks, keep the
- * evidence, and download the pack a validation team files. Regulated labs
- * only. */
 export const Route = createFileRoute('/settings/workspace/validation')({
   component: Validation,
 })

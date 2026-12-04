@@ -1,9 +1,5 @@
 // @vitest-environment node
-/**
- * The sample plugin's checked-in `ui/` folder is exactly what its `ui-src/`
- * builds to, so the two cannot drift apart. Skipped where the sample's npm
- * libraries are not installed.
- */
+
 import {
   cpSync,
   existsSync,

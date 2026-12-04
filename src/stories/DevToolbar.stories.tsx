@@ -5,13 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { DevToolbar } from '#/components/dev-toolbar/dev-toolbar'
 import { setDevSwitch } from '#/components/dev-toolbar/dev-switch'
 
-/**
- * The toolbar that lives inside the app: switch feature flags, watch
- * performance, slow or break the network, and run developer actions. Everything
- * it does is local to this browser. In a production build it shows only to
- * owners and admins who switch it on with Ctrl+Alt+D; these stories switch it
- * on.
- */
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 })

@@ -1,20 +1,12 @@
 import { customStatusCategory, isReturnedStatus } from '#/lib/workflow-words'
 import { t } from '#/copy'
 
-/** What the list's Next step column says about one experiment. */
 export interface ListNextStep {
   label: string
-  /** Whether the move is the viewer's, so the row can stand out. */
+
   yours: boolean
 }
 
-/**
- * The next move on an experiment, read from its status and who is looking.
- * The experiment page works out its main button from far more (the lock, the
- * lab's regulated switch, write rights); the list only needs the plain next
- * move, which depends on the status and on whether the viewer is its author
- * or reviewer.
- */
 export function listNextStep(
   row: {
     statusKey: string
@@ -32,7 +24,6 @@ export function listNextStep(
 
   const own = customStatusCategory(row.statusKey, 'experiment')
 
-  // A lab's own workflow reads by category, and by what its review sets.
   if (own !== null) {
     if (isReturnedStatus('experiment', row.statusKey))
       return {

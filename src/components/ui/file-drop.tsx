@@ -8,75 +8,33 @@ import { formatFileSize } from '#/lib/format-numbers'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * The app's pick-and-drop file field (ADR-0055, workstream B5).
- *
- * The pick surface is ReUI's `@reui/use-file-upload` — installed from the pinned
- * base-nova registry at `src/components/reui/use-file-upload.ts` — composed here
- * with Sheetbase tokens. What the field owns is the part the registry item
- * cannot: the *transport contract*. `onFile` hands the picked file to the
- * caller's own request, the row shows that request's progress for as long as it
- * runs, and a rejection becomes the row's message with a Retry that runs it
- * again. ReUI's own note says no example sends a picked file anywhere, so the
- * transport, the validation policy (`validate`) and where the bytes are stored
- * all stay with the caller.
- *
- * The keyboard route is the "Choose file" button, which opens the same native
- * dialog the hidden input does; the input itself is `sr-only` and out of the tab
- * order, exactly as the vendor's examples render it, so the tab order is not
- * padded with an invisible control.
- *
- * Four screens pick a file today — the import flow's upload step, the parser
- * settings test-file upload, the instrument ingestion panel, and the notebook's
- * file block — and they picked it with a bare `<input type="file">`, two of them
- * inside a box that looked like a drop zone and had no drop handler.
- */
-
-/** What a row is doing, as the row says it. */
 type FileEntryStatus = 'busy' | 'done' | 'refused' | 'failed'
 
 interface FileEntry {
   readonly id: string
   readonly file: File
   readonly status: FileEntryStatus
-  /** Refusal or failure text, shown in place of the state word. */
+
   readonly message?: string
-  /** A pick the caller transported asynchronously, so `done` reads as uploaded. */
+
   readonly uploaded: boolean
 }
 
 export interface FileDropProps {
-  /** The field's label, shown in the drop zone. */
   readonly label: React.ReactNode
-  /**
-   * The accessible name of the file input. A test or a script that selects a
-   * file by label addresses this, so it defaults to `label` only when that is a
-   * plain string.
-   */
+
   readonly inputLabel?: string
   readonly hint?: React.ReactNode
-  /** The input's `accept`: a native dialog filter, not a validation policy. */
+
   readonly accept?: string
-  /**
-   * The caller's own validation. A refusal is shown against the file and the
-   * pick is not handed on; the server re-validates whatever is.
-   */
+
   readonly validate?: (
     file: File,
   ) => { ok: true } | { ok: false; message: string }
   readonly disabled?: boolean
-  /**
-   * Why the field is disabled. Shown as text, so a keyboard read finds the
-   * reason rather than a hover tooltip.
-   */
+
   readonly disabledReason?: React.ReactNode
-  /**
-   * The picked file, or `null` when the caller's selection is cleared. A
-   * returned promise is the caller's transport: the row stays busy until it
-   * settles, and a rejection shows the failure with a Retry. A call that
-   * returns nothing is the caller's own selection to hold — the row says
-   * "Selected" and there is no progress to show.
-   */
+
   readonly onFile: (file: File | null) => void | Promise<void>
   readonly className?: string
 }
@@ -87,11 +45,6 @@ function messageOf(cause: unknown): string {
     : t('settings.uiKit.fileDrop.fileCouldUploaded')
 }
 
-/**
- * Is the caller transporting this pick, or just holding it? The declared return
- * type is `void | Promise<void>`, so a call that returns `undefined` is the
- * caller holding the selection and any value is the transport itself.
- */
 function isTransported(handed: void | Promise<void>): handed is Promise<void> {
   return handed !== undefined
 }
@@ -109,7 +62,6 @@ export function FileDrop({
 }: FileDropProps) {
   const [entries, setEntries] = useState<readonly FileEntry[]>([])
 
-  /** Replace one entry, leaving the rest alone. */
   const patch = useCallback((id: string, changes: Partial<FileEntry>) => {
     setEntries((current) =>
       current.map((entry) =>
@@ -118,10 +70,6 @@ export function FileDrop({
     )
   }, [])
 
-  /**
-   * Hand one file to the caller. A synchronous return is a selection the caller
-   * holds; an awaited one is the transport, and its progress is the row's.
-   */
   const hand = useCallback(
     async (entry: FileEntry) => {
       const refusal = validate?.(entry.file)
@@ -168,8 +116,7 @@ export function FileDrop({
       )
 
       if (picked.length === 0) return
-      // This field holds one file at a time, which is what every screen that
-      // picks one needs; the registry hook holds the queue behind it.
+
       setEntries(picked)
 
       for (const entry of picked) void hand(entry)
@@ -177,8 +124,6 @@ export function FileDrop({
     [hand],
   )
 
-  // The hook owns the pick surface — the hidden input, the native dialog and
-  // the drag handlers — and reports every accepted file through `onFilesAdded`.
   const [state, actions] = useFileUpload({ onFilesAdded })
 
   const {
@@ -239,10 +184,7 @@ export function FileDrop({
             disabled: off,
             'aria-label': inputName,
           })}
-          // The registry hook puts its own `accept` default (`"*"`) on the
-          // input; a value that matches no file type would filter every pick
-          // out, in the dialog and in a test. Omitted when the caller gives
-          // none, which is the honest "any file".
+
           accept={accept}
           className="sr-only"
           tabIndex={-1}
@@ -274,10 +216,7 @@ export function FileDrop({
                 key={entry.id}
                 data-file-id={entry.id}
                 data-file-status={entry.status}
-                // `min-w-0`: the list is a grid, and a grid item's automatic
-                // minimum size is its content's — without it a long file name
-                // keeps the row at the name's full width and pushes the row's
-                // own controls out of the column.
+
                 className="flex min-w-0 items-start gap-2.5 rounded-md border border-border bg-surface px-3 py-2"
               >
                 <span className="mt-0.5 shrink-0 text-fg-muted">

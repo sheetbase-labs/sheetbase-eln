@@ -5,7 +5,6 @@ import { env } from '#/env.server'
 import { getCurrentContext } from '#/lib/current-user'
 import { sealSecret, secretKey } from '../connector-secrets.server'
 
-/** Seals and stores a repository's token for an admin of its workspace. */
 export async function setPublicationToken(
   targetId: string,
   token: string,

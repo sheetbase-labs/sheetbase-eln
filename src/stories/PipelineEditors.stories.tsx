@@ -20,16 +20,6 @@ import type { PythonColumn, PythonContract } from '#/lib/pipelines/python'
 import type { ResultPreview } from '#/lib/pipelines/result-preview'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * The pipeline authoring editors (`src/components/pipelines/`).
- *
- * Inputs, parameters, the output target, SQL and Python steps, and the later
- * steps list: each is a controlled editor, so each story holds the value in
- * state and the controls really edit it. The reads an editor makes for choices
- * (dataset versions, schema versions, a version's columns) are seeded by key
- * with `staleTime: Infinity`; nothing reaches a database or the network, and
- * the Python test run, which posts to the runner, is shown at rest only.
- */
 const meta = {
   title: 'Pipelines/Editors',
   parameters: { layout: 'centered' },
@@ -115,7 +105,6 @@ const withClient = (Story: () => React.ReactNode) => (
   </QueryClientProvider>
 )
 
-/** The tables a pipeline reads, with an example dataset chosen for columns. */
 export const Inputs: Story = {
   decorators: [withClient],
   render: function Render() {
@@ -141,7 +130,6 @@ export const InputsEmpty: Story = {
   },
 }
 
-/** The values a run asks for: typed, required or defaulted. */
 export const Parameters: Story = {
   render: function Render() {
     const [parameters, setParameters] = useState<PipelineParameter[]>([
@@ -183,13 +171,11 @@ const noOutput: OutputDraft = {
   fieldMapping: null,
 }
 
-/** Where the result goes: shown on the run page only. */
 export const OutputNone: Story = {
   decorators: [withClient],
   render: () => <OutputStory start={noOutput} />,
 }
 
-/** A new dataset from a schema version, with the columns the result must make. */
 export const OutputCreate: Story = {
   decorators: [withClient],
   render: () => (
@@ -205,7 +191,6 @@ export const OutputCreate: Story = {
   ),
 }
 
-/** Appending to an existing dataset. */
 export const OutputAppend: Story = {
   decorators: [withClient],
   render: () => (
@@ -231,7 +216,6 @@ const preview: ResultPreview = {
   truncated: true,
 }
 
-/** The first rows a transform produced, and how many there were. */
 export const Preview: Story = {
   render: () => <PreviewTable preview={preview} keptAll />,
 }
@@ -242,7 +226,6 @@ export const PreviewShort: Story = {
   ),
 }
 
-/** SQL with keywords, strings, numbers, comments and parameters coloured. */
 export const Sql: Story = {
   render: function Render() {
     const [value, setValue] = useState(
@@ -274,7 +257,6 @@ export const PythonColumns: Story = {
   },
 }
 
-/** Pinned packages checked against what the runtime provides. */
 export const PythonPackages: Story = {
   render: function Render() {
     const [requirements, setRequirements] = useState([
@@ -302,7 +284,6 @@ const pythonParameters: PipelineParameter[] = [
   { name: 'threshold', type: 'decimal', required: true },
 ]
 
-/** A Python step: code, contract, packages and the test run at rest. */
 export const PythonStep: Story = {
   render: function Render() {
     const [statement, setStatement] = useState(
@@ -348,7 +329,6 @@ export const PythonTest: Story = {
   ),
 }
 
-/** The answer to "Try draft": a result, a stale one, and a failure. */
 export const Trial: Story = {
   render: () => (
     <div className="flex flex-col gap-4">

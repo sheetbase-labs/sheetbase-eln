@@ -1,9 +1,3 @@
-/**
- * SCI-003 file block component tests. Verifies honest rendering of active,
- * quarantined, deleted and missing states; the upload flow (success, wrong
- * type, oversize); and the empty/loading/error states. Controlled HTTP responses
- * exercise the real file_objects reader and status mapping.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -21,7 +15,6 @@ import { dropSharedReads } from '#/lib/data-client'
 import { BlockEditor } from './block-editor'
 import { BlockPreview } from './block-preview'
 
-// The singleton DataClient captures fetch when its module loads.
 const transport = vi.hoisted(() => {
   const http = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', http)
@@ -240,8 +233,6 @@ describe('SCI-003 file block editor upload flow', () => {
   function file(name: string, type: string, size: number): File {
     const f = new File([new Uint8Array(size)], name, { type })
 
-    // File.size is read-only; for oversize we rely on a spy-backed policy in
-    // the oversize case below. For normal cases the real size is fine.
     return f
   }
 

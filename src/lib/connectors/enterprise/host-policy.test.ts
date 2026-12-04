@@ -1,11 +1,3 @@
-/**
- * INT-03 — connector destination host policy + adapter config validation.
- *
- * Connector destinations are untrusted configuration. These tests pin the
- * policy: valid http(s) endpoints pass, credential-bearing or non-http
- * URLs are refused, the optional allowlist is enforced, and the private-host
- * switch is explicit rather than silently permissive.
- */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -203,7 +195,6 @@ describe('PostgreSQL connector config + identifiers', () => {
   })
 
   it('never accepts a DSN or secret in the non-secret config', () => {
-    // A connection-string style value in host is refused by the host policy.
     expect(() =>
       parsePostgresConfig({
         host: 'user:pass@db.internal.test',

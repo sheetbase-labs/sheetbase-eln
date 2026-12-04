@@ -1,12 +1,3 @@
-/**
- * Phone alerts: the worker behind Web Push.
- *
- * Every tick it makes sure the server key exists, writes the booking reminders
- * that have come due, sends what the outbox holds (internal.push_deliveries,
- * filled by a trigger on notifications) and sweeps old outcomes. Same start
- * pattern as the other schedulers: an unref'd interval, never started under
- * test runners unless explicitly enabled.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
@@ -19,7 +10,6 @@ import {
 } from './web-push.server'
 import type { PushMessage, PushOutcome, VapidKeys } from './web-push.server'
 
-/** A timer should reach a locked phone within seconds, so poll briskly. */
 export const PUSH_INTERVAL_MS = 15_000
 
 export interface PushConnection {
@@ -52,7 +42,6 @@ interface DeliveryRow extends QueryResultRow {
   payload: PushMessage
 }
 
-/** The server key, made on first use. Whoever inserts first wins. */
 export async function ensureVapidKeys(
   conn: PushConnection,
 ): Promise<VapidKeys> {
@@ -76,7 +65,6 @@ export async function ensureVapidKeys(
   return { publicKey: row.public_key, privateJwk: row.private_jwk }
 }
 
-/** The contact push services can reach: an https address, or a mailto. */
 export function vapidSubject(
   baseUrl: string,
   override?: string | null,
@@ -95,7 +83,6 @@ export interface PushRunResult {
   failed: number
 }
 
-/** One pass: reminders, then deliveries, then pruning. */
 export async function runPushWorker(deps: PushDeps): Promise<PushRunResult> {
   const conn = await deps.connect()
   const result: PushRunResult = { reminders: 0, sent: 0, gone: 0, failed: 0 }
@@ -155,7 +142,6 @@ export async function runPushWorker(deps: PushDeps): Promise<PushRunResult> {
 let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 
-/** The per-process marker this module sets so two schedulers never run in one process. */
 type PushSchedulerGlobal = typeof globalThis & {
   __sheetbasePushSchedulerStarted?: boolean
 }
@@ -217,7 +203,6 @@ export function startPushScheduler(
   timer.unref()
 }
 
-/** Clear the timers and the per-process guard (tests and shutdown). */
 export function stopPushScheduler(): void {
   if (bootTimer) clearTimeout(bootTimer)
 

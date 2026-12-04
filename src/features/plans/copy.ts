@@ -1,4 +1,3 @@
-/** Plans copy, read as `t('features.plans.…')`. */
 export const copy = {
   cards: {
     runPlan: {

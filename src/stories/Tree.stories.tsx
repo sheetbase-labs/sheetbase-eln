@@ -2,12 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Tree, TreeItem } from '#/components/ui/tree'
 
-/**
- * Folders inside a project: two levels at most, and the current folder carries
- * `aria-current="page"` like the main navigation. `Tree` is the labelled `nav`,
- * `TreeItem` a folder that is either a destination (`link`) or a toggle
- * (`onClick`).
- */
 const meta = {
   title: 'UI/Tree',
   component: Tree,
@@ -20,7 +14,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The project outline as the left rail renders it, one folder current. */
 export const Default: Story = {
   render: () => (
     <div className="w-[260px]">
@@ -42,7 +35,6 @@ export const Default: Story = {
   ),
 }
 
-/** A second level, indented, for the folders inside the current one. */
 export const Nested: Story = {
   render: () => (
     <div className="w-[260px]">
@@ -64,7 +56,6 @@ export const Nested: Story = {
   ),
 }
 
-/** A folder that filters the list in place is a button, not a destination. */
 export const ToggleItem: Story = {
   render: () => (
     <div className="w-[260px]">

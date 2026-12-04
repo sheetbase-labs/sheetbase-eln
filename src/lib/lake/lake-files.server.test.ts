@@ -13,7 +13,6 @@ const SECRET = 'sbk_secret'
 const HASH = createHash('sha256').update(SECRET).digest('hex')
 const DATA = Uint8Array.from({ length: 100 }, (_, i) => i)
 
-/** The one object this suite serves; every other key is absent. */
 const storage: ObjectStorage = {
   getStream: async (key: string) => {
     if (key !== `lake/${WS}/main/samples/a.parquet`)
@@ -29,7 +28,7 @@ const storage: ObjectStorage = {
       }),
     }
   },
-  // The lake reader only ever opens a stream; these keep the storage contract.
+
   putStream: async () => {
     throw new Error('the lake reader never writes')
   },

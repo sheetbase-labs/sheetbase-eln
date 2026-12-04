@@ -1,19 +1,3 @@
-/**
- * Email for Inbox-only events.
- *
- * Most notifications write a row when they happen and email follows the row.
- * Some Inbox items (a run that failed, a calibration that fell due, an access
- * request) are only ever derived from other tables, so nothing fires when they
- * appear. For people who switched Email on for one of those events, this sweep
- * reads their own Inbox the way the app does (their role, their workspace) and
- * queues one email per new item.
- *
- * The same sweep records what the daily digest lists for these events, since
- * the digest cannot follow a row that does not exist.
- *
- * The first sweep after someone turns Email or the digest on for an event only
- * records what is already waiting, so they are not sent a backlog.
- */
 import type { Client } from 'pg'
 import { logger } from './logger'
 
@@ -38,12 +22,6 @@ interface WaitingItem {
   item_key: string
 }
 
-/**
- * What the person's own Inbox holds for these kinds, ignoring their in-app
- * mute. The key adds the item's time because some kinds are keyed by what they
- * are about (every pending approval of one kind shares an identifier), and a
- * second one must still be emailed.
- */
 const WAITING_ITEMS = `
   SELECT i.kind, i.title, i.reason,
          i.kind || ':' || COALESCE(i.source_id::text, i.record_id::text, i.identifier, i.title, 'Untitled')
@@ -78,7 +56,6 @@ export async function sweepInboxEmails(
     try {
       items = await readWaitingItems(client, subscriber)
     } catch (error) {
-      // One person's Inbox failing to read must not stop the others.
       logger.warn('inbox email: could not read an Inbox', {
         error: error instanceof Error ? error.message : String(error),
       })
@@ -105,7 +82,6 @@ export async function sweepInboxEmails(
         if (sent.rows[0]?.queued) queued += 1
       }
 
-      // Like email, the first sweep only learns what is already waiting.
       if (subscriber.digest && subscriber.primed) {
         await client.query(
           'SELECT internal.record_inbox_digest_item($1, $2, $3, $4, $5)',
@@ -132,7 +108,6 @@ export async function sweepInboxEmails(
   return { queued, digested }
 }
 
-/** Read one person's Inbox as that person, in their own transaction. */
 async function readWaitingItems(
   client: InboxEmailQuery,
   subscriber: Subscriber,

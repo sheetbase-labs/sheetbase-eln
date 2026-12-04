@@ -1,4 +1,3 @@
-/** Notebook cards in the browser: which actions are ours, how they run, their words. */
 import { isNotebookAction } from '#/lib/assistant-notebook'
 import type {
   NotebookAction,

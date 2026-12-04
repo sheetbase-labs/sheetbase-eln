@@ -1,8 +1,3 @@
-/**
- * The reading room's one bar: where this review is, whether the checks passed,
- * whether to read the whole record or only what changed, and the decision.
- * Everything a reviewer decides with sits here and nowhere else on the page.
- */
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -33,14 +28,14 @@ export function ReviewBar({
   authorName: string | null
   roundLabel: string | null
   checks: { state: ReviewChecksState; count: number; authorName: string }
-  /** Jump to the first failed check, when there is one. */
+
   onShowFinding?: () => void
   marks: boolean
   onMarksChange: (marks: boolean) => void
-  /** Whether there is an earlier version to mark against. */
+
   canCompare: boolean
   draftCount: number
-  /** The decision: Request changes, Approve and sign and the menu. */
+
   actions: ReactNode
 }) {
   return (
@@ -100,7 +95,6 @@ export function ReviewBar({
   )
 }
 
-/** Says nothing unless something is wrong; a failure scrolls to it. */
 function ChecksLine({
   checks,
   onShowFinding,
@@ -108,7 +102,6 @@ function ChecksLine({
   checks: { state: ReviewChecksState; count: number; authorName: string }
   onShowFinding?: () => void
 }) {
-  // Nothing wrong, or still running: say nothing.
   if (checks.state !== 'failed') return null
 
   return (

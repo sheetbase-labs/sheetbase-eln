@@ -37,7 +37,6 @@ export const proposeSheetAdoptLayoutSchema = z.strictObject({
   sheet: sheetRef,
 })
 
-/** What a card does when its button is pressed. */
 export type SheetCompositionAction =
   | {
       kind: 'sheet.materialize'

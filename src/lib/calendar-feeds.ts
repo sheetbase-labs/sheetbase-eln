@@ -1,8 +1,3 @@
-/**
- * Calendar subscriptions (migration 0079): a private link that puts the
- * Schedule's bookings in the calendar a person already uses. The secret in the
- * link is shown once, when it is made, and is not kept.
- */
 import type { DataClient } from '#/lib/data-client'
 
 export const calendarFeedKeys = {
@@ -48,12 +43,10 @@ export async function revokeCalendarFeed(
   await client.rpc<unknown>('revoke_calendar_feed', { p_feed_id: feedId })
 }
 
-/** The address a calendar app subscribes to. */
 export function feedUrl(origin: string, token: string): string {
   return `${origin.replace(/\/$/, '')}/api/calendar/feed/${token}.ics`
 }
 
-/** Calendar apps that take a webcal link open the subscription directly. */
 export function webcalUrl(url: string): string {
   return url.replace(/^https?:/, 'webcal:')
 }

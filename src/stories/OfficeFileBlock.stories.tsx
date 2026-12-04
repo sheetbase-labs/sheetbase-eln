@@ -9,11 +9,6 @@ import { fileVersionsKey } from '#/components/notebook/office-preview/use-file-v
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * A file block for an Office file: version bar, preview and the actions. The
- * stored versions and the read preview are seeded, and the browser editor is
- * reported off, so the block draws its own preview and nothing is downloaded.
- */
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const versions = [
@@ -98,22 +93,18 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Following the latest version of the file. */
 export const Latest: Story = { parameters: { client: latest } }
 
-/** Pinned to version 1 while version 2 exists: the bar offers the newer one. */
 export const NewerVersionAvailable: Story = {
   parameters: { client: pinnedOld },
   args: { payload: { ...payload, fileVersion: 1 } },
 }
 
-/** A signed or locked notebook: nothing can be changed. */
 export const ReadOnly: Story = {
   parameters: { client: latest },
   args: { readOnly: true },
 }
 
-/** The preview of one stored version on its own. */
 export const Preview: Story = {
   parameters: { client: latest },
   render: () => (
@@ -127,7 +118,6 @@ export const Preview: Story = {
   ),
 }
 
-/** A preview that is still being read. */
 export const PreviewLoading: Story = {
   parameters: { client: previewLoading },
   render: () => (

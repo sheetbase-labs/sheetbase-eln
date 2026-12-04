@@ -1,14 +1,8 @@
-/**
- * Putting a worksheet into a notebook as a sheet block: the sheet is created
- * in the notebook's project and then inserted after the file block it came
- * from.
- */
 import { createAdHocSheetInstance } from '#/lib/sheet-instance-data'
 import type { MadeSheet } from '#/lib/office-sheet'
 
 const DESCRIPTION_MAX = 2000
 
-/** What the sheet says about where it came from. */
 export function sheetDescription(input: {
   fileName: string
   fileVersion: number | null
@@ -47,7 +41,6 @@ export interface MakeSheetInput {
   made: MadeSheet
 }
 
-/** Create the sheet; the caller inserts the block that shows it. */
 export function createSheetFromWorksheet(input: MakeSheetInput) {
   return createAdHocSheetInstance({
     workspaceId: input.workspaceId,

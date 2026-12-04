@@ -1,11 +1,3 @@
-/**
- * R5-STUDIO-03 — the read-only analysis view.
- *
- * The staleness pill reports what the canonical source check answered: while it
- * is still running, or when it failed, the page must not claim the analysis is
- * up to date. "Edit in studio" carries the view being read, so the studio opens
- * it rather than an unrelated default.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,7 +10,6 @@ import type {
 } from '#/lib/analysis-studio-data'
 import type { DataClient } from '#/lib/data-client'
 
-/** A dataset summary the page climbs from to its experiment and project. */
 interface DatasetSummary {
   id: string
   uuid: string
@@ -26,14 +17,12 @@ interface DatasetSummary {
   experimentId: string
 }
 
-/** A source column the chart materialiser reports for a resolved dataset. */
 interface SourceColumn {
   id: string
   label: string
   logicalType: string
 }
 
-/** A saved analysis as the list read hands it over; these fixtures carry the fields the page reads. */
 interface SavedAnalysis {
   id: string
   workspace_id: string
@@ -87,8 +76,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
         context: { user: { id: 'u1', name: 'Ada' }, workspace: { id: 'ws1' } },
       }),
     }),
-    // The link's search is rendered into the href, so a test can see the view
-    // the studio is asked to open.
+
     Link: ({
       to,
       search,
@@ -150,8 +138,7 @@ vi.mock('#/lib/chart-data', async (importOriginal) => ({
     rows: [],
     series: [],
   }),
-  // The materialiser always answers a whole chart, state included; this double
-  // answers the empty one so the screen renders its document without data.
+
   materialiseLiveChart: () => ({
     state: { kind: 'ok' as const },
     columns: [],
@@ -251,7 +238,7 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
 
     expect(await screen.findByText('Checking sources…')).toBeTruthy()
     expect(screen.queryByText('Up to date')).toBeNull()
-    // The canonical answer replaces it once the check completes.
+
     expect(await screen.findByText('Up to date')).toBeTruthy()
   })
 
@@ -290,7 +277,7 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
       citedByCount: 1,
     })
     const { unmount } = renderView()
-    // One citation: "1 record cites this analysis".
+
     expect(
       await screen.findByText(
         /^1 record cites this analysis, so it keeps the versions it cited\./,

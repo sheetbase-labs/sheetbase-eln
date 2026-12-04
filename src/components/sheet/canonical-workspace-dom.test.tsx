@@ -193,8 +193,6 @@ describe('Canonical workspace with the real grid and HTTP DataClient', () => {
     const editor = screen.getByRole('spinbutton', { name: 'Edit A1' })
     fireEvent.keyDown(editor, { key: 'Enter' })
 
-    // Spreadsheet validates typed numeric input before beforeCellsChange.
-    // The raw paste path above, unlike this path, reaches canonical validation.
     expect(editor.getAttribute('aria-invalid')).toBe('true')
     expect(
       screen

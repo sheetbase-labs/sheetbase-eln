@@ -1,11 +1,5 @@
 // @vitest-environment node
-/**
- * The lab logo's byte routes: what they sniff from the bytes, what key they
- * store under, and which requests they refuse.
- *
- * The routes and the auth/error helpers are the real ones. Only the two seams
- * the routes already take are supplied: the session deps and the object store.
- */
+
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ObjectStorage } from '#/lib/file-storage'
@@ -35,7 +29,6 @@ const SVG = new TextEncoder().encode(
   '<svg xmlns="http://www.w3.org/2000/svg"/>',
 )
 
-/** A signed-in session in workspace `w1`, or nobody signed in. */
 function authDeps(signedIn: boolean): SessionAuthDeps {
   return {
     getSession: async () =>
@@ -48,7 +41,6 @@ function authDeps(signedIn: boolean): SessionAuthDeps {
 const signedIn = authDeps(true)
 const signedOut = authDeps(false)
 
-/** An in-memory object store: the routes' storage seam, with real behaviour. */
 function memoryStorage(): ObjectStorage {
   const objects = new Map<string, Uint8Array>()
 

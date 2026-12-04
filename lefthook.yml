@@ -33,8 +33,8 @@ pre-commit:
       glob: 'src/**/*.{ts,tsx,css}'
       run: bunx tsx scripts/check-copy.mts && bunx tsx scripts/check-colours.mts && bunx tsx scripts/check-dates.mts && bunx tsx scripts/check-tables.mts
 
-    # Instruction text has a budget, its links resolve and generated files
-    # stay ignored. Test globals are stubbed, never assigned.
+    # Feature pages and the docs index are rendered from declarations; a
+    # stale page fails. Test globals are stubbed, never assigned.
     - name: agent text and test globals
       glob:
         - 'AGENTS.md'
@@ -42,10 +42,14 @@ pre-commit:
         - '.agents/skills/**'
         - '.commandcode/taste/**'
         - 'docs/knowledge/agent/**'
+        - 'docs/**/*.md'
+        - 'src/features/**'
         - 'src/**/*.test.{ts,tsx}'
       run: >-
         bunx node scripts/check-agent-text.mjs &&
-        bunx tsx scripts/check-test-globals.mts
+        bunx tsx scripts/check-test-globals.mts &&
+        node scripts/generate-docs-index.mjs --check &&
+        bunx node scripts/check-docs.mjs
 
     - name: react doctor
       glob: 'src/**/*.{ts,tsx}'

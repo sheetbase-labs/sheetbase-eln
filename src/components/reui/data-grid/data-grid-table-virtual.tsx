@@ -563,7 +563,6 @@ function DataGridTableVirtualSkeletonRows<TData extends object>({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one body renders the pinned, virtualised and infinite-scroll sections in their declared order; the branches are those sections.
 function DataGridTableVirtualBody<TData extends object>({
   table,
   topRows,
@@ -721,8 +720,6 @@ const MemoizedVirtualBody = memo(
     next.table._isSelectingCells === true,
 ) as typeof DataGridTableVirtualBody
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one component owns the row and column virtualizers, the controlled scroll requests and the column window, which all share one scroll contract.
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the virtual layout is the standard table plus those virtualizers; splitting it would split the scroll contract that keeps rows and headers on one geometry.
 function DataGridTableVirtual<TData extends object>({
   height,
   estimateSize = 48,
@@ -1196,7 +1193,7 @@ function DataGridTableVirtual<TData extends object>({
           })}
         </DataGridTableHead>
       ),
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- mergedHeaderGroups and centerVisibleColumns are derived from `table` in this render, so listing them would rebuild the head on every scroll frame, which is what the memo exists to skip.
+
     [
       renderHeader,
       table,

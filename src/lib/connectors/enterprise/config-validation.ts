@@ -7,10 +7,7 @@ import {
   validateConnectorHost,
 } from './host-policy.server'
 
-export function parseS3Config(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored connector settings are untrusted and decoded immediately below.
-  config: unknown,
-): S3ConnectorConfig {
+export function parseS3Config(config: unknown): S3ConnectorConfig {
   const input = z
     .object({
       bucket: z.string().trim().catch(''),
@@ -51,10 +48,7 @@ export const POSTGRES_SYSTEM_SCHEMAS = new Set([
   'pg_toast',
 ])
 
-export function parsePostgresConfig(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored connector settings are untrusted and decoded immediately below.
-  config: unknown,
-): PostgresConnectorConfig {
+export function parsePostgresConfig(config: unknown): PostgresConnectorConfig {
   const input = z
     .object({
       host: z.string().trim().catch(''),

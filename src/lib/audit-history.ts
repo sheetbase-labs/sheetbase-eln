@@ -51,9 +51,7 @@ const numberInput = z.union([
 ])
 
 const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Audit evidence includes native objects and arrays; inspecting their category must not copy them or invoke captured getters.
-    typeof value === 'object' && value !== null,
+  (value) => typeof value === 'object' && value !== null,
 )
 
 function isString<Value>(value: Value): value is Value & string {

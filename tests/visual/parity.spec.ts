@@ -92,7 +92,6 @@ test('parity coverage', () => {
   const mappedCount = mappedEntries.size
   const pendingCount = pending.size * 2
 
-  // eslint-disable-next-line no-console -- the coverage report is the point
   console.log(
     [
       `parity coverage: ${mappedCount}/${total} comparisons mapped, ` +

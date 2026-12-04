@@ -143,7 +143,7 @@ const ICON_RE = /^[a-z][a-z0-9-]{0,39}$/
 
 function head(
   point: ExtensionHookPoint,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Manifest identity is parsed immediately by declarationHead; keys must be inspected on the original object to reject unknown JSON keys such as __proto__, covered in hooks.test.ts. No raw values are returned.
+
   entry: Record<string, unknown>,
   seen: Set<string>,
   errors: string[],
@@ -173,7 +173,7 @@ function head(
 
 function runnerOf(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Hook screen/runner objects arrive from plugin manifests; both literal kind and entry grammar are parsed before returning a runner.
+
   value: unknown,
   errors: string[],
 ): ExtensionRunner | null {
@@ -197,7 +197,7 @@ function runnerOf(
 
 function modelKeys(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The manifest's optional model selector is parsed as 1-25 model keys before deduplication.
+
   value: unknown,
   errors: string[],
 ): string[] | undefined | null {
@@ -220,7 +220,7 @@ function modelKeys(
 
 function fieldNames(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The manifest's optional input selector is parsed as 1-24 field names before deduplication.
+
   value: unknown,
   errors: string[],
 ): string[] | undefined | null {
@@ -243,7 +243,7 @@ function fieldNames(
 
 function screenSource(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This screen-source boundary first parses the settings object, then rejects ambiguous sources and validates the Python runner or UI path before returning a typed source.
+
   value: unknown,
   errors: string[],
   optional: boolean,
@@ -295,7 +295,6 @@ function screenSource(
 }
 
 export function parseBlocks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest boundary parses the bounded object list, identity, icon and exactly one checked screen/UI source before constructing blocks. hooks.test.ts covers invalid identity and unknown raw JSON keys.
   value: unknown,
   errors: string[],
 ): ExtensionBlockDeclaration[] | null {
@@ -344,7 +343,6 @@ export function parseBlocks(
 }
 
 export function parsePanelDetails(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This panel-settings boundary checks the object, mutually exclusive screen/UI and optional model keys before returning typed details; hooks.test.ts covers malformed objects, sources and selectors.
   value: unknown,
   where: string,
   errors: string[],
@@ -372,7 +370,6 @@ export function parsePanelDetails(
 }
 
 export function parseTableCells(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw manifest table-cell declarations are parsed here, including strict appliesTo selectors and display/render contracts; package fixtures and hooks.test.ts cover malformed declarations.
   value: unknown,
   errors: string[],
 ): ExtensionTableCellDeclaration[] | null {
@@ -524,7 +521,6 @@ export const EXTENSION_COLUMN_VALUE_TYPES = [
 ] as const
 
 export function parseColumns(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the manifest column boundary: list, identity, value type, runner, selectors, display and header actions are checked before constructing columns. hooks.test.ts checks malformed selectors.
   value: unknown,
   errors: string[],
 ): ExtensionColumnDeclaration[] | null {
@@ -648,7 +644,6 @@ export function parseColumns(
 }
 
 export function parseRowActions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw row-action declarations enter from manifests; this parser checks identity, selection, runner and model/input selectors before returning actions. Shared package fixtures exercise rejection.
   value: unknown,
   errors: string[],
 ): ExtensionRowActionDeclaration[] | null {
@@ -727,7 +722,6 @@ const fieldTypeOptions = z.object({
 })
 
 export function parseFieldTypes(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest boundary parses identity, base, bounded options, display and UI path before constructing field types. hooks.test.ts covers malformed patterns, numeric limits, path traversal and error precedence.
   value: unknown,
   errors: string[],
 ): ExtensionFieldTypeDeclaration[] | null {

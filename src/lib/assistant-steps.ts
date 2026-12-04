@@ -52,10 +52,7 @@ const bag = z.record(z.string(), z.json())
 
 type Args = Record<string, z.core.util.JSONType>
 
-const argsOf = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- See StepCall.input.
-  input: unknown,
-): Args => bag.safeParse(input).data ?? {}
+const argsOf = (input: unknown): Args => bag.safeParse(input).data ?? {}
 
 const stringArg = (args: Args, ...keys: string[]): string | undefined => {
   for (const key of keys) {

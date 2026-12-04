@@ -231,7 +231,6 @@ export async function resolveSampleIds(
     const batch = unique.slice(i, i + 100)
     const list = batch.map((l) => `"${l.replace(/[",()\\]/g, '')}"`).join(',')
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches are read in order so the first record to claim a title keeps it; a parallel read would make that tie non-deterministic.
     const rows = await client.list<{
       id: string
       identifier: string
@@ -375,10 +374,6 @@ export async function cancelPlateWorklist(
   await client.rpc<unknown>('cancel_plate_worklist', { p_worklist_id: id })
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
+export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }

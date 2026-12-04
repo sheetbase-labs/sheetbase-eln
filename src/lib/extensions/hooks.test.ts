@@ -202,7 +202,6 @@ describe('barcode declarations', () => {
     }
 
     for (const dimension of ['1d', '2d']) {
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The fixture must use the public barcode wire field `shape` to verify the parser preserves it.
       const entry = { ...declaration, shape: dimension }
       const errors: string[] = []
       expect(parseBarcodeFormats([entry], errors)).toEqual([entry])
@@ -211,7 +210,6 @@ describe('barcode declarations', () => {
 
     const errors: string[] = []
     expect(
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- An invalid value of the same wire field must be rejected, not silently renamed or omitted.
       parseBarcodeFormats([{ ...declaration, shape: '3d' }], errors),
     ).toBeNull()
     expect(errors).toEqual([

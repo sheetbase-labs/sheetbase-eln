@@ -304,7 +304,6 @@ export function RegistryGrid<T extends RowData>({
 
   const retain = bulk?.retain
   useEffect(() => {
-    // react-doctor-disable-next-line no-pass-data-to-parent -- Committed settled lists prune disappeared bulk IDs; loading lists must retain them.
     if (!isLoading) retain?.(recordIds)
   }, [retain, recordIds, isLoading])
   const bulkIds = new Set(bulk?.ids)

@@ -73,10 +73,7 @@ const experimentSearch = recordSearch(['Experiment'])
 
 type Job = () => Promise<void>
 
-function errorText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed series write is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-): string {
+function errorText(error: unknown): string {
   return error instanceof Error
     ? error.message
     : t('projects.series.tab.failed')

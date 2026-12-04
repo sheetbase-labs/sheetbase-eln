@@ -65,7 +65,6 @@ export function ProfilePhoto({
             const file = event.target.files?.[0]
             event.target.value = ''
 
-            // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- The source-keyed effect above revokes this exact URL on replacement and on unmount, including cancelling the crop dialog.
             if (file) setSource(URL.createObjectURL(file))
           }}
         />

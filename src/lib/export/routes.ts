@@ -683,7 +683,6 @@ interface SheetInstanceWire {
 }
 
 function fieldKey(field: SheetExportField, fallback: string): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   return typeof field.key === 'string' && field.key ? field.key : fallback
 }
 
@@ -743,35 +742,27 @@ export async function handleSheetInstanceExport(
       .map((id) => activeFields.find((f) => f.fieldId === id))
       .filter(
         (f): f is SheetExportField =>
-          // oxlint-disable-next-line typescript/no-base-to-string
           Boolean(f) && !hidden.has(String(f?.fieldId)),
       ),
     ...activeFields.filter(
       (f) =>
-        // oxlint-disable-next-line typescript/no-base-to-string
         !orderedIds.has(String(f.fieldId)) && !hidden.has(String(f.fieldId)),
     ),
   ]
 
   const fields: ExportField[] = ordered.map((f, index) => ({
-    // oxlint-disable-next-line typescript/no-base-to-string
     id: String(f.fieldId),
     key: fieldKey(f, `field_${index + 1}`),
 
-    // oxlint-disable-next-line typescript/no-base-to-string, anti-slop/no-runtime-typeof
     label: typeof f.label === 'string' ? f.label : String(f.fieldId),
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     logicalType: typeof f.logicalType === 'string' ? f.logicalType : 'text',
     nullable: f.nullable !== false,
     unit:
       f.quantity &&
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       typeof f.quantity === 'object' &&
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof, anti-slop/require-safety-comment-for-type-assertion
       typeof (f.quantity as { storageUnit?: unknown }).storageUnit === 'string'
-        ? // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
-          String((f.quantity as { storageUnit: string }).storageUnit)
+        ? String((f.quantity as { storageUnit: string }).storageUnit)
         : null,
   }))
 

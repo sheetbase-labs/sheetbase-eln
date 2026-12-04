@@ -82,9 +82,8 @@ const actionArgumentSchema = z.preprocess((value) => {
 }, pipelineJsonValueSchema)
 
 export function resolvePipelineActionValue(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Notification payloads and action arguments cross the JSON boundary here and are decoded immediately.
   value: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Executor/notification context is decoded at this boundary before any reference traversal.
+
   context: unknown,
   depth = 0,
 ) {
@@ -331,7 +330,7 @@ export async function executePipelineActions(
   conn: ExecConnection,
   run: { workspaceId: string; runId: string },
   actions: PipelineAction[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Executor context is decoded immediately, retaining raw scientific pg values until selected arguments are validated.
+
   context: unknown,
 ) {
   const decodedContext = actionContextSchema.parse(context)

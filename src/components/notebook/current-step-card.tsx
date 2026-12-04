@@ -274,7 +274,6 @@ function RunningStep({
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const markDone = useMutation({
     mutationFn: () =>
       notebookDataClient.rpc('set_step_done', {
@@ -532,7 +531,6 @@ function AddResultDialog({
   const [value, setValue] = React.useState('')
   const [unit, setUnit] = React.useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const add = useMutation({
     mutationFn: () =>
       notebookDataClient.rpc('add_step_result', {

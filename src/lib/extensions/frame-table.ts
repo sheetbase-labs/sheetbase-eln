@@ -93,7 +93,6 @@ function checkCell(raw: z.infer<typeof cellInput>): FrameTableCell {
   return cell
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This receives sandbox messages; table/row/column/cell schemas drop malformed parts before anything reaches the renderer (frame-table.test.ts).
 export function checkFrameTable(raw: unknown): FrameTable | null {
   const parsed = tableInput.safeParse(raw)
 
@@ -164,7 +163,6 @@ export function sortFrameRows(
     if (y === null) return -1
 
     const order =
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- These are checked cell sort values, not raw messages. Both numbers use arithmetic (including negative values); mixed/text values retain locale numeric ordering. frame-table.test.ts distinguishes negative numeric order from string collation.
       typeof x === 'number' && typeof y === 'number'
         ? x - y
         : String(x).localeCompare(String(y), undefined, { numeric: true })

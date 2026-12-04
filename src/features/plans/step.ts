@@ -28,7 +28,7 @@ export const buildPlanStepFn = createServerFn({ method: 'POST' })
 export async function buildPlanStep(input: {
   workspaceId: string
   tool: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A step's arguments belong to the tool it names; the server decodes them when its turn comes.
+
   arguments: Record<string, unknown>
 }): Promise<PlanStepBuild> {
   const answer = await buildPlanStepFn({ data: input })

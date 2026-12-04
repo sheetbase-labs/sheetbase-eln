@@ -421,7 +421,6 @@ type SortableOverlayRender = (params: { value: UniqueIdentifier }) => ReactNode
 function isOverlayRender(
   children: NonNullable<SortableOverlayProps['children']>,
 ): children is SortableOverlayRender {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- `children` is a public prop union of ReactNode and a render function; a function-valued child carries no other marker, and this is the boundary where the union is decided.
   return typeof children === 'function'
 }
 

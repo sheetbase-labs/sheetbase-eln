@@ -46,7 +46,6 @@ interface SnapshotLinkProps {
   [attribute: `data-${string}`]: string | undefined
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route module builds its route object from createFileRoute at import time; exercising the snapshots tab needs the framework's route object replaced and the router offers no seam to inject one.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -84,30 +83,25 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The reproduction card reads its run through this hook and the route offers no seam to supply one; the test is about the snapshot inspector, not run reproduction.
 vi.mock('#/components/pipelines/pipelines-data', () => ({
   useRunForDatasetVersion: () => ({ data: null }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Route hooks read the shared data client directly at import time; the test drives the snapshot list through this module boundary.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The save action is asserted by name and argument; the test replaces the RPC wrapper rather than running an HTTP round trip.
 vi.mock('#/lib/dataset-product', async (importOriginal) => ({
   ...(await importOriginal()),
   snapshotDataset: product.snapshotDataset,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The keep action is asserted by name and argument; the test replaces the RPC wrapper rather than running an HTTP round trip.
 vi.mock('#/lib/dataset-explorer-data', async (importOriginal) => ({
   ...(await importOriginal()),
   keepDatasetVersion: explorer.keepDatasetVersion,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are asserted by their exact copy; the test replaces the toast sink so no Toaster needs mounting.
 vi.mock('#/components/ui/sonner', () => ({
   toast: sonner.toast,
   Toaster: () => null,

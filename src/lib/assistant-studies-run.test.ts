@@ -13,7 +13,7 @@ function client(answers: RpcAnswers = {}) {
   )
 
   // SAFETY: The runner only issues the RPCs the answers cover; no other DataClient method is reached.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- The double implements `rpc` alone, so neither it nor the interface is assignable to the other.
+
   return { client: { rpc } as unknown as DataClient, rpc }
 }
 

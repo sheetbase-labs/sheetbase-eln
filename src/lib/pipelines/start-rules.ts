@@ -33,7 +33,6 @@ export type StartWindow = z.infer<typeof startWindowSchema>
 
 export const DEFAULT_START_RULES: StartRules = startRulesSchema.parse({})
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored JSON is decoded here before any field is read.
 export function parseStartRules(raw: unknown): StartRules {
   const parsed = startRulesSchema.safeParse(raw ?? {})
 

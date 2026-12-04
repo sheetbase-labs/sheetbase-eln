@@ -47,7 +47,6 @@ export interface ProviderToolDef {
   name: string
   description: string
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- z.toJSONSchema() owns these keywords and every tool definition assigns its output here verbatim; narrowing the value type would reject them all.
   parameters: Record<string, unknown>
 }
 

@@ -12,7 +12,6 @@ interface ImportSearch extends CreateContextSearch {
 const IMPORT_SEARCH = z.object({ instrument: z.string().min(1).optional() })
 
 export const Route = createFileRoute('/import/')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; IMPORT_SEARCH and parseCreateContext decode every key this route reads.
   validateSearch: (search: Record<string, unknown>): ImportSearch => ({
     ...parseCreateContext(search),
     instrument: IMPORT_SEARCH.catch({}).parse(search).instrument,

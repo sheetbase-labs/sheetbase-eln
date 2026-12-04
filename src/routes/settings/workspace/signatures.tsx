@@ -196,12 +196,10 @@ function PolicySection({
   workspaceId: string
   onSaved: () => void
 }) {
-  // react-doctor-disable-next-line react-doctor/no-derived-useState -- Loading and loaded policies have distinct parent keys; subsequent refetches must preserve the editable meanings draft.
   const [meanings, setMeanings] = useState<Record<string, boolean>>(
     policy.meanings,
   )
 
-  // react-doctor-disable-next-line react-doctor/no-derived-useState -- Starts from the stored policy, then follows each successful save; the page re-reading must not reset it mid-edit.
   const [stored, setStored] = useState(policy.meanings)
 
   useAutoSave({

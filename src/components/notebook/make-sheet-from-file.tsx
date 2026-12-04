@@ -99,7 +99,6 @@ export function MakeSheetFromFile({
     }
   }, [sheet])
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const make = useMutation({
     mutationFn: async () => {
       if (!sheet || !built?.made) return

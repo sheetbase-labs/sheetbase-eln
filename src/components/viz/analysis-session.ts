@@ -196,7 +196,7 @@ export function useAnalysisSession({
 
     if (!saved) return
     openedDefinition.current = initialDefinitionId
-    // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent -- Adopt an asynchronously arrived saved definition after commit; the opened-definition guard and adopted-dataset echo preserve edits and its snapshot pin.
+
     loadDefinition(saved)
   }, [initialDefinitionId, definitions, loadDefinition])
 

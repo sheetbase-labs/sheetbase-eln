@@ -27,10 +27,7 @@ import {
 } from './-instrument-summary-data'
 
 export const Route = createFileRoute('/instruments/$instrumentId')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack hands the raw search object here; the decode below is the only thing that reads it.
-    search: Record<string, unknown>,
-  ): InstrumentSearch => ({
+  validateSearch: (search: Record<string, unknown>): InstrumentSearch => ({
     record: search.record === '1' || search.record === 1 ? '1' : undefined,
   }),
   beforeLoad: async ({ context: rootContext, params, location }) => {

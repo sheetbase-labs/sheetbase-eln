@@ -55,7 +55,6 @@ const EMPTY_POINTS: ResolvedExtensionPoints = {
 }
 
 function readCapabilityHint(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This decodes the raw legacy capability extra after the manifest's public declarations were parsed. Raw list/identity checks and the capability enum below reject unknown authority; registry.test.ts covers undeclared/malformed hints.
   rawManifest: unknown,
   point: ExtensionUiPoint,
   declarationId: string,

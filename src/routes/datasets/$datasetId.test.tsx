@@ -55,7 +55,6 @@ interface MockLinkProps {
   children?: React.ReactNode
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route module builds its route object from createFileRoute at import time; exercising the layout needs the framework's route object replaced and the router offers no seam to inject one.
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: async () => {} }),
   createFileRoute:
@@ -84,18 +83,15 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Route hooks read the shared data client directly at import time; the test drives one fixed dataset row through this module boundary.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route reads user labels through this hook; the test names users deterministically.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => `name:${id}` }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The list hook owns its own query; the layout test supplies the one dataset row it renders.
 vi.mock('#/components/datasets/datasets-data', async (importOriginal) => ({
   ...(await importOriginal()),
   useDatasetSummaries: () => ({
@@ -104,21 +100,18 @@ vi.mock('#/components/datasets/datasets-data', async (importOriginal) => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Each tab pane is an independent component with its own data hooks; the layout test stubs it so it can assert which pane the search parameter selects.
 vi.mock('#/components/datasets/dataset-imports-tab', () => ({
   DatasetImportsTab: ({ datasetId }: { datasetId: string }) => (
     <div data-testid="imports-panel">{datasetId}</div>
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Each tab pane is an independent component with its own data hooks; the layout test stubs it so it can assert which pane the search parameter selects.
 vi.mock('#/components/datasets/dataset-used-by-tab', () => ({
   DatasetUsedByTab: ({ datasetId }: { datasetId: string }) => (
     <div data-testid="used-by-panel">{datasetId}</div>
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The pipeline menu is an independent component with its own query and dialog; the layout test stubs it to keep its assertions about the action menu.
 vi.mock('#/components/datasets/dataset-run-pipeline', () => ({
   DatasetRunPipeline: () => null,
   DatasetPipelineMenuItems: () => null,
@@ -130,7 +123,6 @@ vi.mock('#/components/datasets/dataset-run-pipeline', () => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Each tab pane is an independent component with its own data hooks; the layout test stubs it so it can assert which pane the search parameter selects.
 vi.mock('#/components/datasets/dataset-history-tab', () => ({
   DatasetHistoryTab: ({ datasetId }: { datasetId: string }) => (
     <div data-testid="history-panel">{datasetId}</div>

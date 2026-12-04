@@ -71,7 +71,6 @@ function columnVector(
       )
     default:
       return arrow.vectorFromArray(
-        // oxlint-disable-next-line typescript/no-base-to-string
         raw.map((v) => (v === null || v === undefined ? null : String(v))),
         new arrow.Utf8(),
       )

@@ -101,7 +101,6 @@ export async function runPluginStep(
       const object = pipelineJsonObjectSchema.safeParse(value)
       const ref = object.success ? z.string().safeParse(object.data.$ref) : null
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- An input and a step table read the same tables in the order the step names them, so one missing reference fails with its own message first.
       input[key] = ref?.success ? await resolveRef(ref.data, scope) : value
     }
 

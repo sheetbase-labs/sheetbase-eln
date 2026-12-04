@@ -79,7 +79,6 @@ export class PooledClient {
     // SAFETY: Query overloads accept SQL strings or configs/Submittable
 
     const text =
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       typeof first === 'string'
         ? first
         : ((first as { text?: string } | undefined)?.text ?? '')
@@ -93,7 +92,6 @@ export class PooledClient {
 
     // SAFETY: The public PoolClient overloads constrain args, and forwarding
 
-    // oxlint-disable-next-line anti-slop/no-unknown-returns
     return (client.query as (...a: unknown[]) => unknown)(...args)
   }) as PoolClient['query']
 

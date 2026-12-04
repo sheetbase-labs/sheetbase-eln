@@ -141,7 +141,7 @@ async function partCount(
 
 export async function buildAutomationProposal(
   name: AutomationProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The assistant's tool call arrives as unparsed JSON; the proposal schema for `name` parses it here and a refusal names the bad field.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<AutomationOutcome> {

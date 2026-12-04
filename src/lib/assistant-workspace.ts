@@ -70,7 +70,6 @@ export interface WorkspaceComposeRequest {
 }
 
 export function parseWorkspaceRequest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The assistant's tool call arrives as raw JSON; `workspaceRequestSchema.safeParse` below is the decode, and nothing above it reads the value.
   args: unknown,
 ): WorkspaceComposeRequest | null {
   const parsed = workspaceRequestSchema.safeParse(args)

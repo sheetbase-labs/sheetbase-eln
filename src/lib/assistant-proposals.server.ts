@@ -49,7 +49,6 @@ function clip(text: string): string {
   return tidy.length <= MAX_SHOWN ? tidy : `${tidy.slice(0, MAX_SHOWN)}…`
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored custom-field or sheet-cell value is arbitrary JSONB; this is the decoder that turns it into one line of card text.
 function show(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null
 
@@ -79,7 +78,6 @@ type PipelineArgs = Partial<
 type StoredPipelineConfig = Omit<StoredVersionConfig, 'parameters' | 'inputs'> &
   Partial<Pick<StoredVersionConfig, 'parameters' | 'inputs'>>
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A version's configuration is a JSONB document read straight from the API; this is the decoder that turns it into the draft contract.
 function storedPipelineConfig(configuration: unknown): PipelineConfig {
   // SAFETY: pipeline_definition_versions.configuration is written only from a configuration validatePipelineConfig accepted.
   const stored = configuration as StoredPipelineConfig
@@ -268,7 +266,7 @@ type ProposalArguments<T extends ProposalToolName> = z.infer<
 
 function toolArguments<T extends ProposalToolName>(
   _name: T,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The raw arguments of a model tool call; the caller parsed them against this tool's own schema before dispatching.
+
   args: unknown,
 ): ProposalArguments<T> {
   // SAFETY: buildAssistantProposal parsed these arguments against this tool's schema before dispatching here.
@@ -279,7 +277,7 @@ export async function buildAssistantProposal(
   client: DataClient,
   workspaceId: string,
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Model tool calls arrive raw from the provider and are decoded by the tool's own schema below, before anything reads a field.
+
   args: unknown,
 ): Promise<ProposalOutcome> {
   if (!isProposalTool(name)) {

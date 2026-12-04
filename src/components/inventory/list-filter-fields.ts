@@ -77,7 +77,6 @@ function humanKey(key: string): string {
 }
 
 export function customValueFields(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   rows: readonly (Readonly<Record<string, unknown>> | null | undefined)[],
   prefix = 'fields.',
 ): SheetbaseField[] {
@@ -102,7 +101,6 @@ export function customValueFields(
 }
 
 export function customValueRecord(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   values: Readonly<Record<string, unknown>> | null | undefined,
   prefix = 'fields.',
 ): FilterRecord {

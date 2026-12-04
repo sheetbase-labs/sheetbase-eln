@@ -255,7 +255,6 @@ export function useNotebookGates({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const clearPart = useMutation({
     mutationFn: async () => {
       if (editing?.kind !== 'part') return

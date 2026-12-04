@@ -17,10 +17,8 @@ export interface DateOptions {
 }
 
 function toIso(value: string | number | Date): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Milliseconds are the number alternative of the declared union.
   if (typeof value === 'number') value = new Date(value)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The declared parameter union is exactly string | Date; typeof takes the string alternative so a Date keeps its own toISOString instant.
   if (typeof value === 'string')
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value
 

@@ -89,7 +89,6 @@ const frameMessageSchema = z.discriminatedUnion('type', [
 
 export type PluginFrameMessage = z.infer<typeof frameMessageSchema>
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the frame channel's decode boundary: `event.data` is whatever the sandbox posted, and the schema above decides whether it is a message.
 export function parseFrameMessage(data: unknown): PluginFrameMessage | null {
   return frameMessageSchema.safeParse(data).data ?? null
 }
@@ -108,7 +107,6 @@ export function readStoredState(storageKey: string | null) {
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The state is the frame's own value, carried back to storage exactly as it arrived.
 export function writeStoredState(storageKey: string | null, state: unknown) {
   if (!storageKey) return
 

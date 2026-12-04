@@ -44,7 +44,6 @@ export interface RevisionEvidencePackage {
   checkResults?: unknown[]
   datasetVersions?: unknown[]
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   [key: string]: unknown
 }
 

@@ -237,8 +237,6 @@ export function PluginCell({
     return () => {
       live = false
     }
-
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- The value is read through `key`, which is its JSON form: listing `value` would re-run the effect for a new object with the same contents.
   }, [extensionKey, itemId, key])
 
   if (cell === undefined || cell === null)

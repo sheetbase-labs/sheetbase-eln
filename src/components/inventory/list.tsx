@@ -474,7 +474,7 @@ function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
     void navigate({
       to: '.',
       // SAFETY: Every list keeps its search in `q` and its filter in `filter`; the updater drops only those and keeps the page's other keys.
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's own search keys pass through unchanged.
+
       search: ((prev: Record<string, unknown>) => ({
         ...prev,
         q: undefined,

@@ -208,7 +208,7 @@ const blockWords = (block: { type?: string; payload?: unknown }): string =>
 
 export async function buildReportsProposal(
   name: ReportsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

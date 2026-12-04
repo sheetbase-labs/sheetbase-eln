@@ -648,7 +648,7 @@ export async function runEvalTasks(
     try {
       if (input.mode === 'model' && task.meta.usesModel) {
         // SAFETY: RunEvalsInput requires a harness in model mode, and this branch only runs in that mode.
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each check is timed on its own and reports that duration; running them together would make the reported numbers measure each other.
+
         outcome = await runWithModel(
           task,
           input.harness as ModelHarness,

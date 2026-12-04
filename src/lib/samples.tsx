@@ -1689,10 +1689,7 @@ export async function fetchSampleReleaseCheckStatus(
   }
 }
 
-export function releaseFailedChecks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An error caught at a call site can be any thrown value; this reads the release-check refusal text from its message.
-  error: unknown,
-): string[] | null {
+export function releaseFailedChecks(error: unknown): string[] | null {
   if (!(error instanceof DataClientError)) return null
   const match = /release checks failed:\s*(\[.*\])/s.exec(error.message)
 
@@ -1710,10 +1707,7 @@ export function releaseFailedChecks(
   }
 }
 
-export function describeSampleError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An error caught at a call site can be any thrown value; this maps the sample RPC codes and falls back to the upstream message.
-  error: unknown,
-): string {
+export function describeSampleError(error: unknown): string {
   if (error instanceof DataClientError) {
     switch (error.code) {
       case 'SB006':

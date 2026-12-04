@@ -137,7 +137,6 @@ export async function recordRunSampleResults(
   const outcome: RunResultsOutcome = { linked: 0, checks: 0, unknown: [] }
 
   for (let at = 0; at < input.results.length; at += CHUNK) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Chunks mutate the same run/sample links via check-then-insert SQL; preserve first-failure stopping and result order, not concurrent writes.
     const part = await client.rpc<RunResultsOutcome>(
       'record_run_sample_results',
       {

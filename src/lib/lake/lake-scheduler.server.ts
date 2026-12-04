@@ -33,7 +33,6 @@ export async function sweepLakes(
     running.add(row.workspace_id)
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Workspaces refresh one at a time: each pass opens and closes its own connection, and the in-process `running` guard cannot see work a parallel pass would start.
       const result = await refreshWorkspaceLake(deps, {
         workspaceId: row.workspace_id,
         exporterUserId: row.exporter_user_id,

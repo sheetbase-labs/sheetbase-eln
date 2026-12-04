@@ -24,7 +24,7 @@ import {
   search,
   searchKeymap,
 } from '@codemirror/search'
-// react-doctor-disable-next-line react-doctor/prefer-dynamic-import -- this module is itself loaded on demand by code-editor.tsx.
+
 import {
   Annotation,
   EditorSelection,
@@ -35,7 +35,7 @@ import {
   StateField,
   Transaction,
 } from '@codemirror/state'
-// react-doctor-disable-next-line react-doctor/prefer-dynamic-import -- this module is itself loaded on demand by code-editor.tsx.
+
 import {
   Decoration,
   EditorView,
@@ -298,7 +298,6 @@ function tokenDecorations(tokens: CodeToken[]) {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function, react-doctor/no-giant-component -- one place builds the editor and keeps it in step with its props.
 export function CodeEditorView({
   value,
   onChange,

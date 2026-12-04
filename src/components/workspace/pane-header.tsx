@@ -117,7 +117,6 @@ export function PaneHeader(props: PaneHeaderProps) {
           {parents.map((crumb) => (
             <span key={crumb.href ?? crumb.label} className="contents">
               {crumb.href ? (
-                // react-doctor-disable-next-line react-doctor/no-prevent-default -- A plain click moves this pane to the crumb's page; every modified click falls through so the browser can open the link in a new tab or window.
                 <a
                   href={crumb.href}
                   className="mx-crumb is-link"

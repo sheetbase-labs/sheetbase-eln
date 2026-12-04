@@ -1,4 +1,3 @@
-// react-doctor-disable-next-line react-doctor/prefer-dynamic-import -- this module is itself loaded on demand by code-editor.tsx.
 import { EditorView } from '@codemirror/view'
 
 export const codeEditorTheme = EditorView.theme({

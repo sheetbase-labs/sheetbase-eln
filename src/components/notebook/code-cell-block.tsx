@@ -490,7 +490,6 @@ function useCodeCellDraft({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const reproduce = useMutation({
     mutationFn: () =>
       requestCodeCellRun({

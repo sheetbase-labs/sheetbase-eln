@@ -216,7 +216,7 @@ const yes = (value: boolean) => (value ? 'On' : 'Off')
 
 export async function buildWorkflowSettingsProposal(
   name: WorkflowSettingsToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
@@ -231,7 +231,6 @@ export async function buildWorkflowSettingsProposal(
 }
 
 async function buildChange(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Parsed straight away.
   args: unknown,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
@@ -439,7 +438,6 @@ async function buildChange(
 }
 
 async function buildPreset(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Parsed straight away.
   args: unknown,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
@@ -505,7 +503,6 @@ async function buildPreset(
 }
 
 async function buildReset(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Parsed straight away.
   args: unknown,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {

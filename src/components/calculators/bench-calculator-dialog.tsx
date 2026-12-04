@@ -186,9 +186,6 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     }
   }, [result, target, mw, mass, volume, conc])
 
-  // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent -- The computed answer is what the dialog previews and inserts, so it has to reach the dialog.
-  // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent -- The answer is live calculation state, not a snapshot, and the dialog renders it beside the footer actions.
-  // react-doctor-disable-next-line react-doctor/no-prop-callback-in-effect -- `onAnswer` is the dialog's store for this panel's answer, not a mirror of a prop; it is called only when the answer changes.
   useEffect(() => onAnswer(answer), [answer, onAnswer])
 
   return (
@@ -320,9 +317,6 @@ function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     }
   }, [result, target, c1, v1, c2, v2, recipe])
 
-  // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent -- The computed answer is what the dialog previews and inserts, so it has to reach the dialog.
-  // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent -- The answer is live calculation state, not a snapshot, and the dialog renders it beside the footer actions.
-  // react-doctor-disable-next-line react-doctor/no-prop-callback-in-effect -- `onAnswer` is the dialog's store for this panel's answer, not a mirror of a prop; it is called only when the answer changes.
   useEffect(() => onAnswer(answer), [answer, onAnswer])
 
   const field = (
@@ -468,9 +462,6 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     }
   }, [result, value, from, to, options])
 
-  // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent -- The computed answer is what the dialog previews and inserts, so it has to reach the dialog.
-  // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent -- The answer is live calculation state, not a snapshot, and the dialog renders it beside the footer actions.
-  // react-doctor-disable-next-line react-doctor/no-prop-callback-in-effect -- `onAnswer` is the dialog's store for this panel's answer, not a mirror of a prop; it is called only when the answer changes.
   useEffect(() => onAnswer(answer), [answer, onAnswer])
 
   const needsWeight =

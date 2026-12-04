@@ -85,7 +85,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
   )
 
   const queryClient = useQueryClient()
-  // react-doctor-disable-next-line react-doctor/no-derived-useState -- The caller keys this form by project.id; a same-project refetch must preserve the unsaved draft.
+
   const [draft, setDraft] = useState(() => projectSettingsDraft(project))
 
   const {

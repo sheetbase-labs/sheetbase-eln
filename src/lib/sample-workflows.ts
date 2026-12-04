@@ -159,10 +159,7 @@ const STORED_ACTION = z.looseObject({
   projectId: z.string().optional(),
 })
 
-function asAction(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored automation is JSONB from the definition row; `STORED_ACTION` decides what it is.
-  raw: unknown,
-): WorkflowAction | null {
+function asAction(raw: unknown): WorkflowAction | null {
   const parsed = STORED_ACTION.safeParse(raw)
 
   if (!parsed.success) return null

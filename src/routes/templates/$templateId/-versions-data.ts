@@ -31,7 +31,6 @@ export const TAG_TONE: Record<TemplateChangeSetEntry['tag'], Tone> = {
   changed: 'review',
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught publish/retire failure is untyped by definition; the DataClient error code and the message are both checked here.
 export function isStaleRevisionError(error: unknown): boolean {
   if (error instanceof DataClientError && error.code === 'SB001') return true
 
@@ -42,7 +41,6 @@ export function formatClock(iso: string): string {
   return formatTime(iso)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed template action is a caught throw; its own message selects the words the screen shows.
 export function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
 

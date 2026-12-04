@@ -166,7 +166,6 @@ function ConditionLine({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one line per action kind reads best as one switch over the kinds.
 function ActionLine({
   action,
   columns,
@@ -534,7 +533,6 @@ function ElnActionLine({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the recipe sentence draws When, if and then from one recipe.
 export function RecipeEditor({
   recipe,
   onChange,
@@ -639,7 +637,6 @@ export function RecipeEditor({
             ) : (
               recipe.conditions.map((condition, index) => (
                 <Row
-                  // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a condition has no id; its place in the sentence is its identity.
                   key={index}
                   keyword={index === 0 ? r('if') : undefined}
                   onRemove={() =>
@@ -696,7 +693,6 @@ export function RecipeEditor({
         )}
         {recipe.actions.map((action, index) => (
           <Row
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an action has no id; its place in the sentence is its identity.
             key={index}
             keyword={index === 0 ? r('thenDo') : r('and')}
             onRemove={() =>

@@ -44,12 +44,10 @@ function list<T>(value: readonly T[] | null | undefined): readonly T[] {
   return Array.isArray(value) ? value : []
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen revision stores these as JSON; this is where an object is decoded from it.
 function asRec(value: unknown): Rec | null {
   return recordSchema.safeParse(value).data ?? null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen cell is stored JSON; its blank and empty-list forms are tested here.
 function isEmptyCell(value: unknown): boolean {
   if (value === null || value === undefined) return true
 
@@ -59,7 +57,6 @@ function isEmptyCell(value: unknown): boolean {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen cell is stored JSON; a number or numeric text is read from it here.
 function asNumber(value: unknown): number | null {
   const stored = z.number().finite().safeParse(value).data
 

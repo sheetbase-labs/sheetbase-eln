@@ -72,12 +72,9 @@ export function useRowFocus(
   return { rowSelection, onRowSelectionChange }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- TanStack cells expose raw native values; preserve the comparator's public coercion boundary.
 export function compareCells(a: unknown, b: unknown): number {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Native number pairs deliberately retain NaN and Infinity subtraction, not finite-number validation.
   if (typeof a === 'number' && typeof b === 'number') return a - b
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Native left-before-right String coercion, including user-defined coercion and throws, is the sorting contract.
   return String(a ?? '').localeCompare(String(b ?? ''), 'en-GB', {
     numeric: true,
     sensitivity: 'base',

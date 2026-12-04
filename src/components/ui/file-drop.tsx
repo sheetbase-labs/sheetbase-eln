@@ -140,9 +140,7 @@ export function FileDrop({
   const off = Boolean(disabled) || busy
 
   const inputName =
-    inputLabel ??
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- `label` is a trusted ReactNode prop; this takes its plain-string alternative as the input's accessible name and leaves element labels unset.
-    (typeof label === 'string' ? label : undefined)
+    inputLabel ?? (typeof label === 'string' ? label : undefined)
 
   return (
     <div className={cn('grid gap-2', className)}>

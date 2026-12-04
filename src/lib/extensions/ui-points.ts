@@ -51,7 +51,7 @@ const uiEntryInput = z.object({
 
 export function parseUiPoint(
   point: ExtensionUiPoint,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Uploaded contribution lists enter here; list/object/field schemas reject malformed data before a declaration is returned (ui-points.test.ts).
+
   value: unknown,
   errors: string[],
 ): ExtensionWidgetDeclaration[] | null {

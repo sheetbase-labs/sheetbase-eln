@@ -182,7 +182,7 @@ export const isProjectsReadTool = (name: string): boolean =>
 
 export async function runProjectsReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by projectsReadSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {

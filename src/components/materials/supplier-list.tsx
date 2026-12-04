@@ -59,7 +59,7 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
       })
       toast.success(t('spend.suppliers.setUpDone'))
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused set-up call is a caught throw, untyped by definition; an Error supplies its message.
+
     onError: (e: unknown) =>
       toast.error(
         e instanceof Error && e.message
@@ -118,7 +118,7 @@ export function SupplierListDialog({
       toast.success(t('spend.suppliers.listDialog.saved'))
       onOpenChange(false)
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused save is a caught throw, untyped by definition; an Error supplies its message.
+
     onError: (e: unknown) =>
       toast.error(
         e instanceof Error && e.message

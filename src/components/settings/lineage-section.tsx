@@ -78,7 +78,6 @@ export function LineageSection({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSuccess awaits refresh(), whose useRefreshLineage helper invalidates lineageAdminKeys.settings(workspaceId).
   const retry = useMutation({
     mutationFn: (id: string) =>
       retryLineageDeliveriesFn({ data: { workspaceId, id } }),
@@ -91,7 +90,6 @@ export function LineageSection({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSuccess is refresh(), whose useRefreshLineage helper invalidates lineageAdminKeys.settings(workspaceId).
   const remove = useMutation({
     mutationFn: (id: string) =>
       deleteLineageTargetFn({ data: { workspaceId, id } }),

@@ -663,7 +663,6 @@ export function DescriptionList({
       style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}
     >
       {shown.map(([k, v], i) => (
-        // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Each row's identity is its position in the caller's fixed label/value table; labels are display text and need not be unique, so a row can only be identified by where the caller placed it.
         <div key={i} className="contents">
           <dt className="text-fg-muted">{k}</dt>
           <dd className="m-0 min-w-0 font-medium text-fg">{v}</dd>

@@ -72,7 +72,6 @@ export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
         {slide.images.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {slide.images.map((image, i) => (
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key
               <SlideImage key={i} image={image} />
             ))}
           </div>

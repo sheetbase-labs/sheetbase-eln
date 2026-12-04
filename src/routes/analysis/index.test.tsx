@@ -12,7 +12,7 @@ function storedChart(chart: {
   datasets?: { datasetId: string }[]
 }): ChartSpec {
   // SAFETY: the list reads only a chart's type and datasets, which the fixture supplies.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- The fixture is a partial chart on purpose; the `unknown` hop is what lets a partial stand in for the whole spec.
+
   return chart as unknown as ChartSpec
 }
 
@@ -56,7 +56,6 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and the mocked search is how this suite drives the tab and filter the shell would supply.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 
@@ -75,10 +74,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shared client opens over the app's transport at import time; every read this page makes goes through the doubles below.
 vi.mock('#/lib/data-client', () => ({ createDataClient: () => ({}) }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The saved analyses are the data under test; the list's own grouping, filters and empty states are what these tests exercise.
 vi.mock('#/lib/analysis-studio-data', () => ({
   analysisStudioQueryKeys: {
     views: ['analysis-views'],
@@ -87,18 +84,15 @@ vi.mock('#/lib/analysis-studio-data', () => ({
   fetchAnalysisViews: async () => mocks.views,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Definition rows are a separate read the list only counts; the double answers none.
 vi.mock('#/lib/analysis-definitions-data', () => ({
   analysisDefinitionQueryKeys: { all: ['analysis-definitions'] },
   fetchAnalysisDefinitions: async () => mocks.definitions,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Dataset summaries are a separate read the list only counts; the double answers none.
 vi.mock('#/lib/dataset-explorer-data', () => ({
   fetchDatasetSummaries: async () => [],
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Citations are the data under test, and the double also delays the answer to the ordering a real reload has.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: {
     list: async () => {
@@ -111,12 +105,10 @@ vi.mock('#/lib/notebook-data', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names are a server read; the list's owner column is the only place this suite reads one.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => id }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The row menu mounts a floating layer this suite never opens; its items are replaced by plain wrappers so the list renders in jsdom.
 vi.mock('#/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>

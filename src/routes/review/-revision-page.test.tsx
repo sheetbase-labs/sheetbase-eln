@@ -62,7 +62,6 @@ const {
   createAmendmentMock: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route screen takes its params, search and navigation from the router at import time, so the router's factories are the only seam a unit test has; every other export stays real.
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({ useRouteContext: () => ({}) }),
   redirect: (options: Parameters<typeof redirectRoute>[0]) => options,
@@ -98,7 +97,6 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route imports server functions that build their chain at module scope; the stub keeps that chain real enough to import while no server function runs in the browser suite.
 vi.mock('@tanstack/react-start', () => {
   interface MockChain {
     middleware: () => MockChain
@@ -115,25 +113,21 @@ vi.mock('@tanstack/react-start', () => {
   return { createServerFn: () => chain }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route reads request headers in server code that this browser suite never executes; the stub keeps the module importable.
 vi.mock('@tanstack/react-start/server', () => ({
   getRequestHeaders: () => ({}),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the certification read needs a database, and the page under test only renders what it returns; the module's other exports stay real.
 vi.mock('#/lib/signature-certification', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchWorkspaceCertifications: (...args: unknown[]) =>
     fetchWorkspaceCertificationsMock(...args),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- creating an amendment needs a database; this suite drives the page's own form and dialogs, and the module's other exports stay real.
 vi.mock('#/lib/sign-002', async (importOriginal) => ({
   ...(await importOriginal<typeof sign002>()),
   createAmendment: (...args: unknown[]) => createAmendmentMock(...args),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- signing and step-up need a database and secrets; this suite drives the page's own controls, and the module's other exports stay real.
 vi.mock('#/lib/signatures', async (importOriginal) => ({
   ...(await importOriginal()),
   requestSignatureStepUp: (...args: unknown[]) =>

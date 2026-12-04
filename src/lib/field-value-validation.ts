@@ -62,7 +62,7 @@ export function fieldUnitSymbols(field: FieldDefinition): string[] {
 
 export function fieldQuantityEntry(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs and Sheet cells arrive as raw text or JSON; only text with a unit is read here.
+
   raw: unknown,
 ): QuantityEntry | null {
   const [unit] = fieldUnitSymbols(field)
@@ -117,7 +117,7 @@ function stripUnitSuffix(trimmed: string, symbols: string[]): string {
 
 export function parseQuantityNumericValue(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs and Sheet cells enter here as raw copied text or JSON; anything that does not coerce is returned unchanged so validation fails closed.
+
   raw: unknown,
   // oxlint-disable-next-line anti-slop/no-unknown-returns -- The uncoerced raw input is returned as it arrived (`raw` below); narrowing it would fabricate a value the caller did not supply.
 ): unknown {
@@ -161,7 +161,7 @@ export function parseQuantityNumericValue(
 
 export function fieldScalarError(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the shared client-side canonical-value boundary: it decides acceptance of raw record and Sheet input, so the raw value enters unparsed by design.
+
   value: unknown,
 ): string | null {
   switch (field.logicalType) {
@@ -294,7 +294,7 @@ export function fieldScalarError(
 
 function typedQuantityError(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The raw value from fieldScalarError; only typed text is read.
+
   value: unknown,
 ): string | null | undefined {
   const entry = fieldQuantityEntry(field, value)
@@ -318,7 +318,7 @@ function outsideNumericRange(field: FieldDefinition, value: number): boolean {
 
 export function validateFieldValue(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the shared client-side field-value boundary; nullability, cardinality and scalar acceptance are decided here for raw record and Sheet input.
+
   value: unknown,
 ): string | null {
   if (value === null)

@@ -32,7 +32,6 @@ export function pluginSearchMcpTool() {
 }
 
 export async function runPluginSearch(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by pluginSearchSchema before any provider call.
   args: unknown,
   context: { client: DataClient; workspaceId: string; actorUserId?: string },
 ): Promise<{ text: string; isError: boolean }> {

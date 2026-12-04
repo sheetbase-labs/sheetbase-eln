@@ -68,7 +68,7 @@ async function latestPublished(
 
 export async function buildTemplateVersionsProposal(
   name: TemplateVersionsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

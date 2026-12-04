@@ -124,7 +124,6 @@ async function findDatasets(
   for (const text of texts) {
     const like = likeValue(text)
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A name that matches nothing stops the lookup with its own message.
     const rows = await client.list<DatasetMatch>(
       'datasets',
       `?or=(name.ilike.${like},display_id.ilike.${like})&select=id,name,display_id&limit=6`,
@@ -225,7 +224,7 @@ export async function resultQueryFor(
 
 export async function runMeasurementResultsReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by measurementResultsReadSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {

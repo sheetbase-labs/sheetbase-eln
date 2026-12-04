@@ -41,9 +41,9 @@ export interface RecordWire {
   deleted_at: string | null
   created_by_user_id: string
   updated_by_user_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- PostgREST sends record properties as stored JSONB; the header and inspector decode the keys they own.
+
   properties: Record<string, unknown> | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- custom fields are JSONB too, decoded by the form of the record kind they belong to.
+
   custom_fields?: Record<string, unknown> | null
 
   locked_at: string | null
@@ -55,7 +55,7 @@ export interface BlockWire {
   id: string
   record_id: string
   type: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a block's payload is JSONB owned by its block type; every renderer decodes its own keys.
+
   payload: Record<string, unknown>
   payload_schema_version: number
   order: number
@@ -138,9 +138,9 @@ export interface NotebookRecord {
   deletedAt: string | null
   createdByUserId: string
   updatedByUserId: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- PostgREST sends the properties JSONB as stored; the header and inspector decode the keys they own, so the domain shape cannot name them.
+
   properties: Record<string, unknown>
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- custom fields are JSONB too, decoded by whoever knows the record kind's form.
+
   customFields?: Record<string, unknown>
 
   lockedAt: string | null
@@ -152,7 +152,7 @@ export interface NotebookBlock {
   id: string
   recordId: string
   type: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a block's JSONB payload belongs to its block type; every renderer decodes its own keys, so this shape cannot name them.
+
   payload: Record<string, unknown>
   payloadSchemaVersion: number
   order: number
@@ -268,7 +268,7 @@ export interface ChangeEventRecordWire {
   operation: string
   record_id: string | null
   actor_user_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the change event's detail is JSONB owned by the operation that emitted it.
+
   payload: Record<string, unknown>
   created_at: string
 }
@@ -279,7 +279,7 @@ export interface RecordActivityItem {
   entityType: string
   actorUserId: string | null
   createdAt: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the change event's JSONB detail belongs to the operation that emitted it; the activity tab reads the keys it states.
+
   payload: Record<string, unknown>
 }
 
@@ -471,18 +471,18 @@ export interface RevisionWire {
   record_id: string
   structure_version: number
   metadata_version: number
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a revision snapshots the record's JSONB metadata as it stood.
+
   metadata_snapshot: Record<string, unknown>
   block_snapshot: Array<{
     id: string
     type: string
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a snapshot records each block's JSONB payload as it stood.
+
     payload: Record<string, unknown>
     payload_schema_version: number
     order: number
     version: number
   }>
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the canonical snapshot is the stored JSONB evidence, kept as it stood.
+
   canonical_snapshot?: Record<string, unknown>
   integrity_algorithm?: 'sha256'
   integrity_digest?: string
@@ -595,7 +595,7 @@ export type RevisionSheetEvidenceWire = {
   instance_id: string
   instance_revision: number | string
   source_definition_version_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a sheet instance's state is stored JSONB, decoded by the sheet readers.
+
   instance_state: Record<string, unknown> | null
   dataset_versions: unknown
   composed_grid: unknown
@@ -614,7 +614,7 @@ export function fetchRevisionSheetEvidence(
 export function updateRecordProperties(
   client: DataClient,
   recordId: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the caller owns the properties it merges into the JSONB column (`properties.overview.excludedBlockIds`); this helper only writes them through.
+
   properties: Record<string, unknown>,
 ) {
   return client.patch<Pick<RecordWire, 'id' | 'properties'>>(

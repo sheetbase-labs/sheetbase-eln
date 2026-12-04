@@ -54,7 +54,6 @@ export function fieldTypeLabel(field: ModelVersionField): string {
 export function fieldUnit(field: ModelVersionField): string | null {
   const unit = field.unit
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The version schema validates string or structured units; only the legacy string carries this presentation value.
   if (typeof unit === 'string' && unit) return unit
   const stored = field.quantity?.storageUnit
 

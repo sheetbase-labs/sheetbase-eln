@@ -345,7 +345,6 @@ function TreeBranch({
             tree. The arrow keys on the row do the same for the keyboard. */}
         {/* react-doctor-disable-next-line react-doctor/click-events-have-key-events -- The containing focusable treeitem handles ArrowLeft/ArrowRight; this pointer-only disclosure is deliberately outside the tab order. */}
         <span
-          // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- Read-only settings disable native buttons; viewers must still expand the tree through this disclosure and the parent treeitem's arrow keys.
           role="button"
           aria-label={
             isOpen

@@ -826,7 +826,7 @@ async function reproduceInScratch(
 
   for (const input of materialized) {
     const recorded = recordedInputs.get(input.name)
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Every digest uses this transaction's single connection; preserve query and failure order rather than queue concurrent work on it.
+
     const digest = recorded ? await digestInput(conn, input.name) : null
     inputs.push({
       name: input.name,
@@ -1219,7 +1219,6 @@ async function finishExecution(
       if (more.mode === 'none') continue
       const rows = rowsForOutput(more, transform)
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- outputs are written one after another inside one transaction; each re-reads the Dataset revision it extends.
       const written = await writeOutput(conn, run, more, rows, index + 1)
 
       if (!written.ok) {
@@ -1622,7 +1621,7 @@ async function checkResumable(
 export async function validatePipelineResume(
   actor: string,
   runId: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public answer boundary immediately decodes JSON before the authorization/form checks.
+
   answer: unknown,
   deps: PipelineExecuteDeps,
 ): Promise<
@@ -1658,7 +1657,7 @@ export async function validatePipelineResume(
 export async function resumePipelineRun(
   actor: string,
   runId: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public answer boundary immediately decodes JSON before the authorization/form checks.
+
   answer: unknown,
   deps: PipelineExecuteDeps,
 ): Promise<PipelineExecuteReport> {
@@ -2207,7 +2206,6 @@ const WORKSPACE_WRITE_WAIT = '20s'
 
 class WorkspaceBusyError extends Error {}
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is unknown; its code is decoded here.
 function isWorkspaceBusy(error: unknown): boolean {
   if (error instanceof WorkspaceBusyError) return true
   const code = z.object({ code: z.string() }).safeParse(error)
@@ -2246,7 +2244,6 @@ async function flushLogs(conn: ExecConnection, run: RunRow): Promise<void> {
   run.pendingLogs = undefined
 
   for (const entry of pending ?? [])
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Log sequence numbers follow write order on the run's single connection.
     await log(conn, run, entry.level, entry.stage, entry.message, entry.detail)
 }
 
@@ -2296,7 +2293,6 @@ const executionConfigSchema = z.custom<PipelineConfig>(
   (value) => validatePipelineConfig(value).length === 0,
 )
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw authoring boundary immediately validates with the canonical validator, preserving its rejection diagnostics.
 function parseConfig(raw: unknown): PipelineConfig {
   const errors = validatePipelineConfig(raw)
 
@@ -2972,7 +2968,6 @@ async function executeSteps(
         }
 
       for (const table of loaded.tables)
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- copyTable shares a lazily opened sandbox session and mutates its temp tables; concurrent calls can race session creation and DDL.
         await sandbox.copyTable(conn, table.name)
 
       await log(
@@ -2993,7 +2988,6 @@ async function executeSteps(
     }
 
     for (const input of config.inputs)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- copyTable shares a lazily opened sandbox session and mutates its temp tables; concurrent calls can race session creation and DDL.
       if (!sandbox.has(input.name)) await sandbox.copyTable(conn, input.name)
 
     if (previous) await sandbox.copyTable(conn, 'previous')

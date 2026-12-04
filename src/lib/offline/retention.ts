@@ -91,7 +91,6 @@ export async function countRetainedDrafts<TDraft>(
   let total = 0
 
   for (const recordId of await store.listScopes(userId)) {
-    // react-doctor-disable-next-line async-await-in-loop
     total += (await store.listDrafts({ userId, recordId })).length
   }
 
@@ -122,7 +121,6 @@ export async function restoreDraftsForUser<TDraft>(
   const restored: Array<{ recordId: string; drafts: TDraft[] }> = []
 
   for (const recordId of await store.listScopes(userId)) {
-    // react-doctor-disable-next-line async-await-in-loop
     const drafts = await store.listDrafts({ userId, recordId })
 
     if (drafts.length > 0) restored.push({ recordId, drafts })

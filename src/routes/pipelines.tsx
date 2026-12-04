@@ -751,7 +751,6 @@ function PipelinesList() {
   const { rowSelection, onRowSelectionChange } = useRowFocus(
     sel?.id ?? null,
     (id) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRowFocus calls this only from its onRowSelectionChange event callback, never while rendering.
       void navigate({
         to: '/pipelines',
         search: (s) => ({ ...s, selected: id ?? undefined }),
@@ -762,7 +761,6 @@ function PipelinesList() {
   const run = useRunLauncher(
     workspaceId,
     (started) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRunLauncher calls this only once a started run answers its mutation, never while rendering.
       void navigate({
         to: '/pipelines/runs/$runId',
         params: { runId: started.id },
@@ -906,7 +904,7 @@ function NewPipeline({
 
   useEffect(() => {
     if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `?new=true` is a one-shot command from the shell's New menu, not a mirrored prop: it opens this dialog once on arrival and the flag is then dropped.
+
     setOpen(true)
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])

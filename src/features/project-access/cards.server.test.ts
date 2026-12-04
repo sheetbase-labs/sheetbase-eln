@@ -245,7 +245,6 @@ describe('the project access cards', () => {
       },
     }
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the runner only calls `rpc`.
     const runner = client as unknown as Parameters<
       typeof runProjectAccessAction
     >[0]

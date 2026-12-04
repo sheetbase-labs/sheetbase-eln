@@ -22,7 +22,6 @@ interface AnchorLikeProps {
   params?: unknown
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The real `Link` reads a router context and matches the generated route tree, and this catalogue render stands alone with neither; the stub is the anchor a followed link would be.
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
   Link: ({ to, children, ...props }: AnchorLikeProps) => (

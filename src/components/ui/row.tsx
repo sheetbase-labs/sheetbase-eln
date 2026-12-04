@@ -12,14 +12,14 @@ import { t } from '#/copy'
 const densities = {
   card: {
     row: 'gap-3 rounded-md border border-border bg-surface p-3',
-    // copy-ignore-next-line
+
     title: 'text-sm font-medium',
     meta: 'text-xs text-fg-muted',
   },
 
   list: {
     row: 'gap-2 rounded-md px-2 py-1.5',
-    // copy-ignore-next-line
+
     title: 'text-xs font-medium',
     meta: 'text-[0.65rem] text-fg-muted',
   },

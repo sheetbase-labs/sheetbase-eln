@@ -58,7 +58,6 @@ function fakeClient(
     signoffs?: Array<FixtureRow>
   } = {},
 ) {
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the reads and RPCs these tools call; a whole DataClient would add untested methods to a fixture.
   const client = {
     list: (resource: string, query = '') => {
       switch (resource) {

@@ -32,7 +32,6 @@ function valueSpans(text: string, plain: SpanKind = 'plain'): Span[] {
   return spans
 }
 
-// oxlint-disable-next-line anti-slop/no-known-value-widening -- keyed by the SQL highlighter's token names, which are open strings.
 const SQL_KIND: Record<string, SpanKind> = {
   keyword: 'kw',
   string: 'str',
@@ -56,7 +55,6 @@ export function pythonSpans(text: string): Span[] {
   let last = 0
 
   for (const m of text.matchAll(part)) {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an unmatched regex group is undefined at runtime.
     if (m[3] !== undefined && !PYTHON_WORDS.test(m[3])) continue
 
     if (m.index > last)

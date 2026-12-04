@@ -646,7 +646,6 @@ export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
     let outcome: Awaited<ReturnType<CheckDefinition['run']>>
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Checks run in order: the audit check fills `auditResults`, which the signed-revision check later in the same run reads.
       outcome = await check.run(deps)
     } catch (error) {
       outcome = fail(

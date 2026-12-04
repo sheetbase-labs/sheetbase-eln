@@ -287,7 +287,6 @@ export interface ExtensionAdds {
   items: Array<{ id: string; title: string; detail: string }>
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Administrator previews receive raw uploaded manifests; parseExtensionManifest rejects malformed declarations before any items are described.
 export function describeRunnerAdds(manifest: unknown): ExtensionAdds[] {
   let parsed
 

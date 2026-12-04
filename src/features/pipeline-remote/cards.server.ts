@@ -35,7 +35,7 @@ export function pipelineRemoteProposalDefs(): ProviderToolDef[] {
 
 export async function buildPipelineRemoteProposal(
   name: PipelineRemoteProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PipelineRemoteOutcome> {

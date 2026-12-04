@@ -67,7 +67,6 @@ function asRecord(value: FrozenJson | undefined): FrozenSheetState | null {
   return parsed.success ? parsed.data : null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen cell is stored JSON of no shape this module knows; the guards below decide what it is and every other shape reads as an empty cell.
 export function formatFrozenCell(value: unknown): string {
   if (value === null || value === undefined) return ''
 

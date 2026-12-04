@@ -316,9 +316,7 @@ function RoutedNotebookDocument(props: NotebookDocumentProps) {
   )
 }
 
-// eslint-disable-next-line anti-slop/no-unknown-parameters -- Search accepts the existing raw query-string or native object form; inspect only revision without copying or validating unrelated values.
 function historicalRevisionFromSearch(search: unknown): string | undefined {
-  // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve native string dispatch before URLSearchParams coercion.
   if (typeof search === 'string') {
     const value = new URLSearchParams(
       search.startsWith('?') ? search.slice(1) : search,
@@ -327,11 +325,9 @@ function historicalRevisionFromSearch(search: unknown): string | undefined {
     return value || undefined
   }
 
-  // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve inherited/accessor revision reads on native objects and exclude functions, as before.
   if (search && typeof search === 'object' && 'revision' in search) {
     const value = search.revision
 
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- Only a nonempty native string selects historical evidence; do not coerce other captured values.
     return typeof value === 'string' && value.length > 0 ? value : undefined
   }
 
@@ -1138,7 +1134,6 @@ function notebookReadyPage(
                         lockedPartGate,
                         partsList,
                         (number) =>
-                          // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- firstMissingPart only stores this callback on the banner's onClick; it never calls it while rendering.
                           void navigate({
                             to: '/experiments/$expId/notebook/$part',
                             params: { expId: recordId, part: String(number) },
@@ -2313,7 +2308,6 @@ export function ArchivedBanner({
 
   projectArchived?: boolean
 
-  // eslint-disable-next-line anti-slop/no-unknown-returns -- Successful callback values are deliberately ignored by await; arbitrary existing returns remain accepted.
   onRestore?: () => Promise<unknown>
 }) {
   const [restoring, setRestoring] = useState(false)
@@ -3626,18 +3620,15 @@ function fileItemsFromBlocks(
     const p = b.payload
 
     const displayName =
-      // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve native payload access and the second getter read on a string, rather than decoding a copy.
       typeof p.displayName === 'string'
         ? p.displayName
         : t('notebook.notebookPage.file')
 
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve native payload getter reads and string-only media type fallback.
     const mediaType = typeof p.mediaType === 'string' ? p.mediaType : ''
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve repeated native reads and acceptance of nonfinite numeric sizes.
+
     const byteSize = typeof p.byteSize === 'number' ? p.byteSize : 0
 
     const fileRecordId =
-      // eslint-disable-next-line anti-slop/no-runtime-typeof -- Preserve repeated native reads and the original download-link string fallback.
       typeof p.fileRecordId === 'string' ? p.fileRecordId : ''
 
     return {
@@ -3701,7 +3692,6 @@ function contributorsFromActivity(
   return contributors
 }
 
-// eslint-disable-next-line anti-slop/no-known-value-widening -- Preserve the legacy dynamic lookup, including inherited keys; this annotation does not validate inherited values.
 const LINK_KIND_LABELS: Record<string, string> = {
   sample: t('notebook.notebookPage.samples'),
   material: t('notebook.notebookPage.materials'),

@@ -29,7 +29,6 @@ const { dataClient, navigate } = vi.hoisted(() => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page reads its projects through a module-level client; this suite supplies the rows the screen renders, and every assertion stays on that rendering.
 vi.mock('./project-data', async (importOriginal) => ({
   ...(await importOriginal<typeof ProjectData>()),
   projectDataClient: dataClient,
@@ -39,13 +38,11 @@ const { assignments } = vi.hoisted(() => ({
   assignments: vi.fn<() => Promise<{ role: string }[]>>(async () => []),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Assignments are a server read the page only gates on; this suite supplies the role's answer.
 vi.mock('#/lib/workspace-access', async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceAccess>()),
   fetchMyProjectAssignments: assignments,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the page component directly with the search the router would supply.
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => ({}),
@@ -68,7 +65,6 @@ const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts render through a portal the page test does not mount; the suite asserts the calls it reports instead.
 vi.mock('#/components/ui/sonner', () => ({ toast }))
 
 afterEach(() => {

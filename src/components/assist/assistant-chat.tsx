@@ -271,7 +271,7 @@ function ChatBody({
 
       if (!question || busy || !ready || attached.reading.length > 0) return
       clearError()
-      // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- Sending the handed-over question empties the draft box; it is the send itself, not state mirrored from a prop.
+
       setDraft('')
 
       void sendMessage({
@@ -420,7 +420,7 @@ const carriedOut = new Set<string>()
 
 function openOnce(
   toolCallId: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A tool call's input is the model's raw JSON; `parseWorkspaceRequest` decodes it before anything opens.
+
   input: unknown,
 ) {
   if (carriedOut.has(toolCallId)) return
@@ -524,7 +524,6 @@ export function ChatMessage({
         {answerBlocks(message).map((block, index) => {
           if (block.type === 'text') {
             return block.text.trim() === '' ? null : (
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A message's parts are append-only and never reorder; a text part carries no identity of its own.
               <MessageResponse
                 key={index}
                 isAnimating={streaming && block.last}
@@ -545,7 +544,6 @@ export function ChatMessage({
             )
           }
 
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A run of lookups is rebuilt from an append-only parts list, so it keeps its position.
           return <StepList key={index} calls={block.calls} />
         })}
       </MessageContent>

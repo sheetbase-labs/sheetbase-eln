@@ -94,12 +94,10 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads its own workspace queries; the page under test only needs the slot to render empty.
 vi.mock('#/components/favourites/favourite-toggle', () => ({
   FavouriteToggle: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page takes its params, search and route context from the router at render time, so it is rendered through a router double.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: RouteConfig) => {
     registered.component = config.component
@@ -142,13 +140,11 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- notebook-data opens its client at module scope; the reads under test go through the recorded client below.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Names are read through a provider the page mounts; this keeps the labels to the ids the assertions use.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({
     names: {},
@@ -156,7 +152,6 @@ vi.mock('#/lib/user-names', () => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The instrument reads are the data under test; each hook is replaced with a fixed row so the page's own rendering and actions are what is exercised.
 vi.mock(
   '#/components/instruments/instruments-data',
   async (importOriginal) => ({

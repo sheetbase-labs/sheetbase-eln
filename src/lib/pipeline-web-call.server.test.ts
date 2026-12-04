@@ -48,7 +48,7 @@ function deps(
     loadSecret: async (_ws, _id, name) =>
       name === 'LIMS_READ_TOKEN' ? SECRET : null,
     // SAFETY: the mock takes the same arguments as fetch and answers with a Response.
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- A vi.fn mock is not typed as fetch; the tests also read its calls.
+
     fetch: fetchMock as unknown as typeof fetch,
     sleep: async () => undefined,
     resolveHost: async () => ['93.184.216.34'],

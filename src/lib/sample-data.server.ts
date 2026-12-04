@@ -146,10 +146,8 @@ async function loadSample(db: Db, userId: string): Promise<void> {
     .onConflictDoNothing()
 
   for (const step of designSteps) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The person joins once, at a fixed point in the ordered steps.
     if (step.name === JOIN_BEFORE_STEP) await joinDesignAsLead(db, userId)
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The steps build on each other (workspaces, then projects, then their records and data), so each one is written before the next reads it.
     await step.run(db)
     logger.info('demo load step done', { step: step.name })
   }

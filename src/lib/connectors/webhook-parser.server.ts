@@ -137,13 +137,12 @@ export async function callWebhookParser(
   }
 
   const text = await readLimited(response)
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- This raw HTTP JSON slot can receive any JSON shape, not only its null failure sentinel; the answer/error readers validate it before use.
+
   let body: unknown = null
 
   try {
     body = text ? JSON.parse(text) : null
   } catch {
-    // oxlint-disable-next-line anti-slop/no-known-value-widening -- Malformed JSON uses the same null sentinel as an empty response; do not claim that successfully decoded external data is trusted.
     body = null
   }
 

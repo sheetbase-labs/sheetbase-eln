@@ -292,7 +292,6 @@ function useSignatureCertification() {
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Practice stores no record signature; completion clears the password and reports a toast, with errors rendered locally.
   const practice = useMutation({
     mutationFn: () => {
       const enteredPassword = password
@@ -719,7 +718,6 @@ function CredentialEnrollment({
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState<string | null>(null)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Sending a one-use email secret changes no certification; local message/error state reports delivery and secrets stay server-side.
   const send = useMutation({
     mutationFn: () =>
       requestSignatureCredential({

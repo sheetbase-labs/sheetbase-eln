@@ -64,7 +64,6 @@ const LIFECYCLES = [
   'retired',
 ] as const satisfies readonly ContractLifecycle[]
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Caught transport failures are external; an Error supplies its message and a primitive rejection keeps its text form.
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }

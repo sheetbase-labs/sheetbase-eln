@@ -339,7 +339,7 @@ function settingsFor(
 
 export async function runAnalysisReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; analysisRunSchema decodes them below.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -403,7 +403,7 @@ const clip = (text: string, length = 3_000) =>
 
 export async function buildAnalysisProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposeAnalysisAddSchema decodes it below.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {
@@ -523,7 +523,6 @@ async function findSavedAnalysis(
 }
 
 async function buildSavedAnalysisProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposeAnalysisAddSavedSchema decodes it below.
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {

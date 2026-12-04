@@ -102,7 +102,7 @@ const TABLE_LABELS: Record<(typeof STARTER_TABLE_KEYS)[number], string> = {
 
 export async function buildWorkspaceProposal(
   name: WorkspaceProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<WorkspaceOutcome> {

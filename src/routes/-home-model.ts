@@ -864,7 +864,6 @@ export function homeGreeting(
   if (!first) return t('projects.home.title')
 
   const hour = Number(
-    // date-format-ignore-next-line -- Reads the hour as a number to pick the greeting; nothing is shown.
     at.toLocaleString('en-GB', { timeZone, hour: '2-digit', hour12: false }),
   )
 

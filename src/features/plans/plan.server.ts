@@ -73,7 +73,6 @@ function withDottedTools<T extends { steps: { tool: string }[] }>(input: T): T {
 }
 
 export async function buildPlanProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The tool case parses raw model arguments before using them.
   args: unknown,
   context: LabToolContext,
 ): Promise<PlanOutcome> {

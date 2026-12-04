@@ -57,10 +57,8 @@ export interface FeatureAssistant<
   TAction extends { kind: string } = { kind: string },
   TTool extends string = string,
 > {
-  // eslint-disable-next-line @typescript-eslint/method-signature-style
   isAction(action: { kind: string }): action is TAction
 
-  // eslint-disable-next-line @typescript-eslint/method-signature-style
   run(
     client: DataClient,
     action: TAction,

@@ -54,7 +54,6 @@ export function readStoredConfig(raw: JsonValue): PipelineConfig | null {
 }
 
 export function configForWire(config: PipelineConfig) {
-  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- a saved version must be plain JSON; the round trip drops unset values on purpose.
   return pipelineJsonObjectSchema.parse(JSON.parse(JSON.stringify(config)))
 }
 

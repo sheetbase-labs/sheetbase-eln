@@ -8,7 +8,6 @@ describe('/reviews', () => {
     let thrown: unknown
 
     try {
-      // @ts-expect-error the redirect does not read its context
       Route.options.beforeLoad?.({})
     } catch (error) {
       thrown = error

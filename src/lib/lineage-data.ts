@@ -1438,10 +1438,7 @@ export function lineageNodeDestination(node: LineageNode): string | null {
   return recordDestination(node.kind, node.recordId)
 }
 
-export function parseLineageSeedParam(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The router hands over unparsed search params; this decoder accepts the raw string or object form and yields only a plain id.
-  search: unknown,
-): string | null {
+export function parseLineageSeedParam(search: unknown): string | null {
   const query = z.string().safeParse(search).data
 
   const raw =

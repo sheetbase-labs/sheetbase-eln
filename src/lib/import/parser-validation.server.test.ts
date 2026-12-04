@@ -17,13 +17,10 @@ const { select, resolve, query, release, connect } = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The handler reaches Postgres through the module-level pool, which reads its connection string at import time; this suite answers the queries it issues.
 vi.mock('#/db/client.server', () => ({ db: { $client: { connect } } }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Object storage is a module singleton configured from the server environment; this suite supplies the bytes it returns.
 vi.mock('#/lib/file-storage', () => ({ getObjectStorage: vi.fn() }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The handler resolves its session through the module's request-auth functions; this suite fixes that session and keeps the real error envelope.
 vi.mock('#/lib/request-auth', () => ({
   postgrestSelect: select,
   resolveSessionAuth: resolve,

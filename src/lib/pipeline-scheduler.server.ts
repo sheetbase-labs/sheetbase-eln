@@ -252,7 +252,6 @@ async function sweepTimedSchedule(
   const creator = schedule.created_by_user_id ?? 'system'
 
   for (const runId of startedRunIds) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Runs are handed to the queue one at a time, in the order their occurrences started, so the worker executes them in schedule order.
     await deps.run(creator, runId)
   }
 
@@ -512,7 +511,6 @@ async function sweepStaleRecovery(
   const creator = schedule.created_by_user_id ?? 'system'
 
   for (const runId of startedRunIds) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Runs are handed to the queue one at a time, in the order their occurrences started, so the worker executes them in schedule order.
     await deps.run(creator, runId)
   }
 
@@ -661,7 +659,6 @@ async function sweepEventSchedule(
     for (const runId of startedRunIds) {
       const creator = locked.created_by_user_id ?? 'system'
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Runs are handed to the queue one at a time, in the order their occurrences started, so the worker executes them in schedule order.
       await deps.run(creator, runId)
     }
 

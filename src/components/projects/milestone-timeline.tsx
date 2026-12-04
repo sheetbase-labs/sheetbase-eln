@@ -12,7 +12,6 @@ import {
 
 export type MilestoneScale = 'month' | 'week'
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The scale options are drawn by the control and read by its test; the timeline is their only owner.
 export const MILESTONE_SCALES: { value: MilestoneScale }[] = [
   { value: 'month' },
   { value: 'week' },
@@ -42,7 +41,6 @@ export interface PlanDependency {
 
 const DAY = 24 * 60 * 60 * 1000
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the week scale is unit-tested without rendering the timeline.
 export function startOfWeek(time: number): number {
   const date = new Date(time)
   date.setHours(0, 0, 0, 0)
@@ -57,7 +55,6 @@ export interface TimelineWindow {
   end: number
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the window is unit-tested without rendering the timeline.
 export function timelineWindow(
   dates: number[],
   now: number,
@@ -88,7 +85,6 @@ export interface TimelineTick {
   label: string
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the scale ticks are unit-tested without rendering the timeline.
 export function timelineTicks(
   start: number,
   end: number,
@@ -130,7 +126,6 @@ export interface PhaseBand {
   end: number
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the phase bands are unit-tested without rendering the timeline.
 export function phaseBands(
   milestones: PlanMilestone[],
   phases: PlanPhase[],
@@ -211,7 +206,6 @@ const LABEL_ROWS = 2
 
 const LABEL_SPAN_PERCENT = 11
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the label rows are unit-tested without rendering the timeline.
 export function labelRows(
   positions: { id: string; percent: number }[],
 ): Map<string, number> {

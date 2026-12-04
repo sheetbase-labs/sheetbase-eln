@@ -180,7 +180,6 @@ export function isoDay(instant: Date, timeZone: string): string {
 
 export function monthKey(instant: Date | string, timeZone: string): string {
   const d = localDay(
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve native Date coercion for the declared Date|string union; only strings are parsed, and invalid dates retain Intl's RangeError.
     typeof instant === 'string' ? new Date(instant) : instant,
     timeZone,
   )

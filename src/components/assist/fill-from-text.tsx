@@ -189,7 +189,6 @@ export function FillFromText({
 
 const FILLABLE_TYPES = new Set(['text', 'integer', 'decimal', 'date'])
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The materials and samples routes and the FillFromText story import this pure field mapping from here; moving it would change those three call sites, and it holds no component state.
 export function addedFillFields(
   fields: readonly {
     fieldName: string

@@ -94,7 +94,7 @@ export function solveDilution(input: DilutionInput): CalcResult {
     return { ok: false, reason: 'missing' }
 
   if (!qs.every(valid)) return { ok: false, reason: 'invalid' }
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- Preserve the historical post-validation property reread, including native failure if a getter removes its quantity. A narrowed snapshot or another validation pass would change mutation/getter and first-failure behavior.
+
   const b = (k: DilutionTarget) => base(input[k] as Quantity)
   let baseValue: number
 

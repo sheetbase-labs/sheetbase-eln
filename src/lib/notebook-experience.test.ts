@@ -32,14 +32,12 @@ import {
 } from './notebook-experience'
 import type { NotebookReviewContext } from './notebook-experience'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The copy path reads the shared sheet-instance data client directly; the suite replaces the two transport calls it makes with fixtures.
 vi.mock('#/lib/sheet-instance-data', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchSheetInstance: vi.fn(),
   duplicateSheetInstance: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The copy path writes through the shared notebook mutation client directly; the suite replaces the two writes it makes with fixtures.
 vi.mock('#/lib/notebook-mutations', async (importOriginal) => ({
   ...(await importOriginal()),
   insertSheetInstanceBlock: vi.fn(),

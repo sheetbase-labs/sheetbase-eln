@@ -91,7 +91,7 @@ export async function listPipelineRemoteArea(
 
 export async function runPipelineRemoteReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by pipelineRemoteReadSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {

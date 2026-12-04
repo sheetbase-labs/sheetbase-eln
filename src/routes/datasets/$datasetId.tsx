@@ -89,7 +89,6 @@ export interface DatasetVersion {
   rowCount: number
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The dataset's child routes read the same versions query, so the hook and its key live with the frame; nothing here holds state Fast Refresh could preserve.
 export const datasetVersionsQueryKey = (datasetId: string) =>
   ['ui-port', 'dataset-versions', datasetId] as const
 
@@ -464,7 +463,6 @@ function DatasetMoreItems({
               key={item.name}
               icon="download"
               render={
-                // react-doctor-disable-next-line react-doctor/anchor-has-content -- The menu item's own label is the anchor's content through Base UI's render prop.
                 <a
                   href={`/api/export/dataset/${dataset.uuid}?format=${encodeURIComponent(item.name)}`}
                 />

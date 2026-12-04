@@ -33,7 +33,6 @@ export const ARTEFACT_KEY = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/
 export const DIGEST_IMAGE = /^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/
 
 const isObject = (value) =>
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Bare-Node Docker broker must validate untrusted JSON without runtime dependencies.
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 export class RunnerError extends Error {
@@ -70,7 +69,6 @@ const PLUGIN_LOG_BYTES = 1024 * 1024
 const MIB = 1024 * 1024
 
 const positive = (value) =>
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Decode untrusted resource limits before constructing Docker arguments in the dependency-free broker.
   typeof value === 'number' && Number.isFinite(value) && value > 0
 
 export function limitsOf(job) {
@@ -131,7 +129,6 @@ export function failureDetails(result) {
 
   if (
     Array.isArray(result.logs) &&
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Worker stdout is untrusted JSON; reject non-text logs without adding dependencies to the broker image.
     result.logs.every((line) => typeof line === 'string') &&
     Buffer.byteLength(result.logs.join('\n')) <= LIMITS.logBytes
   )
@@ -167,7 +164,6 @@ export function validateJob(job) {
 
   if (
     !isObject(job) ||
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate HTTP JSON code before passing it to the dependency-free Python worker broker.
     typeof job.statement !== 'string' ||
     !job.statement.trim() ||
     (!limit.custom && job.statement.length > 128_000) ||
@@ -187,7 +183,6 @@ export function validateJob(job) {
   if (
     job.environment !== undefined &&
     (!limit.custom ||
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Untrusted environment IDs must be strings before regex validation in the bare-Node broker.
       typeof job.environment !== 'string' ||
       !ENVIRONMENT_ID.test(job.environment))
   )
@@ -203,7 +198,6 @@ export function validateJob(job) {
       !Array.isArray(job.network) ||
       job.network.some(
         (host) =>
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Reject non-string approved hosts from HTTP JSON before sandbox network setup; broker image has no dependencies.
           typeof host !== 'string' ||
           host.length > 253 ||
           !PLUGIN_HOST.test(host),
@@ -220,7 +214,6 @@ export function validateJob(job) {
     (!Array.isArray(job.requirements) ||
       job.requirements.length > MAX_REQUIREMENTS ||
       job.requirements.some(
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Reject non-string package requirements at the HTTP boundary in the dependency-free broker.
         (line) => typeof line !== 'string' || !REQUIREMENT.test(line),
       ))
   )
@@ -259,7 +252,6 @@ export function validateResult(result, limit = limitsOf({})) {
 
   if (
     !Array.isArray(result.logs) ||
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate worker stdout before returning logs; the bare-Node runner image has no schema library.
     result.logs.some((line) => typeof line !== 'string') ||
     Buffer.byteLength(result.logs.join('\n')) > limit.logBytes
   ) {
@@ -477,14 +469,12 @@ export async function pruneArtefacts(
 }
 
 function reportedEnvironment(value) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Decode the untrusted worker's interpreter identity without dependencies in the standalone Docker broker.
   if (!isObject(value) || typeof value.python !== 'string') return undefined
 
   if (!isObject(value.packages)) return undefined
   const packages = {}
 
   for (const [name, version] of Object.entries(value.packages)) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Decode the untrusted worker's package versions in the dependency-free broker image.
     if (typeof version !== 'string') return undefined
     packages[name] = version
   }
@@ -536,7 +526,6 @@ export function validateRequirements(requirements) {
     requirements.length === 0 ||
     requirements.some(
       (line) =>
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate untrusted pip lines before network-enabled installation; broker image has no schema dependency.
         typeof line !== 'string' ||
         line.length > 300 ||
         line.startsWith('-') ||
@@ -833,7 +822,6 @@ export async function runDockerJob(job, image, command = docker, context = {}) {
 
     if (completed.code !== 0 || result.error)
       throw new RunnerError(
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Worker errors are untrusted JSON; only text may be displayed by this standalone broker.
         typeof result.error === 'string'
           ? result.error.slice(0, 2000)
           : 'Python execution failed.',
@@ -890,7 +878,6 @@ async function removeJobContainer(command, name) {
 }
 
 function authorized(header, token) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Node HTTP headers may be absent or arrays; reject them before hashing credentials in the standalone broker.
   if (typeof header !== 'string') return false
   const hash = (value) => createHash('sha256').update(value).digest()
 
@@ -927,7 +914,6 @@ export function createRunnerServer({
   },
 }) {
   if (
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate operator configuration before enabling the dependency-free broker's HTTP listener.
     typeof token !== 'string' ||
     token.length < 32 ||
     !DIGEST_IMAGE.test(image ?? '')
@@ -1029,9 +1015,7 @@ export function createRunnerServer({
 
         if (
           !isObject(release) ||
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Artefact release is untrusted HTTP JSON in the dependency-free broker.
           typeof release.key !== 'string' ||
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Require an explicit boolean so malformed JSON cannot delete or retain artefacts by coercion.
           typeof release.keep !== 'boolean'
         )
           return send(400, {

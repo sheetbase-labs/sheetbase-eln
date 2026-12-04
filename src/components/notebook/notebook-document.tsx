@@ -346,7 +346,6 @@ function useNotebookDocument({
       !currentIds.has(previousSelection) &&
       selectionHashRef.current !== ''
     ) {
-      // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent -- Publish only committed canonical removal to this document's owning route; selection/drafts stay local and abandoned renders cannot clear the hash.
       updateBlockHash(null)
     }
   }, [blocks, selectedId, updateBlockHash])
@@ -359,7 +358,6 @@ function useNotebookDocument({
   }, [onUnsavedWorkChange])
 
   React.useEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent
     unsavedWorkChangeRef.current?.(hasUnsavedWork)
   }, [hasUnsavedWork])
 

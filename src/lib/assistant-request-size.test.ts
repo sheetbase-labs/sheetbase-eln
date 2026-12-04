@@ -11,7 +11,6 @@ const WORKSPACE = '33333333-3333-4333-8333-333333333333'
 
 async function kit() {
   const toolkit = await createAssistantToolkit({
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the toolkit builds definitions and reads through `list` only.
     client: { list: () => Promise.resolve([]) } as unknown as DataClient,
     actor: { kind: 'user', id: 'u' },
     workspaceId: WORKSPACE,

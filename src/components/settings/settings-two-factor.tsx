@@ -64,7 +64,6 @@ function TwoFactorControls({ data }: { data: TwoFactorStatus }) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: twoFactorQueryKey })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Beginning enrolment only reveals an unverified secret/QR locally; confirm invalidates status after the first accepted code actually enables two-factor.
   const begin = useMutation({
     mutationFn: async () => {
       const { data: setup, error } = await authClient.twoFactor.enable({

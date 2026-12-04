@@ -26,7 +26,6 @@ export const qualityKeys = {
     ['quality', 'record-hold', recordId] as const,
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Caught errors are unknown by language rule; Error supplies its message immediately and anything else falls back.
 export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
@@ -263,7 +262,6 @@ export interface IncidentEntry {
   kind: string
   status: string
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   custom_fields: Record<string, unknown> | null
   created_at: string
   updated_at?: string | null
@@ -418,7 +416,6 @@ function readableText(text: string): string {
   return trimmed
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Incident custom fields are stored JSON; this formatter is where they become the words on the row.
 export function readableValue(raw: unknown): string {
   const parsed = readableScalars.safeParse(raw)
 

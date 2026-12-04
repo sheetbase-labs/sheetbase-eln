@@ -361,7 +361,6 @@ vi.hoisted(() => {
   return { list, count, rpc }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time and this suite renders the page component directly, supplying the router context the shell would.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 

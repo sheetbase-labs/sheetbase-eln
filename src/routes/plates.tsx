@@ -17,7 +17,6 @@ const PLATES_SEARCH = z.object({
 })
 
 export const Route = createFileRoute('/plates')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the schema decodes every value before use.
   validateSearch: (search: Record<string, unknown>): PlatesSearch =>
     PLATES_SEARCH.catch({}).parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {

@@ -41,7 +41,6 @@ export class ZipWriter {
 
   add(name: string, content: string | Uint8Array): void {
     const data =
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       typeof content === 'string' ? new TextEncoder().encode(content) : content
 
     this.staged.push({

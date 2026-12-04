@@ -241,7 +241,6 @@ async function postgrestRequest<T>(
   path: string,
   init: RequestInit,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
-  // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check -- This is the transport primitive: it hands the status back with the body so every caller can judge it, which they do before decoding a row.
   const response = await fetch(`${env.POSTGREST_URL}${path}`, init)
   const text = await response.text()
 
@@ -260,7 +259,7 @@ async function postgrestRequest<T>(
 
 export async function postgrestRpc<T = unknown>(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- an RPC's argument object is the caller's own JSON body; PostgREST validates it against the function's signature.
+
   args: Record<string, unknown>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
@@ -278,7 +277,7 @@ export async function postgrestRpc<T = unknown>(
 
 export async function postgrestInsert<T = unknown>(
   resource: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a row is the caller's own JSON body; PostgREST's table constraints validate it.
+
   row: Record<string, unknown>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
@@ -311,7 +310,7 @@ export async function postgrestSelect<T = unknown>(
 export async function postgrestPatch<T = unknown>(
   resource: string,
   query: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a partial row is the caller's own JSON body; PostgREST's table constraints validate it.
+
   patch: Record<string, unknown>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {

@@ -23,7 +23,6 @@ vi.hoisted(() => {
   process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking
 vi.mock('./runtime.server', async () => ({
   ExtensionRunError: class extends Error {},
   invokeExtension: invoke,

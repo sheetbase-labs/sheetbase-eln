@@ -95,10 +95,7 @@ const tabLabel: Record<ProtocolTab, string> = {
 const DEFAULT_SORT: SortingState = [{ id: 'updatedAt', desc: true }]
 
 export const Route = createFileRoute('/protocols')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded below before use.
-    search: Record<string, unknown>,
-  ): ProtocolsSearch => ({
+  validateSearch: (search: Record<string, unknown>): ProtocolsSearch => ({
     ...filterSearch(search.filter),
     new: search.new === true || search.new === 'true' ? true : undefined,
     q: protocolSearchText.safeParse(search.q).data,

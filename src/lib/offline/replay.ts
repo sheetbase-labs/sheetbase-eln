@@ -78,7 +78,6 @@ export class OfflineReplayRefusedError extends Error {
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function isOfflineReplayOverlap(error: unknown): boolean {
   if (error instanceof OfflineReplayOverlapError) return true
 
@@ -88,23 +87,19 @@ export function isOfflineReplayOverlap(error: unknown): boolean {
 
   const code =
     error &&
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof error === 'object' &&
     'code' in error &&
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof error.code === 'string'
       ? error.code
       : ''
 
   if (code === 'SB001' || code === 'SB073') return true
 
-  // oxlint-disable-next-line typescript/no-base-to-string
   const message = error instanceof Error ? error.message : String(error ?? '')
 
   return /SB001|SB073|stale|revision conflict/i.test(message)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 function isRefused(error: unknown): boolean {
   if (error instanceof OfflineReplayRefusedError) return true
 
@@ -131,14 +126,11 @@ function isRefused(error: unknown): boolean {
   return false
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 function failureReason(error: unknown): OfflineReplayReason {
   return isRefused(error) ? 'refused' : 'commit_failed'
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 function failureMessage(error: unknown, reason: OfflineReplayReason): string {
-  // oxlint-disable-next-line typescript/no-base-to-string
   const detail = error instanceof Error ? error.message : String(error ?? '')
 
   return reason === 'refused'
@@ -165,11 +157,9 @@ export type OfflineBlockPayloadEdit = Extract<
   { kind: 'block_payload' }
 >
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function samePayload(a: unknown, b: unknown): boolean {
   if (a === b) return true
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof a !== typeof b || a === null || b === null) return false
 
   if (Array.isArray(a) || Array.isArray(b)) {
@@ -181,14 +171,12 @@ export function samePayload(a: unknown, b: unknown): boolean {
     )
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof a !== 'object') return false
   // SAFETY: Both operands are non-null objects of the same native type. Indexed
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   const left = a as Record<string, unknown>
   // SAFETY: The preceding native type/null checks establish an object, not its values.
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
+
   const right = b as Record<string, unknown>
   const keys = Object.keys(left)
 

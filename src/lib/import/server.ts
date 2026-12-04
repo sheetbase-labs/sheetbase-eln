@@ -65,7 +65,6 @@ const raisedErrorSchema = z.object({
 })
 
 function raisedRpcError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refusal body is whatever PostgREST sent; raisedErrorSchema decodes it on the first line of the body.
   body: unknown,
 ): { code: string; message: string } | undefined {
   const record = Array.isArray(body) ? body[0] : body
@@ -461,7 +460,6 @@ async function ensureParsers(
   )
 
   for (const parser of IMPORT_PARSERS) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each shipped reader's parser version is registered in turn; a later registration supersedes an earlier one by key, so they cannot overlap.
     const result = await postgrestRpc<{
       parserId: string
       parserVersionId: string

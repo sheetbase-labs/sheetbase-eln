@@ -100,7 +100,6 @@ export function PluginCalculatorPanel({
   const active = calculators.find((c) => c.name === name) ?? calculators[0]
   const [missing, setMissing] = useState<string | null>(null)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- A calculation writes nothing: this mutation only carries the plugin's answer back, which the panel reads from its own result, so no cached query changes.
   const run = useMutation({
     mutationFn: async (input: PluginInput) => ({
       input,

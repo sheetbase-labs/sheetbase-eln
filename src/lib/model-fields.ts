@@ -394,7 +394,6 @@ export function parseModelFieldInput(
   definition: ModelFieldDefinition,
   value: string | boolean,
 ) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The form contract is already string | boolean; booleans must not be coerced through text.
   if (typeof value === 'boolean') return value
 
   if (value === '') return definition.nullable ? null : value
@@ -428,7 +427,7 @@ export function parseModelFieldInput(
 
 export function validateModelFieldValue(
   definition: ModelFieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw field-input validation boundary; validateFieldValue checks the definition's logical type and scientific constraints.
+
   value: unknown,
 ): string | null {
   return validateFieldValue(definitionOfModelField(definition), value)
@@ -469,7 +468,7 @@ export function modelFieldValuesFromInput(
 
 export function displayModelFieldValue(
   definition: ModelFieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public field renderer decodes legacy/plugin input to finite JSON before display.
+
   value: unknown,
 
   people?: ReadonlyMap<string, string>,
@@ -518,10 +517,7 @@ export function displayModelFieldValue(
   return unit ? `${text} ${unit}` : text
 }
 
-export function modelFieldValueText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the external field-value display decoder, including legacy/plugin payloads.
-  value: unknown,
-): string {
+export function modelFieldValueText(value: unknown): string {
   const parsed = pipelineJsonValueSchema.safeParse(value)
 
   if (!parsed.success) return '—'

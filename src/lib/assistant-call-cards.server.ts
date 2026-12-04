@@ -29,7 +29,6 @@ export interface CardSpec<
   schema: z.ZodType
 
   build: (
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the spec's own schema before any field is read.
     args: unknown,
     context: LabToolContext,
   ) => Promise<(CardBuilt & CardWords) | string>
@@ -109,7 +108,7 @@ export function cardDefs(
 export async function buildCard<TTool extends string, TKind extends string>(
   specs: readonly CardSpec<TTool, TKind>[],
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; the spec parses them with its own schema before reading a field.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<CardOutcome<TTool, TKind>> {

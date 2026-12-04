@@ -124,7 +124,6 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const addedFields = useAddedFieldDraft('experiment')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const create = useMutation({
     mutationFn: () =>
       runCreateExperiment({

@@ -542,7 +542,7 @@ function usePortalSignOut({
       if (result.error || !result.data.success) throw new Error('sign out')
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This is the sign-out handler's own call, made after the awaited sign-out, not during render.
+
       await navigate({ to: '/sign-in', search: { state: 'signed-out' } })
       await router.invalidate()
     } catch {

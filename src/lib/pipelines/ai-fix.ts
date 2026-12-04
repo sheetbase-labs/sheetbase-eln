@@ -154,7 +154,6 @@ const fixedConfiguration = z.custom<PipelineConfig>(
 )
 
 export function applyStepFix(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Saved drafts enter here as raw input; decode their shape before applying the correction and validate the resulting configuration.
   base: unknown,
   fix: StepFix,
 ): { ok: true; config: PipelineConfig } | { ok: false; reason: string } {

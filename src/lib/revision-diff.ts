@@ -30,7 +30,6 @@ export type RevisionChangeArea =
   | 'formulas'
   | 'files'
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type RevisionEntity = Record<string, unknown>
 
 export interface CanonicalRevisionEntity extends RevisionEntity {
@@ -125,12 +124,10 @@ const TECHNICAL_FIELDS = new Set([
 const MISSING = Symbol('missing revision value')
 
 function isEntity(value: RevisionChange['before']): value is RevisionEntity {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function stableIdentity(value: RevisionEntity): string | null {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   return typeof value.id === 'string' ? value.id : null
 }
 
@@ -182,7 +179,6 @@ function displayName(entity: RevisionEntity, fallback: string): string {
     'identifier',
     'formula_text',
   ]) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     if (typeof entity[key] === 'string' && entity[key]) {
       return String(entity[key])
     }
@@ -287,7 +283,6 @@ function byIdentity(items: RevisionEntity[]): Map<string, RevisionEntity> {
 
 function orderValue(entity: RevisionEntity, fallback: number): number {
   for (const key of ['order', 'displayOrder', 'display_order']) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     if (typeof entity[key] === 'number') return entity[key]
   }
 
@@ -393,7 +388,6 @@ function compareEntityCollection({
 }
 
 function blockArea(type: RevisionEntity['type']): RevisionChangeArea {
-  // oxlint-disable-next-line typescript/no-base-to-string
   const value = String(type ?? '').toLowerCase()
 
   if (value.includes('checklist')) return 'checklists'
@@ -410,7 +404,6 @@ function richTextValue(payload: RevisionEntity): string | null {
     if (!isEntity(node)) return ''
 
     if (node.type === 'text')
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       return typeof node.text === 'string' ? node.text : ''
 
     if (!Array.isArray(node.content)) return ''
@@ -438,7 +431,6 @@ function checklistItems(items: RevisionEntity[]): Map<string, RevisionEntity> {
 
       if (id) return [`id:${id}`, item]
 
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       if (typeof item.text === 'string') {
         const occurrence = occurrences.get(item.text) ?? 0
         occurrences.set(item.text, occurrence + 1)
@@ -625,7 +617,6 @@ function tableColumnName(column: RevisionEntity, id: string): string {
 
 function tableColumnKey(column: RevisionEntity): string | null {
   for (const key of ['apiName', 'api_name', 'field_name', 'name']) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     if (typeof column[key] === 'string') return column[key]
   }
 
@@ -633,7 +624,6 @@ function tableColumnKey(column: RevisionEntity): string | null {
 }
 
 function tableColumnUnit(column: RevisionEntity): string | undefined {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   return typeof column.unit === 'string' ? column.unit : undefined
 }
 
@@ -923,7 +913,6 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
 
       if (
         rowKeys.length !== rows.length ||
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof
         rowKeys.some((key) => typeof key !== 'string')
       ) {
         throw new Error(
@@ -932,7 +921,6 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
       }
 
       const columns = grid.columns.map((column) => {
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof
         if (typeof column.id !== 'string')
           throw new Error('Frozen Sheet column identity is missing')
         const field = isEntity(column.field) ? column.field : column
@@ -1016,7 +1004,6 @@ export function diffRevisionEnvelopes(
 
   const unavailableSheetComparisons = [
     ...new Set(
-      // oxlint-disable-next-line anti-slop/no-array-filter-map
       [...(before.sheetEvidence ?? []), ...(after.sheetEvidence ?? [])]
         .filter(
           (sheet) =>
@@ -1032,7 +1019,6 @@ export function diffRevisionEnvelopes(
   compareValue({
     area: 'metadata',
 
-    // oxlint-disable-next-line typescript/no-base-to-string
     identity: String(after.record.id ?? before.record.id ?? 'record'),
     label: 'Record metadata',
     path: [],

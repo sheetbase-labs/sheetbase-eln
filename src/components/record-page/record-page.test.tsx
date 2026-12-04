@@ -11,7 +11,6 @@ import { activityDayLabel, recentActivityGroups } from '#/lib/record-activity'
 import { RecordProperties } from './record-side-panel'
 import { RecordStateLine } from './record-state-line'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster, which a jsdom render mounts nothing of.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))

@@ -12,7 +12,6 @@ export function withReopen(path: string, task: ReopenTask): string {
 }
 
 export function reopenTaskFromSearch(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands this the location's raw URL values, whose keys no route declares; only `reopen` is read, and a value naming no task simply reopens nothing.
   search: Record<string, unknown> | undefined,
 ): ReopenTask | undefined {
   return TASKS.find((task) => task === search?.reopen)

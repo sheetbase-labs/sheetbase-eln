@@ -104,7 +104,6 @@ export function infinitePage<T>(page: T, pageParams: unknown[] = [undefined]) {
 }
 
 export type ClientRead =
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A story fixture is written as the screen's own wire contract (WorkspaceRecordModel, ApprovalRequest, ...), which this harness cannot name; the screen decodes it exactly as it decodes a real response.
   UnseededRead | readonly unknown[] | Record<string, unknown>
 
 export function stubDataClient(

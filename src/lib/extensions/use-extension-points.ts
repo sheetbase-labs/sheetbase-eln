@@ -20,7 +20,6 @@ type PluginOperationInput = Extract<
 >['input']
 
 export interface PluginRunAnswer {
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the keys are the plugin's own declared outputs, which this app cannot name; they are read by field name and narrowed at each use.
   output: Record<string, unknown>
   durationMs: number
 }

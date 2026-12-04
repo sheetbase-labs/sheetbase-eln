@@ -16,17 +16,14 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The dialog navigates to the copy it created; this suite renders the dialog alone and records that navigation instead of mounting the generated route tree.
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster; this suite renders the dialog alone, so toast calls are recorded and never painted.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The dialog imports its reads and its create call directly, with no injection point; this suite answers them with two fixed datasets.
 vi.mock('#/lib/analysis-studio-data', async (importOriginal) => ({
   ...(await importOriginal()),
   analysisStudioDataClient: {},
@@ -34,7 +31,6 @@ vi.mock('#/lib/analysis-studio-data', async (importOriginal) => ({
   createAnalysisView: (...a: unknown[]) => mocks.create(...a),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The canonical dataset read is imported directly by the dialog; this suite answers it per dataset id so the column matching can be asserted.
 vi.mock('#/lib/chart-data', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchCanonicalDataset: (

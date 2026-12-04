@@ -146,7 +146,6 @@ export function submissionCompositionSummary(
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A JSONB payload is arbitrary by definition; every branch below handles a value JSON can hold.
 export function stableStringify(value: unknown): string {
   if (value === null || !(value instanceof Object)) return JSON.stringify(value)
 

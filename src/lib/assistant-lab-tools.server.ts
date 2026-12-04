@@ -585,7 +585,7 @@ async function readFacilityReport(
 
 export async function runLabReadTool(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; every case parses them with its own read schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -1573,7 +1573,6 @@ async function withDatasetNames(
       rows.flatMap((row) => {
         const id = row[column]
 
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Untyped JSON row from PostgREST.
         return typeof id === 'string' ? [id] : []
       }),
     ),
@@ -1657,7 +1656,7 @@ async function ownBooking(
 
 export async function buildBookingProposal(
   name: BookingProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each booking schema below parses them before any proposal is built.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<BookingProposalOutcome> {

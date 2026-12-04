@@ -102,7 +102,7 @@ export function isCollaborationEnabled(): boolean {
 
 export async function resolveRoomAccess(
   headers: Headers,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The room id arrives on a live-editing connection request; it is decoded against the room-id parser immediately below.
+
   room: unknown,
   deps: CollaborationAuthDeps = realCollaborationAuthDeps,
 ): Promise<RoomAccessResolution> {

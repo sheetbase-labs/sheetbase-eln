@@ -25,7 +25,7 @@ export function useListFilter(fields: readonly SheetbaseField[]): ListFilter {
       onChange: (next: GroupNode | undefined) => {
         void navigate({
           // SAFETY: The updater keeps every key of the page's own search and replaces `filter`, which every filtered route declares; `never` only skips a per-route search type.
-          // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's own search keys pass through unchanged; only `filter` changes.
+
           search: ((prev: Record<string, unknown>) => ({
             ...prev,
             filter: encodeFilter(next),

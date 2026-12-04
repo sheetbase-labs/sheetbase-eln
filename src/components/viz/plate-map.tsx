@@ -273,7 +273,7 @@ export function PlateMap({
       ) : null}
       <div
         ref={gridRef}
-        // table-ignore-next-line -- A picture of a plate by well position, not a list of records.
+
         role="grid"
         aria-label={ariaLabel}
         className="inline-block"

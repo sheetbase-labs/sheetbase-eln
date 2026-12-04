@@ -324,7 +324,6 @@ export async function runBackup(
       ],
     )
   } catch (error) {
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     if ((error as { code?: string }).code === '23505') {
       return { ok: false, reason: 'already_running' }
     }
@@ -420,9 +419,7 @@ export async function runBackup(
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 function failureMessage(error: unknown): string {
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const name = (error as { name?: string }).name
 
   if (name === 'OversizeError') {

@@ -12,7 +12,6 @@ import {
   normaliseFilterParam,
 } from '#/lib/search-filter'
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function filterSearch(raw: unknown) {
   return { filter: normaliseFilterParam(raw) }
 }
@@ -30,7 +29,6 @@ export type FilterCellKind = 'number' | 'boolean' | 'date' | 'text' | 'none'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T|$)/
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function filterCell(value: unknown): FilterCell {
   if (Array.isArray(value)) {
     const cells = value.map(filterCell).filter((cell) => cell !== undefined)
@@ -38,13 +36,10 @@ export function filterCell(value: unknown): FilterCell {
     return cells.length > 0 ? cells.join(' ') : undefined
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Narrowing stored JSON to the scalar kinds a filter compares.
   if (typeof value === 'string' || typeof value === 'number') return value
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Narrowing stored JSON to the scalar kinds a filter compares.
   if (typeof value === 'boolean') return value
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Narrowing stored JSON to an object that carries a label.
   if (typeof value === 'object' && value !== null && 'label' in value)
     return filterCell(value.label)
 
@@ -54,10 +49,8 @@ export function filterCell(value: unknown): FilterCell {
 export function cellKind(value: FilterCell): FilterCellKind {
   if (value === null || value === undefined || value === '') return 'none'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The cell's declared scalar kinds are told apart here.
   if (typeof value === 'number') return 'number'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The cell's declared scalar kinds are told apart here.
   if (typeof value === 'boolean') return 'boolean'
 
   return ISO_DATE.test(String(value)) ? 'date' : 'text'
@@ -122,7 +115,6 @@ function condition(
   if (!entry) return undefined
 
   const { column, kind = 'text' } =
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A column map entry is a bare column name or a column with a kind.
     typeof entry === 'string' ? { column: entry } : entry
 
   const value = node.value

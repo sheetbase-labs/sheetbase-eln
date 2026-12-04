@@ -74,7 +74,7 @@ async function findDataset(
 
 export async function buildDataInProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<DataInOutcome> {

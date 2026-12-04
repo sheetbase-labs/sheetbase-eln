@@ -286,7 +286,6 @@ export function ParserSettings({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Rotation returns a one-use secret shown in local newKey state; the parser version/list contains no readable key to refetch.
   const rotate = useMutation({
     mutationFn: (parserId: string) => rotateWebhookParserKey(parserId),
     onSuccess: (result) => setNewKey(result.secret),

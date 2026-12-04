@@ -138,7 +138,7 @@ export function rowIdentityKey(spec: RowIdentitySpec, values: unknown[]) {
 
 export function resolveRowIdentityBatch(
   spec: RowIdentitySpec,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Raw scientific rows are inspected only at declared identity columns and immediately decoded by their logical-type schema; eager whole-row decoding would inspect unrelated native values/getters and change first-failure order.
+
   rows: Array<Record<string, unknown> & { localId?: string }>,
 ): RowIdentityBatchResult {
   const errors: RowIdentityError[] = []

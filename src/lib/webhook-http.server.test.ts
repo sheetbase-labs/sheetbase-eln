@@ -15,7 +15,6 @@ const dns = vi.hoisted(() => ({
     >(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The destination policy resolves through Node's built-in DNS module, which takes no resolver seam; this stands in for it so each case presents fixed answers.
 vi.mock('node:dns/promises', () => ({ lookup: dns.lookup }))
 
 describe('webhook socket destination policy', () => {

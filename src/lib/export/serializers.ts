@@ -104,23 +104,19 @@ interface XlsxCell {
   number?: number
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 function xlsxCellFor(value: unknown): XlsxCell {
   if (value === null || value === undefined)
     return { kind: 'inline', inline: '' }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'number' && Number.isFinite(value))
     return { kind: 'number', number: value }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'bigint')
     return { kind: 'number', number: Number(value) }
 
   if (value === true || value === false)
     return { kind: 'boolean', number: value ? 1 : 0 }
 
-  // oxlint-disable-next-line typescript/no-base-to-string
   return { kind: 'inline', inline: String(value) }
 }
 

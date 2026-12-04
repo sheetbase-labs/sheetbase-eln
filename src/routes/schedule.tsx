@@ -17,7 +17,6 @@ interface ScheduleSearch {
 const namedParam = z.string().min(1)
 
 export const Route = createFileRoute('/schedule')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded by namedParam or parseCreateContext before use.
   validateSearch: (search: Record<string, unknown>): ScheduleSearch => {
     const { experiment, returnTo } = parseCreateContext(search)
     const book = namedParam.safeParse(search.book)

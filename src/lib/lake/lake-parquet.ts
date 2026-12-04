@@ -33,12 +33,11 @@ type Arrow = typeof arrowTypes
 
 const CELL_KINDS = new Set(['string', 'number', 'bigint', 'boolean'])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A raw row arrives as whatever JSON or the database put there; this is where the lake decodes one cell.
 function lakeCell(value: unknown): LakeCell {
   if (value === null || value === undefined) return null
 
   if (value instanceof Date) return value
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- One kind probe tells the primitives a raw row carries from the objects it does not; each branch returns the value unchanged.
+
   const kind = typeof value
 
   // SAFETY: the probe above returned one of the four kinds `CELL_KINDS` holds, so the value is one of those primitives.
@@ -87,7 +86,7 @@ function micros(value: bigint): string {
   const ms = Number(value / 1000n)
   const rest = Number(((value % 1000n) + 1000n) % 1000n)
   const iso = new Date(ms).toISOString()
-  // date-format-ignore-next-line -- DuckLake's own text form for a bound, not for reading.
+
   const base = iso.slice(0, 10) + ' ' + iso.slice(11, 19)
   const fraction = iso.slice(20, 23) + String(rest).padStart(3, '0')
 

@@ -18,9 +18,8 @@ export type AppActionResult =
   ({ ok: true } & AppActionCheck) | { ok: false; message: string }
 
 export function checkAppAction(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Host messages supply raw action names; the string/own-catalogue schema below rejects non-text and inherited or unknown actions before lookup.
   action: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Host arguments are untrusted and immediately decoded with the selected RPC's authoritative argumentSchema; invalid arguments never reach a call.
+
   input: unknown,
 ): AppActionResult {
   const name = z

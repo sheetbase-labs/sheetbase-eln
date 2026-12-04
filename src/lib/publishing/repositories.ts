@@ -93,7 +93,6 @@ export type RepoFetch = (
   ok: boolean
   status: number
 
-  // oxlint-disable-next-line anti-slop/no-unknown-returns
   json: () => Promise<unknown>
   text: () => Promise<string>
 }>
@@ -102,7 +101,6 @@ export interface RepositoryDeps {
   fetch?: RepoFetch
 }
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type Json = Record<string, unknown>
 
 const repositoryString = z.string().min(1)
@@ -111,7 +109,6 @@ const nativeFetch: RepoFetch = (url, init) =>
   fetch(url, {
     ...init,
 
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     body: init?.body as BodyInit | undefined,
   })
 
@@ -161,9 +158,8 @@ async function call(
 
   if (!res.ok) {
     const detail =
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       (body as { message?: unknown; errors?: unknown; status?: unknown } | null)
-        ?.message ?? (body as { errors?: unknown } | null)?.errors // oxlint-disable-line anti-slop/require-safety-comment-for-type-assertion
+        ?.message ?? (body as { errors?: unknown } | null)?.errors
 
     const message = z.string().safeParse(detail)
 
@@ -179,11 +175,9 @@ async function call(
     )
   }
 
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   return (body ?? {}) as Json
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 const asString = (v: unknown): string | null =>
   repositoryString.safeParse(v).data ?? null
 
@@ -209,10 +203,8 @@ async function zenodoDraft(
     'Creating the Zenodo deposit',
   )
 
-  // oxlint-disable-next-line typescript/no-base-to-string
   const id = String(created.id ?? '')
 
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const bucket = asString((created.links as Json | undefined)?.bucket)
 
   if (!id || !bucket)
@@ -254,7 +246,6 @@ async function zenodoDraft(
   )
 
   const doi = asString(
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     ((updated.metadata as Json | undefined)?.prereserve_doi as Json | undefined)
       ?.doi,
   )
@@ -262,7 +253,6 @@ async function zenodoDraft(
   return {
     remoteId: id,
     draftUrl:
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((updated.links as Json | undefined)?.html) ??
       joinUrl(target.baseUrl, `/deposit/${id}`),
     doi,
@@ -285,7 +275,6 @@ async function zenodoPublish(
   )
 
   const doi =
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     asString(done.doi) ?? asString((done.metadata as Json | undefined)?.doi)
 
   if (!doi)
@@ -294,9 +283,7 @@ async function zenodoPublish(
   return {
     doi,
     recordUrl:
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.links as Json | undefined)?.record_html) ??
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.links as Json | undefined)?.html) ??
       `https://doi.org/${doi}`,
   }
@@ -398,7 +385,6 @@ async function invenioDraft(
     )
 
     doi = asString(
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       ((reserved.pids as Json | undefined)?.doi as Json | undefined)
         ?.identifier,
     )
@@ -431,7 +417,6 @@ async function invenioPublish(
   )
 
   const doi = asString(
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     ((done.pids as Json | undefined)?.doi as Json | undefined)?.identifier,
   )
 
@@ -443,7 +428,6 @@ async function invenioPublish(
   return {
     doi,
     recordUrl:
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.links as Json | undefined)?.self_html) ??
       joinUrl(target.baseUrl, `/records/${asString(done.id) ?? remoteId}`),
   }
@@ -545,7 +529,6 @@ async function figshareDraft(
     'Planning the upload',
   )
 
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   for (const part of (plan.parts as
     | Array<{
         partNo: number
@@ -614,7 +597,6 @@ async function fetchFigshareLicenses(
       res.status,
     )
 
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const list = (await res.json()) as Array<{
     value: number
     name: string
@@ -754,7 +736,6 @@ async function dataverseDraft(
     'Creating the Dataverse dataset',
   )
 
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const data = created.data as Json | undefined
   const persistentId = asString(data?.persistentId)
 
@@ -764,7 +745,6 @@ async function dataverseDraft(
   form.append(
     'file',
 
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     new Blob([pkg.bytes as BlobPart], { type: 'application/zip' }),
     pkg.name,
   )
@@ -819,7 +799,6 @@ async function dataversePublish(
   return {
     doi,
     recordUrl:
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       asString((done.data as Json | undefined)?.persistentUrl) ??
       `https://doi.org/${doi}`,
   }

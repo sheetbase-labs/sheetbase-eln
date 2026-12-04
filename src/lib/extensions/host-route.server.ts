@@ -166,7 +166,7 @@ export interface HostCall {
   install: ExtensionWire
   point: string
   name: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Host-call arguments are raw untrusted JSON from a plugin; performHostCall's first act is pipelineJsonObjectSchema validation, whose refusal of non-JSON values is tested.
+
   arguments: Record<string, unknown>
   confirmed: boolean
 }
@@ -196,7 +196,7 @@ export async function performHostCall(
 
   let writes = false
   let label = call.name
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- A plugin tool answers with its own JSON result, which this route serialises unchanged; the tool, not this route, owns that shape.
+
   let run: () => Promise<unknown>
 
   if (call.name === LAB_ACT_TOOL_NAME) {

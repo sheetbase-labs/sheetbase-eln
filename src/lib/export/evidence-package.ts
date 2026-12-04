@@ -59,7 +59,6 @@ const evidenceInput = z.custom<EvidencePackageInput>(
   (input) => evidenceSchema.safeParse(input).success,
 )
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function parseEvidencePackage(input: unknown): EvidencePackageInput {
   return evidenceInput.parse(input)
 }
@@ -74,7 +73,6 @@ function csvEscape(text: string | number | null): string {
 function gridForEvidence(
   evidence: EvidencePackageInput['sheetEvidence'][number],
 ) {
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const grid = evidence.composedGrid as {
     columns?: Array<{ id?: unknown; label?: unknown }>
     rows?: unknown
@@ -84,11 +82,9 @@ function gridForEvidence(
     grid &&
     Array.isArray(grid.columns) &&
     grid.columns.length > 0 &&
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     grid.columns.every((c) => typeof c.id === 'string')
   ) {
     const headers = grid.columns.map((c) =>
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
       typeof c.label === 'string' && c.label.trim() ? c.label : 'Column',
     )
 
@@ -97,8 +93,7 @@ function gridForEvidence(
         ? row.map((cell) =>
             cell === null || cell === undefined
               ? ''
-              : // oxlint-disable-next-line anti-slop/no-runtime-typeof
-                typeof cell === 'object'
+              : typeof cell === 'object'
                 ? JSON.stringify(cell)
                 : String(cell),
           )
@@ -113,23 +108,19 @@ function gridForEvidence(
   const localFields = Array.isArray(state.localFields)
     ? state.localFields.filter(
         (f): f is { fieldId: string; label?: unknown } =>
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof
           Boolean(f) && typeof f === 'object' && typeof f.fieldId === 'string',
       )
     : []
 
   const headers = localFields.map((f) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof f.label === 'string' ? f.label : String(f.fieldId),
   )
 
   const ids = localFields.map((f) => String(f.fieldId))
 
   const localValues =
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     state.localValues && typeof state.localValues === 'object'
-      ? // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
-        (state.localValues as Record<string, ExportRow['values']>)
+      ? (state.localValues as Record<string, ExportRow['values']>)
       : {}
 
   const rows = Object.values(localValues).map((row) =>
@@ -138,11 +129,9 @@ function gridForEvidence(
 
       return value === null || value === undefined
         ? ''
-        : // oxlint-disable-next-line anti-slop/no-runtime-typeof
-          typeof value === 'object'
+        : typeof value === 'object'
           ? JSON.stringify(value)
-          : // oxlint-disable-next-line typescript/no-base-to-string
-            String(value)
+          : String(value)
     }),
   )
 

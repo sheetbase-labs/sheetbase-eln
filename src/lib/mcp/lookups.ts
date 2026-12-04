@@ -442,7 +442,7 @@ export async function listTemplates(
 
 export async function runLookup(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by the tool's schema before any read.
+
   args: unknown,
   context: { client: DataClient; grants: { templates: boolean } },
 ): Promise<{ text: string; isError: boolean }> {

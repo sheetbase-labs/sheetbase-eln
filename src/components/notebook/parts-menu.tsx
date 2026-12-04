@@ -89,7 +89,6 @@ export function PartsMenu({
   const [editing, setEditing] = React.useState<Editing>(null)
   const refresh = useRefreshParts(recordId)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const move = useMutation({
     mutationFn: (afterPartId: string | null) =>
       moveExperimentPart(notebookDataClient, shown.id, afterPartId),
@@ -97,7 +96,6 @@ export function PartsMenu({
     onError: () => toast.error(t('notebook.parts.couldNotChange')),
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const done = useMutation({
     mutationFn: (value: boolean) =>
       setPartDone(notebookDataClient, shown.id, value),
@@ -114,7 +112,6 @@ export function PartsMenu({
 
   const requiresSignOff = parts.some((part) => part.requiresSignOff)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const signOff = useMutation({
     mutationFn: (required: boolean) =>
       setPartsSignOff(notebookDataClient, recordId, required),
@@ -571,7 +568,6 @@ export function SplitIntoPartsDialog({
 }) {
   const refresh = useRefreshParts(recordId)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const split = useMutation({
     mutationFn: () =>
       splitRecordIntoParts(notebookDataClient, recordId, points),
@@ -641,7 +637,6 @@ export function SplitIntoPartsAction({
   const navigate = useNavigate()
   const points = React.useMemo(() => splitPointsAtHeadings(blocks), [blocks])
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const start = useMutation({
     mutationFn: () =>
       createExperimentPart(notebookDataClient, {

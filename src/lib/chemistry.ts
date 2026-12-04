@@ -83,7 +83,6 @@ const text = z.string()
 
 const amount = z.number().nullish()
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is stored JSON of no shape the caller can assume; this validator is the boundary that decides whether it is a structure payload.
 export function structureIssues(payload: unknown): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]
@@ -112,7 +111,6 @@ export function structureIssues(payload: unknown): ChemistryIssue[] {
   return issues
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is stored JSON of no shape the caller can assume; this validator is the boundary that decides whether it is a reaction payload.
 export function reactionIssues(payload: unknown): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]

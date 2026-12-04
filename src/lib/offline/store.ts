@@ -104,10 +104,8 @@ export interface OfflineEditStore {
 }
 
 export interface OfflineStorage {
-  // oxlint-disable-next-line anti-slop/no-unknown-returns
   get: (key: string) => Promise<unknown>
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   set: (key: string, value: unknown) => Promise<void>
   delete: (key: string) => Promise<void>
 
@@ -117,16 +115,13 @@ export interface OfflineStorage {
 const DEFAULT_DATABASE_NAME = 'sheetbase-offline'
 const DEFAULT_STORE_NAME = 'edits'
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns
 function cloneJsonValue(value: unknown): unknown {
   if (value === null || value === undefined) return value
 
-  // react-doctor-disable-next-line no-json-parse-stringify-clone
   return JSON.parse(JSON.stringify(value))
 }
 
 export function createInMemoryStorage(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   initial?: Record<string, unknown>,
 ): OfflineStorage {
   const entries = new Map<string, unknown>()
@@ -167,7 +162,6 @@ export function createIndexedDbStorage(
     databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
       const factory = indexedDbGlobal.indexedDB
 
-      // oxlint-disable-next-line typescript/no-unnecessary-condition
       if (!factory) {
         reject(new Error('IndexedDB is not available in this environment.'))
 
@@ -211,8 +205,7 @@ export function createIndexedDbStorage(
         reject(
           error instanceof Error
             ? error
-            : // oxlint-disable-next-line typescript/no-unnecessary-condition
-              new Error(String(error ?? 'Offline database request failed.')),
+            : new Error(String(error ?? 'Offline database request failed.')),
         )
       }
 
@@ -395,7 +388,6 @@ export function createOfflineEditStore(
       const scopes: string[] = []
 
       for (const recordId of recordIds) {
-        // react-doctor-disable-next-line async-await-in-loop
         const edits = await readValidEdits(storage, { userId, recordId })
 
         if (edits.length > 0) scopes.push(recordId)

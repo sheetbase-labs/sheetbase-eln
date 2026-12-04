@@ -1105,7 +1105,7 @@ describe('Pipeline execution (AUTO-02)', () => {
         ...base,
         parameters: [
           // SAFETY: `base` is the configuration this test stored a few lines up; its parameters are a list of objects.
-          // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a stored parameter is read back as plain JSON here.
+
           ...(base.parameters as Array<Record<string, unknown>>),
           { name: 'ntu_limit', type: 'decimal', required: false, default: 6 },
         ],

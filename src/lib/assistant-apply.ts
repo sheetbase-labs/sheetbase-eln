@@ -28,7 +28,6 @@ const createdPipeline = z.object({
   revision: z.union([z.number(), z.string()]).optional(),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed apply is a caught throw, untyped by definition; only an Error's message is read.
 export function failureReason(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
 

@@ -164,9 +164,7 @@ async function send(
 
       if (request.body !== undefined) init.body = request.body
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The publisher's requests go out one after another, in the order the plugin planned them, so a refusal stops the rest instead of racing them.
       const answer = await fetchUrl(request.url, init).catch(
-        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected fetch carries whatever was thrown; only the run error passes through unchanged.
         (error: unknown) => {
           if (error instanceof ExtensionRunError) throw error
           throw new ExtensionRunError(
@@ -199,7 +197,6 @@ export interface PublishOutcome {
   requests: number
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The callable's rows arrive as unparsed JSON; the schema below decides, and a refusal is the caller's sentence.
 function asRows(value: unknown): Row[] {
   const rows = z.array(rowSchema).safeParse(value)
 

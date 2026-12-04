@@ -38,7 +38,6 @@ import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
 export const Route = createFileRoute('/sheets/new')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; parseCreateContext decodes every value before use.
   validateSearch: (search: Record<string, unknown>): CreateContextSearch =>
     parseCreateContext(search),
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -210,7 +209,6 @@ function NewSheet() {
       },
     })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The flow lands on the sheet it just created, so no list is left on screen; every other sheet list reads its own key when it next mounts.
   const create = useMutation({
     mutationFn: () =>
       createSheet({

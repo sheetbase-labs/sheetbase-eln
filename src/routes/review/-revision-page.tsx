@@ -237,7 +237,6 @@ export type ReviewCommentTarget = {
   suggest?: SuggestedEdit
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- commentTargetLabel names a review target and is imported by the comment surfaces beside this page.
 export function commentTargetLabel(target: ReviewCommentTarget): string {
   return t(`projects.revisionPage.commentTargets.${target.targetKind}`)
 }
@@ -345,14 +344,12 @@ interface StepperState {
 
 const ERROR_MESSAGE = z.object({ message: z.string() })
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- statusLabel reads the page’s status vocabulary and is used by the header, checks and stepper.
 export function statusLabel(state: string): string {
   return Object.hasOwn(workspaceStatusVocabulary, state)
     ? workspaceStatusVocabulary[state].label
     : state
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- canCommentOnRevision states the page’s comment permission and is used by every comment surface.
 export function canCommentOnRevision({
   canReview,
   canWithdraw,
@@ -369,8 +366,6 @@ export function ReviewWorkspaceRoute() {
   return <ReviewWorkspace />
 }
 
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the review workspace is one screen: document, diff, checks, comments and inspector share one revision selection.
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the route resolves the revision, its submission and the reader’s permission before it can draw anything; the branches are those states.
 function ReviewWorkspace() {
   const auth = useRouteContext({ from: '__root__', select: (c) => c.auth })
 
@@ -525,7 +520,6 @@ function ReviewWorkspace() {
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
 
     return prior[0]?.id ?? null
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the default comparison is the newest earlier revision; re-running it for the derived effective id would fight the reader’s choice.
   }, [revisionOptions, revision])
 
   const effectiveComparisonId = comparisonRevisionId ?? defaultComparisonId
@@ -571,7 +565,7 @@ function ReviewWorkspace() {
       [...decisions]
         .reverse()
         .find((decision) => decision.decision === 'request_changes') ?? null,
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the latest return names the last request_changes decision; adding more deps would recompute on unrelated re-renders.
+
     [decisions],
   )
 
@@ -687,7 +681,6 @@ function ReviewWorkspace() {
   }, [afterEnvelope, beforeEnvelope])
 
   function stayOnPage(patch: Partial<WorkspaceSearch>) {
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- stayOnPage runs from comparison and comment events, never during render.
     void navigate({
       to: '/review/$revisionId',
       params: { revisionId },
@@ -906,10 +899,7 @@ function ReviewWorkspace() {
       {revision ? (
         <DropdownMenuLinkItem
           icon="download"
-          render={
-            // react-doctor-disable-next-line react-doctor/anchor-has-content -- the menu item forwards its label to this anchor.
-            <a href={`/api/export/revision/${revision.id}/package`} />
-          }
+          render={<a href={`/api/export/revision/${revision.id}/package`} />}
         >
           {t('projects.reviewRoom.menu.evidence')}
         </DropdownMenuLinkItem>
@@ -1238,7 +1228,6 @@ function ReviewWorkspace() {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the header states identity, permission, lock and submission state for the same revision.
 export function WorkspaceHeader({
   submission,
   record,
@@ -2066,7 +2055,6 @@ async function runDecision(
 
 export type ReviewChecksGate = 'passed' | 'running' | 'failed' | 'unknown'
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- reviewChecksGate is the page’s gate rule, used by the checks list and its tests.
 export function reviewChecksGate(
   results: ReviewCheckResultWire[] | null,
   integrityDigest: string | null,
@@ -2085,7 +2073,6 @@ export function reviewChecksGate(
     : 'passed'
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- checksGateReason words the gate refusal for the alert beside the existing review summary.
 export function checksGateReason(gate: ReviewChecksGate): string | null {
   if (gate === 'running') return t('projects.revisionPage.checks.gateRunning')
 
@@ -2094,7 +2081,6 @@ export function checksGateReason(gate: ReviewChecksGate): string | null {
   return null
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function, react-doctor/no-giant-component -- the decision bar and its dialogs share one pending decision, one note and one error; they are one state machine drawn two ways (bar and panel).
 export function ActionButtons({
   submission,
   permission,
@@ -2171,9 +2157,9 @@ export function ActionButtons({
   useEffect(() => {
     if (openRequest === 0 || openRequest === askedFor.current) return
     askedFor.current = openRequest
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- the count is an event (the menu was pressed), not a value the state mirrors; pressing again must open the dialog again.
+
     setNote('')
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- same event as above.
+
     setPendingKind('request_changes')
   }, [openRequest])
 
@@ -2625,7 +2611,6 @@ function DecisionDialog({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- buildApprovalSteps derives the stepper from the submission and its decisions; the tests read it directly.
 export function buildApprovalSteps(
   submission: ReviewSubmissionWire | null,
   { includeSigning = true }: { includeSigning?: boolean } = {},
@@ -2661,7 +2646,6 @@ export function buildApprovalSteps(
   return steps
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- buildStepperState derives the stepper’s per-step state and is tested on its own.
 export function buildStepperState(
   submission: ReviewSubmissionWire | null,
   decisions: ReviewDecisionWire[],
@@ -2754,7 +2738,6 @@ function MissingRevision() {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- renderError turns an action failure into the page’s sentence and is used by every action control.
 export function renderError<Thrown>(err: Thrown): string {
   if (err instanceof DataClientError) {
     if (err.code === 'SB004') return t('projects.revisionPage.errors.SB004')
@@ -2869,8 +2852,6 @@ export function useSigningMeanings({
   }
 }
 
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the signature panel keeps the meaning, the confirmation phrase and the recorded name in one dialog so they are given together.
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the signature panel covers signing, witnessing and the recorded-name check in one dialog.
 export function SignaturePanel({
   preSign,
   submission,
@@ -3415,10 +3396,7 @@ function EvidenceExportSection({ revisionId }: { revisionId: string }) {
         variant="secondary"
         nativeButton={false}
         className="w-full"
-        render={
-          // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its download label to this anchor through Base UI’s render prop.
-          <a href={`/api/export/revision/${revisionId}/package`} />
-        }
+        render={<a href={`/api/export/revision/${revisionId}/package`} />}
       >
         <Icon name="download" className="size-3.5 shrink-0" aria-hidden />
         {t('projects.revisionPage.evidenceExport.download')}

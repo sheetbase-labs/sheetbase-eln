@@ -189,14 +189,11 @@ export function startFileTextBackfill(): void {
       } finally {
         await conn.end()
       }
-    })().catch(
-      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-      (error: unknown) => {
-        logger.warn('file text backfill failed', {
-          error: error instanceof Error ? error.message : String(error),
-        })
-      },
-    )
+    })().catch((error: unknown) => {
+      logger.warn('file text backfill failed', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
   }, 20_000)
 
   timer.unref()

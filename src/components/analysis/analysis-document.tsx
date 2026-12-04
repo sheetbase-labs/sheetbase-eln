@@ -54,7 +54,6 @@ function glyph(column: ChartColumn): string {
     : 'Aa'
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A dataset row's values are stored JSON of no shape this screen knows; each form it can take is read below.
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return ''
   const text = z.string().safeParse(value).data

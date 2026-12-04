@@ -339,7 +339,6 @@ export function useReopenTask({
 
     if (task === 'sign' && !canSign) return
 
-    // eslint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- Installed merged route declarations cannot express this unchanged relative search reducer across embedded routes; this does not validate search.
     void navigate({
       to: '.',
       search: (

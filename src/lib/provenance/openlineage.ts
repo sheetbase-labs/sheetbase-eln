@@ -32,9 +32,9 @@ export interface OpenLineageDataset {
     schema?: ReturnType<typeof facetBase> & { fields: { name: string }[] }
     columnLineage?: NonNullable<ReturnType<typeof columnLineageFor>>
   }
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- OpenLineage extension facets are transported unchanged; this owner does not interpret or restrict custom facet payloads.
+
   inputFacets?: Record<string, unknown>
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- OpenLineage extension facets are transported unchanged; this owner does not interpret or restrict custom facet payloads.
+
   outputFacets?: Record<string, unknown>
 }
 
@@ -114,7 +114,6 @@ export function columnLineageFor(
   > = {}
 
   for (const column of output.columns ?? []) {
-    // oxlint-disable-next-line anti-slop/no-array-filter-map -- Finish every input-column predicate before reading matched dataset IDs; interleaving those getter reads changes native mutation and throw behavior.
     const sources = inputs
       .filter((input) =>
         (input.columns ?? []).some(

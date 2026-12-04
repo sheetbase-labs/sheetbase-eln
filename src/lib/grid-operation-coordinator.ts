@@ -198,7 +198,6 @@ export class GridOperationCoordinator {
     try {
       const changedRows = await this.processBatch(table, cells, batchGeneration)
 
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (this.destroyed) return
       this.config.onRowsUpdated(changedRows)
       this.config.onDraftsCleared(cells)
@@ -515,7 +514,6 @@ export class GridOperationCoordinator {
               replacement: formula.replacement,
             }
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each successful write advances the row version used by the next formula; a failed write must stop the batch before later mutations.
       await mutateScientificFormula(mutation)
       rowVersions.set(formula.rowId, expectedRowVersion + 1)
       this.formulaRowVersions.set(formula.rowId, expectedRowVersion + 1)

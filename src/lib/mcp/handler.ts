@@ -325,7 +325,6 @@ function textResult<T>(value: T): McpToolResult {
   return {
     content: [{ type: 'text', text }],
     structuredContent:
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- RPC/file results are already trusted values; MCP requires a structured object, so scalar/array results are wrapped without coercion.
       value !== null && typeof value === 'object' && !Array.isArray(value)
         ? value
         : { result: value },
@@ -1302,7 +1301,6 @@ export async function handleMcpMessage(
 }
 
 export async function handleMcpBody(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON is untrusted; the protocol schema guards below validate it before dispatch.
   body: unknown,
   context: McpContext,
 ): Promise<JsonRpcResponse | null> {

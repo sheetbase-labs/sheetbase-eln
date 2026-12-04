@@ -22,7 +22,7 @@ export const isBackupReadTool = (name: string): boolean =>
 
 export async function runBackupReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by backupReadSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {

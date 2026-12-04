@@ -86,7 +86,6 @@ function emptyTitle(props: CommentPanelProps): string {
   return t('notebook.commentPanel.emptyRevision')
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel is one thread list, one composer and one draft path over the same comments; the reading room's quiet mode only chooses which of them show.
 export function CommentPanel(props: CommentPanelProps) {
   const {
     targetKind,

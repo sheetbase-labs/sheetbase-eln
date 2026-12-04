@@ -36,7 +36,7 @@ export function moveRecordProposalDefs(): ProviderToolDef[] {
 
 export async function buildMoveRecordProposal(
   name: RecordWorkflowProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<MoveRecordOutcome> {

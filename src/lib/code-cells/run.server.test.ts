@@ -78,7 +78,6 @@ describe('code cell Python input handoff', () => {
   )
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- request-auth opens the database connection at import; the handler under test takes its session deps as an argument, so only the module wiring is replaced.
 vi.mock('../request-auth', () => ({
   realSessionAuthDeps: {},
   requestErrorResponse: (status: number, code: string, message: string) =>

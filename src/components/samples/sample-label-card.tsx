@@ -60,7 +60,7 @@ function LabelCode({
         aria-label={t('library.samples.sampleLabelCard.ariaLabel', {
           identifier: record.identifier,
         })}
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Native React SVG attribute preserves crisp barcode edges; it cannot be renamed.
+
         shapeRendering="crispEdges"
       >
         <path d={bars.d} fill="currentColor" />
@@ -95,7 +95,7 @@ function LabelCode({
                 payload: payload ?? '',
               })
         }
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Native React SVG attribute preserves crisp QR modules; it cannot be renamed.
+
         shapeRendering="crispEdges"
       >
         <path d={code.d} fill="currentColor" />

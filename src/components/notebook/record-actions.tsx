@@ -177,10 +177,7 @@ export function RecordActionItems({
           <DropdownMenuLinkItem
             key={action.id}
             icon={action.icon}
-            render={
-              // react-doctor-disable-next-line react-doctor/anchor-has-content
-              <a href={action.href} />
-            }
+            render={<a href={action.href} />}
           >
             {action.label}
           </DropdownMenuLinkItem>

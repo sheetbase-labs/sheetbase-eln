@@ -55,7 +55,6 @@ const routerLocation = vi.hoisted((): RouterLocation => ({
   hash: '',
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and these suites render one notebook surface on its own; the recorded Link is how they assert the canonical destinations it builds.
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: async () => {} }),
   createFileRoute: () => () => ({

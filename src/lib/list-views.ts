@@ -40,7 +40,6 @@ export function toListViewChoice(
 
   const sorting = Array.isArray(row.sorting)
     ? row.sorting.flatMap((entry): SortingState => {
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Stored preferences retain native objects, including arrays with properties, rather than imposing a JSON-only contract.
         if (!entry || typeof entry !== 'object') return []
 
         // SAFETY: An object can be inspected through optional unknown properties; this promises neither their presence nor their value types.
@@ -49,7 +48,6 @@ export function toListViewChoice(
 
         if (!parsed.success) return []
 
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- Legacy output compatibility only: a native getter's second read is unchecked and can differ from the decoded first read.
         const id = candidate.id as string
 
         return [{ id, desc: candidate.desc === true }]

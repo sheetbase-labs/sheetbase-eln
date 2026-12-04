@@ -30,7 +30,6 @@ const payloadSchema = z.record(z.string(), z.unknown())
 const nonEmptyText = z.string().trim().min(1)
 const listSchema = z.array(z.unknown())
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored placement's payload and its nested nodes are JSONB; this is where they are parsed.
 function asPayload(value: unknown): Payload | null {
   const parsed = payloadSchema.safeParse(value)
 

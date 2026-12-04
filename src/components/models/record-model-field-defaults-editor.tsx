@@ -69,7 +69,6 @@ export function RecordModelFieldDefaultsEditor({
               type="number"
               step="any"
               value={
-                // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The version decoder establishes finite JSON; numeric inputs show only numeric defaults, not text/category/object defaults.
                 typeof field.default_value === 'number'
                   ? String(field.default_value)
                   : ''

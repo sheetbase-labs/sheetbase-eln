@@ -128,7 +128,6 @@ function rpcCalls(name: string): Array<z.core.util.JSONType | null> {
     .map((call) => (call.body === null ? null : JSON.parse(call.body)))
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `createFileRoute` is bound to the generated route tree at build time, so this suite renders the route component directly and supplies the router context the shell would; the factory only stores the options it is given.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 

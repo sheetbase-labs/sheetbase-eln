@@ -21,7 +21,6 @@ export { FORM_READ_TIMEOUT_MS }
 
 export const Route = createFileRoute('/experiments/new')({
   validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack hands this hook the raw URL search object, which is unparsed by definition; `parseCreateContext` and the schemas below decode the keys this route owns.
     search: Record<string, unknown>,
   ): CreateContextSearch & {
     protocol?: string

@@ -127,7 +127,6 @@ function settingsLine(run: RunRow): string {
 }
 
 async function buildRememberProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlateRememberSchema decodes it below.
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {
@@ -210,7 +209,7 @@ async function buildRememberProposal(
 
 export async function buildPlateExperimentProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlateAddSchema decodes it below.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {
@@ -301,7 +300,6 @@ export async function buildPlateExperimentProposal(
 }
 
 async function buildPublishProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlatePublishSchema decodes it below.
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {

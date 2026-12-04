@@ -16,7 +16,6 @@ import type {
 import { handlePluginRuntime } from './runtime-settings-route.server'
 import type { PluginRuntimeRouteDeps } from './runtime-settings-route.server'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The handler resolves its session through the module-level request-auth functions; this suite fixes the administrator session and keeps the real error envelope.
 vi.mock('../request-auth', () => ({
   realSessionAuthDeps: {},
   requestErrorResponse: (status: number, code: string, message: string) =>
@@ -27,12 +26,10 @@ vi.mock('../request-auth', () => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The service client is built from the server environment by a module factory; this handler only passes it through.
 vi.mock('../connectors/enterprise/execution.server', () => ({
   createServerDataClient: () => ({}),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The extension catalogue is read through the module client; this suite fixes the one installed extension.
 vi.mock('./client', () => ({
   listExtensions: async () => [
     { id: '11111111-1111-4111-8111-111111111111', key: 'cell-count' },

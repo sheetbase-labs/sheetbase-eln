@@ -29,7 +29,6 @@ import { LastRuns } from './last-runs'
 
 const e = words('editor')
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the editor owns the recipe, its checks, save and the dialogs that share them.
 export function SimpleEditor({
   pipelineId,
   workspaceId,

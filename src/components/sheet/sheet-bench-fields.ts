@@ -91,7 +91,6 @@ export function benchInputText(
 
   if (value instanceof Date) return value.toISOString()
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A grid cell value is a closed union; typeof picks its member.
   if (typeof value === 'number') {
     const size = Math.abs(value)
 
@@ -100,6 +99,5 @@ export function benchInputText(
       : String(value)
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A grid cell value is a closed union; typeof picks its member.
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }

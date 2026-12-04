@@ -24,7 +24,6 @@ const WIRE_PRODUCERS: ReadonlyMap<string, readonly WireProducer[]> = (() => {
   return byEntity
 })()
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The payload is an open jsonb object shared with webhook and lineage consumers that pass arbitrary values through; naming it once here is what keeps it out of every signature.
 export type ChangeEventPayload = Record<string, unknown>
 
 const DEFENSIVE_WIRE_MAP = new Map<string, ReadonlyMap<string, string>>([

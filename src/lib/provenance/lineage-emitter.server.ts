@@ -313,7 +313,7 @@ function secretKey(): Buffer {
 export async function sendToTarget(
   target: Pick<TargetRow, 'endpoint_url' | 'auth_header_name'>,
   sealedSecret: string | null,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw outbox transport delegates serialization to JSON.stringify, preserving native toJSON/getters, undefined bodies and serialization failures.
+
   body: unknown,
   doFetch: typeof fetch = fetch,
 ): Promise<number> {

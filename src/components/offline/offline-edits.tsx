@@ -38,7 +38,7 @@ export interface OfflineEditsContextValue {
 
   queueBlockText: (
     block: { id: string; version: number },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw editor input is immediately decoded by losslessPlainText through canonical isRichTextPayload acceptance.
+
     payload: unknown,
   ) => Promise<boolean>
 
@@ -192,13 +192,11 @@ export function OfflineEditsProvider({
         blockType: block.type,
         payloadSchemaVersion: block.payloadSchemaVersion,
 
-        // oxlint-disable anti-slop/require-safety-comment-for-type-assertion -- Only this unchecked legacy transport cast; post-clone validation still belongs to the store.
-        // react-doctor-disable-next-line no-json-parse-stringify-clone -- Preserve toJSON, omission and native serialization failures before the store validates.
         payload: JSON.parse(JSON.stringify(payload)) as Record<
           string,
           OfflineJsonValue
         >,
-        // oxlint-enable anti-slop/require-safety-comment-for-type-assertion
+
         expectedRevision,
       })
       refresh()
@@ -224,7 +222,6 @@ export function OfflineEditsProvider({
         )
 
         if (row && row.kind === 'row') {
-          // react-doctor-disable-next-line async-await-in-loop -- Removal and insertion share one ordered queue; failure must stop all later writes.
           await store.removeEdits(scopeKey, [row.id])
           await store.putEdit(scopeKey, {
             kind: 'row',

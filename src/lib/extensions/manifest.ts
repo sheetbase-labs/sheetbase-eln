@@ -107,11 +107,7 @@ export class ExtensionManifestError extends Error {
   }
 }
 
-function checkKey(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Workspace install keys enter here; the key schema rejects non-strings and invalid grammar before returning a key.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkKey(value: unknown, errors: string[]): string | null {
   const parsed = z.string().regex(EXTENSION_KEY_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -125,11 +121,7 @@ function checkKey(
   return parsed.data
 }
 
-function checkName(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest-name boundary parses trimmed non-blank text with its 200-character bound.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkName(value: unknown, errors: string[]): string | null {
   const parsed = z.string().trim().min(1).max(200).safeParse(value)
 
   if (!parsed.success) {
@@ -141,11 +133,7 @@ function checkName(
   return parsed.data
 }
 
-function checkManifestId(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Package identity enters from the manifest and is checked against the namespaced grammar here.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkManifestId(value: unknown, errors: string[]): string | null {
   const parsed = z.string().regex(EXTENSION_ID_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -159,11 +147,7 @@ function checkManifestId(
   return parsed.data
 }
 
-function checkVersion(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw manifest versions are parsed with the existing semver grammar before becoming strings.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkVersion(value: unknown, errors: string[]): string | null {
   const parsed = z.string().regex(SEMVER_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -175,11 +159,7 @@ function checkVersion(
   return parsed.data
 }
 
-function checkSource(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The source boundary checks representation and length before the existing https/namespaced-source policy.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkSource(value: unknown, errors: string[]): string | null {
   const parsed = z.string().min(1).max(500).safeParse(value)
 
   if (!parsed.success) {
@@ -198,11 +178,7 @@ function checkSource(
   return null
 }
 
-function checkCompatibleWith(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Optional compatibility declarations must parse as text before the version-range owner checks their grammar.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkCompatibleWith(value: unknown, errors: string[]): string | null {
   if (value === undefined) return null
 
   const parsed = z.string().safeParse(value)
@@ -224,7 +200,6 @@ function checkCompatibleWith(
 }
 
 function checkCapabilities(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Manifest authority crosses here: parse the list and each capability enum, rejecting before any value enters the typed authority set.
   value: unknown,
   errors: string[],
 ): Capability[] | null {
@@ -253,11 +228,7 @@ function checkCapabilities(
   return [...seen]
 }
 
-function checkScopes(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scope declarations are untrusted manifest values; list and vocabulary schemas reject them before constructing typed scope authority.
-  value: unknown,
-  errors: string[],
-): Scope[] | null {
+function checkScopes(value: unknown, errors: string[]): Scope[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
 
   if (!parsed.success) {
@@ -285,7 +256,7 @@ function checkScopes(
 
 function checkNamedList(
   point: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Named contributions enter here: list, object, id and title are checked in their established error order before constructing declarations.
+
   value: unknown,
   errors: string[],
 ): ExtensionNamedDeclaration[] | null {
@@ -342,7 +313,6 @@ function checkNamedList(
 }
 
 function checkPanels(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Panels first pass the complete named-list boundary, then their original entries are parsed for screen/UI/model settings without assertions.
   value: unknown,
   errors: string[],
 ): ExtensionPanelDeclaration[] | null {
@@ -366,7 +336,6 @@ function checkPanels(
 }
 
 function checkEventSubscriptions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Event-subscription lists and eventType text are parsed here before the event catalogue resolves aliases and checks authority.
   value: unknown,
   errors: string[],
 ): ExtensionEventSubscriptionDeclaration[] | null {
@@ -411,10 +380,7 @@ function checkEventSubscriptions(
   return out
 }
 
-function readExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External package manifests enter here; each field is parsed by its declaration owner before a typed manifest is constructed, while original keys remain available for fail-closed checks.
-  input: unknown,
-) {
+function readExtensionManifest(input: unknown) {
   const errors: string[] = []
 
   if (!isRecord(input))
@@ -634,17 +600,11 @@ function readExtensionManifest(
   return { value, errors }
 }
 
-export function validateExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public manifest-validation boundary delegates to the same checked reader as installation; malformed-input and diagnostic-order regressions cover both paths.
-  input: unknown,
-): string[] {
+export function validateExtensionManifest(input: unknown): string[] {
   return readExtensionManifest(input).errors
 }
 
-export function parseExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Untrusted manifest installation delegates every declaration to readExtensionManifest and rejects the entire result on any validation error.
-  input: unknown,
-): ExtensionManifest {
+export function parseExtensionManifest(input: unknown): ExtensionManifest {
   const parsed = readExtensionManifest(input)
 
   if (parsed.value === null) throw new ExtensionManifestError(parsed.errors)
@@ -652,10 +612,7 @@ export function parseExtensionManifest(
   return parsed.value
 }
 
-export function assertValidExtensionKey(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Install keys enter from callers as untrusted values; checkKey rejects values outside the key schema before a key is returned.
-  key: unknown,
-): string {
+export function assertValidExtensionKey(key: unknown): string {
   const errors: string[] = []
   const ok = checkKey(key, errors)
 

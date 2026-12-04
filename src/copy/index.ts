@@ -123,7 +123,6 @@ export function rich<TKey extends CopyKey>(
   const renderers = new Map<string, (text: ReactNode) => ReactNode>()
 
   for (const [name, value] of Object.entries(all)) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- RichParts already restricts entries to ReactNode values or tag renderers; this separates the callable alternative without reparsing trusted nodes.
     if (typeof value === 'function') {
       renderers.set(name, value)
       continue
@@ -131,7 +130,6 @@ export function rich<TKey extends CopyKey>(
 
     values[name] = value
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Only trusted string/number ReactNode alternatives participate in text interpolation; elements, booleans, null and promises remain renderable values.
     if (typeof value === 'string' || typeof value === 'number')
       plain[name] = value
   }

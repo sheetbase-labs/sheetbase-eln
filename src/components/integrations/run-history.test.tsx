@@ -12,7 +12,6 @@ const runs = vi.hoisted(() => {
   return { current }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The component reads connector runs and logs through the shared connector client; the suite drives its own run list through this module boundary.
 vi.mock('#/lib/connectors/client', () => ({
   connectorQueryKeys: {
     runs: (id: string) => ['connector-runs', id],
@@ -23,7 +22,6 @@ vi.mock('#/lib/connectors/client', () => ({
   listRunLogs: async () => [],
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The connector client is built from the shared data client at import time; the suite replaces that constructor so no transport is created.
 vi.mock('#/lib/data-client', () => ({
   createDataClient: () => ({}),
 }))

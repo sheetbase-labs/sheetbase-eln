@@ -71,17 +71,14 @@ const SKIP_KEYS = new Set([
   'order',
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Block payloads are untyped JSON; this walks them for their text.
 export function textOf(value: unknown, depth = 0): string[] {
   if (depth > 12) return []
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same walk over untyped JSON.
   if (typeof value === 'string')
     return value.trim() === '' ? [] : [value.trim()]
 
   if (Array.isArray(value)) return value.flatMap((v) => textOf(v, depth + 1))
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same walk over untyped JSON.
   if (value !== null && typeof value === 'object') {
     return Object.entries(value).flatMap(([key, v]) =>
       SKIP_KEYS.has(key) ? [] : textOf(v, depth + 1),
@@ -267,7 +264,6 @@ async function findAny(
 }
 
 export async function readRecord(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; recordReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<Result> {
@@ -527,7 +523,6 @@ interface SavedMessage {
 }
 
 export async function readCreated(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; assistantCreatedSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<Result> {

@@ -6,7 +6,6 @@ import { searchWithPlugins } from './plugin-search.server'
 
 const run = vi.hoisted(() => vi.fn())
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The provider itself runs in the isolated Python runner; substituting this one runtime call is how the suite sees what each provider stage is handed.
 vi.mock('./data-runtime.server', () => ({ runExtensionSearch: run }))
 
 const install = {

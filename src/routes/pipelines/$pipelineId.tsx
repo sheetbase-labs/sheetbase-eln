@@ -110,7 +110,6 @@ function usePipelineLayout() {
   }
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the layout owns the header, tabs, trial and publish dialogs that share one editor model.
 function PipelineLayout() {
   const model = usePipelineLayout()
   const startingTemplate = useSearch({ strict: false }).template

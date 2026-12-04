@@ -929,7 +929,7 @@ export const instrumentSetupProposalDefs = () => cardDefs(specs)
 
 export const buildInstrumentSetupProposal = (
   name: InstrumentSetupProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; each spec parses them with its own schema before reading a field.
+
   args: unknown,
   context: LabToolContext,
 ) =>

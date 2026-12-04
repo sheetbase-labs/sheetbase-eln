@@ -163,7 +163,6 @@ export async function addChatFiles(
     set(key, { reading: [...state.reading, file.name], error: null })
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Files are read one at a time so the chat's limit on files is checked against what is already in.
       const attachment = await readOne(workspaceId, file)
       const now = get(key)
 

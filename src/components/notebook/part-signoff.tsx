@@ -422,7 +422,6 @@ export function AmendPartDialog({
   const refresh = useRefreshSignoffs(recordId)
   const [reason, setReason] = React.useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const amend = useMutation({
     mutationFn: () =>
       amendExperimentPart(notebookDataClient, part.id, reason.trim()),

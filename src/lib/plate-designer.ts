@@ -761,10 +761,7 @@ export async function savePlateLayoutTemplate(
   })
 }
 
-export function describePlateDesignerError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An error caught at a call site can be any thrown value; this maps the plate designer's DataClientError codes and falls back to the message.
-  error: unknown,
-): string {
+export function describePlateDesignerError(error: unknown): string {
   if (!(error instanceof DataClientError))
     return 'Could not complete the plate designer operation. Try again.'
 

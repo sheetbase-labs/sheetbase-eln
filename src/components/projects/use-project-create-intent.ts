@@ -18,7 +18,6 @@ export function useProjectCreateIntent({
 
   useEffect(() => {
     if (requestedNow && !lastRequested.current) {
-      // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `?new=true` is a one-shot command from the shell's New menu, not a mirrored prop: it opens this dialog once on arrival and is then dropped.
       setOpen(true)
     }
 
@@ -26,7 +25,6 @@ export function useProjectCreateIntent({
   }, [requestedNow])
 
   useEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- The cleared `?new=true` cannot close a dialog whose open state is local, so the landed project is the signal that the create finished.
     if (createdProjectId) setOpen(false)
   }, [createdProjectId])
 

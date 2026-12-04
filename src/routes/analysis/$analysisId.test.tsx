@@ -58,12 +58,10 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads the signed-in person's favourites through its own query; this suite is about the read-only view.
 vi.mock('#/components/favourites/favourite-toggle', () => ({
   FavouriteToggle: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the params and context the shell would supply.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 
@@ -100,19 +98,16 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Dataset summaries are a separate read; the double answers the one dataset the climb test needs.
 vi.mock('#/components/datasets/datasets-data', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useDatasetSummaries: () => ({ data: mocks.datasets, isLoading: false }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The project read goes through the shared client, which opens over the app's transport at import time; the double answers the project the header names.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   fetchProject: async () => ({ id: 'prj-1', title: 'Clarification programme' }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The saved analyses, their source status and the save call are the data under test; the doubles answer them and every other export stays the module's own.
 vi.mock('#/lib/analysis-studio-data', () => ({
   analysisStudioDataClient: { list: mocks.list, rpc: vi.fn() },
   analysisStudioQueryKeys: {
@@ -125,7 +120,6 @@ vi.mock('#/lib/analysis-studio-data', () => ({
   validateAnalysisSpec: () => ({ ok: true }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Resolving a chart needs a database; the doubles answer the empty document the screen renders without data.
 vi.mock('#/lib/chart-data', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveChartDataset: async () => ({
@@ -152,7 +146,6 @@ vi.mock('#/lib/chart-data', async (importOriginal) => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The renderer measures and draws a canvas jsdom has no layout for; the page's own chart numbering is what this suite asserts.
 vi.mock('#/components/viz/chart-renderer', () => ({
   ChartRenderer: () => <div data-testid="chart" />,
 }))

@@ -160,6 +160,5 @@ export {
   FrameTitle,
   FrameDescription,
   FrameFooter,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- frameVariants is the item's public variant contract, a value rather than a component; splitting it into its own module would break one registry item across two files.
   frameVariants,
 }

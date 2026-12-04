@@ -11,7 +11,6 @@ import {
 import type * as router from '@tanstack/react-router'
 import type * as studioData from '#/lib/analysis-studio-data'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory and route API are bound to the generated route tree at build time; the studio's own tab contract is what this suite renders, with the context the shell would supply.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 
@@ -31,7 +30,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Analysis views and dataset summaries are database reads; the doubles answer empty so the suite exercises the tab strip's keyboard contract, not the data.
 vi.mock('#/lib/analysis-studio-data', async (importOriginal) => {
   const actual = await importOriginal<typeof studioData>()
 

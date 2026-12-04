@@ -516,7 +516,6 @@ const UUID_RE =
 
 const objectInput = z.custom<object>(
   (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Canonical analysis validation accepts any nonarray native object, not just JSON/plain objects; inspect without reading getters or normalising scientific metadata.
     typeof value === 'object' && value !== null && !Array.isArray(value),
 )
 
@@ -1823,8 +1822,7 @@ function runCurve(
       const label =
         labelCell === null || labelCell === undefined || labelCell === ''
           ? null
-          : // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Read-back labels retain native scientific String semantics, not JSON formatting or coercion before numeric parsing.
-            String(labelCell)
+          : String(labelCell)
 
       const dose = toNumeric([row[doseCol!.id]]).values
 

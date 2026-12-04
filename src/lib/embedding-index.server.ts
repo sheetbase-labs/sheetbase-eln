@@ -183,7 +183,6 @@ export async function sweepEmbeddingsBatch(
       for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH) {
         const part = chunks.slice(i, i + EMBEDDING_BATCH)
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches go to the provider one at a time so one document stays inside its rate limit, and each batch's tokens are counted as it returns.
         const done = await embed(
           use.profile,
           use.apiKey,
@@ -352,14 +351,11 @@ export function startEmbeddingIndexer(): void {
         await conn.end()
       }
     })()
-      .catch(
-        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected promise carries whatever was thrown; the message is read only when it is an Error and stringified otherwise.
-        (error: unknown) => {
-          logger.warn('embedding sweep failed', {
-            error: error instanceof Error ? error.message : String(error),
-          })
-        },
-      )
+      .catch((error: unknown) => {
+        logger.warn('embedding sweep failed', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      })
       .finally(() => {
         running = false
       })

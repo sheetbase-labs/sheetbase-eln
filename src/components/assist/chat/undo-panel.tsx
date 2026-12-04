@@ -270,7 +270,6 @@ function UndoItem({ item }: { item: UndoPreviewItem }) {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed undo is a caught throw, untyped by definition; only an Error's message is read.
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : t('common.errors.generic')
 }

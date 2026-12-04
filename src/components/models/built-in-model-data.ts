@@ -156,10 +156,7 @@ export async function retireBuiltInModelField(
   await client.rpc('retire_model_field', { p_definition_id: definitionId })
 }
 
-export function describeFieldAuthoringError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This decodes external RPC failures; the code object schema establishes the refusal code before matching it.
-  error: unknown,
-): string {
+export function describeFieldAuthoringError(error: unknown): string {
   const parsed = z.object({ code: z.string() }).safeParse(error)
   const code = parsed.success ? parsed.data.code : ''
 

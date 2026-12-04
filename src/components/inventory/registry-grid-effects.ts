@@ -84,7 +84,6 @@ export function useLinkedRegistrySelection<T extends RowData>({
   const { reportSelection, followedSelection } = usePaneContext()
   const selectedKey = Object.keys(rowSelection).at(0)
   useEffect(() => {
-    // react-doctor-disable-next-line no-pass-data-to-parent -- Linked panes publish committed externally controlled selection, not only local clicks.
     if (selectable) reportSelection(selectedKey)
   }, [reportSelection, selectable, selectedKey])
 
@@ -100,7 +99,6 @@ export function useLinkedRegistrySelection<T extends RowData>({
   })
 
   useEffect(() => {
-    // react-doctor-disable-next-line no-pass-data-to-parent -- The effect event synchronizes linked selection only when followedSelection commits, never on callback-only renders.
     follow()
   }, [followedSelection])
 }

@@ -22,7 +22,6 @@ export const CONFIG_FILE_NAME = 'sheetbase-agent.json'
 export const ROBOT_DRIVERS = ['opentrons', 'file']
 
 export function parseArgs(argv, env = process.env, fileConfig = {}) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Downloadable dependency-free agent must decode untrusted settings JSON itself.
   const text = (value) => (typeof value === 'string' ? value : '')
 
   const options = {
@@ -39,11 +38,9 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
     parser: text(fileConfig.parser),
     instrumentId: env.SHEETBASE_INSTRUMENT ?? text(fileConfig.instrumentId),
     live: Array.isArray(fileConfig.live)
-      ? // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate untrusted live-source settings in the standalone distributed agent without dependencies.
-        fileConfig.live.filter((source) => source && typeof source === 'object')
+      ? fileConfig.live.filter((source) => source && typeof source === 'object')
       : [],
     robot:
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate untrusted robot settings before enabling a driver in the dependency-free agent.
       fileConfig.robot && typeof fileConfig.robot === 'object'
         ? { ...fileConfig.robot }
         : null,
@@ -163,7 +160,6 @@ export function tokenExpiry(token) {
       Buffer.from(token.split('.')[1], 'base64url').toString('utf8'),
     )
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Decode an unverified JWT expiry at the token boundary in the dependency-free distributed agent.
     return typeof payload.exp === 'number' ? payload.exp : 0
   } catch {
     return 0
@@ -1057,7 +1053,6 @@ export async function loadConfigFile(argv, scriptDir) {
   try {
     const parsed = JSON.parse(raw)
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Standalone distributed agent has no schema dependency; reject non-object settings at the file boundary.
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return parsed
     }

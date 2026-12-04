@@ -120,7 +120,6 @@ const tabLabel: Record<DatasetTab, string> = {
 }
 
 export const Route = createFileRoute('/datasets')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; DATASETS_SEARCH decodes every key this route reads.
   validateSearch: (search: Record<string, unknown>): DatasetsSearch => {
     const parsed = DATASETS_SEARCH.safeParse(search)
 

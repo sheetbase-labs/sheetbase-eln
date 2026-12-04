@@ -1016,7 +1016,6 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     }
 
     return colSizes
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the list holds the inputs that move a size variable; `table` itself changes on every state write and would rebuild every variable on each one.
   }, [
     props.tableLayout?.columnsResizable,
     columnSizing,
@@ -1259,7 +1258,6 @@ function DataGridTableHeadRow({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one head cell resolves its pinning family, its span, its merged run, its band and its resize seam together; splitting those would spread one th's geometry across files.
 function DataGridTableHeadRowCell<TData extends object>({
   children,
   header,
@@ -1496,7 +1494,6 @@ function getDataGridColumnResizeMode(
   return layoutMode ?? tableMode ?? DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the handle's class list is the geometry of every pinning, edge and border case in one place, so a seam cannot drift between them.
 function DataGridTableHeadRowCellResize<TData extends object>({
   header,
 }: {
@@ -1875,7 +1872,6 @@ function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- a skeleton cell mirrors the body cell's pinning, border and resizing rules; the branches are those rules.
 function DataGridTableBodyRowSkeletonCell<TData extends object>({
   children,
   column,
@@ -1936,7 +1932,6 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the row owns its selection, status, pinning and virtualised attributes on one element; spreading them would duplicate the row contract.
 function DataGridTableBodyRow<TData extends object>({
   children,
   row,
@@ -1964,7 +1959,6 @@ function DataGridTableBodyRow<TData extends object>({
   const bodyRowBottomBorderClasses = '[&:not(:last-child)>td]:border-b'
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events -- the row click is a pointer convenience: the row is not focusable, and the keyboard path is the link each registry renders inside a cell.
     <tr
       ref={(node) => {
         assignRef(rowRef, node)
@@ -2880,25 +2874,15 @@ export {
   DataGridTableRowSelectAll,
   DataGridTableRowSpacer,
   DataGridTableViewport,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- picks the header a resize handle drives, which the virtual grid's head renderer also imports; one registry item stays one file.
   getDataGridHeadCellResizeHeader,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- builds the calc() a spanning head cell is sized from, so it belongs with the cell that uses it.
   getDataGridHeadCellSizeVar,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- resolves the grid's own scroll viewport, the box the virtual grid's virtualizer binds to as well.
   getDataGridScrollAreaViewport,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- merges the pinning families' header rows, the same head the virtual grid renders.
   getDataGridTableMergedHeaderGroups,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- renders one head cell's content for both table layouts.
   renderDataGridTableHeadCellContent,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- the sticky offsets and widths every pinned cell needs, placeholders included.
   getPinningStyles,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- resolves the body's pinned, centre and bottom row order beside the table that renders it.
   getDataGridTableResolvedRows,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- splits the row model into the pinning families the head, body and virtual body all read.
   getDataGridTableRowSections,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- the documented indent contract consumer cells reuse; a value, not a component.
   getDataGridTreeIndentStyle,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- the one predicate the head, body, foot and virtual rows gate the fill strip on.
   hasDataGridTableRightPinnedColumns,
 }
 

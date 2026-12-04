@@ -25,7 +25,6 @@ interface SpecSink {
   spec: ChartSpec | null
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, so this suite renders the studio components directly and supplies the router context the shell would.
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
   createFileRoute: () => () => ({ useRouteContext: () => ({}) }),
@@ -37,7 +36,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The studio's reads are driven from each test, so the query hooks below are doubles; every other export stays the library's own.
 vi.mock('@tanstack/react-query', async () => {
   const actual = await vi.importActual<typeof ReactQuery>(
     '@tanstack/react-query',
@@ -51,12 +49,10 @@ vi.mock('@tanstack/react-query', async () => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page's assistant is a server read this suite does not assert; the double reports it unavailable.
 vi.mock('#/lib/use-page-ai', () => ({
   usePageAi: () => ({ available: false, live: false, workspaceId: null }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Chart reads are a database query the configurator tests do not make; the doubles answer the shapes the components branch on.
 vi.mock('#/lib/chart-data', () => ({
   SCI_ANALYSIS_ROW_LIMIT: 100_000,
   useLiveChartDataset: () => ({

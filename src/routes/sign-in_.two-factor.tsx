@@ -85,7 +85,7 @@ export function TwoFactorSurface({
               name="code"
               inputMode={backup ? 'text' : 'numeric'}
               autoComplete="one-time-code"
-              // react-doctor-disable-next-line react-doctor/no-autofocus -- This explicit second authentication step has one labelled challenge input.
+
               autoFocus
               required
               value={code}

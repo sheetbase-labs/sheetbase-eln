@@ -305,7 +305,7 @@ function card(
 
 export async function buildDatasetsProposal(
   name: DatasetsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each branch decodes the arguments with that tool's own schema, so a single domain type here would be the union of every tool's input before it has been validated.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<DatasetsOutcome> {

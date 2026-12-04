@@ -258,7 +258,7 @@ export function SubscribeDialog({
                   <Button
                     size="sm"
                     nativeButton={false}
-                    // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its visible open-in-calendar children to this anchor through Base UI's render prop.
+
                     render={<a href={webcalUrl(link)} />}
                   >
                     {t('calendarFeed.open')}

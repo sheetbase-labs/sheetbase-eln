@@ -55,7 +55,6 @@ export function cellDisplayText(
 
   if (value instanceof Date) return value.toISOString()
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A grid cell value is a closed union; typeof picks its member.
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 

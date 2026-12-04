@@ -795,13 +795,11 @@ const bindingsSchema = z.custom<FormulaBinding[]>((value) => {
   return true
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function decodeFormulaBindings(value: unknown): FormulaBinding[] {
   return bindingsSchema.parse(value)
 }
 
 export function decodeFormulaNode(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   value: unknown,
   bindingCount: number,
 ): FormulaNode {
@@ -994,7 +992,6 @@ const artifactSchema = z.custom<PersistedFormulaArtifact>((value) => {
 })
 
 export function validatePersistedFormulaArtifact(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   value: unknown,
 ): PersistedFormulaArtifact {
   return artifactSchema.parse(value)

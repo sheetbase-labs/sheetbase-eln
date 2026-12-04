@@ -1254,7 +1254,7 @@ export function ExportPanel({
           id: handedExperiment.data.id,
           identifier: handedExperiment.data.identifier,
           name: handedExperiment.data.title,
-          // copy-ignore-next-line
+
           kind: 'Experiment',
           status: { tone: 'none', label: handedExperiment.data.status },
           project: '',
@@ -1588,7 +1588,6 @@ export function AnalysisPreview({
             </p>
             <ul className="mt-1 list-disc pl-4">
               {validation.errors.map((e, i) => (
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A specification problem is its sentence; the list is ordered and has no other identity.
                 <li key={i}>{e}</li>
               ))}
             </ul>

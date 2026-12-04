@@ -1,4 +1,3 @@
-/* oxlint-disable anti-slop/no-object-parameters, anti-slop/no-unsafe-dictionary-type, anti-slop/no-runtime-typeof -- This module reads whatever rows a list holds: it is generic over their shape by design, and narrows each stored value once through `filterCell`. */
 import { useCallback, useMemo } from 'react'
 import type { SheetbaseField } from '@sheetbase-labs/sheetbase-shared'
 

@@ -84,7 +84,6 @@ export function scientificSheetName(tableId: string) {
   return calculationSheetName(tableId)
 }
 
-// oxlint-disable-next-line anti-slop/no-known-value-widening -- Exposed engine resolvers can throw arbitrary native messages; preserve the existing open lookup, including inherited-name behavior, rather than silently changing persisted error classification to an own-key or enum lookup.
 const ERROR_CODES: Partial<Record<string, string>> = {
   '#DIV/0!': 'DIV_BY_ZERO',
   '#REF!': 'REF',
@@ -270,7 +269,6 @@ export class ScientificWorkbook {
 
     const value = normalizeEngineScalar(raw)
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The codec passes non-Date objects through unchanged; retain the existing non-scalar engine-output refusal even though Worksheet.value declares Scalar.
     if (value !== null && typeof value === 'object')
       return this.errorResult(formula?.source, engineFormula, '#VALUE!')
 
@@ -337,7 +335,7 @@ export class ScientificWorkbook {
   }
   setLiteral(
     address: WorkbookCellAddress,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw cell writes are decoded by encodeScientificLiteral after stable identity lookup and formula removal, preserving native coercion and first-failure order.
+
     value: unknown,
   ): WorkbookChange[] {
     const location = this.locate(address)

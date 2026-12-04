@@ -34,7 +34,6 @@ export function ConverterPicker({
     retry: false,
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- IntakeSetupDialog awaits workspace-scoped parser-list invalidation in onAdded before selecting the new parser.
   const add = useMutation({
     mutationFn: () => addConverterParser({ vendor, instrumentId }),
     onSuccess: async (created) => {

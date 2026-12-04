@@ -203,7 +203,7 @@ describe('representation read-only boundary', () => {
         source: { datasetId: DATASET_ID, versionId: null },
         config: {
           kind: 'chart',
-          // @ts-expect-error Deliberately stale input must fail the public runtime version check too.
+
           configVersion: 999,
           config: chartSpec(),
         },

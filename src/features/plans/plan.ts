@@ -60,7 +60,7 @@ export interface PlanStep {
   key: string
   title: string
   tool: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A step's arguments belong to the tool it names; the server decodes them when its turn comes.
+
   arguments: Record<string, unknown>
 
   destructive: boolean
@@ -132,7 +132,6 @@ export async function runPlan(input: {
     let result: PlanStepResult
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each step may name what the one before made, so they run one after another.
       result = await input.execute(step, index)
     } catch (error) {
       result = {

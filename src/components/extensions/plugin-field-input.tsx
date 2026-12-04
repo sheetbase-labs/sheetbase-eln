@@ -28,7 +28,6 @@ export function PluginFieldInput({
   onChange: (value: string) => void
 }) {
   const handle = React.useCallback(
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the plugin's screen posts this message from its iframe, so its payload arrives unparsed; the schema below is what decodes it.
     (name: string, payload: unknown) => {
       const emitted = pluginValueSchema.safeParse(payload)
 

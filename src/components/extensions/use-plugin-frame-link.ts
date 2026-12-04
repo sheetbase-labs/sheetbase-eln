@@ -62,7 +62,6 @@ async function confirmOrDecline(
   return allowed ? null : { ok: false, error: channel.declined }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected call carries whatever was thrown; its message is read only when it is an Error.
 function failureReply(error: unknown): FrameReply {
   return {
     ok: false,
@@ -241,9 +240,8 @@ export interface PluginFrameLinkOptions {
   scopes?: readonly string[]
   insertBelow?: HostEnvironment['insertBelow']
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The plugin's own state, stored or kept as it arrived.
   onState?: (state: unknown) => void
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The plugin's own payload for a named message, forwarded as it arrived.
+
   onEmit?: (name: string, payload: unknown) => void
   persist?: string
 }

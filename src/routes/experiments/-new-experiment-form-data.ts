@@ -17,7 +17,6 @@ export type StartFrom = 'blank' | 'protocol' | 'template'
 export const copyFromSearch = recordSearch(['Experiment'])
 
 export function createErrorMessage(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the create refusal is a caught throw, so it reaches this message untyped; `instanceof` below narrows it to its message.
   error: unknown,
 
   fromTemplate = false,

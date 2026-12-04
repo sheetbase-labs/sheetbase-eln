@@ -73,7 +73,7 @@ export function readBearer(headers: Headers): string | null {
 
 export function sanitiseFileName(raw: string | null): string {
   const base = (raw ?? '').split(/[\\/]/).pop() ?? ''
-  // eslint-disable-next-line no-control-regex
+
   const cleaned = base.replace(/[\u0000-\u001f]/g, '').trim()
 
   if (!cleaned || cleaned === '.' || cleaned === '..') {

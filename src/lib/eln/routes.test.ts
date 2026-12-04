@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   receipt: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the ELN handlers reach session auth, PostgREST reads and the export receipt through this module's own imports; replacing it is the only seam that drives a signed-in request without a database, and the doubles below keep the real call shapes.
 vi.mock('../request-auth', () => ({
   resolveSessionAuth: async (headers: Headers) =>
     headers.get('x-test-user')
@@ -40,7 +39,6 @@ vi.mock('../request-auth', () => ({
   recordDataExportReceipt: mocks.receipt,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `getObjectStorage` is read at the module's import boundary, and every handler call in this suite passes its own storage, so this keeps the default from opening a real store.
 vi.mock('../file-storage', () => ({ getObjectStorage: () => null }))
 
 const REC = '11111111-1111-4111-8111-111111111111'

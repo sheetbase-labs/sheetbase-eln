@@ -83,7 +83,6 @@ const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
   },
 )
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The inbox takes its navigate, router and search from the router at render time; this double keeps the real router's location building and drives the recorded store.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
   const { useSyncExternalStore } = await import('react')
@@ -119,12 +118,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read the mutation calls, not the toast markup.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- notebook-data opens its client at module scope; the recorded client below is what the assertions read.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: {
     list: vi.fn(async () => seen.map((item_key) => ({ item_key }))),
@@ -132,7 +129,6 @@ vi.mock('#/lib/notebook-data', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The work-item reads are the data under test; the page's own list, grouping and actions are what these tests exercise.
 vi.mock('#/lib/work-items/data', async (importOriginal) => {
   const actual = await importOriginal<typeof workItems>()
 
@@ -192,7 +188,6 @@ vi.mock('#/lib/work-items/data', async (importOriginal) => {
 beforeEach(() => {
   navigate.mockImplementation(
     (arg: { search?: (previous: InboxSearch) => InboxSearch }) => {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- navigate is also called with a plain search object; only the functional updater form re-renders the recorded store.
       if (typeof arg.search === 'function') {
         state.search = arg.search(state.search)
         listeners.forEach((listener) => listener())

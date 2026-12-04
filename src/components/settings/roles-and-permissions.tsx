@@ -92,7 +92,6 @@ export function RolesAndPermissions({
       level: SettingsLevel
     }) => {
       for (const role of input.roles) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Stop at the first refused role write; later roles must not be changed after an earlier permission failure.
         await dataClient.rpc('set_settings_access', {
           p_workspace_id: workspaceId,
           p_area: input.area,

@@ -100,27 +100,22 @@ function redactItem(
   if (!UNTRUSTED_RESOURCES.has(resource)) return item
   const next = { ...item }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof next.message === 'string') {
     next.message = redactText(next.message)
   }
 
   if (next.detail !== undefined) next.detail = redact(next.detail)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Trusted JSON union; preserve non-text payloads for structured redaction.
   if (typeof next.body === 'string') next.body = redactText(next.body)
 
   if (next.payload !== undefined) next.payload = redact(next.payload)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Delivery signatures are textual; no parsing or coercion of other JSON values.
   if (typeof next.signature === 'string') next.signature = '[redacted]'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Trusted JSON union, string content gets textual redaction.
   if (typeof next.response_body === 'string') {
     next.response_body = redactText(next.response_body)
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Trusted JSON union, string content gets textual redaction.
   if (typeof next.error_message === 'string') {
     next.error_message = redactText(next.error_message)
   }

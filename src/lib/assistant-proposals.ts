@@ -298,14 +298,11 @@ export interface AssistantProposal {
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The chat transport hands tool output over unparsed; the checks below are the boundary that narrows it.
 export function proposalFromOutput(output: unknown): AssistantProposal | null {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Model tool output arrives unparsed from the provider; this boundary only establishes that it is an object before reading the proposal key.
   if (output === null || typeof output !== 'object' || !('proposal' in output))
     return null
   const proposal = output.proposal
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same boundary: the proposal member must be an object before its own keys are read.
   if (proposal === null || typeof proposal !== 'object') return null
 
   if (

@@ -265,10 +265,7 @@ function str(value: string | Date | null | undefined): string | null {
   return value != null ? String(value) : null
 }
 
-export function toSubscriptionWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
-): WebhookSubscriptionWire {
+export function toSubscriptionWire(input: unknown): WebhookSubscriptionWire {
   const row = subscriptionRowSchema.parse(input)
   const rawEventTypes = row.event_types
 
@@ -292,10 +289,7 @@ export function toSubscriptionWire(
   }
 }
 
-export function toHealthWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
-): WebhookEndpointHealthWire {
+export function toHealthWire(input: unknown): WebhookEndpointHealthWire {
   const row = healthRowSchema.parse(input)
   const rawError = row.last_error
 
@@ -330,10 +324,7 @@ export function toHealthWire(
   }
 }
 
-export function toDeliveryWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
-): WebhookDeliveryWire {
+export function toDeliveryWire(input: unknown): WebhookDeliveryWire {
   const row = deliveryRowSchema.parse(input)
 
   return {

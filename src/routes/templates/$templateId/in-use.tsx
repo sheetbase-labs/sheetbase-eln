@@ -53,10 +53,8 @@ const inUseSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/templates/$templateId/in-use')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; inUseSearchSchema decodes every key this route reads.
-    search: Record<string, unknown>,
-  ): InUseSearch => inUseSearchSchema.parse(search),
+  validateSearch: (search: Record<string, unknown>): InUseSearch =>
+    inUseSearchSchema.parse(search),
   component: TemplateInUse,
 })
 
@@ -613,7 +611,7 @@ function TemplateInUse() {
     void navigate({
       to: '/templates/$templateId/in-use',
       params: { templateId },
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The router's current search carries every parent route's keys; this page merges its own patch into it unchanged.
+
       search: (s: Record<string, unknown>) => ({ ...s, ...patch }),
       replace: true,
     })

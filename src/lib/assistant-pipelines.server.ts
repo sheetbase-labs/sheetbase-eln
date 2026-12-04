@@ -337,7 +337,7 @@ function card(
 
 export async function buildPipelinesProposal(
   name: PipelinesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; each tool parses them with its own schema before reading a field.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PipelinesOutcome> {

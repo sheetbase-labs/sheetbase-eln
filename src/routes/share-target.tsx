@@ -98,7 +98,6 @@ function ShareTargetPage() {
   const note = noteText(shared)
   const hasContent = files.length > 0 || note.length > 0
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The success path navigates to the experiment, which reads its own notebook; this screen holds no cached notebook or work-item entry to invalidate.
   const add = useMutation({
     mutationFn: async (target: PickerOption) => {
       const record = await fetchRecord(notebookDataClient, target.id)
@@ -106,7 +105,6 @@ function ShareTargetPage() {
       if (!record?.projectId) throw new Error(t('pwa.shareTarget.failed'))
 
       for (const { file } of files) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each upload links its file record to the experiment in turn; overlapping them would interleave the record links the person then sees in order.
         await uploadFileToExperiment(notebookDataClient, {
           projectId: record.projectId,
           experimentId: record.id,

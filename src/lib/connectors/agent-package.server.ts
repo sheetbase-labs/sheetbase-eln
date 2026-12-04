@@ -207,7 +207,6 @@ export async function handleAgentPackage(
 
     return db.transaction(async (tx) => {
       for (const row of earlier) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Revoke, audit and create share this transaction; stop at its first failure and never mint a replacement before prior revocations finish.
         await credentials.revokeCredential(tx, {
           workspaceId: context.workspaceId,
           credentialId: row.id,

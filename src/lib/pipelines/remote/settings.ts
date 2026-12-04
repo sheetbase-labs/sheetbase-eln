@@ -52,14 +52,12 @@ const remoteJobSchema = z.strictObject({
 
 const lakeSchema = z.strictObject({ tables: z.array(z.string()) })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored version is JSON of any shape until this parses it.
 export function readRemoteJob(value: unknown): PipelineRemoteJob | null {
   const parsed = remoteJobSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored version is JSON of any shape until this parses it.
 export function readLake(value: unknown): PipelineLake | null {
   const parsed = lakeSchema.safeParse(value)
 
@@ -67,7 +65,6 @@ export function readLake(value: unknown): PipelineLake | null {
 }
 
 export function remoteJobProblem(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored version is JSON of any shape until this parses it.
   value: unknown,
 ): 'invalid' | 'connection' | 'queue' | 'secret' | 'script' | 'limit' | null {
   const job = readRemoteJob(value)
@@ -98,7 +95,6 @@ export function remoteJobProblem(
 }
 
 export function lakeProblem(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored version is JSON of any shape until this parses it.
   value: unknown,
 ): 'invalid' | 'none' | 'many' | 'name' | 'duplicate' | null {
   const lake = readLake(value)

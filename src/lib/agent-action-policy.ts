@@ -52,7 +52,6 @@ function isJsonObject(value: unknown): value is JsonObject {
   return jsonObjectSchema.safeParse(value).success
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- An action's answer is JSON owned by that action, and callers hand it on unchanged; this only withholds the one-time webhook signing secret.
 export function agentActionResult(action: string, result: unknown): unknown {
   if (action === 'create_webhook_subscription' && isJsonObject(result)) {
     const { signing_secret: _secret, ...rest } = result
@@ -314,14 +313,14 @@ export interface AgentActionRequestRow {
   id: string
   workspace_id: string
   action_key: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A request's JSONB arguments belong to its action; every consumer decodes the keys it knows.
+
   arguments: Record<string, unknown>
   summary: string
   level: AgentActionLevel
   status: AgentActionRequestStatus
   requested_by_user_id: string | null
   requested_by_credential_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Provenance is the JSONB the transport recorded; no single shape owns it.
+
   provenance: Record<string, unknown>
   idempotency_key: string
   decided_by_user_id: string | null
@@ -398,7 +397,7 @@ const shownArgumentSchema = z.union([z.string(), z.number(), z.boolean()])
 
 export function describeAgentAction(
   actionKey: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A request's JSONB arguments belong to its action; each action's own schema names its keys.
+
   args: Record<string, unknown>,
 ): string {
   const entry = agentActionByKey(actionKey)
@@ -421,7 +420,6 @@ export function isExtensionActionKey(key: string): boolean {
 }
 
 async function runExtensionRequest(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The plugin request's JSONB arguments belong to its operation; each operation's own input schema names the keys.
   args: Record<string, unknown>,
 ): Promise<JsonValue> {
   const { runPluginOperation } = await import('#/lib/extensions/run-client')
@@ -472,7 +470,6 @@ const SECRET_RESULT_KEYS = new Map<string, readonly string[]>([
   ['reissue_invitation', ['token']],
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- An action's answer is JSON owned by that action; callers store it verbatim once the one-time secrets are gone.
 export function recordableResult(action: string, result: unknown): unknown {
   const keys = SECRET_RESULT_KEYS.get(action)
 
@@ -481,7 +478,6 @@ export function recordableResult(action: string, result: unknown): unknown {
 
   for (const key of keys) delete kept[key]
 
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The stored answer keeps whatever shape the action returned, minus the secret; the request row stores it as JSON.
   return kept
 }
 
@@ -489,7 +485,6 @@ export async function runApprovedAgentAction(
   client: Pick<DataClient, 'rpc'>,
   request: Pick<AgentActionRequestRow, 'id' | 'action_key' | 'arguments'>,
 ): Promise<AgentActionRequestRow> {
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- The answer is whatever the action returned (JSON owned by that action), or nothing when it has not run.
   let result: unknown = null
 
   try {

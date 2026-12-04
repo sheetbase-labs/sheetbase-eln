@@ -5,7 +5,6 @@ export function wakeLockSupported(nav: Navigator = navigator): boolean {
 }
 
 export function useWakeLock(active: boolean): void {
-  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- Release subscriptions use the effect's AbortSignal and cleanup aborts it; Chrome native listener controls verify none survive unmount.
   useEffect(() => {
     if (!active || typeof navigator === 'undefined') return
 

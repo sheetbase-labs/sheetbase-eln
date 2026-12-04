@@ -213,10 +213,7 @@ function ProjectOverview() {
           action={
             <Button
               nativeButton={false}
-              render={
-                // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its export-label children to this anchor through Base UI's render prop.
-                <a href={`/api/export/project/${projectId}/eln`} />
-              }
+              render={<a href={`/api/export/project/${projectId}/eln`} />}
             >
               {t('projects.projectOverview.experiments.export')}
             </Button>

@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs'
 
 function canonicalJson(value) {
   return JSON.stringify(value, (_key, v) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dependency-free offline verifier must sort JSON object keys while preserving arrays and scalars for canonical digest compatibility.
     v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(
           Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),

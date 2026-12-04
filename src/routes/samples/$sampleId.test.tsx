@@ -71,7 +71,6 @@ interface LinkLikeProps {
   activeOptions?: unknown
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory binds to the generated route tree at import time, and this suite renders the sample screen on its own with the params, search and workspace context the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: RouteOptions) => ({
     useParams: () => ({ sampleId: 's-1' }),
@@ -104,12 +103,10 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The screen's own reads run through the module-level notebook client, which builds its transport at import; this suite answers it with the one `list` spy the assertions drive.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: { list: data.list },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The screen's reads and writes are module-level functions over the shared client with no injection point; the real module is spread so every unchanged function stays real, and only the ones a test scripts are replaced.
 vi.mock('#/lib/samples', async () => ({
   ...samples,
   releaseFailedChecks: (
@@ -191,20 +188,17 @@ vi.mock('#/lib/samples', async () => ({
       recordId,
     ],
   },
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed sample action is a caught throw, untyped by definition; Error supplies its message and anything else falls back.
+
   describeSampleError: (error: unknown) =>
     error instanceof Error ? error.message : 'Could not complete it.',
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Recent-view tracking posts to the server from an effect; a jsdom render has no server runtime and the screen does not read what it records.
 vi.mock('#/lib/recents', () => ({ useRecentViewTracking: () => undefined }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads and writes the signed-in person's favourites through the shared client; the sample screen is this suite's subject, and the toggle is covered by its own suite.
 vi.mock('#/components/favourites/favourite-toggle', () => ({
   FavouriteToggle: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names come from a server function, which needs the request runtime a jsdom render has none of; these names are the ones the screen prints.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({
     names: { 'u-9': 'Gareth P.' },
@@ -212,7 +206,6 @@ vi.mock('#/lib/user-names', () => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster, which this render does not mount; the toast calls are recorded so the assertions can check what the screen reported.
 vi.mock('#/components/ui/sonner', () => ({
   toast: sonner.toast,
   Toaster: () => null,

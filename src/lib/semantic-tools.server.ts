@@ -134,7 +134,6 @@ async function pluginResults(
 }
 
 export async function runSemanticSearch(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON and are parsed by semanticSearchSchema before any field is read.
   args: unknown,
   context: { client: DataClient; workspaceId: string; actorUserId?: string },
 ): Promise<Result> {
@@ -212,7 +211,6 @@ export async function literatureAllowed(
 }
 
 export async function runLiteratureSearch(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON and are parsed by literatureSearchSchema before any field is read.
   args: unknown,
   context: {
     client: DataClient

@@ -267,7 +267,6 @@ function hrefOf(link: WorkItemLink): string {
 }
 
 export async function readInbox(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; inboxReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -377,7 +376,6 @@ function pickStep(
 }
 
 export async function readSteps(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; stepsReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -452,7 +450,6 @@ interface RecordSeriesRow {
 }
 
 export async function readSeries(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; seriesReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -643,7 +640,6 @@ async function partSignoffRows(
 }
 
 export async function readParts(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; partsReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -741,7 +737,6 @@ function gateRows(client: DataClient, recordId: string): Promise<GateRow[]> {
 }
 
 export async function readGates(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; gatesReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -1029,7 +1024,6 @@ async function repeatProposal(
     const start = instantFromLocal(`${date}T${input.startTime}`, timeZone)
     const end = new Date(start.getTime() + length * 60_000)
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each day asks the bookings read for its own slot; the reads share one client and are issued in date order so the first refusal is the earliest day.
     const clashes = await bookingsBetween(
       client,
       workspaceId,
@@ -1157,7 +1151,7 @@ const templateStartInput = z
 
 export async function buildPlanningProposal(
   name: PlanningProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case in the switch below parses them with its own proposal schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PlanningOutcome> {

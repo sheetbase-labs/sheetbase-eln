@@ -157,10 +157,7 @@ const tabEmptyTitle: Record<Tab, string> = {
 }
 
 export const Route = createFileRoute('/experiments')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded below before use.
-    search: Record<string, unknown>,
-  ): ExperimentsSearch => ({
+  validateSearch: (search: Record<string, unknown>): ExperimentsSearch => ({
     tab: experimentsTabParam.safeParse(search.tab).data,
     q: experimentsSearchText.safeParse(search.q).data,
     project: experimentsProjectParam.safeParse(search.project).data,

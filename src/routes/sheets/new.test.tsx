@@ -6,14 +6,12 @@ import type * as routerModule from '@tanstack/react-router'
 
 import { Route } from './new'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page is built by the router's createFileRoute at import time and this suite renders it alone; the double supplies the navigation and links the shell would, with every other export real.
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof routerModule>()),
   useNavigate: () => vi.fn(),
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Project summaries come from the shared data client the page creates at import time, which needs a live PostgREST; the double answers the one read the page makes.
 vi.mock('#/components/projects/project-data', () => ({
   fetchProjectSummaries: async () => [],
 }))

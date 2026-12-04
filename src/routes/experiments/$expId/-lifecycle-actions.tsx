@@ -99,7 +99,6 @@ type DialogKind =
   | 'dissolve'
   | null
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused transition is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : t('projects.lifecycle.failed')
 }
@@ -357,7 +356,6 @@ function useLifecycleMutations({
     onError: (error) => toast.error(errorText(error)),
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The success path navigates to the run it just created, whose notebook reads itself; this header holds no cached notebook or work-item entry to invalidate.
   const run = useMutation({
     mutationFn: () =>
       createNewRun(notebookDataClient, {

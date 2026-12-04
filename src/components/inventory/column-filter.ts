@@ -25,11 +25,10 @@ function sources<T extends RowData>(
     const header: unknown = column.header
 
     // SAFETY: A column defined by an accessor function carries it as `accessorFn`; the union's other branches have none. TanStack types its result as unknown, which `filterCell` reads.
-    // oxlint-disable-next-line anti-slop/no-unknown-returns
+
     const read = (column as { accessorFn?: (row: T, i: number) => unknown })
       .accessorFn
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A column's header is a title or a render function; only titles name a filter field.
     if (!id || id.startsWith('__') || typeof header !== 'string' || !read)
       return []
 

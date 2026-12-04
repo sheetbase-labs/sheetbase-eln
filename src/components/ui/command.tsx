@@ -454,7 +454,6 @@ export function CommandLoading({
 
 export function CommandSeparator({ className }: { className?: string }) {
   return (
-    // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- The 1px rule is drawn by this element's own height and background; an <hr> would add the user agent's border on top of it.
     <div
       role="separator"
       className={cn('my-1 h-px bg-border-subtle', className)}

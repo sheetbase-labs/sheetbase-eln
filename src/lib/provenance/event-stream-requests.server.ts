@@ -11,7 +11,6 @@ import type { PublicEventPage, StreamPage } from './event-stream'
 export interface StreamCaller {
   workspaceId: string
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Session claims are serialized unchanged for PostgreSQL's permission filter; replacing arbitrary claims would change authorization input.
   claims: Record<string, unknown>
 }
 

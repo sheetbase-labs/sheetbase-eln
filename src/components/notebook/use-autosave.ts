@@ -158,7 +158,6 @@ export function useAutosave<T extends object>({
   const setStatusSafe = React.useCallback((next: AutosaveStatus) => {
     statusRef.current = next
 
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
     if (mountedRef.current) setStatus(next)
   }, [])
 
@@ -188,9 +187,7 @@ export function useAutosave<T extends object>({
   }, [initialSerialized, initialValue])
 
   function setDraft(next: React.SetStateAction<T>) {
-    const resolved =
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve React callable dispatch, including functions from other realms.
-      typeof next === 'function' ? next(draftRef.current) : next
+    const resolved = typeof next === 'function' ? next(draftRef.current) : next
 
     draftRef.current = resolved
     revisionRef.current += 1
@@ -269,7 +266,6 @@ export function useAutosave<T extends object>({
 
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
           if (offlineRef.current) {
             setStatusSafe('offline')
           } else {

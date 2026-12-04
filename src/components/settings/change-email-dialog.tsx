@@ -48,7 +48,6 @@ export function ChangeEmailDialog({
   const [value, setValue] = useState('')
   const forOther = Boolean(userId)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Requesting verification changes no account email; the receipt/link or refusal is shown from this mutation's result until the separate confirmation endpoint succeeds.
   const request = useMutation({
     mutationFn: () =>
       requestEmailChangeFn({

@@ -43,9 +43,9 @@ export interface RecordFieldDefinitionWire {
   logical_type: string
   nullable: boolean
   default_value: unknown
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The unit JSONB is written by the field-definition editor and read here only for its display `symbol`; the remaining keys belong to the field's dimension.
+
   unit: Record<string, unknown> | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The validation JSONB holds whichever rules the field's logical type declares; this module reads only `enum`.
+
   validation: Record<string, unknown>
   lifecycle: string
   created_at: string
@@ -63,9 +63,9 @@ export interface RecordFieldDefinition {
   logicalType: PropertyLogicalType
   nullable: boolean
   defaultValue: unknown
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The unit JSONB is written by the field-definition editor and read here only for its display `symbol`; the remaining keys belong to the field's dimension.
+
   unit: Record<string, unknown> | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The validation JSONB holds whichever rules the field's logical type declares; this module reads only `enum`.
+
   validation: Record<string, unknown>
   lifecycle: 'active' | 'retired'
 }
@@ -124,7 +124,7 @@ export interface PropertyValidationError {
 
 export function validateProperties(
   kind: ScientificRecordKind,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A record's properties JSONB carries whatever each field definition declares; this kernel reads them by field name through the definitions.
+
   properties: Record<string, unknown>,
   definitions: RecordFieldDefinition[],
 ): PropertyValidationError[] {
@@ -171,7 +171,7 @@ const TIMESTAMP_VALUE = z
 
 function checkLogicalType(
   def: RecordFieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A property value is raw JSONB from the record; this function is the literal-type decoder the field definitions drive.
+
   value: unknown,
 ): string | null {
   switch (def.logicalType) {
@@ -273,10 +273,7 @@ const LINK_ERROR_FIELDS = z.looseObject({
   status: z.unknown().optional(),
 })
 
-function linkErrorFields(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport throw is untyped by definition; this is the decoder that lifts its code, status and message out.
-  error: unknown,
-) {
+function linkErrorFields(error: unknown) {
   if (error instanceof Error) {
     // SAFETY: the transport throws its own error class, which carries an
 
@@ -288,10 +285,7 @@ function linkErrorFields(
   return error
 }
 
-export function isDuplicateLinkError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; this predicate decodes the code, status and message the transport reports.
-  error: unknown,
-): boolean {
+export function isDuplicateLinkError(error: unknown): boolean {
   const decoded = LINK_ERROR_FIELDS.safeParse(linkErrorFields(error))
 
   if (!decoded.success) return false
@@ -376,7 +370,7 @@ export interface PropertySummaryEntry {
   label: string
   value: unknown
   logicalType: PropertyLogicalType
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The unit JSONB is written by the field-definition editor and read here only for its display `symbol`; the remaining keys belong to the field's dimension.
+
   unit: Record<string, unknown> | null
 
   orphaned: boolean
@@ -384,7 +378,7 @@ export interface PropertySummaryEntry {
 
 export function summariseProperties(
   kind: ScientificRecordKind,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A record's properties JSONB carries whatever each field definition declares; this projection reads them by field name through the definitions.
+
   properties: Record<string, unknown>,
   definitions: RecordFieldDefinition[],
 ): PropertySummaryEntry[] {
@@ -436,10 +430,7 @@ export function formatPropertyValue(entry: PropertySummaryEntry): string {
 
 const PROPERTY_UNIT = z.object({ symbol: z.string() })
 
-function formatPropertyScalar(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A property value is raw JSONB from the record; this function renders whatever it holds.
-  value: unknown,
-): string {
+function formatPropertyScalar(value: unknown): string {
   return String(value)
 }
 

@@ -50,7 +50,7 @@ interface Status {
 
 export async function buildBackupProposal(
   name: BackupProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<Outcome> {

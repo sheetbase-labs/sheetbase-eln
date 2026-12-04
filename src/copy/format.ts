@@ -28,15 +28,12 @@ function numberFormatFor(locale: string) {
 export function isMessage(
   value: Message | CatalogueTree | null | undefined,
 ): value is Message {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The compiled catalogue's message alternatives are strings and plural objects; missing dynamic keys remain non-messages.
   if (typeof value === 'string') return true
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The object alternative is a trusted catalogue section or plural; `other` marks a plural leaf. Keep the existing null-safe missing-key fallback.
   return typeof value === 'object' && value !== null && 'other' in value
 }
 
 export function isPlural(message: Message): message is PluralMessage {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Message is the trusted string | PluralMessage union, not unparsed input; its object alternative is always a plural.
   return typeof message === 'object'
 }
 
@@ -52,7 +49,6 @@ export function selectPlural(
 }
 
 export function formatValue(locale: string, value: CopyValue): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- CopyValue is already string | number; only the numeric alternative needs Intl number formatting.
   return typeof value === 'number'
     ? numberFormatFor(locale).format(value)
     : value

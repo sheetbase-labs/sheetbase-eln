@@ -511,10 +511,7 @@ export async function cancelBooking(
   })
 }
 
-export function describeCalendarError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a caught throw is untyped by definition; `instanceof` below narrows it to the client error.
-  error: unknown,
-): string {
+export function describeCalendarError(error: unknown): string {
   if (!(error instanceof DataClientError))
     return 'Could not complete the calendar operation. Try again.'
 

@@ -483,7 +483,6 @@ function S3SourcePanel({
 
   const [projectId, setProjectId] = useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Listing the source's objects reads the connector and writes nothing, so no cached query can go stale.
   const discoverMutation = useMutation({
     mutationFn: async (token: string | null) =>
       s3DiscoveryPageSchema.parse(
@@ -658,7 +657,6 @@ function PostgresSourcePanel({
 
   const fields = useTargetFields(target.schemaVersionId)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Discovering a database's schemas reads the connector and writes nothing, so no cached query can go stale.
   const discoverMutation = useMutation({
     mutationFn: async (querySchema: string) =>
       postgresDiscoveryResultSchema.parse(

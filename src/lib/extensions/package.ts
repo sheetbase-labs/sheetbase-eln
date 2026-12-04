@@ -340,7 +340,6 @@ export function buildPluginPackage(
 
       for (const entry of Array.isArray(provides[point]) ? provides[point] : [])
         if (isRecord(entry)) {
-          // oxlint-disable-next-line typescript/no-base-to-string -- Invalid author IDs still use native String conversion in accumulated error paths; package.test.ts checks the existing [object Object] diagnostic rather than silently changing its label.
           const where = `provides.${point}.${String(entry.id)}`
 
           if (!HOOK_POINTS.includes(point)) {

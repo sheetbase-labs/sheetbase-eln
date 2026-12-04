@@ -16,7 +16,6 @@ interface RuleThresholdMembers {
 }
 
 const ruleThresholdSchema = z.custom<RuleThresholdMembers>((value) => {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Historical thresholds accept every non-null object, including arrays and native objects, without reading or validating its members.
   return value !== null && typeof value === 'object'
 })
 
@@ -25,17 +24,14 @@ export function formatProvenanceValue(
 ): string {
   if (value == null) return t('data.valueActions.noValue')
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This discriminator preserves JSON.stringify for all historical objects, including toJSON hooks, rather than applying native String to them.
   if (typeof value === 'object') return JSON.stringify(value)
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Non-object provenance historically uses String, including functions and symbols; JSON encoding or template coercion changes their display or throws.
   return String(value)
 }
 
 export function formatSelectedValue(
   value: MarkOutOfRangeDialogProps['value'],
 ): string {
-  // oxlint-disable-next-line typescript/no-base-to-string -- Selected native values retain String's string hint, object/custom stringification and symbol support; only nullish values display an em dash.
   return value == null ? '—' : String(value)
 }
 
@@ -119,13 +115,10 @@ export function formatRuleThreshold(
   if (rule === 'out_of_range') {
     const { min, max } = th
 
-    // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- Bounds retain native template string-hint coercion, min before max, including object hooks and symbol failures; String(symbol) would incorrectly succeed.
     if (min != null && max != null) return `expected ${min}–${max}`
 
-    // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- A lone maximum retains native template coercion and throws for symbols, unlike String.
     if (max != null) return `expected at most ${max}`
 
-    // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- A lone minimum retains native template coercion and throws for symbols, unlike String.
     if (min != null) return `expected at least ${min}`
 
     return null
@@ -134,13 +127,10 @@ export function formatRuleThreshold(
   if (rule === 'missing_unit') return t('data.valueActions.fieldRequiresUnit')
   const parts: string[] = []
 
-  // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- Keep the second CV getter read and native template coercion; getters may change between reads and symbols must throw.
   if (th.cvPercent != null) parts.push(`CV ${th.cvPercent}%`)
 
-  // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- Keep the second replicate getter read and native template coercion, including object hooks and symbol failures.
   if (th.replicateCount != null) parts.push(`${th.replicateCount} replicates`)
 
-  // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- Keep the second limit getter read and native template coercion, including object hooks and symbol failures.
   if (th.maxCvPercent != null) parts.push(`limit ${th.maxCvPercent}%`)
 
   return parts.length ? parts.join(' · ') : null

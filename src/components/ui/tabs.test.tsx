@@ -27,7 +27,6 @@ const lastLinks = vi.hoisted(() => {
   return { props }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The real `Link` reads the router's context and matches the generated route tree, neither of which exists in this unit render; the mock records and exposes exactly the props the strip gives each link, which is what these assertions read.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 

@@ -69,7 +69,7 @@ async function readAll(
 
 function responseBody(bytes: Uint8Array): BodyInit {
   // SAFETY: every `Uint8Array` is a `BufferSource`, which `Response` accepts as a body; the DOM types cannot express a view over a shared buffer.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- The two assertions step through `unknown` because neither `Uint8Array<ArrayBufferLike>` nor `BodyInit` is assignable to the other.
+
   return bytes as unknown as BodyInit
 }
 

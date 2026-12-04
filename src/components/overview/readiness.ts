@@ -36,7 +36,7 @@ export function protocolStepProgress(
   for (const block of blocks) {
     if (block.type !== 'procedure_step') continue
     const payload = block.payload
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve the original two text getter reads and native trim behavior after the primitive probe.
+
     const text = typeof payload.text === 'string' ? payload.text.trim() : ''
 
     if (!text) continue
@@ -44,28 +44,22 @@ export function protocolStepProgress(
       blockId: block.id,
       partId: block.partId ?? null,
       stepNumber:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve both getter reads and native number acceptance, including NaN and Infinity.
         typeof payload.stepNumber === 'number' ? payload.stepNumber : null,
       text,
       completed: payload.completed === true,
       completedAt:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve the two ordered getter reads rather than consolidating into one parsed snapshot.
         typeof payload.completedAt === 'string' ? payload.completedAt : null,
       completedByUserId:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve the two ordered getter reads and the original primitive-string gate.
         typeof payload.completedByUserId === 'string'
           ? payload.completedByUserId
           : null,
       note:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve all three note getter reads and the existing truthiness fallback.
         typeof payload.note === 'string' && payload.note ? payload.note : null,
       sourceProtocolRevisionId:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve the two ordered source-revision getter reads without reconstructing notebook metadata.
         typeof payload.sourceProtocolRevisionId === 'string'
           ? payload.sourceProtocolRevisionId
           : null,
       sourceStepBlockId:
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve the two ordered source-block getter reads and primitive-string gate.
         typeof payload.sourceStepBlockId === 'string'
           ? payload.sourceStepBlockId
           : null,
@@ -167,7 +161,6 @@ const evidenceText = z.string().min(1).nullable().catch(null)
 const evidenceRecord = z
   .custom<CheckItemResult['evidence']>(
     (value) =>
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Evidence accepts native non-array objects, including inherited members and accessors; retain identity without JSON validation or reconstruction.
       value !== null && typeof value === 'object' && !Array.isArray(value),
   )
   .catch(() => ({}))
@@ -266,13 +259,9 @@ function locationForCheck(result: ReadinessCheckResult): DerivedLocation {
 
     return {
       blockId: null,
-      detail: `Found ${
-        // oxlint-disable-next-line typescript/no-base-to-string -- Preserve native readiness count coercion, including objects, arrays, Symbols and custom throws; do not fabricate numeric evidence.
-        String(count ?? 0)
-      } of ${
-        // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the existing minimum-count native coercion after count, without JSON reconstruction.
-        String(minCount ?? 0)
-      } required at ${path}.`,
+      detail: `Found ${String(count ?? 0)} of ${String(
+        minCount ?? 0,
+      )} required at ${path}.`,
       unresolvedReason:
         'The check is record-level; no cell location resolves it.',
     }

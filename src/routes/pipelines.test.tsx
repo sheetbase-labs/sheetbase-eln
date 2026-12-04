@@ -41,7 +41,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the search and context the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -64,13 +63,11 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children?: ReactNode }) => <a href="#">{children}</a>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page's reads run through the module-level notebook client with no injection point; this suite answers them with empty lists.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal<typeof notebookDataModule>()),
   notebookDataClient: { list: async () => [] },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The pipeline rows come from a query hook over the shared client; this suite fixes the rows and error state the screen renders.
 vi.mock('#/components/pipelines/pipelines-data', async (importOriginal) => ({
   ...(await importOriginal<typeof pipelinesDataModule>()),
   usePipelineRows: () => ({

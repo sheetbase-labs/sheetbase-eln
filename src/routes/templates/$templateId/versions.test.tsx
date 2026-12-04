@@ -20,7 +20,6 @@ const router = vi.hoisted(() => {
   return { search, navigate: vi.fn() }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and this suite renders the route module directly with the params and search the router would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: { component?: React.ComponentType }) => ({
     options,
@@ -32,7 +31,6 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => router.navigate,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names are resolved by a server function the client bundle cannot call under test; every case reads the id itself.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => id, names: {} }),
 }))
@@ -40,7 +38,6 @@ vi.mock('#/lib/user-names', () => ({
 const client = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 const publish = vi.hoisted(() => vi.fn())
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- This module opens its data client when it loads; the recorded client and publish call below are what the cases read.
 vi.mock('#/lib/notebook-template-data', async (importOriginal) => ({
   ...(await importOriginal<typeof NotebookTemplateData>()),
   notebookTemplateDataClient: client,

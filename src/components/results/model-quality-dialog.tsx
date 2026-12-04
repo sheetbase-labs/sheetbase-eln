@@ -165,7 +165,6 @@ export function ModelQualityDialog({
             was.alertUpper === next.alertUpper
 
           if (!same) {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each field's limits are written only after the previous write settles, so a rejected save stops the run instead of starting the remaining writes.
             await saveFieldLimits(client, model.key, field.fieldName, next)
           }
         }

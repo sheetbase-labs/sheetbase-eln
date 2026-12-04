@@ -32,7 +32,7 @@ export function GovernanceDialog({
   version: NotebookTemplateVersion
   onClose: () => void
   onDone: () => void
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The refusal the screen reports comes from a caught throw, so it reaches this callback untyped.
+
   onStale: (version: NotebookTemplateVersion, error: unknown) => void
 }) {
   const [reason, setReason] = useState('')

@@ -89,7 +89,6 @@ export async function verifyRestoredDatabase(
   })
 
   for (const table of CORE_TABLES) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`table_${table}`, async () => {
       const result = await sql('SELECT to_regclass($1) AS reg', [
         `api.${table}`,
@@ -100,7 +99,6 @@ export async function verifyRestoredDatabase(
   }
 
   for (const table of CORE_TABLES) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`rls_${table}`, async () => {
       const result = await sql(
         `SELECT c.relrowsecurity
@@ -121,7 +119,6 @@ export async function verifyRestoredDatabase(
   }
 
   for (const rpc of CORE_RPCS) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`rpc_${rpc}`, async () => {
       const result = await sql(
         `SELECT count(*)::int AS n
@@ -151,7 +148,6 @@ export async function verifyRestoredDatabase(
     'projects',
     'revisions',
   ]) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`permissions_${table}`, async () => {
       const result = await sql(
         `SELECT
@@ -187,7 +183,6 @@ export async function verifyRestoredDatabase(
     'file_objects',
     'connector_runs',
   ]) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
     await probe(`count_${table}`, async () => {
       const result = await sql(`SELECT count(*)::int AS n FROM api.${table}`)
       counts[table] = Number(result.rows[0]?.n ?? 0)

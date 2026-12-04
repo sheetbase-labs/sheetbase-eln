@@ -8,7 +8,6 @@ import type {
   ProjectFolder,
 } from '#/lib/notebook-data'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The tree renders inside the shell's generated route tree and this suite renders it alone; the double builds the hrefs and passes the anchor attributes the tree sets.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,

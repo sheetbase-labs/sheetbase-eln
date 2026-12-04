@@ -34,7 +34,6 @@ const ids = vi.hoisted(() => ({
   third: '00000000-0000-4000-8000-000000000023',
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route builds its route object from createFileRoute at import time, so the router's factories are the only seam a unit test has; the route's own options are what the test renders.
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof Router>()),
   createFileRoute:
@@ -49,7 +48,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 
 const sonner = vi.hoisted(() => ({ toast: vi.fn(), error: vi.fn() }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the screen reports failures through the shared toaster; this suite asserts those calls without mounting the real sonner portal.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(sonner.toast, { error: sonner.error }),
 }))
@@ -69,7 +67,6 @@ const client = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- template reads and writes need a database; the module's mappers stay real so the screen renders rows shaped exactly as it sees them in production.
 vi.mock('#/lib/notebook-template-data', async (importOriginal) => {
   const actual = await importOriginal<typeof NotebookTemplateData>()
 

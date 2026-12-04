@@ -331,7 +331,6 @@ export async function prepare(
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A gateway failure is a caught throw, untyped by definition; only a ModelGatewayError is recognised, and anything else is a provider error.
 export function gatewayFailure(error: unknown): Failure {
   if (error instanceof ModelGatewayError) {
     if (error.code === 'provider_error') {
@@ -638,7 +637,6 @@ export async function streamAssistant(
           }
         } else {
           try {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each lookup's start and end events are yielded in the order the model asked for them, and its result is appended to the conversation in that order.
             result = await (started.get(call.id) ??
               toolkit.run(call.name, call.arguments))
           } catch {

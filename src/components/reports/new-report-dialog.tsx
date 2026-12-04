@@ -43,7 +43,7 @@ export function NewReportDialog({
   usePageCreate('report', () => setOpen(true), !fixedProjectId)
   useEffect(() => {
     if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `autoOpen` is a one-shot command from the screen that asks for a new report, not a mirrored prop: it opens the dialog once on arrival and the caller drops it again.
+
     setOpen(true)
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])

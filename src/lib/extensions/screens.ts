@@ -137,7 +137,7 @@ function text(
   walk: Walk,
   path: string,
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Screen text enters from plugin nodes; the bounded string schema rejects malformed or oversized text before returning it to the renderer.
+
   value: unknown,
   max: number,
   min = 1,
@@ -170,7 +170,7 @@ function keys(
 
 function parseNode(
   walk: Walk,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Recursive plugin nodes are parsed here; each selected kind validates its settings and constructs a ScreenNode under the shared depth/node limits before rendering.
+
   inputNode: unknown,
   path: string,
   depth: number,
@@ -702,7 +702,7 @@ function parseNode(
 
 function parseChildren(
   walk: Walk,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Nested plugin screen parts cross here; bound the list before recursively validating each node with the shared depth/node budget.
+
   value: unknown,
   path: string,
   depth: number,
@@ -740,7 +740,6 @@ export function screenActions(node: ScreenNode): Set<string> {
 }
 
 export function parseScreenResult(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Plugin screen answers are untrusted: original keys, recursive nodes, strict notices and serialized state size are checked before returning a renderable result.
   value: unknown,
 ): { ok: true; result: ScreenResult } | { ok: false; errors: string[] } {
   const errors: string[] = []
@@ -809,7 +808,6 @@ export interface ActionResult {
 }
 
 export function parseActionResult(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Action answers enter from plugin execution; strict notice/download schemas and recursive screen parsing reject unknown settings and unsafe downloads before returning the result.
   value: unknown,
 ): { ok: true; result: ActionResult } | { ok: false; errors: string[] } {
   const errors: string[] = []

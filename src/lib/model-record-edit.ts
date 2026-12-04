@@ -58,10 +58,7 @@ export function changedModelFieldValues(
   return Object.fromEntries(changes)
 }
 
-export function describeFieldEditError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Transport rejections are external; the code object schema decodes them immediately, with Error supplying the fallback message.
-  error: unknown,
-): string {
+export function describeFieldEditError(error: unknown): string {
   const parsed = z.object({ code: z.string() }).safeParse(error)
   const code = parsed.success ? parsed.data.code : ''
 

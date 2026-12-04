@@ -14,7 +14,7 @@ describe('runScope', () => {
     const lines = runScope(
       { output: { mode: 'append', datasetId: 'ds-2' }, steps: [] },
       // SAFETY: only the fields the helper reads are given.
-      // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- test fixture.
+
       [event] as unknown as Parameters<typeof runScope>[1],
       new Map([
         ['ds-1', 'Titre'],

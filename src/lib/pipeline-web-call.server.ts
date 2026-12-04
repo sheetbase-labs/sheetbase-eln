@@ -157,7 +157,6 @@ async function readCapped(response: Response): Promise<string> {
   let size = 0
 
   for (;;) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A stream is read chunk by chunk, in order.
     const { done, value } = await reader.read()
 
     if (done) break
@@ -196,19 +195,15 @@ async function ask(
   let last: WebCallError | undefined
 
   for (let attempt = 0; attempt <= WEB_CALL_RETRIES; attempt++) {
-    if (attempt > 0)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Retries wait their turn, one after the other.
-      await deps.sleep(Math.min(5000, 250 * 2 ** (attempt - 1)))
+    if (attempt > 0) await deps.sleep(Math.min(5000, 250 * 2 ** (attempt - 1)))
 
     attempts += 1
     let url = request.url
 
     try {
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A redirect is followed only after the one before answered.
         await assertReachable(url, deps)
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A redirect is followed only after the one before answered.
         const response = await deps.fetch(url, {
           method: request.method,
           headers: request.headers,
@@ -242,7 +237,6 @@ async function ask(
           break
         }
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The answer is read once, after the last call.
         const body = await readCapped(response)
 
         return {
@@ -659,7 +653,6 @@ export async function persistRunResponses(
 
   await asOwner(conn, async () => {
     for (const r of responses)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One connection, one statement at a time.
       await conn.query(
         `INSERT INTO internal.pipeline_run_web_responses
            (run_id, workspace_id, step_name, seq, method, url, request_digest,

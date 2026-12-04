@@ -75,7 +75,6 @@ const { navigate, toast, createDatasetSchemaDefinition, ctx, seen, rows } =
     }
   })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, so this suite renders the route component directly and supplies the router context and search the shell would.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -108,24 +107,20 @@ vi.mock('@tanstack/react-router', () => ({
   }) => select({ location: { pathname: '/models' } }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The board's model list is a database read; this double supplies the rows the screen renders so the create flow can be driven without one.
 vi.mock('#/components/models/models-data', async (importOriginal) => ({
   ...(await importOriginal<typeof ModelsData>()),
   useModels: () => ({ data: rows.value, isLoading: false }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Member names are a database read the create flow does not assert; the double answers no names.
 vi.mock('#/components/projects/project-data', () => ({
   useWorkspaceMemberNames: () => ({ data: undefined }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Creating a schema definition is a server RPC; the double records the call the route makes.
 vi.mock('#/lib/dataset-schema-definition-rpc', async (importOriginal) => ({
   ...(await importOriginal<typeof SchemaDefinitionRpc>()),
   createDatasetSchemaDefinition,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The dialog is replaced by a double that records its props, so the suite asserts what the route hands it rather than the dialog's own markup.
 vi.mock('#/components/models/model-create-dialog', async (importOriginal) => ({
   ...(await importOriginal<typeof ModelCreate>()),
   ModelCreateDialog: (props: ModelDialogProps) => {
@@ -135,7 +130,6 @@ vi.mock('#/components/models/model-create-dialog', async (importOriginal) => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read the toast calls, not the markup.
 vi.mock('#/components/ui/sonner', () => ({ toast }))
 
 function model(overrides: Partial<ModelRow> = {}): ModelRow {

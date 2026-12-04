@@ -20,14 +20,14 @@ function setup() {
   const onCellsChange = vi.fn()
 
   // SAFETY: the write adapter reads only the column and row ids of the layout.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- test fixture.
+
   const layout = {
     columns: [{ id: 'name' }],
     rows: [{ id: 'row-1' }],
   } as unknown as GridClientLayout
 
   // SAFETY: the write adapter reads only `onCellsChange` from the props here.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- test fixture.
+
   const props = { onCellsChange } as unknown as SheetbaseGridProps
 
   return { onCellsChange, onMutation: gridWrites(props, layout).onMutation }

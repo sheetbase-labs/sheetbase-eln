@@ -19,7 +19,6 @@ const REQUIREMENT = new RegExp(
   `^${NAME}${EXTRAS}(?:${VERSIONS}|\\s*@\\s*https://[^\\s;]+)${MARKER}$`,
 )
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Package metadata is untrusted; the string schema rejects non-text before pip grammar checks (runtime-config.test.ts).
 export function requirementProblem(line: unknown): string | null {
   const parsed = z.string().safeParse(line)
 
@@ -42,7 +41,6 @@ export function requirementProblem(line: unknown): string | null {
 const HOST =
   /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Manifest network entries are untrusted; safeParse rejects non-text before host validation (runtime-config.test.ts).
 export function hostProblem(host: unknown): string | null {
   const parsed = z.string().safeParse(host)
 
@@ -67,11 +65,7 @@ export function hostAllowed(allowed: readonly string[], host: string): boolean {
   )
 }
 
-export function parsePythonDeclaration(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the plugin.json boundary; object, list and entry schemas reject malformed declarations without trusting their types.
-  value: unknown,
-  where = 'python',
-) {
+export function parsePythonDeclaration(value: unknown, where = 'python') {
   const errors: string[] = []
   const out: PluginPythonDeclaration = { requirements: [], network: [] }
 
@@ -173,7 +167,6 @@ export const PLUGIN_LIMIT_KEYS = [
 
 export type PluginLimitOverrides = Partial<PluginLimits>
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored overrides are untrusted; only schema-validated positive numbers replace defaults, independently per key.
 export function resolveLimits(overrides?: unknown): PluginLimits {
   const out: PluginLimits = { ...DEFAULT_PLUGIN_LIMITS }
   const parsed = z.looseObject({}).safeParse(overrides)
@@ -205,7 +198,6 @@ export function resolveLimits(overrides?: unknown): PluginLimits {
   return out
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Settings POST bodies enter here; object and per-limit schemas reject malformed values and preserve the public errors array.
 export function validateLimitOverrides(input: unknown) {
   const errors: string[] = []
   const value: PluginLimitOverrides = {}

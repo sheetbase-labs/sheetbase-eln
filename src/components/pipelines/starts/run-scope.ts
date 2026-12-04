@@ -48,7 +48,6 @@ function readIds(schedules: readonly PipelineScheduleWire[]): string[] {
 }
 
 export function runScope(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The stored configuration; parsed with the schema above before any field is read.
   configuration: unknown,
   schedules: readonly PipelineScheduleWire[],
   datasetNames: Map<string, string>,

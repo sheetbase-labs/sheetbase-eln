@@ -421,7 +421,6 @@ export function EvidencePage() {
   const [note, setNote] = useState('')
   const [exporting, setExporting] = useState(false)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- An amendment opens a new draft on another route; this page unmounts and the destination reads its own queries.
   const amend = useMutation({
     mutationFn: () =>
       createAmendment(sign002DataClient, {
@@ -439,7 +438,7 @@ export function EvidencePage() {
         params: { recordId: result.recordId },
       })
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused amendment is a caught throw, so it reaches this callback untyped; Error supplies its message.
+
     onError: (error: unknown) => {
       toast.error(t('notebook.evidencePage.couldNotAmend'), {
         description:

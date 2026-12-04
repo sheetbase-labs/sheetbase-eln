@@ -41,14 +41,12 @@ import { SearchResultsSection } from './-search-results'
 
 export { searchMatchCount } from './-search-page-model'
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- URL search values arrive unparsed; this is the decoder that yields text or nothing.
 function urlText(value: unknown): string | undefined {
   const parsed = z.string().safeParse(value)
 
   return parsed.success ? parsed.data : undefined
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- URL search values arrive unparsed; this is the decoder that yields the text entries.
 function urlTextList(value: unknown): string[] | undefined {
   const parsed = z.array(z.unknown()).safeParse(value)
 

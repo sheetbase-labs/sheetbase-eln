@@ -464,7 +464,6 @@ export function StocktakeSummaryView({
   const [busyId, setBusyId] = useState<string | null>(null)
   const called = stocktake.status === 'cancelled'
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- `refresh()` below invalidates this stocktake's items, its list, storage positions and the UI port cache.
   const resolve = useMutation({
     mutationFn: (input: { item: StocktakeItem; action: StocktakeAction }) => {
       setBusyId(input.item.id)
@@ -497,7 +496,6 @@ export function StocktakeSummaryView({
 
   const confirmed = items.filter((i) => i.state === 'confirmed')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- `refresh()` below invalidates this stocktake's items, its list, storage positions and the UI port cache.
   const fixAll = useMutation({
     mutationFn: async () => {
       let done = 0
@@ -505,7 +503,6 @@ export function StocktakeSummaryView({
 
       for (const item of refilable) {
         try {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each refile is its own write whose failure is counted and does not stop the rest.
           await resolveStocktakeItem(client, {
             itemId: item.id,
             action: 'refile',

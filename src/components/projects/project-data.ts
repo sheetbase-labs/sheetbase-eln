@@ -472,7 +472,6 @@ export function useProjectMilestones(projectId: string) {
           .map((id) => encodeURIComponent(id))
           .join(',')
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The chunks go one at a time on purpose: a large project would otherwise ask the same proxy for every twelve tasks at once.
         const part = await projectDataClient.list<MilestoneWire>(
           'study_deliverables',
           `?task_id=in.(${chunk})&select=id,task_id,name,status,due_at,linked_record_id,linked_record_identifier&order=due_at.asc.nullslast,id.asc`,

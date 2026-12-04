@@ -89,7 +89,6 @@ function statusOf(status: string): ProjectRow['status'] {
   }
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The wire-to-row mapping is exported so its own test covers the field mapping without rendering the route.
 export function toProjectRow(row: ProjectSummaryWire): ProjectRow {
   return {
     uuid: row.id,
@@ -174,7 +173,6 @@ function ProjectsIndexRoute() {
     : { ...matchSearch, new: undefined }
 
   const onSearchChange = (patch: Partial<ProjectsSearch>) => {
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- Only the list's filter controls call this, from their change handlers.
     void navigate({
       to: '/projects',
       search: (s) => ({ ...s, ...patch }),

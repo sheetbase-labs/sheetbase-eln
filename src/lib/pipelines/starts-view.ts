@@ -29,7 +29,7 @@ type TimedSpec = IntervalSpec | DailySpec | CronSpec
 
 function timedSpec(spec: PipelineScheduleWire['spec']): TimedSpec {
   // SAFETY: `nextRunAt` validates the spec and returns null for one it cannot read.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- same reason.
+
   return Object.assign({}, spec) as unknown as TimedSpec
 }
 

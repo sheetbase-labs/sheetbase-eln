@@ -14,7 +14,6 @@ const providerRecordSchema = z.record(z.string(), providerJsonSchema)
 const finiteNumberSchema = z.number().finite()
 const stringSchema = z.string()
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- This is the decoded provider reply object itself; every field is read through `readNumber`, `readString` or `readNested`, which decode one value each.
 export type ProviderRecord = Record<string, unknown>
 
 export interface JsonRequest {
@@ -217,7 +216,6 @@ export function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Provider replies arrive as parsed-but-untyped JSON; this is the decoder that establishes the record shape, and every field is read through the typed readers below.
 export function asRecord(value: unknown): ProviderRecord | null {
   const parsed = providerRecordSchema.safeParse(value)
 

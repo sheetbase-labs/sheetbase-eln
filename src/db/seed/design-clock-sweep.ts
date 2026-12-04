@@ -61,7 +61,6 @@ export async function retryOnLockClash(
 ): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each try waits for the last one to roll back.
       await step()
 
       return
@@ -71,7 +70,7 @@ export async function retryOnLockClash(
       )
 
       if (attempt >= attempts || !lostRace) throw error
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The wait is the point: let the other locker finish.
+
       await new Promise((resolve) => setTimeout(resolve, waitMs * attempt))
     }
   }

@@ -370,7 +370,7 @@ const logicalTypeWords = (type: string): string => type.replaceAll('_', ' ')
 
 export async function buildModelsProposal(
   name: ModelsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

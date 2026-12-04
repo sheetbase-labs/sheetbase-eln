@@ -148,7 +148,7 @@ async function findRecord(
 
 export async function buildPlannerProposal(
   name: PlannerProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; the first statement parses them with proposePlanSchema.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PlannerOutcome> {

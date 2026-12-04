@@ -184,7 +184,6 @@ async function mapValidateCommitStages(input: {
   const { client, payload, log } = input
 
   for (const warning of payload.warnings) {
-    // react-doctor-disable-next-line async-await-in-loop -- Log RPCs allocate max(sequence)+1; preserve warning order and stop before later logs or writes when one fails.
     await log('parse', warning, {}, 'warning')
   }
 

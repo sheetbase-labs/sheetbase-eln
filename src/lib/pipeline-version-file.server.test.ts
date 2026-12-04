@@ -3,10 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { handleVersionFile } from './pipeline-version-file.server'
 import type { VersionFileDeps } from './pipeline-version-file.server'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- env.server reads the deployment environment at import; the handler takes its session and token checks as an argument, so no connection is opened.
 vi.mock('#/env.server', () => ({ env: { DATABASE_URL: 'postgres://unused' } }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- auth reads the request headers through the framework's server context; the handler takes its session as an argument.
 vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
 
 const asPerson: VersionFileDeps = {
@@ -24,13 +22,12 @@ const nobody: VersionFileDeps = {
   checkToken: () => Promise.resolve(false),
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- a test helper: the body is whatever shape the case wants to send.
 const post = (body: unknown, deps: VersionFileDeps) =>
   handleVersionFile(
     new Request('http://x/api/pipelines/version-file', {
       method: 'POST',
       headers: { authorization: 'Bearer abc' },
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- a raw string is sent as it is, anything else as JSON.
+
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
     deps,

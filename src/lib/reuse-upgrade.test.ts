@@ -21,7 +21,6 @@ const BLOCK_ID = '99999999-9999-4999-8999-999999999999'
 
 const CONFLICT_ID = 'parameter-removed:aaaaaaaa-bbbbbbbb-cccccccc-dddddddd-eeee'
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
 type PreviewPatch = Record<string, unknown>
 
 function sheetPreview(overrides: PreviewPatch = {}) {

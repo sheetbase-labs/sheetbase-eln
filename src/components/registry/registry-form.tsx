@@ -99,7 +99,6 @@ export interface ReadSequence {
   fingerprint: string
   length: number
 
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names
   shape: 'circular' | 'linear'
   molecule: 'dna' | 'rna' | 'protein'
 }
@@ -132,7 +131,7 @@ export function SequenceReader({
         name: first.name,
         fingerprint: info.fingerprint,
         length: info.length,
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The record field this fills and the copy placeholder both call the topology `shape`.
+
         shape: info.topology === 'circular' ? 'circular' : 'linear',
         molecule: info.molecule,
       })
@@ -182,7 +181,7 @@ export function SequenceReader({
                 length: t(`sequences.summary.length.${value.molecule}`, {
                   count: value.length,
                 }),
-                // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The message's placeholder is `{shape}`; it is the sequence topology.
+
                 shape: t(`sequences.summary.${value.shape}`),
               })}
             </span>

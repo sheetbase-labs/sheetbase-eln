@@ -75,7 +75,7 @@ const REFUSAL_BODY = z.object({
 
 function mapStatusToError(
   status: number,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refusal body is whatever the server sent; `REFUSAL_BODY` decides what it is and every other shape reads as no code.
+
   body: unknown,
 ): AttachFileError {
   const refusal = REFUSAL_BODY.safeParse(body)

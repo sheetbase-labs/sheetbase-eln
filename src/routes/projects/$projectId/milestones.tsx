@@ -404,7 +404,6 @@ function useMilestonePlan() {
   const { rowSelection, onRowSelectionChange } = useRowFocus(
     selected?.id ?? null,
     (id) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRowFocus calls this only inside its onRowSelectionChange event callback, never while rendering.
       void navigate({
         to: '/projects/$projectId/milestones',
         params: { projectId },

@@ -30,15 +30,12 @@ const searchState = vi.hoisted<{ value: InboxSearchLike }>(() => ({
   value: {},
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The scan lookup is a module-level server action; this suite drives the screen's rendering of each answer, so the lookup is replaced and every assertion stays on what the screen shows.
 vi.mock('#/components/scan/scan-data', () => scanData)
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Plugin barcode readers have their own suite; the plain lookup is what this screen test exercises.
 vi.mock('#/components/scan/plugin-scan', () => ({
   useScanCodeResolver: () => scanData.resolveScanCode,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The sample actions are their own screen surface; this suite asserts which sample and return path the scan hands them.
 vi.mock('#/components/scan/scan-sample-actions', () => ({
   ScanSampleActions: ({
     sampleId,
@@ -49,7 +46,6 @@ vi.mock('#/components/scan/scan-sample-actions', () => ({
   }) => <div data-testid="sample-actions">{`${sampleId} ${returnTo}`}</div>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route component directly with the search the router would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -86,7 +82,6 @@ vi.mock('@tanstack/react-router', () => ({
 // SAFETY: createFileRoute is the mock above, which keeps the config this suite passes; the component it names is the screen under test.
 const ScanRoute = Route.options.component as React.ComponentType
 
-// oxlint-disable-next-line react-doctor/unbound-method -- The original is put back on the same prototype slot after each test.
 const originalPlay = HTMLMediaElement.prototype.play
 
 afterEach(() => {

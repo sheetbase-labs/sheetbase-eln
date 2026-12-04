@@ -88,7 +88,6 @@ function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
           data-testid="assistant-lookup-each"
         >
           {item.calls.map((call, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- The calls of one group are fixed once finished and carry no id of their own here.
             <StepRow key={index} call={call} Text={Text} />
           ))}
         </div>
@@ -109,10 +108,8 @@ export function StepList({
     <div className="flex flex-col gap-1">
       {groupSteps(calls).map((item, index) =>
         item.calls.length > 1 ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Items are rebuilt from an append-only list of calls, so an item keeps its position.
           <StepGroup key={index} item={item} Text={Text} />
         ) : item.calls[0] ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- As above.
           <StepRow key={index} call={item.calls[0]} Text={Text} />
         ) : null,
       )}

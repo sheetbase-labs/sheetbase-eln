@@ -658,7 +658,6 @@ export function filterRecordModelRecords(
       if (!shown.includes(fieldValue)) return false
     }
 
-    // react-doctor-disable-next-line react-doctor/js-set-map-lookups
     if (q && !buildRecordSearchText(record, fields).includes(q)) return false
 
     return true

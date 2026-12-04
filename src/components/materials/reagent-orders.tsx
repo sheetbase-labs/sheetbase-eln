@@ -359,7 +359,6 @@ function MarkOrderedDialog({
     setPriceError(null)
   }
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const mark = useMutation({
     mutationFn: () => {
       const parsed = parsePrice(price)
@@ -525,7 +524,6 @@ export function OrderPriceDialog({
   const shownPrice = price ?? (current ? String(current.totalPrice) : '')
   const shownCurrency = currency ?? current?.currency ?? lastCurrency()
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const save = useMutation({
     mutationFn: (value: number | null) =>
       setReagentOrderPrice(client, {
@@ -639,7 +637,6 @@ function ReceiveOrderDialog({
     quantity?: string
   }>({})
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const receive = useMutation({
     mutationFn: () =>
       receiveReagentOrder(client, {
@@ -777,7 +774,6 @@ function CancelOrderDialog({
   const refresh = useRefreshOrders()
   const [reason, setReason] = useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const cancel = useMutation({
     mutationFn: () => cancelReagentOrder(client, order!.id, reason.trim()),
     onSuccess: () => {

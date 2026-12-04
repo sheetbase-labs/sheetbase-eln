@@ -19,12 +19,10 @@ import type {
 import type { ExtensionRecordHookDeclaration } from './data-points'
 import type { AfterAnswer, BeforeAnswer, RecordSnapshot } from './hook-answers'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- A refused or broken hook is logged through the module-level logger; the suite keeps its output quiet.
 vi.mock('#/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The extension runner is imported directly by the guard (RecordHookDeps carries only its runtime deps), so the suite replaces the module's export.
 vi.mock('./data-runtime.server', () => ({
   runExtensionRecordHook: vi.fn(),
 }))

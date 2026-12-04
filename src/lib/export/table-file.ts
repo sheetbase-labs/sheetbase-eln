@@ -54,7 +54,6 @@ export function columnLetters(index: number): string {
 function cellXml(ref: string, value: ExportValue): string {
   if (value === null || value === undefined || value === '') return ''
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof value === 'number' && Number.isFinite(value))
     return `<c r="${ref}"><v>${value}</v></c>`
 

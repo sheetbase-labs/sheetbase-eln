@@ -284,7 +284,6 @@ describe('frozen evidence reproduction', () => {
       },
     ]
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the one RPC this path calls; a whole DataClient would add untested methods to a fixture.
     const client = {
       rpc: async (
         _name: string,
@@ -326,7 +325,6 @@ describe('frozen evidence reproduction', () => {
       values: { [FIELD_TIME]: i, [FIELD_RECOVERY]: i },
     }))
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the one RPC this path calls; a whole DataClient would add untested methods to a fixture.
     const client = {
       rpc: async (
         _name: string,

@@ -449,7 +449,7 @@ type ReadResult = { text: string; isError: boolean }
 
 export async function runSchemaReadTool(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; every read below parses them with its own read schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -475,7 +475,6 @@ const ok = <Value>(value: Value): ReadResult => ({
 })
 
 async function readModels(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; modelsReadSchema decodes them immediately below.
   args: unknown,
   client: DataClient,
 ): Promise<ReadResult> {
@@ -584,7 +583,6 @@ async function readModels(
 }
 
 async function readDefinitions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; the sheet or template read schema decodes them immediately below.
   args: unknown,
   client: DataClient,
   what: 'sheet' | 'template',
@@ -655,7 +653,6 @@ async function readDefinitions(
 }
 
 async function readDependencies(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; modelDependenciesSchema decodes them immediately below.
   args: unknown,
   client: DataClient,
 ): Promise<ReadResult> {
@@ -706,7 +703,7 @@ const EFFECT_WORDS = new Map<string, string>([
 
 export async function buildSchemaProposal(
   name: SchemaProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; every case below decodes them with its own schema before building a proposal.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<SchemaOutcome> {

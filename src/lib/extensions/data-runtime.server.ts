@@ -985,7 +985,6 @@ export async function runExtensionConnector(
 
       try {
         for (const { url, headers } of checked) {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- one request is in flight at a time, so a connector cannot open its whole declared fan-out against one service at once and the answers arrive in declared order.
           const answer = await fetchUrl(url, {
             headers: {
               Accept: 'application/json, text/plain, */*',

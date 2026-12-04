@@ -40,8 +40,4 @@ const Toggle = React.forwardRef<
 
 Toggle.displayName = TogglePrimitive.Root.displayName
 
-export {
-  Toggle,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- toggle-group.tsx imports toggleVariants to style the group's items; it is a value rather than a component, and splitting it into its own module would break the item's single-file install.
-  toggleVariants,
-}
+export { Toggle, toggleVariants }

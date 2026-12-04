@@ -19,7 +19,6 @@ const hoisted: RouterDouble = vi.hoisted(() => ({
   component: undefined,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route resolves its params and navigate from the router at import time, so the test renders it through a router double.
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
   createFileRoute: () => (config: { component?: React.ComponentType }) => {
@@ -37,10 +36,8 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- notebook-data opens its client at module scope; the route under test never reads through it.
 vi.mock('#/lib/notebook-data', () => ({ notebookDataClient: {} }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The identifier lookup is the read under test; it is replaced so the redirect can be driven without a database.
 vi.mock('#/lib/object-resolver', async () => ({
   ...(await vi.importActual<object>('#/lib/object-resolver')),
   resolveObjectByIdentifier: hoisted.resolve,

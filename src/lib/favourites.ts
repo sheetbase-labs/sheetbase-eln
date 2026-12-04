@@ -141,7 +141,6 @@ export function setFavourite(
       p_favourite: favourite,
     })
     .then((row) => {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dispatch the declared native scalar-or-object RPC union without parsing or restricting the created_at fallback.
       if (typeof row === 'string') return row
 
       return row?.created_at ?? null
@@ -487,7 +486,6 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
       }
     },
     onSettled: () => {
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- The installed useRouter returns null outside a provider despite its non-null declaration; warn:false intentionally permits that runtime case.
       void router?.invalidate()
 
       requestShellRefresh()

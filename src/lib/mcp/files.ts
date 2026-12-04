@@ -128,7 +128,6 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 export async function runFileUpload(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by fileUploadSchema below before use.
   args: unknown,
   context: FileToolContext,
 ): Promise<Outcome> {
@@ -208,7 +207,6 @@ export async function runFileUpload(
 const TEXT_LIKE = /^(text\/|application\/(json|xml|x-yaml|csv))/
 
 export async function runFileRead(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by fileReadSchema below before use.
   args: unknown,
   context: FileToolContext,
 ): Promise<Outcome> {

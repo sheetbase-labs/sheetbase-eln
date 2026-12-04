@@ -574,7 +574,6 @@ async function sendPlugin(
   file: File,
   mode: 'check' | 'install',
 ): Promise<{ plugin: PluginCheckResult } | { problems: string[] }> {
-  // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check -- The response.ok branch validates success; the other branch deliberately parses the API error envelope into problems.
   const response = await fetch(
     `/api/plugins/install?mode=${mode}${mode === 'install' ? '&acknowledge=1' : ''}`,
     {
@@ -650,7 +649,6 @@ function InstallDialog({
     )
   }
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onInstalled calls the parent's refresh(), invalidating extensionQueryKeys.extensions and pluginRuntimeQueryKey.
   const install = useMutation({
     mutationFn: async (file: File) => {
       const result = await sendPlugin(file, 'install')

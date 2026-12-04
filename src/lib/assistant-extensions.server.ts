@@ -72,7 +72,7 @@ export type ExtensionToolOutcome =
 export async function runExtensionTool(
   toolset: ExtensionToolset,
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The model's tool call arrives unparsed; checkDeclaredValues decodes it against the operation's declared fields before a read or a card uses it.
+
   args: Record<string, unknown>,
   context: {
     workspaceId: string

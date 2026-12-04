@@ -515,7 +515,6 @@ function TemplateActions({
     ? JSON.stringify(input) !== JSON.stringify(inputFromTemplate(template))
     : true
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSaved calls the parent refresh(), which invalidates labelTemplateKeys.all(workspaceId) before selecting the saved template.
   const save = useMutation({
     mutationFn: () =>
       saveLabelTemplate(client, workspaceId, template?.id ?? null, input),
@@ -577,7 +576,6 @@ function TemplateArchiveButton({
   client: DataClient
   onArchived: () => void
 }) {
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onArchived is the parent's refresh(), invalidating labelTemplateKeys.all(workspaceId).
   const archive = useMutation({
     mutationFn: (archived: boolean) =>
       setLabelTemplateArchived(client, template.id, archived),

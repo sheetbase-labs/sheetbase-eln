@@ -66,10 +66,7 @@ async function connect(
   return client
 }
 
-function mapPostgresError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Native driver rejections are untrusted; decode their SQLSTATE immediately and bound the original rejection message.
-  error: unknown,
-): ConnectorExecutionError {
+function mapPostgresError(error: unknown): ConnectorExecutionError {
   const decoded = z.object({ code: z.string().optional() }).safeParse(error)
   const code = decoded.success ? (decoded.data.code ?? '') : ''
   const message = boundedErrorMessage(error)

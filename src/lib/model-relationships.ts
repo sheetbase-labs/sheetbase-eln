@@ -296,17 +296,13 @@ const REJECTION = z.object({
   message: z.string().optional(),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; REJECTION decides what it is and every other shape reads as no code and no message.
 function rejectionOf(error: unknown): { code?: string; message?: string } {
   const parsed = REJECTION.safeParse(error)
 
   return parsed.success ? parsed.data : {}
 }
 
-export function isRelationshipNotAllowedError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; rejectionOf reads only its code and message.
-  error: unknown,
-): boolean {
+export function isRelationshipNotAllowedError(error: unknown): boolean {
   const rejection = rejectionOf(error)
 
   if (rejection.code === 'SB080') return true
@@ -316,10 +312,7 @@ export function isRelationshipNotAllowedError(
   )
 }
 
-export function isRelationshipCardinalityError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; rejectionOf reads only its code and message.
-  error: unknown,
-): boolean {
+export function isRelationshipCardinalityError(error: unknown): boolean {
   const rejection = rejectionOf(error)
 
   if (rejection.code === 'SB081') return true

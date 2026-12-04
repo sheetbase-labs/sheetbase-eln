@@ -125,7 +125,6 @@ export function useLiveRichText({
   }, [provider])
   const latest = useCommittedRef({ extensions, getSaved, edited })
 
-  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   React.useEffect(() => {
     if (!blockId || !provider || !synced || !canWrite || !crowded) return
 
@@ -173,7 +172,6 @@ export function useLiveRichText({
 
       const granted = await provider.claimSeed(blockId)
 
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (cancelled) {
         if (granted) provider.releaseSeed(blockId)
 

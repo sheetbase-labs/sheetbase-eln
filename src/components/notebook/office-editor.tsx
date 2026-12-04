@@ -271,7 +271,7 @@ function WopiFrame({
         name={frameName}
         title={session.fileName}
         className={className}
-        // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox -- CODE requires scripts, its own origin and welcome-form POSTs; startSession refuses an initial action on the app's origin before rendering or posting tokens. Redirect/production-header security is not established here.
+
         sandbox="allow-scripts allow-same-origin allow-forms"
 
         allow={`clipboard-read ${session.editorOrigin}; clipboard-write ${session.editorOrigin}`}

@@ -20,7 +20,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `Link` needs a mounted router and this suite renders one tab on its own; the mock keeps the real module's other exports and renders a plain anchor.
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof router>()),
   Link: ({

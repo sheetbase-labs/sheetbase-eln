@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   acknowledgeProtocolVersion: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the params, search and context the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -28,29 +27,24 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The training roster is a heavy panel with its own suite; the protocol header is this suite's subject.
 vi.mock('#/components/protocols/protocol-training-roster', () => ({
   ProtocolTrainingRoster: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The side panel's version sections read approvals and training through their own suite's reads; the protocol header is this suite's subject.
 vi.mock('#/components/protocols/protocol-inspector', () => ({
   ProtocolVersionSections: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Links and recent activity read the related-work and timeline RPCs, which have suites of their own.
 vi.mock('#/components/record-page/record-side-panel', () => ({
   RecordLinks: () => null,
   RecordActivity: () => null,
   RecordHistoryTab: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The document panel renders the protocol body from its own reads; the protocol header is this suite's subject.
 vi.mock('#/components/protocols/protocol-document', () => ({
   ProtocolDocument: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page's reads run through module-level functions over the shared client with no injection point; this suite answers them with fixed versions.
 vi.mock('#/lib/controlled-protocols', () => ({
   fetchProtocolVersions: (...args: unknown[]) =>
     mocks.fetchProtocolVersions(...args),
@@ -62,7 +56,6 @@ vi.mock('#/lib/controlled-protocols', () => ({
     mocks.acknowledgeProtocolVersion(...args),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The record read runs through the module-level notebook client; the protocol's own record is fixed here so the header renders without an /api/db round trip.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: { list: async () => [] },
   notebookQueryKeys: { record: (id: string) => ['record', id] },
@@ -79,20 +72,16 @@ vi.mock('#/lib/notebook-data', () => ({
   fetchLinksForRecord: async () => [],
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Recent-view tracking posts to the server from an effect; a jsdom render has no server runtime and the header does not read it.
 vi.mock('#/lib/recents', () => ({ useRecentViewTracking: () => undefined }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The toggle reads and writes favourites through the shared client; the protocol header is this suite's subject.
 vi.mock('#/components/favourites/favourite-toggle', () => ({
   FavouriteToggle: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names come from a server function, which needs the request runtime a jsdom render has none of.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ userLabel: (id: string) => id }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster; this suite renders the page alone, so the toast calls are recorded and never painted.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))

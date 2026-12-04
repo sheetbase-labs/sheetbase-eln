@@ -22,7 +22,6 @@ function hintNote(key: string) {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the toolbar, the editor and the file's problems share the working text.
 export function VersionFileEditor() {
   const editor = usePipelineEditor()
 

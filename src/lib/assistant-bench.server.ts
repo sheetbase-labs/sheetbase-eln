@@ -494,7 +494,7 @@ async function pickForm(
 
 function parse<T extends z.ZodType>(
   schema: T,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each model-supplied argument is decoded by this schema before a builder uses it.
+
   args: unknown,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
@@ -598,7 +598,7 @@ async function resolveStoragePlace(
 
 export async function buildBenchProposal(
   name: BenchProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Assistant tool arguments are untrusted; each selected operation immediately decodes its own schema.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<BenchProposalOutcome> {

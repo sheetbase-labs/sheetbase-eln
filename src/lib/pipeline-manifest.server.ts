@@ -124,12 +124,10 @@ function withSortedKeys<T extends object>(value: T) {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A canonical serialiser is handed any value JSON.stringify accepts: rows, parameters and the manifest itself.
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, v) => {
     if (
       v &&
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Which values get key-ordered decides every digest this module writes: arrays stay arrays, Dates keep their JSON text, and only object values are re-keyed.
       typeof v === 'object' &&
       !Array.isArray(v) &&
       !(v instanceof Date)
@@ -246,7 +244,7 @@ export interface ManifestRunContext {
   parameters: Record<string, ManifestJson>
   input_versions: Record<string, string>
   version_number: number
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The published definition version owns this JSONB; the manifest records its digest and nothing else reads the keys here.
+
   configuration: Record<string, unknown>
   definition_name: string
   definition_version_id: string
@@ -263,7 +261,7 @@ export interface ManifestBuildInput {
     datasetVersionId: string | null
     label: string | null
   }
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A transform's rows carry whatever columns its statement selected, including bytes and Dates that JSON has no type for; `canonicalJson` serialises them.
+
   rows: Array<Record<string, unknown>>
 
   furtherOutputs?: Array<{
@@ -271,7 +269,7 @@ export interface ManifestBuildInput {
     datasetVersionId: string
     label: string
     from: string | null
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- same as `rows`: whatever columns the step selected.
+
     rows: Array<Record<string, unknown>>
   }>
   actions: Array<{ name: string; operation: string }>

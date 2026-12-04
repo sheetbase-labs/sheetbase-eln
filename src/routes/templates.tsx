@@ -568,7 +568,7 @@ function NewTemplateDialog({
 
   useEffect(() => {
     if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `?new=true` is a one-shot command from the shell's New menu, not a mirrored prop: it opens this dialog once on arrival and the flag is then dropped, so there is no second source of truth to derive from.
+
     setOpen(true)
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])

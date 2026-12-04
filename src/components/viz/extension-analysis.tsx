@@ -57,7 +57,6 @@ export function ExtensionAnalysisSection({
   const [bindings, setBindings] = useState<Record<string, string>>({})
   const active: Kind | undefined = kinds.find((k) => k.name === activeName)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- This runs an ephemeral Python calculation and audits it; no dataset or saved analysis changes, so no dataset/analysis query becomes stale. HTTP success/refusal tests cover the returned action state.
   const run = useMutation<ExtensionAnalysisOutcome, Error, void>({
     mutationFn: async () => {
       if (!active || !rows) throw new Error(t('plugins.analysis.needsDataset'))

@@ -46,7 +46,6 @@ export function PublishDialog({
   const [values, setValues] = useState<FieldValues>({})
   const [missing, setMissing] = useState<string | null>(null)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Publishing sends a dataset to another system and changes no local query, so there is nothing here to invalidate.
   const send = useMutation({
     mutationFn: async (): Promise<Sent | undefined> => {
       const parameters = readFieldValues(declaration.parameters, values)

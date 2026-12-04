@@ -167,7 +167,6 @@ function SearchForm({
   setSearch: (patch: Partial<SearchPageSearch>) => void
 }) {
   return (
-    // react-doctor-disable-next-line react-doctor/no-prevent-default -- The typed search runs in place: the form has no action to post to, and a native submit would reload the page.
     <form
       role="search"
       className="relative order-first min-w-0 flex-1 max-lg:basis-full lg:order-none lg:w-[320px] lg:flex-none"

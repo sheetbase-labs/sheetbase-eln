@@ -55,7 +55,7 @@ export interface FormulaWriteDeps {
   ) => Promise<QueryResult<T>>
   trustedWrite: (
     actor: string,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The write body is the JSON `apply_trusted_formula_write` accepts; that function's own contract names its keys.
+
     write: Record<string, unknown>,
   ) => Promise<JsonValue>
 }
@@ -154,7 +154,6 @@ export async function executeFormulaWrite(
 
   if (!targetMaps) throw new Error('Formula target map is unavailable.')
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type, anti-slop/no-known-value-widening -- The write body is assembled per operation from the parsed formula artifact and its replacement, and is handed straight to `apply_trusted_formula_write`.
   const write: Record<string, unknown> = {
     operation: input.operation,
     target: input.target,

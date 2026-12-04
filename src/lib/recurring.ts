@@ -292,7 +292,6 @@ export function describeRepeatRule(schedule: {
       const days = listWords(
         schedule.weekdays.map((d) =>
           t(
-            // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- Legacy unchecked copy lookup preserves missing numeric weekday keys, including their pseudo-locale fallback; the assertion does not establish a valid catalogue key.
             `projects.recurring.weekdaysShort.${d}` as 'projects.recurring.weekdaysShort.1',
           ),
         ),

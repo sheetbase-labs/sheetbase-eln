@@ -113,7 +113,6 @@ import { undoToast } from '#/lib/undo-toast'
 import { rich, t } from '#/copy'
 
 export const Route = createFileRoute('/samples/$sampleId')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the two accepted spellings are compared directly and nothing else is read.
   validateSearch: (search: Record<string, unknown>): { withdraw?: boolean } =>
     search.withdraw === true || search.withdraw === 'true'
       ? { withdraw: true }

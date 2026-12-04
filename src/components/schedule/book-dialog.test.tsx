@@ -20,7 +20,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { BookDialog } from './book-dialog'
 import type { ScheduleBooking, ScheduleInstrument } from './schedule-data'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `Link` needs a mounted router and this suite renders the dialog on its own; the double keeps the module's other exports and renders the anchor the assertions read.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,

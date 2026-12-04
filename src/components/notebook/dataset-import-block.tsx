@@ -82,7 +82,6 @@ export function DatasetImportBlockEditor({
   )
 
   useLayoutEffect(() => {
-    // react-doctor-disable-next-line react-doctor/no-prop-callback-in-effect -- The mounted import editor owns its draft/conflict lifetime; this committed status drives the document navigation guard, not parent draft state.
     onStatusChange?.(status)
   }, [status, onStatusChange])
 

@@ -118,7 +118,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 function matches(
   type: ExtensionField['type'],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Declared plugin fields enter here before execution; the selected primitive schema validates their representation. A json declaration retains its legacy acceptance of any defined value until the Python transport boundary checks serialization.
+
   value: unknown,
 ): boolean {
   switch (type) {
@@ -139,7 +139,7 @@ function matches(
 
 export function checkDeclaredValues(
   fields: readonly ExtensionField[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Declared values arrive from a plugin or its runner unparsed; this function is the boundary that checks every declared name and rejects the rest.
+
   value: unknown,
   what: 'input' | 'answer',
 ): NamedValues {
@@ -197,12 +197,10 @@ export function checkDeclaredValues(
   return out
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed run rejects with the runner's own value; the audit log records its message when it has one and its primitive text otherwise.
 function failureText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed Python run rejects with the runner's own value; an Error carries the refusal text and the refusal code is read from the runner's envelope.
 function pythonMessage(error: unknown): ExtensionRunError {
   const raw = error instanceof Error ? error.message : String(error)
 
@@ -938,7 +936,7 @@ export type HookOutcome =
 
 function columnValue(
   type: ExtensionColumnValueType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Python column answers are untrusted. Nullish values normalize to null; the declaration-specific schema rejects nonfinite numbers, malformed booleans and oversized/non-text values before rendering.
+
   value: unknown,
 ): string | number | boolean | null {
   if (value === null || value === undefined) return null
@@ -1085,7 +1083,6 @@ export async function runExtensionHook(
   const itemId = args.itemId
   const started = deps.now()
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused hook rejects with the runner's own value; failureText reads its message or primitive text for the change log.
   const record = (ok: boolean, error?: unknown) => {
     const failure = error === undefined ? {} : { error: failureText(error) }
 

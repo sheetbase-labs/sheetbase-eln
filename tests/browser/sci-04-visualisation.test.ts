@@ -155,7 +155,7 @@ test.describe('SCI-04 visualisation builder', () => {
         pathCount: el.querySelectorAll('path').length,
         snippet: el.innerHTML.slice(0, 800),
       }))
-    // eslint-disable-next-line no-console
+
     console.log(JSON.stringify(svgInfo))
     await expect(plot.locator('circle').first()).toBeVisible()
   })

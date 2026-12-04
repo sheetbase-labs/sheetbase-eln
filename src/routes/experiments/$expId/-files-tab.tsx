@@ -401,7 +401,7 @@ export function ExperimentFiles({ expId }: { expId: string }) {
       all
         .filter((f) => kind === 'all' || kindOf(f) === kind)
         .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- `kindOf` is a module-level function, so its identity never changes; `all` and `kind` are the only reactive inputs.
+
     [all, kind],
   )
 

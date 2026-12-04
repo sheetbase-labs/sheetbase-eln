@@ -55,7 +55,6 @@ function context(): LabToolContext {
     rpc: () => Promise.resolve([{ user_id: 'u-ada', name: 'Ada Lovelace' }]),
   }
 
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the instrument cards read through `list` and `rpc` only, which this stub answers.
   const client = stub as unknown as DataClient
 
   return {

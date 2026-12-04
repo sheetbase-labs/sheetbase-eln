@@ -124,7 +124,6 @@ export interface JobsRequest {
   volumeUnit?: 'ul' | 'nl' | 'ml'
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON enters untrusted and is decoded here with ordered, actionable request errors.
 export function parseJobsBody(raw: unknown): JobsRequest {
   const envelope = z.record(z.string(), z.unknown()).safeParse(raw)
 

@@ -464,9 +464,7 @@ function isInput<Schema extends z.ZodType, Value>(
 }
 
 const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Legacy frozen discriminators and source diagnostics recognize native objects and arrays, not only Zod's plain-object representation.
-    typeof value === 'object' && value !== null,
+  (value) => typeof value === 'object' && value !== null,
 )
 
 const embedInput = z.custom<{
@@ -528,7 +526,6 @@ const representationConfigInput = z.discriminatedUnion('kind', [
   }),
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public raw embed boundary immediately inspects the envelope, then validates identity and the canonical per-kind configuration in diagnostic order.
 export function validateRepresentationEmbed(input: unknown) {
   if (!isInput(embedInput, input)) {
     return { ok: false, errors: ['embed must be an object'] }

@@ -215,7 +215,6 @@ async function findSamples(
       .map((label) => `"${label.replaceAll(/[",()\\]/g, '')}"`)
       .join(',')
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches are read in order so the first record to claim a title keeps it.
     const rows = await client.list<{
       id: string
       identifier: string
@@ -237,7 +236,7 @@ async function findSamples(
 
 export async function buildPlateAssaysProposal(
   name: PlateAssaysProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

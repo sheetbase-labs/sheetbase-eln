@@ -80,7 +80,7 @@ function summarise(preview: UndoPreview): string[] {
 
 export async function runChangesReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is checked by recentChangesSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
@@ -159,7 +159,7 @@ function changesFrom(preview: UndoPreview): ProposalChange[] {
 
 export async function buildChangesProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<ChangesOutcome> {

@@ -149,7 +149,7 @@ function pad(value: number): string {
 
 export function coerceTimeOrDurationInput(
   logicalType: 'time' | 'duration',
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs, sheet cells and import cells arrive as raw text or JSON; anything that does not read is returned unchanged so validation fails closed.
+
   raw: unknown,
   // oxlint-disable-next-line anti-slop/no-unknown-returns -- The unread raw input is returned as it arrived.
 ): unknown {
@@ -166,7 +166,7 @@ export function coerceTimeOrDurationInput(
 
 export function displayTimeOrDuration(
   logicalType: 'time' | 'duration',
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored JSON values are shown as they are when they are not the expected shape.
+
   value: unknown,
 ): string {
   if (value === null || value === undefined) return ''

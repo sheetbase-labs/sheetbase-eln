@@ -90,7 +90,6 @@ export async function fetchBulkTargets(
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected bulk action may throw any JavaScript value; only recognized errors supply a message.
 export function describeBulkError(error: unknown): string {
   if (error instanceof DataClientError) {
     switch (error.code) {

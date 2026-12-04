@@ -40,7 +40,6 @@ export interface RpcCard<TTool extends string = string> {
   def: () => ProviderToolDef
 
   propose: (
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the card's own schema before any field is read.
     args: unknown,
     context: LabToolContext,
   ) => Promise<FeatureProposalOutcome>
@@ -100,7 +99,7 @@ export function rpcFamily(cards: ReadonlyArray<RpcCard>) {
     is: (name: string): boolean => byTool.has(name),
     build: (
       name: string,
-      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; each card parses them with its own schema.
+
       args: unknown,
       context: LabToolContext,
     ): Promise<FeatureProposalOutcome> => {

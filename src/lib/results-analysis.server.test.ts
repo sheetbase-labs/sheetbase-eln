@@ -13,14 +13,12 @@ import {
 
 const runPython = vi.hoisted(() => vi.fn())
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- request-auth opens the database connection at import; nothing here uses a session.
 vi.mock('./request-auth', () => ({
   realSessionAuthDeps: {},
   requestErrorResponse: () => new Response(null, { status: 500 }),
   resolveSessionAuth: async () => ({ ok: false }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the Python runner is a separate service; the analysis code is exercised by the plugin's own tests.
 vi.mock('./code-cells/run.server', async (importOriginal) => ({
   ...(await importOriginal<typeof RunServer>()),
   runPython,

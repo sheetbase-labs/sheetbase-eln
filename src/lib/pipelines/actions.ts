@@ -112,7 +112,6 @@ function validateRowLoop(
 }
 
 export function validatePipelineActions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public authoring boundary immediately decodes the raw list before accumulating each action's field diagnostics.
   value: unknown,
   available: readonly PipelineActionDefinition[] = PIPELINE_ACTIONS,
 ): string[] {

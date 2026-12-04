@@ -5,7 +5,6 @@ export class ByteChannel {
   private queued = 0
   private closed = false
 
-  // oxlint-disable-next-line anti-slop/no-known-value-widening
   private failure: unknown = null
   private cancelled = false
   private readWaiter: (() => void) | null = null
@@ -87,7 +86,6 @@ export class ByteChannel {
     this.readWaiter = null
   }
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   fail(error: unknown): void {
     this.failure = error ?? new Error('archive failed')
     this.readWaiter?.()

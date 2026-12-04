@@ -500,7 +500,6 @@ const GROUP_OBJECT_TYPES = new Map<string, string[]>([
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw router input is decoded here; invalid and non-string days remain absent.
 export function parseSearchDay(value: unknown): string | undefined {
   const day = z.string().safeParse(value)
 
@@ -819,7 +818,6 @@ function extractFromArrayField(
       // SAFETY: Only object/array membership is checked; payload field values remain raw, just as NotebookBlock's boundary contract specifies. Each requested key is decoded below, not the whole object.
       const obj = item as NotebookBlock['payload']
 
-      // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the historical second getter read and native join coercion after all requested fields are read; that value can differ from the first string read.
       const text = keys
         .flatMap((k) => {
           if (!z.string().safeParse(obj[k]).success) return []
@@ -834,18 +832,15 @@ function extractFromArrayField(
     .join(' ')
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Permissive text-extraction boundary, not JSON validation: native objects and scientific numeric values remain accepted.
 export function extractAllStrings(value: unknown): string {
   if (value === null || value === undefined) return ''
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- String leaves are returned unchanged; no coercion or finite-JSON constraint belongs in extraction.
   if (typeof value === 'string') return value
 
   if (Array.isArray(value)) {
     return value.map(extractAllStrings).filter(Boolean).join(' ')
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve native enumerable own-value/getter traversal; primitive non-strings fall through without coercion.
   if (typeof value === 'object') {
     return Object.values(value).map(extractAllStrings).filter(Boolean).join(' ')
   }

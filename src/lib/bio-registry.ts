@@ -28,10 +28,7 @@ export const PARENT_ROLES = [
 
 export type ParentRole = (typeof PARENT_ROLES)[number]
 
-export function asRole(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A link's `role` arrives as JSONB from the database; this is the decode boundary and `z.enum` decides what it is.
-  value: unknown,
-): ParentRole {
+export function asRole(value: unknown): ParentRole {
   return z.enum(PARENT_ROLES).catch('parent').parse(value)
 }
 
@@ -366,20 +363,13 @@ export async function readSequence(seq: ParsedSequence): Promise<SequenceInfo> {
   }
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
+export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
 const DUPLICATE_REFUSAL = z.object({ code: z.literal('SB012') })
 
-export function isDuplicateError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; the refusal code it carries decides.
-  error: unknown,
-): boolean {
+export function isDuplicateError(error: unknown): boolean {
   return DUPLICATE_REFUSAL.safeParse(error).success
 }
 

@@ -87,7 +87,6 @@ export function parseRequirement(
     : null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public validator is the untrusted authoring/HTTP boundary; schema failures must become the existing user-facing diagnostics.
 export function requirementErrors(requirements: unknown): string[] {
   const list = rawColumnsSchema.safeParse(requirements)
 
@@ -195,7 +194,6 @@ function columnErrors(
   return errors
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public validator decodes untrusted saved/HTTP contracts and returns all existing diagnostics instead of throwing.
 export function contractErrors(input: unknown): string[] {
   const parsed = rawObjectSchema.safeParse(input)
 

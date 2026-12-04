@@ -220,7 +220,7 @@ const label = (row: RecordRow) => `${row.identifier} · ${row.title}`
 
 function parse<T extends z.ZodType>(
   schema: T,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; this is the decoder that runs the tool's own schema before anything else reads them.
+
   args: unknown,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
@@ -242,7 +242,7 @@ const templateStartMistake = z
 
 export async function buildExperimentProposal(
   name: ExperimentProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; every case below decodes them with its own experiment schema before building a proposal.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<ExperimentOutcome> {

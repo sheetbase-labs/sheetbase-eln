@@ -194,7 +194,6 @@ function sheetLocalTouchCount(preview: SheetDefinitionUpgradePreview): number {
 }
 
 export function summarizeSheetDefinitionUpgradeImpact(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The preview arrives as stored JSON from the upgrade RPC; `parseSheetDefinitionUpgradePreview` below is the strict decode that throws before any typed value exists.
   preview: unknown,
 ): ReuseUpgradeImpactSummary {
   const parsed = parseSheetDefinitionUpgradePreview(preview)
@@ -338,7 +337,6 @@ export function summarizeSheetDefinitionUpgradeImpact(
 }
 
 export function summarizeNotebookTemplateUpgradeImpact(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The preview arrives as stored JSON from the upgrade RPC; `parseNotebookTemplateUpgradePreviewFromWire` below is the strict decode that throws before any typed value exists.
   preview: unknown,
 ): ReuseUpgradeImpactSummary {
   const parsed: NotebookUpgradePreview =

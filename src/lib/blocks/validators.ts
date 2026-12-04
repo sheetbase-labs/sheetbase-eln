@@ -32,7 +32,6 @@ export type BlockPayloadFields = z.infer<typeof blockFields>
 
 const nativeBlockObject = z.custom<BlockPayloadFields>(
   (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native container boundary: exclude null/arrays, retain inherited/accessor fields and identity without eager decoding or full payload validation.
     typeof value === 'object' && value !== null && !Array.isArray(value),
 )
 

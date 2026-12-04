@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RecordLink } from './record-link'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- A link needs a route tree to render; this suite drives the anchor the record link builds, without one.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,

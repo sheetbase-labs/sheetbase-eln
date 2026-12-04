@@ -351,7 +351,7 @@ function ColumnsEditor({
           ? failure.message
           : t('data.importFlow.fileColumns.failed'),
       )
-      // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- Creation and the awaited handoff keep the success lock to prevent duplicate writes. Request or handoff failure permits retry, not rollback of any completed writes.
+
       setBusy(false)
     }
   }

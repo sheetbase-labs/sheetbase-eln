@@ -53,7 +53,6 @@ export function useNotificationDestinations() {
   })
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- destinationName labels a destination in the kinds' summaries and in the notify body; it belongs with the destinations it names.
 export const destinationName = (d: Destination) =>
   d.description?.trim() || d.key
 

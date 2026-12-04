@@ -34,10 +34,7 @@ export function projectDatasetFilter(projectId: string): string {
 
 const PAGE_NUMBER = z.coerce.number().catch(Number.NaN)
 
-export function parseProjectPage(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A page arrives as raw URL text; this function is the boundary that turns it into a page number, and nothing below it reads the raw value.
-  value: unknown,
-): number {
+export function parseProjectPage(value: unknown): number {
   const parsed = PAGE_NUMBER.safeParse(value)
   const n = parsed.success ? parsed.data : Number.NaN
 

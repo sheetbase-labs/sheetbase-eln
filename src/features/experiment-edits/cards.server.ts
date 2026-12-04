@@ -443,11 +443,7 @@ interface Headed extends Built {
   summary: string
 }
 
-type Tool = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
-  env: Env,
-) => Promise<Headed | Failure>
+type Tool = (args: unknown, env: Env) => Promise<Headed | Failure>
 
 type Builder<S extends z.ZodType> = (
   input: z.infer<S>,
@@ -1671,7 +1667,7 @@ const BUILDERS: Record<ExperimentEditsProposeToolName, Tool> = {
 
 export async function buildExperimentEditsProposal(
   name: ExperimentEditsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

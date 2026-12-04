@@ -50,12 +50,10 @@ export function verificationCodeFor(digest: string | null): string | null {
 export function revisionPackageToDocument(
   pkg: RevisionPdfPackage,
 ): ClientPortalRecordDocument {
-  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
   const signatures = (pkg.signatures as PackageSignature[]).map((s) => ({
     id: signatureText.parse(s.id),
     revisionId: signatureText.parse(s.revision_id) || pkg.revision.id,
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     signerName: typeof s.signer_name === 'string' ? s.signer_name : null,
     signedAt: signatureText.parse(s.signed_at),
     signatureMeaning: signatureText.parse(s.signature_meaning),

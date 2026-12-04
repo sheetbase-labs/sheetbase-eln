@@ -72,7 +72,6 @@ export async function runBenchAction(
       if (action.experimentId) {
         for (const sample of made) {
           try {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each link names a sample just registered, and a refusal names the sample it stopped at.
             await linkExperimentToSample(client, action.experimentId, {
               identifier: sample.identifier,
               recordId: sample.id,
@@ -91,7 +90,6 @@ export async function runBenchAction(
         if (!sample) break
 
         try {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The samples were just registered in order, and each is filed before the next: a refusal names the sample it stopped at and leaves the earlier ones filed.
           await moveSampleToPosition(client, {
             recordId: sample.id,
             positionId,
@@ -120,7 +118,6 @@ export async function runBenchAction(
     case 'sample.move':
       for (const move of action.moves) {
         if (move.positionId) {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Moves are written one at a time: the first refusal stops the rest so a half-applied move is never reported as done.
           await moveSampleToPosition(client, {
             recordId: move.recordId,
             positionId: move.positionId,

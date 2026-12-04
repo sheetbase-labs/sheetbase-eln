@@ -157,7 +157,6 @@ function strParam(params: ChartRow, key: string, fallback: string): string {
 }
 
 function groupLabel(value: ChartValue): string {
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Group identity historically uses native String coercion for arrays and object-valued categories; JSON encoding would split or rename existing groups.
   return String(value)
 }
 

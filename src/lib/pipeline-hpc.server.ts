@@ -104,7 +104,7 @@ const refused = (message: string): ConnectionLookup => ({
 export function parseHpcConfig(
   key: string,
   baseUrl: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A connection's settings are JSON of any shape until this parses them.
+
   settings: unknown,
   token: string,
 ): ConnectionLookup {
@@ -870,7 +870,6 @@ export async function cancelRemoteJobsOfRun(
   )
 
   for (const job of jobs) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One job at a time: each cancel is a call to the cluster, and a refusal on one must not race the rest.
     const connection = await withTransaction((conn) =>
       deps.loadConnection(
         conn,

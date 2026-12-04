@@ -5,7 +5,6 @@ import { defaultHookStore } from './record-hooks.server'
 
 const execute = vi.hoisted(() => vi.fn())
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The hook store imports the database client inside each call, so `db.execute` is the only seam a unit test has; the query it is handed is what this suite asserts.
 vi.mock('#/db/client.server', () => ({ db: { execute } }))
 
 describe('the hook store', () => {

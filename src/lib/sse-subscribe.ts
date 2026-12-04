@@ -22,7 +22,7 @@ export interface ChangeEventRow {
   actor_user_id: string | null
   actor_credential_id: string | null
   client_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- `payload` is the `change_events.payload` JSONB column; its keys vary by entity type and the wire type already declares this same boundary.
+
   payload: Record<string, unknown>
   created_at: string
 }

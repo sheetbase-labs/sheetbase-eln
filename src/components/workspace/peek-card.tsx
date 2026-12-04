@@ -148,7 +148,7 @@ export function PeekCard({
     <div
       ref={ref}
       className="mx-peek"
-      // react-doctor-disable-next-line react-doctor/prefer-html-dialog -- A peek is a non-modal card anchored to the link it describes: a native dialog would trap focus and make the workspace inert, which is exactly what a peek must not do.
+
       role="dialog"
       aria-label={t('projects.peek.label', {
         name: target.identifier ?? target.title,

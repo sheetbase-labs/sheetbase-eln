@@ -196,7 +196,7 @@ const instant = (local: string, timeZone: string): string | null => {
 
 export async function buildStudiesProposal(
   name: StudiesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

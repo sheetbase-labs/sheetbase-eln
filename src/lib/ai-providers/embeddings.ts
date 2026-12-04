@@ -116,7 +116,7 @@ export function buildEmbeddingRequest(
 export function parseEmbeddingResponse(
   profile: ProviderProfile,
   texts: readonly string[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the provider's HTTP body arrives unparsed; the schema below is the decoder for it.
+
   json: unknown,
 ): EmbeddingResult {
   const payload = embeddingEnvelopeSchema.safeParse(json)

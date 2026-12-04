@@ -34,7 +34,6 @@ const MAX_GROUP_LABEL = 32
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/
 
-// oxlint-disable-next-line anti-slop/no-unknown-returns -- TanStack accessors return the cell's raw native value; textOf and compareCells are the coercion boundary.
 type Accessor<T> = (row: T, index: number) => unknown
 
 function accessorOf<T extends RowData>(
@@ -45,7 +44,6 @@ function accessorOf<T extends RowData>(
   if ('accessorKey' in column) {
     const key = String(column.accessorKey)
 
-    // oxlint-disable-next-line anti-slop/no-reflect-get -- A column's accessorKey names a field of the row type the table itself reads the same way.
     return (row) => Reflect.get(Object(row), key)
   }
 
@@ -63,7 +61,6 @@ function headerOf<T extends RowData>(
   return column.meta?.headerTitle
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw TanStack cell values; this is where they become a band's name.
 function textOf(value: unknown): string | undefined {
   if (value === null || value === undefined) return undefined
 
@@ -71,13 +68,11 @@ function textOf(value: unknown): string | undefined {
 
   if (value instanceof Date) return value.toISOString()
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Cells hold strings, numbers and booleans; String() is how the table itself names them.
   const text = String(value).trim()
 
   return text === '' ? undefined : text
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw TanStack cell values, read only to decide whether a column groups.
 function isMeasure(value: unknown): boolean {
   if (value instanceof Date) return true
 
@@ -142,7 +137,6 @@ function sortRow<T extends RowData>(
 ): Row<DataGridFeatures, T> {
   // SAFETY: A column's sortFn reads `original` and `getValue` of the rows it
 
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- A partial Row is all a sortFn reads (see above).
   return {
     original,
     index,

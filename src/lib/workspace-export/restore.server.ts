@@ -104,14 +104,12 @@ export async function extractArchive(
     // SAFETY: A file read stream without an encoding yields Buffer chunks.
     unzip.push(chunk as Uint8Array)
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition
     if (failure) throw failure
   }
 
   unzip.push(new Uint8Array(0), true)
   await Promise.all(writers)
 
-  // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (failure) throw failure
 }
 
@@ -156,14 +154,13 @@ async function insertTable(
     const present = new Set<string>()
 
     for (const line of batch) {
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       for (const key of Object.keys(JSON.parse(line) as object)) {
         if (columns.has(key)) present.add(key)
       }
     }
 
     const list = [...present].map(identifier).join(', ')
-    // react-doctor-disable-next-line react-doctor/raw-sql-injection-risk -- `target` and `list` are quoted identifiers built by `identifier()` from the archive's own table and column names; the row data is bound.
+
     await conn.query(
       `INSERT INTO ${target} (${list})
        SELECT ${list} FROM jsonb_populate_recordset(NULL::${target}, $1::jsonb)
@@ -227,7 +224,6 @@ export async function restoreWorkspaceArchive(input: {
     for (const table of manifest.tables) {
       if (!table.path || !table.sha256) continue
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       if ((await sha256Of(join(directory, table.path))) !== table.sha256) {
         throw new RestoreError(
           `${table.name} does not match its recorded hash.`,
@@ -240,10 +236,7 @@ export async function restoreWorkspaceArchive(input: {
     )
 
     for (const file of restorableFiles) {
-      if (
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
-        (await sha256Of(join(directory, file.path))) !== file.sha256
-      ) {
+      if ((await sha256Of(join(directory, file.path))) !== file.sha256) {
         throw new RestoreError(
           `File ${String(file.id)} does not match its recorded hash.`,
         )
@@ -306,7 +299,6 @@ export async function restoreWorkspaceArchive(input: {
       for (const file of restorableFiles) {
         const storageKey = file.path.replace(/^files\//, '')
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         if (await input.storage.head(storageKey)) continue
         const bytes = createReadStream(join(directory, file.path))
         // SAFETY: The unencoded file stream yields Buffer/Uint8Array chunks.

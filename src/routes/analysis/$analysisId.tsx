@@ -249,7 +249,6 @@ function ChartDiagnostics({
       {specCheck && !specCheck.ok ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
           {specCheck.errors.slice(0, 5).map((message, i) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A specification problem is its sentence; the list is ordered and has no other identity.
             <li key={i} className="text-warning-text">
               {message}
             </li>

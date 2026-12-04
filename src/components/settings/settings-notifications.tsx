@@ -104,7 +104,7 @@ export function SettingsNotifications() {
         const before = savedByEvent.get(row.eventType)
 
         if (matchesPreference(before, row)) continue
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Preserve fail-stop saves: a refused preference prevents later preference writes and the final timing write.
+
         await saveNotificationPreference(row)
       }
 

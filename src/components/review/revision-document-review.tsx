@@ -90,7 +90,6 @@ const LIVE_PREVIEW_BLOCK_TYPES = new Set([
 ])
 
 function isEntity(value: unknown): value is CanonicalRevisionEntity {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native object predicate: retain non-array class/inherited/accessor payloads without reconstruction or full payload validation.
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -131,17 +130,16 @@ function toPreviewBlock(
   return {
     id: String(block.id),
     recordId,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native discriminator: preserve the original check and second getter read, not validation of that second value.
+
     type: typeof block.type === 'string' ? block.type : 'unknown',
     payload,
     payloadSchemaVersion:
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
       typeof block.payloadSchemaVersion === 'number'
         ? block.payloadSchemaVersion
         : 0,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
+
     order: typeof block.order === 'number' ? block.order : 0,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
+
     version: typeof block.version === 'number' ? block.version : 0,
   }
 }
@@ -772,7 +770,6 @@ export function RevisionDocumentReview({
     if (element) focusChange(element)
   }, [anchors, focusCommentId])
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Approved native frozen identity display: preserve String coercion/custom hooks and exceptions without narrowing the accepted identity.
   const recordId = String(document.revision.record.id ?? '')
   const totalChanges = document.diff.changes.length
 

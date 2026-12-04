@@ -135,7 +135,7 @@ const STATUS_WORDS = { active: 'On', off: 'Off' } as const
 
 export async function buildPipelineConnectionProposal(
   name: PipelineConnectionProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PipelineConnectionOutcome> {

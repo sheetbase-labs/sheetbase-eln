@@ -99,7 +99,7 @@ function approval(seen: {
   canWithdraw: boolean
 }): PublishApproval {
   // SAFETY: a stand-in carrying every field these components read.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions
+
   return {
     ...seen,
     latest: seen.pending,

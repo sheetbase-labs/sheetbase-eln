@@ -21,7 +21,6 @@ const searchState = vi.hoisted<{
   current: { from: 'v-1', to: 'v-2' },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite drives the route's own paging with the params and search the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: { component?: React.ComponentType }) => ({
     useParams: () => ({ datasetId: 'ds-1' }),
@@ -36,7 +35,6 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Every read on this page goes through the shared client, which opens over the app's transport at import time; the double records the paging calls the assertions read.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,

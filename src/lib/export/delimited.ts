@@ -12,11 +12,9 @@ export interface ExportRow {
   rowId: string
   revision: number | string
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   values: Record<string, unknown>
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function formatCell(field: ExportField, value: unknown): string {
   if (value === null || value === undefined) return ''
 
@@ -26,7 +24,6 @@ export function formatCell(field: ExportField, value: unknown): string {
     if (value === false) return 'false'
   }
 
-  // oxlint-disable-next-line typescript/no-base-to-string
   return String(value)
 }
 

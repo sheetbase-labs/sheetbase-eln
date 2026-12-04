@@ -188,7 +188,6 @@ function MatchTable({
         </TableHeader>
         <TableBody>
           {preview.rows.map((row, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a preview row has no id of its own; the rows are a fixed sample, never reordered.
             <TableRow key={index}>
               {row.map((cell, cellIndex) => (
                 <TableCell
@@ -335,7 +334,6 @@ function trimmed(
   }
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel owns the run, its result and every line it draws from the one result.
 export function DryRunPanel({
   workspaceId,
   recipe,
@@ -362,7 +360,6 @@ export function DryRunPanel({
   const [result, setResult] = useState<DryRunResult | null>(null)
   const recipeKey = JSON.stringify(recipe)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- a dry run reads a temporary copy and writes nothing, so no cached read changes.
   const run = useMutation({
     mutationFn: async (): Promise<DryRunResult> => {
       const latest = snapshot.data
@@ -565,7 +562,6 @@ function WouldHappen({
           datasetName,
         ).map((item, index) => (
           <li
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a line of what would happen has no id; the list is rebuilt whole from the recipe.
             key={index}
             className="grid min-h-8 grid-cols-[22px_1fr_auto] items-center gap-2 border-b border-border-subtle text-[12px] last:border-b-0"
           >

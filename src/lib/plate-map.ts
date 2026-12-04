@@ -222,7 +222,6 @@ export function isValidWellCode(
 }
 
 const objectInput = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Plate validation accepts native objects without enumerating properties or reading getters; permission errors also historically accept arrays, but not functions.
   (value) => typeof value === 'object' && value !== null,
 )
 
@@ -607,7 +606,7 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     ) {
       const ref = sampleRef
       const repKey = well.replicate ?? 0
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Malformed replicates still participate in ordered duplicate diagnostics using native template coercion, including its string hint and symbol failures.
+
       const key = `${ref.recordId}:${role}:${repKey}`
 
       const indices = assignmentMap.get(key)
@@ -692,7 +691,7 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
           errors.push({
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
-            // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Preserve native unit coercion in diagnostics for malformed volumes; JSON formatting changes reported evidence and symbol failures.
+
             message: `volume ${vol.value} ${vol.unit ?? ''} is below minimum ${volMin}`,
           })
         }
@@ -701,7 +700,7 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
           errors.push({
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
-            // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Preserve native unit coercion in diagnostics for malformed volumes; JSON formatting changes reported evidence and symbol failures.
+
             message: `volume ${vol.value} ${vol.unit ?? ''} exceeds maximum ${volMax}`,
           })
         }

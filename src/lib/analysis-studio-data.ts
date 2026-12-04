@@ -338,7 +338,6 @@ const analysisSpecCountsSchema = z
   .partial()
 
 export function validateAnalysisSpec(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A persisted or pasted spec is diagnosed as it is; requiring callers to prevalidate would move the same errors behind a different contract.
   spec: unknown,
   resultRowCount = 0,
 ): { ok: true } | { ok: false; errors: string[] } {

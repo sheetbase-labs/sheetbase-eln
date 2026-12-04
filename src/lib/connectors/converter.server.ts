@@ -44,7 +44,6 @@ function converterSource(): Promise<string> {
 const textSchema = z.string().catch('')
 const objectSchema = pipelineJsonObjectSchema.catch({})
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JavaScript rejection reasons are untrusted; only the two checked error classes are translated.
 function fail(error: unknown): never {
   if (error instanceof ConverterError) throw error
 

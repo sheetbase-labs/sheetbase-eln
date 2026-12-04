@@ -18,11 +18,7 @@ const wholeNumber = z.union([z.bigint(), z.number()])
 const finiteNumber = z.number().finite()
 const instant = z.union([z.number(), z.date()])
 
-function isoOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A value read from Arrow arrives as whatever the vector holds.
-  value: unknown,
-  length: number | undefined,
-): string | null {
+function isoOf(value: unknown, length: number | undefined): string | null {
   const parsed = instant.safeParse(value)
 
   if (!parsed.success) return null
@@ -33,7 +29,7 @@ function isoOf(
 
 function lakeValue(
   type: LakeType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A value read from Arrow arrives as whatever the vector holds; this is where it is made JSON.
+
   value: unknown,
 ): LakeValue {
   if (value === null || value === undefined) return null

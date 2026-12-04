@@ -242,7 +242,6 @@ describe('the workspace settings cards', () => {
 
     await expect(
       runWorkspaceSettingsAction(
-        // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the runner only calls `rpc`.
         client as unknown as Parameters<typeof runWorkspaceSettingsAction>[0],
         {
           kind: 'workspace_settings.access',

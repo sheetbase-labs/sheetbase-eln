@@ -301,7 +301,7 @@ async function findGroup(
 
 export async function buildPeopleProposal(
   name: PeopleProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case parses them with its own proposal schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PeopleOutcome> {

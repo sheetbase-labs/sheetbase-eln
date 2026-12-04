@@ -64,10 +64,7 @@ function importFacts(
   ]
 }
 
-function cellText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A cell holds whatever JSON the stored table has; the scalar checks below decide its display form.
-  value: unknown,
-): string {
+function cellText(value: unknown): string {
   if (value == null) return '—'
 
   const numeric = CELL_NUMBER.safeParse(value).data

@@ -77,7 +77,6 @@ export function defineBlocks<const T extends readonly BlockDeclaration[]>(
 const summaryString = z.string()
 
 const nativeSummaryObject = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native summary container includes arrays and inherited/accessor objects; establish only object membership without reading or copying fields.
   (value) => typeof value === 'object' && value !== null,
 )
 
@@ -160,12 +159,12 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       linkType: 'general',
       label: '',
     }),
-    /* oxlint-disable typescript/no-base-to-string, typescript/restrict-template-expressions -- Approved native summary interpolation: preserve string-hint coercion, Symbol refusal, repeated reads and native throws rather than reinterpreting raw values. */
+
     summary: (payload) =>
       `${payload.linkType ?? 'general'}: ${payload.targetKind ?? ''} ${
         payload.targetIdentifier ?? ''
       }${payload.label ? ` — ${payload.label}` : ''}`,
-    /* oxlint-enable typescript/no-base-to-string, typescript/restrict-template-expressions */
+
     validate: validateLinkedRecord,
   },
   {
@@ -218,7 +217,6 @@ export const BLOCK_DECLARATIONS = defineBlocks([
     editable: true,
     defaultPayload: () => ({}),
     summary: (payload) =>
-      // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- Approved native title interpolation: retain truthiness, string-hint coercion, Symbol refusal and throws without added decoding.
       `${payload.title || t('notebook.blockRegistry.analysis')}${payload.frozen ? t('notebook.blockRegistry.frozenSuffix') : ''}`,
     validate: validateAnalysis,
   },
@@ -329,7 +327,6 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       `${t('notebook.blockRegistry.pipelineOutputLabel')}${
         payload.runId
           ? t('notebook.blockRegistry.runId', {
-              // oxlint-disable-next-line typescript/no-base-to-string -- Approved explicit String conversion accepts Symbol and preserves custom coercion/throws before the original eight-character truncation.
               runId: String(payload.runId).slice(0, 8),
             })
           : ''

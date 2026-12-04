@@ -383,7 +383,7 @@ async function datasetBlockers(
 
 export async function runBlockersReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is checked by blockersReadSchema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<Result> {

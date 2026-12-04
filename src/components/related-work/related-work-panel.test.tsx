@@ -14,7 +14,6 @@ function render(ui: ReactElement) {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The router's Link is bound to the generated route tree at import time; this suite renders the panel's own markup, so the boundary supplies the anchor it draws.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
@@ -30,7 +29,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `useRelatedWork` reads links from the database; this suite is about the panel's rendering contract, so the module boundary replaces the query hook with a scripted one.
 vi.mock('#/lib/related-work', async (importOriginal) => {
   const actual = await importOriginal<typeof RelatedWork>()
 

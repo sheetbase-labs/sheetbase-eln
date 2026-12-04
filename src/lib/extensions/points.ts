@@ -157,9 +157,7 @@ const operationField = z.object({
   unit: z.string().trim().min(1).max(24).optional(),
 })
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- This guard only admits raw declaration objects, not typed domain values. Each owner parser checks their fields before constructing a declaration; malformed objects are covered by manifest.test.ts.
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This is the raw object boundary: null and arrays must be rejected before enumerating unknown declaration fields. It makes no claim about the values of those fields.
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -177,7 +175,7 @@ export function text(
 export function fieldList(
   where: string,
   label: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Plugin operation fields enter here; the bounded array and operationField schemas reject malformed fields before returning typed declarations.
+
   value: unknown,
   errors: string[],
 ): ExtensionField[] | null {
@@ -258,7 +256,7 @@ export function fieldList(
 
 export function runner(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Python runner declarations cross the manifest boundary here; kind and entry schemas reject malformed values before constructing a runner.
+
   value: unknown,
   errors: string[],
 ): ExtensionRunner | null {
@@ -290,7 +288,7 @@ export function runner(
 
 export function head(
   point: ExtensionRunnerPoint,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This parses the shared manifest identity; id is checked before duplicate/title/description errors to retain the author-facing contract.
+
   entry: unknown,
   seen: Set<string>,
   errors: string[],
@@ -336,7 +334,7 @@ export function head(
 
 export function list(
   point: ExtensionRunnerPoint,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The contribution-list boundary first parses a bounded array, then admits only raw objects; each point parser constructs its typed declarations from those objects.
+
   value: unknown,
   errors: string[],
 ) {
@@ -371,7 +369,7 @@ const operationSetting = z.strictObject({
 
 function operationSettings(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A raw manifest list; each entry is decoded by operationSetting and duplicate names are refused before it is returned.
+
   value: unknown,
   errors: string[],
 ): ExtensionOperationSetting[] | null {
@@ -407,7 +405,6 @@ function operationSettings(
 }
 
 export function parseOperations(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public manifest boundary delegates immediately to the bounded list parser, then parses identity, fields and runner before returning an operation (manifest.test.ts).
   value: unknown,
   errors: string[],
 ): ExtensionOperationDeclaration[] | null {
@@ -489,7 +486,6 @@ function sharedSettingsAgree(
 }
 
 export function parseAnalysisKinds(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public manifest boundary parses the raw list, identity, named input/result columns and chart references before returning an analysis kind (manifest.test.ts).
   value: unknown,
   errors: string[],
 ): ExtensionAnalysisKindDeclaration[] | null {

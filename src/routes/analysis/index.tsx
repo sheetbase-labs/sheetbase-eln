@@ -50,10 +50,8 @@ import { fetchDatasetSummaries } from '#/lib/dataset-explorer-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 export const Route = createFileRoute('/analysis/')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; analysisSearchSchema decodes every key this route reads.
-    search: Record<string, unknown>,
-  ): AnalysisSearch => analysisSearchSchema.parse(search),
+  validateSearch: (search: Record<string, unknown>): AnalysisSearch =>
+    analysisSearchSchema.parse(search),
   component: AnalysisHome,
 })
 

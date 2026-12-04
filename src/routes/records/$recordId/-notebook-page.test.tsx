@@ -43,7 +43,6 @@ const TestRouterContext = createContext<{
   navigate: ReturnType<typeof vi.fn>
 }>({ location: { search: {}, hash: '' }, navigate: vi.fn() })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the notebook page imports the sheet grid directly, and the suite drives the grid's selection callback through a props recorder instead of rendering a Handsontable grid.
 vi.mock('#/components/sheet/sheetbase-grid', () => ({
   SheetbaseTableGrid: (props: SheetbaseGridProps) => {
     gridRender(props)
@@ -57,7 +56,6 @@ vi.mock('#/components/sheet/sheetbase-grid', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page reads calculation results through this module's shared client at import time; only that one read is replaced so the editor stays real and the suite stays offline.
 vi.mock('#/lib/sheet-local-data', async (importOriginal) => ({
   ...(await importOriginal()),
   readSheetInstanceCalculationResults: vi
@@ -65,7 +63,6 @@ vi.mock('#/lib/sheet-local-data', async (importOriginal) => ({
     .mockResolvedValue({ results: [] }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page takes its route context, params, search and navigation from the router at import time, so the router's factories are the only seam a unit test has; every other export stays real.
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: async () => {} }),
   getRouteApi: () => ({
@@ -114,7 +111,6 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the dialog itself is exercised elsewhere; this suite only needs the header's trigger to mount without opening the real submit flow.
 vi.mock('#/components/notebook/submit-notebook-dialog', () => ({
   SubmitNotebookDialog: ({ recordId }: { recordId: string }) => (
     <div role="dialog" aria-label={`Submit ${recordId}`} />
@@ -123,7 +119,6 @@ vi.mock('#/components/notebook/submit-notebook-dialog', () => ({
 
 const signatureToGive = vi.hoisted(() => ({ value: true }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the signing dialog and its signature read are exercised elsewhere; this suite only needs the header's trigger and its availability.
 vi.mock('#/components/notebook/sign-notebook-dialog', () => ({
   useHasSignatureToGive: () => signatureToGive.value,
   SignNotebookDialog: ({ revisionId }: { revisionId: string }) => (

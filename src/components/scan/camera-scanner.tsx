@@ -225,7 +225,6 @@ export function CameraScanner({
     latest.current = { onScan, onValueChange, formats }
   }, [onScan, onValueChange, formats])
 
-  // react-doctor-disable-next-line react-doctor/no-set-state-after-await-in-effect -- the effect's cleanup sets `stopped`, which its control-flow analysis cannot see through a closure object; the stream and timer it starts are released by that cleanup.
   useEffect(() => {
     if (session === 0) return
     const stopped = { current: false }
@@ -284,7 +283,6 @@ export function CameraScanner({
 
       let reported: string | null = null
 
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       while (!stopped.current) {
         const codes = await decoder.detect(element).catch(() => [])
 

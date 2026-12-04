@@ -65,7 +65,6 @@ type JsonObject = { [key: string]: Json }
 function kindOf(value: Json | undefined): 'text' | 'list' | 'object' | 'other' {
   if (Array.isArray(value)) return 'list'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A JSON value has no schema beyond its own shape; this reads it once for every walker below.
   const kind = typeof value
 
   if (kind === 'string') return 'text'
@@ -87,7 +86,6 @@ const bodyText = (body: PipelineWebCall['body']): string =>
   body === undefined ? '' : JSON.stringify(body)
 
 export function webCallProblem(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored step is checked by webCallSchema in the first line.
   raw: unknown,
   parameters: readonly string[],
 ): { field: string; message: string } | null {

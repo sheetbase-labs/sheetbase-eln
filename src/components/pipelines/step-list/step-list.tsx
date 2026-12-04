@@ -45,8 +45,6 @@ import { StepMenu, StepRow, runStateStatus } from './step-row'
 import { destinationName, useNotificationDestinations } from './step-bodies'
 import { usePipelineEditor } from './use-pipeline-editor'
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the list draws the Starts, the Inputs, every step and the Output against one selection and one draft.
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the list owns drag and drop, selection and every row kind; its rows are already split out.
 export function StepList() {
   const editor = usePipelineEditor()
   const fileInput = useRef<HTMLInputElement>(null)

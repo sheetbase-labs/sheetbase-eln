@@ -446,7 +446,6 @@ async function writeFiles(
   }
 
   for (const chunk of chunks) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Writes stay in order and bounded in memory: each chunk's Parquet file is uploaded before the next is built.
     const parquet = await writeLakeParquet(columns, chunk)
     const name = `ducklake-${randomUUID()}.parquet`
     await deps.storage.putStream(

@@ -155,17 +155,13 @@ const textParam = z.string().optional().catch(undefined)
 
 const namedParam = z.string().min(1).optional().catch(undefined)
 
-function pickSampleContext(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values; parseCreateContext decodes every one it reads.
-  search: Record<string, unknown>,
-) {
+function pickSampleContext(search: Record<string, unknown>) {
   const { project, experiment, returnTo } = parseCreateContext(search)
 
   return { project, experiment, returnTo }
 }
 
 export const Route = createFileRoute('/samples')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded by the schemas below or by parseCreateContext before use.
   validateSearch: (search: Record<string, unknown>): SamplesSearch => ({
     ...pickSampleContext(search),
     q: textParam.parse(search.q),
@@ -548,7 +544,6 @@ function reportRegisteredSample(
   )
 
   if (experimentId && !linkError) {
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This runs from the create mutation's own callback, never while the page renders.
     void navigate({
       href:
         returnTo ?? `/experiments/${encodeURIComponent(experimentId)}/samples`,
@@ -557,7 +552,6 @@ function reportRegisteredSample(
     return
   }
 
-  // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This runs from the create mutation's own callback, never while the page renders.
   void navigate({
     to: '/samples/$sampleId',
     params: { sampleId: created.id },
@@ -828,7 +822,7 @@ function SamplesList() {
 
   usePageCreate(
     'sample',
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- Only the top bar's New button calls this, from its click handler.
+
     () => navigate({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
     canWrite,
   )

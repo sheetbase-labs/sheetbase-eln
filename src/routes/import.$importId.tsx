@@ -6,7 +6,6 @@ import type { ImportSearch } from '#/components/import/import-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
 export const Route = createFileRoute('/import/$importId')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; parseImportSearch decodes every value before use.
   validateSearch: (search: Record<string, unknown>): ImportSearch =>
     parseImportSearch(search),
   beforeLoad: async ({ context: rootContext, location }) => {

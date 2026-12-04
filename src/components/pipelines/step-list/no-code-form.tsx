@@ -158,11 +158,7 @@ function ConditionRows({
           </BoardSelect>
         ) : null}
         {form.conditions.map((condition, index) => (
-          <div
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Conditions are edited in place and reordered never, so their position is their identity.
-            key={index}
-            className="flex flex-wrap items-center gap-1.5"
-          >
+          <div key={index} className="flex flex-wrap items-center gap-1.5">
             <BoardInput
               list={listId}
               mono
@@ -326,11 +322,7 @@ function JoinFields({
       <Row label={t('data.stepList.whereMatches')}>
         <div className="flex flex-col gap-1.5">
           {form.keys.map((key, index) => (
-            <div
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Join keys are edited in place and never reordered, so their position is their identity.
-              key={index}
-              className="flex flex-wrap items-center gap-1.5"
-            >
+            <div key={index} className="flex flex-wrap items-center gap-1.5">
               <BoardInput
                 list={listId}
                 mono
@@ -453,10 +445,7 @@ function CalculateFields({
           className="pb-expr"
         >
           {form.terms.map((term, index) => (
-            <Fragment
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Formula terms are edited in place, so their position is their identity.
-              key={index}
-            >
+            <Fragment key={index}>
               {index > 0 ? (
                 <select
                   className="op"
@@ -595,11 +584,7 @@ function RangeFields({
       <Row label={t('data.stepList.checkColumns')}>
         <div className="flex flex-col gap-1.5">
           {form.ranges.map((range, index) => (
-            <div
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Ranges are edited in place and never reordered, so their position is their identity.
-              key={index}
-              className="flex flex-wrap items-center gap-1.5"
-            >
+            <div key={index} className="flex flex-wrap items-center gap-1.5">
               <BoardInput
                 list={listId}
                 mono

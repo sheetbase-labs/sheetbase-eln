@@ -18,7 +18,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at import time; this suite renders the Results tab on its own with the route params the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: FileRouteOptions) => ({
     useParams: () => ({ expId: 'exp-1' }),
@@ -30,7 +29,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route reads through the module-level notebook client, which has no injection point; the double answers every read the tab makes so the display-id filter it sends can be asserted.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,

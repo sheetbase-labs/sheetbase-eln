@@ -325,7 +325,6 @@ function useRegistryStarters() {
       for (const starter of STARTER_REGISTRIES) {
         if (!wanted.has(starter.key)) continue
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Starters are created in the declared order and a failure stops the rest, so the list never ends up half set up out of order.
         await createStarterRegistry(client, starter)
       }
     },

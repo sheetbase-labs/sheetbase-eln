@@ -59,10 +59,8 @@ function shortText(value: string, limit = 60): string {
 function previewValue(value: OfflineJsonValue | undefined): string {
   if (value === null || value === undefined) return 'empty'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dispatch stored JSON values without changing their native preview conversion.
   if (typeof value === 'string') return shortText(value, 40)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Keep native JSON.stringify output and refusal rather than re-decoding the stored value.
   if (typeof value === 'object') return shortText(JSON.stringify(value), 40)
 
   return String(value)
@@ -72,21 +70,17 @@ function blockTypeLabel(type: string): string {
   return type.replace(/_/g, ' ')
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw block payloads first use the canonical rich-text parser; fallback traverses original native objects, not a schema-validated copy.
 export function blockPayloadSummary(payload: unknown): string {
   if (isRichTextPayload(payload)) return richTextToPlainText(payload)
   const found: string[] = []
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Native recursive enumeration preserves accessors, key order and thrown errors; it is not schema validation.
   const walk = (value: unknown, depth: number) => {
     if (found.length >= 4 || depth > 4) return
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Read text in place without coercing native nonstring values into fabricated summary facts.
     if (typeof value === 'string') {
       if (value.trim() && !/^[0-9a-f-]{20,}$/i.test(value)) found.push(value)
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item, depth + 1)
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve Object.entries on the original native object, including accessor order and failures.
     } else if (value && typeof value === 'object') {
       for (const [key, item] of Object.entries(value)) {
         if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
@@ -169,7 +163,6 @@ export function canEditBlockOffline(type: string): boolean {
   return OFFLINE_EDITABLE_BLOCK_TYPES.has(type)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This raw boundary immediately delegates acceptance to the canonical isRichTextPayload parser.
 export function losslessPlainText(payload: unknown): string | null {
   if (!isRichTextPayload(payload)) return null
   const text = richTextToPlainText(payload)

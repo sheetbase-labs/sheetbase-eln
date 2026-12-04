@@ -17,7 +17,6 @@ export const SEARCH_SORTS = ['relevance', 'updated', 'created'] as const
 
 export type SearchSort = (typeof SEARCH_SORTS)[number]
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function parseSearchSort(value: unknown): SearchSort | undefined {
   return value === 'updated' || value === 'created' ? value : undefined
 }
@@ -103,7 +102,6 @@ export function encodeFilter(
 
 const compactObject = z.custom<Record<string, ConditionNode['value']>>(
   (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     typeof value === 'object' && value !== null && !Array.isArray(value),
 )
 
@@ -112,7 +110,6 @@ type MutableCondition = {
 }
 
 function expand(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   raw: unknown,
   path: string,
   depth: number,
@@ -123,11 +120,9 @@ function expand(
   if (!parsed.success) return undefined
   const body = parsed.data
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof body.g === 'string') {
     if (depth >= FILTER_MAX_DEPTH) return undefined
 
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     if (!COMBINATORS.includes(body.g as Combinator)) return undefined
 
     if (!Array.isArray(body.k)) return undefined
@@ -143,13 +138,11 @@ function expand(
       type: 'group',
       id: `n${path}`,
 
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       combinator: body.g as Combinator,
       children,
     }
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
   if (typeof body.f !== 'string' || typeof body.o !== 'string') return undefined
   const operator = normaliseOperator(body.o)
 
@@ -168,7 +161,6 @@ function expand(
   return condition
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function decodeFilter(raw: unknown): GroupNode | undefined {
   let parsed: unknown = raw
 
@@ -191,7 +183,6 @@ export function decodeFilter(raw: unknown): GroupNode | undefined {
     : { type: 'group', id: 'n', combinator: 'AND', children: [node] }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export function normaliseFilterParam(raw: unknown): FilterParam | undefined {
   return encodeFilter(decodeFilter(raw))
 }

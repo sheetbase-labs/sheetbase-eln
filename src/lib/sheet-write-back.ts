@@ -146,7 +146,6 @@ export function resolveSheetWriteTarget(input: {
 
 const thrownErrorSchema = z.looseObject({ code: z.coerce.string().optional() })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; this function is the decoder that turns one into a SheetCellWriteError.
 export function sheetCellWriteError(error: unknown): SheetCellWriteError {
   const coded = thrownErrorSchema.safeParse(error)
   const code = coded.success ? (coded.data.code ?? '') : ''
@@ -405,7 +404,6 @@ export async function writeSheetCells(
       }),
     )
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Groups are validated and committed one at a time; a refusal must stop the remaining groups before they are written.
     const validated = await client.rpc<{
       ok?: boolean
       errors?: Array<{ code: string }>
@@ -441,7 +439,6 @@ export async function writeSheetCells(
 
     const t = group[0].target
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Record writes run in order so a refusal on one record stops the rest instead of committing half a range.
     await client.rpc('update_record_custom_fields', {
       p_record_id: recordId,
       p_expected_metadata_version: t.expectedMetadataVersion,

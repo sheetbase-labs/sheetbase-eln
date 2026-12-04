@@ -77,12 +77,10 @@ export function useMaterialSafety(recordId: string) {
   })
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- sheetHref builds the record’s sheet link and is imported beside the panel; it is part of this section’s contract.
 export function sheetHref(fileRecordId: string): string {
   return `/api/files/${encodeURIComponent(fileRecordId)}/download`
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the section renders its own read view and form states together; splitting them would duplicate the safety contract.
 export function MaterialSafetySection({
   recordId,
   name,
@@ -193,7 +191,6 @@ interface PickedSheet {
   name: string
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the dialog owns the whole edit form: pictograms, signal word, statements and the safety sheet.
 function SafetyEditDialog({
   recordId,
   name,

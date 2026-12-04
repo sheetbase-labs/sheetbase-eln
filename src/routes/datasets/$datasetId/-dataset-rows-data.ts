@@ -306,7 +306,6 @@ function visibleRows(
     if (!needle) return true
 
     return Object.values(row.values).some((value) =>
-      // oxlint-disable-next-line typescript/no-base-to-string -- Row search has always matched each cell's native String form, including `null`, `undefined` and object coercion; the search box finds what the grid shows.
       String(value).toLowerCase().includes(needle),
     )
   })

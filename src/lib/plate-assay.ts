@@ -103,7 +103,6 @@ export function defaultAssayConfig(): PlateAssayConfig {
 
 const objectInput = z.custom<object>(
   (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Stored assay settings historically accept native nonarray objects without copying metadata or eagerly reading getters.
     typeof value === 'object' && value !== null && !Array.isArray(value),
 )
 

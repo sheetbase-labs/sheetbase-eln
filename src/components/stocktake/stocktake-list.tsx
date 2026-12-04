@@ -69,7 +69,6 @@ interface PlaceOption {
   label: string
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the storage-tree walk is unit-tested without rendering the list.
 export function placeOptions(tree: StorageTree): PlaceOption[] {
   const hasBox = new Map<string, boolean>()
 

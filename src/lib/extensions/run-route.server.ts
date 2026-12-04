@@ -156,17 +156,13 @@ export async function largestDataLimitBytes(
   return Math.round(mb * 1024 * 1024)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A response body is whatever a plugin route serialises; this helper only sets the status and no-store header.
 export const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export const refuse = (status: number, message: string) =>
   reply({ error: message }, status)
 
-export function failure(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is untyped by definition; a run's typed error is mapped below and anything else becomes a generic refusal.
-  error: unknown,
-): Response {
+export function failure(error: unknown): Response {
   if (error instanceof ExtensionRunError) {
     const status =
       error.code === 'not_installed' || error.code === 'not_declared'

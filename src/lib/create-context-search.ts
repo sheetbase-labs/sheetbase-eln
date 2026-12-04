@@ -27,7 +27,6 @@ const inAppPath = z
       value.startsWith('/') && !value.startsWith('//') && !value.includes('\\'),
   )
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A `returnTo` arrives from a URL or a task record; this decodes it through `inAppPath` and returns only in-app paths.
 export function safeReturnTo(value: unknown): string | undefined {
   const path = inAppPath.safeParse(value)
 
@@ -35,7 +34,6 @@ export function safeReturnTo(value: unknown): string | undefined {
 }
 
 export function parseCreateContext(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded by contextId or safeReturnTo before use.
   search: Record<string, unknown>,
 ): CreateContextSearch {
   const out: CreateContextSearch = {}

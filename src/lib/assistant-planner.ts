@@ -134,7 +134,6 @@ const looseArgs = z.looseObject({
 const STRAY_MARKUP = /<\/?(?:parameter|summary|invoke|function_calls?)\b/i
 
 export function tidyPlanArgs(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; the loose schema below parses what it needs and the plan schema checks the rest.
   args: unknown,
 ): { ok: true; args: unknown } | { ok: false; message: string } {
   if (STRAY_MARKUP.test(JSON.stringify(args ?? null)))

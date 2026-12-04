@@ -40,7 +40,6 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page builds its route with the router's createFileRoute at import time, so the route's context and navigation are the only seam a unit test has; every other router export stays real.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof router>()
 
@@ -62,7 +61,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page reads through the shared notebookDataClient module instance and takes no client parameter, so that client is the only seam; the test asserts the queries and RPCs the real hooks issue.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: { list: mocks.list, rpc: mocks.rpc },
 }))

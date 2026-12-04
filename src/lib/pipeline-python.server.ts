@@ -312,7 +312,6 @@ function serialize(input: PythonTransformInput): string {
   let body: string
 
   try {
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON.stringify supplies raw post-toJSON nodes; reject unsupported values without cloning scientific keys.
     body = JSON.stringify(input, (_key, value: unknown) => {
       serializationNodeSchema.parse(value)
 

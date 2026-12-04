@@ -6,7 +6,6 @@ const authReplySchema = z.object({
   headers: z.instanceof(Headers).optional().catch(undefined),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This function is the boundary that decodes the framework's untyped hook return value, so the raw value has to arrive here.
 export function authOutcome(returned: unknown): string {
   const reply = authReplySchema.safeParse(returned)
 

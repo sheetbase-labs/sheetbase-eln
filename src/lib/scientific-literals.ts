@@ -94,7 +94,6 @@ function timestampSerial(value: string) {
   if (!match)
     throw new Error('Timestamp must be RFC 3339 with an explicit offset.')
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const milliseconds = Number((match[7] ?? '').padEnd(3, '0'))
 
   let instant = utc(
@@ -145,7 +144,7 @@ function safeNumber(text: string, integer: boolean) {
 
 export function encodeScientificLiteral(
   type: ScientificLogicalType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw literal codec boundary: each logical type below applies its historical native String coercion or exact Boolean check without restricting scientific input beforehand.
+
   value: unknown,
 ): ScientificScalar {
   if (value === null || value === undefined) return null
@@ -186,10 +185,7 @@ function timeSerial(value: string) {
   return (hours * 3_600 + minutes * 60 + seconds) / 86_400
 }
 
-function durationSeconds(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw literal boundary; anything other than a stored seconds value is refused.
-  value: unknown,
-) {
+function durationSeconds(value: unknown) {
   if (!isNumber(value) || parseDuration(value) === null)
     throw new Error('Duration must be a number of seconds, zero or more.')
 
@@ -221,7 +217,7 @@ const isoTimestamp = (serial: number) =>
 
 export function decodeScientificResult(
   type: ScientificLogicalType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Engine outputs enter here before logical SQL-target validation; schema-backed scalar checks below preserve ordered type-specific VALUE diagnostics for malformed native results.
+
   value: unknown,
   categoryOptionIds?: readonly string[],
 ): LiteralCodecResult {

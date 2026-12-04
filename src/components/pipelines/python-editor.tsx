@@ -489,7 +489,6 @@ type TestOutcome =
 
 function sampleHint(alias: string): string {
   return t('data.pythonEditor.pasteCsvHeaderRow', {
-    // copy-ignore-next-line
     sample: `[{"${alias === 'previous' ? 'column' : 'value'}": 1}]`,
   })
 }

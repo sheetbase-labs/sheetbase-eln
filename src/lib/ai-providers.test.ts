@@ -46,7 +46,6 @@ const localProfile: ProviderProfile = {
   },
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Fixture JSON is written inline per test; JSON.stringify is the encoder, not a domain decode.
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,

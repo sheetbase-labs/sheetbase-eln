@@ -197,7 +197,6 @@ function cleanSql(raw: string): string {
     .trim()
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Model JSON defaults enter here untrusted and are normalized to the selected parameter's primitive contract.
 function coerceDefault(type: ParameterType, value: unknown) {
   if (value === undefined || value === null || value === '') return undefined
 

@@ -1203,7 +1203,6 @@ function EditorDialogs({ editor }: { editor: ModelEditorState }) {
 }
 
 function categoryMetadata(category: DatasetSchemaFieldInput['category']) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The canonical decoder establishes legacy string labels or typed category metadata; labels carry no options.
   return typeof category === 'string' ? {} : (category ?? {})
 }
 
@@ -1659,7 +1658,6 @@ function FieldDefaultEditor({
               aria-label={t('library.models.edit.defaultValue')}
               disabled={locked || field.cardinality === 'many'}
               value={
-                // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The canonical default is finite JSON; category option IDs use only its string variant.
                 typeof field.defaultValue === 'string' ? field.defaultValue : ''
               }
               onChange={(event) =>
@@ -1713,9 +1711,7 @@ function FieldScalarDefault({
       type={numeric ? 'number' : field.logicalType === 'date' ? 'date' : 'text'}
       step="any"
       value={
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Text/numeric inputs accept only the string and number variants of the validated JSON default, not boolean/object/array defaults.
         typeof field.defaultValue === 'string' ||
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- This is the numeric alternative of the same validated default union.
         typeof field.defaultValue === 'number'
           ? String(field.defaultValue)
           : ''
@@ -1745,7 +1741,6 @@ function FieldBooleanDefault({
         aria-label={t('library.models.edit.defaultValue')}
         disabled={locked || field.cardinality === 'many'}
         value={
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A validated finite-JSON default is shown here only when it is the boolean variant; other logical types retain their separate defaults.
           typeof field.defaultValue === 'boolean'
             ? String(field.defaultValue)
             : ''
@@ -1908,10 +1903,7 @@ function FieldLifecycleEditor({
   )
 }
 
-function errorMessage(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Caught transport errors are external; Error supplies its message immediately and primitive rejections use their text form.
-  error: unknown,
-): string {
+function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('capability')) {

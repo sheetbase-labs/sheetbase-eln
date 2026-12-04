@@ -46,7 +46,6 @@ const mocks = vi.hoisted(() => {
   return { sample, dataset, searchPickerRecords }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The picker reads its results through that module's search, which needs the assistant-backed server; the component takes no search parameter, so the module is the only seam. Every other export stays real.
 vi.mock('./record-picker-data', async () => {
   const actual = await vi.importActual<typeof PickerData>(
     './record-picker-data',

@@ -15,7 +15,6 @@ type ArgumentValue = PipelineStepAction['arguments'][string]
 
 const referenceSchema = z.object({ $ref: z.string() })
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one argument box covers every input type (table, yes/no, number, text, setting, row column); splitting it would spread one value contract across files.
 export function ArgumentField({
   input,
   isTable,

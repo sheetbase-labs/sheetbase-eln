@@ -154,7 +154,6 @@ export function outputsOf(config: {
   return [config.output, ...(config.moreOutputs ?? [])]
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Takes a stored output of any version and decodes it with the raw schema first.
 export function outputTarget(raw: unknown): string | null {
   const parsed = rawOutputSchema.safeParse(raw)
 
@@ -566,7 +565,7 @@ function validatePluginStep(
 
 function outputErrors(
   errors: ConfigError[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored output is checked field by field here, as the rest of this validator does.
+
   raw: unknown,
   field: string,
   dataSteps: Set<string>,
@@ -681,9 +680,9 @@ function outputErrors(
 
 function includeErrors(
   errors: ConfigError[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored include list is checked entry by entry here.
+
   include: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored parameter list is read only for its names.
+
   parameters: unknown,
 ): void {
   if (include === undefined) return
@@ -745,7 +744,6 @@ function includeErrors(
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Reads the names of a stored version's steps without trusting its shape.
 function dataStepNames(steps: unknown): Set<string> {
   const names = new Set<string>()
 
@@ -763,7 +761,6 @@ function dataStepNames(steps: unknown): Set<string> {
   return names
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public authoring boundary decodes the configuration envelope before reporting every independent field violation.
 export function validatePipelineConfig(configuration: unknown): ConfigError[] {
   const decoded = rawConfigSchema.safeParse(configuration)
   const errors: ConfigError[] = []
@@ -1629,7 +1626,7 @@ export function confirmExpiryHours(confirm: PipelineStepConfirm): number {
 
 export function validateConfirmAnswer(
   confirm: PipelineStepConfirm,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public decision boundary immediately decodes the answer envelope before checking its form values.
+
   input: unknown,
 ): string | null {
   const decoded = rawAnswerSchema.safeParse(input)
@@ -1669,9 +1666,9 @@ export interface ResolvedRunRequest {
 
 export function validatePipelineRunRequest(
   config: PipelineConfig,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public run boundary immediately decodes the parameter map before checking each declared type.
+
   rawParameters: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public run boundary immediately decodes the input-version map before checking each declared input id.
+
   rawInputVersions: unknown,
 ): ConfigError[] {
   const parsedParameters = rawValuesSchema.safeParse(rawParameters)

@@ -112,14 +112,12 @@ function isEntity(value: unknown): value is CanonicalRevisionEntity {
   return canonicalEntity.safeParse(value).success
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Frozen entity fields are raw JSON; this is the decoder that yields readable text or nothing.
 function asString(value: unknown): string | null {
   const parsed = nonEmptyText.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Frozen entity fields are raw JSON; this is the decoder that yields a number or nothing.
 function numericField(value: unknown): number | undefined {
   const parsed = z.number().safeParse(value)
 

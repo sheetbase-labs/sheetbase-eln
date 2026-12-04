@@ -346,12 +346,10 @@ export const parameterSchema = z
 
 export type Parameter = z.infer<typeof parameterSchema>
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw parameter JSON is unparsed input by definition; parameterSchema is the decoder applied on the next line.
 export function parseParameter(value: unknown): Parameter {
   return parameterSchema.parse(value)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw parameter JSON is unparsed input by definition; parameterSchema is the decoder applied on the next line.
 export function safeParseParameter(value: unknown) {
   return parameterSchema.safeParse(value)
 }

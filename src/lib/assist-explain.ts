@@ -44,7 +44,7 @@ const BLOCK_WHY: Record<BlockValidationError, string> = {
     'The block type is not in the known block vocabulary, so no payload shape can be checked against it.',
   unsupported_payload_schema_version:
     'The payload was written against a schema version this client does not validate, so its shape cannot be trusted.',
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `invalid_payload_shape` is the blocks validation kernel's own error code (`BlockValidationError`), not a structural description chosen here.
+
   invalid_payload_shape:
     'The payload is not the shape this block type requires (wrong JSON structure).',
   missing_required_field:
@@ -58,7 +58,7 @@ const BLOCK_HOW_TO: Record<BlockValidationError, string> = {
     'Change the block to a supported type, or re-create it with the block picker.',
   unsupported_payload_schema_version:
     'Re-create the block with the current editor so the payload is rewritten at the supported schema version.',
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `invalid_payload_shape` is the blocks validation kernel's own error code (`BlockValidationError`), not a structural description chosen here.
+
   invalid_payload_shape:
     'Reset the block content with the type editor — editing raw JSON will not satisfy the shape check.',
   missing_required_field:

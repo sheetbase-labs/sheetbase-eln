@@ -110,7 +110,6 @@ export interface SimpleDraft {
   save: () => Promise<string | undefined>
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the model owns the draft, its checks, save, publish, try and the run facts together; they share one working copy.
 export function usePipelineEditorModel(
   pipelineId: string,
   workspaceId: string,
@@ -166,7 +165,6 @@ export function usePipelineEditorModel(
           })
         : '',
 
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the names are the definition's own and change only with it.
     [stored, advanced, definition.data, source, current, startRules.data],
   )
 
@@ -193,7 +191,7 @@ export function usePipelineEditorModel(
             sets: parameterSets.data ? setsByKey(parameterSets.data) : {},
           })
         : null,
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the pin and names are the definition's own and change only with it.
+
     [advanced, fileText, definition.data, pin, parameterSets.data],
   )
 

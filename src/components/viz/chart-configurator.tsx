@@ -910,7 +910,6 @@ function AuthoringAnnotations({
         </Button>
       </div>
       {(spec.display.annotations ?? []).map((annotation, i) => (
-        // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Approved positional ChartAnnotation contract: duplicate values are valid and controlled callers can replace the whole array. DOM tests cover editing, removal and caller replacement; persistent row IDs require an owner contract change.
         <div key={i} className="flex items-end gap-2">
           <div className="w-20">
             <label

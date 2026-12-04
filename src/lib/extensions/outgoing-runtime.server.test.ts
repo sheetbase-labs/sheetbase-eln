@@ -72,7 +72,6 @@ describe.skipIf(!pythonAvailable)('publishers', () => {
     expect(out.link).toBe('https://lims.example.org/b/B9')
     expect(out.requests).toBe(1)
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the mock records exactly the URL and request the runner passed, so the recorded tuple is the call.
     const [url, init] = fetchUrl.mock.calls[0] as unknown as [
       URL,
       { headers: Headers; body: string },
@@ -136,7 +135,6 @@ describe.skipIf(!pythonAvailable)('notification channels', () => {
     const fetchUrl = vi.fn(async () => answer(200, { ok: true }))
     await runChannelDelivery(args, deps, fetchUrl)
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the mock records exactly the URL and request the runner passed, so the recorded tuple is the call.
     const [url, init] = fetchUrl.mock.calls[0] as unknown as [
       URL,
       { headers: Headers; body: string },

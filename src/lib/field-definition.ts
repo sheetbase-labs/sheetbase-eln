@@ -59,7 +59,7 @@ export interface FieldValidation {
   minLength?: number
   maxLength?: number
   pattern?: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Extensions hold the per-field JSONB rule metadata owned by the field's scientific type; each reader decodes the keys it knows (readings-data parses systemFlags.out_of_range).
+
   extensions?: Record<string, unknown>
 }
 
@@ -173,7 +173,6 @@ function persistedStrings(
 }
 
 export function fieldQuantityFromPersistedUnit(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This adapter is the decode boundary for the unit column's opaque JSONB: it parses that JSON with persistedFieldJsonObjectSchema and every read below is a decoded value.
   value: unknown,
 ): FieldQuantityDefinition | null {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
@@ -217,10 +216,7 @@ export function fieldQuantityFromPersistedUnit(
   return quantity
 }
 
-function asValidation(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This adapter is the decode boundary for the validation column's opaque JSONB: it parses that JSON with persistedFieldJsonObjectSchema and every read below is a decoded value.
-  value: unknown,
-): FieldValidation {
+function asValidation(value: unknown): FieldValidation {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
   const validation: FieldValidation = {}
 

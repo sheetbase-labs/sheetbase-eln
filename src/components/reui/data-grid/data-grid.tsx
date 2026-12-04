@@ -537,7 +537,6 @@ function isDataGridPropNode(value: unknown): value is object {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON.stringify calls a replacer with each prop's raw value, and a prop may hold anything its declared type allows (callback, React node, state slice, class instance).
 function dataGridPropsSignatureReplacer(_key: string, value: unknown) {
   if (value instanceof Function) return 'fn'
 
@@ -590,7 +589,6 @@ function DataGridProvider<TData extends object>({
   const i18n = mergeDataGridI18n(props.i18n)
   const latestRef = useRef({ props, i18n, table })
 
-  // react-doctor-disable-next-line react-doctor/no-ref-current-in-render -- stable context identity with live reads is the whole point of the getters; an effect write is a commit stale.
   latestRef.current = { props, i18n, table }
 
   const resizeMode =
@@ -686,7 +684,6 @@ function DataGridProvider<TData extends object>({
         },
       }
 
-      // react-doctor-disable-next-line react-doctor/no-ref-current-in-render -- the publish memo is computed during render by design; deferring it drops the update.
       publishedRef.current = published
     }
   }

@@ -21,7 +21,7 @@ function approval(seen: Partial<Seen> = {}): PublishApproval {
   }
 
   // SAFETY: a stand-in carrying every field PublishButton reads.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions
+
   return base as unknown as PublishApproval
 }
 

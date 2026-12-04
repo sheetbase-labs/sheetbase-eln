@@ -254,7 +254,6 @@ export function inputLogicalType(field: FieldDefinition) {
 }
 
 export function flaggedValueForProvenance(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An input's provenance is JSONB on the block payload; `DATASET_PROVENANCE` decides whether it names a Dataset row and field.
   provenance: unknown,
   flagIndex: ReadonlyMap<string, DatasetValueFlag>,
 ): DatasetValueFlag | undefined {

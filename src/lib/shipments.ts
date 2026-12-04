@@ -196,11 +196,7 @@ export async function cancelShipment(
   })
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed shipment write is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
+export function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 

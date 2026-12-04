@@ -60,7 +60,6 @@ export function useCanonicalWorkspaceCalculations({
         )
 
         for (const offset of offsets) {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await recalculateSheetInstance({
             instanceId: instance.id,
             expectedRevision: instance.revision,

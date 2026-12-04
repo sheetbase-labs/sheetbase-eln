@@ -16,7 +16,6 @@ interface StateStatus {
   label: string
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- runStateStatus words a run state for the list row beside it; both read the same states.
 export function runStateStatus(
   state:
     | 'done'

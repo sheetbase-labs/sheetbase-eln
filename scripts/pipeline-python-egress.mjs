@@ -63,7 +63,6 @@ export function createEgressProxy({
   const grants = new Map()
 
   const grantFor = (header) => {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Standalone bare-Node proxy decodes untrusted HTTP authorization before accessing credentials.
     if (typeof header !== 'string' || !header.startsWith('Basic ')) return null
     const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8')
     const token = decoded.split(':').slice(1).join(':')

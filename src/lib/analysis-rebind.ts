@@ -43,14 +43,11 @@ export function specFieldIds(spec: ChartSpec): string[] {
   ]
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns -- Structural walk of a saved spec: any value is either a string to substitute or a container to copy, and the result is the caller's ChartSpec shape.
 function replaceIds(value: unknown, map: ReadonlyMap<string, string>): unknown {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A saved spec's leaf is either a string field id or a container; the walk reads no contract from the value itself.
   if (typeof value === 'string') return map.get(value) ?? value
 
   if (Array.isArray(value)) return value.map((item) => replaceIds(item, map))
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A saved spec's records are plain objects; null and primitives are returned unchanged below.
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
       Object.entries(value).map(([key, inner]) => [

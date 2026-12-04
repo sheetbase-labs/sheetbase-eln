@@ -225,7 +225,6 @@ function BlockGrip({
   if (!handle && !draggable) return null
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events, react-doctor/no-static-element-interactions
     <div
       data-print-hide
       onClick={onClick}

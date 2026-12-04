@@ -19,7 +19,6 @@ export function triggerableEvents(): EventCatalogueEntry[] {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This stored-event lookup immediately delegates raw name decoding to the canonical normalizer before accessing producer metadata.
 export function producerForTriggerEvent(name: unknown): {
   entityType: string
   operation: string

@@ -142,7 +142,7 @@ export interface WebhookDeliveryRow {
   subscription_id: string
   change_event_id: string
   event_type: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The delivered JSONB body: `body` is the signed text sent, so this is kept only for inspection and each reader decodes the keys it knows.
+
   payload: Record<string, unknown>
   body: string
   signature: string

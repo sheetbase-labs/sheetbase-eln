@@ -270,7 +270,7 @@ export function ProtocolVersionsPanel({
       <p className="mt-2 text-caption text-fg-muted">
         {t('library.protocols.protocolVersionsPanel.approvers', {
           first: ['scientist', 'steward'].map(roleLabel).join(' or '),
-          // oxlint-disable-next-line unicorn/no-thenable -- `then` is the catalogue's placeholder name for the second approver, not a promise hook: the object goes straight to t() and is never awaited.
+
           then: ['reviewer', 'admin', 'owner'].map(roleLabel).join(', '),
         })}
       </p>

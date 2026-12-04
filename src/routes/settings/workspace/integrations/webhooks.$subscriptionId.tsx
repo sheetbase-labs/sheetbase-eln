@@ -208,7 +208,6 @@ function useWebhookDeliveries() {
       let replayed = 0
 
       for (const status of ['dead_letter', 'failed'] as const) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Preserve fail-stop write order: a refused dead-letter replay must not enqueue failed deliveries or reactivate the subscription.
         const result = await replayWebhookDeliveriesFn({
           data: { workspaceId, subscriptionId, status },
         })

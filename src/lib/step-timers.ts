@@ -112,7 +112,6 @@ const STEP_DURATION = z.object({
   durationSeconds: z.number().int().min(1).max(MAX_TIMER_SECONDS),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A step payload is stored JSON of no shape this module knows; STEP_DURATION above is the decode and only `durationSeconds` is read.
 export function stepDurationSeconds(payload: unknown): number | null {
   const parsed = STEP_DURATION.safeParse(payload)
 

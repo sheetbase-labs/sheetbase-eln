@@ -4,7 +4,6 @@ import type { DatasetSchemaFieldInput } from './dataset-schema-definition-rpc'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { PipelineConfig } from './pipelines/config'
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
 export type AgentJsonDocument = Record<string, unknown>
 
 export interface AgentProvenance {
@@ -78,7 +77,7 @@ export type AgentOperation =
       afterBlockId?: string | null
       block: {
         type: string
-        // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
         payload: AgentJsonDocument
         payloadSchemaVersion?: number
       }
@@ -88,7 +87,7 @@ export type AgentOperation =
       kind: 'notebook_block.update'
       blockId: string
       expectedVersion: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       payload: AgentJsonDocument
       payloadSchemaVersion?: number
     }
@@ -112,14 +111,14 @@ export type AgentOperation =
       title: string
       status?: string
       tags?: string[]
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       properties?: AgentJsonDocument
     }
   | {
       kind: 'record.custom_fields.update'
       recordId: string
       expectedMetadataVersion: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       values: AgentJsonDocument
     }
   | {
@@ -130,16 +129,16 @@ export type AgentOperation =
       sourceDefinitionVersionId: string
       projectId?: string | null
       notebookRecordId?: string | null
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       state: AgentJsonDocument
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       parameterInputs?: AgentJsonDocument
     }
   | {
       kind: 'sheet_instance.update'
       instanceId: string
       expectedRevision: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       state: AgentJsonDocument
     }
   | {
@@ -164,9 +163,9 @@ export type AgentOperation =
       recordId: string
       expectedStructureVersion: number
       targetVersionId: string
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       decisions: AgentJsonDocument[]
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       parameterInputs: AgentJsonDocument[]
     }
   | {
@@ -198,16 +197,16 @@ export type AgentOperation =
         | 'reference'
       nullable?: boolean
       defaultValue?: unknown
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       validation?: AgentJsonDocument
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       unit?: AgentJsonDocument | null
       description?: string | null
     }
   | {
       kind: 'model_field.update'
       definitionId: string
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       patch: AgentJsonDocument
     }
   | {

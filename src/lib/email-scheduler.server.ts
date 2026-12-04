@@ -68,7 +68,6 @@ export function startEmailScheduler(): void {
     }
   }
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected promise carries whatever was thrown; the message is read only when it is an Error and stringified otherwise.
   const onError = (error: unknown) => {
     logger.warn('email sweep failed', {
       error: error instanceof Error ? error.message : String(error),

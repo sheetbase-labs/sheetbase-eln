@@ -123,7 +123,6 @@ interface ValidatedAction {
 }
 
 async function checkLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw MCP action decoder; labActSchema and argumentSchema validate before RPC execution.
   input: unknown,
   scopes: readonly Scope[],
 ): Promise<ValidatedAction | Extract<LabActOutcome, { ok: false }>> {
@@ -164,7 +163,6 @@ async function checkLabAct(
 }
 
 export async function runLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
   input: unknown,
   scopes: readonly Scope[],
   client: DataClient,
@@ -190,7 +188,6 @@ export interface GuardedLabActContext {
 }
 
 export async function runGuardedLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
   input: unknown,
   context: GuardedLabActContext,
 ): Promise<LabActOutcome> {
@@ -309,7 +306,6 @@ export function summariseArguments(args: ValidatedAction['args']): string {
     .map(
       ([name, value]) =>
         `${name.replace(/^p_/, '').replace(/_/g, ' ')} ${
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- argumentSchema has validated the primitive/JSON union; objects need JSON display, primitives keep their original display.
           typeof value === 'object' ? JSON.stringify(value) : String(value)
         }`,
     )

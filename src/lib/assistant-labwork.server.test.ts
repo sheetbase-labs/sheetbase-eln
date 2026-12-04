@@ -291,7 +291,7 @@ describe('registry, workflows and rules', () => {
         action: {
           kind: 'registry.add',
           parents: [{ recordId: 'v1', role: 'vector' }],
-          // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is the registry model's own custom-field key (circular or linear), named by the record model rather than by this test.
+
           customFields: { shape: 'circular', sequence_length: '37' },
         },
       },

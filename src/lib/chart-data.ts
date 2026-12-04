@@ -277,12 +277,11 @@ export async function resolveDatasetRef(
     return { source, ...paged, flags: [] }
   }
 
-  // react-doctor-disable-next-line react-doctor/async-parallel -- This sequence brackets rows with flag reads, then rechecks schema/revision; parallel reads cannot establish that order.
   const flags = await fetchActiveDatasetFlags(client, source.datasetId)
-  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- Rows must follow the first flag read and preserve its first failure.
+
   const paged = await fetchDatasetRows(client, source.datasetId)
   const currentFlags = await fetchActiveDatasetFlags(client, source.datasetId)
-  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- Metadata must be rechecked after the second flag read, not concurrently with the population read.
+
   const current = await fetchCanonicalDataset(client, source.datasetId)
 
   if (

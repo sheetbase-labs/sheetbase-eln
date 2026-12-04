@@ -69,7 +69,6 @@ export function useRecordLinks(
     setHint(null)
   }, [])
 
-  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- the hover and hold timers are created by the handlers this effect registers, and the returned cleanup clears both (clearHint cancels the hover timer, cancelHold the hold timer).
   useEffect(() => {
     const inside = (node: Element | null) =>
       !!node &&

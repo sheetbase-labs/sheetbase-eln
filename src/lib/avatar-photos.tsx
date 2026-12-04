@@ -8,12 +8,10 @@ import { AvatarPhotosContext } from './avatar-photos-context'
 
 export { avatarPhotoUrl, useAvatarPhotoUrl } from './avatar-photos-context'
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The photo query key and its reads live beside the provider that owns their cache entry.
 export const memberPhotosQueryKey = ['member-photos'] as const
 
 const client = createDataClient()
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The provider and the profile photo dialog share this read; it is exported so the dialog can refresh the same cache entry.
 export async function fetchMemberPhotos(): Promise<Map<string, string>> {
   const rows = await client.list<{ user_id: string; photo_version: string }>(
     'rpc/workspace_member_photos',
@@ -22,7 +20,6 @@ export async function fetchMemberPhotos(): Promise<Map<string, string>> {
   return new Map(rows.map((row) => [row.user_id, row.photo_version]))
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The profile photo dialog calls this write; the provider owns the cache it invalidates.
 export async function uploadMyPhoto(photo: Blob): Promise<void> {
   const response = await fetch('/api/avatars/me', {
     method: 'PUT',
@@ -33,7 +30,6 @@ export async function uploadMyPhoto(photo: Blob): Promise<void> {
   if (!response.ok) throw new Error(await errorMessage(response))
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The profile photo dialog calls this write; the provider owns the cache it invalidates.
 export async function removeMyPhoto(): Promise<void> {
   const response = await fetch('/api/avatars/me', { method: 'DELETE' })
 

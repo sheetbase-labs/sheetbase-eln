@@ -89,7 +89,7 @@ const limitsText = (s: { mean: number | null; sd: number | null }) =>
 
 export async function buildQcProposal(
   name: QcProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON; every case below parses them with its own schema before reading a field.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<QcOutcome> {

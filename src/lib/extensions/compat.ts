@@ -13,10 +13,7 @@ export interface ParsedSemver {
 const SEMVER_CORE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 
-export function parseSemver(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Deployment versions can be absent or malformed; parse text here before checking the semver grammar, and return null on rejection (compat.test.ts).
-  version: unknown,
-): ParsedSemver | null {
+export function parseSemver(version: unknown): ParsedSemver | null {
   const parsed = z.string().safeParse(version)
 
   if (!parsed.success) return null
@@ -85,10 +82,7 @@ interface CompatComparator {
 const RANGE_TOKEN =
   /^(>=|<=|>|<|=)?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/
 
-export function validateCompatRange(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External manifest compatibility ranges enter here; reject non-text/blank input before checking every comparator with the established grammar.
-  input: unknown,
-): string[] {
+export function validateCompatRange(input: unknown): string[] {
   const parsed = z.string().safeParse(input)
 
   if (!parsed.success || parsed.data.trim().length === 0) {

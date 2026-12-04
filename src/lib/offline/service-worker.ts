@@ -15,7 +15,6 @@ export async function requestPersistentStorage(): Promise<boolean> {
   try {
     const storage = navigator.storage
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof, typescript/no-unnecessary-condition -- DOM types require storage, but unsupported browsers omit it; reject missing/noncallable persist before invoking persisted or opening a permission prompt.
     if (!storage || typeof storage.persist !== 'function') return false
 
     if (await storage.persisted()) return true
@@ -43,7 +42,6 @@ export async function requestBackgroundSync(): Promise<boolean> {
 
 export function clearOfflinePages(): void {
   try {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- DOM types require serviceWorker, but unsupported or insecure browser contexts omit this native capability.
     navigator.serviceWorker?.controller?.postMessage({
       type: 'sheetbase:clear-pages',
     })
@@ -65,7 +63,6 @@ export async function startOfflineSupport(): Promise<() => void> {
   if (!canUseServiceWorker()) return () => undefined
 
   const onMessage = (event: MessageEvent) => {
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- This legacy native-message lookup is unchecked; preserve optional property access on non-JSON data instead of falsely claiming validation.
     if ((event.data as { type?: string } | null)?.type === 'sheetbase:replay') {
       window.dispatchEvent(new Event(OFFLINE_SYNC_EVENT))
     }

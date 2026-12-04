@@ -46,7 +46,6 @@ const categoryWireSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('embedded'), options: z.array(z.unknown()) }),
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the field's category arrives as stored JSONB and `categoryWireSchema` below decides what it is.
 function parseCategory(value: unknown): FieldCategorySource | null {
   const parsed = categoryWireSchema.safeParse(value)
 

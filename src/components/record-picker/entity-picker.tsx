@@ -90,7 +90,7 @@ function ValueList({
 }) {
   const [vq, setVq] = useState('')
   const chosen = new Set(selected)
-  // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- both sides are lower-cased text; this is a substring test, not a lookup in a collection.
+
   const shown = field.values.filter(([v]) => norm(v).includes(norm(vq)))
 
   return (
@@ -253,7 +253,6 @@ function AddFilter({
 
 const norm = (s: string) => s.toLowerCase()
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- filterPickerOptions is the picker’s own filtering contract, shared with its tests.
 export function filterPickerOptions(
   options: PickerOption[],
   query: string,
@@ -284,7 +283,6 @@ export function filterPickerOptions(
         .join(' '),
     )
 
-    // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- `hay` is lower-cased text; every term is matched as a substring, not looked up in a collection.
     return terms.every((term) => hay.includes(term))
   })
 }
@@ -388,8 +386,6 @@ export function EntityPickerDialog({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the picker renders search, facet chips and the option list from one filter state; splitting it would duplicate that state.
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the picker keeps its filters, results and selection in one component so they stay in step.
 function EntityPicker({
   noun,
   options: localOptions = [],
@@ -479,7 +475,7 @@ function EntityPicker({
       search
         ? filterPickerOptions(pool, '', active)
         : filterPickerOptions(pool, q, active),
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the memo filters the pool by the query and the active facets only; adding the callbacks would re-filter on every render without changing the result.
+
     [pool, q, active, search],
   )
 

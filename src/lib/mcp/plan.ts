@@ -189,7 +189,6 @@ export async function runLabPlan(
     let outcome: LabActOutcome
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each step may use what the one before returned, so they run one after another.
       outcome = await runStep({
         action: step.action,
         arguments: objectSchema.parse(resolved.value),

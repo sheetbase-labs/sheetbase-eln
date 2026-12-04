@@ -371,7 +371,6 @@ df = spark.read.parquet("/tmp/<table>.parquet")`
   return { duckdb, polars, spark, filesUrl }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught failure is untyped by definition: TypeScript's catch binding is unknown, and the checks below decide what it is.
 export function describeOpenDataError(error: unknown): string {
   if (!(error instanceof DataClientError)) {
     return error instanceof Error

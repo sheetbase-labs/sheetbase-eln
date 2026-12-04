@@ -99,7 +99,6 @@ const storedAnnotation = z.discriminatedUnion('kind', [
 
 const annotationsList = z.looseObject({ annotations: z.array(z.unknown()) })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored file block payload is arbitrary JSON; every mark is decoded by `storedAnnotation` before it is returned.
 export function readAnnotations(payload: unknown): ImageAnnotation[] {
   const list = annotationsList.safeParse(payload)
 
@@ -115,10 +114,7 @@ export function readAnnotations(payload: unknown): ImageAnnotation[] {
   return out
 }
 
-export function annotationsAreValid(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The caller hands over NotebookBlock.payload, whose stored JSON fields are Record<string, unknown>; only `annotations` is read.
-  payload: Record<string, unknown>,
-): boolean {
+export function annotationsAreValid(payload: Record<string, unknown>): boolean {
   if (payload.annotations === undefined) return true
 
   if (!Array.isArray(payload.annotations)) return false
@@ -129,7 +125,6 @@ export function annotationsAreValid(
 }
 
 export function withAnnotations(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- NotebookBlock.payload is the stored JSON record this returns a copy of; only `annotations` is replaced.
   payload: Record<string, unknown>,
   annotations: readonly ImageAnnotation[],
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The result is the same stored block payload the caller passed in, with `annotations` replaced.

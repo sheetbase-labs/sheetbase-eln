@@ -11,12 +11,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Route as RootRoute } from './__root'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The workspace host opens the workspace's own queries; this suite is about the root route forwarding its match, so the shell around it is replaced by its children.
 vi.mock('#/components/workspace/workspace-host', () => ({
   WorkspaceHost: ({ children }: { children: React.ReactNode }) => children,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The coordinator opens an EventSource, which jsdom has no transport for; the root route only needs a provider that reports offline.
 vi.mock('#/lib/live-events', () => ({
   createLiveEventCoordinator: () => ({
     connect: vi.fn(),
@@ -31,19 +29,16 @@ vi.mock('#/lib/live-events', () => ({
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `createServerFn` needs the server runtime (AsyncLocalStorage), which a unit test has no process for; the route only needs the handler it defines back unchanged.
 vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => ({
     handler: <T,>(fn: () => T) => fn,
   }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The signed-in context is read from the request on the server; this suite drives the root route's outlet with no session.
 vi.mock('#/lib/current-user', () => ({
   getCurrentContext: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Request headers come from the framework's server context, which a jsdom render has none of.
 vi.mock('@tanstack/react-start/server', () => ({
   getRequestHeaders: () => new Headers(),
 }))

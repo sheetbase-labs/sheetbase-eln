@@ -2708,8 +2708,6 @@ const DESIGN_CELL_BANK_FIELD_META: Partial<
       >
     }
   >
-
-  // oxlint-disable-next-line anti-slop/no-known-value-widening
 > = {
   cell_line: { section: 'Identity', since: 1, source: 'By hand' },
   passage: {

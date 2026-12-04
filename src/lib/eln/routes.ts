@@ -325,7 +325,6 @@ export async function collectExperiment(
       }
 
       try {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each file's bytes come out of the same export budget; the next read must see what the last one left.
         const { stream } = await storage.getStream(object.storage_key)
         const bytes = await readAll(stream)
         budget.remainingFileBytes -= bytes.length
@@ -406,7 +405,6 @@ async function receipts(
   byteSize: number,
 ): Promise<void> {
   for (const exp of experiments) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Receipts are audit appends: each one must be written before the next, in experiment order.
     await recordDataExportReceipt({
       actorUserId: context.userId,
       workspaceId,
@@ -519,7 +517,6 @@ export async function handleProjectElnExport(
     const experiments: ElnExperiment[] = []
 
     for (const record of records) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Every experiment draws on the same file-byte budget, so each collection must finish before the next starts.
       const experiment = await collectExperiment(
         record,
         context,

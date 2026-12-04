@@ -10,7 +10,6 @@ import type {
 const invoke = vi.fn()
 const open = vi.fn()
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The runtime module opens the plugin sandbox and reads installs from the database; the step takes no seam for `openCallable`, so this harness replaces the module and exercises the step's table and setting wiring around it.
 vi.mock('./extensions/runtime.server', () => ({
   ExtensionRunError: class ExtensionRunError extends Error {},
   defaultDeps: () => ({}),

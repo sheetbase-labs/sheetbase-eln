@@ -600,7 +600,7 @@ function useSaveReading(input: {
         })
       }
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed save carries whatever the transport threw; its message is shown only when it is an Error.
+
     onError: (error: unknown) => {
       toast.error(
         error instanceof Error

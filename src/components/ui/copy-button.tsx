@@ -14,7 +14,6 @@ export type CopyButtonProps = Omit<
 }
 
 function readCopyValue(value: string | (() => string)): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- `value` is the already-typed string-or-thunk prop contract; the thunk exists precisely so the browser value is read at click time, and there is no other way to tell the two members apart.
   return typeof value === 'function' ? value() : value
 }
 

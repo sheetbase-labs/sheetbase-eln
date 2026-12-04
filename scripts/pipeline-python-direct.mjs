@@ -243,7 +243,6 @@ export async function runDirectJob(job, image, _command, context = {}) {
 
     if (completed.code !== 0 || result.error)
       throw new RunnerError(
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The worker answers untrusted JSON; only text is shown.
         typeof result.error === 'string'
           ? result.error.slice(0, 2000)
           : 'Python execution failed.',

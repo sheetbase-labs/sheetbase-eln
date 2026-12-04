@@ -57,7 +57,7 @@ export async function rasteriseSvgToPng(
   settings: FigureExportSettings,
 ): Promise<Blob> {
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-  // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- The `finally` below revokes this URL on both the success and failure paths.
+
   const url = URL.createObjectURL(blob)
 
   try {

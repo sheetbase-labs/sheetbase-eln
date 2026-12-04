@@ -32,7 +32,6 @@ const dataClient = { list: vi.fn(), count: vi.fn(), rpc: vi.fn() }
 
 const navigateSpy = vi.hoisted(() => vi.fn())
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and this suite renders the route component on its own with the router context and search the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: FileRouteOptions) => ({
     useSearch: () => router.search,
@@ -57,7 +56,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout: the real virtualiser measures a zero-height viewport and renders no rows, so this double returns the full range the browser would; the real one is exercised in tests/browser/registry-grid.test.ts.
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>

@@ -236,8 +236,7 @@ export function TemplatePartsSection({
                 onSave={(draft) =>
                   save({
                     opensWhen: draft.conditions.length
-                      ? // eslint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- GateDraft's signature is broader than these restricted template controls; this legacy compatibility assertion is not runtime validation.
-                        (draft.conditions as TemplatePart['opensWhen'])
+                      ? (draft.conditions as TemplatePart['opensWhen'])
                       : undefined,
                     gateMode: draft.conditions.length ? draft.mode : undefined,
                     stepsInOrder: draft.stepsInOrder || undefined,

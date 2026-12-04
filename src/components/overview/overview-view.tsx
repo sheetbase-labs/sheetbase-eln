@@ -124,7 +124,6 @@ function objectiveText(blocks: readonly ReadinessBlock[]): string {
 }
 
 const nativeProseObject = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native-object boundary: JSON schemas reject supported nonplain objects and arrays.
   (value) => value !== null && typeof value === 'object',
 )
 

@@ -49,7 +49,6 @@ const routeContext = vi.hoisted(() => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route module builds its route object from `createFileRoute` at import time; rendering that component needs the framework's hooks replaced with the URL state, context and navigate spy these tests drive.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: { component?: React.ComponentType }) => ({
     useSearch: () => search.value,
@@ -61,12 +60,10 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => routerMock,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `authClient` is a Better Auth client built at module scope over its own fetch; the sign-out outcome and its refusal are what these tests assert.
 vi.mock('#/lib/auth-client', () => ({
   authClient: { signOut: signOutMock },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `client-portal` opens its data client at module scope, so the portal reads cannot be reached through a fetch seam; these fixtures are the rows the sections render.
 vi.mock('#/lib/client-portal', async (importOriginal) => ({
   ...(await importOriginal()),
   ...portal,

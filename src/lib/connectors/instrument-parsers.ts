@@ -388,7 +388,6 @@ export function parseHplcPeaksCsv(text: string): ParsedInstrumentPayload {
 function stringifyValue(value: z.core.util.JSONType): string {
   if (value === null) return ''
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- JSON.parse already establishes the recursive JSON contract; primitive variants have distinct instrument-cell formatting.
   switch (typeof value) {
     case 'string':
       return value
@@ -413,7 +412,6 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const metadata: Record<string, string> = {}
   let records = doc
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Discriminate the parsed JSON union's object envelope from arrays and primitive documents.
   if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
     const key = ['rows', 'records', 'data', 'results'].find((name) =>
       Array.isArray(doc[name]),
@@ -426,7 +424,6 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
     records = doc[key]
     const meta = doc.metadata
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Optional metadata is an object variant of the already parsed JSON union; non-object metadata remains ignored.
     if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
       for (const [name, value] of Object.entries(meta)) {
         metadata[normaliseKey(name)] = stringifyValue(value)
@@ -453,7 +450,6 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const rows: Array<Record<string, string>> = []
 
   for (const record of records) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Parsed JSON row variants must be objects, not primitives or arrays, before reading cells.
     if (!record || typeof record !== 'object' || Array.isArray(record)) {
       throw new Error(t('data.instrumentParsers.everyJsonRowMust'))
     }

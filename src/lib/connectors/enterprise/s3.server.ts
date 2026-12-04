@@ -56,7 +56,6 @@ function s3Client(
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- An SDK rejection may be any JavaScript value; only decoded error metadata determines the bounded code.
 function mapS3Error(error: unknown, code: string): ConnectorExecutionError {
   const decoded = z
     .object({

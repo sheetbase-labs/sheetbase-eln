@@ -26,7 +26,6 @@ export async function readSharedFiles(): Promise<File[]> {
     const files: File[] = []
 
     for (const key of keys) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Read one parked file at a time; stop on the first failure before reading later cache entries or bodies.
       const response = await cache.match(key)
 
       if (!response) continue

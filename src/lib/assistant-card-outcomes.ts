@@ -42,7 +42,6 @@ export function resetCardOutcomes(): void {
 
 const savedOutputSchema = z.looseObject({ outcome: cardOutcomeSchema })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Saved tool output is untyped JSON; the schema below is the boundary.
 export function outcomeFromOutput(output: unknown): CardOutcome | null {
   const parsed = savedOutputSchema.safeParse(output)
 

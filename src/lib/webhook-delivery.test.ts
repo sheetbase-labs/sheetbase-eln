@@ -4,12 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { channelBody } from './notification-channels'
 import { computeBackoff, attemptDelivery } from './webhook-delivery'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The module under test imports the server environment at load time for its engine defaults; CI unit jobs carry no DATABASE_URL, so this boundary supplies the one variable that import reads.
 vi.mock('#/env.server', () => ({
   env: { DATABASE_URL: 'postgresql://localhost:5432/test' },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The real client sends over the network through the server-only HTTP seam; this double forwards every argument to the global `fetch` the tests stub, so the assertions see the request the engine built.
 vi.mock('./webhook-http.server', () => ({
   safeWebhookFetch: (...args: Parameters<typeof fetch>) => fetch(...args),
 }))

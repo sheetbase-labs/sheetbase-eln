@@ -44,7 +44,6 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
 }
 
 function bodyText(init: RequestInit | undefined): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the fake server is only sent JSON text
   return typeof init?.body === 'string' ? init.body : ''
 }
 

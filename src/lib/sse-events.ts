@@ -12,7 +12,7 @@ export interface ChangeEventWire {
   actorUserId: string | null
   actorCredentialId: string | null
   clientId: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The payload is the `change_events.payload` JSONB column; its keys vary by entity type and each consumer decodes the fields it reads.
+
   payload: Record<string, unknown>
   createdAt: string
 }
@@ -79,7 +79,7 @@ export function formatSseEvent(event: ChangeEventWire): string {
 
 export function formatControlEvent(
   type: 'reset' | 'hello' | 'bye',
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Control-event data is the small open JSON object (resume cursor, reason, message) written straight to the SSE `data:` line.
+
   data: Record<string, unknown>,
 ): string {
   return `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`

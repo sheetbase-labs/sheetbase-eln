@@ -55,10 +55,8 @@ const navigate = vi.hoisted(() => ({
   fn: (_options: NavigateCall) => {},
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Capability checks read the signed-in person's workspace; this suite renders the write affordances, so the boundary answers yes.
 vi.mock('#/lib/use-capability', () => ({ useHasCapability: () => true }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The router's factories are bound to the generated route tree at import time; this suite renders the materials screen's own behaviour with the search and navigation the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({
     useSearch: () => search.value,
@@ -87,12 +85,10 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The screen toasts through the shared sonner portal, which mounts no portal in jsdom; this suite never inspects the toast.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The project list needs a database; the double answers the one project the dialog's select renders.
 vi.mock('#/lib/notebook-data', () => ({
   notebookDataClient: {
     list: async () => [
@@ -116,7 +112,6 @@ vi.mock('#/lib/notebook-data', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Every read and write in this suite goes through this module; the double keeps its real mappers and scripted answers so the assertions see the arguments the screen passes the boundary.
 vi.mock('#/lib/reagent-data', async (importOriginal) => {
   const actual = await importOriginal<typeof ReagentData>()
 
@@ -133,7 +128,6 @@ vi.mock('#/lib/reagent-data', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real virtualiser measures a zero-height viewport and renders no rows; the double returns the full range the browser renders, and its own behaviour is covered by tests/browser/registry-grid.test.ts.
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>

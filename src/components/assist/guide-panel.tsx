@@ -81,10 +81,7 @@ export function GuidePanel({
                         variant="secondary"
                         nativeButton={false}
                         title={action.target.hint}
-                        render={
-                          // react-doctor-disable-next-line react-doctor/no-redundant-roles, react-doctor/anchor-has-content -- Base UI's Button puts role="button" on a non-native element, so this anchor keeps role="link" for its navigation semantics; Button forwards the action's visible label as its children.
-                          <a href={action.target.href} role="link" />
-                        }
+                        render={<a href={action.target.href} role="link" />}
                       >
                         {action.label}
                       </Button>

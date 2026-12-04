@@ -103,18 +103,15 @@ export interface DataClient {
   rpc: <T>(
     name: string,
 
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
     args: Record<string, unknown>,
     options?: { changeReason?: string },
   ) => Promise<T>
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
   insert: <T>(resource: string, row: Record<string, unknown>) => Promise<T>
   patch: <T>(
     resource: string,
     query: string,
 
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
     row: Record<string, unknown>,
   ) => Promise<T[]>
 
@@ -332,7 +329,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         method: init.method === 'POST' ? 'POST' : 'GET',
         headers: batchedHeaders(headers),
 
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- rpc() always sends a JSON string
         body: typeof init.body === 'string' ? init.body : undefined,
       },
       sendAlone,
@@ -394,7 +390,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       accept: 'application/json',
     })
 
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
     return JSON.parse(shared.body) as T[]
   }
 
@@ -470,7 +465,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     async rpc<T>(
       name: string,
 
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
       args: Record<string, unknown>,
       options?: { changeReason?: string },
     ): Promise<T> {
@@ -494,7 +488,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
           body: JSON.stringify(args),
         })
 
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
         return (
           shared.status === 204 ? undefined : JSON.parse(shared.body)
         ) as T
@@ -506,14 +499,12 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(args),
       })
 
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       return (response.status === 204 ? undefined : await response.json()) as T
     },
 
     async insert<T>(
       resource: string,
 
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
       row: Record<string, unknown>,
     ): Promise<T> {
       const response = await request(`/${resource}`, {
@@ -526,7 +517,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       return (await response.json()) as T
     },
 
@@ -534,7 +524,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       resource: string,
       query: string,
 
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
       row: Record<string, unknown>,
     ): Promise<T[]> {
       const response = await request(`/${resource}${query}`, {
@@ -547,7 +536,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
       return (await response.json()) as T[]
     },
 
@@ -561,7 +549,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       })
 
       try {
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
         return (await response.json()) as unknown[]
       } catch {
         return []

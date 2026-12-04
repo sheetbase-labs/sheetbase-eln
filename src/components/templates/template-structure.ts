@@ -219,8 +219,7 @@ export function describeSections(
             placement,
             name,
             subtitle: protocol
-              ? // eslint-disable-next-line typescript/no-base-to-string -- Narrative payload versions are permissive native values; retain String coercion and its throws.
-                `From protocol ${protocol} v${String(p.version ?? '')}`.trim()
+              ? `From protocol ${protocol} v${String(p.version ?? '')}`.trim()
               : 'From protocol',
           }
         }
@@ -339,7 +338,6 @@ export function diffTemplatePlacements(
       if (was && now) {
         const occurrences = new Map<string, number>()
 
-        // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Unknown narrative fields retain native includes/accessor evaluation; eager Set traversal changes this boundary.
         for (const field of now.filter((f) => !was.includes(f))) {
           const subject = `${field} field`
           const occurrence = occurrences.get(subject) ?? 0

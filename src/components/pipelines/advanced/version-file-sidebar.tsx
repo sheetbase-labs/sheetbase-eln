@@ -48,7 +48,6 @@ function Row({
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- five sections of the version file's own facts read from one editor.
 function SidebarSections() {
   const editor = usePipelineEditor()
   const { fileCheck, definition, fileText, setFileText, draft } = editor

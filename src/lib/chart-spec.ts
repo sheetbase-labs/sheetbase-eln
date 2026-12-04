@@ -114,7 +114,7 @@ const fieldsInput = z
     facet: z.unknown(),
     facetRow: z.unknown(),
     facetCol: z.unknown(),
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Inspect the persisted marker-binding key without renaming saved data.
+
     shape: z.unknown(),
     group: z.unknown(),
     label: z.unknown(),
@@ -253,7 +253,6 @@ export const CHART_TYPES = [
 
 export type ChartType = (typeof CHART_TYPES)[number]
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Unit metadata is a public raw boundary; inspect its two supported representations without dropping extension keys.
 export function chartUnitSymbol(unit: unknown): string | undefined {
   const input = z
     .object({ storageUnit: z.unknown(), symbol: z.unknown() })
@@ -497,7 +496,7 @@ export interface SeriesDisplay {
   visible?: boolean
   lineWidth?: number
   pointSize?: number
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Persisted marker encoding is part of ChartSpec and the DB mirror, not a local structural alias.
+
   shape?: string
 }
 
@@ -568,7 +567,7 @@ export interface ChartSpec {
     facet: FieldBinding | null
     facetRow?: FieldBinding | null
     facetCol?: FieldBinding | null
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Stable persisted field-binding key shared with saved charts and the DB mirror.
+
     shape?: FieldBinding | null
     group?: FieldBinding | null
     label?: FieldBinding | null
@@ -693,7 +692,6 @@ function isOneOf<T extends string>(v: unknown, allowed: readonly T[]): v is T {
   return allowed.some((entry) => entry === v)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This validation stage decodes arbitrary persisted bindings and returns the established field-specific errors.
 function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
   if (v === null || v === undefined) return []
 
@@ -718,7 +716,6 @@ function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
   return []
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw axis metadata must retain the validator's ordered rejection diagnostics.
 function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
   if (!isInput(axisInput, v))
     return [
@@ -755,7 +752,6 @@ function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
 }
 
 function validateBinCount(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode a raw optional bin count before range validation; do not coerce stored values.
   v: unknown,
   field: string,
   max: number,
@@ -775,7 +771,6 @@ function validateBinCount(
 }
 
 function validateReferenceOverlay(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw reference-overlay rejection boundary.
   item: unknown,
   field: string,
 ): ChartSpecError[] {
@@ -851,7 +846,6 @@ function validateReferenceOverlay(
 }
 
 function validateTypeParams(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Inspect raw persisted per-type parameters before their ordered field diagnostics.
   v: unknown,
   type: ChartType | null,
 ): ChartSpecError[] {
@@ -1095,7 +1089,6 @@ function validateTypeParams(
   return errors
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public persisted-spec validation must diagnose arbitrary input, not require callers to prevalidate with different errors.
 export function validateChartSpec(spec: unknown): ChartSpecError[] {
   if (!isInput(specInput, spec))
     return [
@@ -1530,7 +1523,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
   return errors
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public block validation decodes the original payload while preserving ordered legacy diagnostics and unknown scientific keys.
 export function validateChartPayload(payload: unknown): ChartSpecError[] {
   if (!isInput(payloadInput, payload))
     return [{ code: 'invalid_shape', message: 'payload must be an object' }]
@@ -1630,7 +1622,6 @@ export function toNumber(v: ChartValue): number | null {
 }
 
 function chartCellLabel(value: ChartValue): string {
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Historical chart labels use native String coercion, including arrays and object-valued categories; JSON encoding would change grouping and saved labels.
   return String(value)
 }
 

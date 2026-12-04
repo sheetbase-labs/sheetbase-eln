@@ -177,7 +177,6 @@ function decodeFilterEntry(entry: string): RegistryFilterValue | null {
   return parsed.success ? parsed.data : null
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the filter arrives as a raw URL parameter, and the grammar checked below decides what it holds.
 export function decodeRegistryFilters(value: unknown): RegistryFilterValue[] {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 
@@ -225,7 +224,6 @@ const storedQuerySchema = z.object({
   filters: z.array(registryFilterSchema),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the query arrives as a raw URL parameter, and `registryQuerySchema` below decides what it holds.
 export function decodeRegistryQuery(value: unknown): RegistryQuery | null {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 

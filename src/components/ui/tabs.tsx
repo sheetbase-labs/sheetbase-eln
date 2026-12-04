@@ -190,12 +190,7 @@ function StateTabs({
 function carryFilter<Item extends { link: LinkProps }>(item: Item): Item {
   const search: unknown = item.link.search
 
-  if (
-    search === null ||
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A link's search is an object or an updater function.
-    typeof search !== 'object' ||
-    'filter' in search
-  )
+  if (search === null || typeof search !== 'object' || 'filter' in search)
     return item
 
   // SAFETY: The updater reads one key of the current page's search; the link's own keys stay as written.
@@ -250,7 +245,6 @@ function UrlTabs({
 
         return (
           <Link
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an item that declares neither a key nor a link target has no identity but its fixed position in the tab list.
             key={item.key ?? item.link.to ?? index}
             {...item.link}
             aria-current={current ? 'page' : undefined}
@@ -285,7 +279,6 @@ function UrlTabs({
           <DropdownMenuContent align="end" className="min-w-[180px]">
             {tuckedItems.map((item, index) => (
               <DropdownMenuLinkItem
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an item without a key or link target is identified by its fixed position.
                 key={item.key ?? item.link.to ?? index}
                 render={<Link {...item.link} />}
               >

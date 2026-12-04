@@ -38,7 +38,6 @@ const storedScalar = z.union([
   z.string().transform((value): DisplayValue => ({ kind: 'text', value })),
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step itself: it is the one place raw notebook JSON turns into the DisplayValue union.
 function decodeDisplayValue(raw: unknown): DisplayValue {
   const parsed = storedScalar.safeParse(raw)
 
@@ -46,11 +45,9 @@ function decodeDisplayValue(raw: unknown): DisplayValue {
 
   if (raw == null) return { kind: 'absent' }
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Booleans, arrays and structured cells have always rendered through their native string form here.
   return { kind: 'other', text: String(raw) }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Metric block values arrive as raw notebook JSON, which is what this formatter exists to render.
 export function formatMetricValue(raw: unknown): string {
   const value = decodeDisplayValue(raw)
 
@@ -66,7 +63,6 @@ export function formatMetricValue(raw: unknown): string {
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Cell values arrive as raw notebook JSON, which is what this formatter exists to render.
 export function formatCellValue(raw: unknown): string {
   const value = decodeDisplayValue(raw)
 
@@ -119,7 +115,6 @@ const magnitudeValue = z.union([
     .transform((value) => Number(value)),
 ])
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Grid cells and inspector values arrive as raw notebook JSON, which is what this formatter exists to check.
 export function formatMagnitude(raw: unknown): string | undefined {
   const parsed = magnitudeValue.safeParse(raw)
   const numeric = parsed.success ? parsed.data : Number.NaN

@@ -24,7 +24,6 @@ export async function runWorkspaceSettingsAction(
     const { roles, ...rest } = action.params
 
     for (const role of Array.isArray(roles) ? roles : []) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Stop at the first refused role write; later roles must not change after an earlier permission failure.
       await client.rpc(WORKSPACE_SETTINGS_RPC[action.kind], {
         ...rest,
         p_role: role,

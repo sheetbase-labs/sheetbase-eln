@@ -81,7 +81,7 @@ export function RegisterInstrument({
 
   useEffect(() => {
     if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- The flag is a one-shot request from the shell's New menu: the page that owns it drops it in onAutoOpened, so this is not state that should follow a prop.
+
     setOpen(true)
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])

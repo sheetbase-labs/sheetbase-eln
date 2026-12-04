@@ -227,10 +227,7 @@ function BackupsBody({
               icon="download"
               disabled={!canManage}
               nativeButton={false}
-              render={
-                // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its visible download-label children; the browser regression asserts this rendered link.
-                <a href="/api/export/workspace" download />
-              }
+              render={<a href="/api/export/workspace" download />}
             >
               {t('settings.backups.exportButton')}
             </Button>
@@ -420,7 +417,6 @@ function BackupsTable({
             })}
             nativeButton={false}
             render={
-              // react-doctor-disable-next-line react-doctor/anchor-has-content -- IconButton forwards its required label as aria-label through Button to this anchor.
               <a href={`/api/export/workspace-backup/${b.id}`} download />
             }
           />

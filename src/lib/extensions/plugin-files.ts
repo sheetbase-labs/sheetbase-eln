@@ -65,7 +65,6 @@ const stringValue = z.string()
 const numberValue = z.number()
 const booleanValue = z.boolean()
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A plugin call's body is serialised straight to the plugin route; connector parameters arrive as the values the connector's own fields produced.
 async function post<T>(body: unknown): Promise<T> {
   const response = await fetch('/api/plugins/data', {
     method: 'POST',
@@ -186,7 +185,7 @@ export async function pullWithConnector(args: {
   extensionKey: string
   connectorId: string
   name: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Connector parameters are the values the connector's own declared fields produced; this module only forwards them to the plugin route.
+
   parameters: Record<string, unknown>
   settings: Record<string, string>
 }): Promise<File> {

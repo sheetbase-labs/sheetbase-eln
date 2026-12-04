@@ -57,7 +57,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at import time; this suite renders the rows grid on its own with the params, search and context the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: FileRouteOptions) => ({
     useParams: () => ({ datasetId: 'ds-1' }),
@@ -70,12 +69,10 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Value actions are a panel with their own suite; this suite is the rows grid, and the panel's per-row reads would answer from the same stubs.
 vi.mock('#/components/datasets/value-actions', () => ({
   ValueActions: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route reads through the module-level notebook client, which has no injection point; the double answers the field, flag and page reads the grid makes.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,

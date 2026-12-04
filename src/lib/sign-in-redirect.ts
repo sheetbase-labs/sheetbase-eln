@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Route validators and public callers provide raw URL input; decode strings here before checking rooted-path safety.
 export function safeNextPath(value: unknown): string | undefined {
   const path = z.string().safeParse(value)
 

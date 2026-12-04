@@ -108,7 +108,7 @@ function tsv(rows: string[][]): string {
 
 export async function buildLabFilesProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; it is parsed with the tool's schema first.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<LabFilesOutcome> {

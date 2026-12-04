@@ -9,7 +9,6 @@ import {
 } from './pipeline-python-test.server'
 import type { PythonTestRunDeps } from './pipeline-python-test.server'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route module imports the auth module, which reads the server environment at import time; every session answer here comes through the handler's own `getSession` dependency.
 vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
 
 type ExecuteInput = Parameters<PythonTestRunDeps['execute']>[0]

@@ -36,7 +36,6 @@ const TYPES = new Set<LakeType>(Object.keys(LAKE_SQL_TYPES) as LakeType[])
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is unknown; its code and message are decoded here.
 function refusal(error: unknown, table: string): string {
   const coded = z.object({ code: z.string() }).safeParse(error)
   const code = coded.success ? coded.data.code : ''

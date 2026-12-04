@@ -14,7 +14,6 @@ import type { WorkItemWire } from '#/lib/work-items/data'
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read what the toast said.
 vi.mock('#/components/ui/sonner', () => ({ toast }))
 
 let inbox: WorkItemWire[] = []

@@ -273,7 +273,7 @@ export const SequenceRead: Story = {
         name: 'pLVX-GFP.gb',
         fingerprint: 'seq:3b7d9c1e42f0a8',
         length: 8421,
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is ReadSequence's own field, named for the record field it fills and the {shape} copy placeholder; this story only supplies its value.
+
         shape: 'circular',
         molecule: 'dna',
       }}

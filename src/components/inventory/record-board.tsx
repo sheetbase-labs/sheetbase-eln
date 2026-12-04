@@ -690,7 +690,6 @@ function BoardCardView({
   }
 
   return (
-    // react-doctor-disable-next-line react-doctor/no-static-element-interactions -- dnd-kit's attributes give the card its button role and focus; the lint cannot see through the spread.
     <div
       ref={setNodeRef}
       data-testid="board-card"

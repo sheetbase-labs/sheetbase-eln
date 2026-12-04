@@ -16,7 +16,6 @@ interface ComposedSheetSearch {
 }
 
 export const Route = createFileRoute('/sheets/$sheetId')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the project id is decoded below and the other values are compared, never used raw.
   validateSearch: (search: Record<string, unknown>): ComposedSheetSearch => {
     const projectId = z.string().safeParse(search.projectId)
 

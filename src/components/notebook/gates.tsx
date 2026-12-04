@@ -457,7 +457,6 @@ function RunPluginCheckButton({
       for (const condition of conditions) {
         if (condition.kind !== 'plugin_check') continue
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         const outcome = await runPluginGateCheck({
           recordId,
           blockId: condition.blockId,

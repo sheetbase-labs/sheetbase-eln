@@ -384,7 +384,7 @@ export function useMarkInboxSeen() {
 
       void router.invalidate()
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused mark-seen is a caught throw, so it reaches this callback untyped; Error supplies its message.
+
     onError: (error: unknown) =>
       toast.error(
         error instanceof Error ? error.message : t('projects.inbox.markFailed'),

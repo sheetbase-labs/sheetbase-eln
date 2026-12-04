@@ -100,7 +100,7 @@ async function findRun(
 
 export async function buildPlatesProposal(
   name: PlatesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the model's tool call arrives as JSON; each case below parses it with its own schema.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<PlatesOutcome> {

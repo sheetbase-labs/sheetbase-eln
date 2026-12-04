@@ -177,7 +177,6 @@ type ShellData = {
   workspaces?: { id: string; name: string }[]
 }
 
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the shell owns the one set of layout state (rail, drawer, panes, fold requests) its children read; splitting it would pass that state down through props.
 export function AppShell({
   data,
   banner,

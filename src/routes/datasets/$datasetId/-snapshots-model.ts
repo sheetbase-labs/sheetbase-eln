@@ -70,7 +70,7 @@ export function useSnapshotsScreen(input: {
   const { datasetId, viewer } = input
   const queryClient = useQueryClient()
   const versions = useDatasetVersions(datasetId)
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- `dataset_version_list` returns DatasetVersionSummary rows (see listDatasetVersionSummaries); the shared query still names that payload with its older DatasetVersion type, so only the name differs.
+
   const rows = (versions.data ?? []) as unknown as SnapshotVersion[]
   const [selected, setSelected] = useState<string | null>(null)
 

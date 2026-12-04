@@ -18,7 +18,7 @@ export function WorkspaceHost({
   children: React.ReactNode
 }) {
   const [mounted, setMounted] = useState(false)
-  // react-doctor-disable-next-line react-doctor/no-initialize-state -- the server and the first client render must match, so the session mounts only after hydration.
+
   useEffect(() => setMounted(true), [])
 
   if (!mounted) return <PreMountPage>{children}</PreMountPage>

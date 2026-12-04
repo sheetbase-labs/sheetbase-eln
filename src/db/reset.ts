@@ -40,7 +40,6 @@ function quoteIdent(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)

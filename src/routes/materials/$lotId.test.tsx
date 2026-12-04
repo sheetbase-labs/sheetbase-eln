@@ -10,12 +10,10 @@ import type * as MaterialSafetyLib from '#/lib/material-safety'
 import { Route } from './$lotId'
 import { movementChange } from './-lot-page-model'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The favourite toggle reads the signed-in person's favourites through its own query; this suite is about the lot page's stock movements.
 vi.mock('#/components/favourites/favourite-toggle', () => ({
   FavouriteToggle: () => null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the params the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
   createFileRoute: () => (config: { component?: React.ComponentType }) => ({
@@ -38,18 +36,14 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are painted by the app shell's Toaster, which a jsdom render mounts nothing of; this suite never reads them.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The notebook client opens over the app's transport at import time; nothing on this page reads it.
 vi.mock('#/lib/notebook-data', () => ({ notebookDataClient: {} }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Capability checks read the signed-in person's workspace; this suite renders the write affordances, so the boundary answers yes.
 vi.mock('#/lib/use-capability', () => ({ useHasCapability: () => true }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The safety sheet is a separate read with its own suite; only the one hazard record this page shows is fixed here, and every other export stays the library's own.
 vi.mock('#/lib/material-safety', async (importOriginal) => {
   const actual = await importOriginal<typeof MaterialSafetyLib>()
 
@@ -66,17 +60,14 @@ vi.mock('#/lib/material-safety', async (importOriginal) => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Identifier resolution asks the database; this suite renders the route with the lot id the shell would supply.
 vi.mock('#/lib/identifier-resolution', () => ({
   resolveIdentifierParam: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names are a server read; the ledger's actor column is the only place this suite reads one.
 vi.mock('#/lib/user-names', () => ({
   useUserNames: () => ({ names: {}, userLabel: () => 'Ada L.' }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Every reagent read on this page goes through this module; the doubles keep its real mappers and answer with the one lot, ledger and certificate the assertions describe.
 vi.mock('#/lib/reagent-data', async (importOriginal) => {
   const actual = await importOriginal<typeof ReagentData>()
 

@@ -57,7 +57,7 @@ export async function previewModelFieldEvolution(
   input: {
     definitionId: string
     action: 'update' | 'retire'
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The patch is a partial model-field definition forwarded as p_patch; the RPC validates its keys and values.
+
     patch?: Record<string, unknown>
   },
 ): Promise<EvolutionPreview> {
@@ -73,7 +73,7 @@ export async function applyModelFieldEvolution(
   input: {
     definitionId: string
     action: 'update' | 'retire'
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The patch is a partial model-field definition forwarded as p_patch; the RPC validates its keys and values.
+
     patch?: Record<string, unknown>
     confirm?: boolean
   },
@@ -224,7 +224,6 @@ export function applyColumnPromotion(
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A catch handler receives arbitrary thrown values; DataClientError is checked first and anything else gets the generic message.
 export function describeColumnPromotionError(error: unknown): string {
   if (!(error instanceof DataClientError))
     return 'Could not request the promotion. Try again.'

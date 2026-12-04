@@ -191,7 +191,6 @@ export function validateDraft(
 }
 
 export function stableJson(value: z.core.util.JSONType): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Finite JSON is already validated; only objects need key sorting, while scalar JSON retains its native encoding.
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
 
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
@@ -305,20 +304,14 @@ export function mergeDraftRows(input: {
   return merged
 }
 
-export function isStaleRevision(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport rejection is external; DataClientError/Error establish its message contract immediately.
-  error: unknown,
-): boolean {
+export function isStaleRevision(error: unknown): boolean {
   if (error instanceof DataClientError) return error.code === 'SB001'
   const message = error instanceof Error ? error.message : String(error)
 
   return /stale dataset schema version revision/i.test(message)
 }
 
-export function isApprovalLock(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport rejection is external; DataClientError/Error establish its message contract immediately.
-  error: unknown,
-): boolean {
+export function isApprovalLock(error: unknown): boolean {
   if (error instanceof DataClientError) return error.code === 'SB085'
   const message = error instanceof Error ? error.message : String(error)
 

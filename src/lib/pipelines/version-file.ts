@@ -1,5 +1,3 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unknown-returns, anti-slop/no-unsafe-dictionary-type, anti-slop/no-known-value-widening -- this file is the YAML boundary: the parser hands back untyped nodes, and each branch below is the check that turns them into the configuration the shared validator then judges. */
-
 import {
   Document,
   LineCounter,
@@ -342,7 +340,6 @@ function readKeys(
   for (const [key, entry] of Object.entries(value)) {
     const stored = names[key]
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- a name map is looked up by an arbitrary key a person typed.
     if (stored === undefined) {
       report(
         [...path, key],
@@ -494,7 +491,6 @@ function readStep(
   let typo = false
 
   for (const key of Object.keys(raw)) {
-    // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- a step has a dozen keys at most.
     if (kinds.includes(key) || STEP_KEYS.some((known) => known === key))
       continue
 
@@ -603,7 +599,6 @@ function readStep(
 
       if (kind === 'ask' && Array.isArray(read.skipSteps)) {
         read.skipSteps.forEach((skip, n) => {
-          // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- a skip list is a few names.
           if (typeof skip === 'string' && !ids.includes(skip))
             report(
               [...at, 'skip_steps', n],
@@ -710,7 +705,6 @@ const SEGMENT = /([^.[\]]+)|\[(\d+)\]/g
 
 function fieldSegments(field: string): Path {
   return [...field.matchAll(SEGMENT)].map((m) =>
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an unmatched regex group is undefined at runtime.
     m[2] !== undefined ? Number(m[2]) : m[1],
   )
 }
@@ -1048,7 +1042,6 @@ export function checkVersionFile(
     let path = pathOfField(error.field, built.data, 'outputs' in value)
 
     if (error.field === 'pythonRuntime' && value.python_runtime === undefined) {
-      // react-doctor-disable-next-line react-doctor/js-index-maps -- one lookup per python-capable error; the lists are a handful of steps.
       const first = built.data.steps.findIndex((s) => s.kind === 'python')
 
       path = ['steps', first, 'python']

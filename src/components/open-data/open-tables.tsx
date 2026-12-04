@@ -534,11 +534,10 @@ function ConnectSnippets({
           if (isSnippetEngine(value)) onEngine(value)
         }}
         items={[
-          // copy-ignore-next-line
           { key: 'duckdb', label: 'DuckDB' },
-          // copy-ignore-next-line
+
           { key: 'polars', label: 'Polars' },
-          // copy-ignore-next-line
+
           { key: 'spark', label: 'Spark' },
         ]}
       />

@@ -47,7 +47,6 @@ const { markNotificationsRead } = vi.hoisted(() => ({
   markNotificationsRead: vi.fn(async () => 1),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell calls this module's write directly and takes no transport parameter; the double records the call the bell makes so the test can prove it happened.
 vi.mock('#/lib/notifications-data', () => ({ markNotificationsRead }))
 
 const { shellConnect, shellQuery } = vi.hoisted(() => ({
@@ -55,14 +54,12 @@ const { shellConnect, shellQuery } = vi.hoisted(() => ({
   shellQuery: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The badge read runs a server count on the shared database client, which needs a live PostgreSQL that a unit test has no process for; the double answers that one query.
 vi.mock('#/db/client.server', () => ({
   db: { $client: { connect: shellConnect, query: shellQuery } },
 }))
 
 const routerPath = { current: '/' }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Signing out is a Better Auth browser call to a live server; the double records the call the account menu makes.
 vi.mock('#/lib/auth-client', () => ({ authClient: { signOut } }))
 
 beforeEach(() => {
@@ -83,7 +80,6 @@ afterAll(() => {
   Reflect.deleteProperty(window.navigator, 'platform')
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The app shell is built from the generated route tree and renders inside the root route; this suite renders it alone and needs only the router context and navigation the shell reads, with every other export real.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
@@ -136,18 +132,15 @@ vi.mock('@tanstack/react-router', () => ({
   }) => select({ location: { pathname: routerPath.current } }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell's keybinding is what this suite proves, not the palette's contents; the double reports whether the shell reached it.
 vi.mock('#/components/search/search-palette', () => ({
   SearchPalette: ({ open }: { open: boolean }) =>
     open ? <div role="dialog" aria-label="Search palette" /> : null,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell creates its data client at import time; the double keeps those reads off the network so the suite exercises the shell itself.
 vi.mock('#/lib/data-client', () => ({
   createDataClient: () => ({}),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Preferences are read and written through server functions that need a signed-in session on a live server; the double supplies the shell's own preference reads.
 vi.mock('#/lib/user-preferences', () => ({
   fetchUserPreferences: vi.fn(async () => ({ navCollapsed: false })),
   setUserPreference: vi.fn(async () => {}),

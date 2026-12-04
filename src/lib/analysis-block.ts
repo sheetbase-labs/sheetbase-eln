@@ -86,7 +86,6 @@ const rowCount = z.number().int()
 const methodVersion = z.number().int().min(1)
 
 export function validateAnalysisBlockPayload(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored block payload arrives unparsed; this validator is the boundary that reports each declared field's problem in the editor's order.
   payload: unknown,
 ): AnalysisBlockError[] {
   const given = jsonObject.safeParse(payload)

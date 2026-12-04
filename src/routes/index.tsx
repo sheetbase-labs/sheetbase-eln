@@ -21,7 +21,6 @@ interface HomeSearch {
 }
 
 export const Route = createFileRoute('/')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the two accepted spellings are compared directly and nothing else is read.
   validateSearch: (search: Record<string, unknown>): HomeSearch => ({
     setup: search.setup === true || search.setup === '1' ? true : undefined,
   }),

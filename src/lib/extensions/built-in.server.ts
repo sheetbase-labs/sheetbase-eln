@@ -45,7 +45,7 @@ async function collect(
     if (entry.isDirectory()) {
       if (entry.name === '__pycache__' || entry.name === 'node_modules')
         continue
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The walk inserts each directory's files in directory order, so the checked-in package's file list stays deterministic.
+
       await collect(base, path, out)
     } else if (entry.isFile()) {
       if (relative.startsWith('python') && !entry.name.endsWith('.py')) continue

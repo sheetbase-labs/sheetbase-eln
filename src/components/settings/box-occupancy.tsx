@@ -48,7 +48,6 @@ export function BoxOccupancy({
       </span>
       <div className="overflow-auto rounded-md border border-border p-2">
         <div
-          // table-ignore-next-line -- A picture of which positions in a box are taken, not a list of records.
           role="grid"
           aria-label={t('library.samples.positionPicker.gridAria', { name })}
           className="grid w-max gap-0.5"

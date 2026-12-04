@@ -7,7 +7,7 @@ export interface StepBlockLike {
   type?: string
 
   partId?: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A block payload is open stored JSON shared with notebook rendering; every member read here is decoded by the member schemas below rather than trusted.
+
   payload: Record<string, unknown>
 }
 

@@ -50,7 +50,6 @@ async function loadSampleData(
   workspaceId: string,
 ): Promise<AddSampleDataResult> {
   for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt += 1) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each ask depends on the last answer: it stops as soon as the load is done.
     const result = await addSampleDataFn({ data: { workspaceId } })
 
     if (result.ok || result.reason !== 'loading') return result

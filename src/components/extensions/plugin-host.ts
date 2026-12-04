@@ -259,7 +259,6 @@ export async function runHostRequest(
 
         if (!link.success || !ID_RE.test(link.data.recordId)) continue
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Parent links are written in the order the plugin sent them, and a refused link stops the rest rather than racing them.
         await addParent(
           notebookDataClient,
           entry.id,

@@ -108,7 +108,7 @@ export async function handleVersionFile(
 
   if (reading.success) {
     const { text, pipeline, pythonRuntime, sets } = reading.data
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the request allows one name or a list; this is the one place that tells them apart.
+
     const names = typeof pipeline === 'string' ? [pipeline] : pipeline
 
     const result = checkVersionFile(text, {

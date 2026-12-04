@@ -268,7 +268,6 @@ const failureBodySchema = z.object({
   error: z.object({ message: z.string().optional() }).optional(),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused proxy call answers with whatever its body held; the schema above reads a message from it and nothing else.
 function describeFailure(body: unknown, what: string): string {
   const refusal = failureBodySchema.safeParse(body)
 
@@ -310,15 +309,12 @@ export function matchHooks(
 
     if (d.timing !== timing) continue
 
-    // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Each hook owns a different kind list and performs one membership query; constructing a Set here adds a full scan and allocation. matchHooks tests cover disjoint kinds.
     if (d.kinds && !d.kinds.includes(record.kind)) continue
 
     const when = whens.find((candidate) => {
-      // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- A hook has at most the four RECORD_HOOK_WHEN literals; this preserves first matching caller order without allocating a Set per hook (matchHooks first-moment regression).
       if (!d.when.includes(candidate)) return false
 
       if (candidate === 'status-changed' && d.statuses)
-        // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Each hook owns a distinct status list queried for the current record's status; allocating a Set here adds a full scan per hook. matchHooks tests cover accepted/refused status changes and first-match fallthrough.
         return d.statuses.includes(record.status)
 
       return true
@@ -961,7 +957,6 @@ export async function applyHookAnswer(
     }
 
     for (const [index, entries] of byIndex)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Hook answers commit one step at a time and report completion in that order; record-hooks.server.test.ts delayed-store regression preserves index replacement order and partial-failure reporting.
       await step(`index ${index}`, () =>
         store.storeIndex({
           recordId,
@@ -976,7 +971,6 @@ export async function applyHookAnswer(
     const recordId = ctx.recordId
 
     for (const flag of answer.flags ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Flag upserts must finish before later sign-off upserts or clears of the same key; the delayed-store regression proves no raised flag survives its later clear.
       await step(`flag ${flag.key}`, () =>
         store.raiseFlag({
           recordId,
@@ -993,7 +987,6 @@ export async function applyHookAnswer(
       )
 
     for (const request of answer.sign_off ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Sign-off requests share flag keys with later clears; wait for the upsert before clearing, as tested with delayed writes in record-hooks.server.test.ts.
       await step(`sign-off ${request.key}`, () =>
         store.raiseFlag({
           recordId,
@@ -1010,7 +1003,6 @@ export async function applyHookAnswer(
       )
 
     for (const key of answer.clear ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Finish ordered flag clears before record changes and their completion report; record-hooks.server.test.ts delays the first clear to detect reordered steps.
       await step(`clear ${key}`, () =>
         store.clearFlag({ recordId, extensionKey: hook.extensionKey, key }),
       )
@@ -1027,7 +1019,7 @@ export async function applyHookAnswer(
     }
 
     const actorUserId = ctx.actorUserId
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Multiple changes can write the same record field; parallel writes would let an earlier delayed value overwrite the last one. The delayed-store regression asserts the final reading is 2, not 1.
+
     await step(`change ${target}`, () =>
       store.changeRecord({
         workspaceId: ctx.workspaceId,
@@ -1043,7 +1035,6 @@ export async function applyHookAnswer(
     const eventId = ctx.eventId
 
     for (const note of answer.notes)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Inbox notes retain the plugin's declared order; the delayed-store regression delays First and verifies it still precedes Second.
       await step(`note ${note.title}`, () =>
         store.saveNote({
           workspaceId: ctx.workspaceId,

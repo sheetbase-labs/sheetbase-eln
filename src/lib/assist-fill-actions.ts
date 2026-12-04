@@ -5,7 +5,6 @@ import { FILL_PDF_MAX_BYTES } from './assist-fill'
 import { resolveAssistantRuntime } from './assistant-actions'
 
 export const readPdfTextFn = createServerFn({ method: 'POST' })
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A server function's input arrives as raw JSON; the strict schema on the next line is its one decode step.
   .validator((input: unknown) =>
     z
       .strictObject({

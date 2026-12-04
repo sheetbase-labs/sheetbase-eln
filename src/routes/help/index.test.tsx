@@ -35,7 +35,6 @@ const help = vi.hoisted<{ value: HelpPayload | undefined }>(() => ({
   value: undefined,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and this suite renders the help screen on its own with the search the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: FileRouteOptions) => ({
     useSearch: (): HelpSearch => ({}),
@@ -50,7 +49,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `useHelp` reads a TanStack Start server function, which has no server to answer it in this unit test; the double supplies the payload the screen renders.
 vi.mock('#/lib/help', () => ({ useHelp: () => help.value }))
 
 function helpData(version: string): HelpPayload {

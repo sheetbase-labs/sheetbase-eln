@@ -92,7 +92,6 @@ async function rowsFor(client: DataClient, ids: string[]): Promise<IndexRow[]> {
   const rows: IndexRow[] = []
 
   for (let at = 0; at < ids.length; at += 100) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- IDs are read 100 at a time, one request after another, so a large hit set cannot burst PostgREST.
     const page = await client.list<IndexRow>(
       'search_documents',
       `?select=object_type,object_id,title,identifier,kind,status,body,fields,deep_link` +

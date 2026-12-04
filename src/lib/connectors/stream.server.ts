@@ -52,10 +52,7 @@ function errorResponse(status: number, code: string, message: string) {
   })
 }
 
-export function parseStreamBody(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP JSON is untrusted; the schemas below decode each field before use.
-  raw: unknown,
-) {
+export function parseStreamBody(raw: unknown) {
   const parsed = streamBodySchema.safeParse(raw)
 
   if (!parsed.success) {

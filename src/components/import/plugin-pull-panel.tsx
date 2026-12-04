@@ -45,7 +45,6 @@ export function PluginPullPanel({
 
   const parameterFields = declaration.parameters
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Pull produces a browser File and awaits caller-owned onFile; this handoff owns no canonical cache key to invalidate.
   const pull = useMutation({
     mutationFn: async () => {
       const parameters = readFieldValues(parameterFields, values)

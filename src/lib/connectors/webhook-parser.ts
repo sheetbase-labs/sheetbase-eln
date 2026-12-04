@@ -45,7 +45,6 @@ function asText(value: string | number | boolean | null): string {
 }
 
 export function readWebhookParserAnswer(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External HTTP JSON is immediately validated by responseSchema before any rows are accessed.
   body: unknown,
 ): ParsedInstrumentPayload {
   const parsed = responseSchema.safeParse(body)
@@ -103,7 +102,7 @@ const refusalSchema = z.object({
 
 export function readWebhookParserError(
   status: number,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External HTTP error JSON is immediately validated by refusalSchema before its message is used.
+
   body: unknown,
 ): WebhookParserError {
   const refusal = refusalSchema.safeParse(body)

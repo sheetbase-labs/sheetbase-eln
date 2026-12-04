@@ -107,10 +107,8 @@ const modelsSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/models')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; modelsSearchSchema decodes every key this route reads.
-    search: Record<string, unknown>,
-  ): ModelsSearch => modelsSearchSchema.parse(search),
+  validateSearch: (search: Record<string, unknown>): ModelsSearch =>
+    modelsSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 

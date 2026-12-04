@@ -39,7 +39,6 @@ const sonner = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page is built by the router's createFileRoute at import time and this suite renders just its component; the double supplies the file-route factory, the search and the navigation the shell would, and every other export stays real.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute:
     () =>
@@ -54,19 +53,15 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page reads through the shared notebookDataClient module instance and takes no client parameter, so that client is the one seam; the test asserts the resources and RPCs the real page issues.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal()),
   notebookDataClient: dataClient,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page calls the notebook-create module directly; the double records the create calls so the test can prove their order and arguments against the real form.
 vi.mock('#/lib/notebook-create', () => notebookCreate)
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Recording a protocol acknowledgement is a server-side write the page calls directly; the double records it so the test can prove the tick reaches the server.
 vi.mock('#/lib/controlled-protocols', () => ({ acknowledgeProtocolVersion }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts are announced through a module-level emitter the page imports; the double records the message instead of rendering a viewport no assertion reads.
 vi.mock('#/components/ui/sonner', () => ({
   toast: sonner.toast,
   Toaster: () => null,

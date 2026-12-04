@@ -320,7 +320,6 @@ export async function loadInputs(
     let doc: DatasetJson
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Inputs are read in the order they were named so the first unavailable version reports its own alias and stops the rest.
       doc = await client.rpc<DatasetJson>('dataset_version_rows_json', {
         p_version_id: input.datasetVersionId,
         p_limit: INPUT_ROW_LIMIT,

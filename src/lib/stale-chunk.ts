@@ -3,7 +3,6 @@ import { t } from '#/copy'
 const RELOAD_KEY = 'sheetbase.stale-chunk-reload'
 const RELOAD_WINDOW_MS = 30_000
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed import is a caught throw, untyped by definition.
 export function isStaleChunkError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : ''
 

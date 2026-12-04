@@ -483,7 +483,6 @@ export function plainDatabaseError(message: string): string {
   return message
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused action rejects with whatever the transport threw; an Error supplies its message and anything else falls back to the retry line.
 export function describeActionError(error: unknown): string {
   if (error instanceof Error && error.message) {
     return plainDatabaseError(error.message)

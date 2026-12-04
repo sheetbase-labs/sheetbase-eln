@@ -55,7 +55,6 @@ const STATUS: Record<
   },
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed mutation carries whatever the transport threw; its message is shown only when it is an Error.
 function errorText(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message

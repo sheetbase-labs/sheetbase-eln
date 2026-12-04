@@ -349,7 +349,6 @@ function useNotebookTextEditing({
     if (openBesideOnAlt(workspace, href, event)) return true
     event.preventDefault()
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Standalone editor regression exercises the installed hook's null return.
     if (router) void router.navigate({ href })
     else window.location.assign(href)
 

@@ -18,7 +18,7 @@ export async function addRegistryLot<T>(
     entryId: string
     projectId?: string
     title?: string
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a caller's model-declared JSONB detail is unparsed by design; the RPC's record guard validates it against the lot model before writing.
+
     customFields?: Record<string, unknown>
   },
 ): Promise<T> {

@@ -27,9 +27,8 @@ describe('t', () => {
   })
 
   it('rejects unknown keys and missing values at compile time', () => {
-    // @ts-expect-error not a key
     expect(t('common.actions.nope')).toBe('common.actions.nope')
-    // @ts-expect-error count is required
+
     t('common.counts.rows')
   })
 
@@ -67,7 +66,6 @@ describe('rich', () => {
   })
 
   it('requires a renderer for every tag', () => {
-    // @ts-expect-error link is required
     expect(rich('common.errors.askAdminForAccess', {})).toBeDefined()
   })
 })

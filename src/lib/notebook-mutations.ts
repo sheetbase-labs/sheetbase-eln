@@ -6,7 +6,7 @@ import { isCanonicalSheetBlock } from '#/lib/sheet-block'
 
 export interface UpdateBlockArgs {
   blockId: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the caller owns the block payload it writes; this helper only passes its JSONB through to update_block_payload.
+
   payload: Record<string, unknown>
   expectedVersion: number
   payloadSchemaVersion?: number
@@ -41,7 +41,7 @@ export async function updateBlockPayload(
 export interface InsertBlockArgs {
   recordId: string
   type: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the caller owns the block payload it writes; this helper only passes its JSONB through to insert_block.
+
   payload: Record<string, unknown>
 
   afterBlockId?: string

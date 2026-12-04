@@ -105,7 +105,6 @@ export function CircularMap({
   const innerEdge = R - thick / 2 - (laneCount - 1) * gap
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events -- Clicking the ring background only clears the pointer selection; every feature is a focusable button whose Enter/Space activation toggles that same selection off.
     <svg
       viewBox={`0 0 ${size} ${size}`}
       role="group"
@@ -293,7 +292,6 @@ export function LinearMap({
   for (let p = Math.ceil(from / step) * step; p <= to; p += step) ticks.push(p)
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events -- Clicking the ruler background only clears the pointer selection; every feature is a focusable button whose Enter/Space activation toggles that same selection off.
     <svg
       viewBox={`0 0 ${W} ${height}`}
       role="group"

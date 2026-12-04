@@ -88,10 +88,8 @@ export function useTemplateVersionFacts(
 
   const protocolLabel =
     protocolEntry?.kind === 'narrative' &&
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- Permissive narrative payloads retain the original native first-read discriminator; it does not validate the second getter read.
     typeof protocolEntry.payload.protocol === 'string'
-      ? // eslint-disable-next-line typescript/no-base-to-string -- Preserve the permissive native version value's String coercion after the second protocol getter read.
-        `${protocolEntry.payload.protocol} v${String(protocolEntry.payload.version ?? '')}`.trim()
+      ? `${protocolEntry.payload.protocol} v${String(protocolEntry.payload.version ?? '')}`.trim()
       : null
 
   const referencedModels = useMemo(() => {

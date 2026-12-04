@@ -35,7 +35,6 @@ const PROGRESS_TONE = {
   info: 'accent',
 } as const
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- initialValues is the screen’s starting state, used by the form harness beside this renderer; it belongs with the drawing it feeds.
 type TableNode = Extract<ScreenNode, { type: 'table' }>
 
 type TableNodeRow = TableNode['rows'][number] & { __row: string }
@@ -119,7 +118,6 @@ export function PluginView({
       const next = initialValues(view)
 
       for (const key of Object.keys(next))
-        // react-doctor-disable-next-line react-doctor/no-side-effect-in-state-updater-function -- the updater only recomputes which of the plugin’s inputs keep what the person typed; it writes no state of its own.
         if (key in previous) next[key] = previous[key]
 
       return next
@@ -149,7 +147,6 @@ type NodeContext = {
   send: (action: string) => void
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- Node draws every ScreenNode part in one switch; splitting the parts would spread one data contract across files.
 function Node({ node, ...ctx }: { node: ScreenNode } & NodeContext) {
   switch (node.type) {
     case 'stack':
@@ -164,7 +161,6 @@ function Node({ node, ...ctx }: { node: ScreenNode } & NodeContext) {
           )}
         >
           {node.children.map((child, i) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a plugin’s stack has no identity for its children, so the declared position is the only stable key.
             <Node key={i} node={child} {...ctx} />
           ))}
         </div>
@@ -276,7 +272,6 @@ function Node({ node, ...ctx }: { node: ScreenNode } & NodeContext) {
       )
     case 'form':
       return (
-        // react-doctor-disable-next-line react-doctor/no-prevent-default -- the form submits through the plugin’s action channel; the browser is never asked to navigate.
         <form
           className="flex min-w-0 flex-col gap-3"
           onSubmit={(event) => {
@@ -285,7 +280,6 @@ function Node({ node, ...ctx }: { node: ScreenNode } & NodeContext) {
           }}
         >
           {node.children.map((child, i) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a plugin’s form has no identity for its children, so the declared position is the only stable key.
             <Node key={i} node={child} {...ctx} />
           ))}
           <Button

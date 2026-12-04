@@ -75,7 +75,6 @@ function onlyKeys(
 }
 
 export function parseCellDisplay(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Plugin display declarations cross here; inspect original keys and parse each kind's bounded settings before constructing the renderer's spec, including original badge-map keys.
   value: unknown,
   where: string,
   errors: string[],
@@ -365,10 +364,7 @@ const displayNumberSchema = z.union([
   z.string().trim().min(1).transform(Number).refine(Number.isFinite),
 ])
 
-function asNumber(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A display's cell or sparkline element is parsed here as a finite number or nonblank numeric text; all other values keep the existing null/fallback behavior.
-  value: unknown,
-): number | null {
+function asNumber(value: unknown): number | null {
   const parsed = displayNumberSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
@@ -389,10 +385,7 @@ export function formatDisplayNumber(
   return dot < 0 ? grouped : `${grouped}${fixed.slice(dot)}`
 }
 
-export function sparklineValues(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Sparkline cells may contain a list, JSON list text or delimited numeric text; list/text schemas select the representation and asNumber rejects unsupported elements without coercing booleans/objects.
-  value: unknown,
-): number[] {
+export function sparklineValues(value: unknown): number[] {
   const list = z.array(z.unknown()).safeParse(value)
 
   if (list.success)
@@ -421,13 +414,13 @@ export function sparklineValues(
 
 export function cellDisplayModel(
   spec: CellDisplaySpec,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Display values intentionally accept arbitrary native values, not just JSON. Blank handling and one native String conversion precede every spec branch; hooks.test.ts covers Symbols, custom coercion, Unicode and arbitrary throws.
+
   value: unknown,
 ): CellDisplayModel {
   const blank = value === null || value === undefined || value === ''
 
   if (blank) return { kind: 'empty' }
-  // oxlint-disable-next-line typescript/no-base-to-string -- Native object/Symbol/custom coercion and thrown values are the public display fallback contract. Coerce exactly once before kind-specific parsing; do not JSON-normalize or catch it (hooks.test.ts).
+
   const raw = String(value)
 
   switch (spec.kind) {

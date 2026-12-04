@@ -359,7 +359,7 @@ type ReadResult = { text: string; isError: boolean }
 
 export async function runNotebookReadTool(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each read below parses them with its own schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -390,7 +390,6 @@ interface TrainingRequest {
 }
 
 async function readComments(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; commentsReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -437,7 +436,6 @@ async function readComments(
 }
 
 async function readProtocols(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; protocolsReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -517,7 +515,6 @@ async function readProtocols(
 }
 
 async function readFiles(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; filesReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -582,7 +579,6 @@ async function readFiles(
 }
 
 async function readApprovals(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; approvalsReadSchema decodes them before use.
   args: unknown,
   context: LabToolContext,
 ): Promise<ReadResult> {
@@ -659,7 +655,7 @@ const names = (people: readonly { name: string }[]) =>
 
 export async function buildNotebookProposal(
   name: NotebookProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case parses them with its own proposal schema before use.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<NotebookOutcome> {

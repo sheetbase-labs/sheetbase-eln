@@ -120,7 +120,6 @@ export function LinkSamplesAction({ expId }: { expId: string }) {
       items: { id: string; identifier: string }[],
     ): Promise<number> => {
       for (const item of items) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Links are written one at a time so the first refusal stops the rest and a partial count is never reported.
         await linkExperimentToSample(notebookDataClient, expId, {
           identifier: item.identifier,
           recordId: item.id,

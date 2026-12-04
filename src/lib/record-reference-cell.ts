@@ -58,7 +58,6 @@ export class RecordReferenceCellError extends Error {
 }
 
 export function parsePersistedRecordReference(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Persisted cells enter raw; required/empty handling precedes immediate string and UUID decoding to preserve the existing exception codes and messages.
   value: unknown,
   contract: Pick<RecordReferenceCellContract, 'nullable'>,
 ): string | null {

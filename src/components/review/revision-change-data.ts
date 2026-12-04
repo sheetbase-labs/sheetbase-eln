@@ -9,7 +9,6 @@ export const areaLabel = (area: RevisionChange['area']) =>
 const textValue = z.string()
 
 const objectValue = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native-object boundary: preserve arrays, nonplain objects, JSON getters/toJSON and native throws without reconstruction.
   (value) => value !== null && typeof value === 'object',
 )
 
@@ -25,6 +24,5 @@ export function exactText(value: RevisionChange['before']): string {
   if (objectValue.safeParse(value).success)
     return JSON.stringify(value, null, 2)
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Approved native diff display: preserve String coercion of functions, symbols and bigint after the JSON object branch.
   return String(value)
 }

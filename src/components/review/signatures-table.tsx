@@ -13,10 +13,7 @@ import type { SignatureWire } from '#/lib/signatures'
 import { t } from '#/copy'
 import { signatureBindingNote } from './signature-binding'
 
-const revisionVersion = z.custom<number>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native version gate: keep NaN/Infinity, reject inherited prototype functions, and do not reinterpret frozen version metadata.
-  (value) => typeof value === 'number',
-)
+const revisionVersion = z.custom<number>((value) => typeof value === 'number')
 
 export interface SignaturesTableProps {
   signatures: SignatureWire[]

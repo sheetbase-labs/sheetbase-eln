@@ -96,10 +96,7 @@ export function olsSearchUrl(
   return `${OLS_SEARCH_URL}?${params.toString()}`
 }
 
-export function parseOlsResponse(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The ontology service's JSON is untyped; this is the decoder that reads it into OntologyTerm rows.
-  body: unknown,
-): OntologyTerm[] {
+export function parseOlsResponse(body: unknown): OntologyTerm[] {
   const envelope = olsResponse.safeParse(body)
 
   if (!envelope.success) return []

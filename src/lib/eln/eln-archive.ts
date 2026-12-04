@@ -99,7 +99,7 @@ export function safeName(name: string, fallback: string): string {
 
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/[^\x20-\x7e]/g, '')
-    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
+
     .replace(/[\\/:*?"<>|\0-\x1f]/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
@@ -124,10 +124,7 @@ const documentNodeSchema = z.object({
 const documentTextSchema = z.string()
 const documentChildrenSchema = z.array(z.json())
 
-export function plainTextOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is opaque JSONB owned by its block type; this reader decodes it with z.json() and documentNodeSchema before reading the three keys it knows.
-  payload: unknown,
-): string {
+export function plainTextOf(payload: unknown): string {
   const lines: string[] = []
 
   const walk = (node: z.infer<ReturnType<typeof z.json>>): string => {

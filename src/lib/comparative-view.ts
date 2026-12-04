@@ -66,10 +66,7 @@ function isNonEmptyString(v: unknown): v is string {
   return nonEmptyText.safeParse(v).success
 }
 
-export function validateComparativeViewConfig(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This validator's whole job is to vet a config that arrives unparsed from storage or a caller; it decodes that value with the record schema below before reading any field.
-  config: unknown,
-): string[] {
+export function validateComparativeViewConfig(config: unknown): string[] {
   const parsedConfig = z.record(z.string(), z.unknown()).safeParse(config)
 
   if (!parsedConfig.success) return ['config must be an object']
@@ -197,7 +194,6 @@ export function groupRowsByFields(
     const parts = fieldIds.map((fieldId) => {
       const v = row[fieldId]
 
-      // oxlint-disable-next-line typescript/no-base-to-string -- Group identity has always been a cell's native string form; JSON encoding would split or rename existing groups of array- and object-valued cells.
       return v === null || v === undefined ? null : String(v)
     })
 
@@ -218,7 +214,6 @@ export function groupRowsByFields(
     .map(([key, group]) => ({ key, ...group }))
 }
 
-// oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The name is this module's published comparative-view API (the compare screen and its tests call it) and states its domain role: shaping canonical rows into inspection groups, not a structural description.
 export function shapeComparativeView(
   rows: DatasetRowInput[],
   config: ComparativeViewConfig,
@@ -257,7 +252,7 @@ export function shapeComparativeView(
 
       if (config.facetBy) {
         const raw = row[config.facetBy]
-        // oxlint-disable-next-line typescript/no-base-to-string -- A facet identity has always been the cell's native string form; JSON encoding would rename existing facets.
+
         facetParts.add(raw === null || raw === undefined ? null : String(raw))
       }
 
@@ -488,7 +483,6 @@ function pairingKey(
     if (!fieldId) return null
     const value = row[fieldId]
 
-    // oxlint-disable-next-line typescript/no-base-to-string -- A field match key has always been the cell's native string form; JSON encoding would stop pairing rows that pair today.
     return value === null || value === undefined ? null : String(value)
   }
 

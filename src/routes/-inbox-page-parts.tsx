@@ -211,7 +211,6 @@ export function InboxSections({
   queue: InboxQueue
 }): React.ReactElement {
   return (
-    // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- A `ul` may hold only `li`, and the group headings between the rows are not list items, so the list is spelled out with roles.
     <div role="list" aria-label={t('projects.inbox.items')}>
       {sections.map(([g, rows, entries]) => {
         if (!rows.length) return null
@@ -250,7 +249,6 @@ export function InboxSections({
               ) : null}
             </div>
             {entries.map((entry, index) => (
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Rows that share a boundary identity are told apart by their position here; `key` still drives selection.
               <InboxRow
                 key={`${rowKey(entry.item)}#${index}`}
                 entry={entry}
@@ -445,7 +443,6 @@ export function InboxRow({
   const open = expandedRepeats.has(entry.group)
 
   return (
-    // react-doctor-disable-next-line react-doctor/no-redundant-roles -- The list around the rows is a `div` with `role="list"`, so each `li` states its role where a bare `li` would not be read as an item of it.
     <li
       role="listitem"
       className={cn(

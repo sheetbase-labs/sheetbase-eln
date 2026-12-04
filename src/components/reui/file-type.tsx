@@ -305,7 +305,6 @@ function isCategory(value: string): value is FileTypeCategory {
 }
 
 function labelText(label: ReactNode): string | null {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- `label` is a public ReactNode prop: text and a rendered node are distinguishable only by the runtime representation, and this is the boundary where that is decided.
   return typeof label === 'string' ? label : null
 }
 
@@ -950,11 +949,8 @@ export {
   FILE_TYPE_CATEGORIES,
   FILE_TYPE_EXTENSION_NAMES,
   FileType,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- fileTypeVariants is the item's public variant contract, a value rather than a component; one registry item stays one file.
   fileTypeVariants,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- getFileType is the resolver the files list and the record inspector import, a value rather than a component; one registry item stays one file.
   getFileType,
-  // react-doctor-disable-next-line react-doctor/only-export-components -- getFileTypeCategory is the item's public category resolver, a value rather than a component; one registry item stays one file.
   getFileTypeCategory,
   type FileTypeCategory,
   type FileTypeName,

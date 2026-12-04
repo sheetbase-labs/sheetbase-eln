@@ -116,7 +116,6 @@ export async function runLabworkAction(
 
       if (made?.id) {
         for (const parent of action.parents ?? [])
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each parent is one write to the same new record: they must not overlap, and a refusal stops the rest so no half-linked entry is left.
           await addParent(client, made.id, parent.recordId, asRole(parent.role))
       }
 

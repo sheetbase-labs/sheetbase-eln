@@ -37,7 +37,6 @@ export function StatGrid<T>({
   const keyed = useMemo(
     () => rows.map((row, index) => ({ row, key: getRowId(row, index) })),
 
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- `getRowId` is a pure read of its row; a fresh closure each render must not rebuild the rows.
     [rows],
   )
 

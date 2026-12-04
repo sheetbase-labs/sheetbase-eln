@@ -140,7 +140,6 @@ export function useVisibleArea(active: boolean): VisibleArea | null {
   const [area, setArea] = useState<VisibleArea | null>(null)
   useEffect(() => {
     if (!active) {
-      // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- The measurement belongs to the active subscription: deactivating clears it so a later activation never reports an area measured for an earlier keyboard and screen.
       setArea(null)
 
       return

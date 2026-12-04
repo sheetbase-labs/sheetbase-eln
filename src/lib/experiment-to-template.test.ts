@@ -12,13 +12,10 @@ import { createNotebookTemplate } from './notebook-template-data'
 import { fetchSheetInstance } from './sheet-instance-data'
 import { notebookTemplateConfigurationSchema } from './notebook-template'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The blocks read runs through the module-level notebook client; this suite fixes the stored blocks and exercises the orchestration around them.
 vi.mock('./notebook-data', () => ({ fetchBlocksForRecord: vi.fn() }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The template create is a server RPC behind the module client; this suite fixes the created row it answers with.
 vi.mock('./notebook-template-data', () => ({ createNotebookTemplate: vi.fn() }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The Sheet read runs through the module client; this suite fixes each instance's source definition, which is all the orchestration reads.
 vi.mock('./sheet-instance-data', () => ({ fetchSheetInstance: vi.fn() }))
 
 let counter = 0

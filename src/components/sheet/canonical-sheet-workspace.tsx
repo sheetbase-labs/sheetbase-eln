@@ -630,7 +630,6 @@ function useCanonicalWorkspaceSession({
   useEffect(() => {
     if (!onCellSelectionChange) return
 
-    // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent
     onCellSelectionChange(
       commentSelection && selectedColumn
         ? {
@@ -749,7 +748,6 @@ function useCanonicalWorkspaceSession({
       }
 
       for (const [rowKey, values] of fresh) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await offline.queueSheetRow(sheet, { rowKey, values })
       }
 
@@ -832,7 +830,6 @@ function useCanonicalWorkspaceSession({
           const existing = cells.filter((cell) => known.has(cell.rowKey))
 
           for (const cell of cells.filter((item) => !known.has(item.rowKey))) {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop
             await offlineEditsRef.current.queueSheetRow(sheet, {
               rowKey: cell.rowKey,
               values: {
@@ -1015,7 +1012,6 @@ function useCanonicalWorkspaceSession({
           })),
         )
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         await persistLocalCells(cells, {
           fieldChanges:
             start === 0

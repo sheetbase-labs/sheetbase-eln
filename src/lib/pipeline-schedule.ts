@@ -59,7 +59,6 @@ export interface EventSpec extends ScheduleSpecCommon {
   inputName?: string
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored and HTTP event names enter here untrusted; decode the string before resolving catalogue aliases.
 export function normalizeTriggerEventName(name: unknown): string | null {
   const parsed = z.string().min(1).safeParse(name)
 
@@ -110,7 +109,7 @@ const uuidSchema = z.string().regex(UUID_RE)
 
 export function validateScheduleSpec(
   kind: PipelineScheduleKind,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- HTTP and stored schedule specs are decoded immediately, then each field is validated in the established diagnostic order.
+
   spec: unknown,
 ): ScheduleSpecError {
   const parsed = scheduleEnvelope.safeParse(spec)

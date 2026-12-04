@@ -17,13 +17,12 @@ export function useSettledValue(
     settle.current = onSettle
   })
 
-  // react-doctor-disable-next-line react-doctor/no-derived-state-effect -- This synchronizes external navigation with an independent typing draft and cancels its queued report; the field cannot be derived from the route value without dropping keystrokes.
   useEffect(() => {
     if (value === sent.current) return
     clearTimeout(timer.current ?? undefined)
     timer.current = null
     sent.current = value
-    // react-doctor-disable-next-line react-doctor/no-derived-state -- Text is an independently edited draft; external navigation replaces it and cancels queued typing, while echoes leave newer keystrokes intact.
+
     setText(value)
     setSettled(value)
   }, [value])

@@ -17,7 +17,6 @@ const update = vi.hoisted(() =>
   ),
 )
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the card builds its own data client at import, so updateConnector is the only seam this unit test can stand in at; every other connector-client function stays real.
 vi.mock('#/lib/connectors/client', async (importOriginal) => {
   const actual = await importOriginal<typeof ConnectorClientModule>()
 

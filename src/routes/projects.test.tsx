@@ -33,7 +33,6 @@ const context = {
   workspace: { id: 'ws-1', role: 'owner' },
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and this suite renders the route component on its own with the context and search the shell would supply.
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: FileRouteOptions) => ({
     useRouteContext: () => ({ context }),
@@ -49,7 +48,6 @@ vi.mock('@tanstack/react-router', () => ({
   }) => options.select({ location: { pathname: '/projects' } }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- This suite asserts the props the route wires into its page, which the page's own suite cannot observe; the page is drawn by that suite.
 vi.mock('#/components/projects/projects-page', () => ({
   ProjectsPage: (props: ProjectsPageProps) => {
     seen.props = props
@@ -58,16 +56,13 @@ vi.mock('#/components/projects/projects-page', () => ({
   },
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read the toast calls, not the toast markup.
 vi.mock('#/components/ui/sonner', () => ({ toast }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route opens its data client at module scope, so the recorded client below is the seam this suite reads; the real client has its own suite.
 vi.mock('#/lib/data-client', async (importOriginal) => ({
   ...(await importOriginal<typeof DataClient>()),
   createDataClient: () => ({ list, rpc: vi.fn() }),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route's project writes go through these two module functions; the doubles answer the write and the member read the page needs, while the rest of the module stays real.
 vi.mock('#/components/projects/project-data', async (importOriginal) => ({
   ...(await importOriginal<typeof projectData>()),
   createProject: vi.fn(async () => ({ id: 'project-1', revision: '1' })),

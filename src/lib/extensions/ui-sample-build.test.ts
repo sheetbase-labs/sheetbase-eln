@@ -34,10 +34,7 @@ describe('the sample is built from its source', () => {
           buildPluginUi,
         }: {
           buildPluginUi: (options: { dir: string }) => Promise<void>
-        } = await import(
-          // @ts-expect-error the build tool is plain JavaScript
-          '../../../sdks/plugin-ui/build.mjs'
-        )
+        } = await import('../../../sdks/plugin-ui/build.mjs')
 
         await buildPluginUi({ dir: work })
         const built = readdirSync(path.join(work, 'ui')).sort()

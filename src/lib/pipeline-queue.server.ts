@@ -268,7 +268,7 @@ export interface PipelineWorkerDeps {
   resume: (
     actor: string,
     runId: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The answer is opaque JSON owned by the pipeline executor: this worker carries it from the queue payload to the executor and never reads it.
+
     answer: unknown,
   ) => Promise<PipelineExecuteReport>
 
@@ -293,7 +293,6 @@ export async function reapAbandonedJobs(
   )
 
   for (const row of rows)
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each abandoned job is failed in its own call and a refusal is swallowed, so the remaining jobs still get their turn.
     await deps
       .failRun(
         row.run_id,
@@ -590,7 +589,6 @@ export function startPipelineWorker(
   void (async () => {
     await sleep(2_000)
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     while (!stopped) {
       try {
         if (Date.now() - lastAdopted > ORPHAN_SCAN_INTERVAL_MS) {

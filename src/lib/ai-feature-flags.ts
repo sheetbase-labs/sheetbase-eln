@@ -111,10 +111,7 @@ export function noAiFeatureFlags(): AiFeatureFlags {
   )
 }
 
-export function resolveAiFeatureFlags(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The flags arrive as raw JSONB from the workspace settings row; `storedAiFeatureFlags` below is the decode boundary.
-  value: unknown,
-): AiFeatureFlags {
+export function resolveAiFeatureFlags(value: unknown): AiFeatureFlags {
   const resolved = defaultAiFeatureFlags()
   const stored = storedAiFeatureFlags.safeParse(value)
 

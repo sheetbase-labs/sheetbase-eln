@@ -19,13 +19,11 @@ const client = vi.hoisted(() => ({
   rpc: vi.fn(),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The board reads the workflow and moves records through a module-level client; this suite supplies the workflow and records the calls.
 vi.mock('#/lib/notebook-data', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   notebookDataClient: client,
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- A card opens its record through the router; this suite does not mount one.
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   Link: ({
@@ -43,7 +41,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts render through a portal this suite does not mount.
 vi.mock('#/components/ui/sonner', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
 }))

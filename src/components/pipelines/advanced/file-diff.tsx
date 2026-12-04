@@ -59,7 +59,6 @@ export function FileDiff() {
         <pre className="pls-yl pls-diff">
           {rows.rows.map((row, index) =>
             row.kind === 'gap' ? (
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- diff rows have no identity of their own; the list is rebuilt whole and never reordered.
               <span className="l gap" key={`g${index}`}>
                 {t('features.pipelineVersionFile.compare.unchanged', {
                   count: row.hidden,
@@ -68,7 +67,7 @@ export function FileDiff() {
             ) : (
               <span
                 className={`l ${row.kind === 'same' ? '' : row.kind}`}
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- diff rows have no identity of their own; the list is rebuilt whole and never reordered.
+
                 key={`${row.before}:${row.after}:${index}`}
                 style={{
                   counterSet: `ln ${(row.after ?? row.before ?? 1) - 1}`,

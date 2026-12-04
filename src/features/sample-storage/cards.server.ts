@@ -278,7 +278,7 @@ const today = (): string => new Date().toISOString().slice(0, 10)
 
 export async function buildSampleStorageProposal(
   name: SampleStorageProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {

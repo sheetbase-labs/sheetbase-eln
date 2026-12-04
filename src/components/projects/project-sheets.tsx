@@ -44,7 +44,6 @@ export function ProjectSheets({ projectId }: { projectId: string }) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'project-sheets'] })
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed mutation carries whatever the transport threw; its message is read only when it is an Error.
   const failed = (title: string) => (error: unknown) =>
     toast.error(
       t('projects.projectSheets.failed', {

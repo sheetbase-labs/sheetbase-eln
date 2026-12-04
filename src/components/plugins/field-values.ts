@@ -63,7 +63,6 @@ export function readFieldValues(
   return missing.length ? { ok: false, missing } : { ok: true, input }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The value is a plugin's own JSON answer, of no shape this file knows; each form it can take is read below and anything else is shown as JSON.
 export function formatFieldValue(value: unknown): string {
   if (value === null || value === undefined) return ''
 

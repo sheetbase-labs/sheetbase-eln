@@ -112,7 +112,6 @@ export async function applyExperimentSetup(
     )
 
     for (const link of links) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each link is a write to the same new record; a refusal must stop the rest so a half-copied link set is never left behind.
       await client.rpc('create_record_link', {
         p_source_record_id: recordId,
         p_target_kind: link.target_kind,

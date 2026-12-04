@@ -65,8 +65,6 @@ export function PreviewGrid({
         </span>
       ),
     }))
-
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the column list is read through `columnKey`, its content: a fresh array of the same names must not rebuild the cells.
   }, [columnKey, numericKey])
 
   const data = useMemo<PreviewRow[]>(

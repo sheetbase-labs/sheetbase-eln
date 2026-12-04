@@ -89,7 +89,6 @@ interface DiffEntry {
   to: unknown
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A snapshot's stored values are JSONB of no shape this screen knows; each form is read below and anything else renders as it stringifies.
 function diffText(value: unknown): string {
   if (value === null || value === undefined) return ''
 

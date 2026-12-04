@@ -658,10 +658,7 @@ export function formatDate(timestamp: string | null | undefined): string {
   return formatDateOnly(timestamp, { time: true })
 }
 
-export function describeAdminError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is untyped by definition; this maps DataClientError codes and falls back for anything else.
-  error: unknown,
-): string {
+export function describeAdminError(error: unknown): string {
   if (!(error instanceof DataClientError))
     return 'Could not complete the administration operation. Try again.'
 

@@ -138,7 +138,7 @@ const startOf = (day: string) => `${day}T00:00:00Z`
 
 export async function buildInstrumentsProposal(
   name: InstrumentsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON; every case below parses them with its own schema before reading a field.
+
   args: unknown,
   context: LabToolContext,
 ): Promise<InstrumentsOutcome> {

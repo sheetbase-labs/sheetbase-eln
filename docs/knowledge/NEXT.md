@@ -220,9 +220,9 @@ complete.
 
 ## When taking a task
 
-Read [agent context](agent/agent-context.md), [workflows](agent/workflows.md),
-[PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), [ROADMAP.md](ROADMAP.md),
-the relevant current task status, subsystem contracts and accepted ADRs.
+Read [workflows](agent/workflows.md), [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md),
+[ROADMAP.md](ROADMAP.md), the relevant current task status, subsystem contracts
+and accepted ADRs.
 Then inspect current source and tests; old baseline descriptions are historical.
 
 ## Maintenance

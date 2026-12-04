@@ -1,270 +1,114 @@
 ---
 title: Agent Workflows for Sheetbase
 status: canonical
-last_reviewed: 2026-08-30
+last_reviewed: 2026-12-04
 ---
 
 # Agent Workflows for Sheetbase
 
-This document defines how an agent should **review**, **propose**, and **implement** work in Sheetbase.
-
-The goal is to make repository knowledge, rather than private conversational history, sufficient for high-quality engineering judgement.
-
-## Common preparation
-
-Before substantial work:
-
-1. Read [`../NEXT.md`](../NEXT.md) to establish what is currently active or next.
-2. Read [`../README.md`](../README.md).
-3. Read [`../PRODUCT.md`](../PRODUCT.md), [`../DESIGN.md`](../DESIGN.md), and [`../ROADMAP.md`](../ROADMAP.md) as relevant.
-4. Read [`agent-context.md`](agent-context.md) and [`development-rules.md`](development-rules.md).
-5. Search the knowledge base for the concepts affected by the work.
-6. Read the relevant roadmap task and accepted ADRs in full.
-7. Inspect the current implementation and tests. Do not infer present behaviour from roadmap prose alone.
-
-Historical documents can explain _why_, but they do not override later canonical decisions, accepted ADRs, executable contracts, or the current priority recorded in `NEXT.md`.
-
-# Reviewing a PR
-
-A review is an independent assessment of the actual implementation against Sheetbase's product model, roadmap task, architecture and engineering quality.
-
-## 1. Establish intended scope
-
-Identify:
-
-- the named roadmap task/epic, if any;
-- its exit criterion;
-- explicit non-goals;
-- affected canonical concepts;
-- any ADRs or public contracts it changes or relies upon.
-
-Search the knowledge base for the exact task ID plus the important domain concepts.
-
-Do **not** use the PR description as the primary source of truth.
-
-## 2. Inspect the actual diff
-
-Review every material changed file and trace consequential paths end-to-end:
-
-```text
-UI / SDK / external client
-        ↓
-server route / domain operation
-        ↓
-capability / RLS / validation
-        ↓
-persistence / revision / provenance
-        ↓
-read / reconstruction / evidence path
-```
-
-For scientific calculations or evidence, trace both live and frozen/historical paths where applicable.
-
-## 3. Compare against canonical knowledge
-
-Explicitly check:
-
-- Does the PR use the canonical Notebook / Sheet / Dataset / Model / Record model?
-- Does it create a second authority or shadow model?
-- Are stable IDs used instead of labels, positions or display names?
-- Does exploratory vs governed state remain intentional?
-- Are binding, promotion, write-back and provenance semantics preserved?
-- Are version/evidence boundaries correct?
-- Is PostgreSQL/RLS/server enforcement authoritative?
-- Does the API/browser/automation model remain coherent?
-- Does the UI fit the current Sheetbase design language?
-- Does it accidentally resurrect anything in `decisions/context/retired-approaches.md`?
-- During pre-release, does it remove superseded paths rather than adding speculative compatibility?
-
-## 4. Validate the task promise
-
-Do not treat a checklist of endpoints/components as proof of completion.
-
-Ask: **does the user-visible/domain promise in the task actually work end-to-end?**
-
-Examples:
-
-- a frozen chart must reconstruct the same scientific meaning, not merely store a version ID;
-- a permission must be enforced server-side, not merely hidden in the UI;
-- write-back must hit the correct canonical target, not just update a displayed cell;
-- an SDK must exercise the supported public contract rather than reproduce business logic locally.
-
-## 5. Inspect tests and validation
-
-Assess whether tests prove the important semantics at the correct layer.
-
-Look for the relevant combination of:
-
-- unit/domain tests;
-- DB/RLS tests;
-- API tests;
-- browser workflow tests;
-- evidence/reconstruction tests;
-- performance tests where scale is part of the task.
-
-Confirm reported validation where possible. Do not assume CI or a PR summary proves a path you have not inspected.
-
-## 6. Review output
-
-Lead with findings, ordered by severity.
-
-For each finding include:
-
-- what is wrong;
-- why it matters in Sheetbase terms;
-- the concrete code/path involved;
-- the required correction.
-
-Then give:
-
-- overall task-completion judgement;
-- validation confidence;
-- merge recommendation.
-
-Do not manufacture minor findings to make a review look thorough. A clean PR can receive a clean review.
-
-# Proposing work
-
-A proposal should extend Sheetbase deliberately rather than start from a feature idea in isolation.
-
-## 1. Search before designing
-
-Search the knowledge base for:
-
-- the user problem;
-- relevant canonical concepts;
-- related roadmap work;
-- accepted and retired decisions;
-- historical attempts or mockups;
-- competitor/reference lessons where useful.
-
-Then inspect the current product/code to determine what already exists.
-
-## 2. Frame the problem in Sheetbase terms
-
-State:
-
-- user/problem;
-- why it belongs in Sheetbase;
-- canonical concepts affected;
-- what remains unchanged;
-- whether it is product depth, scientific depth, platform, governance or automation work.
-
-Avoid defining a new top-level concept when an existing one can represent the behaviour.
-
-## 3. Identify the architectural fit
-
-Answer before proposing implementation:
-
-- What is the canonical source of truth?
-- What has stable identity?
-- What is local vs durable/governed?
-- What is mutable vs versioned/frozen?
-- What capabilities protect it?
-- What public/domain operation represents it?
-- How would browser, SDK and automation clients interact with the same concept?
-- What provenance/evidence is required?
-
-If the proposal introduces a genuine durable fork, propose an ADR.
-
-## 4. Define a complete task
-
-A roadmap/task proposal should contain:
-
-- problem and intended outcome;
-- explicit scope;
-- non-goals;
-- dependencies;
-- canonical contracts affected;
-- implementation outline without over-prescribing internals;
-- required tests/evidence;
-- exit criterion.
-
-Prefer one coherent named task over vague partial slices of several roadmap tasks.
-
-# Implementing work
-
-## 1. Work from the assigned task
-
-Read the complete task and its dependencies. Do not opportunistically start another roadmap item because adjacent code is convenient to edit.
-
-Small supporting changes needed for the assigned task are part of that task.
-
-## 2. Confirm the current implementation
-
-Before editing, trace the actual current path and identify:
-
-- authoritative tables/RPCs/services;
-- current UI/API callers;
-- relevant tests;
-- old paths that should be removed rather than preserved.
-
-## 3. Extend canonical contracts
-
-Prefer:
-
-```text
-existing canonical concept
-        +
-new capability / state / operation
-```
-
-over:
-
-```text
-new parallel table/model/API
-        +
-compatibility glue
-```
-
-During pre-release, remove superseded development-era behaviour unless a current explicit dependency requires it.
-
-## 4. Implement end-to-end
-
-For material product work, normally cover the full relevant path:
-
-```text
-schema/persistence
-→ server/domain contract
-→ permissions/RLS
-→ client/API surface
-→ UI/workflow
-→ tests/evidence
-→ documentation
-```
-
-Do not stop at a backend or UI stub if the named task promises a working workflow.
-
-## 5. Test semantics
-
-Tests should prove the behaviour that matters scientifically and architecturally, including failure cases and workspace/permission isolation where relevant.
-
-## 6. Update knowledge deliberately
-
-Update `docs/knowledge/` when the work changes:
-
-- current priority/status (`NEXT.md`);
-- a durable product concept;
-- roadmap direction;
-- an accepted/rejected architectural decision;
-- a cross-cutting invariant;
-- the interpretation of historical material.
-
-Do not add duplicate programme-local hand-off files. `NEXT.md` is the single current cross-roadmap hand-off.
-
-Do not add duplicate knowledge documents for ordinary implementation detail; current subsystem/runbook docs can remain under `docs/`.
-
-## 7. Hand-off
-
-A PR should clearly state:
-
-- named task/scope;
-- user/domain outcome;
-- important architectural decisions;
-- removed superseded paths;
-- known limits/non-goals;
-- validation performed.
-
-If merged work changes what is active or next, update `docs/knowledge/NEXT.md` in the same PR or an immediately following documentation PR.
-
-Do not claim completion until the named exit criterion is actually met.
+How an agent reviews, proposes and implements work. Repository knowledge, not
+private conversational history, must be enough for engineering judgement.
+
+## Preparation
+
+1. Read [`../NEXT.md`](../NEXT.md), the single current hand-off, and
+   [`../README.md`](../README.md).
+2. Read [`../PRODUCT.md`](../PRODUCT.md), [`../DESIGN.md`](../DESIGN.md) and
+   [`../ROADMAP.md`](../ROADMAP.md) as the work requires.
+3. Search the knowledge base for the concepts affected, then open the named
+   roadmap task, accepted ADRs and canonical contracts in full.
+4. Inspect the current implementation and tests. Do not infer present behaviour
+   from roadmap prose.
+
+History explains why. It does not override a later accepted ADR, an executable
+contract or the current priority in `NEXT.md`.
+
+## Canonical discipline
+
+Before adding an object, table, API or model, ask: is there already a canonical
+concept; is this a state or configuration of it; would this create a second
+authority; can the UI, API and automation all use the same contract? Prefer
+extending the canonical concept.
+
+The durable invariants are:
+
+- PostgreSQL, RLS and server operations are authoritative. The UI is one client.
+- Stable IDs, not labels or coordinates, carry durable meaning.
+- A writable Sheet operation has one authoritative write target.
+- Binding is not promotion; promotion is explicit.
+- Reuse does not imply shared mutable state; existing instances do not silently
+  upgrade when a definition changes.
+- Audit history is not frozen evidence.
+- There is one capability system, one connector framework, one Pipeline model
+  and one ChartSpec model.
+
+There are no production users or data. Remove superseded development-era
+contracts instead of preserving aliases, dual reads/writes or compatibility
+tests. Do not resurrect anything in
+[`../decisions/context/retired-approaches.md`](../decisions/context/retired-approaches.md).
+
+## Reviewing a PR
+
+A review is an independent assessment of the implementation, not the PR
+description.
+
+1. Establish intended scope: the named task, its exit criterion, non-goals and
+   the ADRs or contracts it touches.
+2. Inspect every material changed file and trace the path end to end: client →
+   server operation → capability/RLS/validation → persistence/revision →
+   read/reconstruction. Trace live and frozen paths when evidence is involved.
+3. Check the canonical model: stable IDs, one authority, explicit promotion and
+   write-back, correct version and evidence boundaries, server-side enforcement,
+   no shadow store and no retired approach.
+4. Validate the promise: a frozen chart reconstructs the same meaning; a
+   permission is enforced server-side; write-back reaches the canonical target;
+   an SDK exercises the public contract rather than reimplementing it.
+5. Inspect tests at the right layer: unit, DB/RLS, API, browser and
+   evidence/reconstruction. A green component test does not prove the server
+   path.
+6. Report findings by severity, each with what is wrong, why it matters, the
+   path involved and the correction. Then give the completion judgement,
+   validation confidence and merge recommendation. Do not manufacture findings
+   to look thorough.
+
+## Proposing work
+
+Search first: the user problem, canonical concepts, related roadmap work,
+accepted and retired decisions, historical attempts. Then frame the problem in
+Sheetbase terms and state what stays unchanged.
+
+Answer the architectural fit before implementation: source of truth; stable
+identity; local versus durable/governed; mutable versus versioned; the
+capabilities that protect it; the domain operation; how browser, SDK and
+automation share it; the provenance required. Propose an ADR for a genuine
+durable fork, not for ordinary implementation.
+
+A task states problem and outcome, scope, non-goals, dependencies, contracts,
+an implementation outline, required tests/evidence and an exit criterion. One
+coherent named task beats partial slices of several.
+
+## Implementing work
+
+Work from the assigned task and read its dependencies. Do not start an adjacent
+roadmap item because the code is convenient; small supporting changes belong to
+the task.
+
+Before editing, confirm the current path: authoritative tables/RPCs/services,
+callers, tests, and old paths that should be deleted. Cover the whole path —
+schema, server contract, permissions, client/API, UI, tests/evidence, docs —
+unless the task explicitly stops earlier.
+
+Test semantics, not rendering. Add the layers the change touches, including
+failure and workspace/permission isolation. For duplicated contracts (for
+example TypeScript and SQL validation), add a parity test.
+
+Run the full applicable validation before hand-off. Distinguish pre-existing
+failures from regressions with evidence; do not hide a new failure with an
+exclusion.
+
+## Hand-off
+
+State the named task and scope, the user/domain outcome, architectural
+decisions, removed paths, known limits and the validation performed. Update
+`NEXT.md` in the same PR or an immediately following docs PR when the active or
+next work changes. Do not claim completion until the exit criterion is met.

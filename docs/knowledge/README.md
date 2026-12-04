@@ -13,16 +13,15 @@ last_reviewed: 2026-09-07
 For substantial product or engineering work:
 
 1. [`NEXT.md`](NEXT.md) — the single current hand-off across Roadmaps
-2. [`agent/agent-context.md`](agent/agent-context.md)
-3. [`agent/workflows.md`](agent/workflows.md) — how to review PRs, propose work and implement changes
-4. [`PRODUCT.md`](PRODUCT.md)
-5. [`DESIGN.md`](DESIGN.md)
-6. [`ROADMAP.md`](ROADMAP.md)
-7. [`product/product-thesis.md`](product/product-thesis.md)
-8. [`decisions/context/canonical-decisions.md`](decisions/context/canonical-decisions.md)
-9. [`decisions/context/retired-approaches.md`](decisions/context/retired-approaches.md)
-10. the relevant architecture and roadmap task documents
-11. relevant ADRs under [`decisions/`](decisions/)
+2. [`agent/workflows.md`](agent/workflows.md) — canonical discipline, PR review, proposal and implementation
+3. [`PRODUCT.md`](PRODUCT.md)
+4. [`DESIGN.md`](DESIGN.md)
+5. [`ROADMAP.md`](ROADMAP.md)
+6. [`product/product-thesis.md`](product/product-thesis.md)
+7. [`decisions/context/canonical-decisions.md`](decisions/context/canonical-decisions.md)
+8. [`decisions/context/retired-approaches.md`](decisions/context/retired-approaches.md)
+9. the relevant architecture and roadmap task documents
+10. relevant ADRs under [`decisions/`](decisions/)
 
 ## Canonical structure
 
@@ -149,8 +148,7 @@ Roadmap 5 number. Its overlapping requirements retain Roadmap 4 task ownership.
 
 ## Agent workflow and search
 
-- [`agent/workflows.md`](agent/workflows.md) defines PR review, proposal, implementation and hand-off workflows.
-- [`agent/development-rules.md`](agent/development-rules.md) contains cross-cutting engineering constraints.
+- [`agent/workflows.md`](agent/workflows.md) defines canonical discipline, PR review, proposal, implementation and hand-off workflows.
 
 Search is discovery only. Agents must open `NEXT.md`, the relevant numbered task, ADR and canonical source documents in full before making consequential judgements.
 

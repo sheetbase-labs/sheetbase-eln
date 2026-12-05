@@ -196,9 +196,7 @@ export const EXTERNAL_RPC_SCOPES: ExternalRpcScopes = {
   unlink_ontology_term: ['schema:write'],
   save_publication_target: ['admin:write'],
   delete_publication_target: ['admin:write'],
-  request_publication: ['projects:write'],
   discard_publication: ['projects:write'],
-  retry_publication: ['projects:write'],
 
   create_project: ['projects:write'],
   create_record: ['projects:write'],
@@ -267,7 +265,6 @@ export const EXTERNAL_RPC_SCOPES: ExternalRpcScopes = {
   create_webhook_subscription: ['webhooks:write'],
   update_webhook_subscription: ['webhooks:write'],
   delete_webhook_subscription: ['webhooks:write'],
-  rotate_webhook_secret: ['webhooks:write'],
   list_webhook_deliveries: ['webhooks:read'],
   replay_webhook_delivery: ['webhooks:write'],
   replay_webhook_deliveries: ['webhooks:write'],

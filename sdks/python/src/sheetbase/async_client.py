@@ -978,23 +978,6 @@ class AsyncWebhooks:
             },
         )
 
-    async def rotate_secret(
-        self,
-        *,
-        workspace_id: str,
-        subscription_id: str,
-        new_secret: Optional[str] = None,
-    ) -> Any:
-        body: dict[str, Any] = {
-            "p_workspace_id": workspace_id,
-            "p_subscription_id": subscription_id,
-        }
-        if new_secret is not None:
-            body["p_new_secret"] = new_secret
-        return await self._t.post(
-            "/api/db/rpc/rotate_webhook_secret", json_body=body
-        )
-
     async def list_deliveries(
         self,
         *,

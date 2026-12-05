@@ -468,6 +468,63 @@ describe('handleProxyRequest', () => {
 })
 
 describe('handleProxyRequest — external bearer token path', () => {
+  async function externalGet(path: string) {
+    let forwarded = false
+
+    const response = await handleProxyRequest(
+      req(path, { headers: { authorization: 'Bearer external-jwt' } }),
+      path.split('?')[0],
+      makeDeps({
+        resolveExternalToken: async () => ({ workspaceId: 'workspace-1' }),
+        fetchFn: async () => {
+          forwarded = true
+
+          return new Response('[]', { status: 200 })
+        },
+      }),
+    )
+
+    return { response, forwarded }
+  }
+
+  it.each([
+    'projects?select=id,datasets(*)',
+    'workspaces?select=*,signatures(*)',
+  ])('rejects resource embedding for external tokens: %s', async (path) => {
+    const { response, forwarded } = await externalGet(path)
+
+    expect(response.status).toBe(400)
+    expect(forwarded).toBe(false)
+  })
+
+  it('allows flat column selection for external tokens', async () => {
+    const { response, forwarded } = await externalGet(
+      'projects?select=id,name,created_at',
+    )
+
+    expect(response.status).toBe(200)
+    expect(forwarded).toBe(true)
+  })
+
+  it('still allows embedding for session users', async () => {
+    let forwarded = false
+
+    const response = await handleProxyRequest(
+      req('projects?select=id,datasets(*)'),
+      'projects',
+      makeDeps({
+        fetchFn: async () => {
+          forwarded = true
+
+          return new Response('[]', { status: 200 })
+        },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(forwarded).toBe(true)
+  })
+
   it('forwards the bearer token untouched when the resolver succeeds', async () => {
     let seenAuth: string | null = null
 

@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { mintPersonalApiToken } from './api-credentials'
 import {
+  EXTERNAL_RPC_SCOPES,
   ExternalTokenError,
   hasScope,
   readBearerToken,
@@ -549,5 +550,15 @@ describe('mintPersonalApiToken', () => {
   it('carries no session_id so attestation-gated RPCs stay unreachable', async () => {
     const claims = decodeJwt(await mintPersonalApiToken(SECRET, input))
     expect(claims).not.toHaveProperty('session_id')
+  })
+})
+
+describe('session-only RPCs', () => {
+  it.each([
+    'rotate_webhook_secret',
+    'request_publication',
+    'retry_publication',
+  ])('keeps %s off the external allowlist', (name) => {
+    expect(name in EXTERNAL_RPC_SCOPES).toBe(false)
   })
 })

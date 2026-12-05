@@ -686,9 +686,12 @@ export const rotateWebhookSecretFn = createServerFn({ method: 'POST' })
     )
 
     try {
-      const { rows } = await session.client.query(
-        `SELECT api.rotate_webhook_secret($1::uuid, $2::uuid, NULL) AS result`,
-        [data.workspaceId, data.subscriptionId],
+      const { rotateSealedWebhookSecret } = await import('./webhook-delivery')
+
+      const { rows, signingSecret } = await rotateSealedWebhookSecret(
+        session.client,
+        data.workspaceId,
+        data.subscriptionId,
       )
 
       const envelope = z
@@ -703,7 +706,7 @@ export const rotateWebhookSecretFn = createServerFn({ method: 'POST' })
 
       return {
         subscriptionId: String(result.subscriptionId ?? data.subscriptionId),
-        signingSecret: String(result.signing_secret),
+        signingSecret,
       }
     } finally {
       await session.release()

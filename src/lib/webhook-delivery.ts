@@ -1,5 +1,6 @@
 import { Client } from 'pg'
 import { PooledClient } from '#/db/pool.server'
+import { randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { safeWebhookFetch } from './webhook-http.server'
 import type { z } from 'zod'
@@ -374,6 +375,31 @@ export async function getSigningSecret(
   } finally {
     await client.end()
   }
+}
+
+export function sealWebhookSecret(plaintext: string): string {
+  return sealSecret(plaintext, webhookSecretKey())
+}
+
+/**
+ * Rotates a subscription's signing secret, storing it sealed from the first
+ * write. Returns the raw secret, which the caller shows exactly once.
+ */
+export async function rotateSealedWebhookSecret(
+  client: {
+    query: (sql: string, params: unknown[]) => Promise<{ rows: unknown[] }>
+  },
+  workspaceId: string,
+  subscriptionId: string,
+): Promise<{ rows: unknown[]; signingSecret: string }> {
+  const signingSecret = randomBytes(32).toString('hex')
+
+  const { rows } = await client.query(
+    `SELECT api.rotate_webhook_secret($1::uuid, $2::uuid, $3::text) AS result`,
+    [workspaceId, subscriptionId, sealWebhookSecret(signingSecret)],
+  )
+
+  return { rows, signingSecret }
 }
 
 function webhookSecretKey(): Buffer {

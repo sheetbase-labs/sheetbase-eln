@@ -93,21 +93,6 @@ export class WebhooksResource {
     });
   }
 
-  async rotateSecret(
-    workspaceId: string,
-    subscriptionId: string,
-    newSecret?: string,
-  ): Promise<unknown> {
-    const body: Record<string, unknown> = {
-      p_workspace_id: workspaceId,
-      p_subscription_id: subscriptionId,
-    };
-    if (newSecret !== undefined) body.p_new_secret = newSecret;
-    return this.transport.post("/api/db/rpc/rotate_webhook_secret", {
-      jsonBody: body,
-    });
-  }
-
   async listDeliveries(params: {
     workspaceId: string;
     subscriptionId?: string;

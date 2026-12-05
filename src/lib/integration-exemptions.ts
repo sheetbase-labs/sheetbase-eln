@@ -96,6 +96,12 @@ export const NOT_EXPOSED = {
     'Hands out a table login secret, shown once to the person who makes it.',
   publish_publication:
     'Makes a repository record public with a DOI, which cannot be undone; a person confirms it in the app after seeing the draft.',
+  request_publication:
+    'Sends evidence to an outside repository, which reserves a DOI; submission of evidence is a person’s decision in the app (docs/aspects/security.md).',
+  retry_publication:
+    'Re-sends evidence to an outside repository; submission of evidence is a person’s decision in the app (docs/aspects/security.md).',
+  rotate_webhook_secret:
+    'Returns a one-time signing secret that must reach a person; an owner rotates it in Settings, signed in as a person (docs/aspects/security.md).',
   create_scim_token:
     'Hands out a directory sync secret, shown once to the person who makes it.',
 

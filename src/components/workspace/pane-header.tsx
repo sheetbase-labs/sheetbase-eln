@@ -119,6 +119,7 @@ export function PaneHeader(props: PaneHeaderProps) {
               {crumb.href ? (
                 <button
                   type="button"
+                  role="link"
                   className="mx-crumb is-link"
                   onClick={() => {
                     if (crumb.href) props.onCrumb(crumb.href)

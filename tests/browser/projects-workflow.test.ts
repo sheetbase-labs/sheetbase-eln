@@ -161,7 +161,9 @@ test.describe('native project activity', () => {
 
       await page.goto(`/experiments/new?project=${projectId}`)
 
-      await expect(page.getByRole('button', { name: /^Project/ })).toBeEnabled()
+      await expect(
+        page.locator('button[data-slot="picker-select"]').first(),
+      ).toBeEnabled()
       const titleField = page.getByRole('textbox', { name: /^Title/ })
       await titleField.fill(recordTitle)
       await expect(titleField).toHaveValue(recordTitle)

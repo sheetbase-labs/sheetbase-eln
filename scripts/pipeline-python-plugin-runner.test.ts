@@ -287,6 +287,8 @@ describe('environments', () => {
     )
 
     expect(JSON.parse(written.options).timeoutMs).toBe(60 * 60_000)
+    expect(JSON.parse(written.options).env).toEqual({})
+    expect(written.dockerfile).not.toContain('--mount=type=secret')
   })
 
   it('points pip at a mirror when the operator set one', async () => {

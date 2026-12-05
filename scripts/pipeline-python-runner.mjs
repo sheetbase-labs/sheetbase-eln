@@ -625,9 +625,14 @@ export async function buildEnvironment(
     )
 
     /** @type {Record<string, string>} */
-    const buildEnv = { DOCKER_BUILDKIT: '1' }
+    const buildEnv = {}
 
-    if (pipIndexUrl) buildEnv.SHEETBASE_PIP_INDEX_URL = pipIndexUrl
+    // BuildKit secrets are only needed for a private index. The runner image
+    // ships the docker CLI without buildx, so BuildKit stays off otherwise.
+    if (pipIndexUrl) {
+      buildEnv.DOCKER_BUILDKIT = '1'
+      buildEnv.SHEETBASE_PIP_INDEX_URL = pipIndexUrl
+    }
 
     const built = await command(
       [

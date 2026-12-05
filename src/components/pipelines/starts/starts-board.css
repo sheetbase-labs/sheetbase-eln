@@ -92,6 +92,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex-wrap: wrap;
   white-space: nowrap;
 }
 .pb-scope .cr .fl .select,

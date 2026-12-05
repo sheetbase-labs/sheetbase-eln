@@ -143,6 +143,7 @@ test.describe('DATA-007 dataset surfaces', () => {
     await expect(lists.getByRole('link', { name: /^Locked/ })).toBeVisible()
 
     const table = page.getByRole('table', { name: 'Datasets' })
+    await expect(table.getByRole('columnheader').first()).toBeVisible()
 
     const headers = await table.getByRole('columnheader').allTextContents()
     expect(headers.slice(0, 5)).toEqual([

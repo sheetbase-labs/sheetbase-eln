@@ -1,3 +1,4 @@
+import { logger } from '#/lib/logger'
 import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
 import { parseWellPosition } from '#/lib/well-person'
 import { z } from 'zod'
@@ -593,7 +594,7 @@ export async function tryPipelineDraft(
       trial: logs,
     }
 
-    const materialized = await materializeInputs(conn, run)
+    const materialized = await materializeInputs(conn, run, true)
     await log(conn, run, 'info', 'inputs', 'Inputs read.', {
       inputs: materialized.map((m) => ({ name: m.name, rows: m.rowCount })),
     })
@@ -819,7 +820,7 @@ async function reproduceInScratch(
 
   const trialLogs: TrialLogEntry[] = []
   const run: RunRow = { ...source, trial: trialLogs }
-  const materialized = await materializeInputs(conn, run)
+  const materialized = await materializeInputs(conn, run, true)
   const inputs: PipelineReproductionSummary['inputs'] = []
 
   const recordedInputs = new Map(
@@ -1025,7 +1026,12 @@ async function loadReproductionBaseline(
   const expectedRows = manifest?.outputs.rowCount ?? null
 
   if (versionId && reproducedRows.length <= REPRODUCE_COMPARE_ROW_LIMIT) {
-    const version = await loadInputVersion(conn, source.workspace_id, versionId)
+    const version = await loadInputVersion(
+      conn,
+      source.workspace_id,
+      versionId,
+      true,
+    )
 
     if (version) {
       const fields = await loadSchemaFields(conn, version.schema_version_id)
@@ -1049,6 +1055,7 @@ async function loadReproductionBaseline(
           '_sb_reproduce_original',
           version,
           columns,
+          true,
         )
 
         const { rows } = await conn.query<{ row: SqlResultRow }>(
@@ -1790,9 +1797,14 @@ export async function resumePipelineRun<Value>(
       },
     )
 
-    const answered = new Map<string, PipelineJsonObject>([
-      [prompt.step_id, pipelineJsonObjectSchema.parse(decodedAnswer.data)],
-    ])
+    const answered =
+      (await loadAnsweredPrompts(conn, run.id)) ??
+      new Map<string, PipelineJsonObject>()
+
+    answered.set(
+      prompt.step_id,
+      pipelineJsonObjectSchema.parse(decodedAnswer.data),
+    )
 
     const web = newWebCallSession(
       'live',
@@ -2074,9 +2086,11 @@ export async function expirePipelinePrompts(
           await materializeInputs(conn, run)
           const materializeMs = Date.now() - materializeStarted
 
-          const answered = new Map<string, PipelineJsonObject>([
-            [prompt.step_id, { decision: 'confirm', values: {} }],
-          ])
+          const answered =
+            (await loadAnsweredPrompts(conn, run.id)) ??
+            new Map<string, PipelineJsonObject>()
+
+          answered.set(prompt.step_id, { decision: 'confirm', values: {} })
 
           const web = newWebCallSession(
             'live',
@@ -2188,8 +2202,13 @@ export async function expirePipelinePrompts(
         ])
         await conn.commit()
         report.reasked += 1
-      } catch {
-        await conn.rollback()
+      } catch (error) {
+        logger.warn('pipeline prompt expiry failed', {
+          promptId: prompt.id,
+          runId: prompt.run_id,
+          message: error instanceof Error ? error.message : String(error),
+        })
+        await conn.rollback().catch(() => {})
       }
     }
   } finally {
@@ -2334,16 +2353,49 @@ interface MaterializedInput {
   rowCount: number
 }
 
+function shouldEnforceInputRls(run: RunRow): boolean {
+  if (run.trial !== undefined || run.trigger_kind === 'manual') return true
+
+  return Boolean(run.actor_user_id && run.actor_user_id !== 'system')
+}
+
+async function withAuthenticatedRole<T>(
+  conn: ExecConnection,
+  fn: () => Promise<T>,
+): Promise<T> {
+  await conn.query('SAVEPOINT sb_auth_read')
+
+  try {
+    await conn.query('SET LOCAL ROLE authenticated')
+    const result = await fn()
+    await conn.query('SET LOCAL ROLE NONE')
+    await conn.query('RELEASE SAVEPOINT sb_auth_read')
+
+    return result
+  } catch (error) {
+    await conn.query('ROLLBACK TO SAVEPOINT sb_auth_read').catch(() => {})
+    await conn.query('RELEASE SAVEPOINT sb_auth_read').catch(() => {})
+    throw error
+  }
+}
+
 async function materializeInputs(
   conn: ExecConnection,
   run: RunRow,
+  enforceRls = shouldEnforceInputRls(run),
 ): Promise<MaterializedInput[]> {
   const config = parseConfig(run.configuration)
   const result: MaterializedInput[] = []
 
   for (const input of config.inputs) {
     const versionId = run.input_versions[input.name]
-    const version = await loadInputVersion(conn, run.workspace_id, versionId)
+
+    const version = await loadInputVersion(
+      conn,
+      run.workspace_id,
+      versionId,
+      enforceRls,
+    )
 
     if (!version) {
       throw new PipelineStepError(
@@ -2387,7 +2439,13 @@ async function materializeInputs(
       )
     }
 
-    await materializeInputRows(conn, input.name, version, columnDefs)
+    await materializeInputRows(
+      conn,
+      input.name,
+      version,
+      columnDefs,
+      enforceRls,
+    )
     result.push({
       name: input.name,
       datasetVersionId: version.id,
@@ -2402,22 +2460,28 @@ async function loadInputVersion(
   conn: ExecConnection,
   workspaceId: string,
   versionId: string,
+  enforceRls = true,
 ): Promise<{
   id: string
   schema_version_id: string
   dataset_id: string
 } | null> {
-  const { rows } = await conn.query<{
-    id: string
-    schema_version_id: string
-    dataset_id: string
-  }>(
-    `SELECT id, schema_version_id, dataset_id FROM api.dataset_versions
-      WHERE id = $1 AND workspace_id = $2`,
-    [versionId, workspaceId],
-  )
+  const queryVersion = async () => {
+    const { rows } = await conn.query<{
+      id: string
+      schema_version_id: string
+      dataset_id: string
+    }>(
+      `SELECT id, schema_version_id, dataset_id FROM api.dataset_versions
+        WHERE id = $1 AND workspace_id = $2
+          AND ($3::boolean OR internal.can_access_object('dataset_version', id, 'view'))`,
+      [versionId, workspaceId, !enforceRls],
+    )
 
-  return rows[0] ?? null
+    return rows[0] ?? null
+  }
+
+  return enforceRls ? withAuthenticatedRole(conn, queryVersion) : queryVersion()
 }
 
 async function loadSchemaFields(
@@ -2494,6 +2558,7 @@ async function materializeInputRows(
   name: string,
   version: { id: string; schema_version_id: string },
   columns: Array<{ slug: string; logicalType: string; fieldId: string }>,
+  enforceRls = true,
 ): Promise<number> {
   if (columns.length === 0) return 0
 
@@ -2547,10 +2612,11 @@ async function materializeInputRows(
             AND f.field_id = v.field_id
        )
      WHERE r.dataset_version_id = $1
+       AND ($2::boolean OR internal.can_access_object('dataset_version', r.dataset_version_id, 'view'))
      GROUP BY r.row_id, r.revision
      ORDER BY r.row_id`
 
-  const result = await conn.query(sql, [version.id])
+  const result = await conn.query(sql, [version.id, !enforceRls])
 
   return result.rowCount ?? 0
 }
@@ -2669,6 +2735,7 @@ async function executeSteps(
   const skipped = new Set<string>()
 
   let answerValues: PipelineJsonObject | null = null
+  let confirmAnswerDirty = false
 
   const usages: PythonTransformUsage[] = []
 
@@ -3011,8 +3078,13 @@ async function executeSteps(
 
     if (previous) await sandbox.copyTable(conn, 'previous')
 
-    if (answerValues && !sandbox.has('confirm_answer'))
+    if (
+      answerValues &&
+      (confirmAnswerDirty || !sandbox.has('confirm_answer'))
+    ) {
       await sandbox.copyTable(conn, 'confirm_answer')
+      confirmAnswerDirty = false
+    }
 
     return executeTransform(run, config, step.statement, sandbox, conn)
   }
@@ -3059,6 +3131,7 @@ async function executeSteps(
       answerValues =
         pipelineJsonObjectSchema.optional().parse(decision.values) ?? {}
       await provisionConfirmAnswer(conn, answerValues)
+      confirmAnswerDirty = true
       await log(
         conn,
         run,

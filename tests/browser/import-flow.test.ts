@@ -429,7 +429,10 @@ test.describe('DSET-05 import flow', () => {
       const deniedApproval = await settings.request.post(
         '/api/db/rpc/approve_parser_version',
         {
-          headers: { cookie: sessionCookie },
+          headers: {
+            cookie: sessionCookie,
+            origin: new URL(settings.url()).origin,
+          },
           data: { p_parser_version_id: original.id },
         },
       )

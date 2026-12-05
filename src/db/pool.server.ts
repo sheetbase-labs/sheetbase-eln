@@ -55,8 +55,15 @@ export function getPool(
 const SESSION_STATE =
   /\bset\s+(session|role)\b|\breset\s+role\b|set_config\([^)]*,\s*false\s*\)|advisory_lock\(|\blisten\b/i
 
+const TEMP_TABLE =
+  /\bcreate\s+(?:(?:global|local)\s+)?(?:temp|temporary)\s+table\b/i
+
+const ON_COMMIT_DROP = /\bon\s+commit\s+drop\b/i
+
 const TX_OPEN = /^\s*(begin|start\s+transaction)\b/i
-const TX_CLOSE = /^\s*(commit|rollback|end)\b/i
+
+const TX_CLOSE =
+  /^\s*(?:commit|end|rollback(?!\s+(?:(?:transaction|work)\s+)?to\b))\b/i
 
 type QueryCallback = (error: Error, result: QueryResult<QueryResultRow>) => void
 
@@ -96,7 +103,10 @@ export class PooledClient {
     const text =
       first instanceof Object ? ('text' in first ? first.text : '') : first
 
-    if (SESSION_STATE.test(text) && !/set\s+local\b/i.test(text)) {
+    if (
+      (SESSION_STATE.test(text) && !/set\s+local\b/i.test(text)) ||
+      (TEMP_TABLE.test(text) && !ON_COMMIT_DROP.test(text))
+    ) {
       this.dirty = true
     }
 

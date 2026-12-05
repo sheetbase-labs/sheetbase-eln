@@ -1,7 +1,10 @@
-import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
+import {
+  CreateTrigger,
+  useAutoOpenDialog,
+} from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import { Person } from '#/components/ui/person'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Link,
   Outlet,
@@ -563,12 +566,7 @@ function NewTemplateDialog({
   const workspaceId = context.workspace?.id ?? ''
   const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-  usePageCreate('template', () => setOpen(true))
-
-  useEffect(() => {
-    if (autoOpen) onAutoOpened?.()
-  }, [autoOpen, onAutoOpened])
+  const [open, setOpen] = useAutoOpenDialog('template', autoOpen, onAutoOpened)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
 
@@ -611,7 +609,7 @@ function NewTemplateDialog({
 
   return (
     <Dialog
-      open={open || autoOpen}
+      open={open}
       onOpenChange={(next) => {
         setOpen(next)
 

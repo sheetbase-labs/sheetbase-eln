@@ -1,5 +1,8 @@
-import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
-import { useEffect, useState } from 'react'
+import {
+  CreateTrigger,
+  useAutoOpenDialog,
+} from '#/components/shell/page-create'
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -38,15 +41,15 @@ export function NewReportDialog({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
 
-  usePageCreate('report', () => setOpen(true), !fixedProjectId)
-  useEffect(() => {
-    if (!autoOpen) return
+  const [open, setOpen] = useAutoOpenDialog(
+    'report',
+    autoOpen,
+    onAutoOpened,
+    !fixedProjectId,
+  )
 
-    onAutoOpened?.()
-  }, [autoOpen, onAutoOpened])
-  const shown = open || autoOpen
+  const shown = open
   const [projectId, setProjectId] = useState(fixedProjectId ?? '')
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')

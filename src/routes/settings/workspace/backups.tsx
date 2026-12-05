@@ -422,9 +422,11 @@ function BackupsTable({
             nativeButton={false}
             render={
               <a href={`/api/export/workspace-backup/${b.id}`} download>
-                {t('settings.backups.downloadAria', {
-                  when: formatDate(b.startedAt, { time: true }),
-                })}
+                <span className="sr-only">
+                  {t('settings.backups.downloadAria', {
+                    when: formatDate(b.startedAt, { time: true }),
+                  })}
+                </span>
               </a>
             }
           />

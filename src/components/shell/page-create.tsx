@@ -4,6 +4,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from 'react'
 import type { ReactNode } from 'react'
@@ -96,6 +97,30 @@ export function usePageCreate(
 
     return registry.register(kind, () => latest.current?.())
   }, [registry, kind, offered])
+}
+
+export function useAutoOpenDialog(
+  kind: PrimaryKind,
+  autoOpen: boolean,
+  onAutoOpened?: () => void,
+  allowed = true,
+) {
+  const [open, setOpen] = useState(autoOpen)
+  const [prevAutoOpen, setPrevAutoOpen] = useState(autoOpen)
+
+  if (autoOpen !== prevAutoOpen) {
+    setPrevAutoOpen(autoOpen)
+
+    if (autoOpen) setOpen(true)
+  }
+
+  usePageCreate(kind, () => setOpen(true), allowed)
+
+  useEffect(() => {
+    if (autoOpen) onAutoOpened?.()
+  }, [autoOpen, onAutoOpened])
+
+  return [open, setOpen] as const
 }
 
 export function CreateTrigger({

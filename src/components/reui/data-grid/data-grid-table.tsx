@@ -1871,7 +1871,6 @@ function renderDataGridBodyRow<TData extends object>({
         event.preventDefault()
         props.onRowClick?.(row.original)
       }}
-      tabIndex={props.onRowClick ? 0 : undefined}
       className={cn(
         'hover:bg-row-hover data-[state=selected]:bg-selection',
 

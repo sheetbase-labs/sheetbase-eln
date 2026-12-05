@@ -228,9 +228,11 @@ function BackupsBody({
               disabled={!canManage}
               nativeButton={false}
               render={
-                <a href="/api/export/workspace" download>
-                  {t('settings.backups.exportButton')}
-                </a>
+                <a
+                  href="/api/export/workspace"
+                  download
+                  aria-label={t('settings.backups.exportButton')}
+                />
               }
             >
               {t('settings.backups.exportButton')}

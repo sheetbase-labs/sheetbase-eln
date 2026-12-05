@@ -629,7 +629,12 @@ function CardFace({
     >
       <span className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted">
         {linkKind ? (
-          <ObjectLink kind={linkKind} id={card.id} identifier={card.ref} />
+          <ObjectLink
+            kind={linkKind}
+            id={card.id}
+            identifier={card.ref}
+            className="pointer-events-auto relative z-10"
+          />
         ) : (
           <span>{card.ref}</span>
         )}
@@ -691,6 +696,7 @@ function BoardCardView({
 
   return (
     <div
+      ref={setNodeRef}
       data-testid="board-card"
       data-record-id={card.id}
       className={cn(
@@ -699,10 +705,9 @@ function BoardCardView({
       )}
     >
       <button
-        ref={setNodeRef}
         type="button"
         className={cn(
-          'w-full rounded-md border-0 bg-transparent p-0 text-left',
+          'absolute inset-0 z-0 rounded-md border-0 bg-transparent p-0 text-left',
           canMove && 'cursor-grab touch-manipulation active:cursor-grabbing',
         )}
         onClick={(event) => onOpen(card, event)}
@@ -712,12 +717,13 @@ function BoardCardView({
         aria-roledescription={
           canMove ? t('features.recordBoard.card.dragHint') : undefined
         }
-      >
+      />
+      <div className="pointer-events-none relative">
         <CardFace card={card} linkKind={linkKind} pending={pending} />
-      </button>
+      </div>
       {canMove ? (
         <span
-          className="absolute bottom-1 right-1 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-md:opacity-100"
+          className="absolute bottom-1 right-1 z-10 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-md:opacity-100"
 
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}

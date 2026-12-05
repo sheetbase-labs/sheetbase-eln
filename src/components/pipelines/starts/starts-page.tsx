@@ -175,6 +175,7 @@ export function StartsPage({
               schedules={schedules}
               declared={declared}
               form={form}
+              rules={rules}
             />
             <div className="starts-side">
               <section>
@@ -195,7 +196,6 @@ export function StartsPage({
                 rules={shownRules}
                 now={now}
                 timeZone={timeZone}
-                datasetNames={datasetNames}
               />
               <HeardEvents
                 rows={log}
@@ -254,6 +254,7 @@ export function StartsPage({
         displayId={definition.data?.display_id ?? ''}
         owner={owner}
         scope={scope}
+        configuration={published?.configuration}
         publishWaiting={publishWaiting}
       />
       {testing ? (

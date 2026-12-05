@@ -12,7 +12,7 @@ record.
 | `docs/knowledge/` | Product, design, architecture, and decision authority.         | Never imported      |
 | `docs/`           | Current implementation documentation and operational runbooks. | Never imported      |
 
-The current design contracts are in [`docs/knowledge/DESIGN.md`](../knowledge/DESIGN.md).
+The current design contracts are in [`docs/knowledge/DESIGN.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/DESIGN.md).
 
 ## Database object naming
 

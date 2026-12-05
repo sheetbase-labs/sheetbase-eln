@@ -48,4 +48,4 @@ relevant hand-maintained feature page under `docs/features/` if ownership or
 invariants changed, and regenerate `docs/README.md` with `pnpm docs:generate` if
 titles or descriptions changed.
 
-The per-feature pages live in [the documentation index](../README.md).
+The per-feature pages live in [the documentation index](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/README.md).

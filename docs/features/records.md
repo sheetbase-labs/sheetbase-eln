@@ -1,13 +1,14 @@
 ---
 title: Records
 description: Scientific records, models, fields, workflows and result views.
-features:
-  - records
-  - record-board
-  - record-results
-  - record-workflows
-  - schema
-  - models
+search:
+  tags:
+    - records
+    - record-board
+    - record-results
+    - record-workflows
+    - schema
+    - models
 ---
 
 # Records

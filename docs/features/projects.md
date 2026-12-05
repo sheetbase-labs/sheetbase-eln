@@ -1,9 +1,10 @@
 ---
 title: Projects
 description: Project containers, folders, access, the Inbox and the audit log.
-features:
-  - projects
-  - project-access
+search:
+  tags:
+    - projects
+    - project-access
 ---
 
 # Projects

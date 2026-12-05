@@ -7,7 +7,7 @@ export const SHEETBASE_ENGINE_VERSION = '3.3.0' as const
 export const SHEETBASE_PROFILE_FINGERPRINT = 'fnv1a32-dcfa915f' as const
 
 export const SHEETBASE_TABLE_ENGINE = '@sheetbase-labs/sheetbase-table' as const
-export const SHEETBASE_TABLE_ENGINE_VERSION = '0.12.3' as const
+export const SHEETBASE_TABLE_ENGINE_VERSION = '0.12.5' as const
 
 export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'SUM',

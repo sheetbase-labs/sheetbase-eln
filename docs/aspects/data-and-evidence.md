@@ -17,8 +17,8 @@ The durable objects and their identity:
 | Analysis | A saved definition over a pinned Dataset Version                                                                               | Stable UUID                       |
 | Revision | A submitted, frozen notebook revision; signatures bind a person to it                                                          | Stable revision id                |
 
-Canonical sources: [`knowledge/PRODUCT.md`](../knowledge/PRODUCT.md) and
-[`knowledge/architecture/`](../knowledge/architecture/).
+Canonical sources: [`knowledge/PRODUCT.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/PRODUCT.md) and
+[`knowledge/architecture/`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/architecture/).
 
 ## Live versus pinned
 

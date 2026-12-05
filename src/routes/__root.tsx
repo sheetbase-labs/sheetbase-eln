@@ -83,7 +83,7 @@ export interface RouterContext {
 }
 
 const getAuthContext = async () => {
-  const { getAuthContextFn } = await import('#/lib/root-auth.server')
+  const { getAuthContextFn } = await import('#/lib/root-auth')
 
   return getAuthContextFn()
 }

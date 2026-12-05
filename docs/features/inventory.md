@@ -1,10 +1,11 @@
 ---
 title: Inventory and units
 description: Material stock, sample storage and the unit table.
-features:
-  - reagents
-  - sample-storage
-  - units
+search:
+  tags:
+    - reagents
+    - sample-storage
+    - units
 ---
 
 # Inventory and units

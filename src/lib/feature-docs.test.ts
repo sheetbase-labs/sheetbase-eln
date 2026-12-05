@@ -19,7 +19,7 @@ function frontmatter(text: string): string {
 
 function claimedFeatures(file: string): string[] {
   const block = frontmatter(readFileSync(join(DIR, file), 'utf8'))
-  const list = /^features:\s*\n((?:\s+-\s+.+\n?)+)/m.exec(block)?.[1] ?? ''
+  const list = /^search:\n {2}tags:\n((?: {4}- .+\n?)+)/m.exec(block)?.[1] ?? ''
 
   return [...list.matchAll(/^\s+-\s+(.+)$/gm)].map((match) => match[1].trim())
 }

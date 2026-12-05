@@ -1,16 +1,17 @@
 ---
 title: Pipelines
 description: Pipeline definitions, versions, starts, runs, connections and approvals.
-features:
-  - pipelines
-  - pipeline-approvals
-  - pipeline-connections
-  - pipeline-parameter-sets
-  - pipeline-remote
-  - pipeline-simple
-  - pipeline-starts
-  - pipeline-version-file
-  - automation-admin
+search:
+  tags:
+    - pipelines
+    - pipeline-approvals
+    - pipeline-connections
+    - pipeline-parameter-sets
+    - pipeline-remote
+    - pipeline-simple
+    - pipeline-starts
+    - pipeline-version-file
+    - automation-admin
 ---
 
 # Pipelines

@@ -39,7 +39,7 @@ mean "not visible".
 ## Where to read next
 
 - [Data and evidence](data-and-evidence.md) for the object model and versions.
-- [`docs/knowledge/architecture/`](../knowledge/architecture/) for the detailed
+- [`docs/knowledge/architecture/`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/architecture/) for the detailed
   contracts.
 - [Security](security.md) for RLS, tokens and attestation boundaries.
 

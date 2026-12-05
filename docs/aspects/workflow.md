@@ -46,4 +46,4 @@ State the change and scope, the user or domain outcome, architectural
 decisions, removed paths, known limits and validation performed. Update the
 feature page by regenerating it (`pnpm docs:generate`), not by editing it.
 
-The per-feature pages live in [features](../README.md#features).
+The per-feature pages live in [features](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/README.md#features).

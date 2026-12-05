@@ -328,15 +328,9 @@ export const CHECKS: readonly CheckDefinition[] = [
     expected: 'Every entry’s hash and link to the previous entry match.',
     requirements: ['VAL-AUD-02'],
     async run({ db, workspaceId }) {
-      const { rows } = await db.query<{ result: AuditResult }>(
-        `SELECT api.run_audit_verification($1) AS result`,
-        [workspaceId],
-      )
-
-      const r = rows.at(0)?.result
+      const r = await auditFor(db, workspaceId)
 
       if (!r) return fail('The check returned nothing.')
-      auditResults.set(workspaceId, r)
 
       return r.chain.ok
         ? pass(`${r.chain.entriesChecked} entries checked.`, { ...r.chain })
@@ -353,8 +347,8 @@ export const CHECKS: readonly CheckDefinition[] = [
       'Recomputes the integrity digest of every signed revision and compares it with the digest recorded when it was signed.',
     expected: 'Every digest matches.',
     requirements: ['VAL-SIG-01', 'VAL-REV-01'],
-    async run({ workspaceId }) {
-      const r = auditResults.get(workspaceId)
+    async run({ db, workspaceId }) {
+      const r = await auditFor(db, workspaceId)
 
       if (!r)
         return skip(
@@ -635,10 +629,30 @@ interface AuditResult {
   }
 }
 
-const auditResults = new Map<string, AuditResult>()
+const auditRuns = new Map<string, Promise<AuditResult | null>>()
+
+function auditFor(
+  db: CheckDeps['db'],
+  workspaceId: string,
+): Promise<AuditResult | null> {
+  const running = auditRuns.get(workspaceId)
+
+  if (running) return running
+
+  const run = db
+    .query<{ result: AuditResult }>(
+      `SELECT api.run_audit_verification($1) AS result`,
+      [workspaceId],
+    )
+    .then(({ rows }) => rows.at(0)?.result ?? null)
+
+  auditRuns.set(workspaceId, run)
+
+  return run
+}
 
 export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
-  auditResults.delete(deps.workspaceId)
+  auditRuns.delete(deps.workspaceId)
 
   const results = await Promise.all(
     CHECKS.map(async (check): Promise<CheckResult> => {
@@ -668,7 +682,7 @@ export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
     }),
   )
 
-  auditResults.delete(deps.workspaceId)
+  auditRuns.delete(deps.workspaceId)
 
   return results
 }

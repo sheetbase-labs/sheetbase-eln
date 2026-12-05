@@ -1,8 +1,9 @@
 ---
 title: Studies
 description: Studies, their planner and study-level work.
-features:
-  - studies
+search:
+  tags:
+    - studies
 ---
 
 # Studies

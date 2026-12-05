@@ -1,11 +1,12 @@
 ---
 title: Notebook
 description: Narrative blocks, comments, files, templates and protocol import.
-features:
-  - notebook
-  - lab-files
-  - template-versions
-  - protocol-import
+search:
+  tags:
+    - notebook
+    - lab-files
+    - template-versions
+    - protocol-import
 ---
 
 # Notebook

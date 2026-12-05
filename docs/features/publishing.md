@@ -1,8 +1,9 @@
 ---
 title: Publishing and ontology
 description: Publishing repositories, publications and ontology links.
-features:
-  - open-data
+search:
+  tags:
+    - open-data
 ---
 
 # Publishing and ontology

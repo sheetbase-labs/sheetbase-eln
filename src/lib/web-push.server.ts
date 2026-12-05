@@ -8,7 +8,6 @@ import {
   randomBytes,
   sign,
 } from 'node:crypto'
-import type { JsonWebKey } from 'node:crypto'
 
 export interface VapidKeys {
   publicKey: string

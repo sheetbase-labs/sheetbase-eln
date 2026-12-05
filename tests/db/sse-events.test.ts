@@ -10,8 +10,10 @@ const WS = '00000000-0000-4000-8000-000000000d0a'
 const WS_B = '00000000-0000-4000-8000-000000000d0b'
 const PROJ = '00000000-0000-4000-8000-000000000d1a'
 const PROJ_B = '00000000-0000-4000-8000-000000000d1b'
+const PROJ_R = '00000000-0000-4000-8000-000000000d1c'
 const OWNER = 'sse-owner'
 const OWNER_B = 'sse-owner-b'
+const SCIENTIST = 'sse-scientist'
 
 let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
@@ -23,7 +25,8 @@ beforeAll(async () => {
   await migrator.query(
     `INSERT INTO internal.user (id, name, email, "emailVerified") VALUES
       ('${OWNER}', 'SSE Owner', 'sse@sheetbase.test', true),
-      ('${OWNER_B}', 'SSE Owner B', 'sse-b@sheetbase.test', true)`,
+      ('${OWNER_B}', 'SSE Owner B', 'sse-b@sheetbase.test', true),
+      ('${SCIENTIST}', 'SSE Scientist', 'sse-sci@sheetbase.test', true)`,
   )
   await migrator.query(
     `INSERT INTO api.workspaces (id, slug, name) VALUES
@@ -33,12 +36,24 @@ beforeAll(async () => {
   await migrator.query(
     `INSERT INTO api.workspace_memberships (workspace_id, user_id, role) VALUES
       ('${WS}', '${OWNER}', 'owner'),
-      ('${WS_B}', '${OWNER_B}', 'owner')`,
+      ('${WS_B}', '${OWNER_B}', 'owner'),
+      ('${WS}', '${SCIENTIST}', 'scientist')`,
   )
   await migrator.query(
     `INSERT INTO api.projects (id, workspace_id, key, title, lead_user_id) VALUES
       ('${PROJ}', '${WS}', 'sse-proj', 'SSE Project', '${OWNER}'),
-      ('${PROJ_B}', '${WS_B}', 'sse-proj-b', 'SSE Project B', '${OWNER_B}')`,
+      ('${PROJ_B}', '${WS_B}', 'sse-proj-b', 'SSE Project B', '${OWNER_B}'),
+      ('${PROJ_R}', '${WS}', 'sse-proj-r', 'SSE Restricted', '${OWNER}')`,
+  )
+  // Explicit access rules: PROJ is open to both users, PROJ_R only to OWNER.
+  await migrator.query(
+    `INSERT INTO api.project_access(workspace_id, project_id, user_id, access_level, granted_by_user_id, can_view, can_edit, can_review, can_manage)
+     VALUES
+      ('${WS}', '${PROJ}', '${OWNER}', 'owner', '${OWNER}', true, true, true, true),
+      ('${WS}', '${PROJ}', '${SCIENTIST}', 'viewer', '${OWNER}', true, false, false, false),
+      ('${WS}', '${PROJ_R}', '${OWNER}', 'owner', '${OWNER}', true, true, true, true),
+      ('${WS_B}', '${PROJ_B}', '${OWNER_B}', 'owner', '${OWNER_B}', true, true, true, true)
+     ON CONFLICT DO NOTHING`,
   )
 })
 
@@ -98,7 +113,7 @@ describe('LIVE-002 readChangeEvents — replay', () => {
     const a = await createRecord(owner, 'Replay A', PROJ)
     const b = await createRecord(owner, 'Replay B', PROJ)
 
-    const full = await readChangeEvents(WS, 0, 100, migratorUrl())
+    const full = await readChangeEvents(WS, OWNER, 0, 100, migratorUrl())
     expect(full.events.length).toBeGreaterThan(0)
     expect(full.earliestAvailableSeq).toBeGreaterThan(0)
     const seqs = full.events.map((e) => e.sequence)
@@ -108,7 +123,13 @@ describe('LIVE-002 readChangeEvents — replay', () => {
     expect(full.events.every((e) => e.workspaceId === WS)).toBe(true)
 
     const firstSeq = full.events[0].sequence
-    const after = await readChangeEvents(WS, firstSeq, 100, migratorUrl())
+    const after = await readChangeEvents(
+      WS,
+      OWNER,
+      firstSeq,
+      100,
+      migratorUrl(),
+    )
     expect(after.events.every((e) => e.sequence > firstSeq)).toBe(true)
     expect(after.events.some((e) => e.entityUuid === b.record.id)).toBe(true)
 
@@ -127,7 +148,7 @@ describe('LIVE-002 readChangeEvents — replay', () => {
     await createRecord(owner, 'Bound 1', PROJ)
     await createRecord(owner, 'Bound 2', PROJ)
     await createRecord(owner, 'Bound 3', PROJ)
-    const replay = await readChangeEvents(WS, 0, 4, migratorUrl())
+    const replay = await readChangeEvents(WS, OWNER, 0, 4, migratorUrl())
     expect(replay.events).toHaveLength(4)
     expect(replay.hasMore).toBe(true)
   })
@@ -135,7 +156,7 @@ describe('LIVE-002 readChangeEvents — replay', () => {
   it('does not return events from another workspace', async () => {
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
     await createRecord(ownerB, 'Other ws', PROJ_B)
-    const wsReplay = await readChangeEvents(WS, 0, 100, migratorUrl())
+    const wsReplay = await readChangeEvents(WS, OWNER, 0, 100, migratorUrl())
     expect(wsReplay.events.every((e) => e.workspaceId === WS)).toBe(true)
   })
 })
@@ -146,6 +167,7 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     const received: ChangeEventWire[] = []
     const unsub = await subscribeToChangeEvents(
       WS,
+      OWNER,
       (e) => {
         received.push(e)
       },
@@ -169,6 +191,7 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     const received: ChangeEventWire[] = []
     const unsub = await subscribeToChangeEvents(
       WS,
+      OWNER,
       (e) => {
         received.push(e)
       },
@@ -185,5 +208,88 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     await unsub()
     expect(received.length).toBeGreaterThan(0)
     expect(received.every((e) => e.workspaceId === WS)).toBe(true)
+  })
+})
+
+describe('LIVE-002 change_events_live_read — per-user RLS', () => {
+  it('replay hides restricted-project events from users without access', async () => {
+    const owner = await asAuthenticated(OWNER, WS)
+    const created = await createRecord(owner, 'Restricted replay', PROJ_R)
+
+    const ownerReplay = await readChangeEvents(WS, OWNER, 0, 500, migratorUrl())
+
+    const scientistReplay = await readChangeEvents(
+      WS,
+      SCIENTIST,
+      0,
+      500,
+      migratorUrl(),
+    )
+
+    expect(
+      ownerReplay.events.some((e) => e.recordId === created.record.id),
+    ).toBe(true)
+    expect(
+      scientistReplay.events.some((e) => e.recordId === created.record.id),
+    ).toBe(false)
+    expect(scientistReplay.events.every((e) => e.projectId !== PROJ_R)).toBe(
+      true,
+    )
+  })
+
+  it('live delivery is filtered per subscriber by RLS', async () => {
+    const owner = await asAuthenticated(OWNER, WS)
+    const ownerSeen: ChangeEventWire[] = []
+    const scientistSeen: ChangeEventWire[] = []
+
+    const stopOwner = await subscribeToChangeEvents(
+      WS,
+      OWNER,
+      (e) => {
+        ownerSeen.push(e)
+      },
+      migratorUrl(),
+    )
+
+    const stopScientist = await subscribeToChangeEvents(
+      WS,
+      SCIENTIST,
+      (e) => {
+        scientistSeen.push(e)
+      },
+      migratorUrl(),
+    )
+    await new Promise((r) => setTimeout(r, 100))
+
+    const restricted = await createRecord(owner, 'Restricted live', PROJ_R)
+
+    for (
+      let i = 0;
+      i < 40 && !ownerSeen.some((e) => e.recordId === restricted.record.id);
+      i++
+    ) {
+      await new Promise((r) => setTimeout(r, 50))
+    }
+
+    const open = await createRecord(owner, 'Open live', PROJ)
+
+    for (
+      let i = 0;
+      i < 40 && !scientistSeen.some((e) => e.recordId === open.record.id);
+      i++
+    ) {
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    await stopOwner()
+    await stopScientist()
+
+    expect(ownerSeen.some((e) => e.recordId === restricted.record.id)).toBe(
+      true,
+    )
+    expect(scientistSeen.some((e) => e.recordId === restricted.record.id)).toBe(
+      false,
+    )
+    expect(scientistSeen.every((e) => e.projectId !== PROJ_R)).toBe(true)
+    expect(scientistSeen.some((e) => e.recordId === open.record.id)).toBe(true)
   })
 })

@@ -41,16 +41,18 @@ export interface SseDeps {
     workspaceId: string,
     afterSeq: number,
     limit: number,
+    userId: string,
   ) => Promise<ReplayResult>
 
-  latestSequence?: (workspaceId: string) => Promise<number>
+  latestSequence?: (workspaceId: string, userId: string) => Promise<number>
 
   subscribe: (
     workspaceId: string,
     onEvent: (event: ChangeEventWire) => void,
+    userId: string,
   ) => Promise<Unsubscribe>
 
-  isSessionValid: (headers: Headers) => Promise<boolean>
+  isSessionValid: (headers: Headers, workspaceId: string) => Promise<boolean>
 
   now: () => number
 }
@@ -179,7 +181,7 @@ export async function handleSseRequest(
 
   if (!hasCursor && deps.latestSequence) {
     try {
-      afterSeq = await deps.latestSequence(workspace.id)
+      afterSeq = await deps.latestSequence(workspace.id, session.user.id)
     } catch {
       // Fall back to replaying from the start; the client reconciles.
     }
@@ -192,6 +194,7 @@ export async function handleSseRequest(
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null
   let sessionTimer: ReturnType<typeof setInterval> | null = null
   let closed = false
+  const isClosed = () => closed
 
   function send(chunk: string): void {
     if (closed) return
@@ -203,13 +206,19 @@ export async function handleSseRequest(
     }
   }
 
+  const onRequestAbort = () => close(new Error('client_aborted'))
+
   function close(reason?: Error): void {
     if (closed) return
     closed = true
 
+    request.signal.removeEventListener('abort', onRequestAbort)
+
     if (heartbeatTimer) clearInterval(heartbeatTimer)
+    heartbeatTimer = null
 
     if (sessionTimer) clearInterval(sessionTimer)
+    sessionTimer = null
 
     if (unsub) {
       try {
@@ -239,6 +248,16 @@ export async function handleSseRequest(
     async start(controllerInner) {
       controller.attach(controllerInner)
 
+      if (request.signal.aborted) {
+        close(new Error('client_aborted'))
+      } else {
+        request.signal.addEventListener('abort', onRequestAbort, {
+          once: true,
+        })
+      }
+
+      if (isClosed()) return
+
       send(
         formatControlEvent('hello', {
           workspaceId: workspace.id,
@@ -250,19 +269,48 @@ export async function handleSseRequest(
       let replayDone = false
 
       let lastDeliveredSeq = afterSeq
-      unsub = await deps.subscribe(workspace.id, (event) => {
-        if (!replayDone) {
-          liveBuffer.push(event)
-        } else if (event.sequence > lastDeliveredSeq) {
-          lastDeliveredSeq = event.sequence
-          send(formatSseEvent(event))
+
+      try {
+        const subscription = await deps.subscribe(
+          workspace.id,
+          (event) => {
+            if (!replayDone) {
+              liveBuffer.push(event)
+            } else if (event.sequence > lastDeliveredSeq) {
+              lastDeliveredSeq = event.sequence
+              send(formatSseEvent(event))
+            }
+          },
+          session.user.id,
+        )
+
+        if (isClosed()) {
+          try {
+            subscription()
+          } catch {
+            /* best effort */
+          }
+
+          return
         }
-      })
+
+        unsub = subscription
+      } catch {
+        send(formatControlEvent('bye', { reason: 'subscribe_failed' }))
+        close(new Error('subscribe_failed'))
+
+        return
+      }
 
       let replay: ReplayResult
 
       try {
-        replay = await deps.readEvents(workspace.id, afterSeq, replayBound)
+        replay = await deps.readEvents(
+          workspace.id,
+          afterSeq,
+          replayBound,
+          session.user.id,
+        )
       } catch (err) {
         send(
           formatControlEvent('bye', {
@@ -274,6 +322,8 @@ export async function handleSseRequest(
 
         return
       }
+
+      if (isClosed()) return
 
       const decision = decideReplay(afterSeq, replay)
 
@@ -308,13 +358,18 @@ export async function handleSseRequest(
 
       replayDone = true
 
+      if (isClosed()) return
+
       heartbeatTimer = setInterval(() => {
         send(formatHeartbeat())
       }, heartbeatIntervalMs)
 
       sessionTimer = setInterval(async () => {
         try {
-          const valid = await deps.isSessionValid(request.headers)
+          if (isClosed()) return
+          const valid = await deps.isSessionValid(request.headers, workspace.id)
+
+          if (isClosed()) return
 
           if (!valid) {
             send(formatControlEvent('bye', { reason: 'session_expired' }))

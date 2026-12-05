@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { z } from 'zod'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -13,7 +12,7 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
-import { BoardInput, BoardSelect } from '#/features/pipelines/board/board'
+import { BoardSelect } from '#/features/pipelines/board/board'
 import { toast } from '#/components/ui/sonner'
 import { WebhookCard } from '#/components/pipelines/triggers-outputs'
 import {
@@ -21,7 +20,6 @@ import {
   webhookRequest,
 } from '#/components/pipelines/webhook-state'
 import { pipelineDataQueryKeys } from '#/components/pipelines/pipelines-data'
-import { scheduleSpecLabel } from '#/routes/pipelines/-schedule-labels'
 import {
   deletePipelineSchedule,
   updatePipelineSchedule,
@@ -30,15 +28,16 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { startKind } from '#/lib/pipelines/starts-view'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 
-import { DAILY_RE } from '#/lib/pipeline-schedule'
+import { InlineStart } from './inline-start'
+import type { StartWrite } from './inline-start'
 import { KIND_ICON } from './composer-model'
 import { Group, LinkButton, Row, RowButton } from './composer-parts'
-import { useDatasetNameMap } from './starts-data'
 
 export function StartsGroup({
   pipelineId,
   workspaceId,
   schedules,
+  inputNames,
   onAdd,
   onEdit,
   onHistory,
@@ -46,6 +45,7 @@ export function StartsGroup({
   pipelineId: string
   workspaceId: string
   schedules: PipelineScheduleWire[]
+  inputNames: string[]
   onAdd: () => void
   onEdit: (schedule: PipelineScheduleWire) => void
   onHistory: (schedule: PipelineScheduleWire) => void
@@ -53,7 +53,6 @@ export function StartsGroup({
   const queryClient = useQueryClient()
   const [webhookOpen, setWebhookOpen] = useState(false)
   const [removing, setRemoving] = useState<PipelineScheduleWire | null>(null)
-  const datasetNames = useDatasetNameMap()
 
   const webhook = useQuery({
     queryKey: webhookKey(pipelineId),
@@ -84,13 +83,11 @@ export function StartsGroup({
   })
 
   const edit = useMutation({
-    mutationFn: (input: {
-      scheduleId: string
-      spec: PipelineScheduleWire['spec']
-    }) =>
+    mutationFn: (input: { scheduleId: string } & StartWrite) =>
       updatePipelineSchedule(notebookDataClient, {
         workspaceId,
         scheduleId: input.scheduleId,
+        kind: input.kind,
         spec: input.spec,
       }),
     onSuccess: () => {
@@ -169,26 +166,14 @@ export function StartsGroup({
                 </span>
               }
             >
-              {schedule.kind === 'daily' && dailySpec(schedule) ? (
-                <DailyAt
-                  schedule={schedule}
-                  pending={toggle.isPending}
-                  onChange={(dailyAt) =>
-                    edit.mutate({
-                      scheduleId: schedule.id,
-                      spec: { ...schedule.spec, dailyAt },
-                    })
-                  }
-                />
-              ) : (
-                <span className={schedule.enabled ? undefined : 'muted'}>
-                  {scheduleSpecLabel(
-                    schedule.kind,
-                    schedule.spec,
-                    datasetNames,
-                  )}
-                </span>
-              )}
+              <InlineStart
+                schedule={schedule}
+                inputNames={inputNames}
+                disabled={edit.isPending}
+                onSave={(write) =>
+                  edit.mutate({ scheduleId: schedule.id, ...write })
+                }
+              />
               {schedule.enabled ? null : (
                 <span className="muted">
                   · {t('features.pipelineStarts.composer.paused')}
@@ -239,61 +224,6 @@ export function StartsGroup({
         onClose={() => setRemoving(null)}
         onConfirm={(id) => remove.mutate(id)}
       />
-    </>
-  )
-}
-
-const dailyStart = z.looseObject({
-  dailyAt: z.string(),
-  timeZone: z.string().optional(),
-})
-
-function dailySpec(schedule: PipelineScheduleWire) {
-  const parsed = dailyStart.safeParse(schedule.spec)
-
-  return parsed.success ? parsed.data : null
-}
-
-function DailyAt({
-  schedule,
-  pending,
-  onChange,
-}: {
-  schedule: PipelineScheduleWire
-  pending: boolean
-  onChange: (dailyAt: string) => void
-}) {
-  const spec = dailySpec(schedule)
-  const saved = spec?.dailyAt ?? ''
-  const zone = spec?.timeZone ?? null
-  const [text, setText] = useState(saved)
-  const invalid = !DAILY_RE.test(text)
-
-  useEffect(() => setText(saved), [saved])
-
-  return (
-    <>
-      <span className={schedule.enabled ? undefined : 'muted'}>
-        {t('features.pipelineStarts.composer.dailyAt')}
-      </span>
-      <BoardInput
-        style={{ width: 64 }}
-        inputMode="numeric"
-        placeholder="09:10"
-        aria-label={t('features.pipelineStarts.composer.scheduleTime')}
-        aria-invalid={invalid}
-        disabled={pending}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => {
-          if (!invalid && text !== saved) onChange(text)
-          else if (invalid) setText(saved)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur()
-        }}
-      />
-      {zone ? <span className="muted">{zone}</span> : null}
     </>
   )
 }

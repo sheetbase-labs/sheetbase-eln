@@ -22,8 +22,8 @@ operation is missing from the generated Python layer.
 | `generic`   | The operation is available through the SDK's generic allowlisted table methods. Typed resource conveniences may also exist, but are not the coverage boundary. |
 | `resource`  | A named method on the indicated resource wraps the public RPC in both SDKs.                                                                                    |
 
-The matrix covers 1 token operation, every operation on all 24 public tables,
-and all 59 public RPCs in contract version `0.1.0`. Python and TypeScript must
+The matrix covers 1 token operation, every operation on all 99 public tables
+and all 223 public RPCs listed in `support-matrix.json`, in contract version `0.1.0`. Python and TypeScript must
 make the same support decision for every operation. Raw table and RPC helpers
 cannot bypass the server's fail-closed external allowlist: private or unknown
 resources remain unavailable.

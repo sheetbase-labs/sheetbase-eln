@@ -272,8 +272,8 @@ curl -X POST https://your-sheetbase/api/plugins/cell-count/viability \
 ```
 
 ```python
-from sheetbase import Client
-Client(...).plugins.call("cell-count", "viability", {"live": 92, "dead": 8})
+from sheetbase import SheetbaseClient
+SheetbaseClient(...).plugins.call("cell-count", "viability", {"live": 92, "dead": 8})
 ```
 
 Every call is audited with the plugin and the SHA-256 of the code that ran.

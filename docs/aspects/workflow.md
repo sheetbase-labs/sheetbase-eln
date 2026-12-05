@@ -10,7 +10,7 @@ adjacent work; land a shared foundation as its own small pull request.
 
 ## Before editing
 
-1. Read the feature page for the area, then the ADRs and contracts it touches.
+1. Read the feature page for the area, then the contracts and aspects it touches.
 2. Read the current implementation and tests. Do not infer present behaviour
    from a plan, a pull request summary or a status page.
 3. Confirm the authoritative tables, RPCs, callers and old paths that should be
@@ -44,6 +44,8 @@ exclusion.
 
 State the change and scope, the user or domain outcome, architectural
 decisions, removed paths, known limits and validation performed. Update the
-feature page by regenerating it (`pnpm docs:generate`), not by editing it.
+relevant hand-maintained feature page under `docs/features/` if ownership or
+invariants changed, and regenerate `docs/README.md` with `pnpm docs:generate` if
+titles or descriptions changed.
 
-The per-feature pages live in [features](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/README.md#features).
+The per-feature pages live in [the documentation index](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/README.md).

@@ -163,17 +163,17 @@ once the chart is bound to a submitted revision.
 
 ## Error shapes
 
-| Condition                 | Proxy category     | Notes                                                                                                                                                             |
-| ------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing dataset reference | `validation_error` | The referenced `scientific_table` is absent or not active.                                                                                                        |
-| Missing field             | `validation_error` | A bound column is absent from the referenced table.                                                                                                               |
-| Empty dataset             | `validation_error` | Freeze rejects an empty filtered dataset.                                                                                                                         |
-| Invalid log-scale values  | `validation_error` | A log axis has non-positive values (live renderer surfaces this state).                                                                                           |
-| Stale calculation         | `stale_version`    | A stale `p_expected_version` on freeze/unfreeze/bind (SB001). A stale HyperFormula result for a plotted column surfaces as a `stale` render state in the live UI. |
-| Frozen immutability       | `validation_error` | Ordinary `update_block_payload` on a frozen chart is rejected.                                                                                                    |
-| Cross-workspace dataset   | `validation_error` | A chart cannot reference a dataset in another workspace.                                                                                                          |
-| Cross-workspace read      | (empty result)     | RLS returns `[]` for blocks outside the active workspace.                                                                                                         |
-| Unauthenticated           | `unauthenticated`  | The proxy rejects before reaching PostgREST.                                                                                                                      |
+| Condition                 | Proxy category     | Notes                                                                                                                                                           |
+| ------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing dataset reference | `validation_error` | The referenced `scientific_table` is absent or not active.                                                                                                      |
+| Missing field             | `validation_error` | A bound column is absent from the referenced table.                                                                                                             |
+| Empty dataset             | `validation_error` | Freeze rejects an empty filtered dataset.                                                                                                                       |
+| Invalid log-scale values  | `validation_error` | A log axis has non-positive values (live renderer surfaces this state).                                                                                         |
+| Stale calculation         | `stale_version`    | A stale `p_expected_version` on freeze/unfreeze/bind (SB001). A stale calculated result for a plotted column surfaces as a `stale` render state in the live UI. |
+| Frozen immutability       | `validation_error` | Ordinary `update_block_payload` on a frozen chart is rejected.                                                                                                  |
+| Cross-workspace dataset   | `validation_error` | A chart cannot reference a dataset in another workspace.                                                                                                        |
+| Cross-workspace read      | (empty result)     | RLS returns `[]` for blocks outside the active workspace.                                                                                                       |
+| Unauthenticated           | `unauthenticated`  | The proxy rejects before reaching PostgREST.                                                                                                                    |
 
 REST mutations produce the same durable `change_events` and audit attribution
 as UI mutations: `insert_block`, `update_block_payload`, and the lifecycle

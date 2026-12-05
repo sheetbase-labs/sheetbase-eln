@@ -276,7 +276,7 @@ Expected output: the database is dropped and recreated, every migration
 applies in order (or a clear "no migrations yet" note before the first schema
 lands), seed steps run and report by name, and the command exits zero.
 `docs/development/migrations.md` covers the matching schema-side check
-(`pnpm db:generate` must produce nothing afterwards).
+(`pnpm test:db` replays the full migration history cleanly against an empty database).
 
 ## Adding seed data
 

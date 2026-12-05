@@ -33,8 +33,7 @@ invent a second result.
 - `src/features/results-analysis/` — curve fitting and group comparison.
 - `src/features/reports/` — report sections and generation.
 - `src/lib/chart-spec*`, `src/lib/analysis-*`, `src/lib/visualisation-*`.
-- API reference: `docs/api/chart-api.md`, `docs/api/results-analysis-api.md`,
-  `docs/api/analysis-*`.
+- API reference: `docs/api/chart-api.md`, `docs/api/results-analysis-api.md`.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 # Sheetbase Python SDK
 
-A typed Python client for the [Sheetbase ELN](https://github.com/phlohouse/sheetbase-eln) public API.
+A typed Python client for the [Sheetbase ELN](https://github.com/sheetbase-labs/sheetbase-eln) public API.
 
 Scientific Python users can query datasets, commit rows, manage projects/records and search the workspace without hand-writing HTTP.
 
@@ -124,7 +124,7 @@ client = SheetbaseClient(
 
 ## Error handling
 
-Errors map to stable categories from the [public API contract](https://github.com/phlohouse/sheetbase-eln/blob/main/docs/api/public-api-contract.md):
+Errors map to stable categories from the [public API contract](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/api/public-api-contract.md):
 
 ```python
 from sheetbase.errors import StaleVersionError, PermissionDeniedError, NotFoundError

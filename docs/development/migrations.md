@@ -67,7 +67,7 @@ lists them (numbered, then timestamped in name order) and applies them.
 ```bash
 # 1. Edit src/db/schema.ts
 
-# 2. Create the migration and write the SQL. Plain `pnpm db:generate` cannot diff
+# 2. Create the migration and write the SQL. Plain `drizzle-kit generate` (there is no `db:generate` script) cannot diff
 #    here - there is no committed snapshot baseline - so it emits a full-schema
 #    migration; do not use it.
 pnpm db:new <change>
@@ -98,7 +98,7 @@ pnpm services:up
 pnpm db:migrate
 
 # Confirm the history applies to an empty database. This is the check that matters:
-# every migration runs in order with no error. Do not use plain `pnpm db:generate`
+# every migration runs in order with no error. Do not use plain `drizzle-kit generate`
 # here - with no committed snapshot it always reports a full-schema migration.
 pnpm test:db
 ```
@@ -113,7 +113,7 @@ ticket complete.
 `pnpm db:migrate` applies the migrations listed by `scripts/lib/migrations.mjs`. It does not read
 `drizzle/meta/*_snapshot.json`.
 
-`pnpm db:generate` diffs `src/db/schema.ts` against the **latest** snapshot.
+`drizzle-kit generate` diffs `src/db/schema.ts` against the **latest** snapshot.
 Kit writes a full-database JSON file on each generate, so each snapshot is a
 complete schema dump that grows with the schema — the 270 files once committed
 here came to 203 MB and 6.8M lines.
@@ -127,7 +127,7 @@ This repository:
   state, not history.
 
 **Consequence, and the reason for the rule above.** With no committed
-snapshot, `pnpm db:generate` has no baseline to diff against and emits a
+snapshot, `drizzle-kit generate` has no baseline to diff against and emits a
 _full-schema_ migration describing the entire database. That is not a usable
 migration. It was also true before the snapshots were removed: they had drifted
 far behind `src/db/schema.ts` (271 snapshots for 420 journal entries, because
@@ -147,7 +147,7 @@ pnpm db:new <change>
 pnpm db:migrate
 ```
 
-Do not run plain `pnpm db:generate` expecting a diff, and do not treat its
+Do not run plain `drizzle-kit generate` (deliberately not a `package.json` script) expecting a diff, and do not treat its
 output as a migration. The check the normal flow relies on is `pnpm test:db`
 replaying the whole journal against an empty database, not the old "must
 produce no new migration" rule, which the absent baseline makes meaningless.

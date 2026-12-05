@@ -1,7 +1,7 @@
 # The Python runner for a host with no Docker (a disposable demo service).
 # Not isolated like compose.pipeline-python.yaml: read the warning in
 # docs/operations/pipeline-python.md before using it.
-FROM node:22-slim AS node
+FROM node:26-bookworm-slim AS node
 
 FROM python:3.12-slim-bookworm
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

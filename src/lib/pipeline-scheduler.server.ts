@@ -1523,7 +1523,7 @@ function schedulerGlobal(): SchedulerGlobal & typeof globalThis {
 
 export interface PipelineSchedulerPhase {
   name: string
-  run: () => Promise<number | void>
+  run: () => Promise<void>
 }
 
 /**
@@ -1602,22 +1602,25 @@ export function startPipelineScheduler(): void {
   }
 
   const tick = createPipelineSchedulerTick([
-    { name: 'sweepPipelines', run: () => sweepPipelines(deps) },
+    {
+      name: 'sweepPipelines',
+      run: async () => void (await sweepPipelines(deps)),
+    },
     {
       name: 'expirePipelinePrompts',
-      run: () => expirePipelinePrompts(sweepDeps),
+      run: async () => void (await expirePipelinePrompts(sweepDeps)),
     },
     {
       name: 'wakeRemoteJobRuns',
       run: async () =>
-        wakeRemoteJobRuns(
+        void (await wakeRemoteJobRuns(
           defaultConnect,
           (await import('./pipeline-hpc-deps.server')).realRemoteJobDeps,
-        ),
+        )),
     },
     {
       name: 'releaseSettledRunArtefacts',
-      run: () => releaseSettledRunArtefacts(sweepDeps),
+      run: async () => void (await releaseSettledRunArtefacts(sweepDeps)),
     },
   ])
 

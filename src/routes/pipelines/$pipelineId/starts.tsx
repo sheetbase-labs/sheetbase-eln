@@ -55,7 +55,6 @@ function PipelineStarts() {
 
   return (
     <StartsPage
-      key={JSON.stringify(rules.data)}
       pipelineId={pipelineId}
       workspaceId={workspaceId}
       schedules={schedules.data}

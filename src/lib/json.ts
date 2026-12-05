@@ -22,6 +22,8 @@ function dropUndefined<Value>(value: Value): z.core.util.JSONType {
 
   if (value === undefined) return null
 
+  if (value instanceof Date) return value.toISOString()
+
   if (!(value instanceof Object)) {
     // SAFETY: primitives reach here and every JSON primitive is a JSON value; undefined is handled above.
     return value as z.core.util.JSONType

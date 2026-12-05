@@ -1,6 +1,13 @@
 import { X509Certificate, createHash, randomBytes, verify } from 'node:crypto'
 
 import {
+  ConnectorEndpointError,
+  allowPrivateHosts,
+  isCloudMetadataHost,
+  safeOutboundFetch,
+} from '#/lib/connectors/enterprise/host-policy.server'
+
+import {
   DerError,
   derChildren,
   derConcat,
@@ -335,19 +342,67 @@ export interface TimestampFetchDeps {
   timeoutMs?: number
 }
 
+function assertTimestampUrl(url: string): void {
+  let parsed: URL
+
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new TimestampError('the authority address is not a web address')
+  }
+
+  if (
+    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    isCloudMetadataHost(parsed.hostname)
+  ) {
+    throw new TimestampError('the authority address is not allowed')
+  }
+}
+
 export async function requestTimestamp(
   url: string,
   request: TimestampRequest,
   deps: TimestampFetchDeps = {},
 ): Promise<Uint8Array> {
-  const doFetch = deps.fetch ?? fetch
+  assertTimestampUrl(url)
 
-  const res = await doFetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/timestamp-query' },
-    body: new Uint8Array(request.der),
-    signal: AbortSignal.timeout(deps.timeoutMs ?? 15_000),
-  })
+  const signal = AbortSignal.timeout(deps.timeoutMs ?? 15_000)
+  const headers = { 'content-type': 'application/timestamp-query' }
+  const payload = new Uint8Array(request.der)
+
+  let res: Pick<Response, 'ok' | 'status' | 'arrayBuffer'>
+
+  if (deps.fetch) {
+    res = await deps.fetch(url, {
+      method: 'POST',
+      headers,
+      body: payload,
+      signal,
+      redirect: 'error',
+    })
+  } else {
+    try {
+      res = await safeOutboundFetch(url, {
+        method: 'POST',
+        headers,
+        body: payload,
+        signal,
+        allowPrivate: allowPrivateHosts(),
+        enforceAllowlist: false,
+        maxResponseBytes: 256 * 1024 + 1,
+      })
+    } catch (error) {
+      if (error instanceof ConnectorEndpointError) {
+        throw new TimestampError(
+          `the authority address is not allowed: ${error.message}`,
+        )
+      }
+
+      throw error
+    }
+  }
 
   if (!res.ok) {
     throw new TimestampError(`the authority answered ${res.status}`)

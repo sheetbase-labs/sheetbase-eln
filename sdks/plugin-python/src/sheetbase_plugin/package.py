@@ -71,7 +71,7 @@ _CLAUSE = r"(?:===|==|~=|!=|<=|>=|<|>)\s*[A-Za-z0-9][A-Za-z0-9.*+!_-]*"
 _VERSIONS = rf"(?:\s*{_CLAUSE}(?:\s*,\s*{_CLAUSE})*)?"
 _MARKER = r"(?:\s*;\s*[A-Za-z0-9 _.'\"()<>=!~,-]+)?"
 REQUIREMENT_PATTERN = re.compile(
-    rf"^{_NAME}{_EXTRAS}(?:{_VERSIONS}|\s*@\s*https://[^\s;]+){_MARKER}$"
+    rf"^{_NAME}{_EXTRAS}{_VERSIONS}{_MARKER}$"
 )
 NETWORK_HOST_PATTERN = re.compile(
     r"^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"

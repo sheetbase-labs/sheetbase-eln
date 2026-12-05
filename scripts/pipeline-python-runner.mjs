@@ -57,7 +57,7 @@ const VERSIONS = `(?:\\s*${CLAUSE}(?:\\s*,\\s*${CLAUSE})*)?`
 const MARKER = '(?:\\s*;\\s*[A-Za-z0-9 _.\'"()<>=!~,-]+)?'
 
 export const PLUGIN_REQUIREMENT = new RegExp(
-  `^${NAME}${EXTRAS}(?:${VERSIONS}|\\s*@\\s*https://[^\\s;]+)${MARKER}$`,
+  `^${NAME}${EXTRAS}${VERSIONS}${MARKER}$`,
 )
 
 export const PLUGIN_HOST =
@@ -313,10 +313,15 @@ function docker(
     timeoutMs = 10_000,
     maxBytes = LIMITS.bytes,
     timeoutMessage = 'Python execution timed out.',
+    env,
   } = {},
 ) {
   return new Promise((resolve, reject) => {
-    const child = spawn('docker', args, { stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn('docker', args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: env ? { ...process.env, ...env } : process.env,
+    })
+
     const chunks = []
     const errors = []
     let size = 0
@@ -535,14 +540,20 @@ export function validateRequirements(requirements) {
 }
 
 export function environmentDockerfile({ pipIndexUrl } = {}) {
+  const pipInstall = pipIndexUrl
+    ? 'RUN --mount=type=secret,id=pip_index_url,uid=65532,gid=65532 sh -c \'PIP_INDEX_URL="$(cat /run/secrets/pip_index_url)" /opt/sheetbase/plugin-venv/bin/pip install --no-cache-dir --only-binary=:all: -r /tmp/plugin-requirements.txt && rm /tmp/plugin-requirements.txt\''
+    : 'RUN /opt/sheetbase/plugin-venv/bin/pip install --no-cache-dir --only-binary=:all: -r /tmp/plugin-requirements.txt && rm /tmp/plugin-requirements.txt'
+
   return [
     'ARG BASE',
     'FROM ${BASE}',
-    ...(pipIndexUrl ? ['ARG PIP_INDEX_URL'] : []),
     'USER root',
-    'COPY requirements.txt /tmp/plugin-requirements.txt',
-    'RUN pip install --no-cache-dir -r /tmp/plugin-requirements.txt && rm /tmp/plugin-requirements.txt',
+    'RUN install -d -o 65532 -g 65532 /opt/sheetbase/plugin-venv',
     'USER 65532:65532',
+    'COPY --chown=65532:65532 requirements.txt /tmp/plugin-requirements.txt',
+    'RUN python -m venv --system-site-packages /opt/sheetbase/plugin-venv',
+    pipInstall,
+    'ENV PATH="/opt/sheetbase/plugin-venv/bin:${PATH}"',
     '',
   ].join('\n')
 }
@@ -613,6 +624,16 @@ export async function buildEnvironment(
       environmentDockerfile({ pipIndexUrl }),
     )
 
+    /** @type {Record<string, string>} */
+    const buildEnv = {}
+
+    // BuildKit secrets are only needed for a private index. The runner image
+    // ships the docker CLI without buildx, so BuildKit stays off otherwise.
+    if (pipIndexUrl) {
+      buildEnv.DOCKER_BUILDKIT = '1'
+      buildEnv.SHEETBASE_PIP_INDEX_URL = pipIndexUrl
+    }
+
     const built = await command(
       [
         'build',
@@ -623,12 +644,15 @@ export async function buildEnvironment(
         ENVIRONMENT_LABEL,
         '--build-arg',
         `BASE=${baseImage}`,
-        ...(pipIndexUrl ? ['--build-arg', `PIP_INDEX_URL=${pipIndexUrl}`] : []),
+        ...(pipIndexUrl
+          ? ['--secret', 'id=pip_index_url,env=SHEETBASE_PIP_INDEX_URL']
+          : []),
         folder,
       ],
       {
         timeoutMs: buildTimeoutMs(),
         maxBytes: 256 * MIB,
+        env: buildEnv,
         timeoutMessage:
           'Installing the packages took too long. An administrator can allow more time with PIPELINE_PYTHON_BUILD_TIMEOUT_MINUTES on the runner.',
       },

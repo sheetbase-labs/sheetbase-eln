@@ -2987,7 +2987,7 @@
   },
   {
     "name": "package from a url",
-    "valid": true,
+    "valid": false,
     "manifest": {
       "id": "acme.cell-count",
       "name": "Cell count",

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import assert from 'node:assert/strict'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import {
@@ -175,20 +175,84 @@ describe('InvenioRDM', () => {
 })
 
 describe('repository addresses', () => {
-  it('allows a lab’s own server and refuses metadata services and credentials', () => {
+  const previous = process.env['SHEETBASE_ENV']
+
+  beforeEach(() => {
+    process.env['SHEETBASE_ENV'] = 'production'
+    delete process.env['CONNECTOR_ALLOW_PRIVATE_HOSTS']
+  })
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env['SHEETBASE_ENV']
+    else process.env['SHEETBASE_ENV'] = previous
+    delete process.env['CONNECTOR_ALLOW_PRIVATE_HOSTS']
+  })
+
+  it('allows public https servers', () => {
     expect(() =>
-      assertRepositoryUrl('https://repo.lab.internal/api'),
+      assertRepositoryUrl('https://repo.example.org/api'),
     ).not.toThrow()
-    expect(() => assertRepositoryUrl('http://192.168.1.20:8080')).not.toThrow()
-    expect(() => assertRepositoryUrl('http://169.254.169.254/latest')).toThrow(
+  })
+
+  it.each([
+    'http://192.168.1.20:8080',
+    'http://repo.example.org',
+    'https://[fd00:ec2::254]/latest',
+    'https://169.254.169.254/latest',
+    'https://metadata.google.internal/',
+    'https://localhost/api',
+    'https://127.0.0.1/api',
+    'https://10.0.0.1/api',
+    'https://[::1]/api',
+    'https://user:pw@repo.example.org',
+    'ftp://repo.example.org',
+  ])('refuses %s', (url) => {
+    expect(() => assertRepositoryUrl(url)).toThrow(/not allowed/)
+  })
+
+  it('lets an operator opt in to a private repository but never metadata', () => {
+    process.env['CONNECTOR_ALLOW_PRIVATE_HOSTS'] = 'true'
+    expect(() => assertRepositoryUrl('https://10.0.0.1/api')).not.toThrow()
+    expect(() => assertRepositoryUrl('https://169.254.169.254/')).toThrow(
       /not allowed/,
     )
-    expect(() =>
-      assertRepositoryUrl('https://user:pw@repo.example.org'),
-    ).toThrow(/not allowed/)
-    expect(() => assertRepositoryUrl('ftp://repo.example.org')).toThrow(
+    expect(() => assertRepositoryUrl('https://[fd00:ec2::254]/')).toThrow(
       /not allowed/,
     )
+  })
+})
+
+describe('repository error bodies', () => {
+  const target = {
+    kind: 'zenodo' as const,
+    baseUrl: 'https://zenodo.example.org',
+    collection: null,
+    token: 'tok-123456',
+  }
+
+  const respond =
+    (status: number, text: string): RepoFetch =>
+    async () => ({
+      ok: false,
+      status,
+      json: async () => ({}),
+      text: async () => text,
+    })
+
+  const draft = (fetch: RepoFetch) => createDraft(target, meta, pkg, { fetch })
+
+  it('never echoes a non-JSON upstream body', async () => {
+    const attempt = draft(respond(500, '<html>secret internal error</html>'))
+
+    await expect(attempt).rejects.toBeInstanceOf(RepositoryError)
+    await expect(attempt).rejects.toMatchObject({ status: 500 })
+    await expect(attempt).rejects.not.toThrow(/secret|<html>/)
+  })
+
+  it('still surfaces a JSON message', async () => {
+    await expect(
+      draft(respond(401, JSON.stringify({ message: 'Invalid token' }))),
+    ).rejects.toThrow(/Invalid token/)
   })
 })
 

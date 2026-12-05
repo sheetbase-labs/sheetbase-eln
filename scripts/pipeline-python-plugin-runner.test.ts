@@ -275,28 +275,47 @@ describe('environments', () => {
     expect(args).toContain(`BASE=${BASE}`)
     expect(args).not.toContain('--network=none')
     expect(written.requirements).toBe('rdkit>=2024.3\nbiopython==1.84\n')
-    expect(written.dockerfile).toContain('pip install --no-cache-dir -r')
-    expect(written.dockerfile).toContain('USER 65532:65532')
+    expect(written.dockerfile).toContain('--only-binary=:all:')
+    expect(written.dockerfile).toContain(
+      '/opt/sheetbase/plugin-venv/bin/pip install',
+    )
+    expect(
+      written.dockerfile.indexOf('USER 65532:65532'),
+    ).toBeGreaterThanOrEqual(0)
+    expect(written.dockerfile.indexOf('USER 65532:65532')).toBeLessThan(
+      written.dockerfile.indexOf('plugin-venv/bin/pip install'),
+    )
 
     expect(JSON.parse(written.options).timeoutMs).toBe(60 * 60_000)
+    expect(JSON.parse(written.options).env).toEqual({})
+    expect(written.dockerfile).not.toContain('--mount=type=secret')
   })
 
   it('points pip at a mirror when the operator set one', async () => {
-    const command = vi.fn(async (_args: string[]) => ({
-      code: 0,
-      stdout: '',
-      stderr: '',
-    }))
+    const command = vi.fn(
+      async (_args: string[], _options?: Parameters<DockerCommand>[1]) => ({
+        code: 0,
+        stdout: '',
+        stderr: '',
+      }),
+    )
 
     await buildEnvironment(['rdkit'], BASE, command, {
       pipIndexUrl: 'https://pypi.example.org/simple',
     })
-    expect(command.mock.calls[0][0]).toContain(
-      'PIP_INDEX_URL=https://pypi.example.org/simple',
-    )
-    expect(environmentDockerfile({ pipIndexUrl: 'x' })).toContain(
-      'ARG PIP_INDEX_URL',
-    )
+
+    const args = command.mock.calls[0][0]
+    expect(args).toContain('--secret')
+    expect(args).toContain('id=pip_index_url,env=SHEETBASE_PIP_INDEX_URL')
+    expect(args.join(' ')).not.toContain('PIP_INDEX_URL=')
+    expect(command.mock.calls[0][1]?.env).toEqual({
+      DOCKER_BUILDKIT: '1',
+      SHEETBASE_PIP_INDEX_URL: 'https://pypi.example.org/simple',
+    })
+
+    const dockerfile = environmentDockerfile({ pipIndexUrl: 'x' })
+    expect(dockerfile).toContain('--mount=type=secret,id=pip_index_url')
+    expect(dockerfile).not.toContain('ARG PIP_INDEX_URL')
     expect(environmentDockerfile()).not.toContain('PIP_INDEX_URL')
   })
 

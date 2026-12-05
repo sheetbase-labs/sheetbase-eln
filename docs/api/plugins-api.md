@@ -101,8 +101,8 @@ bypass it.
 - Ids match `^[a-z][a-z0-9-]{0,48}$`; field names `^[a-z][a-z0-9_]{0,47}$`.
 - Sanity bounds of 500 fields per declaration and 1,000 declarations per point.
 - `python` (optional) holds `requirements`, a list of pip requirement lines
-  (`rdkit>=2024.3`, `biopython==1.84`, `pandas[performance]>=2`, or
-  `name @ https://…`), and `network`, a list of host names the plugin's code may
+  (`rdkit>=2024.3`, `biopython==1.84`, `pandas[performance]>=2`; direct URL
+  requirements such as `name @ https://…` are refused), and `network`, a list of host names the plugin's code may
   reach (`eutils.ncbi.nlm.nih.gov`, or `*.ebi.ac.uk` for sub-domains). Any
   package pip can install is allowed and there is no cap on how many. The
   administrator sees both lists before adding the plugin and approves them by

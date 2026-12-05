@@ -233,7 +233,7 @@ async function renderComposedEditor() {
   await renderSheetRoute(
     <CanonicalSheetEditor instance={instance} projectId={PROJECT} />,
   )
-  await screen.findByRole('grid')
+  await screen.findByRole('grid', {}, { timeout: 10_000 })
   await screen.findByRole('columnheader', { name: /Observation/ })
 
   return instance

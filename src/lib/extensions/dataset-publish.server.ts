@@ -1,3 +1,4 @@
+import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
 import { z } from 'zod'
 
 import { loadDatasetFields, pagedRows } from '../export/routes'
@@ -72,7 +73,7 @@ export async function handleDatasetPublish(
     )
     .at(0)
 
-  if (!membership || membership.role === 'viewer')
+  if (!membership || !isWorkspaceWriterRole(membership.role))
     return requestErrorResponse(
       403,
       'forbidden',

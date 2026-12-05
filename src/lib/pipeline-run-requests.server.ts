@@ -1,3 +1,7 @@
+import {
+  isWorkspaceStaffRole,
+  isWorkspaceWriterRole,
+} from '#/lib/workspace-roles'
 import { z } from 'zod'
 
 import { PooledClient } from '#/db/pool.server'
@@ -180,7 +184,7 @@ export async function handlePipelineExecute(
     if (!access)
       return responseError(404, 'run_not_found', 'Pipeline run not found.')
 
-    if (!access.role || access.role === 'viewer') {
+    if (!isWorkspaceWriterRole(access.role)) {
       return responseError(
         hasAnswer ? 409 : 422,
         'workspace_membership_required',
@@ -433,7 +437,7 @@ export async function handlePipelineRunState(
         pipeline_run: { id: runId },
       })
 
-    if (!access?.role)
+    if (!access || !isWorkspaceStaffRole(access.role))
       return responseError(404, 'run_not_found', 'Pipeline run not found.')
     const run = await loadRunWire(conn, runId)
 
@@ -488,7 +492,7 @@ export async function handlePipelineManifest(
   try {
     const access = await loadAccess(conn, runId, session.user.id)
 
-    if (!access?.role)
+    if (!access || !isWorkspaceStaffRole(access.role))
       return responseError(404, 'run_not_found', 'Pipeline run not found.')
 
     const { rows } = await conn.query<{

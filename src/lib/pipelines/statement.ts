@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { t } from '#/copy'
 
+const ISO_TIMESTAMP =
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})$/
+
 export const MAX_RESULT_ROWS = 100_000
 export const MAX_EXECUTION_SECONDS = 60
 
@@ -217,13 +220,15 @@ function literalForParameter(
     }
 
     case 'timestamp': {
-      const text = z.coerce.string().parse(value)
+      const text = z.coerce.string().parse(value).trim()
 
-      if (Number.isNaN(Date.parse(text))) {
+      if (!ISO_TIMESTAMP.test(text) || Number.isNaN(Date.parse(text))) {
         return { ok: false, reason: `${name} must be an ISO timestamp` }
       }
 
-      return { ok: true, statement: `'${text}'::timestamptz` }
+      const normalized = new Date(Date.parse(text)).toISOString()
+
+      return { ok: true, statement: `'${normalized}'::timestamptz` }
     }
 
     default:

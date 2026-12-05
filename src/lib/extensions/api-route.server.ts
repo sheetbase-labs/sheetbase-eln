@@ -1,3 +1,7 @@
+import {
+  isWorkspaceStaffRole,
+  isWorkspaceWriterRole,
+} from '#/lib/workspace-roles'
 import { z } from 'zod'
 
 import { getAppSession } from '#/lib/auth'
@@ -69,6 +73,9 @@ export async function handlePluginOperationApi(
       'Plugin operations need a personal API token, not a service token.',
     )
 
+  if (!isWorkspaceStaffRole(caller.role))
+    return refuse(403, 'Running this needs a workspace you can edit.')
+
   try {
     const { install, callable } = await openCallable(
       deps.runtime,
@@ -112,7 +119,7 @@ export async function handlePluginOperationApi(
     const operation = callable.declaration
 
     if (operation.access === 'write') {
-      if (caller.role === 'viewer')
+      if (!isWorkspaceWriterRole(caller.role))
         return refuse(403, 'Running this needs a workspace you can edit.')
 
       if (caller.scopes && !caller.scopes.includes('lab:write'))

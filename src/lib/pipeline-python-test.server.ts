@@ -1,3 +1,4 @@
+import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -242,7 +243,9 @@ const defaultDeps: PythonTestRunDeps = {
       preference?.activeWorkspaceId,
     )
 
-    return membership && !membership.suspendedAt && membership.role !== 'viewer'
+    return membership &&
+      !membership.suspendedAt &&
+      isWorkspaceWriterRole(membership.role)
       ? membership.workspaceId
       : null
   },

@@ -1,3 +1,4 @@
+import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
 import { parseWellPosition } from '#/lib/well-person'
 import { z } from 'zod'
 import {
@@ -2288,7 +2289,7 @@ async function assertMember(
 
   const role = rows.at(0)?.role
 
-  if (!role || role === 'viewer') {
+  if (!isWorkspaceWriterRole(role)) {
     throw new PipelineStepError(
       'workspace_membership_required',
       'You are not a workspace writer for the workspace that owns this run.',

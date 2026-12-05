@@ -21,7 +21,7 @@ afterAll(() => vi.unstubAllEnvs())
 
 const pkg = buildPluginPackage(readExample('cell-count'))
 
-function setup(overrides: PluginLimitOverrides = {}) {
+function setup(overrides: PluginLimitOverrides = {}, role = 'member') {
   const executePython = vi.fn(async () => ({
     rows: [{ viability: 92, total: 100 }],
     logs: [],
@@ -30,7 +30,7 @@ function setup(overrides: PluginLimitOverrides = {}) {
 
   const deps: ExtensionRunRouteDeps = {
     getSession: async () => ({ user: { id: 'u1' } }),
-    getMember: async () => ({ workspaceId: 'w', role: 'member' }),
+    getMember: async () => ({ workspaceId: 'w', role }),
     runtime: {
       loadInstall: async () => ({
         id: 'e1',
@@ -132,5 +132,24 @@ describe('plugin calls', () => {
     })
 
     expect(response.status).toBe(200)
+  })
+})
+
+describe('plugin calls by workspace role', () => {
+  it.each(['client_viewer', 'unknown'])(
+    'refuses a %s member with 403 before running anything',
+    async (role) => {
+      const { send, executePython } = setup({}, role)
+      const response = await send(operation())
+
+      expect(response.status).toBe(403)
+      expect(executePython).not.toHaveBeenCalled()
+    },
+  )
+
+  it('lets a scientist run an operation', async () => {
+    const { send } = setup({}, 'scientist')
+
+    expect((await send(operation())).status).toBe(200)
   })
 })

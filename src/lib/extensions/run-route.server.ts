@@ -1,3 +1,7 @@
+import {
+  isWorkspaceStaffRole,
+  isWorkspaceWriterRole,
+} from '#/lib/workspace-roles'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -191,7 +195,8 @@ export async function handleExtensionRun(
   if (!session) return refuse(401, 'Sign in to use plugins.')
   const member = await deps.getMember(session.user.id)
 
-  if (!member) return refuse(403, 'You need a workspace to use plugins.')
+  if (!member || !isWorkspaceStaffRole(member.role))
+    return refuse(403, 'You need a workspace to use plugins.')
   let raw: ExtensionValue
   let size = 0
 
@@ -253,7 +258,7 @@ export async function handleExtensionRun(
 
       const operation = callable.declaration
 
-      if (operation.access === 'write' && member.role === 'viewer')
+      if (operation.access === 'write' && !isWorkspaceWriterRole(member.role))
         return refuse(403, 'Running this needs a workspace you can edit.')
 
       let hostPromise: ReturnType<NonNullable<typeof deps.host>> | null = null

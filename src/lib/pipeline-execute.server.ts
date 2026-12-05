@@ -1042,6 +1042,7 @@ async function loadReproductionBaseline(
           fieldId: f.field_id,
         }))
 
+        await conn.query('DROP TABLE IF EXISTS pg_temp._sb_reproduce_original')
         await conn.query(buildInputTableDdl('_sb_reproduce_original', columns))
         await materializeInputRows(
           conn,
@@ -2373,6 +2374,9 @@ async function materializeInputs(
       fieldId: f.field_id,
     }))
 
+    await conn.query(
+      `DROP TABLE IF EXISTS pg_temp.${quoteIdentifier(input.name)}`,
+    )
     await conn.query(buildInputTableDdl(input.name, columnDefs))
     const rowCount = await countInputRows(conn, version.id)
 
@@ -2441,7 +2445,7 @@ function buildInputTableDdl(
     ...columns.map((c) => `"${c.slug}" ${pgTypeFor(c.logicalType)}`),
   ]
 
-  return `CREATE TEMP TABLE ${name} (${cols.join(', ')})`
+  return `CREATE TEMP TABLE ${name} (${cols.join(', ')}) ON COMMIT DROP`
 }
 
 function pgTypeFor(logicalType: string): string {
@@ -3162,7 +3166,9 @@ async function provisionConfirmAnswer(
   values: PipelineJsonObject,
 ): Promise<void> {
   await conn.query('DROP TABLE IF EXISTS pg_temp.confirm_answer')
-  await conn.query('CREATE TEMP TABLE confirm_answer (answer jsonb)')
+  await conn.query(
+    'CREATE TEMP TABLE confirm_answer (answer jsonb) ON COMMIT DROP',
+  )
   await conn.query(
     'INSERT INTO pg_temp.confirm_answer (answer) VALUES ($1::jsonb)',
     [JSON.stringify(values)],
@@ -3207,7 +3213,9 @@ async function materializePrevious(
 
   await conn.query('DROP TABLE IF EXISTS pg_temp.previous')
 
-  await conn.query(`CREATE TEMP TABLE previous (${fields.join(', ')})`)
+  await conn.query(
+    `CREATE TEMP TABLE previous (${fields.join(', ')}) ON COMMIT DROP`,
+  )
 
   if (columns.length && rows.length) {
     await conn.query(

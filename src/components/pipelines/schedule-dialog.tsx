@@ -65,7 +65,7 @@ const REPEATS: Repeat[] = [
   'event',
 ]
 
-function useDatasetOptions(enabled: boolean, client: DataClient) {
+export function useDatasetOptions(enabled: boolean, client: DataClient) {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'trigger-dataset-options'],
     enabled,
@@ -85,7 +85,7 @@ function useDatasetOptions(enabled: boolean, client: DataClient) {
   })
 }
 
-function useInstrumentOptions(enabled: boolean, client: DataClient) {
+export function useInstrumentOptions(enabled: boolean, client: DataClient) {
   return useQuery({
     queryKey: ['ui-port', 'pipelines', 'trigger-instruments'],
     enabled,

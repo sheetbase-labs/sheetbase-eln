@@ -92,6 +92,7 @@ export function StartsComposer({
             pipelineId={pipelineId}
             workspaceId={workspaceId}
             schedules={schedules}
+            inputNames={declared.inputs.map((input) => input.name)}
             onAdd={() => setAdding(true)}
             onEdit={setEditing}
             onHistory={setHistory}

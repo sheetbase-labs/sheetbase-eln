@@ -479,6 +479,7 @@ function GroupsStory() {
           pipelineId="pl-1"
           workspaceId="ws-1"
           schedules={[schedule]}
+          inputNames={[]}
           onAdd={() => {}}
           onEdit={() => {}}
           onHistory={() => {}}

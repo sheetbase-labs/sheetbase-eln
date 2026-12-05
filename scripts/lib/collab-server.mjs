@@ -52,6 +52,7 @@ export function createCollabServer({
       this.bytes = 0
 
       this.idleTimer = null
+      this.destroyed = false
 
       this.doc.on('update', (update, origin) => {
         this.bytes += update.length
@@ -71,9 +72,21 @@ export function createCollabServer({
         }
 
         if (this.bytes > maxRoomBytes) {
-          log('warn', 'collab room exceeded its size limit', { room: this.id })
+          // The counter sums raw updates; compacted state is the real size.
+          this.bytes = Y.encodeStateAsUpdate(this.doc).byteLength
 
-          for (const ws of this.conns.keys()) ws.close(1009, 'room too large')
+          if (this.bytes > maxRoomBytes) {
+            log('warn', 'collab room exceeded its size limit', {
+              room: this.id,
+            })
+
+            const clients = [...this.conns.keys()]
+            // Drop the room so a reconnecting client starts a fresh one
+            // instead of looping on an oversized document.
+            this.destroy()
+
+            for (const ws of clients) ws.close(1009, 'room too large')
+          }
         }
       })
 
@@ -114,6 +127,9 @@ export function createCollabServer({
     }
 
     destroy() {
+      if (this.destroyed) return
+      this.destroyed = true
+
       if (this.idleTimer) clearTimeout(this.idleTimer)
       this.awareness.destroy()
       this.doc.destroy()
@@ -189,6 +205,8 @@ export function createCollabServer({
 
     ws.binaryType = 'nodebuffer'
     ws.on('message', (raw) => {
+      if (room.destroyed) return
+
       try {
         const data = Array.isArray(raw)
           ? Buffer.concat(raw)
@@ -210,6 +228,9 @@ export function createCollabServer({
     })
     ws.on('close', () => {
       room.conns.delete(ws)
+
+      if (room.destroyed) return
+
       awarenessProtocol.removeAwarenessStates(
         room.awareness,
         [...conn.clientIds],
@@ -279,6 +300,7 @@ export function createCollabServer({
     if (url.pathname !== COLLAB_PATH) return false
 
     const refuse = (status, text) => {
+      if (socket.destroyed) return
       socket.write(
         `HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
       )
@@ -301,6 +323,8 @@ export function createCollabServer({
 
     authorize(request, roomId).then(
       (result) => {
+        if (socket.destroyed) return
+
         wss.handleUpgrade(request, socket, head, (ws) => {
           if (!result.ok) {
             ws.close(

@@ -18,7 +18,7 @@ test('opens the pipeline on its steps with its header said once', async ({
   const meta = page.locator('[data-record-page] [data-page-meta]')
 
   await expect(meta.locator('[data-record-id]')).toHaveText('PL-0007')
-  await expect(meta.getByText('Editor')).toBeVisible()
+  await expect(meta.getByTitle('Editor')).toBeVisible()
 
   const tabs = page.locator('[data-record-page] [data-page-tabs] a')
 

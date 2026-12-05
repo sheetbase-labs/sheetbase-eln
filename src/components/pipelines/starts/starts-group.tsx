@@ -167,6 +167,7 @@ export function StartsGroup({
               }
             >
               <InlineStart
+                key={`${schedule.kind}:${JSON.stringify(schedule.spec)}`}
                 schedule={schedule}
                 inputNames={inputNames}
                 disabled={edit.isPending}

@@ -12,6 +12,7 @@ import {
 } from '#/components/pipelines/starts/composer-parts'
 import { ConditionsGroup } from '#/components/pipelines/starts/conditions-group'
 import { RichLine } from '#/components/pipelines/starts/rich-line'
+import { InlineStart } from '#/components/pipelines/starts/inline-start'
 import { StartsGroup } from '#/components/pipelines/starts/starts-group'
 import { ThenGroup } from '#/components/pipelines/starts/then-group'
 import { HeardEvents } from '#/components/pipelines/starts/heard-events'
@@ -519,4 +520,17 @@ function GroupsStory() {
 export const ComposerGroups: Story = {
   decorators: [withClient],
   render: () => <GroupsStory />,
+}
+
+export const EditInTheRow: Story = {
+  render: () => (
+    <BoardScope>
+      <InlineStart
+        schedule={schedule}
+        inputNames={[]}
+        disabled={false}
+        onSave={() => {}}
+      />
+    </BoardScope>
+  ),
 }

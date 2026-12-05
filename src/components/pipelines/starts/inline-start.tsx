@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -102,13 +102,6 @@ export function InlineStart({
 
   const [draft, setDraft] = useState(stored)
   const [text, setText] = useState<Record<string, string>>({})
-  const storedKey = JSON.stringify(stored)
-
-  useEffect(() => {
-    setDraft(stored)
-    setText({})
-    // The stored draft is rebuilt from the schedule; only its content matters.
-  }, [storedKey])
 
   const datasets = useDatasetOptions(
     draft.repeat === 'event',

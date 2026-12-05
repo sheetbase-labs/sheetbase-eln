@@ -35,4 +35,4 @@ Backups, restore drills and workspace export are documented in
 
 - The deploy controller tests are in `scripts/deploy.ts` and its callers.
 - `.github/workflows/ci.yml` runs the readiness and migration gates.
-- `pnpm check:commits` and `main-health.yml` keep a red main from merging.
+- `pnpm check:commits` keeps the commit and PR rules enforced.

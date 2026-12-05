@@ -13,8 +13,6 @@ import {
   useMatches,
   useRouter,
 } from '@tanstack/react-router'
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { LiveEventProvider } from '../components/live'
 import { ShellProvider } from '../components/shell'
@@ -33,7 +31,6 @@ import { TooltipProvider } from '#/components/ui/tooltip'
 import { ChangeReasonDialog } from '#/components/shell/change-reason-dialog'
 import { DevToolbar } from '#/components/dev-toolbar/dev-toolbar'
 
-import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { CollaborationEnabledContext } from '#/lib/collaboration/collaboration-enabled'
 import { DemoSigningContext } from '#/lib/demo-signing'
 
@@ -81,6 +78,12 @@ export interface RouterContext {
 
   capabilities: Capabilities
 }
+
+// Strictly dev-only: Vite replaces `import.meta.env.DEV` with `false` in
+// production, so the dynamic import and the devtools packages are dropped.
+const LazyDevtools = import.meta.env.DEV
+  ? React.lazy(() => import('../integrations/tanstack-query/devtools'))
+  : null
 
 const getAuthContext = async () => {
   const { getAuthContextFn } = await import('#/lib/root-auth')
@@ -457,7 +460,8 @@ function AppDocument({ children }: { children: React.ReactNode }) {
     Route.useRouteContext()
 
   const showDevtoolsPanel =
-    showDevtools ?? (import.meta.env.DEV && !import.meta.env.VITE_PARITY)
+    Boolean(LazyDevtools) &&
+    (showDevtools ?? (import.meta.env.DEV && !import.meta.env.VITE_PARITY))
 
   return (
     <html
@@ -504,17 +508,10 @@ function AppDocument({ children }: { children: React.ReactNode }) {
         <Toaster />
         <ChangeReasonDialog />
         <DevToolbar role={auth?.workspace?.role} queryClient={queryClient} />
-        {showDevtoolsPanel ? (
-          <TanStackDevtools
-            config={{ position: 'bottom-right' }}
-            plugins={[
-              {
-                name: 'TanStack Router',
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-              TanStackQueryDevtools,
-            ]}
-          />
+        {showDevtoolsPanel && LazyDevtools ? (
+          <React.Suspense fallback={null}>
+            <LazyDevtools />
+          </React.Suspense>
         ) : null}
         <Scripts />
       </body>

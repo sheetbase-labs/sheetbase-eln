@@ -33,6 +33,12 @@ export function pipelineStatus(
   return { tone: 'draft', label: t('data.pipelinePage.versionYet') }
 }
 
+const MODE_ICON = {
+  simple: 'edit',
+  standard: 'pipeline',
+  advanced: 'code',
+} as const
+
 export function pipelineFacts({
   current,
   owner,
@@ -52,6 +58,7 @@ export function pipelineFacts({
     owner ? { label: t('data.pipelineHeader.ownerFact'), value: owner } : null,
     {
       label: t('data.pipelineHeader.modeFact'),
+      icon: MODE_ICON[mode],
       value: t(`data.pipelineHeader.mode.${mode}`),
     },
   ]

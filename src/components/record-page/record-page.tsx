@@ -1,5 +1,7 @@
 'use client'
 
+import { Icon } from '#/components/icons'
+import type { IconName } from '#/components/icons'
 import { FollowToggle } from '#/components/follow/follow-toggle'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { Button } from '#/components/ui/button'
@@ -24,6 +26,9 @@ import { PaneHeaderSlot } from './pane-header-slot'
 
 export interface RecordFact {
   label: string
+
+  /** Shown in place of the label, as a quiet marker before the value. */
+  icon?: IconName
   value: React.ReactNode
 
   mono?: boolean
@@ -199,8 +204,16 @@ function RecordMeta({
       {statusSlot ??
         (status ? <Status tone={status.tone}>{status.label}</Status> : null)}
       {facts.slice(0, RECORD_FACT_LIMIT).map((fact) => (
-        <span key={fact.label} data-record-fact className="min-w-0">
-          {fact.label}{' '}
+        <span
+          key={fact.label}
+          data-record-fact
+          className={cn(
+            'min-w-0',
+            fact.icon && 'inline-flex items-center gap-1',
+          )}
+          title={fact.icon ? fact.label : undefined}
+        >
+          {fact.icon ? <Icon name={fact.icon} size={12} /> : `${fact.label} `}
           <span
             className={cn(
               'font-medium text-fg',

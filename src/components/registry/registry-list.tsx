@@ -1,3 +1,4 @@
+import { toJsonObject } from '#/lib/json'
 import { usePageCreate } from '#/components/shell/page-create'
 
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
@@ -54,7 +55,6 @@ import {
 } from '#/lib/bio-registry'
 import type { RegistryEntry, RegistryModel } from '#/lib/bio-registry'
 import type { FilterNode } from '@sheetbase-labs/sheetbase-shared'
-import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 import { COMPOUND_STARTER, createCompoundStarter } from '#/lib/compound-starter'
 import { entryStatus, entrySummary, entryText } from './registry-shared'
@@ -555,9 +555,7 @@ export function RegistryList({
       kind: e.kind,
       status: entryStatus(e),
       added: e.created_at,
-      ...customValueRecord(
-        pipelineJsonObjectSchema.parse(e.custom_fields ?? {}),
-      ),
+      ...customValueRecord(toJsonObject(e.custom_fields ?? {})),
     }),
     [],
   )

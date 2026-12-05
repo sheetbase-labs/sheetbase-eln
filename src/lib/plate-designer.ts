@@ -1,3 +1,4 @@
+import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -20,7 +21,6 @@ import type {
   Volume,
   WellAssignment,
 } from './plate-map'
-import { pipelineJsonValueSchema } from './pipelines/types'
 
 const ASSIGNMENT_ROLE_SET: ReadonlySet<string> = new Set(ASSIGNMENT_ROLES)
 
@@ -687,7 +687,7 @@ export async function createPlateDesign(
     p_format: format,
     p_rows: input.rows ?? dimensions.rows,
     p_cols: input.cols ?? dimensions.cols,
-    p_validation: pipelineJsonValueSchema.parse(input.validation ?? {}),
+    p_validation: toJson(input.validation ?? {}),
   })
 }
 
@@ -719,7 +719,7 @@ export async function savePlateDesign(
   return client.rpc('save_plate_design', {
     p_design_id: input.designId,
     p_wells: serializedWells,
-    p_validation: pipelineJsonValueSchema.parse(input.validation ?? null),
+    p_validation: toJson(input.validation ?? null),
     p_expected_metadata_version: input.expectedMetadataVersion,
   })
 }

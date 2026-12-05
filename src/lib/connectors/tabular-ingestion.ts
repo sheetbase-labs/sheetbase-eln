@@ -1,10 +1,8 @@
+import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
-import {
-  pipelineJsonObjectSchema,
-  pipelineJsonValueSchema,
-} from '../pipelines/types'
+import { pipelineJsonObjectSchema } from '../pipelines/types'
 import { describeImportRpcCode } from '../import-commit'
 import { createDataset } from '../dataset-product'
 import type { DatasetCommitResult } from '../dataset-product'
@@ -306,10 +304,10 @@ async function mapValidateCommitStages(input: {
     .rpc<DatasetCommitResult>('commit_dataset_import', {
       p_dataset_id: datasetId,
       p_expected_dataset_revision: expectedRevision ?? 1,
-      p_rows: pipelineJsonValueSchema.parse(structuredClone(rows)),
+      p_rows: toJson(structuredClone(rows)),
       p_idempotency_key: `connector-run-${input.runId}`,
       p_file_id: null,
-      p_mapping: pipelineJsonValueSchema.parse(structuredClone(mappings)),
+      p_mapping: toJson(structuredClone(mappings)),
       p_outcome: { total: rows.length, added: rows.length },
       p_parser_id: parser.parserId,
       p_parser_version_id: parser.parserVersionId,

@@ -1,3 +1,4 @@
+import { toJsonObject } from '#/lib/json'
 import type { DataClient } from '#/lib/data-client'
 import { analysePlate, normaliseAssayConfig } from '#/lib/plate-assay'
 import type {
@@ -13,7 +14,6 @@ import type {
   WorklistFormat,
   WorklistMode,
 } from '#/lib/plate-worklist'
-import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export const plateRunKeys = {
   all: ['plate-runs'] as const,
@@ -140,7 +140,7 @@ export async function createPlateRun(
 ): Promise<PlateRunRow> {
   const wire = await client.rpc<PlateRunWire>(
     'create_plate_run',
-    pipelineJsonObjectSchema.parse(
+    toJsonObject(
       structuredClone({
         p_name: input.name.trim(),
         p_format: input.format,
@@ -170,7 +170,7 @@ export async function updatePlateRun(
 ): Promise<PlateRunRow> {
   const wire = await client.rpc<PlateRunWire>(
     'update_plate_run',
-    pipelineJsonObjectSchema.parse(
+    toJsonObject(
       structuredClone({
         p_plate_run_id: id,
         p_name: patch.name ?? null,
@@ -196,7 +196,7 @@ export async function analyseAndSavePlateRun(
 
   const wire = await client.rpc<PlateRunWire>(
     'save_plate_run_analysis',
-    pipelineJsonObjectSchema.parse(
+    toJsonObject(
       structuredClone({
         p_plate_run_id: run.id,
         p_analysis: analysis,

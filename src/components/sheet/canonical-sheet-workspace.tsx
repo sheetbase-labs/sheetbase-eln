@@ -1,3 +1,4 @@
+import { toJson } from '#/lib/json'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { t } from '#/copy'
 import { FILE_MODEL_KEY, FILE_RELATIONSHIP } from '#/lib/file-field'
@@ -185,7 +186,6 @@ import { isOfflineReplayOverlap } from '#/lib/offline/replay'
 import { overlayOfflineSheetEdits } from '#/lib/offline/sheet-overlay'
 import { requestBackgroundSync } from '#/lib/offline/service-worker'
 import type { OfflineJsonValue } from '#/lib/offline/store'
-import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import {
   sheetCommentAnchorSchema,
   sheetCommentCells,
@@ -743,7 +743,7 @@ function useCanonicalWorkspaceSession({
       }> = []
 
       for (const cell of cells) {
-        const value = pipelineJsonValueSchema.parse(cell.value)
+        const value = toJson(cell.value)
 
         if (known.has(cell.rowKey)) {
           existing.push({ rowId: cell.rowKey, columnId: cell.fieldId, value })
@@ -846,9 +846,7 @@ function useCanonicalWorkspaceSession({
                     offlineEditsRef.current.queueSheetRow(sheet, {
                       rowKey: cell.rowKey,
                       values: {
-                        [cell.fieldId]: pipelineJsonValueSchema.parse(
-                          cell.value,
-                        ),
+                        [cell.fieldId]: toJson(cell.value),
                       },
                     }),
                   ],
@@ -861,7 +859,7 @@ function useCanonicalWorkspaceSession({
               existing.map((cell) => ({
                 rowId: cell.rowKey,
                 columnId: cell.fieldId,
-                value: pipelineJsonValueSchema.parse(cell.value),
+                value: toJson(cell.value),
               })),
             )
           }
@@ -1272,7 +1270,7 @@ function useCanonicalWorkspaceSession({
           cells.map((cell) => ({
             rowId: cell.rowKey,
             columnId: cell.columnId,
-            value: pipelineJsonValueSchema.parse(cell.value),
+            value: toJson(cell.value),
           })),
         )
         void requestBackgroundSync()

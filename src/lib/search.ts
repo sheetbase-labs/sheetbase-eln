@@ -11,8 +11,7 @@ import { andFilters, decodeFilter, filterToRpc } from '#/lib/search-filter'
 import type { FilterParam, SearchSort } from '#/lib/search-filter'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 import { now as appNow } from '#/lib/clock'
-import { pipelineJsonObjectSchema } from './pipelines/types'
-import { toJson } from '#/lib/json'
+import { toJson, toJsonObject } from '#/lib/json'
 
 export interface SearchResultWire {
   result_type: string
@@ -885,7 +884,7 @@ export function executeSearch(
   return client
     .rpc<SearchResultWire | SearchResultWire[]>(
       'search',
-      pipelineJsonObjectSchema.parse(toJson(args)),
+      toJsonObject(toJson(args)),
     )
     .then((raw) => {
       const rows = Array.isArray(raw) ? raw : [raw]
@@ -1451,7 +1450,7 @@ export function saveSearchOnAccount(
 
   return client.rpc<SavedSearchWire | SavedSearchWire[]>(
     'save_search',
-    pipelineJsonObjectSchema.parse(
+    toJsonObject(
       toJson({
         p_name: name.trim(),
         p_query: search.q.trim(),
@@ -1564,7 +1563,7 @@ export function fetchSearchFacets(
   return client
     .rpc<SearchFacetWire[] | SearchFacetWire>(
       'search_facets',
-      pipelineJsonObjectSchema.parse(toJson(args)),
+      toJsonObject(toJson(args)),
     )
     .then((raw) =>
       (Array.isArray(raw) ? raw : [raw]).map((row) => ({

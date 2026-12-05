@@ -1,3 +1,4 @@
+import { toJsonObject } from '#/lib/json'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { clockOption } from '#/lib/display-clock'
@@ -52,7 +53,6 @@ import {
 } from '#/lib/pipelines/data'
 import type { PipelineInput, PipelineParameter } from '#/lib/pipelines/config'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
-import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { dateTimeFormat } from '#/lib/intl-cache'
 
 const REPEATS: Repeat[] = [
@@ -257,13 +257,13 @@ function ScheduleForm({
             workspaceId,
             scheduleId: schedule.id,
             kind: built.kind,
-            spec: pipelineJsonObjectSchema.parse(built.spec),
+            spec: toJsonObject(built.spec),
           })
         : createPipelineSchedule(client, {
             workspaceId,
             definitionId,
             kind: built.kind,
-            spec: pipelineJsonObjectSchema.parse(built.spec),
+            spec: toJsonObject(built.spec),
           }),
     onSuccess: () => {
       void queryClient.invalidateQueries({

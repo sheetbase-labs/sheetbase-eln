@@ -1,4 +1,4 @@
-import { pipelineJsonValueSchema } from '../pipelines/types'
+import { toJson } from '#/lib/json'
 
 import type { DataClient } from '../data-client'
 import type { ParsedInstrumentPayload } from './registry'
@@ -154,7 +154,7 @@ export async function recordRunSampleResults(
       {
         p_workspace_id: input.workspaceId,
         p_run_id: input.runId,
-        p_results: pipelineJsonValueSchema.parse(structuredClone(results)),
+        p_results: toJson(structuredClone(results)),
       },
     )
 

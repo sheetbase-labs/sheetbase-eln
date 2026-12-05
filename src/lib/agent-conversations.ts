@@ -4,7 +4,7 @@ import type { DataClient } from '#/lib/data-client'
 import type { AssistantUIMessage } from '#/lib/assistant-chat'
 import { messageText } from '#/lib/assistant-chat'
 import { cardOutcomeFor } from '#/lib/assistant-card-outcomes'
-import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export interface ConversationSummary {
   id: string
@@ -90,7 +90,7 @@ export function saveConversation(
 ): Promise<ConversationSummary> {
   return client.rpc<ConversationSummary>('save_assistant_conversation', {
     p_conversation_id: input.id,
-    p_messages: pipelineJsonValueSchema.parse(messagesToSave(input.messages)),
+    p_messages: toJson(messagesToSave(input.messages)),
     p_title: input.title ?? null,
   })
 }

@@ -1,3 +1,4 @@
+import { toJsonObject } from '#/lib/json'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -26,7 +27,6 @@ import {
   updatePipelineDefinitionVersionDraft,
 } from '#/lib/pipelines/data'
 import type { PipelineConfig } from '#/lib/pipelines/config'
-import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 
 type Phase =
@@ -65,7 +65,7 @@ function useApplyFix({
           workspaceId,
           versionId: draft.id,
           expectedRevision: Number(draft.revision),
-          configuration: pipelineJsonObjectSchema.parse(next.config),
+          configuration: toJsonObject(next.config),
         })
 
         return false
@@ -74,7 +74,7 @@ function useApplyFix({
       await createPipelineDefinitionVersion(client, {
         workspaceId,
         definitionId: pipelineId,
-        configuration: pipelineJsonObjectSchema.parse(next.config),
+        configuration: toJsonObject(next.config),
       })
 
       return true

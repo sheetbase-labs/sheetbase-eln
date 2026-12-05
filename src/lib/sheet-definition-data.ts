@@ -1,3 +1,4 @@
+import { toJsonObject } from '#/lib/json'
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 import {
@@ -10,7 +11,6 @@ import type {
 } from './sheet-definition-extraction'
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
-import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export type SheetDefinitionLifecycle = 'active' | 'retired'
 
@@ -181,7 +181,7 @@ export async function createSheetDefinition(
     p_key: input.key,
     p_name: input.name,
     p_description: input.description ?? null,
-    p_configuration: pipelineJsonObjectSchema.parse(
+    p_configuration: toJsonObject(
       parseSheetDefinitionConfiguration(input.configuration),
     ),
   })
@@ -206,7 +206,7 @@ export async function updateSheetDefinitionDraft(
     {
       p_version_id: versionId,
       p_expected_revision: expectedRevision,
-      p_configuration: pipelineJsonObjectSchema.parse(
+      p_configuration: toJsonObject(
         parseSheetDefinitionConfiguration(configuration),
       ),
     },
@@ -226,7 +226,7 @@ export async function createSheetDefinitionVersion(
     {
       p_definition_id: definitionId,
       p_expected_definition_revision: expectedDefinitionRevision,
-      p_configuration: pipelineJsonObjectSchema.parse(
+      p_configuration: toJsonObject(
         parseSheetDefinitionConfiguration(configuration),
       ),
     },
@@ -306,7 +306,7 @@ export async function previewSheetDefinitionExtraction(
     {
       p_instance_id: instanceId,
       p_expected_instance_revision: expectedInstanceRevision,
-      p_selection: pipelineJsonObjectSchema.parse(
+      p_selection: toJsonObject(
         parseSheetDefinitionExtractionSelection(selection),
       ),
     },
@@ -338,7 +338,7 @@ export async function extractSheetDefinitionDraft(
       p_key: input.key,
       p_name: input.name,
       p_description: input.description ?? null,
-      p_selection: pipelineJsonObjectSchema.parse(
+      p_selection: toJsonObject(
         parseSheetDefinitionExtractionSelection(input.selection),
       ),
     },

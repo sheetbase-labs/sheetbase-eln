@@ -21,8 +21,7 @@ export const pipelineJsonObjectSchema = z.custom<
   (value) =>
     isRawJsonObject(value) &&
     Object.values(value).every(
-      (entry) =>
-        entry === undefined || pipelineJsonValueSchema.safeParse(entry).success,
+      (entry) => pipelineJsonValueSchema.safeParse(entry).success,
     ),
 )
 

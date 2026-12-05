@@ -159,6 +159,17 @@ describe('PROJ-04.3 file versions', () => {
       return { record, file, host }
     }
 
+    async function embedFile(host: string, file: string) {
+      await migrator.query(
+        `insert into api.blocks(record_id,type,payload,"order",created_by_user_id)
+         select $1,'file',jsonb_build_object('fileRecordId',record_id::text,
+           'fileIdentifier','FILE-IMM','displayName','data.csv',
+           'mediaType','text/csv','byteSize',8),1,$3
+         from api.file_objects where id=$2`,
+        [host, file, OWNER],
+      )
+    }
+
     async function lock(recordId: string) {
       const revision = await migrator.query<{ id: string }>(
         `insert into api.revisions(record_id,workspace_id,structure_version,metadata_version,
@@ -210,11 +221,7 @@ describe('PROJ-04.3 file versions', () => {
       'refuses a new version when a block host is %s',
       async (_n, change) => {
         const { file, host } = await fixture()
-        await migrator.query(
-          `insert into api.blocks(record_id,type,payload,"order",created_by_user_id)
-         values($1,'file',jsonb_build_object('fileRecordId',(select record_id from api.file_objects where id=$2)),1,$3)`,
-          [host, file, OWNER],
-        )
+        await embedFile(host, file)
         await change(host)
         await expectDenied(register(file, 'e02'), 'SB011')
       },
@@ -239,11 +246,7 @@ describe('PROJ-04.3 file versions', () => {
 
     it('still registers a version when the file and its hosts are open', async () => {
       const { file, host } = await fixture()
-      await migrator.query(
-        `insert into api.blocks(record_id,type,payload,"order",created_by_user_id)
-         values($1,'file',jsonb_build_object('fileRecordId',(select record_id from api.file_objects where id=$2)),1,$3)`,
-        [host, file, OWNER],
-      )
+      await embedFile(host, file)
       const { rows } = await register(file, 'e04')
       expect(rows).toHaveLength(1)
     })

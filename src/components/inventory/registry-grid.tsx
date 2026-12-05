@@ -499,6 +499,7 @@ export function RegistryGrid<T extends RowData>({
         stableWidths={stableWidths}
         empty={empty}
         label={label}
+        selectable={selectable}
         onRowClick={events.onRowClick}
         menu={hasView}
       />
@@ -517,6 +518,7 @@ function RegistryTable<T extends RowData>({
   empty,
   label,
   onRowClick,
+  selectable,
   menu,
 }: {
   table: DataGridTableInstance<T>
@@ -528,7 +530,8 @@ function RegistryTable<T extends RowData>({
   stableWidths: boolean
   empty?: ReactNode
   label: string
-  onRowClick: (row: T) => void
+  onRowClick?: (row: T) => void
+  selectable: boolean
 
   menu: boolean
 }) {
@@ -563,7 +566,7 @@ function RegistryTable<T extends RowData>({
         isLoading={isLoading}
         emptyMessage={empty}
         i18n={{ labels: { tableLabel: label } }}
-        onRowClick={onRowClick}
+        onRowClick={selectable ? onRowClick : undefined}
 
         tableLayout={{
           width: stableWidths ? 'fixed' : 'auto',

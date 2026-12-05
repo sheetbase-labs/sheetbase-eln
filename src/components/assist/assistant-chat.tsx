@@ -529,7 +529,7 @@ export function ChatMessage({
         {answerBlocks(message).map((block) => {
           const base =
             block.type === 'text'
-              ? `text:${block.text}`
+              ? 'text'
               : block.type === 'proposal'
                 ? `proposal:${block.callId}`
                 : `steps:${block.calls.map((call) => `${call.toolName}:${JSON.stringify(call.input)}`).join('|')}`

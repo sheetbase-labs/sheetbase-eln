@@ -141,14 +141,14 @@ describe('PROJ-04.3 file versions', () => {
       const record = `00000000-0000-4000-8000-00000000cc${hex(seq)}`
       const file = `00000000-0000-4000-8000-00000000cd${hex(seq)}`
       const host = `00000000-0000-4000-8000-00000000ce${hex(seq)}`
-      for (const [id, identifier] of [
-        [record, `EXP-IMM-F${seq}`],
-        [host, `EXP-IMM-H${seq}`],
+      for (const [id, kind, identifier] of [
+        [record, 'file', `FILE-IMM-${seq}`],
+        [host, 'experiment', `EXP-IMM-H${seq}`],
       ]) {
         await migrator.query(
-          `insert into api.records(id,workspace_id,project_id,kind,identifier,title,status,created_by_user_id)
-           values($1,$2,$3,'experiment',$4,'Immutability','draft',$5)`,
-          [id, WS, PROJECT, identifier, OWNER],
+          `insert into api.records(id,workspace_id,project_id,kind,identifier,title,created_by_user_id)
+           values($1,$2,$3,$4,$5,'Immutability',$6)`,
+          [id, WS, PROJECT, kind, identifier, OWNER],
         )
       }
       await migrator.query(
@@ -162,10 +162,11 @@ describe('PROJ-04.3 file versions', () => {
     async function embedFile(host: string, file: string) {
       await migrator.query(
         `insert into api.blocks(record_id,type,payload,"order",created_by_user_id)
-         select $1,'file',jsonb_build_object('fileRecordId',record_id::text,
-           'fileIdentifier','FILE-IMM','displayName','data.csv',
+         select $1,'file',jsonb_build_object('fileRecordId',r.id::text,
+           'fileIdentifier',r.identifier,'displayName','data.csv',
            'mediaType','text/csv','byteSize',8),1,$3
-         from api.file_objects where id=$2`,
+         from api.file_objects f join api.records r on r.id=f.record_id
+         where f.id=$2`,
         [host, file, OWNER],
       )
     }

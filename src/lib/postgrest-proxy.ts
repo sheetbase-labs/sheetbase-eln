@@ -125,6 +125,13 @@ function enforceProxyRateLimit(
   }
 }
 
+// Content types a cross-site HTML form can send without a CORS preflight.
+const CORS_SIMPLE_CONTENT_TYPES = [
+  'application/x-www-form-urlencoded',
+  'multipart/form-data',
+  'text/plain',
+]
+
 function proxyErrorResponse(code: ProxyErrorCode, requestId: string): Response {
   const categorised = categoriseProxyError(code)
 
@@ -290,6 +297,37 @@ export async function handleProxyRequest(
       return blocked
     }
   } else {
+    const sessionContentType = (
+      request.headers.get('content-type') ?? ''
+    ).toLowerCase()
+
+    if (
+      request.method !== 'GET' &&
+      request.method !== 'HEAD' &&
+      CORS_SIMPLE_CONTENT_TYPES.some((type) =>
+        sessionContentType.startsWith(type),
+      )
+    ) {
+      recordProxyRequest(request.method, 415, startedAt, 'validation_error')
+
+      return stampRequestId(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'unsupported_media_type',
+              message: 'Unsupported Content-Type for this request.',
+            },
+            request_id: requestId,
+          }),
+          {
+            status: 415,
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
+        requestId,
+      )
+    }
+
     const session = await deps.getSession(request.headers)
 
     if (!session) {

@@ -50,6 +50,32 @@ describe('handleProxyRequest', () => {
     expect(body.error.category).toBe('validation_error')
   })
 
+  it.each(['application/x-www-form-urlencoded', 'text/plain;charset=UTF-8'])(
+    'rejects session-authenticated mutations with simple content type %s',
+    async (contentType) => {
+      let sessionChecked = false
+
+      const response = await handleProxyRequest(
+        req('rpc/create_project', {
+          method: 'POST',
+          headers: { 'content-type': contentType },
+          body: 'a=b',
+        }),
+        'rpc/create_project',
+        makeDeps({
+          getSession: async () => {
+            sessionChecked = true
+
+            return null
+          },
+        }),
+      )
+
+      expect(response.status).toBe(415)
+      expect(sessionChecked).toBe(false)
+    },
+  )
+
   it('rejects unauthenticated requests with a stable envelope', async () => {
     const response = await handleProxyRequest(
       req('projects'),
@@ -723,7 +749,11 @@ describe('PLAT-03 proxy rate limiting', () => {
       let calls = 0
 
       const response = await handleProxyRequest(
-        req('rpc/create_record', { method: 'POST', body: '{}' }),
+        req('rpc/create_record', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
         'rpc/create_record',
         makeDeps({
           retryDelayMs: 0,
@@ -749,7 +779,11 @@ describe('PLAT-03 proxy rate limiting', () => {
       let calls = 0
 
       const response = await handleProxyRequest(
-        req('rpc/create_record', { method: 'POST', body: '{}' }),
+        req('rpc/create_record', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
         'rpc/create_record',
         makeDeps({
           retryDelayMs: 0,

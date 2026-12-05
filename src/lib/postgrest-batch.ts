@@ -153,7 +153,10 @@ export async function handleBatchRequest(
       const response = await handleProxyRequest(
         new Request(url, {
           method: read.method,
-          headers,
+          headers:
+            read.method === 'POST' && !headers.has('content-type')
+              ? new Headers([...headers, ['content-type', 'application/json']])
+              : headers,
           body: read.method === 'POST' ? (read.body ?? '{}') : undefined,
         }),
         url.pathname.slice('/api/db/'.length),

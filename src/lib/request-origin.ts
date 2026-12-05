@@ -12,17 +12,24 @@ function firstValue(value: string | null): string | null {
   return value?.split(',')[0]?.trim() || null
 }
 
-export function isSameOriginRequest(
+function acceptedOrigins(
   request: Request,
   publicUrl?: string | null,
-): boolean {
-  const origin = request.headers.get('origin')
-
-  if (!origin) return false
+): Set<string> {
   const accepted = new Set<string>()
   const own = originOf(request.url)
 
   if (own) accepted.add(own)
+  const configured = originOf(publicUrl)
+
+  if (configured) {
+    // A configured public URL is authoritative; forwarded headers are
+    // client-controllable and must not widen the accepted set.
+    accepted.add(configured)
+
+    return accepted
+  }
+
   const proto = firstValue(request.headers.get('x-forwarded-proto'))
 
   const host =
@@ -35,9 +42,27 @@ export function isSameOriginRequest(
     if (forwarded) accepted.add(forwarded)
   }
 
-  const configured = originOf(publicUrl)
+  return accepted
+}
 
-  if (configured) accepted.add(configured)
+/** True when an Origin or Referer URL belongs to this deployment. */
+export function isSameOriginUrl(
+  originOrReferer: string,
+  request: Request,
+  publicUrl?: string | null,
+): boolean {
+  const origin = originOf(originOrReferer)
 
-  return accepted.has(origin)
+  return origin !== null && acceptedOrigins(request, publicUrl).has(origin)
+}
+
+export function isSameOriginRequest(
+  request: Request,
+  publicUrl?: string | null,
+): boolean {
+  const origin = request.headers.get('origin')
+
+  if (!origin) return false
+
+  return acceptedOrigins(request, publicUrl).has(origin)
 }

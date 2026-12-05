@@ -116,3 +116,16 @@ export function runScope(
 
   return lines
 }
+
+export function usedActionOperations(
+  configuration: Record<string, JSONType> | null | undefined,
+): Set<string> {
+  const parsed = savedScope.safeParse(configuration)
+  const steps = parsed.success ? (parsed.data.steps ?? []) : []
+
+  return new Set(
+    steps.flatMap((step) =>
+      step.kind === 'action' && step.action ? [step.action.operation] : [],
+    ),
+  )
+}

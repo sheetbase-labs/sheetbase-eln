@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import type { JSONType } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -19,6 +20,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { PIPELINE_ACTIONS } from '#/lib/pipelines/actions'
 
 import { PublishingNote } from './publishing-note'
+import { usedActionOperations } from './run-scope'
 import type { ScopeLine } from './run-scope'
 import './starts-board.css'
 
@@ -37,7 +39,15 @@ const POLICY_ACTIONS = PIPELINE_ACTIONS.flatMap((action) => {
       candidate.key === action.operation || candidate.key === action.rpc,
   )
 
-  return entry ? [{ key: entry.key, label: action.label }] : []
+  return entry
+    ? [
+        {
+          key: entry.key,
+          label: action.label,
+          operations: [action.operation, action.rpc],
+        },
+      ]
+    : []
 })
 
 export function StartsAside({
@@ -46,6 +56,7 @@ export function StartsAside({
   displayId,
   owner,
   scope,
+  configuration,
   publishWaiting,
 }: {
   workspaceId: string
@@ -54,6 +65,8 @@ export function StartsAside({
   owner: string | null
 
   scope: ScopeLine[]
+
+  configuration: Record<string, JSONType> | null | undefined
 
   publishWaiting: boolean
 }) {
@@ -75,6 +88,11 @@ export function StartsAside({
   })
 
   const rows = policies.data ?? []
+  const used = usedActionOperations(configuration)
+
+  const shown = POLICY_ACTIONS.filter((action) =>
+    action.operations.some((operation) => used.has(operation)),
+  )
 
   return (
     <aside
@@ -113,13 +131,13 @@ export function StartsAside({
 
       <section>
         <h3>{t('features.pipelineStarts.aside.policies')}</h3>
-        {POLICY_ACTIONS.length === 0 ? (
+        {shown.length === 0 ? (
           <div className="muted" style={{ fontSize: 12 }}>
             {t('features.pipelineStarts.aside.noPolicies')}
           </div>
         ) : (
           <div className="pol">
-            {POLICY_ACTIONS.map((action) => (
+            {shown.map((action) => (
               <Fragment key={action.key}>
                 <span>{action.label}</span>
                 <BoardSegmented

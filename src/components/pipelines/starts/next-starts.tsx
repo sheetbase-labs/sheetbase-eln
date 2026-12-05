@@ -14,20 +14,17 @@ import {
 } from '#/lib/pipelines/starts-view'
 import type { StartRules } from '#/lib/pipelines/start-rules'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
-import { scheduleSpecLabel } from '#/routes/pipelines/-schedule-labels'
 
 export function NextStarts({
   schedules,
   rules,
   now,
   timeZone,
-  datasetNames,
 }: {
   schedules: PipelineScheduleWire[]
   rules: StartRules
   now: Date
   timeZone: string
-  datasetNames: Map<string, string>
 }) {
   const next = nextStarts(schedules, rules, now, 3)
   const hasSnapshot = schedules.some((s) => s.enabled && s.kind === 'event')
@@ -59,13 +56,7 @@ export function NextStarts({
                   >
                     <TableCell>{dayAndTime(start.at, timeZone)}</TableCell>
                     <TableCell className="whitespace-normal">
-                      {schedule
-                        ? scheduleSpecLabel(
-                            schedule.kind,
-                            schedule.spec,
-                            datasetNames,
-                          )
-                        : t('features.pipelineStarts.composer.schedule')}
+                      {t('features.pipelineStarts.composer.schedule')}
                       <div className="muted" style={{ fontSize: 11 }}>
                         {start.state === 'outside'
                           ? t('features.pipelineStarts.next.outsideWhy')

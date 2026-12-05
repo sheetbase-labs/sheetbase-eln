@@ -1,6 +1,13 @@
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
+import {
+  ConnectorEndpointError,
+  allowPrivateHosts,
+  isCloudMetadataHost,
+  safeOutboundFetch,
+  validateConnectorEndpointUrl,
+} from '#/lib/connectors/enterprise/host-policy.server'
 import { env } from '#/env.server'
 import { logger } from '../logger'
 import {
@@ -315,27 +322,46 @@ export async function sendToTarget<Body>(
   sealedSecret: string | null,
 
   body: Body,
-  doFetch: typeof fetch = fetch,
+  doFetch?: typeof fetch,
 ): Promise<number> {
+  const endpoint = validateConnectorEndpointUrl(target.endpoint_url)
+
+  if (isCloudMetadataHost(endpoint.hostname)) {
+    throw new ConnectorEndpointError(
+      'The endpoint is a cloud metadata address and is never allowed.',
+    )
+  }
+
   const headers: RequestInit['headers'] = { 'content-type': 'application/json' }
 
   if (sealedSecret) {
     headers[target.auth_header_name] = openSecret(sealedSecret, secretKey())
   }
 
-  const response = await doFetch(target.endpoint_url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-  })
+  const response = doFetch
+    ? await doFetch(target.endpoint_url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        redirect: 'error',
+      })
+    : await safeOutboundFetch(target.endpoint_url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        allowPrivate: allowPrivateHosts(),
+        enforceAllowlist: true,
+        maxResponseBytes: 64 * 1024,
+      })
 
   return response.status
 }
 
 export async function deliverLineage(
   conn: LineageConnection,
-  doFetch: typeof fetch = fetch,
+  doFetch?: typeof fetch,
 ): Promise<{ delivered: number; failed: number }> {
   const { rows } = await conn.query<{
     id: string

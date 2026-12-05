@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   TimestampError,
@@ -87,5 +87,33 @@ describe.skipIf(!opensslAvailable)('RFC 3161 timestamps', () => {
         expectedImprintHex: imprint,
       }),
     ).toThrow(TimestampError)
+  })
+})
+
+describe('timestamp authority addresses', () => {
+  const previous = process.env['SHEETBASE_ENV']
+
+  beforeEach(() => {
+    process.env['SHEETBASE_ENV'] = 'production'
+    delete process.env['CONNECTOR_ALLOW_PRIVATE_HOSTS']
+  })
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env['SHEETBASE_ENV']
+    else process.env['SHEETBASE_ENV'] = previous
+  })
+
+  it.each([
+    'ftp://tsa.example.org/',
+    'file:///etc/passwd',
+    'https://user:pw@tsa.example.org/',
+    'http://169.254.169.254/latest',
+    'https://127.0.0.1/',
+    'https://[::1]/',
+    'not a url',
+  ])('refuses %s', async (url) => {
+    await expect(
+      requestTimestamp(url, { der: new Uint8Array([1]), nonce: '01' }),
+    ).rejects.toBeInstanceOf(TimestampError)
   })
 })

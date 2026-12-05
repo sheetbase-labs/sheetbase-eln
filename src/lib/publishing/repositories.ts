@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
+import {
+  allowPrivateHosts,
+  isCloudMetadataHost,
+  isPrivateHostname,
+  safeOutboundFetch,
+} from '#/lib/connectors/enterprise/host-policy.server'
+
 import type { PublicationLicense } from './licenses'
 
 export type RepositoryKind = 'zenodo' | 'invenio' | 'figshare' | 'dataverse'
@@ -107,13 +114,16 @@ const jsonResponseSchema = z.record(z.string(), z.json())
 
 const repositoryString = z.string().min(1)
 
-const nativeFetch: RepoFetch = (url, init) =>
-  fetch(url, {
-    ...init,
+const nativeFetch: RepoFetch = (url, init) => {
+  assertRepositoryUrl(url)
 
-    body:
-      init?.body instanceof Uint8Array ? new Uint8Array(init.body) : init?.body,
+  return safeOutboundFetch(url, {
+    ...init,
+    requireHttps: true,
+    allowPrivate: allowPrivateHosts(),
+    enforceAllowlist: false,
   })
+}
 
 const joinUrl = (base: string, path: string) =>
   `${base.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`
@@ -127,18 +137,33 @@ export function assertRepositoryUrl(url: string): void {
     throw new RepositoryError('That repository address is not a web address.')
   }
 
-  const host = parsed.hostname.toLowerCase()
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
 
   if (
-    !/^https?:$/.test(parsed.protocol) ||
+    parsed.protocol !== 'https:' ||
     parsed.username !== '' ||
     parsed.password !== '' ||
-    host.startsWith('169.254.') ||
-    host === 'metadata.google.internal' ||
-    host === 'fd00:ec2::254'
+    isCloudMetadataHost(host) ||
+    (!allowPrivateHosts() && isPrivateHostname(host))
   ) {
     throw new RepositoryError('That repository address is not allowed.')
   }
+}
+
+const upstreamMessage = (detail: z.core.util.JSONType | undefined): string => {
+  const parsed = z.string().safeParse(detail)
+
+  if (!parsed.success) return ''
+
+  let clean = ''
+
+  for (let i = 0; i < parsed.data.length; i++) {
+    const code = parsed.data.charCodeAt(i)
+
+    if (code >= 32 && code !== 127) clean += parsed.data.charAt(i)
+  }
+
+  return clean.slice(0, 200)
 }
 
 async function call(
@@ -156,22 +181,14 @@ async function call(
   try {
     body = jsonResponseSchema.parse(raw ? JSON.parse(raw) : {})
   } catch {
-    // Invalid JSON has no parsed detail; the existing raw-body fallback remains below.
+    // Non-JSON bodies are never echoed back to callers.
   }
 
   if (!res.ok) {
-    const detail = body.message ?? body.errors
-
-    const message = z.string().safeParse(detail)
-
-    const text = message.success
-      ? message.data
-      : detail
-        ? JSON.stringify(detail)
-        : raw
+    const text = upstreamMessage(body.message)
 
     throw new RepositoryError(
-      `${what} failed (${res.status})${text ? `: ${text.slice(0, 300)}` : ''}`,
+      `${what} failed (${res.status})${text ? `: ${text}` : ''}`,
       res.status,
     )
   }

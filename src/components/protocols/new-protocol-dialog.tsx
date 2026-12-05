@@ -1,5 +1,8 @@
-import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
-import { useEffect, useState } from 'react'
+import {
+  CreateTrigger,
+  useAutoOpenDialog,
+} from '#/components/shell/page-create'
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -41,12 +44,7 @@ export function NewProtocolDialog({
 } = {}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(autoOpen)
-  usePageCreate('protocol', () => setOpen(true))
-
-  useEffect(() => {
-    if (autoOpen) onAutoOpened?.()
-  }, [autoOpen, onAutoOpened])
+  const [open, setOpen] = useAutoOpenDialog('protocol', autoOpen, onAutoOpened)
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')
   const [touched, setTouched] = useState(false)

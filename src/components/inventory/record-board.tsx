@@ -691,6 +691,8 @@ function BoardCardView({
 
   return (
     <div
+      data-testid="board-card"
+      data-record-id={card.id}
       className={cn(
         'group/card relative rounded-md',
         isDragging && 'opacity-40',
@@ -699,8 +701,6 @@ function BoardCardView({
       <button
         ref={setNodeRef}
         type="button"
-        data-testid="board-card"
-        data-record-id={card.id}
         className={cn(
           'w-full rounded-md border-0 bg-transparent p-0 text-left',
           canMove && 'cursor-grab touch-manipulation active:cursor-grabbing',

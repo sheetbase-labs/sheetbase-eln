@@ -1,6 +1,9 @@
-import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
+import {
+  CreateTrigger,
+  useAutoOpenDialog,
+} from '#/components/shell/page-create'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -82,12 +85,13 @@ export function RegisterInstrument({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  usePageCreate('instrument', () => setOpen(true))
 
-  useEffect(() => {
-    if (autoOpen) onAutoOpened?.()
-  }, [autoOpen, onAutoOpened])
+  const [open, setOpen] = useAutoOpenDialog(
+    'instrument',
+    autoOpen,
+    onAutoOpened,
+  )
+
   const [tried, setTried] = useState(false)
 
   const [serverError, setServerError] = useState<{
@@ -195,7 +199,7 @@ export function RegisterInstrument({
 
   return (
     <Dialog
-      open={open || autoOpen}
+      open={open}
       onOpenChange={(o) => {
         setOpen(o)
 

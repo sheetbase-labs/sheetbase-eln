@@ -1,9 +1,12 @@
-import { CreateTrigger, usePageCreate } from '#/components/shell/page-create'
+import {
+  CreateTrigger,
+  useAutoOpenDialog,
+} from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import type { ListFilter } from '#/components/inventory/list-filter'
 import { useRowFilter } from '#/components/inventory/row-filter'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { ObjectLink } from '#/components/ui/object-link'
 import {
   Link,
@@ -906,12 +909,7 @@ function NewPipeline({
 }) {
   const navigate = useNavigate({ from: Route.fullPath })
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-  usePageCreate('pipeline', () => setOpen(true))
-
-  useEffect(() => {
-    if (autoOpen) onAutoOpened?.()
-  }, [autoOpen, onAutoOpened])
+  const [open, setOpen] = useAutoOpenDialog('pipeline', autoOpen, onAutoOpened)
   const [tried, setTried] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const empty = { key: '', name: '', description: '' }
@@ -975,7 +973,7 @@ function NewPipeline({
 
   return (
     <Dialog
-      open={open || autoOpen}
+      open={open}
       onOpenChange={(next) => {
         setOpen(next)
 

@@ -1,6 +1,8 @@
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
+import type { IncomingMessage } from 'node:http'
 import { request } from 'node:https'
+import type { RequestOptions } from 'node:https'
 
 import { z } from 'zod'
 
@@ -66,9 +68,24 @@ export async function resolveWebhookHost(
   return addresses[0]
 }
 
+const MAX_RESPONSE_BYTES = 10_000
+
+interface WebhookClientRequest {
+  on: (event: 'error', listener: (error: Error) => void) => void
+  end: (body: string) => void
+  destroy: () => void
+}
+
+type WebhookRequest = (
+  url: URL,
+  options: RequestOptions,
+  onResponse: (res: IncomingMessage) => void,
+) => WebhookClientRequest
+
 export async function safeWebhookFetch(
   url: string,
   init: RequestInit,
+  send: WebhookRequest = request,
 ): Promise<Response> {
   const target = new URL(url)
 
@@ -77,7 +94,15 @@ export async function safeWebhookFetch(
   const address = await resolveWebhookHost(target.hostname)
 
   return new Promise((resolve, reject) => {
-    const req = request(
+    let settled = false
+
+    const fail = (error: Error) => {
+      if (settled) return
+      settled = true
+      reject(error)
+    }
+
+    const req = send(
       target,
       {
         method: 'POST',
@@ -92,19 +117,10 @@ export async function safeWebhookFetch(
       (res) => {
         const chunks: Buffer[] = []
         let size = 0
-        res.on('data', (chunk: Buffer) => {
-          size += chunk.length
 
-          if (size > 10_000) {
-            req.destroy(new Error('Webhook response exceeds 10000 bytes.'))
-
-            return
-          }
-
-          chunks.push(chunk)
-        })
-        res.on('error', reject)
-        res.on('end', () => {
+        const finish = () => {
+          if (settled) return
+          settled = true
           const headers = new Headers()
 
           for (const [key, value] of Object.entries(res.headers)) {
@@ -122,11 +138,31 @@ export async function safeWebhookFetch(
               { status, headers },
             ),
           )
+        }
+
+        res.on('data', (chunk: Buffer) => {
+          if (settled) return
+
+          if (size + chunk.length > MAX_RESPONSE_BYTES) {
+            const remaining = MAX_RESPONSE_BYTES - size
+
+            if (remaining > 0) chunks.push(chunk.subarray(0, remaining))
+            size = MAX_RESPONSE_BYTES
+            finish()
+            req.destroy()
+
+            return
+          }
+
+          chunks.push(chunk)
+          size += chunk.length
         })
+        res.on('error', fail)
+        res.on('end', finish)
       },
     )
 
-    req.on('error', reject)
+    req.on('error', fail)
 
     const body = requestBodySchema.safeParse(init.body)
     req.end(body.success ? body.data : '')

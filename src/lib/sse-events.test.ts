@@ -8,7 +8,7 @@ import {
   handleSseRequest,
   parseLastEventId,
 } from './sse-events'
-import type { ChangeEventWire, SseDeps } from './sse-events'
+import type { ChangeEventWire, ReplayResult, SseDeps } from './sse-events'
 import { mapChangeEventRow } from './sse-subscribe'
 
 interface LiveEventHolder {
@@ -288,7 +288,12 @@ describe('handleSseRequest — stream', () => {
     const body = await readUntil(response, (b) => b.includes('event: hello'))
     expect(body).toContain('"resumeFrom":900')
     expect(body).not.toContain('id: 1')
-    expect(readEvents).toHaveBeenCalledWith('ws-1', 900, expect.any(Number))
+    expect(readEvents).toHaveBeenCalledWith(
+      'ws-1',
+      900,
+      expect.any(Number),
+      'user-1',
+    )
   })
 
   it('still resumes from an explicit ?after cursor when a newest sequence is known', async () => {
@@ -397,5 +402,105 @@ describe('handleSseRequest — stream', () => {
     expect(body).toContain('event: bye')
     expect(body).toContain('"reason":"session_expired"')
     expect(sessionChecks).toBeGreaterThan(0)
+  })
+
+  it('passes the workspace id to isSessionValid', async () => {
+    const isSessionValid = vi.fn(async () => false)
+
+    const response = await handleSseRequest(
+      req(),
+      makeDeps({ isSessionValid }),
+      { heartbeatIntervalMs: 100_000, sessionCheckIntervalMs: 10 },
+    )
+
+    const body = await readStream(response)
+    expect(body).toContain('"reason":"session_expired"')
+    expect(isSessionValid).toHaveBeenCalledWith(expect.any(Headers), 'ws-1')
+  })
+
+  it('unsubscribes when the stream is cancelled while subscribe is pending', async () => {
+    const unsub = vi.fn()
+    let resolveSubscribe: (u: () => void) => void = () => {}
+
+    const subscribe = vi.fn(
+      () =>
+        new Promise<() => void>((resolve) => {
+          resolveSubscribe = resolve
+        }),
+    )
+
+    const readEvents = vi.fn(makeDeps().readEvents)
+
+    const response = await handleSseRequest(
+      req(),
+      makeDeps({ subscribe, readEvents }),
+      { heartbeatIntervalMs: 5, sessionCheckIntervalMs: 5 },
+    )
+
+    await vi.waitFor(() => expect(subscribe).toHaveBeenCalled())
+    await response.body?.cancel()
+    resolveSubscribe(unsub)
+    await vi.waitFor(() => expect(unsub).toHaveBeenCalledTimes(1))
+    expect(readEvents).not.toHaveBeenCalled()
+  })
+
+  it('stops timers and unsubscribes when cancelled while readEvents is pending', async () => {
+    const unsub = vi.fn()
+    let resolveReplay: (r: ReplayResult) => void = () => {}
+
+    const readEvents = vi.fn(
+      () =>
+        new Promise<ReplayResult>((resolve) => {
+          resolveReplay = resolve
+        }),
+    )
+
+    const isSessionValid = vi.fn(async () => true)
+
+    const response = await handleSseRequest(
+      req(),
+      makeDeps({ subscribe: async () => unsub, readEvents, isSessionValid }),
+      { heartbeatIntervalMs: 5, sessionCheckIntervalMs: 5 },
+    )
+
+    await vi.waitFor(() => expect(readEvents).toHaveBeenCalled())
+    await response.body?.cancel()
+    expect(unsub).toHaveBeenCalledTimes(1)
+    resolveReplay({ events: [], hasMore: false, earliestAvailableSeq: 0 })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(isSessionValid).not.toHaveBeenCalled()
+  })
+
+  it('cleans up when request.signal aborts', async () => {
+    const unsub = vi.fn()
+    const abort = new AbortController()
+
+    const response = await handleSseRequest(
+      req({ signal: abort.signal }),
+      makeDeps({ subscribe: async () => unsub }),
+      { heartbeatIntervalMs: 100_000, sessionCheckIntervalMs: 100_000 },
+    )
+
+    await readUntil(response, (b) => b.includes('event: hello'))
+    abort.abort()
+    await vi.waitFor(() => expect(unsub).toHaveBeenCalledTimes(1))
+  })
+
+  it('passes the user id to subscribe', async () => {
+    const subscribe = vi.fn(async () => () => {})
+
+    const response = await handleSseRequest(req(), makeDeps({ subscribe }), {
+      heartbeatIntervalMs: 100_000,
+      sessionCheckIntervalMs: 100_000,
+    })
+
+    await readUntil(response, (b) => b.includes('event: hello'))
+    await vi.waitFor(() =>
+      expect(subscribe).toHaveBeenCalledWith(
+        'ws-1',
+        expect.any(Function),
+        'user-1',
+      ),
+    )
   })
 })

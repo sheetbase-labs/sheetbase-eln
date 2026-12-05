@@ -1,4 +1,5 @@
 import { Client } from 'pg'
+import type { PoolClient } from 'pg'
 import { z } from 'zod'
 
 import { getPool } from '#/db/pool.server'
@@ -45,49 +46,91 @@ export function mapChangeEventRow(row: ChangeEventRow): ChangeEventWire {
   }
 }
 
+async function withAuthenticatedUser<T>(
+  connectionString: string,
+  workspaceId: string,
+  userId: string,
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await getPool(connectionString).connect()
+
+  try {
+    await client.query('BEGIN')
+    await client.query('SET LOCAL ROLE authenticated')
+    await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+      JSON.stringify({
+        role: 'authenticated',
+        sub: userId,
+        workspace_id: workspaceId,
+      }),
+    ])
+    const result = await fn(client)
+    await client.query('COMMIT')
+
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 export async function readChangeEvents(
   workspaceId: string,
+  userId: string,
   afterSeq: number,
   limit: number,
   connectionString: string = env.DATABASE_URL,
 ): Promise<ReplayResult> {
-  const client = getPool(connectionString)
-  {
-    const rows = await client.query<ChangeEventRow>(
-      `SELECT * FROM api.change_events
-        WHERE workspace_id = $1 AND sequence > $2
-        ORDER BY sequence ASC
-        LIMIT $3`,
-      [workspaceId, afterSeq, limit],
-    )
+  return withAuthenticatedUser(
+    connectionString,
+    workspaceId,
+    userId,
+    async (client) => {
+      const rows = await client.query<ChangeEventRow>(
+        `SELECT * FROM api.change_events
+          WHERE workspace_id = $1 AND sequence > $2
+          ORDER BY sequence ASC
+          LIMIT $3`,
+        [workspaceId, afterSeq, limit],
+      )
 
-    const minSeq = await client.query<{ min: string | null }>(
-      `SELECT min(sequence)::text AS min FROM api.change_events WHERE workspace_id = $1`,
-      [workspaceId],
-    )
+      const minSeq = await client.query<{ min: string | null }>(
+        `SELECT min(sequence)::text AS min FROM api.change_events WHERE workspace_id = $1`,
+        [workspaceId],
+      )
 
-    const earliestAvailableSeq = minSeq.rows[0].min
-      ? Number(minSeq.rows[0].min)
-      : 0
+      const earliestAvailableSeq = minSeq.rows[0].min
+        ? Number(minSeq.rows[0].min)
+        : 0
 
-    const events = rows.rows.map(mapChangeEventRow)
+      const events = rows.rows.map(mapChangeEventRow)
+      const hasMore = events.length === limit
 
-    const hasMore = events.length === limit
-
-    return { events, hasMore, earliestAvailableSeq }
-  }
+      return { events, hasMore, earliestAvailableSeq }
+    },
+  )
 }
 
 export async function latestChangeEventSequence(
   workspaceId: string,
+  userId: string,
   connectionString: string = env.DATABASE_URL,
 ): Promise<number> {
-  const result = await getPool(connectionString).query<{ max: string | null }>(
-    `SELECT max(sequence)::text AS max FROM api.change_events WHERE workspace_id = $1`,
-    [workspaceId],
-  )
+  return withAuthenticatedUser(
+    connectionString,
+    workspaceId,
+    userId,
+    async (client) => {
+      const result = await client.query<{ max: string | null }>(
+        `SELECT max(sequence)::text AS max FROM api.change_events WHERE workspace_id = $1`,
+        [workspaceId],
+      )
 
-  return result.rows[0].max ? Number(result.rows[0].max) : 0
+      return result.rows[0].max ? Number(result.rows[0].max) : 0
+    },
+  )
 }
 
 const notificationPayloadSchema = z.object({
@@ -100,11 +143,17 @@ const notificationPayloadSchema = z.object({
 
 type NotificationPayload = z.infer<typeof notificationPayloadSchema>
 
+type Subscriber =
+  | {
+      kind: 'events'
+      workspaceId: string
+      userId: string
+      onEvent: (event: ChangeEventWire) => void
+    }
+  | { kind: 'wake'; workspaceId: string; onWake: () => void }
+
 interface Listener {
-  subscribers: Set<{
-    workspaceId: string
-    onEvent: (event: ChangeEventWire) => void
-  }>
+  subscribers: Set<Subscriber>
   client: Client | null
   connecting: Promise<void> | null
   retry: ReturnType<typeof setTimeout> | null
@@ -118,21 +167,58 @@ async function deliver(
   connectionString: string,
   payload: NotificationPayload,
 ): Promise<void> {
-  const interested = [...listener.subscribers].filter(
-    (s) => s.workspaceId === payload.workspace_id,
+  const callbacksByUser = new Map<string, Array<(e: ChangeEventWire) => void>>()
+
+  for (const subscriber of listener.subscribers) {
+    if (subscriber.workspaceId !== payload.workspace_id) continue
+
+    if (subscriber.kind === 'wake') {
+      try {
+        subscriber.onWake()
+      } catch (error) {
+        logger.warn('live event wakeup failed', {
+          message: error instanceof Error ? error.message : String(error),
+        })
+      }
+
+      continue
+    }
+
+    const callbacks = callbacksByUser.get(subscriber.userId) ?? []
+    callbacks.push(subscriber.onEvent)
+    callbacksByUser.set(subscriber.userId, callbacks)
+  }
+
+  const results = await Promise.allSettled(
+    [...callbacksByUser].map(async ([userId, callbacks]) => {
+      const { rows } = await withAuthenticatedUser(
+        connectionString,
+        payload.workspace_id,
+        userId,
+        (client) =>
+          client.query<ChangeEventRow>(
+            `SELECT * FROM api.change_events WHERE id = $1`,
+            [payload.id],
+          ),
+      )
+
+      if (!rows[0]) return
+      const event = mapChangeEventRow(rows[0])
+
+      for (const callback of callbacks) callback(event)
+    }),
   )
 
-  if (interested.length === 0) return
-
-  const { rows } = await getPool(connectionString).query<ChangeEventRow>(
-    `SELECT * FROM api.change_events WHERE id = $1`,
-    [payload.id],
-  )
-
-  if (!rows[0]) return
-  const event = mapChangeEventRow(rows[0])
-
-  for (const subscriber of interested) subscriber.onEvent(event)
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      logger.warn('live event delivery failed', {
+        message:
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
+      })
+    }
+  }
 }
 
 function scheduleReconnect(listener: Listener, connectionString: string) {
@@ -202,10 +288,9 @@ function ensureConnected(
   return listener.connecting
 }
 
-export async function subscribeToChangeEvents(
-  workspaceId: string,
-  onEvent: (event: ChangeEventWire) => void,
-  connectionString: string = env.DATABASE_URL,
+async function register(
+  subscriber: Subscriber,
+  connectionString: string,
 ): Promise<Unsubscribe> {
   let listener = listeners.get(connectionString)
 
@@ -220,7 +305,6 @@ export async function subscribeToChangeEvents(
   }
 
   const active = listener
-  const subscriber = { workspaceId, onEvent }
   active.subscribers.add(subscriber)
 
   try {
@@ -250,4 +334,25 @@ export async function subscribeToChangeEvents(
       await client.end().catch(() => {})
     }
   }
+}
+
+export function subscribeToChangeEvents(
+  workspaceId: string,
+  userId: string,
+  onEvent: (event: ChangeEventWire) => void,
+  connectionString: string = env.DATABASE_URL,
+): Promise<Unsubscribe> {
+  return register(
+    { kind: 'events', workspaceId, userId, onEvent },
+    connectionString,
+  )
+}
+
+/** Wakeup signal only: never carries row data to the caller. */
+export function subscribeToWorkspaceWakeups(
+  workspaceId: string,
+  onWake: () => void,
+  connectionString: string = env.DATABASE_URL,
+): Promise<Unsubscribe> {
+  return register({ kind: 'wake', workspaceId, onWake }, connectionString)
 }

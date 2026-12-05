@@ -158,17 +158,27 @@ function stream(
   const maxMs = deps.maxStreamMs ?? 10 * 60_000
   const now = deps.now ?? Date.now
   const abort = new AbortController()
-  request.signal.addEventListener('abort', () => abort.abort())
+  const isAborted = () => abort.signal.aborted
+  const onRequestAbort = () => abort.abort()
+
+  if (request.signal.aborted) abort.abort()
+  else request.signal.addEventListener('abort', onRequestAbort, { once: true })
 
   const sleep =
     deps.sleep ??
     ((ms: number, signal: AbortSignal) =>
       new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, ms)
-        signal.addEventListener('abort', () => {
+        const onAbort = () => {
           clearTimeout(timer)
           resolve()
-        })
+        }
+
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', onAbort)
+          resolve()
+        }, ms)
+
+        signal.addEventListener('abort', onAbort, { once: true })
       }))
 
   const body = new ReadableStream<Uint8Array>({
@@ -177,7 +187,8 @@ function stream(
       let unsubscribe: (() => void) | null = null
       let wake: (() => void) | null = null
       const interrupt = new AbortController()
-      abort.signal.addEventListener('abort', () => interrupt.abort())
+      const onAbort = () => interrupt.abort()
+      abort.signal.addEventListener('abort', onAbort, { once: true })
 
       try {
         if (deps.subscribe) {
@@ -185,6 +196,8 @@ function stream(
             wake?.()
           })
         }
+
+        if (isAborted()) return
 
         send('retry: 3000\n\n')
         let cursor = cursorParam
@@ -197,7 +210,7 @@ function stream(
         const startedAt = now()
         let lastSent = now()
 
-        while (!abort.signal.aborted && now() - startedAt < maxMs) {
+        while (!isAborted() && now() - startedAt < maxMs) {
           const page = await deps.page(
             caller,
             cursor,
@@ -232,9 +245,17 @@ function stream(
 
           const nap = new AbortController()
           wake = () => nap.abort()
-          interrupt.signal.addEventListener('abort', () => nap.abort())
-          await sleep(pollMs, nap.signal)
-          wake = null
+          const onInterrupt = () => nap.abort()
+          interrupt.signal.addEventListener('abort', onInterrupt, {
+            once: true,
+          })
+
+          try {
+            await sleep(pollMs, nap.signal)
+          } finally {
+            interrupt.signal.removeEventListener('abort', onInterrupt)
+            wake = null
+          }
         }
       } catch (error) {
         annotateRequest({
@@ -244,6 +265,8 @@ function stream(
           },
         })
       } finally {
+        request.signal.removeEventListener('abort', onRequestAbort)
+        abort.signal.removeEventListener('abort', onAbort)
         unsubscribe?.()
 
         try {

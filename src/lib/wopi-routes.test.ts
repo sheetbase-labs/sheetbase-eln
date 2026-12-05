@@ -253,3 +253,74 @@ describe('WOPI host', () => {
     expect(locks.current('fo1')).toBeNull()
   })
 })
+
+describe('WOPI host without a host record', () => {
+  const OPEN = { locked_at: null, archived_at: null, deleted_at: null }
+
+  function mockRecords(rows: {
+    own?: object
+    blocks?: readonly object[]
+    links?: readonly object[]
+    refs?: object
+  }) {
+    select.mockImplementation(async (resource: string, query: string) => {
+      if (resource === 'file_objects') return { status: 200, body: [FILE] }
+
+      if (resource === 'blocks') return { status: 200, body: rows.blocks ?? [] }
+
+      if (resource === 'record_links') {
+        return { status: 200, body: rows.links ?? [] }
+      }
+
+      if (query.startsWith('id=in.')) {
+        return { status: 200, body: [rows.refs ?? OPEN] }
+      }
+
+      return { status: 200, body: [rows.own ?? OPEN] }
+    })
+  }
+
+  const scenarios = [
+    ['own record is signed', { own: { ...OPEN, locked_at: '2026-11-04' } }],
+    ['own record is archived', { own: { ...OPEN, archived_at: '2026-11-04' } }],
+    [
+      'a block host is signed',
+      {
+        blocks: [{ record_id: 'r9' }],
+        refs: { ...OPEN, locked_at: '2026-11-04' },
+      },
+    ],
+    [
+      'a linking record is archived',
+      {
+        links: [{ source_record_id: 'r8' }],
+        refs: { ...OPEN, archived_at: '2026-11-04' },
+      },
+    ],
+  ] as const
+
+  it.each(scenarios)('is read-only when %s', async (_name, rows) => {
+    mockRecords(rows)
+    const res = await handleCheckFileInfo(await req(), 'f1', deps())
+    const info = await res.json()
+
+    expect(info.UserCanWrite).toBe(false)
+    expect(info.ReadOnly).toBe(true)
+
+    const put = await handlePutFile(
+      await req({}, { method: 'POST', body: 'x' }, '/contents'),
+      'f1',
+      deps(),
+    )
+
+    expect(put.status).toBe(401)
+    expect(store).not.toHaveBeenCalled()
+  })
+
+  it('stays writable when nothing referencing the file is locked', async () => {
+    mockRecords({ blocks: [{ record_id: 'r9' }] })
+    const res = await handleCheckFileInfo(await req(), 'f1', deps())
+
+    expect((await res.json()).UserCanWrite).toBe(true)
+  })
+})

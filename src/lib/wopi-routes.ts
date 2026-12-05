@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import type { ObjectStorage } from '#/lib/file-storage'
 import { getObjectStorage } from '#/lib/file-storage'
 import { storeFileVersion } from '#/lib/file-routes'
+import { checkFileEditability } from '#/lib/office-editor-routes'
 import { verifyWopiToken, wopiLocks } from '#/lib/office-editor'
 import type { WopiTokenClaims, WopiLocks } from '#/lib/office-editor'
 import { mintPostgrestToken } from '#/lib/postgrest-token'
@@ -115,19 +116,14 @@ async function hostStillEditable(
   pgToken: string,
   select: typeof postgrestSelect,
 ): Promise<boolean> {
-  if (!claims.hostRecordId) return true
-
-  const res = await select<
-    { locked_at: string | null; archived_at: string | null }[]
-  >(
-    'records',
-    `id=eq.${encodeURIComponent(claims.hostRecordId)}&select=locked_at,archived_at`,
+  const editability = await checkFileEditability(
+    claims.fileRecordId,
+    claims.hostRecordId,
     pgToken,
+    select,
   )
 
-  const row = Array.isArray(res.body) ? res.body.at(0) : undefined
-
-  return Boolean(row && !row.locked_at && !row.archived_at)
+  return editability.editable
 }
 
 export async function handleCheckFileInfo(

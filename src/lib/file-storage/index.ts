@@ -1,6 +1,6 @@
 import { createHash, randomUUID, webcrypto } from 'node:crypto'
 import { mkdir, open, rm, stat } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 
 import { env } from '#/env.server'
 
@@ -22,9 +22,13 @@ export class LocalFileStorage implements ObjectStorage {
   }
 
   private path(storageKey: string): string {
-    const safe = join(this.root, storageKey)
+    const safe = resolve(this.root, storageKey)
 
-    if (!safe.startsWith(this.root)) {
+    const rootPrefix = this.root.endsWith(sep)
+      ? this.root
+      : `${this.root}${sep}`
+
+    if (safe === this.root || !safe.startsWith(rootPrefix)) {
       throw new Error('storage key escapes storage root')
     }
 

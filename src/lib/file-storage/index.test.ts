@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -115,6 +115,30 @@ describe('LocalFileStorage', () => {
   afterEach(async () => {
     setObjectStorageForTesting(null)
     await rm(dir, { recursive: true, force: true })
+  })
+
+  it.each([
+    ['sibling prefix', (d: string) => `../${basename(d)}-evil/secret.txt`],
+    ['parent escape', () => '../../etc/passwd'],
+    ['empty key', () => ''],
+    ['dot key', () => '.'],
+    ['absolute key', () => '/etc/passwd'],
+  ])('rejects a %s storage key', async (_name, makeKey) => {
+    const key = makeKey(dir)
+    const escape = 'storage key escapes storage root'
+
+    await expect(
+      storage.putStream(key, streamOf(new Uint8Array([1])), 10),
+    ).rejects.toThrow(escape)
+    await expect(storage.getStream(key)).rejects.toThrow(escape)
+    await expect(storage.delete(key)).rejects.toThrow(escape)
+  })
+
+  it('accepts a nested key inside the root', async () => {
+    const key = 'a/b/c.bin'
+    await storage.putStream(key, streamOf(new Uint8Array([1, 2])), 10)
+    expect((await readFile(join(dir, key))).byteLength).toBe(2)
+    await storage.delete(key)
   })
 
   it('streams bytes to disk and reports size + sha256', async () => {

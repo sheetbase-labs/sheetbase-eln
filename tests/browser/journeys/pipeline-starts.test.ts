@@ -80,7 +80,7 @@ test('Starts and runs saves as you change, edits a daily start in place and list
   await expect(time).toHaveValue('09:10')
   await time.fill('07:45')
   await time.press('Enter')
-  await expect(page.getByText('Schedule saved').first()).toBeVisible()
+  await expect(page.getByText('Start saved').first()).toBeVisible()
   await expect
     .poll(async () =>
       withAdminDb(async (db) => {
@@ -94,10 +94,56 @@ test('Starts and runs saves as you change, edits a daily start in place and list
     )
     .toBe('07:45')
 
-  // Step 5: an invalid time is refused and the row keeps the saved time.
+  const startRow = () =>
+    withAdminDb(async (db) => {
+      const found = await db.query<{
+        kind: string
+        spec: Record<string, unknown>
+      }>(
+        'select kind, spec from api.pipeline_schedules where definition_id = $1',
+        [id],
+      )
+
+      return found.rows[0]
+    })
+
+  // Step 5: an invalid time shows why and is not saved.
   await page.getByLabel('Schedule time').fill('25:99')
   await page.getByLabel('Schedule time').press('Enter')
-  await expect(page.getByLabel('Schedule time')).toHaveValue('07:45')
+  await expect(page.getByLabel('Schedule time')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  )
+  await expect(page.getByText('Enter the time of day as HH:MM.')).toBeVisible()
+  expect((await startRow())?.spec.dailyAt).toBe('07:45')
+  await page.getByLabel('Schedule time').fill('07:45')
+  await page.getByLabel('Schedule time').press('Enter')
+
+  // Step 5b: change how the start repeats, in its row. Each pick saves.
+  await page.getByLabel('How often').selectOption('weekdays')
+  await expect
+    .poll(async () => (await startRow())?.spec.cron)
+    .toBe('45 7 * * 1-5')
+  await expect((await startRow())?.kind).toBe('cron')
+
+  await page.getByLabel('How often').selectOption('interval')
+  await page.getByLabel('Unit').selectOption('hours')
+  await page.getByLabel('every', { exact: true }).fill('2')
+  await page.getByLabel('every', { exact: true }).press('Enter')
+  await expect
+    .poll(async () => (await startRow())?.spec.intervalMinutes)
+    .toBe(120)
+  await expect((await startRow())?.kind).toBe('interval')
+
+  await page.getByLabel('How often').selectOption('event')
+  await expect.poll(async () => (await startRow())?.kind).toBe('event')
+  expect((await startRow())?.spec.eventType).toBe('dataset.versioned')
+  await expect(page.getByLabel('Dataset', { exact: true })).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByLabel('Dataset', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Instrument', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('How often')).toHaveCount(0)
 
   // Step 6: Undo on the saved toast puts the previous rule back.
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, {

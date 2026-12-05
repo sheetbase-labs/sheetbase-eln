@@ -353,6 +353,7 @@ function ComposerStory() {
         schedules={[schedule]}
         declared={{ inputs: [], parameters: [] }}
         form={form}
+        rules={rules}
       />
     </>
   )
@@ -372,7 +373,6 @@ export const NextAndHeard: Story = {
         rules={rules}
         now={startNow}
         timeZone="Europe/London"
-        datasetNames={new Map()}
       />
       <HeardEvents
         rows={heard}
@@ -424,6 +424,20 @@ export const RightColumn: Story = {
       workspaceId="ws-1"
       pipelineId="pl-1"
       publishWaiting={false}
+      configuration={{
+        steps: [
+          {
+            name: 'propose_chart',
+            kind: 'action',
+            action: {
+              name: 'propose_chart',
+              operation: 'insert_notebook_block',
+              mode: 'propose',
+              arguments: {},
+            },
+          },
+        ],
+      }}
       displayId="PL-0007"
       owner="Gareth P."
       scope={[

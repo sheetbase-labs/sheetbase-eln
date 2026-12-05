@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { t } from '#/copy'
 import type { IconName } from '#/components/icons'
@@ -87,12 +87,15 @@ export function useRuleForm(rules: StartRules) {
   const rowsValue = numberOrNull(rowsText)
   const waitValue = numberOrNull(waitText)
 
-  const effective: StartRules = {
-    ...draft,
-    minNewRows:
-      draft.minNewRows === null ? null : (rowsValue ?? draft.minNewRows),
-    waitMinutes: waitValue ?? draft.waitMinutes,
-  }
+  const effective: StartRules = useMemo(
+    () => ({
+      ...draft,
+      minNewRows:
+        draft.minNewRows === null ? null : (rowsValue ?? draft.minNewRows),
+      waitMinutes: waitValue ?? draft.waitMinutes,
+    }),
+    [draft, rowsValue, waitValue],
+  )
 
   const problems = ruleProblems(effective, rowsText, waitText)
 
@@ -108,10 +111,10 @@ export function useRuleForm(rules: StartRules) {
     problems,
     hasProblem: Object.values(problems).some(Boolean),
     dirty: JSON.stringify(effective) !== JSON.stringify(rules),
-    reset: () => {
-      setDraft(rules)
-      setRowsText(String(rules.minNewRows ?? 1))
-      setWaitText(String(rules.waitMinutes))
+    restore: (value: StartRules) => {
+      setDraft(value)
+      setRowsText(String(value.minNewRows ?? 1))
+      setWaitText(String(value.waitMinutes))
     },
   }
 }

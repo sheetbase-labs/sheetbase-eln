@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -12,7 +13,7 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
-import { BoardSelect } from '#/features/pipelines/board/board'
+import { BoardInput, BoardSelect } from '#/features/pipelines/board/board'
 import { toast } from '#/components/ui/sonner'
 import { WebhookCard } from '#/components/pipelines/triggers-outputs'
 import {
@@ -29,6 +30,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { startKind } from '#/lib/pipelines/starts-view'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 
+import { DAILY_RE } from '#/lib/pipeline-schedule'
 import { KIND_ICON } from './composer-model'
 import { Group, LinkButton, Row, RowButton } from './composer-parts'
 import { useDatasetNameMap } from './starts-data'
@@ -78,6 +80,23 @@ export function StartsGroup({
         enabled: input.enabled,
       }),
     onSuccess: refresh,
+    onError: failed,
+  })
+
+  const edit = useMutation({
+    mutationFn: (input: {
+      scheduleId: string
+      spec: PipelineScheduleWire['spec']
+    }) =>
+      updatePipelineSchedule(notebookDataClient, {
+        workspaceId,
+        scheduleId: input.scheduleId,
+        spec: input.spec,
+      }),
+    onSuccess: () => {
+      void refresh()
+      toast(t('features.pipelineStarts.composer.scheduleSaved'))
+    },
     onError: failed,
   })
 
@@ -150,9 +169,26 @@ export function StartsGroup({
                 </span>
               }
             >
-              <span className={schedule.enabled ? undefined : 'muted'}>
-                {scheduleSpecLabel(schedule.kind, schedule.spec, datasetNames)}
-              </span>
+              {schedule.kind === 'daily' && dailySpec(schedule) ? (
+                <DailyAt
+                  schedule={schedule}
+                  pending={toggle.isPending}
+                  onChange={(dailyAt) =>
+                    edit.mutate({
+                      scheduleId: schedule.id,
+                      spec: { ...schedule.spec, dailyAt },
+                    })
+                  }
+                />
+              ) : (
+                <span className={schedule.enabled ? undefined : 'muted'}>
+                  {scheduleSpecLabel(
+                    schedule.kind,
+                    schedule.spec,
+                    datasetNames,
+                  )}
+                </span>
+              )}
               {schedule.enabled ? null : (
                 <span className="muted">
                   · {t('features.pipelineStarts.composer.paused')}
@@ -203,6 +239,61 @@ export function StartsGroup({
         onClose={() => setRemoving(null)}
         onConfirm={(id) => remove.mutate(id)}
       />
+    </>
+  )
+}
+
+const dailyStart = z.looseObject({
+  dailyAt: z.string(),
+  timeZone: z.string().optional(),
+})
+
+function dailySpec(schedule: PipelineScheduleWire) {
+  const parsed = dailyStart.safeParse(schedule.spec)
+
+  return parsed.success ? parsed.data : null
+}
+
+function DailyAt({
+  schedule,
+  pending,
+  onChange,
+}: {
+  schedule: PipelineScheduleWire
+  pending: boolean
+  onChange: (dailyAt: string) => void
+}) {
+  const spec = dailySpec(schedule)
+  const saved = spec?.dailyAt ?? ''
+  const zone = spec?.timeZone ?? null
+  const [text, setText] = useState(saved)
+  const invalid = !DAILY_RE.test(text)
+
+  useEffect(() => setText(saved), [saved])
+
+  return (
+    <>
+      <span className={schedule.enabled ? undefined : 'muted'}>
+        {t('features.pipelineStarts.composer.dailyAt')}
+      </span>
+      <BoardInput
+        style={{ width: 64 }}
+        inputMode="numeric"
+        placeholder="09:10"
+        aria-label={t('features.pipelineStarts.composer.scheduleTime')}
+        aria-invalid={invalid}
+        disabled={pending}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => {
+          if (!invalid && text !== saved) onChange(text)
+          else if (invalid) setText(saved)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
+      />
+      {zone ? <span className="muted">{zone}</span> : null}
     </>
   )
 }

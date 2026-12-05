@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { t } from '#/copy'
-import { BoardButton } from '#/features/pipelines/board/board'
-import { toast } from '#/components/ui/sonner'
+import { useAutoSave } from '#/components/settings/use-autosave'
 import { ScheduleDialog } from '#/components/pipelines/schedule-dialog'
 import { ScheduleHistoryDialog } from '#/components/pipelines/schedule-history'
 import type { declaredRunInputs } from '#/components/pipelines/pipelines-data'
+import type { StartRules } from '#/lib/pipelines/start-rules'
 import { scheduleSpecLabel } from '#/routes/pipelines/-schedule-labels'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 
@@ -21,12 +21,15 @@ export function StartsComposer({
   schedules,
   declared,
   form,
+  rules,
 }: {
   pipelineId: string
   workspaceId: string
   schedules: PipelineScheduleWire[]
   declared: ReturnType<typeof declaredRunInputs>
   form: RuleForm
+
+  rules: StartRules
 }) {
   const save = useSetStartRules(workspaceId, pipelineId)
   const [editing, setEditing] = useState<PipelineScheduleWire | null>(null)
@@ -45,18 +48,41 @@ export function StartsComposer({
     effective,
     problems,
     hasProblem,
-    dirty,
-    reset,
+    restore,
   } = form
 
-  const onSave = () =>
-    save.mutate(effective, {
-      onSuccess: () => toast(t('features.pipelineStarts.composer.saved')),
-      onError: (error) =>
-        toast(t('features.pipelineStarts.composer.saveFailed'), {
-          description: error instanceof Error ? error.message : undefined,
-        }),
-    })
+  const [stored, setStored] = useState(rules)
+  const serverRules = JSON.stringify(rules)
+
+  const latest = useRef({ effective, stored, rules, restore })
+
+  useEffect(() => {
+    latest.current = { effective, stored, rules, restore }
+  })
+
+  useEffect(() => {
+    const { effective: shown, stored: before, rules: server } = latest.current
+
+    // Someone else changed the rules (an agent, another pane): show them,
+    // unless this person has edits that haven't saved yet.
+    if (JSON.stringify(shown) === JSON.stringify(before))
+      latest.current.restore(server)
+
+    setStored(server)
+  }, [serverRules])
+
+  useAutoSave({
+    draft: effective,
+    saved: stored,
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    valid: !hasProblem,
+    save: async (next) => {
+      await save.mutateAsync(next)
+      setStored(next)
+    },
+    restore,
+    message: t('features.pipelineStarts.composer.saved'),
+  })
 
   return (
     <>
@@ -85,26 +111,6 @@ export function StartsComposer({
             waitText={waitText}
             setWaitText={setWaitText}
           />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <BoardButton
-            variant="primary"
-            disabled={!dirty || hasProblem || save.isPending}
-            onClick={onSave}
-          >
-            {save.isPending
-              ? t('features.pipelineStarts.composer.saving')
-              : t('features.pipelineStarts.composer.save')}
-          </BoardButton>
-          <BoardButton disabled={!dirty || save.isPending} onClick={reset}>
-            {t('features.pipelineStarts.composer.reset')}
-          </BoardButton>
-          {dirty ? (
-            <span className="muted" style={{ fontSize: 12 }}>
-              {t('features.pipelineStarts.composer.unsaved')}
-            </span>
-          ) : null}
         </div>
       </div>
 

@@ -4,14 +4,11 @@ Both SDK packages (`@sheetbase/eln-sdk`, `sheetbase`) are versioned and
 released as independent products. This document is the release procedure.
 
 [`.github/workflows/sdk-release.yml`](../.github/workflows/sdk-release.yml)
-encodes the same build-and-verify gate for hosted automation. **It is
-currently paused (PLAT-03): this GitHub account cannot run hosted-runner
-jobs, so the workflow's `workflow_dispatch` trigger is commented out and the
-workflow cannot run.** Until hosted runners are restored, the local commands
-below — which mirror the workflow's steps exactly — are the operative
-release process. Re-enabling the workflow is part of restoring hosted
-automation: uncomment its `on:` block, then run it via Actions → _SDK
-release_ → _Run workflow_.
+encodes the same build-and-verify gate for hosted automation. It runs by manual
+`workflow_dispatch` (Actions → _SDK release_ → _Run workflow_) to validate,
+build and upload release candidate artifacts. Publishing to npm and PyPI
+remains a manual maintainer step, and the local commands below mirror the
+workflow's steps.
 
 ## Versioning
 
@@ -106,7 +103,7 @@ release_ → _Run workflow_.
 ## Reproducibility
 
 Artifacts are built from a clean checkout with pinned tool versions
-(Node 22 + repo `package-lock.json`; Python 3.12 via `uv build`). Rebuilding
+(Node 26, pinned by `.node-version`, + repo `package-lock.json`; Python 3.12 via `uv build`). Rebuilding
 on the same commit runs the same tests over the same inputs, but the two
 ecosystems differ in byte-level determinism:
 

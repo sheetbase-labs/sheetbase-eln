@@ -22,18 +22,17 @@ Self-hosted: you run it on your own server and your data stays in your own Postg
 
 - TanStack Start and React 19 for the full-stack application.
 - TanStack Query for server-state fetching and caching.
-- TanStack DB with query-backed collections for optimistic, live client views.
 - TanStack Table for headless tables and data grids.
-- Handsontable for Excel-like scientific Sheet interaction.
-- HyperFormula for deterministic spreadsheet calculation.
+- `@sheetbase-labs/sheetbase-table` for Excel-like scientific Sheet interaction.
+- An in-repo deterministic scientific workbook and formula engine for spreadsheet calculation.
 - PostgreSQL with Drizzle ORM and migrations.
 - PostgREST for the primary data API with PostgreSQL row-level security.
 - Tailwind CSS 4 and shadcn/ui's source-owned component convention.
-- Vitest, Testing Library, Oxlint with anti-slop, React Doctor, Prettier, and strict TypeScript.
+- Vitest, Testing Library, Oxlint with anti-slop, React Doctor, `bun fmt` (Prettier-compatible), and strict TypeScript.
 
 ## Local development
 
-Requirements: [mise](https://mise.jdx.dev) and Docker. `mise install` installs the Node.js and pnpm versions the project is pinned to (`mise.toml`; `.node-version` and `packageManager` carry the same versions for other tools).
+Requirements: [mise](https://mise.jdx.dev) and Docker. `mise install` installs the Node.js, pnpm, bun, lefthook, and gitleaks versions the project is pinned to (`mise.toml`; `.node-version` and `packageManager` carry the same versions for other tools).
 
 ```bash
 mise install
@@ -102,14 +101,17 @@ Runbooks and reference live under [`docs/`](docs/README.md): operations, develop
 
 ## Repository knowledge
 
-Agent-facing documentation is the generated index at [`docs/README.md`](./docs/README.md).
-Each feature has a page rendered from its declaration, and each cross-cutting
-aspect has one page that names the code and checks it describes.
+Agent-facing documentation starts at the index [`docs/README.md`](./docs/README.md),
+which `pnpm docs:generate` regenerates from page frontmatter. The feature pages
+under `docs/features/` are hand-maintained, one per domain covering one or more
+`src/features/<name>` declarations (`scripts/check-docs.mjs` verifies them), and
+each cross-cutting aspect has one page that names the code and checks it
+describes.
 
 ```text
 docs/
 ├── README.md          # generated index: every feature and aspect
-├── features/          # generated, one page per src/features/<name>
+├── features/          # hand-maintained, one page per domain
 ├── aspects/           # architecture, data, API, MCP, assistant, events, testing, ...
 ├── api/               # API reference and the generated OpenAPI contract
 ├── development/       # setup, conventions, migrations, testing, components

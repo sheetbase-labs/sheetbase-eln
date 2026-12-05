@@ -33,8 +33,8 @@ pre-commit:
       glob: 'src/**/*.{ts,tsx,css}'
       run: bunx tsx scripts/check-copy.mts && bunx tsx scripts/check-colours.mts && bunx tsx scripts/check-dates.mts && bunx tsx scripts/check-tables.mts
 
-    # Feature pages and the docs index are rendered from declarations; a
-    # stale page fails. Test globals are stubbed, never assigned.
+    # The docs index is generated from docs/features and docs/aspects
+    # frontmatter; feature pages are checked against src/features declarations. Test globals are stubbed, never assigned.
     - name: agent text and test globals
       glob:
         - 'AGENTS.md'

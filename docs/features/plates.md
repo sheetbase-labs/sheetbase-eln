@@ -34,7 +34,7 @@ covers robots, connectors, parsers and bookable resources.
 - `src/features/instrument-setup/` — robot jobs, connectors, parsers.
 - `src/lib/plate-*`, `src/lib/instrument-*`, `plugins/`.
 - API reference: `docs/api/plate-map-api.md`,
-  `docs/api/plate-runs-in-experiments-api.md`, `docs/api/instruments-api.md`.
+  `docs/api/plate-runs-in-experiments-api.md`, `docs/api/instrument-data-api.md`, `docs/api/robots-api.md`.
 
 ## Tests
 

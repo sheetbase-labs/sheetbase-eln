@@ -1,6 +1,6 @@
 # Sheetbase TypeScript SDK
 
-A typed, isomorphic client for the [Sheetbase ELN](https://github.com/phlohouse/sheetbase-eln) public API.
+A typed, isomorphic client for the [Sheetbase ELN](https://github.com/sheetbase-labs/sheetbase-eln) public API.
 
 Application and integration developers can consume the public contract through maintained types rather than internal app code. Uses the global `fetch` API — works in Node 18+ and all modern browsers.
 
@@ -81,7 +81,7 @@ const client = new SheetbaseClient({
 })
 ```
 
-Scopes are canonical capability strings from the [public API contract](https://github.com/phlohouse/sheetbase-eln/blob/main/docs/api/public-api-contract.md#8-proposed-credential-scopes-core-domain).
+Scopes are canonical capability strings from the [public API contract](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/api/public-api-contract.md#8-proposed-credential-scopes-core-domain).
 
 ## Error handling
 

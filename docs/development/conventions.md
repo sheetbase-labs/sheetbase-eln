@@ -12,7 +12,7 @@ record.
 | `docs/knowledge/` | Product, design, architecture, and decision authority.         | Never imported      |
 | `docs/`           | Current implementation documentation and operational runbooks. | Never imported      |
 
-The current design contracts are in [`docs/knowledge/DESIGN.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/DESIGN.md).
+The current design contracts are in [`docs/knowledge/DESIGN.md`](../knowledge/DESIGN.md).
 
 ## Database object naming
 
@@ -94,9 +94,10 @@ Both are in the stack deliberately. Choose per surface, not per preference.
 
 ## Formatting and linting
 
-Prettier owns formatting. Type-aware Oxlint, the generic anti-slop rules and
+`bun fmt` (Prettier-compatible, reading `prettier.config.js`) owns formatting;
+Prettier itself still formats a few generated files. Type-aware Oxlint, the generic anti-slop rules and
 React Doctor check code quality. `pnpm lint` runs both strict code checks and
-fails on warnings or errors. `pnpm format` applies Prettier and safe Oxlint
+fails on warnings or errors. `pnpm format` applies `bun fmt` and safe Oxlint
 fixes. `pnpm check` verifies formatting in CI and in `pnpm validate`.
 Do not hand-tune formatting that Prettier will revert. See
 `tools/oxlint/README.md` for rule coverage, scan scope and diagnostic commands.

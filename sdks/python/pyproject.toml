@@ -38,8 +38,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/phlohouse/sheetbase-eln"
-Documentation = "https://github.com/phlohouse/sheetbase-eln/tree/main/sdks/python"
+Homepage = "https://github.com/sheetbase-labs/sheetbase-eln"
+Documentation = "https://github.com/sheetbase-labs/sheetbase-eln/tree/main/sdks/python"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sheetbase"]

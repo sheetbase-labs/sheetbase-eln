@@ -31,6 +31,7 @@ export interface EditorSessionDeps {
   config: OfficeEditorConfig | null
   secret: string
   discovery?: (editorUrl: string) => Promise<string>
+  select?: typeof postgrestSelect
 }
 
 export const realEditorSessionDeps = (): EditorSessionDeps => ({
@@ -78,6 +79,116 @@ export async function handleEditorStatus(
     reachable,
     editorOrigin: new URL(deps.config.editorUrl).origin,
   })
+}
+
+interface RecordLockRow {
+  locked_at: string | null
+  archived_at: string | null
+  deleted_at?: string | null
+}
+
+export interface FileEditability {
+  editable: boolean
+  lockedReason: 'signed' | 'archived' | null
+}
+
+function lockReasonFor(
+  rows: readonly RecordLockRow[],
+): 'signed' | 'archived' | 'deleted' | null {
+  if (rows.some((row) => Boolean(row.locked_at))) return 'signed'
+
+  if (rows.some((row) => Boolean(row.archived_at))) return 'archived'
+
+  if (rows.some((row) => Boolean(row.deleted_at))) return 'deleted'
+
+  return null
+}
+
+export async function checkFileEditability(
+  fileRecordId: string,
+  hostRecordId: string | undefined,
+  token: string,
+  select: typeof postgrestSelect = postgrestSelect,
+): Promise<FileEditability> {
+  const encodedFileId = encodeURIComponent(fileRecordId)
+
+  const [ownRes, blocksRes, linksRes] = await Promise.all([
+    select<RecordLockRow[]>(
+      'records',
+      `id=eq.${encodedFileId}&select=locked_at,archived_at,deleted_at`,
+      token,
+    ),
+    select<{ record_id?: string }[]>(
+      'blocks',
+      `type=eq.file&payload->>fileRecordId=eq.${encodedFileId}&select=record_id`,
+      token,
+    ),
+    select<{ source_record_id?: string }[]>(
+      'record_links',
+      `target_record_id=eq.${encodedFileId}&select=source_record_id`,
+      token,
+    ),
+  ])
+
+  if (
+    ownRes.status >= 400 ||
+    !Array.isArray(ownRes.body) ||
+    ownRes.body.length === 0 ||
+    blocksRes.status >= 400 ||
+    !Array.isArray(blocksRes.body) ||
+    linksRes.status >= 400 ||
+    !Array.isArray(linksRes.body)
+  ) {
+    return { editable: false, lockedReason: null }
+  }
+
+  const ownReason = lockReasonFor(ownRes.body)
+
+  if (ownReason) {
+    return {
+      editable: false,
+      lockedReason: ownReason === 'deleted' ? 'archived' : ownReason,
+    }
+  }
+
+  const refIds = new Set<string>()
+
+  if (hostRecordId) refIds.add(hostRecordId)
+
+  for (const row of blocksRes.body) {
+    if (row.record_id) refIds.add(row.record_id)
+  }
+
+  for (const row of linksRes.body) {
+    if (row.source_record_id) refIds.add(row.source_record_id)
+  }
+
+  refIds.delete(fileRecordId)
+
+  if (refIds.size === 0) return { editable: true, lockedReason: null }
+
+  const idList = [...refIds].map((id) => encodeURIComponent(id)).join(',')
+
+  const refRes = await select<RecordLockRow[]>(
+    'records',
+    `id=in.(${idList})&select=locked_at,archived_at,deleted_at`,
+    token,
+  )
+
+  if (refRes.status >= 400 || !Array.isArray(refRes.body)) {
+    return { editable: false, lockedReason: null }
+  }
+
+  const refReason = lockReasonFor(refRes.body)
+
+  if (refReason) {
+    return {
+      editable: false,
+      lockedReason: refReason === 'deleted' ? 'archived' : refReason,
+    }
+  }
+
+  return { editable: true, lockedReason: null }
 }
 
 interface FileInfo {
@@ -132,8 +243,9 @@ export async function handleEditorSession(
   const body = parsed.data
   const recordId = body.recordId
   const wantView = body.mode === 'view'
+  const select = deps.select ?? postgrestSelect
 
-  const fileRes = await postgrestSelect<FileInfo[]>(
+  const fileRes = await select<FileInfo[]>(
     'file_objects',
     `record_id=eq.${body.fileRecordId}&select=display_name,version,status&order=version.desc&limit=1`,
     context.token,
@@ -163,7 +275,7 @@ export async function handleEditorSession(
   let lockedReason: 'signed' | 'archived' | null = null
 
   if (recordId) {
-    const blockRes = await postgrestSelect<{ id: string }[]>(
+    const blockRes = await select<{ id: string }[]>(
       'blocks',
       `record_id=eq.${recordId}&type=eq.file&payload->>fileRecordId=eq.${body.fileRecordId}&select=id&limit=1`,
       context.token,
@@ -177,23 +289,27 @@ export async function handleEditorSession(
       )
     }
 
-    const recRes = await postgrestSelect<
-      { locked_at: string | null; archived_at: string | null }[]
-    >(
+    const recRes = await select<{ id: string }[]>(
       'records',
-      `id=eq.${recordId}&select=locked_at,archived_at`,
+      `id=eq.${recordId}&select=id`,
       context.token,
     )
 
     const rec = Array.isArray(recRes.body) ? recRes.body.at(0) : undefined
 
     if (!rec) return requestErrorResponse(404, 'not_found', 'Record not found.')
-
-    if (rec.locked_at) lockedReason = 'signed'
-    else if (rec.archived_at) lockedReason = 'archived'
-
-    if (lockedReason) canWrite = false
   }
+
+  const editability = await checkFileEditability(
+    body.fileRecordId,
+    recordId,
+    context.token,
+    select,
+  )
+
+  lockedReason = editability.lockedReason
+
+  if (!editability.editable) canWrite = false
 
   let urlsrc: string | null
 

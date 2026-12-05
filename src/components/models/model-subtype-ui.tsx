@@ -39,6 +39,7 @@ import {
 } from './model-subtype-data'
 import { rich, t } from '#/copy'
 import { modelName, subtypeKey, parentChoices } from './model-subtype-choices'
+import { invalidateModelSchemaChange } from '#/lib/query-invalidation'
 
 const PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,7}$/
 
@@ -192,7 +193,7 @@ export function NewSubtypeDialog({
       return created
     },
     onSuccess: (created) => {
-      void queryClient.invalidateQueries()
+      void invalidateModelSchemaChange(queryClient, 'record-model')
       reset()
       onOpenChange(false)
       toast(t('library.models.shared.nameCreated', { name: name.trim() }), {
@@ -333,7 +334,7 @@ export function BasedOnDialog({
     mutationFn: () =>
       reparentRecordModel(notebookDataClient, model.id, choice || null),
     onSuccess: () => {
-      void queryClient.invalidateQueries()
+      void invalidateModelSchemaChange(queryClient, 'record-model')
       onOpenChange(false)
       toast(
         choice

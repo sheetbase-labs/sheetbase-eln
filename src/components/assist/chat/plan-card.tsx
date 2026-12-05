@@ -24,6 +24,7 @@ import { reportActionFailure } from '#/lib/assistant-failure-feed'
 import { createDataClient } from '#/lib/data-client'
 
 import { UndoPanel } from './undo-panel'
+import { invalidateAssistantChanges } from '#/lib/query-invalidation'
 
 type Phase = 'idle' | 'running' | 'paused' | 'stopped' | 'done' | 'dismissed'
 
@@ -202,7 +203,10 @@ export function PlanCard({
       })
     } else save('done', null)
 
-    void queryClient.invalidateQueries()
+    void invalidateAssistantChanges(
+      queryClient,
+      action.steps.map((step) => step.tool),
+    )
     void router.invalidate()
   }
 

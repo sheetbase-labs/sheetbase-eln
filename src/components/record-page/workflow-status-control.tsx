@@ -29,6 +29,7 @@ import type { RecordWorkflow, WorkflowStatus } from '#/lib/record-workflows'
 import { statusTone, statusWord } from '#/lib/status-words'
 import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import { t } from '#/copy'
+import { invalidateRecordChange } from '#/lib/query-invalidation'
 
 const SET_BY_HINT = {
   review: 'features.recordWorkflows.menu.setByReview',
@@ -87,7 +88,10 @@ export function WorkflowStatusControl({
       })
       toast(t('features.recordWorkflows.menu.moved', { status: target.label }))
       setAsking(null)
-      await queryClient.invalidateQueries()
+      await invalidateRecordChange(queryClient, {
+        recordId: record.id,
+        kind: record.kind,
+      })
     } catch (error) {
       toast.error(
         error instanceof Error && error.message

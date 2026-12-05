@@ -73,7 +73,10 @@ function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
 
-  return render(<RouterProvider router={router} />)
+  return {
+    queryClient,
+    ...render(<RouterProvider router={router} />),
+  }
 }
 
 beforeEach(() => {
@@ -129,6 +132,23 @@ describe('RecordBoard', () => {
         p_expected_metadata_version: 4,
         p_reason: null,
       }),
+    )
+  })
+
+  it('refreshes the moved record without invalidating root context', async () => {
+    const { queryClient } = show()
+
+    queryClient.setQueryData(['root-context'], { ok: true })
+    queryClient.setQueryData(['notebook', 'record', 'r2'], { ok: true })
+    await moveTo('RPT-2', 'Doing')
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(['notebook', 'record', 'r2'])?.isInvalidated,
+      ).toBe(true),
+    )
+    expect(queryClient.getQueryState(['root-context'])?.isInvalidated).toBe(
+      false,
     )
   })
 

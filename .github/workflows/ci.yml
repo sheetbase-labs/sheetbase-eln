@@ -323,13 +323,6 @@ jobs:
           - name: signing
             dev: true
             signing: true
-          # PARKED, to be rewritten against the redesigned import and pipeline
-          # editor screens (each fails today because its screens changed, not
-          # because the app is broken). They are named here, not in a job, so
-          # the coverage test in src/lib/browser-ci-coverage.test.ts still sees
-          # them:
-          #   tests/browser/import-flow.test.ts
-          #   tests/browser/journeys/auto-more.test.ts
     env:
       SHEETBASE_DEV_AUTH_FREE: 'false'
       # Every browser test on the production build (playwright.config.ts
@@ -340,6 +333,8 @@ jobs:
         tests/browser/journeys/complete-scientific-workflow.test.ts
         tests/browser/journeys/analysis.test.ts
         tests/browser/journeys/notebook-keys.test.ts
+        tests/browser/journeys/auto-more.test.ts
+        tests/browser/import-flow.test.ts
         tests/browser/workspace-panes.test.ts
         tests/browser/experiment-pane-render.test.ts
         tests/browser/experiment-request-budget.test.ts

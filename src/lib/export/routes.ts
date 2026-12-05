@@ -12,6 +12,8 @@ import {
   LIVE_STATE_NOTE,
   VERSION_STATE_NOTE,
   PARQUET_MAX_ROWS,
+  XLSX_MAX_ROWS,
+  PLUGIN_EXPORT_MAX_ROWS,
 } from './serializers'
 import type { ExportField, ExportFormat, ExportRow } from './serializers'
 import { parquetDocument } from './parquet'
@@ -118,7 +120,35 @@ async function insertReceipt(input: {
   await recordDataExportReceipt(input)
 }
 
-function streamedRows(args: {
+/**
+ * Buffers at most `limit` rows. Returns `null` as soon as one more row
+ * arrives, leaving the early `return` to close the source iterator so a
+ * large export is never fully loaded into memory.
+ */
+export async function collectRowsUpTo<Row, Out>(
+  rows: AsyncIterable<Row>,
+  limit: number,
+  map: (row: Row) => Out,
+): Promise<Out[] | null> {
+  const all: Out[] = []
+
+  for await (const row of rows) {
+    if (all.length >= limit) return null
+    all.push(map(row))
+  }
+
+  return all
+}
+
+function oversizeResponse(what: string, limit: number): Response {
+  return requestErrorResponse(
+    413,
+    'oversize',
+    `${what} is limited to ${limit.toLocaleString('en-GB')} rows. Use CSV or TSV streaming for larger datasets.`,
+  )
+}
+
+export function streamedRows(args: {
   objectType: 'dataset' | 'dataset_version' | 'sheet_instance'
   target: { workspaceId: string; objectId: string }
   format: string
@@ -129,28 +159,57 @@ function streamedRows(args: {
   renderHeader?: () => string | null
   renderRow: (row: ExportRow, isFirst: boolean) => string
   renderFooter?: () => string | null
+  recordReceipt?: typeof insertReceipt
 }): Response {
+  const recordReceipt = args.recordReceipt ?? insertReceipt
   const encoder = new TextEncoder()
   let exportedRows = 0
+  let iterator: AsyncIterator<ExportRow> | null = null
+  let headerSent = false
+  let isFirst = true
+  let finished = false
 
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        const header = args.renderHeader?.()
+    start() {
+      iterator = args.rows[Symbol.asyncIterator]()
+    },
+    async pull(controller) {
+      if (finished) return
 
-        if (header !== null && header !== undefined) {
-          controller.enqueue(encoder.encode(header))
+      try {
+        if (!headerSent) {
+          headerSent = true
+          const header = args.renderHeader?.()
+
+          if (header !== null && header !== undefined) {
+            controller.enqueue(encoder.encode(header))
+
+            return
+          }
         }
 
-        let isFirst = true
+        if (!iterator) {
+          finished = true
+          controller.close()
 
-        for await (const row of args.rows) {
-          controller.enqueue(encoder.encode(args.renderRow(row, isFirst)))
+          return
+        }
+
+        const next = await iterator.next()
+
+        if (!next.done) {
+          controller.enqueue(
+            encoder.encode(args.renderRow(next.value, isFirst)),
+          )
           isFirst = false
           exportedRows += 1
+
+          return
         }
 
-        await insertReceipt({
+        finished = true
+
+        await recordReceipt({
           actorUserId: args.context.userId,
           workspaceId: args.target.workspaceId,
           objectType: args.objectType,
@@ -158,6 +217,7 @@ function streamedRows(args: {
           format: args.format,
           rowCount: exportedRows,
         })
+
         const footer = args.renderFooter?.()
 
         if (footer !== null && footer !== undefined) {
@@ -166,8 +226,14 @@ function streamedRows(args: {
 
         controller.close()
       } catch (error) {
+        finished = true
+        await iterator?.return?.().catch(() => undefined)
         controller.error(error)
       }
+    },
+    async cancel() {
+      finished = true
+      await iterator?.return?.().catch(() => undefined)
     },
   })
 
@@ -479,16 +545,20 @@ export async function handleDatasetExport(
 
   if (pluginFormat) {
     const jsonRow = z.record(z.string(), z.json())
-    const all: z.output<typeof jsonRow>[] = []
 
-    for await (const row of rows.rows)
-      all.push(
+    const all = await collectRowsUpTo(
+      rows.rows,
+      PLUGIN_EXPORT_MAX_ROWS,
+      (row) =>
         jsonRow.parse(
           Object.fromEntries(
             fields.map((field) => [field.key, row.values[field.id] ?? null]),
           ),
         ),
-      )
+    )
+
+    if (!all)
+      return oversizeResponse('This plugin export', PLUGIN_EXPORT_MAX_ROWS)
     let made: Awaited<ReturnType<typeof runExtensionExporter>>
 
     try {
@@ -534,9 +604,9 @@ export async function handleDatasetExport(
   }
 
   if (format === 'xlsx') {
-    const all: ExportRow[] = []
+    const all = await collectRowsUpTo(rows.rows, XLSX_MAX_ROWS, (row) => row)
 
-    for await (const row of rows.rows) all.push(row)
+    if (!all) return oversizeResponse('Excel (.xlsx) export', XLSX_MAX_ROWS)
 
     const metaLines: Array<[string, string]> = [
       ['kind', String(meta.kind)],
@@ -826,6 +896,9 @@ export async function handleSheetInstanceExport(
   }
 
   if (formatParam === 'xlsx') {
+    if (rawRows.length > XLSX_MAX_ROWS)
+      return oversizeResponse('Excel (.xlsx) export', XLSX_MAX_ROWS)
+
     const metaLines: Array<[string, string]> = [
       ['kind', String(meta.kind)],
       ['state', 'live'],

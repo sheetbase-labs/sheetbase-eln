@@ -334,6 +334,7 @@ test('an imported plate analysis remains reconstructable after independent revie
     })
     const definitionName = uniqueName('Plate dilution definition')
     const fixtureHeaders = {
+      origin: new URL(page.url()).origin,
       cookie: (await page.context().cookies())
         .map(({ name, value }) => `${name}=${value}`)
         .join('; '),
@@ -397,6 +398,7 @@ test('an imported plate analysis remains reconstructable after independent revie
         '/api/sheet-calculations',
         {
           headers: {
+            origin: new URL(baseURL!).origin,
             cookie: (await outsiderContext.cookies())
               .map(({ name, value }) => `${name}=${value}`)
               .join('; '),

@@ -239,6 +239,21 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === 'serverFn',
 })
 
+const apiCsrfMiddleware = createMiddleware().server(
+  async ({ request, next }) => {
+    const [{ enforceApiCsrf }, { env }] = await Promise.all([
+      import('#/lib/api-csrf.server'),
+      import('#/env.server'),
+    ])
+
+    const rejection = enforceApiCsrf(request, env.BETTER_AUTH_URL)
+
+    if (rejection) return rejection
+
+    return next()
+  },
+)
+
 const failureContextMiddleware = createMiddleware().server(
   async ({ request, next }) => {
     const [result, { annotateFailure, annotateSummary }] = await Promise.all([
@@ -321,5 +336,6 @@ export const startInstance = createStart(() => ({
     backupSchedulerMiddleware,
     webhookDeliveryMiddleware,
     csrfMiddleware,
+    apiCsrfMiddleware,
   ],
 }))

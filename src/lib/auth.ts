@@ -453,7 +453,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       useSecureCookies: true,
       defaultCookieAttributes: {
         httpOnly: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         secure: true,
       },
     },

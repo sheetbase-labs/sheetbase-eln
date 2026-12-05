@@ -71,3 +71,30 @@ describe('isSameOriginRequest', () => {
     ).toBe(false)
   })
 })
+
+describe('isSameOriginRequest with a configured public URL', () => {
+  it('ignores spoofed forwarded headers', () => {
+    expect(
+      isSameOriginRequest(
+        post('http://10.0.0.5:3000/api/x', {
+          origin: 'https://evil.example',
+          host: 'evil.example',
+          'x-forwarded-host': 'evil.example',
+          'x-forwarded-proto': 'https',
+        }),
+        'https://lab.example.com',
+      ),
+    ).toBe(false)
+  })
+
+  it('still accepts the configured origin', () => {
+    expect(
+      isSameOriginRequest(
+        post('http://10.0.0.5:3000/api/x', {
+          origin: 'https://lab.example.com',
+        }),
+        'https://lab.example.com',
+      ),
+    ).toBe(true)
+  })
+})

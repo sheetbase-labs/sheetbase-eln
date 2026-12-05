@@ -1,6 +1,7 @@
 import type { DataClient } from '#/lib/data-client'
 import { personName, wellFromText } from './well-person'
 import { z } from 'zod'
+import { toJsonObject } from '#/lib/json'
 import {
   pipelineJsonObjectSchema,
   pipelineJsonValueSchema,
@@ -549,7 +550,7 @@ export function configureModelFieldSemantics(
 ) {
   return client.rpc(
     'configure_model_field_semantics',
-    z.record(z.string(), z.json()).parse({
+    toJsonObject({
       p_definition_id: definitionId,
       p_quantity: semantics.quantity,
       p_cardinality: semantics.cardinality,
@@ -592,7 +593,7 @@ export async function createModelFieldWithSemantics(
 ) {
   const created = await client.rpc<{ id: string }>(
     'create_model_field',
-    z.record(z.string(), z.json()).parse({
+    toJsonObject({
       p_workspace_id: input.workspaceId,
       p_model_key: input.modelKey,
       p_field_name: input.fieldName,

@@ -1,3 +1,5 @@
+import { logger } from './logger'
+
 const BOOT_DELAY_MS = 5_000
 
 declare global {
@@ -28,6 +30,8 @@ export interface BackgroundSweep {
 export function createBackgroundSweep(name: string): BackgroundSweep {
   let timer: ReturnType<typeof setInterval> | null = null
   let bootTimer: ReturnType<typeof setTimeout> | null = null
+  // Owned by the in-flight promise so a stop/start cannot double-run a tick.
+  let running = false
 
   return {
     start(tick, intervalMs) {
@@ -38,9 +42,26 @@ export function createBackgroundSweep(name: string): BackgroundSweep {
       if (startedSweeps().has(name)) return
       startedSweeps().add(name)
 
-      bootTimer = setTimeout(() => void tick(), BOOT_DELAY_MS)
+      const runTick = async () => {
+        if (running) return
+
+        running = true
+
+        try {
+          await tick()
+        } catch (error) {
+          logger.warn('background sweep failed', {
+            name,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        } finally {
+          running = false
+        }
+      }
+
+      bootTimer = setTimeout(() => void runTick(), BOOT_DELAY_MS)
       bootTimer.unref()
-      timer = setInterval(() => void tick(), intervalMs)
+      timer = setInterval(() => void runTick(), intervalMs)
       timer.unref()
     },
 

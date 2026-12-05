@@ -409,6 +409,17 @@ describe('saved-view writes', () => {
     expect(patch).toHaveBeenCalledTimes(1)
   })
 
+  it('drops undefined optional fields instead of throwing on update', async () => {
+    const patch = vi.fn(async (..._args: unknown[]) => [saved])
+    const base = spec()
+
+    await updateAnalysisView(client({ patch }), 'v-1', {
+      ...input,
+      charts: [{ ...base, overlays: { ...base.overlays, fit: undefined } }],
+    })
+    expect(patch).toHaveBeenCalledTimes(1)
+  })
+
   it('inserts a save that carries no id', async () => {
     const insert = vi.fn(async () => saved)
     await expect(

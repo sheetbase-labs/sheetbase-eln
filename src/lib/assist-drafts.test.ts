@@ -170,6 +170,49 @@ describe('acceptTextDraft', () => {
   })
 })
 
+describe('acceptTextDraft undefined payload fields', () => {
+  it('drops undefined payload keys instead of throwing', async () => {
+    const proposal = buildTextDraftProposal({
+      recordTitle: 'EXP-1',
+      envelope: envelope(),
+    })
+
+    if (!proposal) throw new Error('fixture proposal must build')
+
+    const rpc = vi.fn(async (..._args: unknown[]) => ({
+      block: {
+        id: 'b1',
+        record_id: 'r1',
+        type: 'rich_text',
+        payload: proposal.block.payload,
+        payload_schema_version: 1,
+        order: 1,
+        version: 1,
+        created_at: '2026-07-19T00:00:00.000Z',
+        updated_at: '2026-07-19T00:00:00.000Z',
+      },
+      structure_version: 2,
+    }))
+
+    // SAFETY: this double answers only insert_block, whose caller expects the wire row the mock resolves.
+    const client: DataClient = {
+      ...createDataClient(),
+      rpc: rpc as DataClient['rpc'],
+    }
+
+    const withUndefined = {
+      ...proposal,
+      block: {
+        ...proposal.block,
+        payload: { ...proposal.block.payload, extra: undefined },
+      },
+    }
+
+    await acceptTextDraft(client, { recordId: 'r1', proposal: withUndefined })
+    expect(rpc.mock.calls[0]?.[1]).not.toHaveProperty('p_payload.extra')
+  })
+})
+
 describe('suggestMappingProposal', () => {
   const fields: ImportTargetField[] = [
     targetField(),

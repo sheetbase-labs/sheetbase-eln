@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { randomBytes } from 'node:crypto'
+import { connect } from 'node:net'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import WebSocket from 'ws'
@@ -37,11 +39,14 @@ let server: Server
 let collab: ReturnType<typeof createCollabServer>
 let port: number
 
-beforeEach(async () => {
+type CollabOptions = Parameters<typeof createCollabServer>[0]
+
+async function startServer(overrides: Partial<CollabOptions> = {}) {
   collab = createCollabServer({
     authorize: async (request) =>
       people.get(String(request.headers.cookie)) ?? { ok: false, status: 401 },
     idleMs: 50,
+    ...overrides,
   })
   server = createServer()
   server.on('upgrade', (request, socket, head) => {
@@ -50,11 +55,19 @@ beforeEach(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = z.object({ port: z.number() }).parse(server.address())
   port = address.port
+}
+
+async function stopServer() {
+  collab.close()
+  await new Promise((resolve) => server.close(resolve))
+}
+
+beforeEach(async () => {
+  await startServer()
 })
 
 afterEach(async () => {
-  collab.close()
-  await new Promise((resolve) => server.close(resolve))
+  await stopServer()
 })
 
 class Client {
@@ -289,5 +302,60 @@ describe('co-editing server', () => {
     await until(() => b.doc.getText('t').toJSON() === 'kept')
     b.close()
     await until(() => collab.stats().rooms === 0, 3000)
+  })
+
+  it('drops an oversized room so a reconnect starts fresh instead of looping', async () => {
+    await stopServer()
+    await startServer({ maxRoomBytes: 200 })
+
+    const a = new Client('writer')
+    await a.synced
+    a.doc.getText('t').insert(0, 'x'.repeat(2_000))
+    expect(await a.closed).toBe(1009)
+    await until(() => collab.stats().rooms === 0)
+
+    const b = new Client('writer2')
+    await b.synced
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(b.ws.readyState).toBe(WebSocket.OPEN)
+    expect(b.doc.getText('t').toJSON()).toBe('')
+    b.close()
+  })
+
+  it('ignores an upgrade whose socket died while authorizing', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    await stopServer()
+
+    await startServer({
+      authorize: async () => {
+        await gate
+
+        return people.get('writer') ?? { ok: false, status: 401 }
+      },
+    })
+
+    const socket = connect(port, '127.0.0.1')
+    socket.on('error', () => {})
+
+    socket.write(
+      [
+        `GET /api/collaboration/ws?room=${encodeURIComponent(ROOM)} HTTP/1.1`,
+        `Host: 127.0.0.1:${port}`,
+        'Connection: Upgrade',
+        'Upgrade: websocket',
+        'Sec-WebSocket-Version: 13',
+        `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}`,
+        '',
+        '',
+      ].join('\r\n'),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    socket.destroy()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(collab.stats()).toEqual({ rooms: 0, connections: 0 })
   })
 })

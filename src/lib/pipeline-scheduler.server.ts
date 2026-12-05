@@ -122,15 +122,20 @@ export async function sweepPipelines(
   deps: PipelineSchedulerDeps,
   now: Date = new Date(),
 ): Promise<number> {
-  const conn = await deps.connect()
   const sweepStarted = Date.now()
   let started = 0
   let recovered = 0
+  let rows: ScheduleRow[]
+
+  // Release the listing connection before the loop: every per-schedule
+  // helper opens its own connection, so holding this one open would pin a
+  // pooled client for the whole sweep.
+  const conn = await deps.connect()
 
   try {
     await conn.begin()
 
-    const { rows } = await conn.query<ScheduleRow>(
+    const listing = await conn.query<ScheduleRow>(
       `SELECT ${SCHEDULE_COLUMNS_S}
          FROM api.pipeline_schedules s
          JOIN api.pipeline_definitions d ON d.id = s.definition_id
@@ -139,8 +144,16 @@ export async function sweepPipelines(
     )
 
     await conn.commit()
+    rows = listing.rows
+  } catch (error) {
+    await conn.rollback().catch(() => {})
+    throw error
+  } finally {
+    await conn.end()
+  }
 
-    for (const schedule of rows) {
+  for (const schedule of rows) {
+    try {
       if (schedule.kind === 'event') {
         const outcome = await sweepEventSchedule(deps, schedule, now)
         started += outcome.fired
@@ -160,21 +173,22 @@ export async function sweepPipelines(
           recovered += outcome.recovered
         }
       }
+    } catch (error) {
+      logger.warn('pipeline schedule item failed', {
+        scheduleId: schedule.id,
+        kind: schedule.kind,
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
-
-    metrics.schedulerSweepDuration.observe(
-      {},
-      (Date.now() - sweepStarted) / 1000,
-    )
-
-    if (started > 0) metrics.schedulerDueOccurrences.inc({}, started)
-
-    if (recovered > 0) metrics.schedulerRecoveredOccurrences.inc({}, recovered)
-
-    return started
-  } finally {
-    await conn.end()
   }
+
+  metrics.schedulerSweepDuration.observe({}, (Date.now() - sweepStarted) / 1000)
+
+  if (started > 0) metrics.schedulerDueOccurrences.inc({}, started)
+
+  if (recovered > 0) metrics.schedulerRecoveredOccurrences.inc({}, recovered)
+
+  return started
 }
 
 async function sweepTimedSchedule(
@@ -1507,6 +1521,48 @@ function schedulerGlobal(): SchedulerGlobal & typeof globalThis {
   return globalThis
 }
 
+export interface PipelineSchedulerPhase {
+  name: string
+  run: () => Promise<void>
+}
+
+/**
+ * Builds one scheduler tick that runs every phase in order, isolates a
+ * failing phase so the rest still run, and skips a tick that would overlap
+ * one still in flight.
+ */
+async function runSchedulerPhase(phase: PipelineSchedulerPhase) {
+  try {
+    await phase.run()
+  } catch (error) {
+    logger.warn('pipeline scheduler phase failed', {
+      phase: phase.name,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+export function createPipelineSchedulerTick(
+  phases: readonly PipelineSchedulerPhase[],
+): () => Promise<void> {
+  let running = false
+
+  return async () => {
+    if (running) return
+
+    running = true
+
+    try {
+      await phases.reduce(
+        (previous, phase) => previous.then(() => runSchedulerPhase(phase)),
+        Promise.resolve(),
+      )
+    } finally {
+      running = false
+    }
+  }
+}
+
 export function startPipelineScheduler(): void {
   if (typeof window !== 'undefined') return
 
@@ -1538,31 +1594,35 @@ export function startPipelineScheduler(): void {
     },
   }
 
-  const tick = async () => {
-    try {
-      await sweepPipelines(deps)
-
-      const sweepDeps = {
-        getSession: async () => {
-          throw new Error('A pipeline sweep must not require a human session.')
-        },
-        connect: defaultConnect,
-      }
-
-      await expirePipelinePrompts(sweepDeps)
-
-      await wakeRemoteJobRuns(
-        defaultConnect,
-        (await import('./pipeline-hpc-deps.server')).realRemoteJobDeps,
-      )
-
-      await releaseSettledRunArtefacts(sweepDeps)
-    } catch (error) {
-      logger.warn('pipeline schedule sweep failed', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
+  const sweepDeps = {
+    getSession: async () => {
+      throw new Error('A pipeline sweep must not require a human session.')
+    },
+    connect: defaultConnect,
   }
+
+  const tick = createPipelineSchedulerTick([
+    {
+      name: 'sweepPipelines',
+      run: async () => void (await sweepPipelines(deps)),
+    },
+    {
+      name: 'expirePipelinePrompts',
+      run: async () => void (await expirePipelinePrompts(sweepDeps)),
+    },
+    {
+      name: 'wakeRemoteJobRuns',
+      run: async () =>
+        void (await wakeRemoteJobRuns(
+          defaultConnect,
+          (await import('./pipeline-hpc-deps.server')).realRemoteJobDeps,
+        )),
+    },
+    {
+      name: 'releaseSettledRunArtefacts',
+      run: async () => void (await releaseSettledRunArtefacts(sweepDeps)),
+    },
+  ])
 
   const first = setTimeout(() => void tick(), 5_000)
   first.unref()

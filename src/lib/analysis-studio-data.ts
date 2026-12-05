@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJsonObject } from '#/lib/json'
 
 import { createDataClient, DataClientError } from './data-client'
 import type { DataClient } from './data-client'
@@ -250,7 +251,7 @@ export async function createAnalysisView(
 ): Promise<AnalysisViewWire> {
   const created = await client.insert<AnalysisViewWire | AnalysisViewWire[]>(
     'analysis_views',
-    z.record(z.string(), z.json()).parse({
+    toJsonObject({
       workspace_id: workspaceId,
       owner_user_id: userId,
       name: input.name,
@@ -271,7 +272,7 @@ export async function updateAnalysisView(
   const updated = await client.patch<AnalysisViewWire>(
     'analysis_views',
     `?id=eq.${encodeURIComponent(id)}`,
-    z.record(z.string(), z.json()).parse({
+    toJsonObject({
       name: input.name,
       charts: input.charts,
       source_revisions: input.source_revisions,

@@ -15,6 +15,18 @@ import { logger } from './logger'
 export const EMBEDDING_SWEEP_DOCUMENTS = 25
 const SWEEP_INTERVAL_MS = 60_000
 const MAX_BATCHES_PER_SWEEP = 20
+const DEFAULT_BACKOFF_MS = 5 * 60_000
+
+// Workspaces whose provider just failed, keyed to the time they may be tried
+// again. In-memory per process: enough to stop one broken provider starving
+// every healthy workspace behind it.
+const workspaceBackoffUntil = new Map<string, number>()
+
+export interface EmbeddingBackoffOptions {
+  backoff?: Map<string, number>
+  backoffMs?: number
+  now?: () => number
+}
 
 export interface EmbeddingConnection {
   query: <T extends QueryResultRow>(
@@ -116,9 +128,16 @@ export async function usableWorkspaces(
 export async function sweepEmbeddingsBatch(
   conn: EmbeddingConnection,
   profiles: readonly ProviderProfile[],
-  options: { limit?: number; embed?: EmbedFn; deps?: ProviderDeps } = {},
+  options: {
+    limit?: number
+    embed?: EmbedFn
+    deps?: ProviderDeps
+  } & EmbeddingBackoffOptions = {},
 ): Promise<EmbeddingSweepResult> {
   const embed = options.embed ?? embedTexts
+  const backoff = options.backoff ?? workspaceBackoffUntil
+  const backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS
+  const now = (options.now ?? Date.now)()
 
   const result: EmbeddingSweepResult = {
     workspaces: 0,
@@ -131,6 +150,12 @@ export async function sweepEmbeddingsBatch(
   }
 
   const usable = await usableWorkspaces(conn, profiles)
+
+  for (const [workspaceId, until] of backoff) {
+    if (until <= now) backoff.delete(workspaceId)
+    else usable.delete(workspaceId)
+  }
+
   result.workspaces = usable.size
 
   if (usable.size === 0) return result
@@ -213,21 +238,24 @@ export async function sweepEmbeddingsBatch(
           [row.object_type, row.object_id],
         )
 
-        for (const [index, chunk] of chunks.entries()) {
+        if (chunks.length > 0) {
           await conn.query(
             `INSERT INTO api.search_embeddings
                (workspace_id, object_type, object_id, chunk_no, chunk_text,
                 text_hash, model_id, embedding)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::extensions.vector)`,
+             SELECT $1::uuid, $2::text, $3::uuid, u.chunk_no, u.chunk_text,
+                    $4::text, $5::text, u.embedding::extensions.vector
+               FROM unnest($6::int[], $7::text[], $8::text[])
+                 AS u(chunk_no, chunk_text, embedding)`,
             [
               row.workspace_id,
               row.object_type,
               row.object_id,
-              chunk.chunkNo,
-              chunk.text,
               hash,
               modelId,
-              vectorLiteral(vectors[index]),
+              chunks.map((chunk) => chunk.chunkNo),
+              chunks.map((chunk) => chunk.text),
+              chunks.map((_, index) => vectorLiteral(vectors[index])),
             ],
           )
         }
@@ -243,6 +271,7 @@ export async function sweepEmbeddingsBatch(
     } catch (error) {
       result.failed += 1
       broken.add(row.workspace_id)
+      backoff.set(row.workspace_id, now + backoffMs)
       logger.warn('embedding sweep could not read an object', {
         workspace_id: row.workspace_id,
         object_type: row.object_type,
@@ -264,7 +293,7 @@ export async function sweepEmbeddings(
     maxBatches?: number
     embed?: EmbedFn
     deps?: ProviderDeps
-  } = {},
+  } & EmbeddingBackoffOptions = {},
 ): Promise<EmbeddingSweepResult> {
   const total: EmbeddingSweepResult = {
     workspaces: 0,
@@ -281,7 +310,7 @@ export async function sweepEmbeddings(
   for (let batch = 0; batch < (options.maxBatches ?? MAX_BATCHES_PER_SWEEP);) {
     batch += 1
     const done = await sweepEmbeddingsBatch(conn, profiles, options)
-    total.workspaces = done.workspaces
+    total.workspaces = Math.max(total.workspaces, done.workspaces)
 
     for (const key of [
       'scanned',
@@ -294,7 +323,13 @@ export async function sweepEmbeddings(
       total[key] += done[key]
     }
 
-    if (done.scanned < limit || done.failed > 0) break
+    // Failed workspaces are backed off, so each batch either drops one or
+    // makes progress; stop once nothing usable remains or a batch is short.
+    if (done.workspaces === 0) break
+
+    if (done.scanned < limit && done.failed === 0) break
+
+    if (done.embedded === 0 && done.unchanged === 0 && done.failed === 0) break
   }
 
   return total

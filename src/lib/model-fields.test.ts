@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createDataClient } from './data-client'
 import { pipelineJsonObjectSchema } from './pipelines/types'
 import {
+  configureModelFieldSemantics,
   createModelFieldWithSemantics,
   displayModelFieldValue,
   fetchModelFields,
@@ -192,6 +193,49 @@ describe('model field semantics flow', () => {
         storageUnit: 'mg/mL',
       },
       p_cardinality: 'one',
+    })
+  })
+})
+
+describe('configureModelFieldSemantics', () => {
+  it('tolerates undefined optional semantics instead of throwing', async () => {
+    const bodies: unknown[] = []
+
+    const client = createDataClient(async (input, init) => {
+      const request = new Request(
+        new URL(
+          input instanceof Request ? input.url : input,
+          'http://localhost',
+        ),
+        init,
+      )
+
+      bodies.push(await request.json())
+
+      return Response.json({})
+    })
+
+    await configureModelFieldSemantics(client, 'definition-1', {
+      quantity: {
+        kind: 'concentration',
+        dimension: 'mass/volume',
+        storageUnit: 'mg/mL',
+        preferredDisplayUnit: undefined,
+      },
+      cardinality: 'one',
+      categorySource: null,
+      relationship: null,
+    })
+    expect(bodies[0]).toEqual({
+      p_definition_id: 'definition-1',
+      p_quantity: {
+        kind: 'concentration',
+        dimension: 'mass/volume',
+        storageUnit: 'mg/mL',
+      },
+      p_cardinality: 'one',
+      p_category_source: null,
+      p_relationship: null,
     })
   })
 })

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { toJsonObject } from '#/lib/json'
 
 import { AI_CONTEXT_VERSION } from './ai-context'
 import type { AiContextEnvelope } from './ai-context'
@@ -211,9 +211,11 @@ export async function acceptTextDraft(
     expectedStructureVersion?: number
   },
 ): Promise<InsertBlockResult> {
+  const payload = toJsonObject(args.proposal.block.payload)
+
   const validation = validateBlock({
     type: args.proposal.block.type,
-    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
+    payload,
   })
 
   if (!validation.ok) {
@@ -225,7 +227,7 @@ export async function acceptTextDraft(
   return insertBlock(client, {
     recordId: args.recordId,
     type: args.proposal.block.type,
-    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
+    payload,
     afterBlockId: args.afterBlockId,
     expectedStructureVersion: args.expectedStructureVersion,
   })

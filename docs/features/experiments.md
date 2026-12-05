@@ -1,12 +1,13 @@
 ---
 title: Experiments
 description: Experiment parts, readiness, blockers, reviews and approvals.
-features:
-  - experiments
-  - experiment-edits
-  - blockers
-  - submit-readiness
-  - approvals
+search:
+  tags:
+    - experiments
+    - experiment-edits
+    - blockers
+    - submit-readiness
+    - approvals
 ---
 
 # Experiments

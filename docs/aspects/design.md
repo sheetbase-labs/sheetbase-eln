@@ -24,7 +24,7 @@ before legibility; use progressive disclosure rather than giant forms.
 
 ## Where to read next
 
-- [`knowledge/DESIGN.md`](../knowledge/DESIGN.md) — the full visual language.
+- [`knowledge/DESIGN.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/DESIGN.md) — the full visual language.
 - [`development/sheetbase-components.md`](../development/sheetbase-components.md)
   — the shared kit.
 - The product-design workflow lives in the version-pinned `.agent/design`

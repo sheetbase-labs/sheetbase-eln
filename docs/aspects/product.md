@@ -30,7 +30,7 @@ establish intent; neither settles acceptance by itself.
 
 ## Read next
 
-- [`knowledge/PRODUCT.md`](../knowledge/PRODUCT.md) — users, jobs, principles
+- [`knowledge/PRODUCT.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/PRODUCT.md) — users, jobs, principles
   and the product boundary.
-- [`knowledge/product/`](../knowledge/product/) — the thesis and core concepts.
+- [`knowledge/product/`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/knowledge/product/) — the thesis and core concepts.
 - [Data and evidence](data-and-evidence.md) — the object model and acts.

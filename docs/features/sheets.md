@@ -1,9 +1,10 @@
 ---
 title: Sheets
 description: Sheet definitions and instances, composition, formulas and write-back.
-features:
-  - sheet-cards
-  - sheet-composition
+search:
+  tags:
+    - sheet-cards
+    - sheet-composition
 ---
 
 # Sheets

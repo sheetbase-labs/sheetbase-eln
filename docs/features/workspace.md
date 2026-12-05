@@ -1,10 +1,11 @@
 ---
 title: Workspace
 description: Workspace setup, settings and backups.
-features:
-  - workspace
-  - workspace-settings
-  - backups
+search:
+  tags:
+    - workspace
+    - workspace-settings
+    - backups
 ---
 
 # Workspace

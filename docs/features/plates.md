@@ -1,10 +1,11 @@
 ---
 title: Plates and instruments
 description: Plate runs, assay setup, reader files, liquid handling and instruments.
-features:
-  - plate-assays
-  - plate-runs
-  - instrument-setup
+search:
+  tags:
+    - plate-assays
+    - plate-runs
+    - instrument-setup
 ---
 
 # Plates and instruments

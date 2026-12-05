@@ -118,7 +118,7 @@
     "@sheetbase-labs/sheetbase-advanced-search": "0.12.3",
     "@sheetbase-labs/sheetbase-explorer": "0.12.3",
     "@sheetbase-labs/sheetbase-shared": "0.12.3",
-    "@sheetbase-labs/sheetbase-table": "0.12.3",
+    "@sheetbase-labs/sheetbase-table": "0.12.5",
     "@t3-oss/env-core": "^0.13.11",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.1.18",

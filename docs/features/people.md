@@ -1,9 +1,10 @@
 ---
 title: People
 description: Members, invitations, groups, clients and the client portal.
-features:
-  - people
-  - people-admin
+search:
+  tags:
+    - people
+    - people-admin
 ---
 
 # People

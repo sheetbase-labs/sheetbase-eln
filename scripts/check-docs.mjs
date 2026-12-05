@@ -68,7 +68,7 @@ for (const file of filesIn(FEATURES)) {
   if (!meta.description) fail(`docs/features/${file} has no description.`)
 
   const block = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? ''
-  const list = /^features:\s*\n((?:\s+-\s+.+\n?)+)/m.exec(block)?.[1] ?? ''
+  const list = /^search:\n {2}tags:\n((?: {4}- .+\n?)+)/m.exec(block)?.[1] ?? ''
 
   const names = [...list.matchAll(/^\s+-\s+(.+)$/gm)].map((match) =>
     match[1].trim(),

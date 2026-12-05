@@ -1,11 +1,12 @@
 ---
 title: Datasets
 description: Typed tables, schema versions, snapshots, measurement tables and intake.
-features:
-  - datasets
-  - dataset-cards
-  - measurement-results
-  - data-in
+search:
+  tags:
+    - datasets
+    - dataset-cards
+    - measurement-results
+    - data-in
 ---
 
 # Datasets

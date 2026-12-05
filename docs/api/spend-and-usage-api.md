@@ -17,7 +17,7 @@ Two scopes cover this area:
   permission.
 
 The full request and response shapes are in
-[`openapi/external-api-v0.json`](openapi/external-api-v0.json).
+`openapi/external-api-v0.json`.
 
 Money is kept per currency. There are no exchange rates, so a lab buying in
 two currencies sees two totals.

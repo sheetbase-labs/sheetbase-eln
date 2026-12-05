@@ -1,10 +1,11 @@
 ---
 title: Analysis
 description: Saved analyses, charts, statistics, curve fitting and reports.
-features:
-  - analysis-cards
-  - results-analysis
-  - reports
+search:
+  tags:
+    - analysis-cards
+    - results-analysis
+    - reports
 ---
 
 # Analysis

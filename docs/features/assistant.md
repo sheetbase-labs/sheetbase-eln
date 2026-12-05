@@ -1,13 +1,14 @@
 ---
 title: Assistant and agents
 description: Chat, cards, plans, undo, preferences and agent permissions.
-features:
-  - assistant-conversations
-  - ai-preferences
-  - ai-undo
-  - plans
-  - contract-cards
-  - agent-policies
+search:
+  tags:
+    - assistant-conversations
+    - ai-preferences
+    - ai-undo
+    - plans
+    - contract-cards
+    - agent-policies
 ---
 
 # Assistant and agents

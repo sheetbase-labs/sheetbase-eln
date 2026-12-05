@@ -1,3 +1,7 @@
+import {
+  isWorkspaceStaffRole,
+  isWorkspaceWriterRole,
+} from '#/lib/workspace-roles'
 import { z } from 'zod'
 
 import { defaultGateCheckDeps, runGateCheck } from './gate-check.server'
@@ -131,7 +135,8 @@ export async function handleExtensionData(
   if (!session) return refuse(401, 'Sign in to use plugins.')
   const member = await deps.getMember(session.user.id)
 
-  if (!member) return refuse(403, 'You need a workspace to use plugins.')
+  if (!member || !isWorkspaceStaffRole(member.role))
+    return refuse(403, 'You need a workspace to use plugins.')
   let raw: unknown
   let size = 0
 
@@ -188,7 +193,7 @@ export async function handleExtensionData(
   try {
     switch (body.kind) {
       case 'import': {
-        if (member.role === 'viewer')
+        if (!isWorkspaceWriterRole(member.role))
           return refuse(403, 'Importing needs a workspace you can edit.')
 
         const table = await runExtensionImporter(
@@ -205,7 +210,7 @@ export async function handleExtensionData(
       }
 
       case 'instrument-parse': {
-        if (member.role === 'viewer')
+        if (!isWorkspaceWriterRole(member.role))
           return refuse(403, 'Importing needs a workspace you can edit.')
 
         return reply(
@@ -249,7 +254,7 @@ export async function handleExtensionData(
           ),
         )
       case 'connector': {
-        if (member.role === 'viewer')
+        if (!isWorkspaceWriterRole(member.role))
           return refuse(403, 'Importing needs a workspace you can edit.')
 
         const table = await runExtensionConnector(
@@ -279,7 +284,7 @@ export async function handleExtensionData(
           ),
         )
       case 'publish': {
-        if (member.role === 'viewer')
+        if (!isWorkspaceWriterRole(member.role))
           return refuse(403, 'Sending data out needs a workspace you can edit.')
 
         return reply(
@@ -323,7 +328,7 @@ export async function handleExtensionData(
           ),
         })
       case 'gate-check': {
-        if (member.role === 'viewer')
+        if (!isWorkspaceWriterRole(member.role))
           return refuse(403, 'Running a check needs a workspace you can edit.')
 
         return reply(

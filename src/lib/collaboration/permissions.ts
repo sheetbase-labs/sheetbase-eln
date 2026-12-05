@@ -1,3 +1,5 @@
+import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
+
 export type RoomScope = 'room:read' | 'room:write'
 
 export type RoomPermissions = readonly RoomScope[]
@@ -11,16 +13,6 @@ export type WorkspaceRole =
   | 'analyst'
   | 'reviewer'
   | 'viewer'
-
-const WRITER_ROLES: ReadonlySet<string> = new Set([
-  'owner',
-  'admin',
-  'member',
-  'steward',
-  'scientist',
-  'analyst',
-  'reviewer',
-])
 
 export type ObjectAccessState = 'writable' | 'read_only'
 
@@ -38,7 +30,7 @@ export function roomPermissionsForRole(
     return READ_ONLY_ROOM_SCOPES
   }
 
-  if (!WRITER_ROLES.has(role)) return []
+  if (!isWorkspaceWriterRole(role)) return []
 
   return ['room:write']
 }

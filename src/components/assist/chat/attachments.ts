@@ -137,17 +137,17 @@ export async function addChatFiles(
   workspaceId: string,
   dropped: File[],
 ): Promise<void> {
+  const state = get(key)
+  const accepted: File[] = []
+  let tooMany = false
+
   for (const file of dropped) {
-    const state = get(key)
-
-    if (state.files.length + state.reading.length >= ATTACHMENT_MAX_FILES) {
-      set(key, {
-        error: t('features.labFiles.attach.tooMany', {
-          count: ATTACHMENT_MAX_FILES,
-        }),
-      })
-
-      return
+    if (
+      state.files.length + state.reading.length + accepted.length >=
+      ATTACHMENT_MAX_FILES
+    ) {
+      tooMany = true
+      break
     }
 
     if (file.size > ATTACHMENT_MAX_BYTES) {
@@ -157,28 +157,53 @@ export async function addChatFiles(
           message: t('features.labFiles.attach.tooBig'),
         }),
       })
+
       continue
     }
 
-    set(key, { reading: [...state.reading, file.name], error: null })
+    accepted.push(file)
+  }
 
-    try {
-      const attachment = await readOne(workspaceId, file)
-      const now = get(key)
+  if (tooMany) {
+    set(key, {
+      error: t('features.labFiles.attach.tooMany', {
+        count: ATTACHMENT_MAX_FILES,
+      }),
+    })
+  } else if (accepted.length) {
+    set(key, {
+      reading: [...state.reading, ...accepted.map((file) => file.name)],
+      error: null,
+    })
+  }
 
+  const results: Array<
+    { file: File; attachment: ChatAttachment } | { file: File; error: unknown }
+  > = await Promise.all(
+    accepted.map(async (file) => {
+      try {
+        return { file, attachment: await readOne(workspaceId, file) }
+      } catch (error) {
+        return { file, error }
+      }
+    }),
+  )
+
+  for (const result of results) {
+    const now = get(key)
+
+    if ('attachment' in result) {
       set(key, {
-        files: [...now.files, attachment],
-        unsent: [...now.unsent, attachment.id],
-        reading: now.reading.filter((name) => name !== file.name),
+        files: [...now.files, result.attachment],
+        unsent: [...now.unsent, result.attachment.id],
+        reading: now.reading.filter((name) => name !== result.file.name),
       })
-    } catch (error) {
-      const now = get(key)
-
+    } else {
       set(key, {
-        reading: now.reading.filter((name) => name !== file.name),
+        reading: now.reading.filter((name) => name !== result.file.name),
         error: t('features.labFiles.attach.failed', {
-          name: file.name,
-          message: error instanceof Error ? error.message : '',
+          name: result.file.name,
+          message: result.error instanceof Error ? result.error.message : '',
         }),
       })
     }

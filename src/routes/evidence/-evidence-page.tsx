@@ -2,7 +2,7 @@ import { t } from '#/copy'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   PageHeader,
@@ -417,6 +417,7 @@ export function EvidencePage() {
     (signatureRows.data ?? []).some((row) => row.revision_id === revisionId)
 
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [amendOpen, setAmendOpen] = useState(false)
   const [note, setNote] = useState('')
   const [exporting, setExporting] = useState(false)
@@ -428,6 +429,12 @@ export function EvidencePage() {
         note: note.trim() || undefined,
       }),
     onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'evidence', revisionId],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: signatureQueryKeys.forRecord(recordId),
+      })
       setAmendOpen(false)
       setNote('')
       toast(t('notebook.evidencePage.amendmentStarted'), {
@@ -439,11 +446,11 @@ export function EvidencePage() {
       })
     },
 
-    onError: (error: unknown) => {
+    onError: (cause: unknown) => {
       toast.error(t('notebook.evidencePage.couldNotAmend'), {
         description:
-          error instanceof Error
-            ? error.message
+          cause instanceof Error
+            ? cause.message
             : t('notebook.evidencePage.theDatabaseRefusedItDescription'),
       })
     },

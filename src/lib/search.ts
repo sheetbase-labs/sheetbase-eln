@@ -11,6 +11,8 @@ import { andFilters, decodeFilter, filterToRpc } from '#/lib/search-filter'
 import type { FilterParam, SearchSort } from '#/lib/search-filter'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 import { now as appNow } from '#/lib/clock'
+import { pipelineJsonObjectSchema } from './pipelines/types'
+import { toJson } from '#/lib/json'
 
 export interface SearchResultWire {
   result_type: string
@@ -500,7 +502,7 @@ const GROUP_OBJECT_TYPES = new Map<string, string[]>([
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-export function parseSearchDay(value: unknown): string | undefined {
+export function parseSearchDay<Value>(value: Value): string | undefined {
   const day = z.string().safeParse(value)
 
   if (!day.success || !DAY_PATTERN.test(day.data)) return undefined
@@ -818,13 +820,19 @@ function extractFromArrayField(
       // SAFETY: Only object/array membership is checked; payload field values remain raw, just as NotebookBlock's boundary contract specifies. Each requested key is decoded below, not the whole object.
       const obj = item as NotebookBlock['payload']
 
-      const text = keys
-        .flatMap((k) => {
-          if (!z.string().safeParse(obj[k]).success) return []
-          const value = obj[k]
+      const parts = keys.flatMap((k) => {
+        const checked = z.string().safeParse(obj[k])
 
-          return value ? [value] : []
-        })
+        if (!checked.success) return []
+        const value = obj[k]
+
+        return value ? [value] : []
+      })
+
+      const text = z
+        .array(nativeTextInput)
+        .parse(parts)
+        .map((part) => String(part))
         .join(' ')
 
       return text ? [text] : []
@@ -832,17 +840,37 @@ function extractFromArrayField(
     .join(' ')
 }
 
-export function extractAllStrings(value: unknown): string {
+const nativeTextInput = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.custom<{ toString: () => string }>((value) => value instanceof Object),
+])
+
+const objectValueInput = z.custom<object>(
+  (value) => value instanceof Object && !(value instanceof Function),
+)
+
+export function extractAllStrings<Value>(value: Value): string {
   if (value === null || value === undefined) return ''
 
-  if (typeof value === 'string') return value
+  const text = z.string().safeParse(value)
 
-  if (Array.isArray(value)) {
-    return value.map(extractAllStrings).filter(Boolean).join(' ')
+  if (text.success) return text.data
+
+  const list = z.array(z.unknown()).safeParse(value)
+
+  if (list.success) {
+    return list.data.map(extractAllStrings).filter(Boolean).join(' ')
   }
 
-  if (typeof value === 'object') {
-    return Object.values(value).map(extractAllStrings).filter(Boolean).join(' ')
+  const record = objectValueInput.safeParse(value)
+
+  if (record.success) {
+    return Object.values(record.data)
+      .map(extractAllStrings)
+      .filter(Boolean)
+      .join(' ')
   }
 
   return ''
@@ -855,7 +883,10 @@ export function executeSearch(
   const args = buildSearchRpcArgs(filters)
 
   return client
-    .rpc<SearchResultWire | SearchResultWire[]>('search', args)
+    .rpc<SearchResultWire | SearchResultWire[]>(
+      'search',
+      pipelineJsonObjectSchema.parse(toJson(args)),
+    )
     .then((raw) => {
       const rows = Array.isArray(raw) ? raw : [raw]
 
@@ -1418,14 +1449,19 @@ export function saveSearchOnAccount(
     ),
   )
 
-  return client.rpc<SavedSearchWire | SavedSearchWire[]>('save_search', {
-    p_name: name.trim(),
-    p_query: search.q.trim(),
-    p_facets: facetsOfSearch(search),
-    p_visibility: visibility,
+  return client.rpc<SavedSearchWire | SavedSearchWire[]>(
+    'save_search',
+    pipelineJsonObjectSchema.parse(
+      toJson({
+        p_name: name.trim(),
+        p_query: search.q.trim(),
+        p_facets: facetsOfSearch(search),
+        p_visibility: visibility,
 
-    p_arguments: args,
-  })
+        p_arguments: args,
+      }),
+    ),
+  )
 }
 
 export function touchSavedSearch(
@@ -1526,7 +1562,10 @@ export function fetchSearchFacets(
   } = buildSearchRpcArgs(filters)
 
   return client
-    .rpc<SearchFacetWire[] | SearchFacetWire>('search_facets', args)
+    .rpc<SearchFacetWire[] | SearchFacetWire>(
+      'search_facets',
+      pipelineJsonObjectSchema.parse(toJson(args)),
+    )
     .then((raw) =>
       (Array.isArray(raw) ? raw : [raw]).map((row) => ({
         group: searchResultGroup({

@@ -759,6 +759,8 @@
 .mx-peek {
   position: fixed;
   z-index: 55;
+  margin: 0;
+  padding: 0;
   width: 400px;
   max-width: calc(100vw - 16px);
   display: flex;

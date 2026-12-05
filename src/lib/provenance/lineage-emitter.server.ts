@@ -310,11 +310,11 @@ function secretKey(): Buffer {
   return deriveConnectorSecretKey(env.BETTER_AUTH_SECRET)
 }
 
-export async function sendToTarget(
+export async function sendToTarget<Body>(
   target: Pick<TargetRow, 'endpoint_url' | 'auth_header_name'>,
   sealedSecret: string | null,
 
-  body: unknown,
+  body: Body,
   doFetch: typeof fetch = fetch,
 ): Promise<number> {
   const headers: RequestInit['headers'] = { 'content-type': 'application/json' }

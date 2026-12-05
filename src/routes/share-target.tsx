@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
@@ -12,7 +12,11 @@ import type { PickerOption } from '#/components/record-picker/entity-picker'
 import { recordSearch } from '#/components/record-picker/entity-options'
 import { uploadFileToExperiment } from '#/lib/experiment-files'
 import { insertBlock } from '#/lib/notebook-mutations'
-import { fetchRecord, notebookDataClient } from '#/lib/notebook-data'
+import {
+  fetchRecord,
+  notebookDataClient,
+  notebookQueryKeys,
+} from '#/lib/notebook-data'
 import {
   clearSharedFiles,
   onLaunchedWithFiles,
@@ -74,6 +78,7 @@ const sharedFile = (file: File): SharedFile => ({
 })
 
 function ShareTargetPage() {
+  const queryClient = useQueryClient()
   const shared = Route.useSearch()
   const navigate = Route.useNavigate()
   const [files, setFiles] = useState<SharedFile[]>([])
@@ -104,13 +109,17 @@ function ShareTargetPage() {
 
       if (!record?.projectId) throw new Error(t('pwa.shareTarget.failed'))
 
-      for (const { file } of files) {
-        await uploadFileToExperiment(notebookDataClient, {
-          projectId: record.projectId,
-          experimentId: record.id,
-          file,
-        })
-      }
+      const projectId = record.projectId
+
+      await Promise.all(
+        files.map(({ file }) =>
+          uploadFileToExperiment(notebookDataClient, {
+            projectId,
+            experimentId: record.id,
+            file,
+          }),
+        ),
+      )
 
       if (note) {
         await insertBlock(notebookDataClient, {
@@ -134,6 +143,14 @@ function ShareTargetPage() {
       return record
     },
     onSuccess: (record) => {
+      void Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.record(record.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.blocks(record.id),
+        }),
+      ])
       toast(t('pwa.shareTarget.added', { identifier: record.identifier }))
       void navigate({
         to: '/experiments/$expId',

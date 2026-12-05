@@ -4,6 +4,8 @@ import { toReagentFromWire } from '#/lib/reagent-data'
 import type { Reagent } from '#/lib/reagent-data'
 import type { RecordWire } from '#/lib/notebook-data'
 import { now as appNow } from '#/lib/clock'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export interface SolutionIngredient {
   recordId: string
@@ -45,7 +47,7 @@ export function prepareSolution(
     p_lot: input.lot,
     p_quantity: input.quantity,
     p_unit: input.unit ?? null,
-    p_ingredients: input.ingredients,
+    p_ingredients: pipelineJsonValueSchema.parse(toJson(input.ingredients)),
     p_expiry: input.expiry || null,
     p_storage: input.storage || null,
     p_note: input.note || null,

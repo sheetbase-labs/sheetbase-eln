@@ -61,11 +61,19 @@ export function csvNameFor(filename: string): string {
   return `${dot > 0 ? filename.slice(0, dot) : filename}.csv`
 }
 
+const pluginParametersSchema = z.record(z.string(), z.unknown())
+
+type PluginParameters = z.infer<typeof pluginParametersSchema>
+
+const pluginRequestSchema = z.looseObject({ kind: z.string() })
+
+type PluginRequest = z.input<typeof pluginRequestSchema>
+
 const stringValue = z.string()
 const numberValue = z.number()
 const booleanValue = z.boolean()
 
-async function post<T>(body: unknown): Promise<T> {
+async function post<T>(body: PluginRequest): Promise<T> {
   const response = await fetch('/api/plugins/data', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -186,7 +194,7 @@ export async function pullWithConnector(args: {
   connectorId: string
   name: string
 
-  parameters: Record<string, unknown>
+  parameters: PluginParameters
   settings: Record<string, string>
 }): Promise<File> {
   const table = await post<PluginTable>({

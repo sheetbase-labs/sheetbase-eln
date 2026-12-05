@@ -43,6 +43,7 @@ import {
   REMOTE_SECRET_RE,
 } from '#/lib/pipelines/remote/settings'
 import type { HpcSettings } from '#/lib/pipelines/remote/client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
 const client = createDataClient()
@@ -75,6 +76,27 @@ const hpcSettings = z.object({
 
 const WEB_ADDRESS = /^https:\/\/[^\s/@?#]+(\/[^\s?#]*)?$/
 const HPC_ADDRESS = /^https?:\/\/[^\s/@?#]+(\/[^\s?#]*)?$/
+
+function hpcSettingsWire(settings: HpcSettings): JsonObject {
+  const queues = settings.queues.map((queue) => {
+    const wire: JsonObject = { name: queue.name }
+
+    if (queue.maxMinutes !== undefined) wire.maxMinutes = queue.maxMinutes
+
+    return wire
+  })
+
+  const wire: JsonObject = {
+    scheduler: settings.scheduler,
+    user: settings.user,
+    queues,
+  }
+
+  if (settings.callbackUrl !== undefined)
+    wire.callbackUrl = settings.callbackUrl
+
+  return wire
+}
 
 const KEY = ['pipeline-connections'] as const
 
@@ -249,7 +271,7 @@ function useConnectionActions({
           p_name: form.name,
           p_base_url: form.address,
           p_description: form.description,
-          p_settings: form.settings ?? undefined,
+          p_settings: form.settings ? hpcSettingsWire(form.settings) : null,
         })
       else
         await client.rpc('create_pipeline_connection', {
@@ -259,7 +281,7 @@ function useConnectionActions({
           p_base_url: form.address,
           p_description: form.description || null,
           p_kind: form.kind,
-          p_settings: form.settings ?? undefined,
+          p_settings: form.settings ? hpcSettingsWire(form.settings) : null,
         })
     },
     onSuccess: async () => {
@@ -270,22 +292,28 @@ function useConnectionActions({
   })
 
   const toggle = useMutation({
-    mutationFn: () =>
-      client.rpc('update_pipeline_connection', {
+    mutationFn: () => {
+      if (!connection) throw new Error('No pipeline connection selected.')
+
+      return client.rpc('update_pipeline_connection', {
         p_workspace_id: workspaceId,
-        p_connection_id: connection?.id,
-        p_status: connection?.status === 'active' ? 'off' : 'active',
-      }),
+        p_connection_id: connection.id,
+        p_status: connection.status === 'active' ? 'off' : 'active',
+      })
+    },
     onSuccess: refresh,
     onError: (cause) => onError(message(cause)),
   })
 
   const remove = useMutation({
-    mutationFn: () =>
-      client.rpc('delete_pipeline_connection', {
+    mutationFn: () => {
+      if (!connection) throw new Error('No pipeline connection selected.')
+
+      return client.rpc('delete_pipeline_connection', {
         p_workspace_id: workspaceId,
-        p_connection_id: connection?.id,
-      }),
+        p_connection_id: connection.id,
+      })
+    },
     onSuccess: async () => {
       await refresh()
       onClose()

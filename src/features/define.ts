@@ -57,12 +57,12 @@ export interface FeatureAssistant<
   TAction extends { kind: string } = { kind: string },
   TTool extends string = string,
 > {
-  isAction(action: { kind: string }): action is TAction
+  readonly isAction: (action: { kind: string }) => action is TAction
 
-  run(
+  readonly run: (
     client: DataClient,
     action: TAction,
-  ): Promise<FeatureActionResult | undefined | void>
+  ) => Promise<FeatureActionResult | undefined | void>
 
   readonly cardWords: Readonly<Record<TAction['kind'], string>>
 

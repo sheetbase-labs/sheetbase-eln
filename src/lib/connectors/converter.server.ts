@@ -44,22 +44,22 @@ function converterSource(): Promise<string> {
 const textSchema = z.string().catch('')
 const objectSchema = pipelineJsonObjectSchema.catch({})
 
-function fail(error: unknown): never {
-  if (error instanceof ConverterError) throw error
+function fail(cause: unknown): never {
+  if (cause instanceof ConverterError) throw cause
 
-  if (error instanceof PipelinePythonError) {
+  if (cause instanceof PipelinePythonError) {
     if (
-      error.code === 'runner_unavailable' ||
-      error.code === 'transform_timed_out'
+      cause.code === 'runner_unavailable' ||
+      cause.code === 'transform_timed_out'
     )
-      throw new ConverterError('converter_unavailable', error.message)
+      throw new ConverterError('converter_unavailable', cause.message)
 
-    if (error.code === 'input_too_large' || error.code === 'output_too_large')
-      throw new ConverterError('converter_too_large', error.message)
-    throw new ConverterError('converter_failed', cleanMessage(error.message))
+    if (cause.code === 'input_too_large' || cause.code === 'output_too_large')
+      throw new ConverterError('converter_too_large', cause.message)
+    throw new ConverterError('converter_failed', cleanMessage(cause.message))
   }
 
-  throw error
+  throw cause
 }
 
 function cleanMessage(message: string): string {

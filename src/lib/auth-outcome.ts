@@ -6,7 +6,7 @@ const authReplySchema = z.object({
   headers: z.instanceof(Headers).optional().catch(undefined),
 })
 
-export function authOutcome(returned: unknown): string {
+export function authOutcome<Value>(returned: Value): string {
   const reply = authReplySchema.safeParse(returned)
 
   if (!reply.success) return 'ok'

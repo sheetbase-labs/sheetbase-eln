@@ -19,7 +19,7 @@ export async function addRegistryLot<T>(
     projectId?: string
     title?: string
 
-    customFields?: Record<string, unknown>
+    customFields?: Record<string, z.core.util.JSONType>
   },
 ): Promise<T> {
   return client.rpc<T>('add_compound_lot', {

@@ -26,11 +26,11 @@ export function isTemplateBlockType(
   return narrativeTypes.has(type)
 }
 
-const payloadSchema = z.record(z.string(), z.unknown())
+const payloadSchema = z.record(z.string(), z.json())
 const nonEmptyText = z.string().trim().min(1)
-const listSchema = z.array(z.unknown())
+const listSchema = z.array(z.json())
 
-function asPayload(value: unknown): Payload | null {
+function asPayload<Value>(value: Value): Payload | null {
   const parsed = payloadSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
@@ -47,7 +47,7 @@ function textNode(text: string) {
 
 export function templateBlockOf(placement: {
   blockType: string
-  payload: Payload
+  payload: unknown
 }): TemplateBlock {
   const payload: Payload = asPayload(placement.payload) ?? {}
   const type = placement.blockType
@@ -314,7 +314,7 @@ export function duplicateTemplateBlock(
   return insertTemplateBlock(config, {
     id: newId,
     type: placement.blockType,
-    payload: structuredClone(placement.payload),
+    payload: asPayload(structuredClone(placement.payload)) ?? {},
     afterBlockId: id,
   })
 }

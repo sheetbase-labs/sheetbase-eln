@@ -27,7 +27,7 @@ import {
 } from './-instrument-summary-data'
 
 export const Route = createFileRoute('/instruments/$instrumentId')({
-  validateSearch: (search: Record<string, unknown>): InstrumentSearch => ({
+  validateSearch: (search): InstrumentSearch => ({
     record: search.record === '1' || search.record === 1 ? '1' : undefined,
   }),
   beforeLoad: async ({ context: rootContext, params, location }) => {
@@ -49,10 +49,16 @@ export const Route = createFileRoute('/instruments/$instrumentId')({
 })
 
 interface InstrumentSearch {
-  record?: '1'
+  record?: '1' | 1
 }
 
-function InstrumentPage() {
+export function InstrumentPage({
+  resolveUserNames,
+  search: providedSearch,
+}: {
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+  search?: { record?: '1' }
+} = {}) {
   const { instrumentId } = Route.useParams()
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
@@ -95,7 +101,9 @@ function InstrumentPage() {
     recordOpen,
   })
 
-  const { record: recordParam } = Route.useSearch()
+  const routeSearch = Route.useSearch()
+  const search = providedSearch ?? routeSearch
+  const { record: recordParam } = search
 
   useEffect(() => {
     if (recordParam === '1' && canCalibrate) setRecordOpen(true)
@@ -149,6 +157,8 @@ function InstrumentPage() {
       qualificationRows,
       members: members.data ?? [],
     }),
+    undefined,
+    resolveUserNames,
   )
 
   const calibrationColumns = calibrationColumnsOf(names.userLabel)

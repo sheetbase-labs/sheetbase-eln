@@ -7,11 +7,11 @@ export class ConnectorExecutionError extends Error {
   }
 }
 
-export function boundedErrorMessage(error: unknown): string {
-  if (error instanceof ConnectorExecutionError) return error.message
+export function boundedErrorMessage(cause: unknown): string {
+  if (cause instanceof ConnectorExecutionError) return cause.message
 
-  if (error instanceof Error) {
-    return error.message.split('\n')[0].slice(0, 500)
+  if (cause instanceof Error) {
+    return cause.message.split('\n')[0].slice(0, 500)
   }
 
   return 'The connector operation failed.'

@@ -4,6 +4,7 @@ import type { DataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { toRecord } from '#/lib/notebook-data'
 import { insertBlock } from '#/lib/notebook-mutations'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { isDuplicateLinkError } from '#/lib/scientific-records'
 import { pinProtocolReference } from '#/lib/protocol-materials'
 import type { BlockWire, NotebookRecord, RecordWire } from '#/lib/notebook-data'
@@ -35,14 +36,14 @@ export async function createBlankExperiment(
       p_title: title,
       p_status: 'draft',
       p_tags: [],
-      p_blocks: [
+      p_blocks: pipelineJsonValueSchema.parse([
         {
           type: 'rich_text',
           payload: EMPTY_RICH_TEXT_PAYLOAD,
           payload_schema_version: PAYLOAD_SCHEMA_VERSION,
           order: 1,
         },
-      ],
+      ]),
       p_properties: input.properties ?? {},
     },
   )
@@ -111,16 +112,18 @@ export async function applyExperimentSetup(
       `?source_record_id=eq.${encodeURIComponent(input.copyFromRecordId)}&link_type=in.(sample,material)&select=target_kind,target_identifier,link_type,target_record_id`,
     )
 
-    for (const link of links) {
-      await client.rpc('create_record_link', {
-        p_source_record_id: recordId,
-        p_target_kind: link.target_kind,
-        p_target_identifier: link.target_identifier,
-        p_link_type: link.link_type,
-        p_target_record_id: link.target_record_id,
-        p_label: null,
-      })
-    }
+    await Promise.all(
+      links.map((link) =>
+        client.rpc('create_record_link', {
+          p_source_record_id: recordId,
+          p_target_kind: link.target_kind,
+          p_target_identifier: link.target_identifier,
+          p_link_type: link.link_type,
+          p_target_record_id: link.target_record_id,
+          p_label: null,
+        }),
+      ),
+    )
   }
 }
 

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { JSONType } from 'zod'
 import type { SheetbaseField } from '@sheetbase-labs/sheetbase-shared'
 
 import { useFieldSources } from '#/components/search/use-search-fields'
@@ -77,7 +78,7 @@ function humanKey(key: string): string {
 }
 
 export function customValueFields(
-  rows: readonly (Readonly<Record<string, unknown>> | null | undefined)[],
+  rows: readonly (Readonly<Record<string, JSONType>> | null | undefined)[],
   prefix = 'fields.',
 ): SheetbaseField[] {
   const seen = new Map<string, SheetbaseField['dataType']>()
@@ -101,7 +102,7 @@ export function customValueFields(
 }
 
 export function customValueRecord(
-  values: Readonly<Record<string, unknown>> | null | undefined,
+  values: Readonly<Record<string, JSONType>> | null | undefined,
   prefix = 'fields.',
 ): FilterRecord {
   return Object.fromEntries(

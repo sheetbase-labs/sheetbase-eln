@@ -495,6 +495,10 @@ function S3SourcePanel({
     onSuccess: (page) => {
       setObjects((current) => [...current, ...page.objects])
       setContinuationToken(page.continuationToken)
+      queryClient.setQueryData(
+        ['connectors', 'source', 'discovery', connector.id],
+        page,
+      )
     },
   })
 
@@ -665,6 +669,11 @@ function PostgresSourcePanel({
           connectorId: connector.id,
           query: { schema: querySchema || undefined },
         }),
+      ),
+    onSuccess: (result) =>
+      queryClient.setQueryData(
+        ['connectors', 'source', 'discovery', connector.id],
+        result,
       ),
   })
 

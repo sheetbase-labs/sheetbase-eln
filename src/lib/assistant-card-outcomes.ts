@@ -42,7 +42,7 @@ export function resetCardOutcomes(): void {
 
 const savedOutputSchema = z.looseObject({ outcome: cardOutcomeSchema })
 
-export function outcomeFromOutput(output: unknown): CardOutcome | null {
+export function outcomeFromOutput<Value>(output: Value): CardOutcome | null {
   const parsed = savedOutputSchema.safeParse(output)
 
   return parsed.success ? parsed.data.outcome : null

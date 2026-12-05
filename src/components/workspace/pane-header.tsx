@@ -117,24 +117,15 @@ export function PaneHeader(props: PaneHeaderProps) {
           {parents.map((crumb) => (
             <span key={crumb.href ?? crumb.label} className="contents">
               {crumb.href ? (
-                <a
-                  href={crumb.href}
+                <button
+                  type="button"
                   className="mx-crumb is-link"
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return
-                    event.preventDefault()
-                    props.onCrumb(crumb.href!)
+                  onClick={() => {
+                    if (crumb.href) props.onCrumb(crumb.href)
                   }}
                 >
                   {crumb.label}
-                </a>
+                </button>
               ) : (
                 <span className="mx-crumb">{crumb.label}</span>
               )}

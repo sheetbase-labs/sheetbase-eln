@@ -44,11 +44,11 @@ function list<T>(value: readonly T[] | null | undefined): readonly T[] {
   return Array.isArray(value) ? value : []
 }
 
-function asRec(value: unknown): Rec | null {
+function asRec<Value>(value: Value): Rec | null {
   return recordSchema.safeParse(value).data ?? null
 }
 
-function isEmptyCell(value: unknown): boolean {
+function isEmptyCell<Value>(value: Value): boolean {
   if (value === null || value === undefined) return true
 
   return (
@@ -57,7 +57,7 @@ function isEmptyCell(value: unknown): boolean {
   )
 }
 
-function asNumber(value: unknown): number | null {
+function asNumber<Value>(value: Value): number | null {
   const stored = z.number().finite().safeParse(value).data
 
   if (stored !== undefined) return stored

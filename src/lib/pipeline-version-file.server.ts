@@ -109,7 +109,10 @@ export async function handleVersionFile(
   if (reading.success) {
     const { text, pipeline, pythonRuntime, sets } = reading.data
 
-    const names = typeof pipeline === 'string' ? [pipeline] : pipeline
+    const names = z
+      .union([z.string().transform((name) => [name]), z.array(z.string())])
+      .optional()
+      .parse(pipeline)
 
     const result = checkVersionFile(text, {
       pipeline: names,

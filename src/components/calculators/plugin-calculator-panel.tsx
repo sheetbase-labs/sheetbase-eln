@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import {
@@ -38,6 +37,12 @@ interface PluginRun {
   input: PluginInput
   output: PluginRunAnswer['output']
 }
+
+type PluginRunState =
+  | { status: 'idle' }
+  | { status: 'pending' }
+  | { status: 'error'; error: Error }
+  | { status: 'success'; data: PluginRun }
 
 function pluginAnswer(
   calculator: Calculator,
@@ -99,21 +104,33 @@ export function PluginCalculatorPanel({
   const [values, setValues] = useState<FieldValues>({})
   const active = calculators.find((c) => c.name === name) ?? calculators[0]
   const [missing, setMissing] = useState<string | null>(null)
+  const [run, setRun] = useState<PluginRunState>({ status: 'idle' })
 
-  const run = useMutation({
-    mutationFn: async (input: PluginInput) => ({
-      input,
-      ...(await runPluginCallable({
-        extensionKey: active.extensionKey,
-        itemId: active.id,
+  const runCalculator = async (input: PluginInput) => {
+    setRun({ status: 'pending' })
+
+    try {
+      const data = {
         input,
-      })),
-    }),
-    onSuccess: (data) => onAnswer(pluginAnswer(active, data)),
-  })
+        ...(await runPluginCallable({
+          extensionKey: active.extensionKey,
+          itemId: active.id,
+          input,
+        })),
+      }
+
+      setRun({ status: 'success', data })
+      onAnswer(pluginAnswer(active, data))
+    } catch (cause) {
+      setRun({
+        status: 'error',
+        error: cause instanceof Error ? cause : new Error(String(cause)),
+      })
+    }
+  }
 
   function forget() {
-    run.reset()
+    setRun({ status: 'idle' })
     onAnswer(null)
   }
 
@@ -127,11 +144,13 @@ export function PluginCalculatorPanel({
     }
 
     setMissing(null)
-    run.mutate(read.input)
+    void runCalculator(read.input)
   }
 
   const outputs = active.declaration.outputs
-  const result = run.data
+  const result = run.status === 'success' ? run.data : undefined
+  const error = run.status === 'error' ? run.error : undefined
+  const pending = run.status === 'pending'
 
   return (
     <div className="grid gap-3">
@@ -166,26 +185,22 @@ export function PluginCalculatorPanel({
         onChange={(next) => {
           setValues(next)
 
-          if (run.data) forget()
+          if (result) forget()
         }}
       />
       <div>
-        <Button
-          variant="secondary"
-          disabled={run.isPending}
-          onClick={calculate}
-        >
-          {run.isPending
+        <Button variant="secondary" disabled={pending} onClick={calculate}>
+          {pending
             ? t('calculators.plugin.calculating')
             : t('calculators.plugin.calculate')}
         </Button>
       </div>
-      {missing || run.error ? (
+      {missing || error ? (
         <p className="text-label text-danger-text" role="status">
           {missing
             ? t('calculators.plugin.needsInputs', { name: missing })
             : t('calculators.plugin.failed', {
-                reason: run.error?.message ?? '',
+                reason: error?.message ?? '',
               })}
         </p>
       ) : null}

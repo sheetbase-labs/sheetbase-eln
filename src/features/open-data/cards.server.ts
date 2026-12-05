@@ -14,7 +14,7 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 import { fetchModelFields } from '#/lib/model-fields'
 import { searchOntologyTerms } from '#/lib/ontology/ols'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   ONTOLOGY_LINK_TOOL,
   ONTOLOGY_UNLINK_TOOL,
@@ -107,7 +107,7 @@ async function findTarget(
 export async function buildOpenDataProposal(
   name: OpenDataProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
   search: typeof searchOntologyTerms = searchOntologyTerms,
 ): Promise<FeatureProposalOutcome> {

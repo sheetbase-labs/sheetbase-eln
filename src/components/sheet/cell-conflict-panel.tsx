@@ -12,6 +12,7 @@ import { formatCellValue } from '#/lib/format-numbers'
 import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
+import type { JsonValue } from '#/lib/workspace-admin'
 import {
   CONFLICT_REASON_MAX,
   parseEnteredValue,
@@ -30,7 +31,7 @@ export interface CellConflictPanelProps {
 
   cellLabel?: string
 
-  previousValue?: unknown
+  previousValue?: JsonValue
 
   unit?: string
   client?: DataClient

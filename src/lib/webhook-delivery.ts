@@ -2,6 +2,7 @@ import { Client } from 'pg'
 import { PooledClient } from '#/db/pool.server'
 import { isIP } from 'node:net'
 import { safeWebhookFetch } from './webhook-http.server'
+import type { z } from 'zod'
 
 import { env } from '#/env.server'
 import { logger } from '#/lib/logger'
@@ -143,7 +144,7 @@ export interface WebhookDeliveryRow {
   change_event_id: string
   event_type: string
 
-  payload: Record<string, unknown>
+  payload: Record<string, z.core.util.JSONType>
   body: string
   signature: string
   attempt: number
@@ -181,6 +182,13 @@ export interface DeliveryResult {
   errorMessage?: string
 }
 
+export type WebhookTransport = (
+  url: string,
+  init: RequestInit,
+) => Promise<Response>
+
+const sendWebhook: WebhookTransport = (url, init) => safeWebhookFetch(url, init)
+
 export async function attemptDelivery(
   url: string,
   body: string,
@@ -188,6 +196,7 @@ export async function attemptDelivery(
   timeoutMs: number = DELIVERY_TIMEOUT_MS,
   maxRedirects: number = 3,
   idempotencyKey?: string,
+  transport: WebhookTransport = sendWebhook,
 ): Promise<DeliveryResult> {
   const urlCheck = validateWebhookUrl(url)
 
@@ -214,7 +223,7 @@ export async function attemptDelivery(
       if (idempotencyKey) headers.set('x-sheetbase-event-id', idempotencyKey)
       headers.set('user-agent', 'Sheetbase-Webhook/1.0')
 
-      const response = await safeWebhookFetch(currentUrl, {
+      const response = await transport(currentUrl, {
         method: 'POST',
         headers,
         body,

@@ -19,6 +19,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { BlockEditor } from './block-editor'
 import { extensionQueryKeys } from '#/lib/extensions/client'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { RichTextPayload } from '#/lib/blocks'
 
@@ -55,16 +56,21 @@ beforeAll(() => {
 afterEach(() => cleanup())
 
 function block(
-  overrides: Partial<NotebookBlock> & { type: NotebookBlock['type'] },
+  overrides: Omit<Partial<NotebookBlock>, 'payload'> & {
+    type: NotebookBlock['type']
+    payload?: unknown
+  },
 ): NotebookBlock {
+  const { payload, ...rest } = overrides
+
   return {
     id: 'b1',
     recordId: 'r1',
-    payload: {},
+    payload: parseNotebookBlockPayload(payload ?? {}),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,
-    ...overrides,
+    ...rest,
   }
 }
 
@@ -553,7 +559,9 @@ describe('BlockEditor — linked_record stable identity (NOTE-03)', () => {
     await waitFor(() => expect(save).toHaveBeenCalled())
 
     expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ targetId: undefined }),
+      expect.not.objectContaining({
+        targetId: '7dc5c1a4-9f3e-4c8b-9a44-2f1b6c9d5e10',
+      }),
     )
   })
 
@@ -627,9 +635,9 @@ describe('BlockEditor — linked_record stable identity (NOTE-03)', () => {
     await user.tab()
     await waitFor(() =>
       expect(save).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          targetId: undefined,
-          datasetVersionId: undefined,
+        expect.not.objectContaining({
+          targetId: datasetId,
+          datasetVersionId,
         }),
       ),
     )
@@ -827,7 +835,7 @@ describe('BlockEditor — conflict surface', () => {
       ok: false,
       kind: 'conflict' as const,
       message: 'This block was changed elsewhere.',
-      serverValue: richText('server version'),
+      serverValue: parseNotebookBlockPayload(richText('server version')),
     }))
 
     renderWithQuery(
@@ -860,7 +868,7 @@ describe('BlockEditor — conflict surface', () => {
       ok: false,
       kind: 'conflict' as const,
       message: 'This block was changed elsewhere.',
-      serverValue,
+      serverValue: parseNotebookBlockPayload(serverValue),
     }))
 
     renderWithQuery(

@@ -5,7 +5,9 @@ const nativeFieldsSchema = z.record(z.string(), z.unknown())
 
 const nativeObjectSchema = z.custom<z.infer<typeof nativeFieldsSchema>>(
   (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+    Object(value) === value &&
+    !Array.isArray(value) &&
+    !(value instanceof Function),
 )
 
 function isString(value: unknown): value is string {
@@ -57,7 +59,7 @@ export interface RichTextDocument {
   content: Array<RichTextHeadingNode | RichTextParagraphNode | RichTextListNode>
 }
 
-export type RichTextPayload = z.infer<typeof nativeFieldsSchema> & {
+export type RichTextPayload = z.infer<typeof nativeObjectSchema> & {
   doc: RichTextDocument
 }
 
@@ -208,7 +210,9 @@ function isList(value: unknown): value is RichTextListNode {
 
     if (
       value.attrs.start !== undefined &&
-      (!Number.isInteger(value.attrs.start) || value.attrs.start < 1)
+      (!Number.isInteger(value.attrs.start) ||
+        // SAFETY: Number.isInteger(entry) accepted this read, so it is a number.
+        (value.attrs.start as number) < 1)
     ) {
       return false
     }

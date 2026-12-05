@@ -1,4 +1,5 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { Status } from '#/components/ui/status'
 import { Pager } from '#/components/ui/pager'
@@ -9,7 +10,6 @@ import {
 } from '#/components/projects/project-list'
 import {
   projectPageSummary,
-  parseProjectPage,
   useProjectDatasetsPage,
   PROJECT_LIST_PAGE_SIZE,
 } from '#/components/projects/project-lists'
@@ -17,9 +17,13 @@ import { datasetValidation } from '#/components/datasets/datasets-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
+const projectSearchSchema = z.object({
+  page: z.coerce.number().int().safe().positive().catch(1),
+})
+
 export const Route = createFileRoute('/projects/$projectId/datasets')({
   validateSearch: (search): { page?: number } => {
-    const page = parseProjectPage(search.page)
+    const { page } = projectSearchSchema.parse(search)
 
     return page > 1 ? { page } : {}
   },

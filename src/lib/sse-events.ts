@@ -1,4 +1,5 @@
 import { logger } from '#/lib/logger'
+import type { z } from 'zod'
 
 export interface ChangeEventWire {
   id: string
@@ -13,7 +14,7 @@ export interface ChangeEventWire {
   actorCredentialId: string | null
   clientId: string | null
 
-  payload: Record<string, unknown>
+  payload: Record<string, z.core.util.JSONType>
   createdAt: string
 }
 
@@ -80,7 +81,7 @@ export function formatSseEvent(event: ChangeEventWire): string {
 export function formatControlEvent(
   type: 'reset' | 'hello' | 'bye',
 
-  data: Record<string, unknown>,
+  data: Record<string, z.core.util.JSONType>,
 ): string {
   return `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`
 }

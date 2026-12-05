@@ -22,7 +22,7 @@ export const CONFIG_FILE_NAME = 'sheetbase-agent.json'
 export const ROBOT_DRIVERS = ['opentrons', 'file']
 
 export function parseArgs(argv, env = process.env, fileConfig = {}) {
-  const text = (value) => (typeof value === 'string' ? value : '')
+  const text = (value) => (value?.constructor === String ? value : '')
 
   const options = {
     url: env.SHEETBASE_URL ?? text(fileConfig.url),
@@ -38,12 +38,9 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
     parser: text(fileConfig.parser),
     instrumentId: env.SHEETBASE_INSTRUMENT ?? text(fileConfig.instrumentId),
     live: Array.isArray(fileConfig.live)
-      ? fileConfig.live.filter((source) => source && typeof source === 'object')
+      ? fileConfig.live.filter((source) => source instanceof Object)
       : [],
-    robot:
-      fileConfig.robot && typeof fileConfig.robot === 'object'
-        ? { ...fileConfig.robot }
-        : null,
+    robot: fileConfig.robot instanceof Object ? { ...fileConfig.robot } : null,
   }
 
   const adHoc = { feed: '', unit: '' }
@@ -115,16 +112,24 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
 
   const live = options.live.length > 0 || Boolean(options.robot)
 
-  for (const [name, value] of [
-    ['the Sheetbase address (url)', options.url],
-    ['the access token (credential)', options.credential],
-    ...(live
-      ? [['the instrument (instrumentId)', options.instrumentId]]
-      : [
-          ['the instrument (connector)', options.connector],
-          ['the results folder (dir)', options.dir],
-        ]),
-  ]) {
+  const required = [
+    { name: 'the Sheetbase address (url)', value: options.url },
+    { name: 'the access token (credential)', value: options.credential },
+  ]
+
+  if (live) {
+    required.push({
+      name: 'the instrument (instrumentId)',
+      value: options.instrumentId,
+    })
+  } else {
+    required.push(
+      { name: 'the instrument (connector)', value: options.connector },
+      { name: 'the results folder (dir)', value: options.dir },
+    )
+  }
+
+  for (const { name, value } of required) {
     if (!value) {
       throw new Error(
         `Missing ${name}. Download the agent again from the instrument's page in Sheetbase, or set it in ${CONFIG_FILE_NAME}.`,
@@ -160,7 +165,7 @@ export function tokenExpiry(token) {
       Buffer.from(token.split('.')[1], 'base64url').toString('utf8'),
     )
 
-    return typeof payload.exp === 'number' ? payload.exp : 0
+    return Number.isFinite(payload.exp) ? payload.exp : 0
   } catch {
     return 0
   }
@@ -1053,7 +1058,7 @@ export async function loadConfigFile(argv, scriptDir) {
   try {
     const parsed = JSON.parse(raw)
 
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    if (parsed instanceof Object && !Array.isArray(parsed)) {
       return parsed
     }
   } catch {
@@ -1097,7 +1102,7 @@ async function main() {
   if (options.connector && options.dir) {
     await mkdir(options.dir, { recursive: true })
     console.log(
-      `watching ${options.dir} for .${options.extensions.join(', .')} → ${options.url} (${options.connector})`,
+      `watching ${String(options.dir)} for .${options.extensions.join(', .')} → ${String(options.url)} (${String(options.connector)})`,
     )
     jobs.push(
       (async () => {

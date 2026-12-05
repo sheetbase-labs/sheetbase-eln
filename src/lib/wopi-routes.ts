@@ -16,6 +16,9 @@ export interface WopiDeps {
   locks?: WopiLocks
 
   mintToken?: (claims: WopiTokenClaims) => Promise<string>
+
+  select?: typeof postgrestSelect
+  store?: typeof storeFileVersion
 }
 
 interface FileRow {
@@ -88,7 +91,9 @@ async function resolve(
         sessionId: claims.sessionId,
       }))
 
-  const res = await postgrestSelect<FileRow[]>(
+  const select = deps.select ?? postgrestSelect
+
+  const res = await select<FileRow[]>(
     'file_objects',
     `record_id=eq.${encodeURIComponent(fileRecordId)}&select=${FILE_SELECT}&order=version.desc&limit=1`,
     pgToken,
@@ -108,10 +113,11 @@ async function resolve(
 async function hostStillEditable(
   claims: WopiTokenClaims,
   pgToken: string,
+  select: typeof postgrestSelect,
 ): Promise<boolean> {
   if (!claims.hostRecordId) return true
 
-  const res = await postgrestSelect<
+  const res = await select<
     { locked_at: string | null; archived_at: string | null }[]
   >(
     'records',
@@ -133,7 +139,10 @@ export async function handleCheckFileInfo(
 
   if (resolved instanceof Response) return resolved
   const { claims, file, pgToken } = resolved
-  const canWrite = claims.canWrite && (await hostStillEditable(claims, pgToken))
+
+  const canWrite =
+    claims.canWrite &&
+    (await hostStillEditable(claims, pgToken, deps.select ?? postgrestSelect))
 
   return json(200, {
     BaseFileName: file.display_name,
@@ -192,7 +201,10 @@ export async function handlePutFile(
   const { claims, file, pgToken } = resolved
   const locks = deps.locks ?? wopiLocks
 
-  if (!claims.canWrite || !(await hostStillEditable(claims, pgToken))) {
+  if (
+    !claims.canWrite ||
+    !(await hostStillEditable(claims, pgToken, deps.select ?? postgrestSelect))
+  ) {
     return json(401, { error: 'this document cannot be edited' })
   }
 
@@ -202,7 +214,7 @@ export async function handlePutFile(
     return plain(409, { 'x-wopi-lock': locks.current(file.id) ?? '' })
   }
 
-  const saved = await storeFileVersion({
+  const saved = await (deps.store ?? storeFileVersion)({
     context: { workspaceId: claims.workspaceId, token: pgToken },
     current: file,
     displayName: file.display_name,

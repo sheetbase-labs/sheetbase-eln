@@ -468,7 +468,7 @@ function BookingRefusal({
         <Link
           to="/instruments/$instrumentId"
           params={{ instrumentId: instrument.id }}
-          search={qualification ? undefined : { record: '1' }}
+          search={qualification ? undefined : { record: 1 }}
           className="underline"
         >
           {qualification

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { ExportRow } from './delimited'
+import type { ExportCellValue } from './delimited'
 import { ZipWriter } from './zip'
 
 const version = z.union([z.string(), z.number()])
@@ -59,7 +59,9 @@ const evidenceInput = z.custom<EvidencePackageInput>(
   (input) => evidenceSchema.safeParse(input).success,
 )
 
-export function parseEvidencePackage(input: unknown): EvidencePackageInput {
+export function parseEvidencePackage<Input>(
+  input: Input,
+): EvidencePackageInput {
   return evidenceInput.parse(input)
 }
 
@@ -70,72 +72,85 @@ function csvEscape(text: string | number | null): string {
   return `"${text.replaceAll('"', '""')}"`
 }
 
+const composedGridSchema = z.record(z.string(), z.unknown())
+
+interface GridColumn {
+  id: string
+  label?: unknown
+}
+
+interface LocalField {
+  fieldId: string
+  label?: unknown
+}
+
+interface LocalValueRows {
+  [rowKey: string]: Record<string, ExportCellValue>
+}
+
+const isString = (value: unknown): value is string =>
+  z.string().safeParse(value).success
+
+const isGridColumn = (value: unknown): value is GridColumn =>
+  z.looseObject({ id: z.string() }).safeParse(value).success
+
+const isLocalField = (value: unknown): value is LocalField =>
+  z.looseObject({ fieldId: z.string() }).safeParse(value).success
+
+const isRows = (value: unknown): value is LocalValueRows =>
+  value instanceof Object
+
+function cellText(cell: ExportCellValue): string {
+  if (cell === null || cell === undefined) return ''
+
+  return cell instanceof Object ? JSON.stringify(cell) : String(cell)
+}
+
 function gridForEvidence(
   evidence: EvidencePackageInput['sheetEvidence'][number],
 ) {
-  const grid = evidence.composedGrid as {
-    columns?: Array<{ id?: unknown; label?: unknown }>
-    rows?: unknown
-  } | null
+  const grid = composedGridSchema.safeParse(evidence.composedGrid).data
+
+  const columns =
+    grid && Object.hasOwn(grid, 'columns') ? grid.columns : undefined
+
+  const rows = grid && Object.hasOwn(grid, 'rows') ? grid.rows : undefined
 
   if (
-    grid &&
-    Array.isArray(grid.columns) &&
-    grid.columns.length > 0 &&
-    grid.columns.every((c) => typeof c.id === 'string')
+    Array.isArray(columns) &&
+    columns.length > 0 &&
+    columns.every(isGridColumn)
   ) {
-    const headers = grid.columns.map((c) =>
-      typeof c.label === 'string' && c.label.trim() ? c.label : 'Column',
+    const headers = columns.map((c) =>
+      isString(c.label) && c.label.trim() ? c.label : 'Column',
     )
 
-    const rows = (Array.isArray(grid.rows) ? grid.rows : []).map((row) =>
-      Array.isArray(row)
-        ? row.map((cell) =>
-            cell === null || cell === undefined
-              ? ''
-              : typeof cell === 'object'
-                ? JSON.stringify(cell)
-                : String(cell),
-          )
-        : headers.map(() => ''),
+    const cells = (Array.isArray(rows) ? rows : []).map((row) =>
+      Array.isArray(row) ? row.map(cellText) : headers.map(() => ''),
     )
 
-    return { headers, rows }
+    return { headers, rows: cells }
   }
 
   const state = evidence.instanceState ?? {}
 
   const localFields = Array.isArray(state.localFields)
-    ? state.localFields.filter(
-        (f): f is { fieldId: string; label?: unknown } =>
-          Boolean(f) && typeof f === 'object' && typeof f.fieldId === 'string',
-      )
+    ? state.localFields.filter(isLocalField)
     : []
 
   const headers = localFields.map((f) =>
-    typeof f.label === 'string' ? f.label : String(f.fieldId),
+    isString(f.label) ? f.label : String(f.fieldId),
   )
 
   const ids = localFields.map((f) => String(f.fieldId))
 
-  const localValues =
-    state.localValues && typeof state.localValues === 'object'
-      ? (state.localValues as Record<string, ExportRow['values']>)
-      : {}
+  const localValues = isRows(state.localValues) ? state.localValues : {}
 
-  const rows = Object.values(localValues).map((row) =>
-    ids.map((id) => {
-      const value = row[id]
-
-      return value === null || value === undefined
-        ? ''
-        : typeof value === 'object'
-          ? JSON.stringify(value)
-          : String(value)
-    }),
+  const cells = Object.values(localValues).map((row) =>
+    ids.map((id) => cellText(row[id])),
   )
 
-  return { headers, rows }
+  return { headers, rows: cells }
 }
 
 export function addEvidenceEntries(

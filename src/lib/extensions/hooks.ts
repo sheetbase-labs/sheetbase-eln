@@ -9,7 +9,7 @@ import {
   head as declarationHead,
   list,
 } from './points'
-import type { ExtensionRunner } from './points'
+import type { ExtensionFields, ExtensionRunner, ExtensionValue } from './points'
 
 export const EXTENSION_HOOK_POINTS = [
   'blocks',
@@ -144,7 +144,7 @@ const ICON_RE = /^[a-z][a-z0-9-]{0,39}$/
 function head(
   point: ExtensionHookPoint,
 
-  entry: Record<string, unknown>,
+  entry: ExtensionFields,
   seen: Set<string>,
   errors: string[],
   allowed: readonly string[],
@@ -174,7 +174,7 @@ function head(
 function runnerOf(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionRunner | null {
   const parsed = z
@@ -198,7 +198,7 @@ function runnerOf(
 function modelKeys(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): string[] | undefined | null {
   if (value === undefined) return undefined
@@ -221,7 +221,7 @@ function modelKeys(
 function fieldNames(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): string[] | undefined | null {
   if (value === undefined) return undefined
@@ -244,7 +244,7 @@ function fieldNames(
 function screenSource(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
   optional: boolean,
 ): ExtensionScreenSource | 'none' | null {
@@ -295,7 +295,7 @@ function screenSource(
 }
 
 export function parseBlocks(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionBlockDeclaration[] | null {
   const entries = list('blocks', value, errors)
@@ -343,7 +343,7 @@ export function parseBlocks(
 }
 
 export function parsePanelDetails(
-  value: unknown,
+  value: ExtensionValue,
   where: string,
   errors: string[],
 ): ExtensionPanelSettings | null {
@@ -370,7 +370,7 @@ export function parsePanelDetails(
 }
 
 export function parseTableCells(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionTableCellDeclaration[] | null {
   const entries = list('table-cells', value, errors)
@@ -521,7 +521,7 @@ export const EXTENSION_COLUMN_VALUE_TYPES = [
 ] as const
 
 export function parseColumns(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionColumnDeclaration[] | null {
   const entries = list('columns', value, errors)
@@ -644,7 +644,7 @@ export function parseColumns(
 }
 
 export function parseRowActions(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionRowActionDeclaration[] | null {
   const entries = list('row-actions', value, errors)
@@ -722,7 +722,7 @@ const fieldTypeOptions = z.object({
 })
 
 export function parseFieldTypes(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionFieldTypeDeclaration[] | null {
   const entries = list('field-types', value, errors)

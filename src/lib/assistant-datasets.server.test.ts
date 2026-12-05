@@ -21,6 +21,7 @@ import {
   isDatasetsProposalTool,
 } from './assistant-datasets.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 const TABLE = {
@@ -80,12 +81,17 @@ function context(extra: Record<string, unknown[]> = {}): LabToolContext {
     ...Object.entries(extra),
   ])
 
-  // SAFETY: `LabToolContext` is the database transport; the tools under test read only `list` and `rpc`, which are the whole of this double.
-
-  const client = {
-    list: (resource: string) => Promise.resolve(rows.get(resource) ?? []),
-    rpc: () => Promise.resolve({ blocked: false }),
-  } as unknown as DataClient
+  const client: DataClient = {
+    ...createDataClient(),
+    list: async <T>(resource: string): Promise<T[]> => {
+      // SAFETY: the fixtures supply the wire rows the tool under test reads.
+      return (rows.get(resource) ?? []) as T[]
+    },
+    rpc: async <T>(): Promise<T> => {
+      // SAFETY: the tools under test read only the blocked flag from this reply.
+      return { blocked: false } as T
+    },
+  }
 
   return { client, workspaceId: 'ws-1', userId: 'u', timeZone: 'UTC' }
 }

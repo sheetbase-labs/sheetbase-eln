@@ -206,7 +206,7 @@ export interface SignaturePolicy {
   reauth: 'every'
 }
 
-export function readSignaturePolicy(policy: unknown): SignaturePolicy {
+export function readSignaturePolicy<Value>(policy: Value): SignaturePolicy {
   const parsed = z
     .object({
       meanings: z

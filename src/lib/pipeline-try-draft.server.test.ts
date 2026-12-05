@@ -1,19 +1,18 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { handlePipelineTryDraft } from './pipeline-run-requests.server'
 import type { PipelineRunRequestDeps } from './pipeline-run-requests.server'
 
-const trial = vi.hoisted(() => ({ run: vi.fn() }))
+const trial = { run: vi.fn() }
 
-vi.mock('./pipeline-execute.server', () => ({
-  tryPipelineDraft: trial.run,
-  validatePipelineResume: vi.fn(),
-}))
-
-vi.mock('#/env.server', () => ({ env: { DATABASE_URL: 'postgres://unused' } }))
-
-vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 const WS = '0e010000-0000-4000-8000-000000000101'
 let userCounter = 0
@@ -25,6 +24,7 @@ function deps(signedIn = true): PipelineRunRequestDeps {
     getSession: async () =>
       signedIn ? { user: { id: `user-${userCounter}` } } : null,
     connect: vi.fn(),
+    tryDraft: trial.run,
   }
 }
 
@@ -147,6 +147,7 @@ describe('POST /api/pipelines/try-draft', () => {
     const same: PipelineRunRequestDeps = {
       getSession: async () => ({ user: { id: 'busy-user' } }),
       connect: vi.fn(),
+      tryDraft: trial.run,
     }
 
     let last = 200

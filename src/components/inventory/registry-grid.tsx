@@ -303,9 +303,15 @@ export function RegistryGrid<T extends RowData>({
   }, [recordIds])
 
   const retain = bulk?.retain
+  const retainRef = useRef(retain)
+
+  useLayoutEffect(() => {
+    retainRef.current = retain
+  })
+
   useEffect(() => {
-    if (!isLoading) retain?.(recordIds)
-  }, [retain, recordIds, isLoading])
+    if (!isLoading) retainRef.current?.(recordIds)
+  }, [recordIds, isLoading])
   const bulkIds = new Set(bulk?.ids)
   const ticked = recordIds.filter((id) => bulkIds.has(id))
   const allTicked = recordIds.length > 0 && ticked.length === recordIds.length

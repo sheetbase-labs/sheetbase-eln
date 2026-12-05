@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { createContext, useContext, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -100,6 +93,85 @@ function withoutPin(config: PipelineConfig): PipelineConfig {
   return rest
 }
 
+function usePipelineTrial({
+  built,
+  workspaceId,
+  configKey,
+  invalidate,
+}: {
+  built: PipelineConfig | null
+  workspaceId: string
+  configKey: string
+  invalidate: () => void
+}) {
+  const [trialDialog, setTrialDialog] = useState(false)
+  const [trialDetails, setTrialDetails] = useState<RunDetails | null>(null)
+  const [trialAt, setTrialAt] = useState<Date | null>(null)
+
+  const [trialResult, setTrialResult] = useState<{
+    report: PipelineTrialWire
+    ranWith: string
+  } | null>(null)
+
+  const tryDraft = useMutation({
+    mutationFn: (details: RunDetails) => {
+      if (!built) throw new Error(t('data.pipelineSteps.couldnTTryDraft'))
+
+      return tryPipelineDraft({
+        workspaceId,
+        configuration: built,
+        inputVersions: details.inputVersions,
+        parameters: details.parameters,
+      })
+    },
+    onSuccess: (report) => {
+      setTrialDialog(false)
+      setTrialResult({ report, ranWith: configKey })
+      setTrialAt(new Date())
+      invalidate()
+    },
+    onError: (error) => {
+      setTrialDialog(false)
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('data.pipelineSteps.couldnTTryDraft'),
+      )
+    },
+  })
+
+  const startTrial = () => {
+    if (!built) return
+    const { inputs, parameters } = built
+
+    if (!inputs.length && !parameters.length) {
+      const empty = { inputVersions: {}, parameters: {} }
+      setTrialDetails(empty)
+      tryDraft.mutate(empty)
+
+      return
+    }
+
+    setTrialDialog(true)
+  }
+
+  const submitTrial = (details: RunDetails) => {
+    setTrialDetails(details)
+    tryDraft.mutate(details)
+  }
+
+  return {
+    trialDialog,
+    setTrialDialog,
+    trialDetails,
+    trialAt,
+    trialResult,
+    tryDraft,
+    startTrial,
+    submitTrial,
+  }
+}
+
 export type Selection = 'starts' | 'inputs' | 'output' | `step:${string}`
 
 export interface SimpleDraft {
@@ -110,45 +182,39 @@ export interface SimpleDraft {
   save: () => Promise<string | undefined>
 }
 
-export function usePipelineEditorModel(
-  pipelineId: string,
-  workspaceId: string,
-) {
-  const queryClient = useQueryClient()
-  const versions = usePipelineVersions(pipelineId)
-  const list = versions.data ?? []
-  const definition = usePipelineDefinition(pipelineId)
-  const startRules = useStartRules(pipelineId)
-  const setStartRules = useSetStartRules(workspaceId, pipelineId)
-  const draft = draftVersion(list)
-  const current = currentVersion(list)
-  const source = draft ?? current
-  const runs = useDefinitionRuns(list)
-  const members = useWorkspaceMemberNames()
-  const runtime = usePythonRuntime()
-
-  const stored = useMemo(
-    () => (source ? readStoredConfig(source.configuration) : EMPTY_CONFIG),
-    [source],
-  )
-
+function usePipelineConfigState({
+  stored,
+  advanced,
+  sourceKey,
+  definition,
+  startRules,
+  source,
+  current,
+  runtime,
+  parameterSets,
+}: {
+  stored: PipelineConfig | null
+  advanced: boolean
+  sourceKey: string
+  definition: ReturnType<typeof usePipelineDefinition>
+  startRules: ReturnType<typeof useStartRules>
+  source: PipelineDefinitionVersionWire | undefined
+  current: PipelineDefinitionVersionWire | undefined
+  runtime: ReturnType<typeof usePythonRuntime>
+  parameterSets: ReturnType<typeof usePipelineParameterSets>
+}) {
   const [working, setWorking] = useState<{
     key: string
     config: PipelineConfig
   } | null>(null)
 
-  const sourceKey = `${source?.id ?? 'none'}:${source?.revision ?? 0}`
-
-  useEffect(() => {
-    if (stored) setWorking({ key: sourceKey, config: stored })
-  }, [sourceKey, stored])
-
-  const advanced = stored?.mode === 'advanced'
-
-  const pipelineNames = [
-    definition.data?.display_id ?? '',
-    definition.data?.key ?? '',
-  ].filter(Boolean)
+  const pipelineNames = useMemo(
+    () =>
+      [definition.data?.display_id ?? '', definition.data?.key ?? ''].filter(
+        Boolean,
+      ),
+    [definition.data],
+  )
 
   const savedFile = useMemo(
     () =>
@@ -165,7 +231,15 @@ export function usePipelineEditorModel(
           })
         : '',
 
-    [stored, advanced, definition.data, source, current, startRules.data],
+    [
+      stored,
+      advanced,
+      definition.data,
+      pipelineNames,
+      source,
+      current,
+      startRules.data,
+    ],
   )
 
   const [fileState, setFileState] = useState<{
@@ -174,7 +248,6 @@ export function usePipelineEditorModel(
   } | null>(null)
 
   const fileText = fileState?.key === sourceKey ? fileState.text : savedFile
-  const parameterSets = usePipelineParameterSets()
 
   const setFileText = (text: string) => setFileState({ key: sourceKey, text })
 
@@ -192,7 +265,14 @@ export function usePipelineEditorModel(
           })
         : null,
 
-    [advanced, fileText, definition.data, pin, parameterSets.data],
+    [
+      advanced,
+      fileText,
+      definition.data,
+      pipelineNames,
+      pin,
+      parameterSets.data,
+    ],
   )
 
   const fileConfig = fileCheck?.config ?? stored
@@ -217,8 +297,6 @@ export function usePipelineEditorModel(
     setWorking({ key: sourceKey, config: update(config) })
   }
 
-  const [selected, setSelected] = useState<Selection | null>(null)
-
   const dirty = useMemo(
     () =>
       Boolean(
@@ -231,6 +309,29 @@ export function usePipelineEditorModel(
     [config, stored, rulesToSave],
   )
 
+  return {
+    pipelineNames,
+    savedFile,
+    fileText,
+    setFileText,
+    fileCheck,
+    rulesToSave,
+    config,
+    shown,
+    setConfig,
+    dirty,
+  }
+}
+
+function usePipelineBuildState({
+  config,
+  fileCheck,
+  runtime,
+}: {
+  config: PipelineConfig | null
+  fileCheck: VersionFileResult | null
+  runtime: ReturnType<typeof usePythonRuntime>
+}) {
   const usesPython = Boolean(config?.steps.some((s) => s.kind === 'python'))
 
   const pythonRuntime = usesPython
@@ -291,6 +392,157 @@ export function usePipelineEditorModel(
     )
 
   const canSave = Boolean(built) && errors.length === 0 && !pythonUnavailable
+
+  return {
+    built,
+    usesPython,
+    pythonRuntime,
+    pythonUnavailable,
+    errors,
+    problemsOf,
+    canSave,
+  }
+}
+
+function usePipelineRunState({
+  runs,
+  list,
+  trialResult,
+}: {
+  runs: ReturnType<typeof useDefinitionRuns>
+  list: PipelineDefinitionVersionWire[]
+  trialResult: { report: PipelineTrialWire; ranWith: string } | null
+}) {
+  const latestRun = runs.data?.at(0)
+  const latestRunId = latestRun?.id
+
+  const latestLogs = useQuery({
+    queryKey: pipelineDataQueryKeys.runLogs(latestRunId ?? ''),
+    queryFn: () => listPipelineRunLogs(notebookDataClient, latestRunId ?? ''),
+    enabled: Boolean(latestRunId),
+  })
+
+  const facts = useMemo(() => {
+    const byName: Partial<Record<string, StepFacts>> = {}
+
+    const read = (
+      detail: z.output<typeof pipelineJsonObjectSchema>,
+      into: Partial<Record<string, StepFacts>>,
+    ) => {
+      const fact = stepFactsSchema.safeParse(detail)
+
+      if (!fact.success) return
+      into[fact.data.name] = {
+        rows: fact.data.rowCount,
+        columns: fact.data.columns,
+      }
+    }
+
+    if (latestRun && latestLogs.data) {
+      for (const entry of latestLogs.data)
+        if (entry.stage === 'step') read(entry.detail, byName)
+    }
+
+    const trialFacts: Partial<Record<string, StepFacts>> = {}
+
+    if (trialResult?.report.ok)
+      for (const entry of trialResult.report.logs)
+        if (entry.stage === 'step' && entry.detail)
+          read(entry.detail, trialFacts)
+
+    return { run: byName, trial: trialFacts }
+  }, [latestRun, latestLogs.data, trialResult])
+
+  const latestPrompts = useQuery({
+    queryKey: pipelineDataQueryKeys.runPrompts(latestRunId ?? ''),
+    queryFn: () =>
+      listPipelineRunPrompts(notebookDataClient, latestRunId ?? ''),
+    enabled: latestRun?.status === 'waiting',
+  })
+
+  const latestRunVersion = list.find(
+    (v) => v.id === latestRun?.definition_version_id,
+  )
+
+  const runStates = useMemo(() => {
+    const states: Partial<Record<string, RunStepState>> = {}
+
+    const runConfig = latestRunVersion
+      ? readStoredConfig(latestRunVersion.configuration)
+      : null
+
+    if (!latestRun || !runConfig) return states
+
+    for (const step of runSteps(
+      runConfig,
+      latestRun,
+      latestLogs.data ?? [],
+      latestPrompts.data?.at(0),
+    ))
+      states[step.name] = step.state
+
+    return states
+  }, [latestRun, latestRunVersion, latestLogs.data, latestPrompts.data])
+
+  const latestRunNumber = latestRun
+    ? runNumbers(runs.data ?? []).get(latestRun.id)
+    : undefined
+
+  return { latestRun, facts, runStates, latestRunNumber }
+}
+
+export function usePipelineEditorModel(
+  pipelineId: string,
+  workspaceId: string,
+) {
+  const queryClient = useQueryClient()
+  const versions = usePipelineVersions(pipelineId)
+  const list = versions.data ?? []
+  const definition = usePipelineDefinition(pipelineId)
+  const startRules = useStartRules(pipelineId)
+  const setStartRules = useSetStartRules(workspaceId, pipelineId)
+  const draft = draftVersion(list)
+  const current = currentVersion(list)
+  const source = draft ?? current
+  const runs = useDefinitionRuns(list)
+  const members = useWorkspaceMemberNames()
+  const runtime = usePythonRuntime()
+
+  const stored = useMemo(
+    () => (source ? readStoredConfig(source.configuration) : EMPTY_CONFIG),
+    [source],
+  )
+
+  const sourceKey = `${source?.id ?? 'none'}:${source?.revision ?? 0}`
+  const advanced = stored?.mode === 'advanced'
+  const parameterSets = usePipelineParameterSets()
+
+  const {
+    savedFile,
+    fileText,
+    setFileText,
+    fileCheck,
+    rulesToSave,
+    config,
+    shown,
+    setConfig,
+    dirty,
+  } = usePipelineConfigState({
+    stored,
+    advanced,
+    sourceKey,
+    definition,
+    startRules,
+    source,
+    current,
+    runtime,
+    parameterSets,
+  })
+
+  const [selected, setSelected] = useState<Selection | null>(null)
+
+  const { built, usesPython, pythonUnavailable, errors, problemsOf, canSave } =
+    usePipelineBuildState({ config, fileCheck, runtime })
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'pipelines'] })
@@ -389,63 +641,14 @@ export function usePipelineEditorModel(
     return versionId
   }
 
-  const [trialDialog, setTrialDialog] = useState(false)
-  const [trialDetails, setTrialDetails] = useState<RunDetails | null>(null)
-  const [trialAt, setTrialAt] = useState<Date | null>(null)
-
-  const [trialResult, setTrialResult] = useState<{
-    report: PipelineTrialWire
-    ranWith: string
-  } | null>(null)
-
   const configKey = built ? JSON.stringify(configForWire(built)) : ''
 
-  const tryDraft = useMutation({
-    mutationFn: (details: RunDetails) => {
-      if (!built) throw new Error(t('data.pipelineSteps.couldnTTryDraft'))
-
-      return tryPipelineDraft({
-        workspaceId,
-        configuration: built,
-        inputVersions: details.inputVersions,
-        parameters: details.parameters,
-      })
-    },
-    onSuccess: (report) => {
-      setTrialDialog(false)
-      setTrialResult({ report, ranWith: configKey })
-      setTrialAt(new Date())
-      void invalidate()
-    },
-    onError: (error) => {
-      setTrialDialog(false)
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('data.pipelineSteps.couldnTTryDraft'),
-      )
-    },
+  const trial = usePipelineTrial({
+    built,
+    workspaceId,
+    configKey,
+    invalidate,
   })
-
-  const startTrial = () => {
-    if (!built) return
-    const { inputs, parameters } = built
-
-    if (!inputs.length && !parameters.length) {
-      const empty = { inputVersions: {}, parameters: {} }
-      setTrialDetails(empty)
-      tryDraft.mutate(empty)
-
-      return
-    }
-
-    setTrialDialog(true)
-  }
-
-  const submitTrial = (details: RunDetails) => {
-    setTrialDetails(details)
-    tryDraft.mutate(details)
-  }
 
   const draftAsVersion: PipelineDefinitionVersionWire = {
     definition_id: pipelineId,
@@ -465,79 +668,11 @@ export function usePipelineEditorModel(
     configuration: built ? configForWire(built) : {},
   }
 
-  const latestRun = runs.data?.at(0)
-  const latestRunId = latestRun?.id
-
-  const latestLogs = useQuery({
-    queryKey: pipelineDataQueryKeys.runLogs(latestRunId ?? ''),
-    queryFn: () => listPipelineRunLogs(notebookDataClient, latestRunId ?? ''),
-    enabled: Boolean(latestRunId),
+  const { latestRun, facts, runStates, latestRunNumber } = usePipelineRunState({
+    runs,
+    list,
+    trialResult: trial.trialResult,
   })
-
-  const facts = useMemo(() => {
-    const byName: Partial<Record<string, StepFacts>> = {}
-
-    const read = (
-      detail: z.output<typeof pipelineJsonObjectSchema>,
-      into: Partial<Record<string, StepFacts>>,
-    ) => {
-      const fact = stepFactsSchema.safeParse(detail)
-
-      if (!fact.success) return
-      into[fact.data.name] = {
-        rows: fact.data.rowCount,
-        columns: fact.data.columns,
-      }
-    }
-
-    if (latestRun && latestLogs.data) {
-      for (const entry of latestLogs.data)
-        if (entry.stage === 'step') read(entry.detail, byName)
-    }
-
-    const trial: Partial<Record<string, StepFacts>> = {}
-
-    if (trialResult?.report.ok)
-      for (const entry of trialResult.report.logs)
-        if (entry.stage === 'step' && entry.detail) read(entry.detail, trial)
-
-    return { run: byName, trial }
-  }, [latestRun, latestLogs.data, trialResult])
-
-  const latestPrompts = useQuery({
-    queryKey: pipelineDataQueryKeys.runPrompts(latestRunId ?? ''),
-    queryFn: () =>
-      listPipelineRunPrompts(notebookDataClient, latestRunId ?? ''),
-    enabled: latestRun?.status === 'waiting',
-  })
-
-  const latestRunVersion = list.find(
-    (v) => v.id === latestRun?.definition_version_id,
-  )
-
-  const runStates = useMemo(() => {
-    const states: Partial<Record<string, RunStepState>> = {}
-
-    const runConfig = latestRunVersion
-      ? readStoredConfig(latestRunVersion.configuration)
-      : null
-
-    if (!latestRun || !runConfig) return states
-
-    for (const step of runSteps(
-      runConfig,
-      latestRun,
-      latestLogs.data ?? [],
-      latestPrompts.data?.at(0),
-    ))
-      states[step.name] = step.state
-
-    return states
-  }, [latestRun, latestRunVersion, latestLogs.data, latestPrompts.data])
-
-  const latestRunNumber = latestRun
-    ? runNumbers(runs.data ?? []).get(latestRun.id)
-    : undefined
 
   const applyAiDraft = async (proposal: PipelineDraftProposal) => {
     if (!config) return
@@ -620,14 +755,14 @@ export function usePipelineEditorModel(
     ensureDraft,
     simple,
     setSimple,
-    tryDraft,
-    startTrial,
-    submitTrial,
-    trialDialog,
-    setTrialDialog,
-    trialDetails,
-    trialResult,
-    trialAt,
+    tryDraft: trial.tryDraft,
+    startTrial: trial.startTrial,
+    submitTrial: trial.submitTrial,
+    trialDialog: trial.trialDialog,
+    setTrialDialog: trial.setTrialDialog,
+    trialDetails: trial.trialDetails,
+    trialResult: trial.trialResult,
+    trialAt: trial.trialAt,
     configKey,
     draftAsVersion,
     facts,

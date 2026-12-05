@@ -23,7 +23,10 @@ import {
   representationReadOnly,
   validateRepresentationEmbed,
 } from './representations'
-import type { RepresentationHandle } from './representations'
+import type {
+  RepresentationConfig,
+  RepresentationHandle,
+} from './representations'
 
 const DATASET_ID = '0198d970-e266-4000-8000-000000000001'
 const VERSION_ID = '0198d970-e266-4000-8000-000000000010'
@@ -198,13 +201,16 @@ describe('representation read-only boundary', () => {
   })
 
   it('rejects a stale config version fail-closed', () => {
+    // SAFETY: the stale version is deliberately outside RepresentationConfig so the fail-closed version guard can reject it.
+    const staleVersion = 999 as RepresentationConfig['configVersion']
+
     expect(() =>
       createRepresentationHandle({
         source: { datasetId: DATASET_ID, versionId: null },
         config: {
           kind: 'chart',
 
-          configVersion: 999,
+          configVersion: staleVersion,
           config: chartSpec(),
         },
       }),

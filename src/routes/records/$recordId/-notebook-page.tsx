@@ -22,8 +22,10 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
+import { z } from 'zod'
 
 import { Notice } from '#/components/ui/alert'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { DraftStepsButton } from '#/components/assist/draft-steps'
 import { ObjectTypeName } from '#/components/models/added-fields'
 import { Icon } from '#/components/icons'
@@ -316,22 +318,20 @@ function RoutedNotebookDocument(props: NotebookDocumentProps) {
   )
 }
 
-function historicalRevisionFromSearch(search: unknown): string | undefined {
-  if (typeof search === 'string') {
+function historicalRevisionFromSearch(cause: unknown): string | undefined {
+  const text = z.string().safeParse(cause)
+
+  if (text.success) {
     const value = new URLSearchParams(
-      search.startsWith('?') ? search.slice(1) : search,
+      text.data.startsWith('?') ? text.data.slice(1) : text.data,
     ).get('revision')
 
     return value || undefined
   }
 
-  if (search && typeof search === 'object' && 'revision' in search) {
-    const value = search.revision
+  const search = z.object({ revision: z.string().min(1) }).safeParse(cause)
 
-    return typeof value === 'string' && value.length > 0 ? value : undefined
-  }
-
-  return undefined
+  return search.success ? search.data.revision : undefined
 }
 
 export function useNotebookCellFacts(options: { enabled?: boolean } = {}) {
@@ -587,6 +587,15 @@ export function RecordNotebookPage(
   const model = useNotebookPageModel(props)
   const { recordQuery, project, shellContext, record } = model
 
+  const openNotebookPart = useCallback(
+    (number: number) =>
+      void model.navigate({
+        to: '/experiments/$expId/notebook/$part',
+        params: { expId: model.recordId, part: String(number) },
+      }),
+    [model.navigate, model.recordId],
+  )
+
   if (recordQuery.isLoading) {
     return (
       <RouteShell
@@ -639,15 +648,17 @@ export function RecordNotebookPage(
     )
   }
 
-  return notebookReadyPage({ ...model, record })
+  return notebookReadyPage({ ...model, record, openNotebookPart })
 }
 
 function notebookReadyPage(
-  model: ReturnType<typeof useNotebookPageModel> & { record: NotebookRecord },
+  model: ReturnType<typeof useNotebookPageModel> & {
+    record: NotebookRecord
+    openNotebookPart: (number: number) => void
+  },
 ) {
   const {
     context,
-    recordId,
     embedded,
     collaborationRoomId,
     historicalRevisionId,
@@ -695,7 +706,7 @@ function notebookReadyPage(
     outlineControls,
     shellContext,
     userLabelForParts,
-    navigate,
+    openNotebookPart,
   } = model
 
   const isArchived = record.archivedAt !== null
@@ -1133,11 +1144,7 @@ function notebookReadyPage(
                       goToPart={firstMissingPart(
                         lockedPartGate,
                         partsList,
-                        (number) =>
-                          void navigate({
-                            to: '/experiments/$expId/notebook/$part',
-                            params: { expId: recordId, part: String(number) },
-                          }),
+                        openNotebookPart,
                       )}
                     />
                   ) : null}
@@ -1352,6 +1359,10 @@ export interface RecordHeaderModelProps {
   liveLockedByRevisionId?: string | null
 
   canWrite?: boolean
+
+  signatureToGive?: boolean
+
+  onReopenTask?: (task: 'submit' | 'sign') => void
 }
 
 function useRecordHeaderModel({
@@ -1377,6 +1388,8 @@ function useRecordHeaderModel({
   liveLockedAt,
   liveLockedByRevisionId,
   canWrite = true,
+  signatureToGive,
+  onReopenTask,
 }: RecordHeaderModelProps) {
   const navigate = useNavigate()
 
@@ -1397,6 +1410,7 @@ function useRecordHeaderModel({
     canWrite,
     liveLockedAt,
     liveLockedByRevisionId,
+    signatureToGive,
   })
 
   useFrozenReport({
@@ -1410,6 +1424,7 @@ function useRecordHeaderModel({
     canSign: flags.canSign,
     openSubmit: () => dialogs.setSubmitOpen(true),
     openSign: () => dialogs.setSignOpen(true),
+    onReopen: onReopenTask,
   })
 
   const linkRecords = useLinkRecordLinks(record.id)
@@ -2308,7 +2323,7 @@ export function ArchivedBanner({
 
   projectArchived?: boolean
 
-  onRestore?: () => Promise<unknown>
+  onRestore?: () => Promise<void>
 }) {
   const [restoring, setRestoring] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -2719,7 +2734,9 @@ function useEditableNotebook({
         )
       }
 
-      const payload = options?.payload ?? defaultPayloadFor(type)
+      const payload = pipelineJsonObjectSchema.parse(
+        options?.payload ?? defaultPayloadFor(type),
+      )
 
       const inserted = await insertBlock(client, {
         recordId: record.id,
@@ -3603,6 +3620,13 @@ export function PermissionRestrictedState() {
   )
 }
 
+const filePayloadSchema = z.object({
+  displayName: z.string().optional(),
+  mediaType: z.string().optional(),
+  byteSize: z.number().optional(),
+  fileRecordId: z.string().optional(),
+})
+
 function fileItemsFromBlocks(
   blocks: NotebookBlockDomain[],
   options: { includeDownloadHref?: boolean } = {},
@@ -3617,19 +3641,16 @@ function fileItemsFromBlocks(
   const includeDownloadHref = options.includeDownloadHref ?? true
 
   return blocks.map((b) => {
-    const p = b.payload
+    const payload = filePayloadSchema.safeParse(b.payload)
+    const p = payload.success ? payload.data : {}
 
-    const displayName =
-      typeof p.displayName === 'string'
-        ? p.displayName
-        : t('notebook.notebookPage.file')
+    const displayName = p.displayName ?? t('notebook.notebookPage.file')
 
-    const mediaType = typeof p.mediaType === 'string' ? p.mediaType : ''
+    const mediaType = p.mediaType ?? ''
 
-    const byteSize = typeof p.byteSize === 'number' ? p.byteSize : 0
+    const byteSize = p.byteSize ?? 0
 
-    const fileRecordId =
-      typeof p.fileRecordId === 'string' ? p.fileRecordId : ''
+    const fileRecordId = p.fileRecordId ?? ''
 
     return {
       id: b.id,
@@ -3692,15 +3713,15 @@ function contributorsFromActivity(
   return contributors
 }
 
-const LINK_KIND_LABELS: Record<string, string> = {
-  sample: t('notebook.notebookPage.samples'),
-  material: t('notebook.notebookPage.materials'),
-  protocol_template: t('notebook.notebookPage.protocols'),
-  dataset: t('notebook.notebookPage.datasetsPlural'),
-  analysis: t('notebook.notebookPage.analysesPlural'),
-  experiment: t('notebook.notebookPage.experiments'),
-  report: t('notebook.notebookPage.reports'),
-}
+const LINK_KIND_LABELS = new Map<string, string>([
+  ['sample', t('notebook.notebookPage.samples')],
+  ['material', t('notebook.notebookPage.materials')],
+  ['protocol_template', t('notebook.notebookPage.protocols')],
+  ['dataset', t('notebook.notebookPage.datasetsPlural')],
+  ['analysis', t('notebook.notebookPage.analysesPlural')],
+  ['experiment', t('notebook.notebookPage.experiments')],
+  ['report', t('notebook.notebookPage.reports')],
+])
 
 function namedSectionsOfTemplate(
   configuration: NotebookTemplateConfiguration | undefined,
@@ -3728,7 +3749,7 @@ function linkCountsByKind(
   }
 
   return Array.from(counts.entries()).map(([kind, count]) => ({
-    label: LINK_KIND_LABELS[kind] ?? `${recordKindLabel(kind)}s`,
+    label: LINK_KIND_LABELS.get(kind) ?? `${recordKindLabel(kind)}s`,
     count,
     kind,
   }))

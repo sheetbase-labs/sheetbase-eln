@@ -444,7 +444,7 @@ export async function createStorageNode(
   if (level === 'box') {
     await client.rpc('create_storage_box', {
       p_workspace_id: workspaceId,
-      p_rack_id: parent?.id,
+      p_rack_id: parent?.id ?? null,
       p_name: name,
       p_code: input.code.trim(),
       p_rows: Number(input.rows),

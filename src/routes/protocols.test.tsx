@@ -1,10 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type * as router from '@tanstack/react-router'
 import type { NotebookRecord } from '#/lib/notebook-data'
 import { Route } from './protocols'
 
@@ -14,33 +20,8 @@ interface ProtocolFixtures {
 
 const fixtures = vi.hoisted<ProtocolFixtures>(() => ({ protocols: [] }))
 
-type FileRouteOptions = Parameters<ReturnType<typeof router.createFileRoute>>[0]
-
 const search = vi.hoisted<{ value: { q?: string } }>(() => ({
   value: {},
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    fullPath: '/protocols',
-    useRouteContext: () => ({ context: { user: { id: 'u1' } } }),
-    useSearch: () => search.value,
-    options: config,
-  }),
-  useSearch: () => ({}),
-  useNavigate: () => vi.fn(),
-  useRouterState: () => true,
-  Outlet: () => null,
-  redirect: (options: { to: string }) => options,
-  Link: ({
-    to,
-    children,
-    ...props
-  }: React.ComponentProps<'a'> & { to?: string }) => (
-    <a href={to ?? '#'} {...props}>
-      {children}
-    </a>
-  ),
 }))
 
 function wireOf(record: NotebookRecord) {
@@ -125,13 +106,34 @@ function renderRoute() {
 
   if (!Component) throw new Error('Protocols list component required')
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/protocols',
+    validateSearch: Route.options.validateSearch,
+    component: Component,
+  })
+
+  const searchParams = new URLSearchParams()
+
+  if (search.value.q) searchParams.set('q', search.value.q)
+
+  const suffix = searchParams.size ? `?${searchParams.toString()}` : ''
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: [`/protocols${suffix}`] }),
+    context: { context: { user: { id: 'u1' } } },
+  })
+
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <Component />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }

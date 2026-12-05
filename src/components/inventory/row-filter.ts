@@ -1,4 +1,6 @@
 import { useCallback, useMemo } from 'react'
+import { z } from 'zod'
+import type { JSONType } from 'zod'
 import type { SheetbaseField } from '@sheetbase-labs/sheetbase-shared'
 
 import { t } from '#/copy'
@@ -72,16 +74,23 @@ function isPlumbing(key: string, options: RowFilterOptions | undefined) {
   return ID_KEY.test(key) && !PROJECT_KEY.test(key) && !OWNER_KEY.test(key)
 }
 
-function customOf(row: object): Readonly<Record<string, unknown>> | undefined {
-  for (const [key, value] of Object.entries(row))
-    if (CUSTOM_KEYS.has(key) && typeof value === 'object')
-      // SAFETY: A `customFields` value is a record's stored model values: an object keyed by field key.
-      return value as Readonly<Record<string, unknown>> | undefined
+const customFieldsSchema = z.record(z.string(), z.json())
+
+function customOf<T extends object>(
+  row: T,
+): Readonly<Record<string, JSONType>> | undefined {
+  for (const [key, value] of Object.entries(row)) {
+    if (!CUSTOM_KEYS.has(key)) continue
+
+    const parsed = customFieldsSchema.safeParse(value)
+
+    if (parsed.success) return parsed.data
+  }
 
   return undefined
 }
 
-function rowRecord(row: object): FilterRecord {
+function rowRecord<T extends object>(row: T): FilterRecord {
   const own: [string, FilterCell][] = Object.entries(row).map(
     ([key, value]) => [key, filterCell(value)],
   )

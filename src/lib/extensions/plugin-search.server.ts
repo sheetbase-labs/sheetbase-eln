@@ -89,19 +89,22 @@ function documentOf(row: IndexRow): SearchDocument {
 const INDEX_CANDIDATES = 5000
 
 async function rowsFor(client: DataClient, ids: string[]): Promise<IndexRow[]> {
-  const rows: IndexRow[] = []
+  const starts = Array.from(
+    { length: Math.ceil(ids.length / 100) },
+    (_, index) => index * 100,
+  )
 
-  for (let at = 0; at < ids.length; at += 100) {
-    const page = await client.list<IndexRow>(
-      'search_documents',
-      `?select=object_type,object_id,title,identifier,kind,status,body,fields,deep_link` +
-        `&archived=eq.false&object_id=in.(${ids.slice(at, at + 100).join(',')})`,
-    )
+  const pages = await Promise.all(
+    starts.map((at) =>
+      client.list<IndexRow>(
+        'search_documents',
+        `?select=object_type,object_id,title,identifier,kind,status,body,fields,deep_link` +
+          `&archived=eq.false&object_id=in.(${ids.slice(at, at + 100).join(',')})`,
+      ),
+    ),
+  )
 
-    rows.push(...page)
-  }
-
-  return rows
+  return pages.flat()
 }
 
 function hitFor(
@@ -128,15 +131,21 @@ function hitFor(
   }
 }
 
+export interface PluginSearchDeps {
+  runSearch?: typeof runExtensionSearch
+}
+
 export async function searchWithPlugins(
   client: DataClient,
   args: { workspaceId: string; actorUserId: string; query: string },
+  deps: PluginSearchDeps = {},
 ): Promise<PluginSearchView> {
   const query = args.query.trim()
 
   if (!query) return { hits: [], problems: [] }
   const installs = await listExtensions(client).catch(() => [])
   const providers = resolveRunnerPoints(installs).data['search-providers']
+  const runSearch = deps.runSearch ?? runExtensionSearch
 
   if (providers.length === 0) return { hits: [], problems: [] }
 
@@ -161,7 +170,7 @@ export async function searchWithPlugins(
     try {
       const indexed = provider.declaration.indexed === true
 
-      let { hits: found, nearest } = await runExtensionSearch({
+      let { hits: found, nearest } = await runSearch({
         workspaceId: args.workspaceId,
         actorUserId: args.actorUserId,
         extensionKey: provider.extensionKey,
@@ -186,7 +195,7 @@ export async function searchWithPlugins(
 
         for (const row of candidates) byId.set(row.object_id, row)
 
-        const checked = await runExtensionSearch({
+        const checked = await runSearch({
           workspaceId: args.workspaceId,
           actorUserId: args.actorUserId,
           extensionKey: provider.extensionKey,

@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import {
-  FillFromText,
-  addedFillFields,
-} from '#/components/assist/fill-from-text'
+import { FillFromText } from '#/components/assist/fill-from-text'
+import { addedFillFields } from '#/lib/assist-fill-fields'
 import { withPageAi } from './assist-fixtures'
 
 const FIELDS = addedFillFields([

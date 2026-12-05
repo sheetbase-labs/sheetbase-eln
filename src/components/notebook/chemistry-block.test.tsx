@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BlockEditor } from './block-editor'
 import { BlockPreview } from './block-preview'
 import { ReactionTable } from './chemistry-block'
-import type { ReactionPayload } from '#/lib/chemistry'
+import type { ReactionPayload, StructurePayload } from '#/lib/chemistry'
 import { loadOcl } from '#/lib/chemistry-draw'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
 afterEach(() => cleanup())
@@ -27,13 +28,13 @@ function wrap(ui: ReactNode) {
 
 function block(
   type: 'structure' | 'reaction',
-  payload: NotebookBlock['payload'],
+  payload: StructurePayload | ReactionPayload,
 ): NotebookBlock {
   return {
     id: 'b1',
     recordId: 'r1',
     type,
-    payload,
+    payload: parseNotebookBlockPayload(payload),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,

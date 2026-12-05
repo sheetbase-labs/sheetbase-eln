@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import { FileType, getFileType } from '#/components/reui/file-type'
+import { FileType } from '#/components/reui/file-type'
+import { getFileType } from '#/components/reui/file-type-data'
 
 const meta = {
   title: 'UI/File Type',

@@ -17,7 +17,7 @@ import {
   memberPhotosQueryKey,
   removeMyPhoto,
   uploadMyPhoto,
-} from '#/lib/avatar-photos'
+} from '#/lib/avatar-photos-data'
 import { t } from '#/copy'
 
 const OUTPUT_PX = 512
@@ -37,15 +37,22 @@ export function ProfilePhoto({
   const queryClient = useQueryClient()
   const current = useAvatarPhotoUrl(userId)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [source, setSource] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
 
-  useEffect(
-    () => () => {
-      if (source) URL.revokeObjectURL(source)
-    },
-    [source],
-  )
+  useEffect(() => {
+    if (!file) {
+      setSource(null)
+
+      return
+    }
+
+    const url = URL.createObjectURL(file)
+    setSource(url)
+
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: memberPhotosQueryKey })
@@ -62,10 +69,10 @@ export function ProfilePhoto({
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
-            const file = event.target.files?.[0]
+            const picked = event.target.files?.[0]
             event.target.value = ''
 
-            if (file) setSource(URL.createObjectURL(file))
+            if (picked) setFile(picked)
           }}
         />
         <Button
@@ -108,10 +115,10 @@ export function ProfilePhoto({
       {source ? (
         <PhotoCropDialog
           source={source}
-          onClose={() => setSource(null)}
+          onClose={() => setFile(null)}
           onSaved={async () => {
             await refresh()
-            setSource(null)
+            setFile(null)
             toast(t('settings.profile.photo.savedToast'))
           }}
         />

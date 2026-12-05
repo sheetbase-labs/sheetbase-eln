@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import type { core } from 'zod'
 
 import { ASSISTANT_PROPOSE_TOOL_NAMES } from '#/lib/agent-tool-catalogue'
 import { context } from '#/lib/assistant-admin-cards.fixture'
+import { createDataClient } from '#/lib/data-client'
 
 import {
   PROJECT_ACCESS_PROPOSE_TOOL_NAMES,
@@ -237,19 +239,23 @@ describe('the project access cards', () => {
       args: Record<string, core.util.JSONType>
     }> = []
 
-    const client = {
-      rpc: (name: string, args: Record<string, core.util.JSONType>) => {
-        calls.push({ name, args })
+    const request: typeof fetch = async (input, init) => {
+      const url =
+        input instanceof Request
+          ? new URL(input.url)
+          : input instanceof URL
+            ? input
+            : new URL(input, 'http://x')
 
-        return Promise.resolve(undefined)
-      },
+      calls.push({
+        name: url.pathname.replace('/api/db/rpc/', ''),
+        args: JSON.parse(z.string().parse(init?.body)),
+      })
+
+      return new Response(null, { status: 204 })
     }
 
-    const runner = client as unknown as Parameters<
-      typeof runProjectAccessAction
-    >[0]
-
-    const result = await runProjectAccessAction(runner, {
+    const result = await runProjectAccessAction(createDataClient(request), {
       kind: 'project_access.set_member',
       params: { p_project_id: 'p1', p_user_id: 'u1', p_access_level: 'viewer' },
       openHref: '/projects/p1',

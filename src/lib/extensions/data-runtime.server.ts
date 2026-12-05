@@ -981,40 +981,42 @@ export async function runExtensionConnector(
 
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), CONNECTOR_TIMEOUT_MS)
-      const responses: ConnectorResponse[] = []
+      let responses: ConnectorResponse[]
 
       try {
-        for (const { url, headers } of checked) {
-          const answer = await fetchUrl(url, {
-            headers: {
-              Accept: 'application/json, text/plain, */*',
-              ...headers,
-            },
-            signal: controller.signal,
-          }).catch((error) => {
-            if (error instanceof ExtensionRunError) throw error
-            throw new ExtensionRunError(
-              'service_unreachable',
-              `${url.hostname} could not be reached.`,
-            )
-          })
+        responses = await Promise.all(
+          checked.map(async ({ url, headers }) => {
+            const answer = await fetchUrl(url, {
+              headers: {
+                Accept: 'application/json, text/plain, */*',
+                ...headers,
+              },
+              signal: controller.signal,
+            }).catch((error) => {
+              if (error instanceof ExtensionRunError) throw error
+              throw new ExtensionRunError(
+                'service_unreachable',
+                `${url.hostname} could not be reached.`,
+              )
+            })
 
-          const text = new TextDecoder().decode(answer.body)
-          let json: JsonValue = null
+            const text = new TextDecoder().decode(answer.body)
+            let json: JsonValue = null
 
-          try {
-            json = JSON.parse(text)
-          } catch {
-            json = null
-          }
+            try {
+              json = JSON.parse(text)
+            } catch {
+              json = null
+            }
 
-          responses.push({
-            url: url.toString(),
-            status: answer.status,
-            text,
-            json,
-          })
-        }
+            return {
+              url: url.toString(),
+              status: answer.status,
+              text,
+              json,
+            }
+          }),
+        )
       } finally {
         clearTimeout(timer)
       }
@@ -1088,7 +1090,7 @@ export async function runExtensionBarcodeFormat(
 
       const answer = result.rows.at(0) ?? {}
 
-      if (declaration.shape === '1d') {
+      if (declaration.dimension === '1d') {
         const parsed = barsAnswer.safeParse(answer)
 
         if (!parsed.success)

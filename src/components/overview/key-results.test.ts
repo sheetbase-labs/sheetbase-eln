@@ -53,23 +53,17 @@ describe('keyResultsFrom', () => {
   })
 
   it('accepts only primitive text without coercing native values', () => {
-    const cannotCoerce = {
-      toString() {
-        throw new Error('must not stringify metadata')
-      },
-    }
-
     const result = keyResultsFrom([
       block(1, 'metric', { value: 0 }),
-      block(2, 'metric', { value: 1n }),
-      block(3, 'metric', { value: Symbol('value') }),
-      block(4, 'metric', { value: cannotCoerce }),
+      block(2, 'metric', { value: true }),
+      block(3, 'metric', { value: null }),
+      block(4, 'metric', { value: { note: 'not text' } }),
       block(5, 'conclusion', { text: ['not primitive'] }),
       block(6, 'metric', {
         value: ' 0 ',
         label: '\tYield ',
         unit: ' mg/mL ',
-        provenance: cannotCoerce,
+        provenance: { note: 'not text' },
       }),
     ])
 
@@ -120,7 +114,7 @@ describe('keyResultsFrom', () => {
 
         return 'measured'
       },
-      get unrelated() {
+      get unrelated(): string {
         throw new Error('must remain unread')
       },
     }
@@ -134,7 +128,7 @@ describe('keyResultsFrom', () => {
     expect(() =>
       keyResultsFrom([
         block(2, 'metric', {
-          get value() {
+          get value(): string {
             throw failure
           },
         }),

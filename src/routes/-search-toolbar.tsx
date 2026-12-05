@@ -166,43 +166,46 @@ function SearchForm({
   filterFields: ReturnType<typeof useSearchFields>
   setSearch: (patch: Partial<SearchPageSearch>) => void
 }) {
-  return (
-    <form
-      role="search"
-      className="relative order-first min-w-0 flex-1 max-lg:basis-full lg:order-none lg:w-[320px] lg:flex-none"
-      onSubmit={async (event) => {
-        event.preventDefault()
+  const submit = async () => {
+    try {
+      const typed = await parseTypedSearch(draft, filterFields)
+      const merged = andFilters(treeFilter, typed.filter)
+      setSearch({
+        q: typed.q || undefined,
+        filter: encodeFilter(merged),
+      })
+    } catch {
+      // The typed query stays as it is; the person can correct it and submit again.
+    }
+  }
 
-        try {
-          const typed = await parseTypedSearch(draft, filterFields)
-          const merged = andFilters(treeFilter, typed.filter)
-          setSearch({
-            q: typed.q || undefined,
-            filter: encodeFilter(merged),
-          })
-        } catch {
-          // The typed query stays as it is; the person can correct it and submit again.
-        }
-      }}
-    >
-      <label htmlFor="search-page-q" className="sr-only">
-        {t('projects.searchPalette.title')}
-      </label>
-      <Icon
-        name="search"
-        size={14}
-        className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-lg:top-[11px]"
-      />
-      <Input
-        id="search-page-q"
-        type="search"
-        value={draft}
-        className="h-7 pl-7 max-lg:h-9"
-        onChange={(e) => onDraftChange(e.target.value)}
-        placeholder={t('projects.searchPage.placeholder')}
-        title={t('projects.searchFilter.syntaxHint')}
-      />
-    </form>
+  return (
+    <search className="relative order-first min-w-0 flex-1 max-lg:basis-full lg:order-none lg:w-[320px] lg:flex-none">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <label htmlFor="search-page-q" className="sr-only">
+          {t('projects.searchPalette.title')}
+        </label>
+        <Icon
+          name="search"
+          size={14}
+          className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-lg:top-[11px]"
+        />
+        <Input
+          id="search-page-q"
+          type="search"
+          value={draft}
+          className="h-7 pl-7 max-lg:h-9"
+          onChange={(e) => onDraftChange(e.target.value)}
+          placeholder={t('projects.searchPage.placeholder')}
+          title={t('projects.searchFilter.syntaxHint')}
+        />
+      </form>
+    </search>
   )
 }
 

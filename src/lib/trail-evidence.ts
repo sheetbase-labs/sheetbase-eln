@@ -1,6 +1,8 @@
 import type { DataClient } from './data-client'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type { TrailStep } from './workspace-state'
 import { now as appNow } from '#/lib/clock'
+import { toJson } from '#/lib/json'
 
 export interface TrailEvidenceStep {
   href: string
@@ -55,7 +57,7 @@ export async function saveTrailEvidence(
 ): Promise<TrailEvidenceRow> {
   return client.rpc<TrailEvidenceRow>('save_trail_evidence', {
     p_record_id: input.recordId,
-    p_steps: input.steps,
+    p_steps: pipelineJsonValueSchema.parse(toJson(input.steps)),
     p_note: input.note ?? null,
   })
 }

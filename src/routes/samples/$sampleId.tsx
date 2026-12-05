@@ -99,6 +99,7 @@ import type {
   WithdrawDialogInput,
 } from '#/components/samples/withdraw-dialog'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { DataClient } from '#/lib/data-client'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
 import { sampleFacts } from '#/routes/samples/-sample-facts'
 import {
@@ -113,7 +114,7 @@ import { undoToast } from '#/lib/undo-toast'
 import { rich, t } from '#/copy'
 
 export const Route = createFileRoute('/samples/$sampleId')({
-  validateSearch: (search: Record<string, unknown>): { withdraw?: boolean } =>
+  validateSearch: (search): { withdraw?: boolean } =>
     search.withdraw === true || search.withdraw === 'true'
       ? { withdraw: true }
       : {},
@@ -137,10 +138,13 @@ export const Route = createFileRoute('/samples/$sampleId')({
   component: SampleLayout,
 })
 
-export function useSampleRecord(recordId: string) {
+export function useSampleRecord(
+  recordId: string,
+  client: DataClient = notebookDataClient,
+) {
   return useQuery({
     queryKey: sampleQueryKey(recordId),
-    queryFn: () => fetchSample(notebookDataClient, recordId),
+    queryFn: () => fetchSample(client, recordId),
   })
 }
 
@@ -160,13 +164,17 @@ type SampleDialog =
   | 'archive'
   | 'restore'
 
-function useSamplePage(sampleId: string) {
+function useSamplePage(
+  sampleId: string,
+  client: DataClient = notebookDataClient,
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>,
+) {
   const { context } = Route.useRouteContext()
   const canManageStorage = canManageSettings(context.workspace, 'storage')
   const queryClient = useQueryClient()
-  const query = useSampleRecord(sampleId)
+  const query = useSampleRecord(sampleId, client)
   const sample = query.data
-  useRecentViewTracking('record', sample?.id)
+  useRecentViewTracking('record', sample?.id, client)
   const labelChoice = useLabelTemplateChoice()
   const [dialog, setDialog] = useState<SampleDialog>(null)
   const [withdrawOpened, setWithdrawOpened] = useState(false)
@@ -183,31 +191,33 @@ function useSamplePage(sampleId: string) {
 
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sampleId),
-    queryFn: () => fetchSampleEvents(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleEvents(client, sampleId),
   })
 
   const names = useUserNames(
     (events.data ?? []).map((event) => event.actorUserId ?? '').filter(Boolean),
+    undefined,
+    resolveUserNames,
   )
 
   const derivedSamples = useQuery({
     queryKey: sampleDerivedQueryKey(sampleId),
-    queryFn: () => fetchSampleDerivedSamples(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleDerivedSamples(client, sampleId),
   })
 
   const parentCount = useQuery({
     queryKey: sampleParentsQueryKey(sampleId),
-    queryFn: () => fetchSampleParentCount(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleParentCount(client, sampleId),
   })
 
   const reservations = useQuery({
     queryKey: sampleQueryKeys.reservations(sampleId),
-    queryFn: () => fetchSampleReservations(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleReservations(client, sampleId),
   })
 
   const measurements = useQuery({
     queryKey: ['ui-port', 'sample-measurements', sampleId],
-    queryFn: () => fetchSampleMeasurements(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleMeasurements(client, sampleId),
   })
 
   const projectId = sample?.projectId ?? null
@@ -216,7 +226,7 @@ function useSamplePage(sampleId: string) {
     queryKey: ['ui-port', 'sample-project', projectId],
     enabled: Boolean(projectId),
     queryFn: async () => {
-      const rows = await notebookDataClient.list<{ id: string; title: string }>(
+      const rows = await client.list<{ id: string; title: string }>(
         'projects',
         `?id=eq.${projectId}&select=id,title`,
       )
@@ -247,7 +257,7 @@ function useSamplePage(sampleId: string) {
 
   const withdraw = useMutation({
     mutationFn: (input: WithdrawDialogInput) =>
-      withdrawSample(notebookDataClient, {
+      withdrawSample(client, {
         recordId: sampleId,
         quantity: input.quantity,
         unit: input.unit,
@@ -271,7 +281,7 @@ function useSamplePage(sampleId: string) {
 
   const aliquot = useMutation({
     mutationFn: async (input: AliquotDialogInput) => {
-      const result = await aliquotSample(notebookDataClient, {
+      const result = await aliquotSample(client, {
         recordId: sampleId,
         count: input.count,
         quantityEach: input.quantityEach,
@@ -288,12 +298,12 @@ function useSamplePage(sampleId: string) {
           }
         : input.newContainer.storageLocation
           ? null
-          : await fetchSamplePosition(notebookDataClient, sampleId).then(
-              (held) => (held ? { boxId: held.boxId } : null),
+          : await fetchSamplePosition(client, sampleId).then((held) =>
+              held ? { boxId: held.boxId } : null,
             )
 
       if (start) {
-        await placeInSequence(notebookDataClient, result.derivedSamples, start)
+        await placeInSequence(client, result.derivedSamples, start)
       }
 
       return result
@@ -317,7 +327,7 @@ function useSamplePage(sampleId: string) {
 
   const pool = useMutation({
     mutationFn: async (input: PoolDialogInput) => {
-      const result = await poolSamples(notebookDataClient, {
+      const result = await poolSamples(client, {
         sources: input.sources,
         purposeExperimentId: input.purposeExperimentId,
         unit: input.unit,
@@ -325,7 +335,7 @@ function useSamplePage(sampleId: string) {
       })
 
       if (input.place) {
-        await placeInSequence(notebookDataClient, [result.pool], {
+        await placeInSequence(client, [result.pool], {
           boxId: input.place.box.id,
           startPositionId: input.place.position.id,
         })
@@ -363,7 +373,7 @@ function useSamplePage(sampleId: string) {
 
   const reserve = useMutation({
     mutationFn: (input: ReserveDialogInput) =>
-      createSampleReservation(notebookDataClient, {
+      createSampleReservation(client, {
         recordId: sampleId,
         experimentId: input.experimentId,
         quantity: input.quantity,
@@ -382,7 +392,7 @@ function useSamplePage(sampleId: string) {
 
   const move = useMutation({
     mutationFn: (input: { choice: PlaceChoice; notes?: string }) =>
-      placeSample(notebookDataClient, {
+      placeSample(client, {
         recordId: sampleId,
         choice: input.choice,
         hasLocation: Boolean(sample!.storageLocation),
@@ -399,7 +409,7 @@ function useSamplePage(sampleId: string) {
 
   const release = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      releaseSample(notebookDataClient, {
+      releaseSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -425,7 +435,7 @@ function useSamplePage(sampleId: string) {
       tags?: string[]
       reason: string
     }) =>
-      editSample(notebookDataClient, {
+      editSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         title: input.title,
@@ -447,7 +457,7 @@ function useSamplePage(sampleId: string) {
       place?: PlaceChoice
       notes?: string
     }) => {
-      const received = await receiveSample(notebookDataClient, {
+      const received = await receiveSample(client, {
         recordId: sampleId,
         quantity: input.quantity,
         unit: sample?.quantityUnit ?? undefined,
@@ -458,7 +468,7 @@ function useSamplePage(sampleId: string) {
       })
 
       if (input.place?.kind === 'position') {
-        await placeSample(notebookDataClient, {
+        await placeSample(client, {
           recordId: sampleId,
           choice: input.place,
           hasLocation: Boolean(received.storageLocation),
@@ -477,7 +487,7 @@ function useSamplePage(sampleId: string) {
 
   const archive = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      archiveSample(notebookDataClient, {
+      archiveSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -487,7 +497,7 @@ function useSamplePage(sampleId: string) {
       undoToast(
         t('library.samples.record.sampleArchived'),
         () =>
-          restoreSample(notebookDataClient, {
+          restoreSample(client, {
             recordId: sampleId,
             expectedMetadataVersion: archived.metadataVersion,
           }),
@@ -500,7 +510,7 @@ function useSamplePage(sampleId: string) {
 
   const restore = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      restoreSample(notebookDataClient, {
+      restoreSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -515,7 +525,7 @@ function useSamplePage(sampleId: string) {
 
   const quarantine = useMutation({
     mutationFn: (input: { reason: string; notes?: string }) =>
-      quarantineSample(notebookDataClient, {
+      quarantineSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         reason: input.reason,
@@ -531,7 +541,7 @@ function useSamplePage(sampleId: string) {
 
   const dispose = useMutation({
     mutationFn: (input: { reason: string; notes?: string }) =>
-      disposeSample(notebookDataClient, {
+      disposeSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         reason: input.reason,
@@ -547,6 +557,7 @@ function useSamplePage(sampleId: string) {
 
   return {
     sampleId,
+    client,
     context,
     canManageStorage,
     queryClient,
@@ -709,17 +720,19 @@ function SampleActions({
   sample,
   flags,
   onDialog,
+  client,
 }: {
   sample: SampleRecord
   flags: ReturnType<typeof samplePageFlags>
   onDialog: (dialog: SampleDialog) => void
+  client: DataClient
 }) {
   const main = sampleMainAction(flags)
   const spec = main ? mainActionSpec(main, sample, flags, onDialog) : null
 
   return (
     <>
-      <FavouriteToggle kind="record" objectId={sample.id} />
+      <FavouriteToggle kind="record" objectId={sample.id} client={client} />
       {spec ? (
         <Button
           variant={spec.variant}
@@ -906,9 +919,15 @@ function SampleBannerAction({
   ) : undefined
 }
 
-function SampleLayout() {
+export function SampleLayout({
+  client,
+  resolveUserNames,
+}: {
+  client?: DataClient
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+} = {}) {
   const { sampleId } = Route.useParams()
-  const page = useSamplePage(sampleId)
+  const page = useSamplePage(sampleId, client, resolveUserNames)
   const { sample, query } = page
 
   if (!sample) {
@@ -983,7 +1002,12 @@ function SampleRecordPage({
       }}
       facts={sampleFacts(sample, project.data ?? null)}
       actions={
-        <SampleActions sample={sample} flags={flags} onDialog={setDialog} />
+        <SampleActions
+          sample={sample}
+          flags={flags}
+          onDialog={setDialog}
+          client={page.client}
+        />
       }
       moreLabel={t('library.samples.record.moreSampleActions')}
       more={
@@ -1091,6 +1115,7 @@ function SampleSidePanel({
             <InspectorSection title={t('library.samples.record.releaseChecks')}>
               <ReleaseChecksPanel
                 sampleId={sample.id}
+                client={page.client}
                 measurementCount={measurements.data?.length}
               />
             </InspectorSection>
@@ -1167,6 +1192,7 @@ function SampleDialogs({
         onOpenChange={(open) => setDialog(open ? 'withdraw' : null)}
         sample={sample}
         busy={withdraw.isPending}
+        client={page.client}
         onSubmit={(input) => withdraw.mutate(input)}
       />
     ),
@@ -1180,6 +1206,7 @@ function SampleDialogs({
         }}
         sample={sample}
         busy={aliquot.isPending}
+        client={page.client}
         canManageStorage={canManageStorage}
         error={
           aliquot.isError

@@ -16,7 +16,7 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   STUDIES_PROPOSE_TOOL_NAMES,
   STUDY_ADD_EXPERIMENT_TOOL,
@@ -197,7 +197,7 @@ const instant = (local: string, timeZone: string): string | null => {
 export async function buildStudiesProposal(
   name: StudiesProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

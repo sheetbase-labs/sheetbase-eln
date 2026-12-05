@@ -90,9 +90,9 @@ export async function fetchBulkTargets(
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 
-export function describeBulkError(error: unknown): string {
-  if (error instanceof DataClientError) {
-    switch (error.code) {
+export function describeBulkError(cause: unknown): string {
+  if (cause instanceof DataClientError) {
+    switch (cause.code) {
       case 'SB001':
         return t('library.bulk.errors.changed')
       case 'SB004':
@@ -104,14 +104,14 @@ export function describeBulkError(error: unknown): string {
       case '42501':
         return t('library.bulk.errors.noAccess')
       case '22023':
-        return error.message
+        return cause.message
       default:
-        return error.message || t('library.bulk.errors.generic')
+        return cause.message || t('library.bulk.errors.generic')
     }
   }
 
-  return error instanceof Error && error.message
-    ? error.message
+  return cause instanceof Error && cause.message
+    ? cause.message
     : t('library.bulk.errors.generic')
 }
 

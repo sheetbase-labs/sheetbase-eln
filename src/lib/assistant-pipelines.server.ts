@@ -338,7 +338,7 @@ function card(
 export async function buildPipelinesProposal(
   name: PipelinesProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PipelinesOutcome> {
   switch (name) {

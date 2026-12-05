@@ -1,22 +1,17 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 import {
   saveExperimentAsTemplate,
   templateConfigurationFromBlocks,
   templateKeyFromName,
 } from './experiment-to-template'
-import { fetchBlocksForRecord } from './notebook-data'
-import type { NotebookBlock } from './notebook-data'
-import { createNotebookTemplate } from './notebook-template-data'
-import { fetchSheetInstance } from './sheet-instance-data'
 import { notebookTemplateConfigurationSchema } from './notebook-template'
+import type { JsonObject } from './workspace-admin'
 
-vi.mock('./notebook-data', () => ({ fetchBlocksForRecord: vi.fn() }))
-
-vi.mock('./notebook-template-data', () => ({ createNotebookTemplate: vi.fn() }))
-
-vi.mock('./sheet-instance-data', () => ({ fetchSheetInstance: vi.fn() }))
+const WS = '00000000-0000-4000-8000-0000000000ff'
 
 let counter = 0
 
@@ -147,20 +142,6 @@ describe('templateConfigurationFromBlocks', () => {
   })
 })
 
-function fakeDataClient(): DataClient {
-  const refuse = () =>
-    Promise.reject(new Error('This test answers no client write.'))
-
-  return {
-    list: async <T>(): Promise<T[]> => [],
-    count: refuse,
-    rpc: refuse,
-    insert: refuse,
-    patch: refuse,
-    remove: refuse,
-  }
-}
-
 describe('templateKeyFromName', () => {
   it('makes a key the server accepts', () => {
     const pattern = /^[a-z][a-z0-9_]{0,59}$/
@@ -183,56 +164,166 @@ describe('templateKeyFromName', () => {
   })
 })
 
+function sheetInstanceWire(
+  id: string,
+  sourceDefinitionVersionId: string | null,
+) {
+  return {
+    id,
+    workspace_id: WS,
+    project_id: null,
+    notebook_record_id: null,
+    source_definition_version_id: sourceDefinitionVersionId,
+    name: `Sheet ${id.slice(-2)}`,
+    description: null,
+    lifecycle: 'active',
+    revision: 1,
+    state: {
+      bindings: [],
+      localFields: [],
+      localValues: {},
+      calculationOverrides: {},
+      presentation: {
+        columnOrder: [],
+        hiddenColumnIds: [],
+        columnWidths: {},
+        frozenColumnCount: 0,
+        density: 'standard',
+        filters: [],
+        sorts: [],
+      },
+      provenance: { createdFrom: 'definition_version' },
+    },
+    duplicated_from_instance_id: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    created_by_user_id: null,
+    updated_by_user_id: null,
+  }
+}
+
+function templateWire() {
+  return {
+    id: '00000000-0000-4000-8000-0000000000ee',
+    workspace_id: WS,
+    key: 'k',
+    name: 'Template',
+    description: null,
+    display_id: null,
+    lifecycle: 'active',
+    revision: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    created_by_user_id: null,
+    updated_by_user_id: null,
+  }
+}
+
+function versionWire(configuration: JsonObject) {
+  return {
+    id: '00000000-0000-4000-8000-0000000000ab',
+    template_id: '00000000-0000-4000-8000-0000000000ee',
+    version: 1,
+    lifecycle: 'draft',
+    configuration_format_version: 1,
+    configuration,
+    revision: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    created_by_user_id: null,
+    updated_by_user_id: null,
+    published_at: null,
+    published_by_user_id: null,
+    reason: null,
+    signed_by_user_id: null,
+    signed_meaning: null,
+    signed_at: null,
+    retired_at: null,
+    retired_by_user_id: null,
+  }
+}
+
 describe('saveExperimentAsTemplate', () => {
   it('reads each Sheet once, all at the same time', async () => {
     const OTHER = '00000000-0000-4000-8000-0000000000dd'
 
-    const sheetBlock = (instanceId: string, order: number): NotebookBlock => ({
+    const sheetBlock = (instanceId: string, order: number) => ({
       id: `block-${order}`,
-      recordId: 'exp',
+      record_id: 'exp',
       type: 'sheet',
       payload: { instanceId },
-      payloadSchemaVersion: 1,
+      payload_schema_version: 1,
       order,
       version: 1,
     })
 
-    vi.mocked(fetchBlocksForRecord).mockResolvedValue([
+    const blocks = [
       sheetBlock(INSTANCE, 1),
       sheetBlock(OTHER, 2),
       sheetBlock(INSTANCE, 3),
-    ])
+    ]
+
+    const instances = [
+      sheetInstanceWire(INSTANCE, DEFINITION),
+      sheetInstanceWire(OTHER, null),
+    ]
+
+    const readIds: string[] = []
     let inFlight = 0
     let peak = 0
-    vi.mocked(fetchSheetInstance).mockImplementation(async (id) => {
-      inFlight += 1
-      peak = Math.max(peak, inFlight)
-      await new Promise((resolve) => setTimeout(resolve, 5))
-      inFlight -= 1
+    let created: JsonObject | undefined
 
-      // SAFETY: the orchestration reads only each instance's source definition, which is the member this fixture supplies.
-      return {
-        sourceDefinitionVersionId: id === INSTANCE ? DEFINITION : null,
-      } as Awaited<ReturnType<typeof fetchSheetInstance>>
-    })
-    // SAFETY: this case asserts the arguments the create receives; the created row it answers with is not read.
-    vi.mocked(createNotebookTemplate).mockResolvedValue(
-      {} as Awaited<ReturnType<typeof createNotebookTemplate>>,
-    )
+    // SAFETY: the fake supplies the methods saveExperimentAsTemplate reads, and the base client supplies the rest.
+    const client = {
+      ...createDataClient(),
+      list: async (resource: string, query = '') => {
+        if (resource === 'blocks') return blocks
 
-    const result = await saveExperimentAsTemplate(fakeDataClient(), {
-      workspaceId: 'ws',
+        if (resource === 'experiment_parts') return []
+
+        if (resource !== 'sheet_instances') return []
+
+        const id = decodeURIComponent(/id=eq\.([^&]+)/.exec(query)?.[1] ?? '')
+
+        readIds.push(id)
+        inFlight += 1
+        peak = Math.max(peak, inFlight)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        inFlight -= 1
+
+        return instances.filter((instance) => instance.id === id)
+      },
+      rpc: async (name: string, args: JsonObject) => {
+        if (name !== 'create_notebook_template')
+          throw new Error(`Unexpected rpc ${name}.`)
+
+        created = args
+
+        const configuration = z
+          .record(z.string(), z.json())
+          .parse(args.p_configuration)
+
+        return {
+          template: templateWire(),
+          version: versionWire(configuration),
+        }
+      },
+    } as DataClient
+
+    const result = await saveExperimentAsTemplate(client, {
+      workspaceId: WS,
       experimentId: 'exp',
       key: 'k',
       name: 'Template',
     })
 
-    expect(vi.mocked(fetchSheetInstance).mock.calls.map(([id]) => id)).toEqual([
-      INSTANCE,
-      OTHER,
-    ])
+    expect(readIds).toEqual([INSTANCE, OTHER])
     expect(peak).toBe(2)
-    const { configuration } = vi.mocked(createNotebookTemplate).mock.calls[0][0]
+
+    const configuration = notebookTemplateConfigurationSchema.parse(
+      created?.p_configuration,
+    )
+
     expect(
       configuration.placements.filter((p) => p.kind === 'sheet'),
     ).toHaveLength(2)

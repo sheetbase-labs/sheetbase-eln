@@ -63,9 +63,9 @@ describe('AI preference cards', () => {
   it('rejects malformed input for every tool', async () => {
     for (const name of AI_PREFERENCE_PROPOSE_TOOL_NAMES) {
       if (!isAiPreferenceProposalTool(name)) throw new Error(`Unknown ${name}`)
-      expect(
-        (await buildAiPreferenceProposal(name, null, context([]))).ok,
-      ).toBe(false)
+      expect((await buildAiPreferenceProposal(name, {}, context([]))).ok).toBe(
+        false,
+      )
     }
   })
 

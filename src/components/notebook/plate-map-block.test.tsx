@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlockPreview } from './block-preview'
 import { BlockEditor } from './block-editor'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { dropSharedReads } from '#/lib/data-client'
 import type { PlateMapSpec } from '#/lib/plate-map'
@@ -126,12 +127,12 @@ function specWithSample(): PlateMapSpec {
   }
 }
 
-function makeBlock(payload: NotebookBlock['payload']): NotebookBlock {
+function makeBlock<Value>(payload: Value): NotebookBlock {
   return {
     id: 'block-plate',
     recordId: 'experiment-1',
     type: 'plate_map',
-    payload,
+    payload: parseNotebookBlockPayload(payload),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,

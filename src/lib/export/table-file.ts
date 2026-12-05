@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from 'fflate'
+import { z } from 'zod'
 
 import { csvEscape } from './delimited'
 
@@ -51,11 +52,15 @@ export function columnLetters(index: number): string {
   return name
 }
 
+const finiteNumber = z.number()
+
 function cellXml(ref: string, value: ExportValue): string {
   if (value === null || value === undefined || value === '') return ''
 
-  if (typeof value === 'number' && Number.isFinite(value))
-    return `<c r="${ref}"><v>${value}</v></c>`
+  const number = finiteNumber.safeParse(value)
+
+  if (number.success && Number.isFinite(number.data))
+    return `<c r="${ref}"><v>${number.data}</v></c>`
 
   if (value === true || value === false)
     return `<c r="${ref}" t="b"><v>${value ? 1 : 0}</v></c>`

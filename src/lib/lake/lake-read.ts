@@ -18,7 +18,7 @@ const wholeNumber = z.union([z.bigint(), z.number()])
 const finiteNumber = z.number().finite()
 const instant = z.union([z.number(), z.date()])
 
-function isoOf(value: unknown, length: number | undefined): string | null {
+function isoOf<Value>(value: Value, length: number | undefined): string | null {
   const parsed = instant.safeParse(value)
 
   if (!parsed.success) return null
@@ -27,10 +27,10 @@ function isoOf(value: unknown, length: number | undefined): string | null {
   return length ? iso.slice(0, length) : iso
 }
 
-function lakeValue(
+function lakeValue<Value>(
   type: LakeType,
 
-  value: unknown,
+  value: Value,
 ): LakeValue {
   if (value === null || value === undefined) return null
 

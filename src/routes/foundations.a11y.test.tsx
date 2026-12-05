@@ -1,6 +1,12 @@
 import { cleanup, render } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import axe from 'axe-core'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { AuditTrail, ApprovalStepper } from '#/components/audit'
 import { NotebookBlock } from '#/components/notebook'
@@ -14,22 +20,16 @@ import type { StatusDomain } from '#/components/scientific'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 
-interface AnchorLikeProps {
-  to: string
-  children?: React.ReactNode
-  className?: string
-  search?: unknown
-  params?: unknown
-}
+function renderInRouter(ui: React.ReactNode) {
+  const root = createRootRoute({ component: () => <>{ui}</> })
 
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  Link: ({ to, children, ...props }: AnchorLikeProps) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}))
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
+}
 
 afterEach(() => cleanup())
 
@@ -94,7 +94,7 @@ const domains: StatusDomain[] = ['experiment', 'review', 'sample', 'dataset']
 
 describe('catalogue accessibility (UI-008)', () => {
   it('AuditTrail states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <AuditTrail
           events={auditEvents}
@@ -110,7 +110,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('ApprovalStepper states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <ApprovalStepper
           steps={approvalSteps}
@@ -143,7 +143,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('StatusBadge and RecordLink states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         {domains.map((domain) =>
           Object.entries(statusVocabularies[domain]).map(([key]) => (
@@ -191,7 +191,7 @@ describe('catalogue accessibility (UI-008)', () => {
       value: ((i * 7 + (i % 5)) % 10) / 10,
     }))
 
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <NotebookBlock label="H2" title="Methods" state="selected">
           <p className="text-sm">
@@ -224,7 +224,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('disabled, error and form states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <Button disabled>Run assay</Button>
         <Input placeholder="Search samples" disabled />

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { z } from 'zod'
 
 import { VERIFY_MJS, VERIFY_SH } from '../export/bundle-verify-script'
 import { ZipWriter } from '../export/zip'
@@ -7,6 +8,19 @@ import { CHECKS } from './checks.server'
 import { REQUIREMENTS } from './requirements'
 import trace from './trace.generated.json'
 import type { CheckResult, ValidationRunRecord } from './types'
+
+const traceSchema = z.object({
+  entries: z.array(
+    z.object({
+      requirement: z.string(),
+      layer: z.string(),
+      file: z.string(),
+      title: z.string(),
+    }),
+  ),
+})
+
+const traceEntries = traceSchema.parse(trace).entries
 
 export const PACK_FORMAT = 'sheetbase-validation-pack/1'
 
@@ -52,7 +66,7 @@ export function traceCsv(): string {
   return csv([
     ['Requirement', 'Layer', 'Automated test file', 'Test'],
     ...REQUIREMENTS.flatMap((r) => {
-      const tests = trace.entries.filter((e) => e.requirement === r.id)
+      const tests = traceEntries.filter((e) => e.requirement === r.id)
 
       return tests.length === 0
         ? [[r.id, '', '', '(no automated test is tagged to this requirement)']]
@@ -75,7 +89,7 @@ export function traceMarkdown(latest: ValidationRunRecord | undefined): string {
 
   for (const r of REQUIREMENTS) {
     lines.push(`## ${r.id} — ${r.area}`, '', r.statement, '')
-    const tests = trace.entries.filter((e) => e.requirement === r.id)
+    const tests = traceEntries.filter((e) => e.requirement === r.id)
     lines.push('Automated tests:')
     lines.push(
       ...(tests.length

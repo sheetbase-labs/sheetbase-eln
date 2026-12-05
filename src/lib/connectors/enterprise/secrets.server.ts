@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 import { db } from '#/db/client.server'
 import { connectorSecrets } from '#/db/schema'
@@ -61,19 +61,18 @@ export function redactSecrets(
   const secretValues = Object.values(secrets).filter((v) => v.length >= 4)
 
   const redact = (value: z.core.util.JSONType): z.core.util.JSONType => {
-    if (typeof value === 'string') {
-      for (const secret of secretValues) {
-        if (value.includes(secret)) {
-          return value.split(secret).join('[redacted]')
-        }
-      }
+    const text = z.string().safeParse(value)
 
-      return value
+    if (text.success) {
+      return secretValues.reduce(
+        (redacted, secret) => redacted.split(secret).join('[redacted]'),
+        text.data,
+      )
     }
 
     if (Array.isArray(value)) return value.map(redact)
 
-    if (value && typeof value === 'object') {
+    if (value instanceof Object && !Array.isArray(value)) {
       return Object.fromEntries(
         Object.entries(value).map(([key, inner]) => [key, redact(inner)]),
       )

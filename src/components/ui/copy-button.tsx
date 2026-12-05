@@ -14,7 +14,7 @@ export type CopyButtonProps = Omit<
 }
 
 function readCopyValue(value: string | (() => string)): string {
-  return typeof value === 'function' ? value() : value
+  return value instanceof Function ? value() : value
 }
 
 export function CopyButton({

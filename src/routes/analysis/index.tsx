@@ -50,7 +50,7 @@ import { fetchDatasetSummaries } from '#/lib/dataset-explorer-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 export const Route = createFileRoute('/analysis/')({
-  validateSearch: (search: Record<string, unknown>): AnalysisSearch =>
+  validateSearch: (search): AnalysisSearch =>
     analysisSearchSchema.parse(search),
   component: AnalysisHome,
 })

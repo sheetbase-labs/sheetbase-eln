@@ -32,16 +32,16 @@ function valueSpans(text: string, plain: SpanKind = 'plain'): Span[] {
   return spans
 }
 
-const SQL_KIND: Record<string, SpanKind> = {
-  keyword: 'kw',
-  string: 'str',
-  comment: 'cm',
-  parameter: 'ref',
-}
+const SQL_KIND = new Map<string, SpanKind>([
+  ['keyword', 'kw'],
+  ['string', 'str'],
+  ['comment', 'cm'],
+  ['parameter', 'ref'],
+])
 
 function sqlSpans(text: string): Span[] {
   return tokenizeSql(text).map((token) => ({
-    kind: SQL_KIND[token.kind] ?? 'plain',
+    kind: SQL_KIND.get(token.kind) ?? 'plain',
     text: token.text,
   }))
 }
@@ -51,15 +51,25 @@ const PYTHON_WORDS =
 
 export function pythonSpans(text: string): Span[] {
   const spans: Span[] = []
+
   const part = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([A-Za-z_]\w*)/g
+
   let last = 0
 
   for (const m of text.matchAll(part)) {
-    if (m[3] !== undefined && !PYTHON_WORDS.test(m[3])) continue
+    const first = m[0].charAt(0)
+    const word = /[A-Za-z_]/.test(first)
+
+    if (word && !PYTHON_WORDS.test(m[0])) continue
 
     if (m.index > last)
       spans.push({ kind: 'plain', text: text.slice(last, m.index) })
-    spans.push({ kind: m[1] ? 'cm' : m[2] ? 'str' : 'kw', text: m[0] })
+
+    spans.push({
+      kind:
+        first === '#' ? 'cm' : first === '"' || first === "'" ? 'str' : 'kw',
+      text: m[0],
+    })
     last = m.index + m[0].length
   }
 

@@ -36,7 +36,7 @@ function cellText(
 
   if (value instanceof Date) return value.toISOString()
 
-  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return value instanceof Object ? JSON.stringify(value) : String(value)
 }
 
 function BenchRunTitle({

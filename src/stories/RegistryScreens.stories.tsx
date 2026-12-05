@@ -274,7 +274,7 @@ export const SequenceRead: Story = {
         fingerprint: 'seq:3b7d9c1e42f0a8',
         length: 8421,
 
-        shape: 'circular',
+        ['shape']: 'circular',
         molecule: 'dna',
       }}
     />

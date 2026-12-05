@@ -42,7 +42,7 @@ import {
   digestRows,
   recordRunManifest,
 } from './pipeline-manifest.server'
-import type { RunManifest } from './pipeline-manifest.server'
+import type { RunManifest, ManifestJson } from './pipeline-manifest.server'
 import {
   SandboxSession,
   SandboxUnavailableError,
@@ -54,6 +54,7 @@ import {
   pipelineJsonObjectSchema,
   pipelineJsonValueSchema,
 } from './pipelines/types'
+import { configForWire } from './pipelines/step-list'
 
 import { metrics, sizeBucketFor } from '#/lib/metrics'
 import type { PipelineStage } from '#/lib/metrics'
@@ -824,19 +825,23 @@ async function reproduceInScratch(
     manifest?.inputs.map((entry) => [entry.name, entry]),
   )
 
-  for (const input of materialized) {
-    const recorded = recordedInputs.get(input.name)
+  inputs.push(
+    ...(await Promise.all(
+      materialized.map(async (input) => {
+        const recorded = recordedInputs.get(input.name)
+        const digest = recorded ? await digestInput(conn, input.name) : null
 
-    const digest = recorded ? await digestInput(conn, input.name) : null
-    inputs.push({
-      name: input.name,
-      datasetVersionId: input.datasetVersionId,
-      unchanged:
-        recorded && digest
-          ? recorded.contentDigest === digest.contentDigest
-          : null,
-    })
-  }
+        return {
+          name: input.name,
+          datasetVersionId: input.datasetVersionId,
+          unchanged:
+            recorded && digest
+              ? recorded.contentDigest === digest.contentDigest
+              : null,
+        }
+      }),
+    )),
+  )
 
   const web = newWebCallSession(
     'replay',
@@ -1362,7 +1367,7 @@ async function finishExecution(
   await recordRunManifest(conn, {
     run: {
       ...run,
-      configuration: { ...config },
+      configuration: configForWire(config),
       definition_version_id: run.definition_version_id,
     },
     inputNames: config.inputs.map((input) => input.name),
@@ -1379,9 +1384,11 @@ async function finishExecution(
       datasetVersionId: more.datasetVersionId,
       label: more.label,
       from: more.from,
-      rows: rowsForOutput(config.moreOutputs?.[more.index - 1], transform),
+      rows: manifestJsonRows(
+        rowsForOutput(config.moreOutputs?.[more.index - 1], transform),
+      ),
     })),
-    rows: rowsForOutput(config.output, transform),
+    rows: manifestJsonRows(rowsForOutput(config.output, transform)),
     actions: actions.map((action) => ({
       name: action.name,
       operation: action.operation,
@@ -1618,11 +1625,11 @@ async function checkResumable(
   return { ok: true, run, prompt, config, decision }
 }
 
-export async function validatePipelineResume(
+export async function validatePipelineResume<Value>(
   actor: string,
   runId: string,
 
-  answer: unknown,
+  answer: Value,
   deps: PipelineExecuteDeps,
 ): Promise<
   | { ok: true; workspaceId: string }
@@ -1654,11 +1661,11 @@ export async function validatePipelineResume(
   }
 }
 
-export async function resumePipelineRun(
+export async function resumePipelineRun<Value>(
   actor: string,
   runId: string,
 
-  answer: unknown,
+  answer: Value,
   deps: PipelineExecuteDeps,
 ): Promise<PipelineExecuteReport> {
   const decodedAnswer = pipelineJsonValueSchema.safeParse(answer)
@@ -2206,7 +2213,7 @@ const WORKSPACE_WRITE_WAIT = '20s'
 
 class WorkspaceBusyError extends Error {}
 
-function isWorkspaceBusy(error: unknown): boolean {
+function isWorkspaceBusy<Cause>(error: Cause): boolean {
   if (error instanceof WorkspaceBusyError) return true
   const code = z.object({ code: z.string() }).safeParse(error)
 
@@ -2293,7 +2300,7 @@ const executionConfigSchema = z.custom<PipelineConfig>(
   (value) => validatePipelineConfig(value).length === 0,
 )
 
-function parseConfig(raw: unknown): PipelineConfig {
+function parseConfig<Value>(raw: Value): PipelineConfig {
   const errors = validatePipelineConfig(raw)
 
   if (errors.length > 0) {
@@ -2967,8 +2974,9 @@ async function executeSteps(
           detail: { step: step.name },
         }
 
-      for (const table of loaded.tables)
-        await sandbox.copyTable(conn, table.name)
+      await Promise.all(
+        loaded.tables.map((table) => sandbox.copyTable(conn, table.name)),
+      )
 
       await log(
         conn,
@@ -2987,8 +2995,14 @@ async function executeSteps(
       )
     }
 
-    for (const input of config.inputs)
-      if (!sandbox.has(input.name)) await sandbox.copyTable(conn, input.name)
+    await config.inputs.reduce<Promise<void>>(
+      (chain, input) =>
+        chain.then(async () => {
+          if (!sandbox.has(input.name))
+            await sandbox.copyTable(conn, input.name)
+        }),
+      Promise.resolve(),
+    )
 
     if (previous) await sandbox.copyTable(conn, 'previous')
 
@@ -3361,6 +3375,12 @@ function rowsForOutput(
   if (!output?.from) return transform.rows
 
   return transform.stepResults?.[output.from] ?? []
+}
+
+function manifestJsonRows(
+  rows: SqlResultRow[],
+): Array<Record<string, ManifestJson>> {
+  return rows.map((row) => pipelineJsonObjectSchema.parse(row))
 }
 
 type OutputOutcome =

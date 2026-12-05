@@ -1,33 +1,22 @@
+// @vitest-environment node
 import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod'
 import type { ObjectStorage } from '#/lib/file-storage'
 import { handleParserValidation } from './parser-validation.server'
+import type { ParserValidationDeps } from './parser-validation.server'
 
-const { select, resolve, query, release, connect } = vi.hoisted(() => {
-  const queryMock = vi.fn()
-  const releaseMock = vi.fn()
-
-  return {
-    select: vi.fn(),
-    resolve: vi.fn(),
-    query: queryMock,
-    release: releaseMock,
-    connect: vi.fn(async () => ({ query: queryMock, release: releaseMock })),
-  }
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
 })
 
-vi.mock('#/db/client.server', () => ({ db: { $client: { connect } } }))
-
-vi.mock('#/lib/file-storage', () => ({ getObjectStorage: vi.fn() }))
-
-vi.mock('#/lib/request-auth', () => ({
-  postgrestSelect: select,
-  resolveSessionAuth: resolve,
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-}))
+const select = vi.fn()
+const query = vi.fn()
+const release = vi.fn()
+const connect = vi.fn(async () => ({ query, release }))
 
 const VERSION = '00000000-0000-4000-8000-000000000123'
 const FILE = '00000000-0000-4000-8000-000000000456'
@@ -70,6 +59,47 @@ const storage: ObjectStorage = {
   delete: async () => undefined,
 }
 
+function deps(): ParserValidationDeps {
+  return {
+    getSession: async () => ({
+      user: { id: 'writer-a' },
+      session: { id: 'session-a' },
+    }),
+    getWorkspaceForUser: async () => ({ id: WORKSPACE }),
+    mintToken: async () => 'scoped-token',
+    select,
+    async withActor(context, operation) {
+      const client = await connect()
+
+      try {
+        await client.query('BEGIN')
+        await client.query('SET LOCAL ROLE service_role')
+        await client.query(
+          "SELECT set_config('request.jwt.claims', $1, true)",
+          [
+            JSON.stringify({
+              sub: context.userId,
+              workspace_id: context.workspaceId,
+              session_id: context.sessionId,
+              role: 'service_role',
+            }),
+          ],
+        )
+        const result = await operation(client.query.bind(client))
+
+        await client.query('COMMIT')
+
+        return result
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally {
+        client.release()
+      }
+    },
+  }
+}
+
 function request(extra = {}) {
   return new Request('http://app.invalid/api/parsers/validate', {
     method: 'POST',
@@ -79,15 +109,6 @@ function request(extra = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  resolve.mockResolvedValue({
-    ok: true,
-    context: {
-      userId: 'writer-a',
-      workspaceId: WORKSPACE,
-      sessionId: 'session-a',
-      token: 'scoped-token',
-    },
-  })
   select.mockImplementation(async (resource) => ({
     status: 200,
     body: [resource === 'parser_versions' ? version : file],
@@ -179,13 +200,13 @@ describe('server-authoritative retained parser validation', () => {
                   },
                 ],
     }))
-    const missing = await handleParserValidation(request(), undefined, storage)
+    const missing = await handleParserValidation(request(), deps(), storage)
     expect(await missing.json()).toMatchObject({
       ok: false,
       validation: { errors: [expect.stringContaining('Set sheetName')] },
     })
     mapping = { sources: [], sheetName: 'Measurements' }
-    const selected = await handleParserValidation(request(), undefined, storage)
+    const selected = await handleParserValidation(request(), deps(), storage)
     expect(await selected.json()).toMatchObject({
       ok: true,
       validation: {
@@ -205,8 +226,7 @@ describe('server-authoritative retained parser validation', () => {
       { checksum: 'forged' },
     ]) {
       expect(
-        (await handleParserValidation(request(extra), undefined, storage))
-          .status,
+        (await handleParserValidation(request(extra), deps(), storage)).status,
       ).toBe(400)
     }
 
@@ -216,7 +236,7 @@ describe('server-authoritative retained parser validation', () => {
   })
 
   it('uses retained bytes and the canonical signature, with claims-bound service authority', async () => {
-    const response = await handleParserValidation(request(), undefined, storage)
+    const response = await handleParserValidation(request(), deps(), storage)
     expect(await response.json()).toMatchObject({
       ok: true,
       parserVersionId: VERSION,
@@ -267,7 +287,7 @@ describe('server-authoritative retained parser validation', () => {
           : file,
       ],
     }))
-    const response = await handleParserValidation(request(), undefined, storage)
+    const response = await handleParserValidation(request(), deps(), storage)
     expect(await response.json()).toMatchObject({
       ok: false,
       status: 'draft',
@@ -295,9 +315,7 @@ describe('server-authoritative retained parser validation', () => {
         ],
       }))
       expect(
-        await (
-          await handleParserValidation(request(), undefined, storage)
-        ).json(),
+        await (await handleParserValidation(request(), deps(), storage)).json(),
       ).toMatchObject({
         ok: true,
         validation: { headers: ['sample', 'ntu'], rowCount: 2 },
@@ -326,7 +344,7 @@ describe('server-authoritative retained parser validation', () => {
         ],
       }))
       expect(
-        (await handleParserValidation(request(), undefined, storage)).status,
+        (await handleParserValidation(request(), deps(), storage)).status,
       ).toBe(422)
     }
 
@@ -370,9 +388,7 @@ describe('server-authoritative retained parser validation', () => {
                 ],
     }))
     expect(
-      await (
-        await handleParserValidation(request(), undefined, storage)
-      ).json(),
+      await (await handleParserValidation(request(), deps(), storage)).json(),
     ).toMatchObject({ ok: true })
     select.mockImplementation(async (resource) => ({
       status: 200,
@@ -410,7 +426,7 @@ describe('server-authoritative retained parser validation', () => {
     }))
 
     const result = await (
-      await handleParserValidation(request(), undefined, storage)
+      await handleParserValidation(request(), deps(), storage)
     ).json()
 
     expect(result).toMatchObject({ ok: false, status: 'draft' })
@@ -428,7 +444,7 @@ describe('server-authoritative retained parser validation', () => {
       ],
     }))
     expect(
-      (await handleParserValidation(request(), undefined, storage)).status,
+      (await handleParserValidation(request(), deps(), storage)).status,
     ).toBe(422)
     expect(connect).not.toHaveBeenCalled()
   })
@@ -439,7 +455,7 @@ describe('server-authoritative retained parser validation', () => {
       body: [{ ...version, workspace_id: 'workspace-b' }],
     })
     expect(
-      (await handleParserValidation(request(), undefined, storage)).status,
+      (await handleParserValidation(request(), deps(), storage)).status,
     ).toBe(404)
     select.mockImplementation(async (resource) => ({
       status: 200,
@@ -450,7 +466,7 @@ describe('server-authoritative retained parser validation', () => {
       ],
     }))
     expect(
-      (await handleParserValidation(request(), undefined, storage)).status,
+      (await handleParserValidation(request(), deps(), storage)).status,
     ).toBe(409)
     expect(getStream).not.toHaveBeenCalled()
   })
@@ -463,7 +479,7 @@ describe('server-authoritative retained parser validation', () => {
       return { rows: [] }
     })
     await expect(
-      handleParserValidation(request(), undefined, storage),
+      handleParserValidation(request(), deps(), storage),
     ).rejects.toThrow('function does not exist')
     expect(query).toHaveBeenCalledWith('ROLLBACK')
     expect(release).toHaveBeenCalledOnce()

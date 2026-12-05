@@ -1,8 +1,8 @@
 export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const bytes =
-    typeof input === 'string'
-      ? new TextEncoder().encode(input)
-      : new Uint8Array(input)
+    input instanceof Uint8Array
+      ? new Uint8Array(input)
+      : new TextEncoder().encode(input)
 
   const digest = await crypto.subtle.digest('SHA-256', bytes)
 

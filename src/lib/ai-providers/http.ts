@@ -14,12 +14,12 @@ const providerRecordSchema = z.record(z.string(), providerJsonSchema)
 const finiteNumberSchema = z.number().finite()
 const stringSchema = z.string()
 
-export type ProviderRecord = Record<string, unknown>
+export type ProviderRecord = Record<string, ProviderJson>
 
 export interface JsonRequest {
   url: string
   headers: Record<string, string>
-  body: unknown
+  body: object
 }
 
 export async function postProviderJson(
@@ -216,7 +216,7 @@ export function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
 
-export function asRecord(value: unknown): ProviderRecord | null {
+export function asRecord<Value>(value: Value): ProviderRecord | null {
   const parsed = providerRecordSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null

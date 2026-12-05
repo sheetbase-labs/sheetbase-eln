@@ -68,9 +68,11 @@ async function readAll(
 }
 
 function responseBody(bytes: Uint8Array): BodyInit {
-  // SAFETY: every `Uint8Array` is a `BufferSource`, which `Response` accepts as a body; the DOM types cannot express a view over a shared buffer.
+  const body = new Uint8Array(bytes.byteLength)
 
-  return bytes as unknown as BodyInit
+  body.set(bytes)
+
+  return body
 }
 
 export async function handleLakeFile(

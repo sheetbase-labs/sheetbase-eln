@@ -1330,28 +1330,33 @@ describe('MCP resources and prompts', () => {
   })
 })
 
-describe('MCP protocol errors', () => {
-  it.each([
-    null,
-    false,
-    'not a request',
-    [],
-    {},
-    { jsonrpc: '1.0', id: 1, method: 'ping' },
-    { jsonrpc: '2.0', id: null, method: 'ping' },
-    { jsonrpc: '2.0', id: 1, method: 123 },
-    { jsonrpc: '2.0', id: 1, method: 'ping', params: [] },
-    { jsonrpc: '2.0', id: 1, method: 'ping', params: null },
-  ])('rejects malformed HTTP input %# before dispatch', async (body) => {
-    const client = fakeClient()
-    const response = await handleMcpBody(body, context(['lab:write'], client))
+const MALFORMED_HTTP_BODIES: (z.core.util.JSONType | undefined)[] = [
+  null,
+  false,
+  'not a request',
+  [],
+  {},
+  { jsonrpc: '1.0', id: 1, method: 'ping' },
+  { jsonrpc: '2.0', id: null, method: 'ping' },
+  { jsonrpc: '2.0', id: 1, method: 123 },
+  { jsonrpc: '2.0', id: 1, method: 'ping', params: [] },
+  { jsonrpc: '2.0', id: 1, method: 'ping', params: null },
+]
 
-    expect(response).toMatchObject({
-      id: null,
-      error: { code: JSON_RPC_ERRORS.invalidRequest },
-    })
-    expect(client.rpc).not.toHaveBeenCalled()
-  })
+describe('MCP protocol errors', () => {
+  it.each(MALFORMED_HTTP_BODIES)(
+    'rejects malformed HTTP input %# before dispatch',
+    async (body) => {
+      const client = fakeClient()
+      const response = await handleMcpBody(body, context(['lab:write'], client))
+
+      expect(response).toMatchObject({
+        id: null,
+        error: { code: JSON_RPC_ERRORS.invalidRequest },
+      })
+      expect(client.rpc).not.toHaveBeenCalled()
+    },
+  )
 
   it('decodes valid requests and notifications without changing their response contract', async () => {
     expect(

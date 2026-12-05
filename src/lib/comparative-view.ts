@@ -66,7 +66,35 @@ function isNonEmptyString(v: unknown): v is string {
   return nonEmptyText.safeParse(v).success
 }
 
-export function validateComparativeViewConfig(config: unknown): string[] {
+function isScalarCell(
+  value: DatasetCellInput,
+): value is string | number | boolean {
+  return z.union([z.string(), z.number(), z.boolean()]).safeParse(value).success
+}
+
+function cellText(value: DatasetCellInput): string | null {
+  if (value === null || value === undefined) return null
+
+  if (Array.isArray(value)) {
+    const parts = value
+      .map(cellText)
+      .filter((part): part is string => part !== null)
+
+    return parts.length > 0 ? parts.join(' ') : null
+  }
+
+  if (isScalarCell(value)) return `${value}`
+
+  const custom = z.object({ toString: z.function() }).safeParse(value)
+
+  if (!custom.success) return null
+
+  const rendered = z.string().safeParse(custom.data.toString())
+
+  return rendered.success ? rendered.data : null
+}
+
+export function validateComparativeViewConfig<Value>(config: Value): string[] {
   const parsedConfig = z.record(z.string(), z.unknown()).safeParse(config)
 
   if (!parsedConfig.success) return ['config must be an object']
@@ -191,11 +219,7 @@ export function groupRowsByFields(
 ): GroupedRows[] {
   const groups = new Map<string, { label: string; rowIndexes: number[] }>()
   rows.forEach((row, index) => {
-    const parts = fieldIds.map((fieldId) => {
-      const v = row[fieldId]
-
-      return v === null || v === undefined ? null : String(v)
-    })
+    const parts = fieldIds.map((fieldId) => cellText(row[fieldId]))
 
     const key = JSON.stringify(parts)
 
@@ -214,7 +238,7 @@ export function groupRowsByFields(
     .map(([key, group]) => ({ key, ...group }))
 }
 
-export function shapeComparativeView(
+export function buildComparativeView(
   rows: DatasetRowInput[],
   config: ComparativeViewConfig,
   opts?: { expectedKeys?: Array<{ key: string; label: string }> },
@@ -251,9 +275,7 @@ export function shapeComparativeView(
       const row = rows[index]
 
       if (config.facetBy) {
-        const raw = row[config.facetBy]
-
-        facetParts.add(raw === null || raw === undefined ? null : String(raw))
+        facetParts.add(cellText(row[config.facetBy]))
       }
 
       const v = toComparableNumber(row[config.valueField])
@@ -481,9 +503,8 @@ function pairingKey(
 
   if (matchBy === 'field') {
     if (!fieldId) return null
-    const value = row[fieldId]
 
-    return value === null || value === undefined ? null : String(value)
+    return cellText(row[fieldId])
   }
 
   const key = row[CHART_ROW_ID_KEY]

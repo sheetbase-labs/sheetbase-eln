@@ -2,10 +2,12 @@ import {
   Document,
   LineCounter,
   isMap,
+  isNode,
   isScalar,
   isSeq,
   parseDocument,
 } from 'yaml'
+import type { Node } from 'yaml'
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -97,7 +99,7 @@ export const TOP_KEYS = [
   'outputs',
 ] as const
 
-export const START_KEYS: Names = {
+export const START_KEYS = {
   conditions_match: 'conditionsMatch',
   window: 'window',
   min_new_rows: 'minNewRows',
@@ -105,7 +107,7 @@ export const START_KEYS: Names = {
   missed_runs: 'missedRuns',
 }
 
-const WINDOW_KEYS: Names = {
+const WINDOW_KEYS = {
   days: 'days',
   from: 'from',
   to: 'to',
@@ -114,20 +116,20 @@ const WINDOW_KEYS: Names = {
 
 export type Names = Record<string, string>
 
-const PARAMETER_KEYS: Names = {
+const PARAMETER_KEYS = {
   type: 'type',
   required: 'required',
   default: 'default',
   description: 'description',
 }
 
-const INPUT_KEYS: Names = {
+const INPUT_KEYS = {
   required: 'required',
   description: 'description',
   schema: 'schemaId',
 }
 
-export const OUTPUT_KEYS: Names = {
+export const OUTPUT_KEYS = {
   mode: 'mode',
   schema_version_id: 'schemaVersionId',
   dataset_id: 'datasetId',
@@ -137,7 +139,7 @@ export const OUTPUT_KEYS: Names = {
   from: 'from',
 }
 
-const ASK_KEYS: Names = {
+const ASK_KEYS = {
   fields: 'fields',
   asked_user_ids: 'askedUserIds',
   skip_steps: 'skipSteps',
@@ -145,21 +147,21 @@ const ASK_KEYS: Names = {
   expires_hours: 'expiresHours',
 }
 
-const ACTION_KEYS: Names = {
+const ACTION_KEYS = {
   operation: 'operation',
   arguments: 'arguments',
   mode: 'mode',
   for_each: 'forEach',
 }
 
-const NOTIFY_KEYS: Names = {
+const NOTIFY_KEYS = {
   subscription_id: 'subscriptionId',
   payload: 'payload',
 }
 
-const PLUGIN_KEYS: Names = { operation: 'operation', arguments: 'arguments' }
+const PLUGIN_KEYS = { operation: 'operation', arguments: 'arguments' }
 
-const REMOTE_KEYS: Names = {
+const REMOTE_KEYS = {
   connection: 'connection',
   queue: 'queue',
   secret: 'secret',
@@ -167,7 +169,7 @@ const REMOTE_KEYS: Names = {
   limit_minutes: 'limitMinutes',
 }
 
-const WEB_KEYS: Names = {
+const WEB_KEYS = {
   connection: 'connection',
   method: 'method',
   path: 'path',
@@ -176,7 +178,7 @@ const WEB_KEYS: Names = {
   items: 'itemsPath',
 }
 
-const LAKE_KEYS: Names = { tables: 'tables', sql: 'statement' }
+const LAKE_KEYS = { tables: 'tables', sql: 'statement' }
 
 export const STEP_KEYS = ['id', 'note', 'only_if_rows', 'contract'] as const
 
@@ -207,8 +209,40 @@ const KIND_WORDS: Record<PipelineStepKind, string> = {
   notify: 'notify',
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+type YamlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | YamlValue[]
+  | { [key: string]: YamlValue }
+
+const yamlValueSchema: z.ZodType<YamlValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.undefined(),
+    z.array(yamlValueSchema),
+    z.record(z.string(), yamlValueSchema),
+  ]),
+)
+
+const yamlObjectSchema = z.record(z.string(), yamlValueSchema)
+
+const isObject = (value: YamlValue): value is Record<string, YamlValue> =>
+  yamlObjectSchema.safeParse(value).success
+
+const isArrayIndex = (value: Path[number] | undefined): value is number =>
+  Number.isInteger(value)
+
+function toYaml<Value>(value: Value): YamlValue | undefined {
+  const parsed = yamlValueSchema.safeParse(value)
+
+  return parsed.success ? parsed.data : undefined
+}
 
 const invert = (names: Names): Names =>
   Object.fromEntries(Object.entries(names).map(([k, v]) => [v, k]))
@@ -261,8 +295,8 @@ interface Place {
 
 function locator(doc: Document.Parsed, counter: LineCounter, text: string) {
   return (path: Path, target: 'key' | 'value' = 'value'): Place => {
-    let node: unknown = doc.contents
-    let key: unknown = null
+    let node: Node | null = doc.contents
+    let key: Node | null = null
     let found = 0
 
     for (const segment of path) {
@@ -271,13 +305,13 @@ function locator(doc: Document.Parsed, counter: LineCounter, text: string) {
           (item) => isScalar(item.key) && String(item.key.value) === segment,
         )
 
-        if (!pair) break
-        key = pair.key
+        if (!pair || !isNode(pair.value)) break
+        key = isNode(pair.key) ? pair.key : null
         node = pair.value
-      } else if (isSeq(node) && typeof segment === 'number') {
+      } else if (isSeq(node) && isArrayIndex(segment)) {
         const item = node.items.at(segment)
 
-        if (item === undefined) break
+        if (!isNode(item)) break
         key = null
         node = item
       } else break
@@ -285,15 +319,12 @@ function locator(doc: Document.Parsed, counter: LineCounter, text: string) {
       found += 1
     }
 
-    const withRange = (value: unknown): [number, number] | null =>
-      typeof value === 'object' &&
-      value !== null &&
-      'range' in value &&
-      Array.isArray(value.range) &&
-      typeof value.range[0] === 'number' &&
-      typeof value.range[1] === 'number'
-        ? [value.range[0], value.range[1]]
-        : null
+    const withRange = (value: Node | null): [number, number] | null => {
+      if (!isNode(value)) return null
+      const [start, end] = value.range ?? []
+
+      return start === undefined || end === undefined ? null : [start, end]
+    }
 
     const range = (target === 'key' || !found ? withRange(key) : null) ??
       withRange(node) ??
@@ -320,12 +351,12 @@ interface Report {
 }
 
 function readKeys(
-  value: unknown,
+  value: YamlValue,
   names: Names,
   path: Path,
   report: Report,
   what: string,
-): Record<string, unknown> | null {
+): Record<string, YamlValue> | null {
   if (!isObject(value)) {
     report(
       path,
@@ -335,12 +366,10 @@ function readKeys(
     return null
   }
 
-  const out: Record<string, unknown> = {}
+  const out: Record<string, YamlValue> = {}
 
   for (const [key, entry] of Object.entries(value)) {
-    const stored = names[key]
-
-    if (stored === undefined) {
+    if (!Object.hasOwn(names, key)) {
       report(
         [...path, key],
         t('features.pipelineVersionFile.problems.unknownKey', { key, what }),
@@ -353,6 +382,8 @@ function readKeys(
       continue
     }
 
+    const stored = names[key]
+
     out[stored] = entry
   }
 
@@ -360,8 +391,8 @@ function readKeys(
 }
 
 function readIncludes(
-  value: Record<string, unknown>,
-  config: Record<string, unknown>,
+  value: Record<string, YamlValue>,
+  config: Record<string, YamlValue>,
   report: Report,
   sets: Record<string, PipelineParameter[]>,
 ): void {
@@ -382,19 +413,21 @@ function readIncludes(
   for (const entry of own.success ? own.data : []) taken.set(entry.name, '')
 
   const include: Array<{ set: string; parameters: string[] }> = []
-  const brought: unknown[] = []
+  const brought: YamlValue[] = []
 
   value.include.forEach((entry, index) => {
-    const key = typeof entry === 'string' ? entry : ''
+    const key = z.string().safeParse(entry).data ?? ''
     const found = Object.hasOwn(sets, key) ? sets[key] : undefined
 
     if (!found) {
+      const label = key || JSON.stringify(entry) || ''
+
       report(
         ['include', index],
         t('features.pipelineVersionFile.problems.noSetCalled', {
-          name: String(entry),
+          name: label,
         }),
-        { suggest: Object.keys(sets), word: String(entry) },
+        { suggest: Object.keys(sets), word: label },
       )
 
       return
@@ -416,7 +449,12 @@ function readIncludes(
     }
 
     include.push({ set: key, parameters: found.map((p) => p.name) })
-    brought.push(...found)
+
+    for (const parameter of found) {
+      const loaded = toYaml(parameter)
+
+      if (loaded !== undefined) brought.push(loaded)
+    }
   })
 
   config.include = include
@@ -427,8 +465,8 @@ function readIncludes(
 }
 
 function readOutputs(
-  value: Record<string, unknown>,
-  config: Record<string, unknown>,
+  value: Record<string, YamlValue>,
+  config: Record<string, YamlValue>,
   report: Report,
 ): void {
   if ('output' in value && 'outputs' in value) {
@@ -471,11 +509,11 @@ function readOutputs(
 }
 
 function readStep(
-  raw: unknown,
+  raw: YamlValue,
   index: number,
   ids: readonly string[],
   report: Report,
-): Record<string, unknown> | null {
+): Record<string, YamlValue> | null {
   const path: Path = ['steps', index]
 
   if (!isObject(raw)) {
@@ -489,10 +527,11 @@ function readStep(
   )
 
   let typo = false
+  const kindKeys = new Set(kinds)
+  const knownStepKeys = new Set<string>(STEP_KEYS)
 
   for (const key of Object.keys(raw)) {
-    if (kinds.includes(key) || STEP_KEYS.some((known) => known === key))
-      continue
+    if (kindKeys.has(key) || knownStepKeys.has(key)) continue
 
     typo = true
     report(
@@ -535,7 +574,8 @@ function readStep(
 
   if (!kind) return null
 
-  const step: Record<string, unknown> = { kind }
+  const step: Record<string, YamlValue> = {}
+  step.kind = kind
 
   if ('id' in raw) step.name = raw.id
   else report(path, t('features.pipelineVersionFile.problems.stepNeedsId'))
@@ -598,16 +638,20 @@ function readStep(
       step[kind] = read
 
       if (kind === 'ask' && Array.isArray(read.skipSteps)) {
+        const idSet = new Set(ids)
+
         read.skipSteps.forEach((skip, n) => {
-          if (typeof skip === 'string' && !ids.includes(skip))
+          const name = z.string().safeParse(skip).data
+
+          if (name !== undefined && !idSet.has(name))
             report(
               [...at, 'skip_steps', n],
               t('features.pipelineVersionFile.problems.noStepCalled', {
-                name: skip,
+                name,
               }),
               {
                 suggest: ids,
-                word: skip,
+                word: name,
               },
             )
         })
@@ -626,7 +670,7 @@ function readStep(
 }
 
 function readStarts(
-  value: Record<string, unknown>,
+  value: Record<string, YamlValue>,
   report: Report,
 ): StartRules | undefined {
   if (!('starts' in value)) return undefined
@@ -652,13 +696,16 @@ function readStarts(
 
   if (parsed.success) return parsed.data
 
-  const fileNames: Record<string, string> = {
-    ...invert(WINDOW_KEYS),
-    ...invert(START_KEYS),
-  }
+  const fileNames = new Map<string, string>([
+    ...Object.entries(invert(WINDOW_KEYS)),
+    ...Object.entries(invert(START_KEYS)),
+  ])
 
-  const fileKey = (stored: PropertyKey) =>
-    typeof stored === 'string' ? (fileNames[stored] ?? stored) : String(stored)
+  const fileKey = (stored: PropertyKey): string | number => {
+    const name = z.string().safeParse(stored).data
+
+    return name === undefined ? String(stored) : (fileNames.get(name) ?? name)
+  }
 
   for (const issue of parsed.error.issues)
     report(
@@ -673,12 +720,12 @@ function readStarts(
 }
 
 function readNamed(
-  value: unknown,
+  value: YamlValue,
   names: Names,
   path: Path,
   report: Report,
   what: string,
-): Array<Record<string, unknown>> | null {
+): Array<Record<string, YamlValue>> | null {
   if (!isObject(value)) {
     report(
       path,
@@ -690,7 +737,7 @@ function readNamed(
     return null
   }
 
-  const list: Array<Record<string, unknown>> = []
+  const list: Array<Record<string, YamlValue>> = []
 
   for (const [name, entry] of Object.entries(value)) {
     const read = readKeys(entry, names, [...path, name], report, what)
@@ -701,12 +748,14 @@ function readNamed(
   return list
 }
 
-const SEGMENT = /([^.[\]]+)|\[(\d+)\]/g
+const SEGMENT = /(?<name>[^.[\]]+)|\[(?<index>\d+)\]/g
 
 function fieldSegments(field: string): Path {
-  return [...field.matchAll(SEGMENT)].map((m) =>
-    m[2] !== undefined ? Number(m[2]) : m[1],
-  )
+  return [...field.matchAll(SEGMENT)].map((m) => {
+    const index = m.groups?.index
+
+    return index === undefined ? (m.groups?.name ?? '') : Number(index)
+  })
 }
 
 function pathOfField(
@@ -717,13 +766,18 @@ function pathOfField(
   const [head, ...rest] = fieldSegments(field)
   const second = rest.at(0)
 
-  const renamed = (names: Names, key: string | number | undefined) =>
-    typeof key === 'string' ? (invert(names)[key] ?? key) : key
+  const renamed = (names: Names, key: Path[number] | undefined): Path => {
+    if (key === undefined) return []
+
+    const name = z.string().safeParse(key).data
+
+    return [name === undefined ? key : (invert(names)[name] ?? name)]
+  }
 
   switch (head) {
     case 'parameters':
     case 'inputs': {
-      if (typeof second !== 'number') return [head]
+      if (!isArrayIndex(second)) return [head]
       const list = head === 'parameters' ? config.parameters : config.inputs
       const name = list.at(second)?.name
 
@@ -733,17 +787,11 @@ function pathOfField(
 
       if (tail[0] === 'name') return [head, name]
 
-      return [
-        head,
-        name,
-        ...[renamed(names, tail[0]), ...tail.slice(1)].filter(
-          (s) => s !== undefined,
-        ),
-      ]
+      return [head, name, ...renamed(names, tail[0]), ...tail.slice(1)]
     }
 
     case 'steps': {
-      if (typeof second !== 'number') return ['steps']
+      if (!isArrayIndex(second)) return ['steps']
       const step = config.steps.at(second)
       const base: Path = ['steps', second]
 
@@ -769,18 +817,16 @@ function pathOfField(
         return [
           ...base,
           'web_call',
-          ...[renamed(WEB_KEYS, deeper[0]), ...deeper.slice(1)].filter(
-            (s) => s !== undefined,
-          ),
+          ...renamed(WEB_KEYS, deeper[0]),
+          ...deeper.slice(1),
         ]
 
       if (step.kind === 'remote_job' && key === 'remoteJob')
         return [
           ...base,
           'remote_job',
-          ...[renamed(REMOTE_KEYS, deeper[0]), ...deeper.slice(1)].filter(
-            (s) => s !== undefined,
-          ),
+          ...renamed(REMOTE_KEYS, deeper[0]),
+          ...deeper.slice(1),
         ]
 
       if (key === 'kind' || key === 'statement') return [...base, step.kind]
@@ -795,9 +841,8 @@ function pathOfField(
         return [
           ...base,
           step.kind,
-          ...[renamed(names, deeper[0]), ...deeper.slice(1)].filter(
-            (s) => s !== undefined,
-          ),
+          ...renamed(names, deeper[0]),
+          ...deeper.slice(1),
         ]
 
       return [...base, step.kind]
@@ -806,17 +851,15 @@ function pathOfField(
     case 'moreOutputs':
       return [
         'outputs',
-        ...(typeof second === 'number' ? [second + 1] : []),
-        ...[renamed(OUTPUT_KEYS, rest.at(1)), ...rest.slice(2)].filter(
-          (s) => s !== undefined,
-        ),
+        ...(isArrayIndex(second) ? [second + 1] : []),
+        ...renamed(OUTPUT_KEYS, rest.at(1)),
+        ...rest.slice(2),
       ]
     case 'output':
       return [
         ...(outputsList ? ['outputs', 0] : ['output']),
-        ...[renamed(OUTPUT_KEYS, second), ...rest.slice(1)].filter(
-          (s) => s !== undefined,
-        ),
+        ...renamed(OUTPUT_KEYS, second),
+        ...rest.slice(1),
       ]
     case 'description':
       return ['description']
@@ -905,7 +948,7 @@ export function checkVersionFile(
     )
   }
 
-  const value: unknown = doc.toJS()
+  const value: YamlValue = doc.toJS()
 
   if (!isObject(value)) {
     report(
@@ -938,7 +981,9 @@ export function checkVersionFile(
   const names = target.pipeline?.filter(Boolean) ?? []
 
   if (names.length) {
-    if (typeof value.pipeline !== 'string')
+    const pipeline = z.string().safeParse(value.pipeline)
+
+    if (!pipeline.success)
       report(
         [],
         t('features.pipelineVersionFile.problems.needsPipeline', {
@@ -946,15 +991,13 @@ export function checkVersionFile(
         }),
       )
     else if (
-      !names.some(
-        (n) => n.toLowerCase() === String(value.pipeline).toLowerCase(),
-      )
+      !names.some((n) => n.toLowerCase() === pipeline.data.toLowerCase())
     )
       report(
         ['pipeline'],
         t('features.pipelineVersionFile.problems.otherPipeline', {
           name: names[0],
-          found: String(value.pipeline),
+          found: pipeline.data,
         }),
       )
   }
@@ -973,34 +1016,32 @@ export function checkVersionFile(
     )
 
   const ids = Array.isArray(value.steps)
-    ? value.steps.map((s) =>
-        isObject(s) && typeof s.id === 'string' ? s.id : '',
+    ? value.steps.map(
+        (s) => z.string().safeParse(isObject(s) ? s.id : undefined).data ?? '',
       )
     : []
 
-  const config: Record<string, unknown> = {
-    configVersion: 2,
-    mode: 'advanced',
-    description: value.description,
-    pythonRuntime: value.python_runtime,
-    pythonRequirements: value.python_requirements,
-    parameters:
-      'parameters' in value
-        ? (readNamed(
-            value.parameters,
-            PARAMETER_KEYS,
-            ['parameters'],
-            report,
-            'parameter',
-          ) ?? [])
-        : [],
-    inputs:
-      'inputs' in value
-        ? (readNamed(value.inputs, INPUT_KEYS, ['inputs'], report, 'input') ??
-          [])
-        : [],
-    output: { mode: 'none', datasetLabel: '' },
-  }
+  const config: Record<string, YamlValue> = {}
+  config.configVersion = 2
+  config.mode = 'advanced'
+  config.description = value.description
+  config.pythonRuntime = value.python_runtime
+  config.pythonRequirements = value.python_requirements
+  config.parameters =
+    'parameters' in value
+      ? (readNamed(
+          value.parameters,
+          PARAMETER_KEYS,
+          ['parameters'],
+          report,
+          'parameter',
+        ) ?? [])
+      : []
+  config.inputs =
+    'inputs' in value
+      ? (readNamed(value.inputs, INPUT_KEYS, ['inputs'], report, 'input') ?? [])
+      : []
+  config.output = { mode: 'none', datasetLabel: '' }
 
   const startRules = readStarts(value, report)
 
@@ -1038,13 +1079,15 @@ export function checkVersionFile(
   if (!built.success || problems.length)
     return finish(problems, null, outline, lineCount)
 
+  const firstPythonStep = built.data.steps.findIndex(
+    (step) => step.kind === 'python',
+  )
+
   for (const error of validatePipelineConfig(built.data)) {
     let path = pathOfField(error.field, built.data, 'outputs' in value)
 
     if (error.field === 'pythonRuntime' && value.python_runtime === undefined) {
-      const first = built.data.steps.findIndex((s) => s.kind === 'python')
-
-      path = ['steps', first, 'python']
+      path = ['steps', firstPythonStep, 'python']
     }
 
     add(
@@ -1081,15 +1124,15 @@ function finish(
   }
 }
 
-const SECTIONS: Record<string, string> = {
-  include: 'Includes',
-  starts: 'Starts',
-  parameters: 'Parameters',
-  inputs: 'Inputs',
-  steps: 'Steps',
-  output: 'Output',
-  outputs: 'Outputs',
-}
+const SECTION_LABELS = new Map<string, string>([
+  ['include', 'Includes'],
+  ['starts', 'Starts'],
+  ['parameters', 'Parameters'],
+  ['inputs', 'Inputs'],
+  ['steps', 'Steps'],
+  ['output', 'Output'],
+  ['outputs', 'Outputs'],
+])
 
 function outlineOf(
   doc: Document.Parsed,
@@ -1100,16 +1143,11 @@ function outlineOf(
 
   if (!isMap(root)) return []
 
-  const line = (node: unknown): number => {
-    const range =
-      typeof node === 'object' &&
-      node !== null &&
-      'range' in node &&
-      Array.isArray(node.range)
-        ? node.range
-        : null
+  const line = (node: Node | null): number => {
+    if (!isNode(node)) return 1
+    const start = node.range?.[0]
 
-    return typeof range?.[0] === 'number' ? counter.linePos(range[0]).line : 1
+    return start === undefined ? 1 : counter.linePos(start).line
   }
 
   const items: OutlineItem[] = []
@@ -1117,7 +1155,7 @@ function outlineOf(
 
   pairs.forEach((pair, index) => {
     const key = isScalar(pair.key) ? String(pair.key.value) : ''
-    const label = SECTIONS[key]
+    const label = SECTION_LABELS.get(key)
 
     if (!label) return
     const start = line(pair.key)
@@ -1143,11 +1181,11 @@ function outlineOf(
       value.items.forEach((step, n) => {
         if (!isMap(step)) return
         const after = value.items.at(n + 1)
-        const id = step.get('id')
+        const id = z.string().safeParse(step.get('id')).data
         const kind = PIPELINE_STEP_KINDS.find((k) => step.has(k))
 
         items.push({
-          label: typeof id === 'string' ? id : `step ${n + 1}`,
+          label: id ?? `step ${n + 1}`,
           kind: kind ? KIND_WORDS[kind] : undefined,
           line: line(step),
           endLine: after ? line(after) - 1 : endLine,
@@ -1160,24 +1198,35 @@ function outlineOf(
   return items
 }
 
-function writeKeys(value: unknown, names: Names): unknown {
-  if (!isObject(value)) return value
+function writeKeys<Value extends object>(
+  value: Value,
+  names: Names,
+): YamlValue {
+  const source = new Map(Object.entries(value))
   const stored = invert(names)
-  const out: Record<string, unknown> = {}
+  const out: Record<string, YamlValue> = {}
 
-  for (const [fileKey, storedKey] of Object.entries(names))
-    if (value[storedKey] !== undefined && value[storedKey] !== null)
-      out[fileKey] = value[storedKey]
+  for (const [fileKey, storedKey] of Object.entries(names)) {
+    const entry = source.get(storedKey)
+    const parsed = yamlValueSchema.safeParse(entry)
 
-  for (const [key, entry] of Object.entries(value))
-    if (!(key in stored) && entry !== undefined && entry !== null)
-      out[key] = entry
+    if (entry !== undefined && entry !== null && parsed.success)
+      out[fileKey] = parsed.data
+  }
+
+  for (const [key, entry] of source) {
+    if (key in stored) continue
+    const parsed = yamlValueSchema.safeParse(entry)
+
+    if (entry !== undefined && entry !== null && parsed.success)
+      out[key] = parsed.data
+  }
 
   return out
 }
 
-function writeStarts(rules: StartRules): Record<string, unknown> | null {
-  const out: Record<string, unknown> = {}
+function writeStarts(rules: StartRules): Record<string, YamlValue> | null {
+  const out: Record<string, YamlValue> = {}
 
   if (rules.conditionsMatch !== DEFAULT_START_RULES.conditionsMatch)
     out.conditions_match = rules.conditionsMatch
@@ -1201,15 +1250,14 @@ function writeNamed(list: ReadonlyArray<{ name: string }>, names: Names) {
   )
 }
 
-function writeStep(
-  step: PipelineConfig['steps'][number],
-): Record<string, unknown> {
-  const raw: Record<string, unknown> = { ...step }
-  const entry: Record<string, unknown> = { id: step.name }
+function writeStep(step: PipelineConfig['steps'][number]): YamlValue {
+  const entry: Record<string, YamlValue> = {}
+  entry.id = step.name
 
   if (step.note) entry.note = step.note
 
-  if (raw.onlyIfRows === true) entry.only_if_rows = true
+  if ('onlyIfRows' in step && step.onlyIfRows === true)
+    entry.only_if_rows = true
 
   switch (step.kind) {
     case 'sql':
@@ -1217,7 +1265,7 @@ function writeStep(
       entry[step.kind] = step.statement
 
       if (step.kind === 'python' && step.contract)
-        entry.contract = step.contract
+        entry.contract = toYaml(step.contract)
       break
     case 'plugin':
       entry.plugin = writeKeys(step.plugin, PLUGIN_KEYS)
@@ -1244,7 +1292,7 @@ function writeStep(
       entry.notify = writeKeys(step.notify, NOTIFY_KEYS)
       break
     default:
-      entry[step.kind] = step.form
+      entry[step.kind] = toYaml(step.form)
   }
 
   return entry
@@ -1254,18 +1302,17 @@ export function versionFileText(
   config: PipelineConfig,
   meta: VersionFileMeta,
 ): string {
-  const body: Record<string, unknown> = {
-    pipeline: meta.pipeline,
-    version: meta.version ?? undefined,
-    mode: config.mode,
-    include: config.include?.length
-      ? config.include.map((i) => i.set)
-      : undefined,
-    description: config.description || undefined,
-    python_requirements: config.pythonRequirements?.length
-      ? config.pythonRequirements
-      : undefined,
-  }
+  const body: Record<string, YamlValue> = {}
+  body.pipeline = meta.pipeline
+  body.version = meta.version ?? undefined
+  body.mode = config.mode
+  body.include = config.include?.length
+    ? config.include.map((i) => i.set)
+    : undefined
+  body.description = config.description || undefined
+  body.python_requirements = config.pythonRequirements?.length
+    ? config.pythonRequirements
+    : undefined
 
   const included = new Set((config.include ?? []).flatMap((i) => i.parameters))
   const own = config.parameters.filter((p) => !included.has(p.name))
@@ -1355,6 +1402,6 @@ export function lineOffset(text: string, line: number): number {
     .reduce((sum, l) => sum + l.length + 1, 0)
 }
 
-function scalarText(value: unknown): string {
+function scalarText<Value>(value: Value): string {
   return value === null || value === undefined ? '' : JSON.stringify(value)
 }

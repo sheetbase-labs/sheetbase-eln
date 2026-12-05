@@ -46,7 +46,7 @@ const localProfile: ProviderProfile = {
   },
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
+function jsonResponse(body: z.core.util.JSONType, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json' },

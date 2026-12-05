@@ -37,6 +37,11 @@ const plural: Record<PickerKind, string> = {
   Experiment: t('projects.recordPicker.kinds.Experiment'),
 }
 
+export type PickerSearch = (input: {
+  q: string
+  kinds?: PickerKind[]
+}) => Promise<PickerResult>
+
 export type RecordPickerProps = {
   kinds?: PickerKind[]
 
@@ -49,6 +54,7 @@ export type RecordPickerProps = {
   onCancel?: () => void
   autoFocus?: boolean
   className?: string
+  search?: PickerSearch
 }
 
 export function RecordPicker({
@@ -61,6 +67,7 @@ export function RecordPicker({
   onCancel,
   autoFocus = true,
   className,
+  search = searchPickerRecords,
 }: RecordPickerProps) {
   const [q, setQ] = useState('')
   const [kinds, setKinds] = useState<PickerKind[]>(initialKinds ?? [])
@@ -80,7 +87,7 @@ export function RecordPicker({
 
     const timer = setTimeout(
       () => {
-        void searchPickerRecords({ q, kinds: filter }).then(
+        void search({ q, kinds: filter }).then(
           (r) => {
             if (live) {
               setRes(r)
@@ -104,7 +111,7 @@ export function RecordPicker({
       live = false
       clearTimeout(timer)
     }
-  }, [q, filter])
+  }, [q, filter, search])
 
   const toggleKind = (k: PickerKind | null) =>
     setKinds(k === null ? [] : kinds.length === 1 && kinds[0] === k ? [] : [k])

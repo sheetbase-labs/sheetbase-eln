@@ -7,6 +7,7 @@ import type { PluginFramePoint } from '#/lib/extensions/ui-points'
 import type { PluginScreenContext } from './plugin-frame-protocol'
 import type { HostEnvironment } from './plugin-host'
 import type { PluginHookAnswer } from '#/lib/extensions/run-client'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type { ScreenNotice, ScreenResult } from '#/lib/extensions/screens'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -107,13 +108,15 @@ function PythonScreen({
         setResult(answer)
         setNotice(answer.notice ?? null)
 
+        const nextState = pipelineJsonValueSchema.safeParse(answer.state)
+
         if (
           event !== null &&
-          answer.state !== undefined &&
-          JSON.stringify(answer.state) !== JSON.stringify(kept.current)
+          nextState.success &&
+          JSON.stringify(nextState.data) !== JSON.stringify(kept.current)
         ) {
-          kept.current = answer.state
-          keep.current?.(answer.state)
+          kept.current = nextState.data
+          keep.current?.(nextState.data)
         }
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught))

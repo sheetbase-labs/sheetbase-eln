@@ -221,7 +221,7 @@ const label = (row: RecordRow) => `${row.identifier} · ${row.title}`
 function parse<T extends z.ZodType>(
   schema: T,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
 
@@ -243,7 +243,7 @@ const templateStartMistake = z
 export async function buildExperimentProposal(
   name: ExperimentProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ExperimentOutcome> {
   const client = context.client

@@ -483,9 +483,9 @@ export function plainDatabaseError(message: string): string {
   return message
 }
 
-export function describeActionError(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return plainDatabaseError(error.message)
+export function describeActionError(cause: unknown): string {
+  if (cause instanceof Error && cause.message) {
+    return plainDatabaseError(cause.message)
   }
 
   return 'Something went wrong. Try again.'

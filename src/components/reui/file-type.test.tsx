@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { FileType, getFileType, getFileTypeCategory } from './file-type'
+import { FileType } from './file-type'
+import { getFileType, getFileTypeCategory } from './file-type-data'
 
 afterEach(cleanup)
 

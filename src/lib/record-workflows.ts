@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { Tone } from '#/components/ui/status'
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export const STATUS_CATEGORIES = [
   'not_started',
@@ -404,7 +406,7 @@ export async function saveRecordWorkflow(
   return writtenSchema.parse(
     await client.rpc('save_record_workflow', {
       p_kind: kind,
-      p_workflow: workflow,
+      p_workflow: pipelineJsonObjectSchema.parse(toJson(workflow)),
       p_expected_version: options.expectedVersion ?? null,
       p_remap: options.remap ?? null,
       p_reason: options.reason ?? null,

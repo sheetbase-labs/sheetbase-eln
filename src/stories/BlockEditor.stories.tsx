@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { BlockEditor } from '#/components/notebook/block-editor'
 import { EMPTY_RICH_TEXT_PAYLOAD } from '#/lib/blocks/rich-text-data'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type { SaveResult } from '#/components/notebook/use-autosave'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
@@ -51,7 +52,12 @@ export const AutoFocus: Story = {
 }
 
 export const EmptyBlock: Story = {
-  args: { block: { ...prose(''), payload: { ...EMPTY_RICH_TEXT_PAYLOAD } } },
+  args: {
+    block: {
+      ...prose(''),
+      payload: pipelineJsonObjectSchema.parse({ ...EMPTY_RICH_TEXT_PAYLOAD }),
+    },
+  },
 }
 
 export const Offline: Story = { args: { offline: true } }

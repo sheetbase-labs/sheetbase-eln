@@ -53,15 +53,13 @@ function LabelCode({
     return (
       <svg
         className="w-full"
-        style={{ height: barsPx }}
+        style={{ height: barsPx, ['shapeRendering']: 'crispEdges' }}
         viewBox={`0 0 ${bars.modules} 1`}
         preserveAspectRatio="none"
         role="img"
         aria-label={t('library.samples.sampleLabelCard.ariaLabel', {
           identifier: record.identifier,
         })}
-
-        shapeRendering="crispEdges"
       >
         <path d={bars.d} fill="currentColor" />
       </svg>
@@ -96,7 +94,7 @@ function LabelCode({
               })
         }
 
-        shapeRendering="crispEdges"
+        style={{ ['shapeRendering']: 'crispEdges' }}
       >
         <path d={code.d} fill="currentColor" />
       </svg>

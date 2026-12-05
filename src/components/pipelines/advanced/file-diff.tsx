@@ -57,9 +57,9 @@ export function FileDiff() {
       </div>
       {rows && rows.added + rows.removed > 0 ? (
         <pre className="pls-yl pls-diff">
-          {rows.rows.map((row, index) =>
+          {rows.rows.map((row) =>
             row.kind === 'gap' ? (
-              <span className="l gap" key={`g${index}`}>
+              <span className="l gap" key={`gap:${row.hidden}`}>
                 {t('features.pipelineVersionFile.compare.unchanged', {
                   count: row.hidden,
                 })}
@@ -68,7 +68,7 @@ export function FileDiff() {
               <span
                 className={`l ${row.kind === 'same' ? '' : row.kind}`}
 
-                key={`${row.before}:${row.after}:${index}`}
+                key={`${row.kind}:${row.before ?? ''}:${row.after ?? ''}`}
                 style={{
                   counterSet: `ln ${(row.after ?? row.before ?? 1) - 1}`,
                 }}

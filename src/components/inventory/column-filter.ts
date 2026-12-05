@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { z } from 'zod'
 import type { RowData } from '@tanstack/react-table'
 import type { SheetbaseField } from '@sheetbase-labs/sheetbase-shared'
 
@@ -22,15 +23,11 @@ function sources<T extends RowData>(
 ): ColumnSource<T>[] {
   return columns.flatMap((column): ColumnSource<T>[] => {
     const id = column.id
-    const header: unknown = column.header
 
-    // SAFETY: A column defined by an accessor function carries it as `accessorFn`; the union's other branches have none. TanStack types its result as unknown, which `filterCell` reads.
+    const header = z.string().safeParse(column.header).data
+    const read = 'accessorFn' in column ? column.accessorFn : undefined
 
-    const read = (column as { accessorFn?: (row: T, i: number) => unknown })
-      .accessorFn
-
-    if (!id || id.startsWith('__') || typeof header !== 'string' || !read)
-      return []
+    if (!id || id.startsWith('__') || !header || !read) return []
 
     return [
       { id, label: header, accessor: (row, i) => filterCell(read(row, i)) },

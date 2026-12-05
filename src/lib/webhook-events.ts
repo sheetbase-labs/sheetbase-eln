@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import { EVENT_CATALOGUE, resolveEventAlias } from './event-catalogue'
 import type { PayloadCondition } from './event-catalogue'
 
@@ -24,7 +26,7 @@ const WIRE_PRODUCERS: ReadonlyMap<string, readonly WireProducer[]> = (() => {
   return byEntity
 })()
 
-export type ChangeEventPayload = Record<string, unknown>
+export type ChangeEventPayload = Record<string, z.core.util.JSONType>
 
 const DEFENSIVE_WIRE_MAP = new Map<string, ReadonlyMap<string, string>>([
   ['review_submission', new Map([['amend', 'notebook.amended']])],

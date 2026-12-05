@@ -1,4 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Route } from './$name'
@@ -7,15 +14,6 @@ interface DocLoaderData {
   name: string
   html: string | null
   known: boolean
-}
-
-interface RouteOptions {
-  component?: React.ComponentType
-  loader?: unknown
-}
-
-interface RedirectOptions {
-  to: string
 }
 
 const mocks = vi.hoisted(() => {
@@ -27,27 +25,33 @@ const mocks = vi.hoisted(() => {
   return { loaderData }
 })
 
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  createFileRoute: () => (options: RouteOptions) => ({
-    options,
-    useLoaderData: () => mocks.loaderData.current,
-  }),
-  Link: ({ children }: { children?: React.ReactNode }) => (
-    <a href="/settings">{children}</a>
-  ),
-  redirect: (options: RedirectOptions) => options,
-}))
+const DocPage = Route.options.component
 
-// SAFETY: the route declares `component` in its options, so this is the screen
-
-const DocPage = Route.options.component as React.ComponentType
+if (!DocPage) throw new Error('the docs route declares no component')
 
 type DocLoader = (args: { params: { name: string } }) => Promise<DocLoaderData>
 
 // SAFETY: the route declares `loader`, and its contract is the parameter and
 
 const loader = Route.options.loader as DocLoader
+
+function renderDoc(name: string) {
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/docs/$name',
+    loader: () => mocks.loaderData.current,
+    component: DocPage,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: [`/docs/${name}`] }),
+  })
+
+  render(<RouterProvider router={router} />)
+}
 
 afterEach(cleanup)
 
@@ -72,19 +76,19 @@ describe('docs/$name', () => {
     }
   })
 
-  it('renders a stated message for an unknown name', () => {
+  it('renders a stated message for an unknown name', async () => {
     mocks.loaderData.current = { name: 'nope', html: null, known: false }
-    render(<DocPage />)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    renderDoc('nope')
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
       'Document not found',
     )
     expect(screen.getByText(/There’s no document named “nope”/)).toBeTruthy()
   })
 
-  it('keeps the deployment message for a known name with no file', () => {
+  it('keeps the deployment message for a known name with no file', async () => {
     mocks.loaderData.current = { name: 'security', html: null, known: true }
-    render(<DocPage />)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    renderDoc('security')
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
       'Security',
     )
     expect(

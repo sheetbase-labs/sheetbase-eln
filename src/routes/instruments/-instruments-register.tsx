@@ -59,6 +59,12 @@ const empty: InstrumentDraft = {
   method: 'filedrop',
 }
 
+function registerInstrumentDescription(method: string): string {
+  return intakeMethodNeedsParser(method)
+    ? t('library.instruments.list.itCanBeBookedRight')
+    : t('library.instruments.list.itCanBeBookedAnd')
+}
+
 export function RegisterInstrument({
   types,
   workspaceId,
@@ -80,10 +86,7 @@ export function RegisterInstrument({
   usePageCreate('instrument', () => setOpen(true))
 
   useEffect(() => {
-    if (!autoOpen) return
-
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [tried, setTried] = useState(false)
 
@@ -192,7 +195,7 @@ export function RegisterInstrument({
 
   return (
     <Dialog
-      open={open}
+      open={open || autoOpen}
       onOpenChange={(o) => {
         setOpen(o)
 
@@ -209,11 +212,7 @@ export function RegisterInstrument({
       <DialogContent className="w-[min(560px,calc(100vw-32px))]">
         <DialogHeader
           title={t('library.instruments.list.registerInstrument')}
-          description={
-            intakeMethodNeedsParser(f.method)
-              ? t('library.instruments.list.itCanBeBookedRight')
-              : t('library.instruments.list.itCanBeBookedAnd')
-          }
+          description={registerInstrumentDescription(f.method)}
         />
         <DialogBody>
           {serverError && !serverError.field ? (

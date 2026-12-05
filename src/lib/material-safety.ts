@@ -32,6 +32,10 @@ export function pictogramName(code: GhsPictogram): string {
   return t(`safety.pictograms.${code}`)
 }
 
+export function sheetHref(fileRecordId: string): string {
+  return `/api/files/${encodeURIComponent(fileRecordId)}/download`
+}
+
 const hazardStatementKeys: ReadonlySet<string> = new Set(
   Object.keys(enCatalogue.safety.statements),
 )

@@ -1,5 +1,5 @@
 import { t } from '#/copy'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { CopyButton } from '#/components/ui/copy-button'
@@ -142,12 +142,177 @@ function q(value: string, unit: string): Quantity {
 
 const fromResult = (r: CalcResult) => (r.ok ? r : null)
 
-function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
-  const [target, setTarget] = useState<MolarityTarget>('mass')
-  const [mw, setMw] = useState('')
-  const [mass, setMass] = useState({ v: '', u: 'mg' })
-  const [volume, setVolume] = useState({ v: '', u: 'mL' })
-  const [conc, setConc] = useState({ v: '', u: 'mM' })
+interface QuantityState {
+  v: string
+  u: string
+}
+
+interface MolarityState {
+  target: MolarityTarget
+  mw: string
+  mass: QuantityState
+  volume: QuantityState
+  conc: QuantityState
+}
+
+interface DilutionState {
+  target: DilutionTarget
+  c1: QuantityState
+  v1: QuantityState
+  c2: QuantityState
+  v2: QuantityState
+}
+
+interface ConvertState {
+  kind: ConvertKind
+  value: string
+  from: string
+  to: string
+  mw: string
+}
+
+function molarityAnswer(state: MolarityState): Answer | null {
+  const result = solveMolarity({
+    target: state.target,
+    molecularWeight: toNumber(state.mw),
+    mass: q(state.mass.v, state.mass.u),
+    volume: q(state.volume.v, state.volume.u),
+    concentration: q(state.conc.v, state.conc.u),
+  })
+
+  const r = fromResult(result)
+
+  if (!r) return null
+
+  const part = (x: QuantityState) => `${x.v} ${unitById(x.u).label}`
+
+  const workings =
+    state.target === 'mass'
+      ? t('calculators.workings.molarity', {
+          concentration: part(state.conc),
+          volume: part(state.volume),
+          weight: state.mw,
+        })
+      : `${state.mw} g/mol, ${state.target === 'volume' ? part(state.mass) + ', ' + part(state.conc) : part(state.mass) + ', ' + part(state.volume)}`
+
+  return {
+    value: r.value,
+    unitLabel: unitById(r.unit).label,
+    label: t(`calculators.molarity.${state.target}`),
+    workings,
+  }
+}
+
+function dilutionAnswer(state: DilutionState): Answer | null {
+  const result = solveDilution({
+    target: state.target,
+    c1: q(state.c1.v, state.c1.u),
+    v1: q(state.v1.v, state.v1.u),
+    c2: q(state.c2.v, state.c2.u),
+    v2: q(state.v2.v, state.v2.u),
+  })
+
+  const recipe =
+    state.target === 'v1'
+      ? dilutionRecipe({
+          stock: q(state.c1.v, state.c1.u),
+          target: q(state.c2.v, state.c2.u),
+          finalVolume: q(state.v2.v, state.v2.u),
+        })
+      : null
+
+  const r = fromResult(result)
+
+  if (!r) return null
+
+  const part = (x: QuantityState) => `${x.v} ${unitById(x.u).label}`
+
+  const parts = {
+    c1: state.target === 'c1' ? '?' : part(state.c1),
+    v1: state.target === 'v1' ? '?' : part(state.v1),
+    c2: state.target === 'c2' ? '?' : part(state.c2),
+    v2: state.target === 'v2' ? '?' : part(state.v2),
+  }
+
+  const recipeText =
+    recipe && recipe.feasible
+      ? t('calculators.dilution.recipe', {
+          stock: `${formatQuantity(recipe.stock.value)} ${unitById(recipe.stock.unit).label}`,
+          diluent: `${formatQuantity(recipe.diluent.value)} ${unitById(recipe.diluent.unit).label}`,
+        })
+      : undefined
+
+  return {
+    value: r.value,
+    unitLabel: unitById(r.unit).label,
+    label: t(`calculators.dilution.${state.target}`),
+    workings: t('calculators.workings.dilution', parts),
+    note: recipeText,
+  }
+}
+
+function convertOptions(kind: ConvertKind): { id: string; label: string }[] {
+  return kind === 'temperature'
+    ? [
+        { id: 'C', label: '°C' },
+        { id: 'F', label: '°F' },
+        { id: 'K', label: 'K' },
+      ]
+    : (kind === 'massMoles'
+        ? [...unitsOfKind('mass'), ...unitsOfKind('amount')]
+        : unitsOfKind(kind)
+      ).map((u) => ({ id: u.id, label: u.label }))
+}
+
+function convertAnswer(state: ConvertState): Answer | null {
+  const options = convertOptions(state.kind)
+  const n = toNumber(state.value)
+
+  const result: CalcResult = !Number.isFinite(n)
+    ? { ok: false, reason: 'missing' }
+    : state.kind === 'temperature'
+      ? {
+          ok: true,
+          value: convertTemperature(
+            n,
+            TEMPERATURE_UNITS.find((unit) => unit === state.from) ?? 'C',
+            TEMPERATURE_UNITS.find((unit) => unit === state.to) ?? 'C',
+          ),
+          unit: state.to,
+          summary: 'temperature',
+        }
+      : convertWithWeight({
+          value: n,
+          from: state.from,
+          to: state.to,
+          molecularWeight: toNumber(state.mw),
+        })
+
+  const r = fromResult(result)
+
+  if (!r) return null
+
+  const labelOf = (id: string) => options.find((o) => o.id === id)?.label ?? id
+
+  return {
+    value: r.value,
+    unitLabel: labelOf(state.to),
+    label: t('calculators.insertedLabel.convert'),
+    workings: t('calculators.workings.convert', {
+      value: `${state.value} ${labelOf(state.from)}`,
+      unit: labelOf(state.to),
+    }),
+  }
+}
+
+function MolarityPanel({
+  state,
+  onChange,
+}: {
+  state: MolarityState
+  onChange: (patch: Partial<MolarityState>) => void
+}) {
+  const { target, mw, mass, volume, conc } = state
 
   const result = useMemo(
     () =>
@@ -161,38 +326,11 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     [target, mw, mass, volume, conc],
   )
 
-  const answer = useMemo(() => {
-    const r = fromResult(result)
-
-    if (!r) return null
-
-    const part = (x: { v: string; u: string }) =>
-      `${x.v} ${unitById(x.u).label}`
-
-    const workings =
-      target === 'mass'
-        ? t('calculators.workings.molarity', {
-            concentration: part(conc),
-            volume: part(volume),
-            weight: mw,
-          })
-        : `${mw} g/mol, ${target === 'volume' ? part(mass) + ', ' + part(conc) : part(mass) + ', ' + part(volume)}`
-
-    return {
-      value: r.value,
-      unitLabel: unitById(r.unit).label,
-      label: t(`calculators.molarity.${target}`),
-      workings,
-    }
-  }, [result, target, mw, mass, volume, conc])
-
-  useEffect(() => onAnswer(answer), [answer, onAnswer])
-
   return (
     <div className="grid gap-3">
       <SolveFor
         value={target}
-        onChange={setTarget}
+        onChange={(next) => onChange({ target: next })}
         options={[
           { id: 'mass', label: t('calculators.fields.mass') },
           { id: 'volume', label: t('calculators.fields.volume') },
@@ -206,7 +344,7 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
         <Input
           inputMode="decimal"
           value={mw}
-          onChange={(e) => setMw(e.target.value)}
+          onChange={(e) => onChange({ mw: e.target.value })}
         />
       </label>
       {target !== 'mass' ? (
@@ -215,7 +353,7 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
           kind="mass"
           value={mass.v}
           unit={mass.u}
-          onChange={(v, u) => setMass({ v, u })}
+          onChange={(v, u) => onChange({ mass: { v, u } })}
         />
       ) : null}
       {target !== 'volume' ? (
@@ -224,7 +362,7 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
           kind="volume"
           value={volume.v}
           unit={volume.u}
-          onChange={(v, u) => setVolume({ v, u })}
+          onChange={(v, u) => onChange({ volume: { v, u } })}
         />
       ) : null}
       {target !== 'concentration' ? (
@@ -233,7 +371,7 @@ function MolarityPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
           kind="concentration"
           value={conc.v}
           unit={conc.u}
-          onChange={(v, u) => setConc({ v, u })}
+          onChange={(v, u) => onChange({ conc: { v, u } })}
         />
       ) : null}
       <p className="text-label text-fg-muted">
@@ -256,12 +394,14 @@ function Status({ result }: { result: CalcResult }) {
   )
 }
 
-function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
-  const [target, setTarget] = useState<DilutionTarget>('v1')
-  const [c1, setC1] = useState({ v: '', u: 'mM' })
-  const [v1, setV1] = useState({ v: '', u: 'uL' })
-  const [c2, setC2] = useState({ v: '', u: 'mM' })
-  const [v2, setV2] = useState({ v: '', u: 'uL' })
+function DilutionPanel({
+  state,
+  onChange,
+}: {
+  state: DilutionState
+  onChange: (patch: Partial<DilutionState>) => void
+}) {
+  const { target, c1, v1, c2, v2 } = state
 
   const result = useMemo(
     () =>
@@ -285,53 +425,19 @@ function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     })
   }, [target, c1, c2, v2])
 
-  const answer = useMemo(() => {
-    const r = fromResult(result)
-
-    if (!r) return null
-
-    const part = (x: { v: string; u: string }) =>
-      `${x.v} ${unitById(x.u).label}`
-
-    const parts = {
-      c1: target === 'c1' ? '?' : part(c1),
-      v1: target === 'v1' ? '?' : part(v1),
-      c2: target === 'c2' ? '?' : part(c2),
-      v2: target === 'v2' ? '?' : part(v2),
-    }
-
-    const recipeText =
-      recipe && recipe.feasible
-        ? t('calculators.dilution.recipe', {
-            stock: `${formatQuantity(recipe.stock.value)} ${unitById(recipe.stock.unit).label}`,
-            diluent: `${formatQuantity(recipe.diluent.value)} ${unitById(recipe.diluent.unit).label}`,
-          })
-        : undefined
-
-    return {
-      value: r.value,
-      unitLabel: unitById(r.unit).label,
-      label: t(`calculators.dilution.${target}`),
-      workings: t('calculators.workings.dilution', parts),
-      note: recipeText,
-    }
-  }, [result, target, c1, v1, c2, v2, recipe])
-
-  useEffect(() => onAnswer(answer), [answer, onAnswer])
-
   const field = (
     id: DilutionTarget,
     label: string,
     kind: UnitKind,
-    state: { v: string; u: string },
+    quantity: { v: string; u: string },
     set: (s: { v: string; u: string }) => void,
   ) =>
     target === id ? null : (
       <QuantityInput
         label={label}
         kind={kind}
-        value={state.v}
-        unit={state.u}
+        value={quantity.v}
+        unit={quantity.u}
         onChange={(v, u) => set({ v, u })}
       />
     )
@@ -340,7 +446,7 @@ function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
     <div className="grid gap-3">
       <SolveFor
         value={target}
-        onChange={setTarget}
+        onChange={(next) => onChange({ target: next })}
         options={[
           { id: 'v1', label: t('calculators.dilution.v1') },
           { id: 'c1', label: t('calculators.dilution.c1') },
@@ -353,17 +459,21 @@ function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
         t('calculators.fields.stockConcentration'),
         'concentration',
         c1,
-        setC1,
+        (next) => onChange({ c1: next }),
       )}
       {field(
         'c2',
         t('calculators.fields.finalConcentration'),
         'concentration',
         c2,
-        setC2,
+        (next) => onChange({ c2: next }),
       )}
-      {field('v2', t('calculators.fields.finalVolume'), 'volume', v2, setV2)}
-      {field('v1', t('calculators.fields.stockVolume'), 'volume', v1, setV1)}
+      {field('v2', t('calculators.fields.finalVolume'), 'volume', v2, (next) =>
+        onChange({ v2: next }),
+      )}
+      {field('v1', t('calculators.fields.stockVolume'), 'volume', v1, (next) =>
+        onChange({ v1: next }),
+      )}
       <p className="text-label text-fg-muted">
         {t('calculators.dilution.hint')}
       </p>
@@ -379,43 +489,33 @@ function DilutionPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
 
 type ConvertKind = UnitKind | 'massMoles' | 'temperature'
 
-function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
-  const [kind, setKind] = useState<ConvertKind>('mass')
-  const [value, setValue] = useState('')
-  const [from, setFrom] = useState('mg')
-  const [to, setTo] = useState('ug')
-  const [mw, setMw] = useState('')
+const CONVERT_DEFAULTS: Record<ConvertKind, [string, string]> = {
+  mass: ['mg', 'ug'],
+  volume: ['mL', 'uL'],
+  concentration: ['mM', 'uM'],
+  amount: ['mmol', 'umol'],
+  massMoles: ['mg', 'umol'],
+  temperature: ['C', 'F'],
+}
+
+function ConvertPanel({
+  state,
+  onChange,
+}: {
+  state: ConvertState
+  onChange: (patch: Partial<ConvertState>) => void
+}) {
+  const { kind, value, from, to, mw } = state
 
   function changeKind(next: ConvertKind) {
-    setKind(next)
-
-    const defaults: Record<ConvertKind, [string, string]> = {
-      mass: ['mg', 'ug'],
-      volume: ['mL', 'uL'],
-      concentration: ['mM', 'uM'],
-      amount: ['mmol', 'umol'],
-      massMoles: ['mg', 'umol'],
-      temperature: ['C', 'F'],
-    }
-
-    setFrom(defaults[next][0])
-    setTo(defaults[next][1])
+    onChange({
+      kind: next,
+      from: CONVERT_DEFAULTS[next][0],
+      to: CONVERT_DEFAULTS[next][1],
+    })
   }
 
-  const options = useMemo<{ id: string; label: string }[]>(
-    () =>
-      kind === 'temperature'
-        ? [
-            { id: 'C', label: '°C' },
-            { id: 'F', label: '°F' },
-            { id: 'K', label: 'K' },
-          ]
-        : (kind === 'massMoles'
-            ? [...unitsOfKind('mass'), ...unitsOfKind('amount')]
-            : unitsOfKind(kind)
-          ).map((u) => ({ id: u.id, label: u.label })),
-    [kind],
-  )
+  const options = useMemo(() => convertOptions(kind), [kind])
 
   const result: CalcResult = useMemo(() => {
     const n = toNumber(value)
@@ -442,27 +542,6 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
       molecularWeight: toNumber(mw),
     })
   }, [kind, value, from, to, mw])
-
-  const answer = useMemo(() => {
-    const r = fromResult(result)
-
-    if (!r) return null
-
-    const labelOf = (id: string) =>
-      options.find((o) => o.id === id)?.label ?? id
-
-    return {
-      value: r.value,
-      unitLabel: labelOf(to),
-      label: t('calculators.insertedLabel.convert'),
-      workings: t('calculators.workings.convert', {
-        value: `${value} ${labelOf(from)}`,
-        unit: labelOf(to),
-      }),
-    }
-  }, [result, value, from, to, options])
-
-  useEffect(() => onAnswer(answer), [answer, onAnswer])
 
   const needsWeight =
     kind === 'massMoles' &&
@@ -508,16 +587,16 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
         <Input
           inputMode="decimal"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => onChange({ value: e.target.value })}
         />
       </label>
       <div className="grid grid-cols-2 gap-2">
         {(
           [
-            ['from', from, setFrom],
-            ['to', to, setTo],
+            ['from', from],
+            ['to', to],
           ] as const
-        ).map(([id, current, set]) => (
+        ).map(([id, current]) => (
           <label key={id} className="flex flex-col gap-1 text-label">
             <span className="font-medium text-fg">
               {t(`calculators.fields.${id}`)}
@@ -525,7 +604,13 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
             <Select
               value={current}
               aria-label={t(`calculators.fields.${id}`)}
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) =>
+                onChange(
+                  id === 'from'
+                    ? { from: e.target.value }
+                    : { to: e.target.value },
+                )
+              }
             >
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -544,7 +629,7 @@ function ConvertPanel({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
           <Input
             inputMode="decimal"
             value={mw}
-            onChange={(e) => setMw(e.target.value)}
+            onChange={(e) => onChange({ mw: e.target.value })}
           />
         </label>
       ) : null}
@@ -570,32 +655,47 @@ export function BenchCalculatorDialog({
 }) {
   const [tab, setTab] = useState<Tab>('molarity')
 
-  const [answers, setAnswers] = useState<Record<Tab, Answer | null>>({
-    molarity: null,
-    dilution: null,
-    convert: null,
-    plugins: null,
+  const [molarity, setMolarity] = useState<MolarityState>({
+    target: 'mass',
+    mw: '',
+    mass: { v: '', u: 'mg' },
+    volume: { v: '', u: 'mL' },
+    conc: { v: '', u: 'mM' },
   })
+
+  const [dilution, setDilution] = useState<DilutionState>({
+    target: 'v1',
+    c1: { v: '', u: 'mM' },
+    v1: { v: '', u: 'uL' },
+    c2: { v: '', u: 'mM' },
+    v2: { v: '', u: 'uL' },
+  })
+
+  const [convert, setConvert] = useState<ConvertState>({
+    kind: 'mass',
+    value: '',
+    from: 'mg',
+    to: 'ug',
+    mw: '',
+  })
+
+  const [pluginAnswer, setPluginAnswer] = useState<Answer | null>(null)
 
   const pluginCalculators = useExtensionPoints().operations.filter(
     (item) => item.point === 'calculators',
   )
 
-  const answer = answers[tab]
-
-  const setters = useMemo(
+  const answers = useMemo<Record<Tab, Answer | null>>(
     () => ({
-      molarity: (a: Answer | null) =>
-        setAnswers((p) => (p.molarity === a ? p : { ...p, molarity: a })),
-      dilution: (a: Answer | null) =>
-        setAnswers((p) => (p.dilution === a ? p : { ...p, dilution: a })),
-      convert: (a: Answer | null) =>
-        setAnswers((p) => (p.convert === a ? p : { ...p, convert: a })),
-      plugins: (a: Answer | null) =>
-        setAnswers((p) => (p.plugins === a ? p : { ...p, plugins: a })),
+      molarity: molarityAnswer(molarity),
+      dilution: dilutionAnswer(dilution),
+      convert: convertAnswer(convert),
+      plugins: pluginAnswer,
     }),
-    [],
+    [molarity, dilution, convert, pluginAnswer],
   )
+
+  const answer = answers[tab]
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -623,19 +723,34 @@ export function BenchCalculatorDialog({
             ]}
           />
           <div hidden={tab !== 'molarity'}>
-            <MolarityPanel onAnswer={setters.molarity} />
+            <MolarityPanel
+              state={molarity}
+              onChange={(patch) =>
+                setMolarity((current) => ({ ...current, ...patch }))
+              }
+            />
           </div>
           <div hidden={tab !== 'dilution'}>
-            <DilutionPanel onAnswer={setters.dilution} />
+            <DilutionPanel
+              state={dilution}
+              onChange={(patch) =>
+                setDilution((current) => ({ ...current, ...patch }))
+              }
+            />
           </div>
           <div hidden={tab !== 'convert'}>
-            <ConvertPanel onAnswer={setters.convert} />
+            <ConvertPanel
+              state={convert}
+              onChange={(patch) =>
+                setConvert((current) => ({ ...current, ...patch }))
+              }
+            />
           </div>
           {pluginCalculators.length > 0 ? (
             <div hidden={tab !== 'plugins'}>
               <PluginCalculatorPanel
                 calculators={pluginCalculators}
-                onAnswer={setters.plugins}
+                onAnswer={setPluginAnswer}
               />
             </div>
           ) : null}

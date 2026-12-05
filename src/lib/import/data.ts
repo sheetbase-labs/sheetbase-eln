@@ -1,10 +1,12 @@
 import type { InferredType } from '#/lib/import-infer'
+import { toJson } from '#/lib/json'
 
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 import { quantityForUnit } from '#/lib/dataset-column-unit'
 import { createDataset } from '#/lib/dataset-product'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type {
   DatasetImportRecord,
   ImportCommitResponse,
@@ -219,7 +221,7 @@ export async function saveParserMapping(
   return client.rpc<void>('save_parser_mapping', {
     p_parser_id: input.parserId,
     p_target_key: input.targetKey,
-    p_mapping: input.mapping,
+    p_mapping: pipelineJsonObjectSchema.parse(toJson(input.mapping)),
   })
 }
 

@@ -73,10 +73,10 @@ const REFUSAL_BODY = z.object({
   error: z.object({ code: z.string() }).optional(),
 })
 
-function mapStatusToError(
+function mapStatusToError<Value>(
   status: number,
 
-  body: unknown,
+  body: Value,
 ): AttachFileError {
   const refusal = REFUSAL_BODY.safeParse(body)
   const code = refusal.success ? (refusal.data.error?.code ?? '') : ''

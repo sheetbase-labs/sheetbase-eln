@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 import type { RouterContext } from '#/routes/__root'
 import { t } from '#/copy'
@@ -17,9 +17,11 @@ export function WorkspaceHost({
   context: RouterContext
   children: React.ReactNode
 }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  )
 
   if (!mounted) return <PreMountPage>{children}</PreMountPage>
 

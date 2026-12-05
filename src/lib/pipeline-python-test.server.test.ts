@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -9,7 +10,12 @@ import {
 } from './pipeline-python-test.server'
 import type { PythonTestRunDeps } from './pipeline-python-test.server'
 
-vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 type ExecuteInput = Parameters<PythonTestRunDeps['execute']>[0]
 

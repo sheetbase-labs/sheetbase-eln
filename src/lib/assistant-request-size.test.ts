@@ -5,13 +5,19 @@ import { createAssistantToolkit } from './assistant-tools.server'
 import { ASSISTANT_SENT_HISTORY_TURNS, trimHistory } from './assistant'
 import { FIND_TOOLS_NAME } from './assistant-tool-select'
 import type { ProviderToolDef } from './ai-providers/types'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 const WORKSPACE = '33333333-3333-4333-8333-333333333333'
 
 async function kit() {
+  const client: DataClient = {
+    ...createDataClient(),
+    list: async <T>(): Promise<T[]> => [],
+  }
+
   const toolkit = await createAssistantToolkit({
-    client: { list: () => Promise.resolve([]) } as unknown as DataClient,
+    client,
     actor: { kind: 'user', id: 'u' },
     workspaceId: WORKSPACE,
     flags: { ...defaultAiFeatureFlags(), mcp_draft: true },

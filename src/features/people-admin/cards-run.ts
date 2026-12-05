@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { runRpcAction } from '#/lib/assistant-admin-cards'
 import type { DataClient } from '#/lib/data-client'
 import { invitationLink } from '#/lib/workspace-admin'
@@ -13,7 +15,7 @@ export async function runPeopleAdminAction(
   if (action.kind === 'people_admin.reissue_invitation') {
     const made = await client.rpc<{ token: string }>(
       PEOPLE_ADMIN_RPC[action.kind],
-      { ...action.params },
+      z.record(z.string(), z.json()).parse(action.params),
     )
 
     return {

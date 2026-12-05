@@ -267,7 +267,7 @@ function hrefOf(link: WorkItemLink): string {
 }
 
 export async function readInbox(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = inboxReadSchema.safeParse(args)
@@ -376,7 +376,7 @@ function pickStep(
 }
 
 export async function readSteps(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = stepsReadSchema.safeParse(args)
@@ -450,7 +450,7 @@ interface RecordSeriesRow {
 }
 
 export async function readSeries(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = seriesReadSchema.safeParse(args)
@@ -640,7 +640,7 @@ async function partSignoffRows(
 }
 
 export async function readParts(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = partsReadSchema.safeParse(args)
@@ -737,7 +737,7 @@ function gateRows(client: DataClient, recordId: string): Promise<GateRow[]> {
 }
 
 export async function readGates(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = gatesReadSchema.safeParse(args)
@@ -1018,22 +1018,24 @@ async function repeatProposal(
     return { ok: false, message: 'That pattern has no dates in it.' }
   }
 
-  const taken: string[] = []
+  const taken = (
+    await Promise.all(
+      dates.slice(0, 60).map(async (date) => {
+        const start = instantFromLocal(`${date}T${input.startTime}`, timeZone)
+        const end = new Date(start.getTime() + length * 60_000)
 
-  for (const date of dates.slice(0, 60)) {
-    const start = instantFromLocal(`${date}T${input.startTime}`, timeZone)
-    const end = new Date(start.getTime() + length * 60_000)
+        const clashes = await bookingsBetween(
+          client,
+          workspaceId,
+          start,
+          end,
+          instrument.id,
+        )
 
-    const clashes = await bookingsBetween(
-      client,
-      workspaceId,
-      start,
-      end,
-      instrument.id,
+        return clashes.length > 0 ? date : null
+      }),
     )
-
-    if (clashes.length > 0) taken.push(date)
-  }
+  ).filter((date): date is string => date !== null)
 
   const dayText = (date: string) =>
     describeSlot(
@@ -1152,7 +1154,7 @@ const templateStartInput = z
 export async function buildPlanningProposal(
   name: PlanningProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PlanningOutcome> {
   const { client } = context
@@ -1187,8 +1189,10 @@ export async function buildPlanningProposal(
           summary: input.summary,
           template: input.template,
           project: input.project,
-          name: input.experimentTitle,
         }
+
+        if (input.experimentTitle !== undefined)
+          Object.assign(use, { name: input.experimentTitle })
 
         return buildTemplateVersionsProposal(TEMPLATE_USE_TOOL, use, context)
       }

@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
-import { pipelineJsonObjectSchema } from '../pipelines/types'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from '../pipelines/types'
 import { describeImportRpcCode } from '../import-commit'
 import { createDataset } from '../dataset-product'
 import type { DatasetCommitResult } from '../dataset-product'
@@ -183,9 +186,11 @@ async function mapValidateCommitStages(input: {
 }): Promise<{ rowCount: number; datasetId: string; datasetRevision?: number }> {
   const { client, payload, log } = input
 
-  for (const warning of payload.warnings) {
-    await log('parse', warning, {}, 'warning')
-  }
+  await payload.warnings.reduce<Promise<void>>(
+    (previous, warning) =>
+      previous.then(() => log('parse', warning, {}, 'warning')),
+    Promise.resolve(),
+  )
 
   await log(
     'parse',
@@ -301,10 +306,10 @@ async function mapValidateCommitStages(input: {
     .rpc<DatasetCommitResult>('commit_dataset_import', {
       p_dataset_id: datasetId,
       p_expected_dataset_revision: expectedRevision ?? 1,
-      p_rows: rows,
+      p_rows: pipelineJsonValueSchema.parse(structuredClone(rows)),
       p_idempotency_key: `connector-run-${input.runId}`,
       p_file_id: null,
-      p_mapping: mappings,
+      p_mapping: pipelineJsonValueSchema.parse(structuredClone(mappings)),
       p_outcome: { total: rows.length, added: rows.length },
       p_parser_id: parser.parserId,
       p_parser_version_id: parser.parserVersionId,

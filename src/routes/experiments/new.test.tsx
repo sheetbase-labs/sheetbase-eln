@@ -1,80 +1,42 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
+  act,
+  cleanup,
+  render as renderRaw,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
-import { FORM_READ_TIMEOUT_MS, Route } from './new'
+import { Toaster } from '#/components/ui/sonner'
+import type { DataClient } from '#/lib/data-client'
+import type { RecordWire } from '#/lib/notebook-data'
+import type { JsonObject } from '#/lib/workspace-admin'
 
-// SAFETY: the file route always declares its component, and this suite renders
+import { FORM_READ_TIMEOUT_MS, NewExperiment } from './new'
 
-const NewExperimentRoute = Route.options.component as React.ComponentType
-
-const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
-
-const notebookCreate = vi.hoisted(() => ({
-  createBlankExperiment: vi.fn(),
-  applyExperimentSetup: vi.fn(),
-  insertPinnedProtocol: vi.fn(),
-}))
-
-const navigate = vi.hoisted(() => vi.fn())
-const order: string[] = vi.hoisted(() => [])
-const acknowledgeProtocolVersion = vi.hoisted(() => vi.fn())
-
-interface ExperimentSearch {
-  [param: string]: string
-}
-
-interface ExperimentSearchRef {
-  current: ExperimentSearch
-}
-
-const search = vi.hoisted((): ExperimentSearchRef => ({
-  current: {},
-}))
-
-const sonner = vi.hoisted(() => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute:
-    () =>
-    <Config,>(config: Config) => ({
-      useSearch: () => search.current,
-      options: config,
-    }),
-  useNavigate: () => navigate,
-  redirect: <Options,>(options: Options) => options,
-  Link: ({ children }: { children?: React.ReactNode }) => (
-    <a href="#">{children}</a>
-  ),
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
-
-vi.mock('#/lib/notebook-create', () => notebookCreate)
-
-vi.mock('#/lib/controlled-protocols', () => ({ acknowledgeProtocolVersion }))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: sonner.toast,
-  Toaster: () => null,
-}))
+const PROTOCOL_VERSION_ID = '0e010000-0000-4000-8000-000000000301'
+const PROTOCOL_RECORD_ID = '0e010000-0000-4000-8000-000000000302'
 
 const PROTOCOL_VERSION = {
-  id: 'pv-1',
-  protocol_record_id: 'proto-1',
+  id: PROTOCOL_VERSION_ID,
+  protocol_record_id: PROTOCOL_RECORD_ID,
   version: 2,
 }
 
 const PROTOCOL = {
-  id: 'proto-1',
+  id: PROTOCOL_RECORD_ID,
   identifier: 'PRT-1',
   title: 'Protocol A',
 }
@@ -103,16 +65,225 @@ function project(id: string, title: string, archived = false) {
   }
 }
 
+function recordWire(id: string, identifier: string, title: string): RecordWire {
+  return {
+    id,
+    workspace_id: '00000000-0000-4000-8000-0000000000aa',
+    project_id: WRITABLE_PROJECT_ID,
+    folder_id: null,
+    kind: 'experiment',
+    identifier,
+    title,
+    status: 'draft',
+    tags: [],
+    structure_version: 1,
+    metadata_version: 1,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    archived_at: null,
+    deleted_at: null,
+    created_by_user_id: 'u1',
+    updated_by_user_id: null,
+    properties: {},
+    custom_fields: {},
+    locked_at: null,
+    locked_by_revision_id: null,
+  }
+}
+
+interface RpcCall {
+  name: string
+  args: JsonObject
+}
+
+interface State {
+  projects: ReturnType<typeof project>[]
+  permissions: ReturnType<typeof assignment>[]
+  sample: { id: string; identifier: string; title: string } | null
+  projectsHang: boolean
+  permissionsHang: boolean
+  createFailure: string | null
+  rpcs: RpcCall[]
+}
+
+const state: State = {
+  projects: [project(WRITABLE_PROJECT_ID, 'Project A')],
+  permissions: [assignment(WRITABLE_PROJECT_ID, true)],
+  sample: null,
+  projectsHang: false,
+  permissionsHang: false,
+  createFailure: null,
+  rpcs: [],
+}
+
+function blockWire() {
+  return {
+    id: 'blk-1',
+    record_id: 'rec-1',
+    type: 'protocol_reference',
+    payload: {},
+    payload_schema_version: 1,
+    order: 1,
+    version: 1,
+  }
+}
+
+function asRows<T>(rows: unknown[]): T[] {
+  // SAFETY: the fixtures are the wire rows the production parsers accept.
+  return rows as T[]
+}
+
+function asValue<T>(read: () => object | null): T {
+  // SAFETY: each fake branch returns the shape its caller parses.
+  return read() as T
+}
+
+function fakeClient(): DataClient {
+  const list = async <T,>(resource: string, query = ''): Promise<T[]> => {
+    if (resource === 'projects') {
+      if (state.projectsHang) return new Promise(() => {})
+
+      return asRows<T>(state.projects)
+    }
+
+    if (resource === 'protocol_versions') return asRows<T>([PROTOCOL_VERSION])
+
+    if (resource === 'records') {
+      if (query.includes('protocol_template')) return asRows<T>([PROTOCOL])
+
+      if (query.includes('metadata_version'))
+        return asRows<T>([{ metadata_version: 1 }])
+
+      if (query.includes('id=eq.smp-1') && state.sample)
+        return asRows<T>([state.sample])
+
+      if (query.includes(`id=eq.${PROTOCOL.id}`))
+        return asRows<T>([{ identifier: PROTOCOL.identifier }])
+
+      return []
+    }
+
+    return []
+  }
+
+  const rpc = async <T,>(name: string, args: JsonObject): Promise<T> => {
+    state.rpcs.push({ name, args })
+
+    if (name === 'workspace_members_list') return asValue<T>(() => [])
+
+    if (name === 'my_project_permissions') {
+      if (state.permissionsHang) return new Promise(() => {})
+
+      return asValue<T>(() => state.permissions)
+    }
+
+    if (name === 'acknowledge_protocol_version')
+      return asValue<T>(() => ({
+        protocol_version_id: PROTOCOL_VERSION_ID,
+        user_id: 'u1',
+        acknowledged_at: '2026-01-01T00:00:00.000Z',
+      }))
+
+    if (name === 'create_record_with_blocks') {
+      if (state.createFailure) throw new Error(state.createFailure)
+
+      return asValue<T>(() => ({
+        record: recordWire('rec-1', 'EXP-0001', 'AAV9 stability'),
+        blocks: [],
+      }))
+    }
+
+    if (name === 'create_record_link') return asValue<T>(() => ({}))
+
+    if (name === 'insert_block')
+      return asValue<T>(() => ({ block: blockWire(), structure_version: 2 }))
+
+    if (name === 'pin_protocol_reference')
+      return asValue<T>(() => ({
+        block: blockWire(),
+        revision: { id: 'rev-1' },
+        copied_steps: [],
+        structure_version: 2,
+      }))
+
+    return asValue<T>(() => null)
+  }
+
+  return {
+    list,
+    rpc,
+    count: async () => 0,
+    insert: async <T,>() => asValue<T>(() => null),
+    patch: async <T,>() => asRows<T>([]),
+    remove: async () => [],
+  }
+}
+
+function rpcNames(): string[] {
+  return state.rpcs.map((call) => call.name)
+}
+
+interface ExperimentSearch {
+  [param: string]: string
+}
+
+interface SearchRef {
+  current: ExperimentSearch
+}
+
+const search: SearchRef = { current: {} }
+
+function rpcArgs(name: string): JsonObject | undefined {
+  return state.rpcs.find((call) => call.name === name)?.args
+}
+
 function renderForm(
   client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }),
 ) {
-  return render(
-    <QueryClientProvider client={client}>
-      {React.createElement(NewExperimentRoute)}
-    </QueryClientProvider>,
-  )
+  const text = new URLSearchParams()
+
+  if (search.current.sample) text.set('sample', search.current.sample)
+
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <Outlet />
+        <Toaster />
+      </>
+    ),
+  })
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/experiments/new',
+    validateSearch: (value): ExperimentSearch =>
+      z.record(z.string(), z.string()).catch({}).parse(value),
+    beforeLoad: () => ({
+      auth: {
+        user: { id: 'u1', name: 'Gareth' },
+        workspace: { id: 'ws', role: 'owner' },
+      },
+    }),
+    component: () => <NewExperiment client={fakeClient()} />,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/experiments/new?${text.toString()}`],
+    }),
+  })
+
+  return {
+    router,
+    ...renderRaw(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+  }
 }
 
 async function submitForm(
@@ -160,50 +331,20 @@ async function submitForm(
   )
 }
 
-function rpcNames(): string[] {
-  return dataClient.rpc.mock.calls.map((call) => call[0])
-}
-
 beforeEach(() => {
-  order.length = 0
-  acknowledgeProtocolVersion.mockReset()
-  acknowledgeProtocolVersion.mockResolvedValue({})
-  notebookCreate.createBlankExperiment.mockResolvedValue({
-    id: 'rec-1',
-    identifier: 'EXP-0001',
-  })
-  notebookCreate.applyExperimentSetup.mockResolvedValue(undefined)
-  notebookCreate.insertPinnedProtocol.mockResolvedValue(undefined)
-  dataClient.list.mockImplementation(async (resource: string, query = '') => {
-    if (resource === 'projects')
-      return [project(WRITABLE_PROJECT_ID, 'Project A')]
-
-    if (resource === 'protocol_versions') return [PROTOCOL_VERSION]
-
-    if (resource === 'records') {
-      if (query.includes('protocol_template')) return [PROTOCOL]
-
-      if (query.includes('metadata_version')) return [{ metadata_version: 1 }]
-
-      return []
-    }
-
-    return []
-  })
-  dataClient.rpc.mockImplementation(async (name: string) => {
-    if (name === 'workspace_members_list') return []
-
-    if (name === 'my_project_permissions')
-      return [assignment(WRITABLE_PROJECT_ID, true)]
-
-    return undefined
-  })
+  state.projects = [project(WRITABLE_PROJECT_ID, 'Project A')]
+  state.permissions = [assignment(WRITABLE_PROJECT_ID, true)]
+  state.sample = null
+  state.projectsHang = false
+  state.permissionsHang = false
+  state.createFailure = null
+  state.rpcs = []
+  search.current = {}
 })
 
 afterEach(() => {
   search.current = {}
   cleanup()
-  vi.clearAllMocks()
 })
 
 describe('new experiment', () => {
@@ -220,23 +361,20 @@ describe('new experiment', () => {
 
   it('links the sample handed over by the page that opened the form', async () => {
     search.current = { sample: 'smp-1' }
-    const base = dataClient.list.getMockImplementation()!
-    dataClient.list.mockImplementation(async (resource: string, query = '') =>
-      resource === 'records' && query.includes('id=eq.smp-1')
-        ? [{ id: 'smp-1', identifier: 'SMP-0001', title: 'Lysate' }]
-        : base(resource, query),
-    )
+    state.sample = { id: 'smp-1', identifier: 'SMP-0001', title: 'Lysate' }
     const user = userEvent.setup()
     renderForm()
     expect(await screen.findByText(/SMP-0001/)).toBeTruthy()
     await submitForm(user)
 
     await waitFor(() =>
-      expect(notebookCreate.applyExperimentSetup).toHaveBeenCalledWith(
-        dataClient,
-        'rec-1',
-        expect.objectContaining({ sampleRecordId: 'smp-1' }),
-      ),
+      expect(
+        state.rpcs.filter(
+          (call) =>
+            call.name === 'create_record_link' &&
+            call.args.p_target_record_id === 'smp-1',
+        ),
+      ).not.toHaveLength(0),
     )
   })
 
@@ -246,13 +384,12 @@ describe('new experiment', () => {
     await submitForm(user)
 
     await waitFor(() =>
-      expect(notebookCreate.createBlankExperiment).toHaveBeenCalled(),
+      expect(rpcNames()).toContain('create_record_with_blocks'),
     )
-    expect(notebookCreate.applyExperimentSetup).toHaveBeenCalledWith(
-      dataClient,
-      'rec-1',
-      expect.objectContaining({ protocolRecordId: 'proto-1' }),
-    )
+    expect(rpcArgs('create_record_link')).toMatchObject({
+      p_source_record_id: 'rec-1',
+      p_target_record_id: PROTOCOL_RECORD_ID,
+    })
     expect(rpcNames()).not.toContain('start_experiment')
   })
 
@@ -262,31 +399,28 @@ describe('new experiment', () => {
     await submitForm(user, { start: true })
 
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'start_experiment',
-        expect.objectContaining({ p_protocol_version_id: 'pv-1' }),
-      ),
+      expect(rpcArgs('start_experiment')).toMatchObject({
+        p_protocol_version_id: PROTOCOL_VERSION_ID,
+      }),
     )
   })
 
   it('acknowledges the protocol version before creating anything when starting', async () => {
-    acknowledgeProtocolVersion.mockImplementation(async () => {
-      order.push('acknowledge')
-    })
-    notebookCreate.createBlankExperiment.mockImplementation(async () => {
-      order.push('create')
-
-      return { id: 'rec-1', identifier: 'EXP-0001' }
-    })
     const user = userEvent.setup()
     renderForm()
     await submitForm(user, { start: true })
 
-    await waitFor(() => expect(order).toEqual(['acknowledge', 'create']))
-    expect(acknowledgeProtocolVersion).toHaveBeenCalledWith(
-      dataClient,
-      PROTOCOL_VERSION.id,
+    await waitFor(() =>
+      expect(rpcNames()).toContain('create_record_with_blocks'),
     )
+    const names = rpcNames()
+
+    expect(names.indexOf('acknowledge_protocol_version')).toBeLessThan(
+      names.indexOf('create_record_with_blocks'),
+    )
+    expect(rpcArgs('acknowledge_protocol_version')).toMatchObject({
+      p_version_id: PROTOCOL_VERSION.id,
+    })
   })
 
   it('does not create a draft when the protocol version is not acknowledged', async () => {
@@ -297,7 +431,7 @@ describe('new experiment', () => {
     expect(
       await screen.findByText(/Acknowledge the protocol version/),
     ).toBeTruthy()
-    expect(notebookCreate.createBlankExperiment).not.toHaveBeenCalled()
+    expect(rpcNames()).not.toContain('create_record_with_blocks')
   })
 
   it('offers a project made moments ago, not the project list read at the last visit', async () => {
@@ -315,24 +449,14 @@ describe('new experiment', () => {
   })
 
   it('defaults to a project the account can edit and marks view-only projects', async () => {
-    dataClient.list.mockImplementation(async (resource: string) => {
-      if (resource === 'projects')
-        return [
-          project(READ_ONLY_PROJECT_ID, 'A view-only project'),
-          project(WRITABLE_PROJECT_ID, 'B edit project'),
-        ]
-
-      return []
-    })
-    dataClient.rpc.mockImplementation(async (name: string) => {
-      if (name === 'my_project_permissions')
-        return [
-          assignment(READ_ONLY_PROJECT_ID, false),
-          assignment(WRITABLE_PROJECT_ID, true),
-        ]
-
-      return undefined
-    })
+    state.projects = [
+      project(READ_ONLY_PROJECT_ID, 'A view-only project'),
+      project(WRITABLE_PROJECT_ID, 'B edit project'),
+    ]
+    state.permissions = [
+      assignment(READ_ONLY_PROJECT_ID, false),
+      assignment(WRITABLE_PROJECT_ID, true),
+    ]
     renderForm()
 
     const field = await screen.findByRole('button', { name: /^Project/ })
@@ -349,24 +473,14 @@ describe('new experiment', () => {
   })
 
   it('never defaults to an archived project and says why it is unusable', async () => {
-    dataClient.list.mockImplementation(async (resource: string) => {
-      if (resource === 'projects')
-        return [
-          project(READ_ONLY_PROJECT_ID, 'A archived project', true),
-          project(WRITABLE_PROJECT_ID, 'B edit project'),
-        ]
-
-      return []
-    })
-    dataClient.rpc.mockImplementation(async (name: string) => {
-      if (name === 'my_project_permissions')
-        return [
-          assignment(READ_ONLY_PROJECT_ID, true),
-          assignment(WRITABLE_PROJECT_ID, true),
-        ]
-
-      return undefined
-    })
+    state.projects = [
+      project(READ_ONLY_PROJECT_ID, 'A archived project', true),
+      project(WRITABLE_PROJECT_ID, 'B edit project'),
+    ]
+    state.permissions = [
+      assignment(READ_ONLY_PROJECT_ID, true),
+      assignment(WRITABLE_PROJECT_ID, true),
+    ]
     renderForm()
 
     const field = await screen.findByRole('button', { name: /^Project/ })
@@ -386,11 +500,7 @@ describe('new experiment', () => {
     vi.useFakeTimers()
 
     try {
-      dataClient.rpc.mockImplementation((name: string) =>
-        name === 'my_project_permissions'
-          ? new Promise(() => {})
-          : Promise.resolve(undefined),
-      )
+      state.permissionsHang = true
       renderForm()
       await act(async () => {
         await vi.advanceTimersByTimeAsync(FORM_READ_TIMEOUT_MS + 1000)
@@ -421,7 +531,7 @@ describe('new experiment', () => {
     vi.useFakeTimers()
 
     try {
-      dataClient.list.mockImplementation(() => new Promise(() => {}))
+      state.projectsHang = true
       renderForm()
       await act(async () => {
         await vi.advanceTimersByTimeAsync(FORM_READ_TIMEOUT_MS + 1000)
@@ -442,21 +552,18 @@ describe('new experiment', () => {
   })
 
   it('reports the server refusal inline and in a toast when the create is denied', async () => {
-    notebookCreate.createBlankExperiment.mockRejectedValue(
-      new Error(
-        'new row violates row-level security policy "records_live_insert" for table "records"',
-      ),
-    )
+    state.createFailure =
+      'new row violates row-level security policy "records_live_insert" for table "records"'
     const user = userEvent.setup()
-    renderForm()
+    const { router } = renderForm()
     await submitForm(user)
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('permission')
     expect(alert.textContent).toContain('edit access')
-    expect(sonner.toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('permission'),
+    await waitFor(() =>
+      expect(screen.getAllByText(/permission/).length).toBeGreaterThan(1),
     )
-    expect(navigate).not.toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/experiments/new')
   })
 })

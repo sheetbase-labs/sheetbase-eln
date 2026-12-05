@@ -340,12 +340,8 @@ function TreeBranch({
           }
         }}
       >
-        {/* A span, not a button: the settings layout disables every button in a
-            read-only section, and a person who can only view still opens the
-            tree. The arrow keys on the row do the same for the keyboard. */}
-        {/* react-doctor-disable-next-line react-doctor/click-events-have-key-events -- The containing focusable treeitem handles ArrowLeft/ArrowRight; this pointer-only disclosure is deliberately outside the tab order. */}
-        <span
-          role="button"
+        <button
+          type="button"
           aria-label={
             isOpen
               ? t('settings.storageLocationsPanel.collapse', {
@@ -364,7 +360,7 @@ function TreeBranch({
           }}
         >
           <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
-        </span>
+        </button>
         <StorageNodeLabels node={node} outOfRange={outOfRange} />
       </div>
       {isOpen

@@ -256,7 +256,7 @@ describe('offline edit store', () => {
         { ...valid, id: 'edit-4', expectedRevision: 'four' },
         'a string',
         null,
-        { ...valid, id: 'edit-5', kind: 'cell', rowId: undefined },
+        { ...valid, id: 'edit-5', kind: 'cell' },
       ],
     })
 

@@ -114,14 +114,16 @@ export function PluginView({
   )
 
   React.useEffect(() => {
-    setValues((previous) => {
-      const next = initialValues(view)
+    const next = initialValues(view)
 
-      for (const key of Object.keys(next))
-        if (key in previous) next[key] = previous[key]
-
-      return next
-    })
+    setValues((previous) =>
+      Object.fromEntries(
+        Object.entries(next).map(([key, value]) => [
+          key,
+          key in previous ? previous[key] : value,
+        ]),
+      ),
+    )
   }, [view])
   const send = (action: string) => onEvent?.(action, values)
 
@@ -147,156 +149,241 @@ type NodeContext = {
   send: (action: string) => void
 }
 
+function nodeKeys(nodes: readonly ScreenNode[]): string[] {
+  const seen = new Map<string, number>()
+
+  return nodes.map((node) => {
+    const base = JSON.stringify(node)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 function Node({ node, ...ctx }: { node: ScreenNode } & NodeContext) {
+  if (node.type === 'stack') return <StackNode node={node} {...ctx} />
+
+  if (node.type === 'form') return <FormNode node={node} {...ctx} />
+
+  return <LeafNode node={node} {...ctx} />
+}
+
+function StackNode({
+  node,
+  ...ctx
+}: { node: Extract<ScreenNode, { type: 'stack' }> } & NodeContext) {
+  const keys = nodeKeys(node.children)
+
+  return (
+    <div
+      className={cn(
+        'flex min-w-0',
+        node.direction === 'row' ? 'flex-row flex-wrap items-end' : 'flex-col',
+        GAP[node.gap ?? 'md'],
+      )}
+    >
+      {node.children.map((child, i) => (
+        <Node key={keys[i]} node={child} {...ctx} />
+      ))}
+    </div>
+  )
+}
+
+function FormNode({
+  node,
+  ...ctx
+}: { node: Extract<ScreenNode, { type: 'form' }> } & NodeContext) {
+  const keys = nodeKeys(node.children)
+
+  return (
+    <form
+      className="flex min-w-0 flex-col gap-3"
+      action={() => ctx.send(node.submit.action)}
+    >
+      {node.children.map((child, i) => (
+        <Node key={keys[i]} node={child} {...ctx} />
+      ))}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={ctx.busy}
+        className="w-fit"
+      >
+        {node.submit.label}
+      </Button>
+    </form>
+  )
+}
+
+function LeafNode({
+  node,
+  ...ctx
+}: {
+  node: Exclude<ScreenNode, { type: 'stack' | 'form' }>
+} & NodeContext) {
   switch (node.type) {
-    case 'stack':
-      return (
-        <div
-          className={cn(
-            'flex min-w-0',
-            node.direction === 'row'
-              ? 'flex-row flex-wrap items-end'
-              : 'flex-col',
-            GAP[node.gap ?? 'md'],
-          )}
-        >
-          {node.children.map((child, i) => (
-            <Node key={i} node={child} {...ctx} />
-          ))}
-        </div>
-      )
     case 'heading':
-      return node.level === 3 ? (
-        <h4 className="m-0 text-body font-semibold text-fg">{node.text}</h4>
-      ) : node.level === 1 ? (
-        <h2 className="m-0 text-title font-semibold text-fg">{node.text}</h2>
-      ) : (
-        <h3 className="m-0 text-section text-fg">{node.text}</h3>
-      )
+      return <HeadingNode node={node} />
     case 'text':
-      return (
-        <p
-          className={cn(
-            'm-0 whitespace-pre-wrap text-body text-fg',
-            node.tone && TEXT_TONE[node.tone],
-          )}
-        >
-          {node.text}
-        </p>
-      )
+      return <TextNode node={node} />
     case 'stat':
-      return (
-        <div className="flex flex-col">
-          <span className="text-label text-fg-muted">{node.label}</span>
-          <span
-            className={cn(
-              'text-title font-semibold tabular-nums text-fg',
-              node.tone === 'danger' && 'text-danger-text',
-              node.tone === 'success' && 'text-success-text',
-              node.tone === 'warning' && 'text-warning-text',
-            )}
-          >
-            {node.value}
-            {node.unit ? (
-              <span className="ml-1 text-body font-normal text-fg-muted">
-                {node.unit}
-              </span>
-            ) : null}
-          </span>
-        </div>
-      )
+      return <StatNode node={node} />
     case 'badge':
-      return (
-        <span
-          className={cn(
-            'inline-flex w-fit items-center rounded-sm px-1.5 py-px text-[11px] font-medium',
-            TONE_CLASSES[node.tone ?? 'neutral'],
-          )}
-        >
-          {node.text}
-        </span>
-      )
-    case 'bar': {
-      const max = node.max ?? 100
-
-      return (
-        <div className="flex flex-col gap-1">
-          {node.label ? (
-            <span className="text-label text-fg-muted">{node.label}</span>
-          ) : null}
-          <Progress
-            label={node.label ?? String(node.value)}
-            value={node.value}
-            max={max}
-            tone={PROGRESS_TONE[node.tone ?? 'info']}
-          />
-        </div>
-      )
-    }
-
+      return <BadgeNode node={node} />
+    case 'bar':
+      return <BarNode node={node} />
     case 'sparkline':
-      return (
-        <CellDisplayView
-          spec={{ kind: 'sparkline', tone: node.tone }}
-          value={node.values}
-        />
-      )
+      return <SparklineNode node={node} />
     case 'table':
       return <ScreenTable node={node} />
-    case 'svg': {
-      const clean = sanitizeSvg(node.svg)
-
-      return clean ? (
-        <div
-          role="img"
-          aria-label={node.title}
-          className="max-w-full overflow-auto [&>svg]:h-auto [&>svg]:max-w-full"
-          dangerouslySetInnerHTML={{ __html: clean }}
-        />
-      ) : null
-    }
-
+    case 'svg':
+      return <SvgNode node={node} />
     case 'input':
       return <InputNode node={node} {...ctx} />
     case 'button':
-      return (
-        <Button
-          type="button"
-          variant={node.variant ?? 'secondary'}
-          disabled={ctx.busy}
-          onClick={() => ctx.send(node.action)}
-          className="w-fit"
-        >
-          {node.label}
-        </Button>
-      )
-    case 'form':
-      return (
-        <form
-          className="flex min-w-0 flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            ctx.send(node.submit.action)
-          }}
-        >
-          {node.children.map((child, i) => (
-            <Node key={i} node={child} {...ctx} />
-          ))}
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={ctx.busy}
-            className="w-fit"
-          >
-            {node.submit.label}
-          </Button>
-        </form>
-      )
+      return <ButtonNode node={node} {...ctx} />
     case 'link':
-      return <InternalLink to={node.to}>{node.text}</InternalLink>
+      return <LinkNode node={node} />
     case 'divider':
-      return <hr className="m-0 border-0 border-t border-border" />
+      return <DividerNode />
   }
+}
+
+function HeadingNode({
+  node,
+}: {
+  node: Extract<ScreenNode, { type: 'heading' }>
+}) {
+  const Tag = node.level === 3 ? 'h4' : node.level === 1 ? 'h2' : 'h3'
+
+  const className =
+    node.level === 3
+      ? 'm-0 text-body font-semibold text-fg'
+      : node.level === 1
+        ? 'm-0 text-title font-semibold text-fg'
+        : 'm-0 text-section text-fg'
+
+  return <Tag className={className}>{node.text}</Tag>
+}
+
+function TextNode({ node }: { node: Extract<ScreenNode, { type: 'text' }> }) {
+  return (
+    <p
+      className={cn(
+        'm-0 whitespace-pre-wrap text-body text-fg',
+        node.tone && TEXT_TONE[node.tone],
+      )}
+    >
+      {node.text}
+    </p>
+  )
+}
+
+function StatNode({ node }: { node: Extract<ScreenNode, { type: 'stat' }> }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-label text-fg-muted">{node.label}</span>
+      <span
+        className={cn(
+          'text-title font-semibold tabular-nums text-fg',
+          node.tone === 'danger' && 'text-danger-text',
+          node.tone === 'success' && 'text-success-text',
+          node.tone === 'warning' && 'text-warning-text',
+        )}
+      >
+        {node.value}
+        {node.unit ? (
+          <span className="ml-1 text-body font-normal text-fg-muted">
+            {node.unit}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  )
+}
+
+function BadgeNode({ node }: { node: Extract<ScreenNode, { type: 'badge' }> }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex w-fit items-center rounded-sm px-1.5 py-px text-[11px] font-medium',
+        TONE_CLASSES[node.tone ?? 'neutral'],
+      )}
+    >
+      {node.text}
+    </span>
+  )
+}
+
+function BarNode({ node }: { node: Extract<ScreenNode, { type: 'bar' }> }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {node.label ? (
+        <span className="text-label text-fg-muted">{node.label}</span>
+      ) : null}
+      <Progress
+        label={node.label ?? String(node.value)}
+        value={node.value}
+        max={node.max ?? 100}
+        tone={PROGRESS_TONE[node.tone ?? 'info']}
+      />
+    </div>
+  )
+}
+
+function SparklineNode({
+  node,
+}: {
+  node: Extract<ScreenNode, { type: 'sparkline' }>
+}) {
+  return (
+    <CellDisplayView
+      spec={{ kind: 'sparkline', tone: node.tone }}
+      value={node.values}
+    />
+  )
+}
+
+function SvgNode({ node }: { node: Extract<ScreenNode, { type: 'svg' }> }) {
+  const clean = sanitizeSvg(node.svg)
+
+  if (!clean) return null
+
+  return (
+    <div
+      role="img"
+      aria-label={node.title}
+      className="max-w-full overflow-auto [&>svg]:h-auto [&>svg]:max-w-full"
+      dangerouslySetInnerHTML={{ __html: clean }}
+    />
+  )
+}
+
+function ButtonNode({
+  node,
+  ...ctx
+}: { node: Extract<ScreenNode, { type: 'button' }> } & NodeContext) {
+  return (
+    <Button
+      type="button"
+      variant={node.variant ?? 'secondary'}
+      disabled={ctx.busy}
+      onClick={() => ctx.send(node.action)}
+      className="w-fit"
+    >
+      {node.label}
+    </Button>
+  )
+}
+
+function LinkNode({ node }: { node: Extract<ScreenNode, { type: 'link' }> }) {
+  return <InternalLink to={node.to}>{node.text}</InternalLink>
+}
+
+function DividerNode() {
+  return <hr className="m-0 border-0 border-t border-border" />
 }
 
 function InternalLink({

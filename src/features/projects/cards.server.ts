@@ -42,6 +42,7 @@ import type {
 } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export type ProjectsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -403,7 +404,7 @@ const ITEM_TABLES = {
 export async function buildProjectsProposal(
   name: ProjectsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<ProjectsOutcome> {
   const { client, workspaceId } = context

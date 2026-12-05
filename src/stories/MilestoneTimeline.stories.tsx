@@ -5,7 +5,7 @@ import type {
   PlanDependency,
   PlanMilestone,
   PlanPhase,
-} from '#/components/projects/milestone-timeline'
+} from '#/components/projects/milestone-timeline-data'
 
 const meta = {
   title: 'Projects/Milestone timeline',

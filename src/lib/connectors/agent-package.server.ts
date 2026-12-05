@@ -206,19 +206,23 @@ export async function handleAgentPackage(
     ).filter((row) => row.name === name && !row.revokedAt)
 
     return db.transaction(async (tx) => {
-      for (const row of earlier) {
-        await credentials.revokeCredential(tx, {
-          workspaceId: context.workspaceId,
-          credentialId: row.id,
-        })
-        await audit(tx, {
-          actorUserId: context.userId,
-          workspaceId: context.workspaceId,
-          credentialId: row.id,
-          operation: 'revoke',
-          payload: {},
-        })
-      }
+      await earlier.reduce(
+        (previous, row) =>
+          previous.then(async () => {
+            await credentials.revokeCredential(tx, {
+              workspaceId: context.workspaceId,
+              credentialId: row.id,
+            })
+            await audit(tx, {
+              actorUserId: context.userId,
+              workspaceId: context.workspaceId,
+              credentialId: row.id,
+              operation: 'revoke',
+              payload: {},
+            })
+          }),
+        Promise.resolve(),
+      )
 
       const created = await credentials.createCredential(tx, {
         workspaceId: context.workspaceId,

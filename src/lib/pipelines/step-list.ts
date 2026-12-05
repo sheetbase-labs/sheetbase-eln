@@ -54,7 +54,7 @@ export function readStoredConfig(raw: JsonValue): PipelineConfig | null {
 }
 
 export function configForWire(config: PipelineConfig) {
-  return pipelineJsonObjectSchema.parse(JSON.parse(JSON.stringify(config)))
+  return pipelineJsonObjectSchema.parse(config)
 }
 
 export function freeStepName(base: string, steps: PipelineStep[]): string {

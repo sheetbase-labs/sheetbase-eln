@@ -3,6 +3,7 @@ import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { toJson } from '#/lib/json'
 
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
@@ -21,6 +22,7 @@ import {
   pipelineQueryKeys,
 } from '#/lib/pipelines/data'
 import type { PipelineRunWire } from '#/lib/pipelines/types'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type { AutosaveStatus } from './use-autosave'
 import type { BlockEditorProps } from './block-editor'
 import { pipelineOutputPayload } from './pipeline-output-payload'
@@ -361,7 +363,10 @@ function useRunReference({
       : {}
 
     if (!nextRunId) {
-      await persist(proposalLink, request)
+      await persist(
+        pipelineJsonObjectSchema.parse(toJson(proposalLink)),
+        request,
+      )
 
       return
     }
@@ -372,13 +377,15 @@ function useRunReference({
       if (request !== selection.current) return
       const first = outputs.at(0)
       await persist(
-        {
-          ...proposalLink,
-          runId: nextRunId,
-          datasetId: first?.dataset_id ?? null,
-          datasetVersionId: first?.dataset_version_id ?? null,
-          label: first?.label ?? null,
-        },
+        pipelineJsonObjectSchema.parse(
+          toJson({
+            ...proposalLink,
+            runId: nextRunId,
+            datasetId: first?.dataset_id ?? null,
+            datasetVersionId: first?.dataset_version_id ?? null,
+            label: first?.label ?? null,
+          }),
+        ),
         request,
       )
     } catch {

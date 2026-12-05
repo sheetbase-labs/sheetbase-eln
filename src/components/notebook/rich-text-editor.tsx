@@ -349,8 +349,7 @@ function useNotebookTextEditing({
     if (openBesideOnAlt(workspace, href, event)) return true
     event.preventDefault()
 
-    if (router) void router.navigate({ href })
-    else window.location.assign(href)
+    void router.navigate({ href })
 
     return true
   })

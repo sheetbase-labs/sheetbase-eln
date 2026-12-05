@@ -193,8 +193,8 @@ function sheetLocalTouchCount(preview: SheetDefinitionUpgradePreview): number {
   }).length
 }
 
-export function summarizeSheetDefinitionUpgradeImpact(
-  preview: unknown,
+export function summarizeSheetDefinitionUpgradeImpact<Value>(
+  preview: Value,
 ): ReuseUpgradeImpactSummary {
   const parsed = parseSheetDefinitionUpgradePreview(preview)
   const families: Record<string, FamilyCounts> = {}
@@ -336,8 +336,8 @@ export function summarizeSheetDefinitionUpgradeImpact(
   }
 }
 
-export function summarizeNotebookTemplateUpgradeImpact(
-  preview: unknown,
+export function summarizeNotebookTemplateUpgradeImpact<Value>(
+  preview: Value,
 ): ReuseUpgradeImpactSummary {
   const parsed: NotebookUpgradePreview =
     parseNotebookTemplateUpgradePreviewFromWire(preview)

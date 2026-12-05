@@ -7,6 +7,7 @@ import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import { recordResultsSummary } from '#/lib/record-results'
 import type { RecordResults } from '#/lib/record-results'
 import { recordPath } from '#/lib/navigation'
+import type { ToolArguments } from '../define.server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -39,7 +40,7 @@ export const isRecordResultsReadTool = (name: string): boolean =>
 export async function runRecordResultsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = recordResultsReadSchema.safeParse(args)

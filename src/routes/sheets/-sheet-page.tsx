@@ -13,17 +13,25 @@ import { useRecentViewTracking } from '#/lib/recents'
 import { SheetPageHeader } from './-sheet-page-header'
 import { useSheetPageModel } from './-sheet-page-model'
 
+import type { DataClient } from '#/lib/data-client'
+
 const Route = getRouteApi('/sheets/$sheetId')
 
-export function ComposedSheetRoute() {
+export function ComposedSheetRoute({
+  workspace: Workspace = CanonicalSheetWorkspace,
+  clients,
+}: {
+  workspace?: typeof CanonicalSheetWorkspace
+  clients?: { sheets: DataClient; notebook: DataClient }
+} = {}) {
   const { sheetId } = Route.useParams()
   const { projectId: projectIdParam, commentId, paste } = Route.useSearch()
   const { context } = Route.useRouteContext()
 
-  useRecentViewTracking('sheet', sheetId)
+  useRecentViewTracking('sheet', sheetId, clients?.notebook)
 
   const { instance, instanceQuery, instanceProjectId, trail, readOnly } =
-    useSheetPageModel({ sheetId, projectIdParam })
+    useSheetPageModel({ sheetId, projectIdParam, clients })
 
   const collaborationEnabled = useCollaborationEnabled()
 
@@ -68,7 +76,7 @@ export function ComposedSheetRoute() {
           scrolls only once the page runs out of room. */}
       <div className="mx-4 mt-3 mb-4 flex min-h-0 min-w-0 flex-initial overflow-hidden rounded-lg border border-border-strong bg-surface [--sheet-grid-max-h:none] max-md:mx-2">
         <CollaborationRoom roomId={collaborationRoomId}>
-          <CanonicalSheetWorkspace
+          <Workspace
             instanceId={sheetId}
             projectId={instanceProjectId}
             readOnly={readOnly}

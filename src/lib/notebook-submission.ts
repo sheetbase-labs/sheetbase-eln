@@ -146,7 +146,7 @@ export function submissionCompositionSummary(
   }
 }
 
-export function stableStringify(value: unknown): string {
+export function stableStringify<Value>(value: Value): string {
   if (value === null || !(value instanceof Object)) return JSON.stringify(value)
 
   if (Array.isArray(value)) {

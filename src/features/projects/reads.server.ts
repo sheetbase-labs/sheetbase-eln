@@ -5,6 +5,7 @@ import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import type { DataClient } from '#/lib/data-client'
+import type { ToolArguments } from '../define.server'
 
 export const PROJECTS_LAB_AREAS = {
   projects:
@@ -183,7 +184,7 @@ export const isProjectsReadTool = (name: string): boolean =>
 export async function runProjectsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = projectsReadSchema.safeParse(args)

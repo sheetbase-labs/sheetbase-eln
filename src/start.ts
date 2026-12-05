@@ -241,10 +241,10 @@ const csrfMiddleware = createCsrfMiddleware({
 
 const failureContextMiddleware = createMiddleware().server(
   async ({ request, next }) => {
-    const result = await next()
-
-    const { annotateFailure, annotateSummary } =
-      await import('#/lib/failure-context.server')
+    const [result, { annotateFailure, annotateSummary }] = await Promise.all([
+      next(),
+      import('#/lib/failure-context.server'),
+    ])
 
     annotateSummary(request, result.response)
     await annotateFailure(result.response)

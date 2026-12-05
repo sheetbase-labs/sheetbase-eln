@@ -13,7 +13,7 @@ import type { DataClient } from '#/lib/data-client'
 import { shipmentReference } from '#/lib/shipments'
 import { stocktakeReference } from '#/lib/stocktake'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   MATERIAL_SAFETY_TOOL,
   POSITION_STATUS_TOOL,
@@ -279,7 +279,7 @@ const today = (): string => new Date().toISOString().slice(0, 10)
 export async function buildSampleStorageProposal(
   name: SampleStorageProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { safeReturnTo } from './create-context-search'
 
 export type ReopenTask = 'submit' | 'sign'
@@ -12,9 +14,11 @@ export function withReopen(path: string, task: ReopenTask): string {
 }
 
 export function reopenTaskFromSearch(
-  search: Record<string, unknown> | undefined,
+  search: { reopen?: unknown } | undefined,
 ): ReopenTask | undefined {
-  return TASKS.find((task) => task === search?.reopen)
+  const reopen = z.string().safeParse(search?.reopen)
+
+  return reopen.success ? TASKS.find((task) => task === reopen.data) : undefined
 }
 
 export function reopenTaskOf(returnTo: string | undefined): ReopenTask | null {

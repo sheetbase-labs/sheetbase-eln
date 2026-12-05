@@ -27,7 +27,11 @@ import type {
   CodeCellPayload,
 } from '#/lib/code-cells/code-cell'
 import { pythonTokens } from '#/lib/pipelines/code-tokens'
-import { notebookDataClient, formatRelativeTime } from '#/lib/notebook-data'
+import {
+  notebookDataClient,
+  formatRelativeTime,
+  parseNotebookBlockPayload,
+} from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { AutosaveStatus, SaveResult } from './use-autosave'
 import { readOnlyEntries } from './read-only-entries'
@@ -455,7 +459,7 @@ function useCodeCellDraft({
     onStatusChange?.('saving')
 
     try {
-      const result = await save({ ...next })
+      const result = await save(parseNotebookBlockPayload(next))
       dirty.current = !result.ok
       onStatusChange?.(result.ok ? 'clean' : 'failed')
 
@@ -490,15 +494,33 @@ function useCodeCellDraft({
     },
   })
 
-  const reproduce = useMutation({
-    mutationFn: () =>
-      requestCodeCellRun({
+  const [reproducing, setReproducing] = useState(false)
+  const [reproduceError, setReproduceError] = useState<Error | null>(null)
+
+  const reproduce = {
+    isPending: reproducing,
+    error: reproduceError,
+    mutate: () => {
+      if (reproducing) return
+      setReproducing(true)
+      setReproduceError(null)
+
+      void requestCodeCellRun({
         action: 'reproduce',
         recordId: block.recordId,
         runId: output?.runId,
-      }),
-    onSuccess: (result) => setReproduction(result),
-  })
+      })
+        .then(setReproduction)
+        .catch((error) => {
+          setReproduceError(
+            error instanceof Error
+              ? error
+              : new Error(t('data.reproduce.couldNotReproduce')),
+          )
+        })
+        .finally(() => setReproducing(false))
+    },
+  }
 
   function changeLanguage(next: CodeCellLanguage) {
     dirty.current = true

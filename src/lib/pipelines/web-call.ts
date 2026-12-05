@@ -65,11 +65,13 @@ type JsonObject = { [key: string]: Json }
 function kindOf(value: Json | undefined): 'text' | 'list' | 'object' | 'other' {
   if (Array.isArray(value)) return 'list'
 
-  const kind = typeof value
+  if (z.string().safeParse(value).success) return 'text'
 
-  if (kind === 'string') return 'text'
+  if (value === null || value === undefined) return 'other'
 
-  return value !== null && kind === 'object' ? 'object' : 'other'
+  return z.record(z.string(), z.json()).safeParse(value).success
+    ? 'object'
+    : 'other'
 }
 
 const isText = (value: Json | undefined): value is string =>
@@ -85,8 +87,8 @@ export function placeholderNames(text: string): string[] {
 const bodyText = (body: PipelineWebCall['body']): string =>
   body === undefined ? '' : JSON.stringify(body)
 
-export function webCallProblem(
-  raw: unknown,
+export function webCallProblem<Raw>(
+  raw: Raw,
   parameters: readonly string[],
 ): { field: string; message: string } | null {
   const decoded = webCallSchema.safeParse(raw)

@@ -104,19 +104,6 @@ function quantityLabel(order: ReagentOrder): string {
   return order.unit ? `${amount} ${order.unit}` : amount
 }
 
-function useRefreshOrders() {
-  const queryClient = useQueryClient()
-
-  return () => {
-    void queryClient.invalidateQueries({
-      queryKey: reagentOrderQueryKeys.all,
-    })
-    void queryClient.invalidateQueries({
-      queryKey: materialListQueryKeys.page,
-    })
-  }
-}
-
 function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
@@ -137,7 +124,7 @@ export function RequestReorderDialog({
   onOpenChange: (open: boolean) => void
   material: ReorderMaterial | undefined
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [quantity, setQuantity] = useState('')
   const [unit, setUnit] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -152,7 +139,12 @@ export function RequestReorderDialog({
         note: note.trim() || null,
       }),
     onSuccess: (order) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.requested', {
           reference: `RO-${String(order.number).padStart(4, '0')}`,
@@ -322,7 +314,7 @@ function MarkOrderedDialog({
   onClose: () => void
   canSetUpSuppliers: boolean
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const list = useSuppliers()
   const [reference, setReference] = useState('')
   const [expectedOn, setExpectedOn] = useState('')
@@ -374,7 +366,12 @@ function MarkOrderedDialog({
       })
     },
     onSuccess: () => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
 
       if (parsePrice(price) !== null) rememberCurrency(currency)
       toast(
@@ -516,7 +513,7 @@ export function OrderPriceDialog({
   current: OrderPrice | undefined
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [price, setPrice] = useState<string | null>(null)
   const [currency, setCurrency] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -532,7 +529,12 @@ export function OrderPriceDialog({
         currency: value === null ? null : shownCurrency,
       }),
     onSuccess: (_result, value) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
 
       if (value !== null) rememberCurrency(shownCurrency)
       toast(value === null ? t('spend.price.removed') : t('spend.price.saved'))
@@ -553,12 +555,10 @@ export function OrderPriceDialog({
           }
         />
         <DialogBody>
-          {/* react-doctor-disable-next-line react-doctor/no-prevent-default -- The dialog is a client form with no server action to post to; Enter submits it in place. */}
           <form
             id="order-price-form"
             className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
+            action={() => {
               const parsed = parsePrice(shownPrice)
 
               if (parsed === null || parsed === 'invalid') {
@@ -626,7 +626,7 @@ function ReceiveOrderDialog({
   order: ReagentOrder | null
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [lot, setLot] = useState('')
   const [expiry, setExpiry] = useState('')
   const [quantity, setQuantity] = useState<string | null>(null)
@@ -646,7 +646,12 @@ function ReceiveOrderDialog({
         quantity: Number(quantity ?? order!.quantity),
       }),
     onSuccess: (done) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.received', {
           reference: order!.reference,
@@ -771,13 +776,18 @@ function CancelOrderDialog({
   order: ReagentOrder | null
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
 
   const cancel = useMutation({
     mutationFn: () => cancelReagentOrder(client, order!.id, reason.trim()),
     onSuccess: () => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.cancelled', {
           reference: order!.reference,

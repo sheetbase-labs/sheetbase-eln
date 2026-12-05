@@ -515,8 +515,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const objectInput = z.custom<object>(
-  (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+  (value) => Object(value) === value && !Array.isArray(value),
 )
 
 const stringInput = z.string()
@@ -1822,7 +1821,7 @@ function runCurve(
       const label =
         labelCell === null || labelCell === undefined || labelCell === ''
           ? null
-          : String(labelCell)
+          : z.coerce.string().parse(labelCell)
 
       const dose = toNumeric([row[doseCol!.id]]).values
 

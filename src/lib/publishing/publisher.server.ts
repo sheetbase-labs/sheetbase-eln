@@ -4,7 +4,11 @@ import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { openSecret, secretKey } from '../connector-secrets.server'
 import { buildElnArchive } from '../eln/eln-archive'
-import { collectExperiment, RECORD_SELECT } from '../eln/routes'
+import {
+  collectExperiment,
+  RECORD_SELECT,
+  realElnRoutesIo,
+} from '../eln/routes'
 import type { RecordWire } from '../eln/routes'
 import { getObjectStorage } from '../file-storage'
 import { loadDatasetFields, pagedRows } from '../export/routes'
@@ -114,6 +118,7 @@ async function buildExperimentPackage(
     },
     getObjectStorage(),
     { remainingFileBytes: PACKAGE_FILE_BYTES },
+    realElnRoutesIo,
   )
 
   const license = licenseById(row.license)

@@ -153,8 +153,8 @@ const fixedConfiguration = z.custom<PipelineConfig>(
   },
 )
 
-export function applyStepFix(
-  base: unknown,
+export function applyStepFix<Base>(
+  base: Base,
   fix: StepFix,
 ): { ok: true; config: PipelineConfig } | { ok: false; reason: string } {
   const decoded = draftObject.safeParse(base)

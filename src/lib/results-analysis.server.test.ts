@@ -1,8 +1,8 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ASSISTANT_PROPOSE_TOOL_NAMES } from './agent-tool-catalogue'
 import type { LabToolContext } from './assistant-lab-tools.server'
-import type * as RunServer from './code-cells/run.server'
 import type { DataClient } from './data-client'
 import {
   ANALYSIS_ADD_SAVED_TOOL,
@@ -11,18 +11,14 @@ import {
   ANALYSIS_RUN_TOOL,
 } from './results-analysis'
 
-const runPython = vi.hoisted(() => vi.fn())
+const runPython = vi.fn()
 
-vi.mock('./request-auth', () => ({
-  realSessionAuthDeps: {},
-  requestErrorResponse: () => new Response(null, { status: 500 }),
-  resolveSessionAuth: async () => ({ ok: false }),
-}))
-
-vi.mock('./code-cells/run.server', async (importOriginal) => ({
-  ...(await importOriginal<typeof RunServer>()),
-  runPython,
-}))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 const {
   analysisProposalDefs,
@@ -151,7 +147,12 @@ describe('results analysis tools', () => {
   })
 
   it('runs the analysis on the dataset by column label and answers with numbers, not plots', async () => {
-    const result = await runAnalysisReadTool(ANALYSIS_RUN_TOOL, ask, context())
+    const result = await runAnalysisReadTool(
+      ANALYSIS_RUN_TOOL,
+      ask,
+      context(),
+      runPython,
+    )
 
     expect(result.isError).toBe(false)
     const body = JSON.parse(result.text)
@@ -175,6 +176,7 @@ describe('results analysis tools', () => {
       ANALYSIS_RUN_TOOL,
       ask,
       context({ ...TABLES, dataset_versions: [] }, calls),
+      runPython,
     )
 
     expect(result.isError).toBe(false)

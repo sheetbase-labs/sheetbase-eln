@@ -70,7 +70,7 @@ export interface WorkspaceComposeRequest {
 }
 
 export function parseWorkspaceRequest(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
 ): WorkspaceComposeRequest | null {
   const parsed = workspaceRequestSchema.safeParse(args)
 

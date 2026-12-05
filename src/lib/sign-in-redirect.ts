@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export function safeNextPath(value: unknown): string | undefined {
+export function safeNextPath<Value>(value: Value): string | undefined {
   const path = z.string().safeParse(value)
 
   if (!path.success || !path.data.startsWith('/')) return undefined

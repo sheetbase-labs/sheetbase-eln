@@ -1,4 +1,5 @@
 import type { DataClient } from '../data-client'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import type { ExtensionManifest } from './manifest'
 
 export type ExtensionStatus = 'installed' | 'enabled' | 'disabled'
@@ -40,7 +41,7 @@ export async function installExtension(
     p_name: input.name,
     p_version: input.version,
     p_source: input.source,
-    p_manifest: input.manifest,
+    p_manifest: pipelineJsonValueSchema.parse(input.manifest),
     p_acknowledge_untrusted: input.acknowledgeUntrusted ?? false,
   })
 }
@@ -102,7 +103,7 @@ export async function updateExtension(
     p_name: input.name,
     p_version: input.version,
     p_source: input.source,
-    p_manifest: input.manifest,
+    p_manifest: pipelineJsonValueSchema.parse(input.manifest),
     p_acknowledge_untrusted: input.acknowledgeUntrusted ?? false,
   })
 }

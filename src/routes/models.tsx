@@ -107,8 +107,7 @@ const modelsSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/models')({
-  validateSearch: (search: Record<string, unknown>): ModelsSearch =>
-    modelsSearchSchema.parse(search),
+  validateSearch: (search): ModelsSearch => modelsSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 
@@ -460,7 +459,7 @@ function ModelsList() {
             p_workspace_id: workspaceId,
             p_key: input.key,
             p_name: input.name,
-            p_identifier_prefix: input.identifierPrefix,
+            p_identifier_prefix: input.identifierPrefix ?? null,
             p_description: input.description,
           },
         )

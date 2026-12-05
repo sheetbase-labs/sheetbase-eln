@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
+import { toJsonObject } from '#/lib/json'
 
 import { ConvertDialog } from '#/components/pipelines/convert-dialog'
 import { DuplicateDialog } from '#/components/pipelines/history/duplicate-dialog'
@@ -93,9 +94,8 @@ const wire = (
   retired_by_user_id: null,
 })
 
-// SAFETY: a compiled recipe is plain JSON; the round trip only drops the contract's class types.
-const stored: PipelineDefinitionVersionWire['configuration'] = JSON.parse(
-  JSON.stringify(simpleConfig(recipe)),
+const stored: PipelineDefinitionVersionWire['configuration'] = toJsonObject(
+  simpleConfig(recipe),
 )
 
 const versions = [

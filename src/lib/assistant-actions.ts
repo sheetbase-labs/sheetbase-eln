@@ -7,6 +7,7 @@ import { pageAiSchema, runPageAi } from './page-ai'
 import type { PageAiResult } from './page-ai'
 import { aiReadiness, toWorkspaceAiSettings } from './ai-settings'
 import { resolveAiFeatureFlags } from './ai-feature-flags'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type { WorkspaceAiSettingsRow } from './ai-settings'
 import { AiProviderError } from './ai-providers/types'
 import type { ModelProvider } from './ai-gateway'
@@ -118,7 +119,11 @@ export async function resolveAssistantRuntime(
   }
 
   const settings = toWorkspaceAiSettings(row)
-  const featureFlags = resolveAiFeatureFlags(row.ai_feature_flags)
+
+  const featureFlags = resolveAiFeatureFlags(
+    pipelineJsonValueSchema.parse(row.ai_feature_flags),
+  )
+
   const readiness = aiReadiness(settings, profiles, error, featureFlags)
 
   if (!readiness.ready) {

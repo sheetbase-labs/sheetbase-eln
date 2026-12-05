@@ -177,7 +177,7 @@ export function RecordActionItems({
           <DropdownMenuLinkItem
             key={action.id}
             icon={action.icon}
-            render={<a href={action.href} />}
+            render={<a href={action.href} aria-label={action.label} />}
           >
             {action.label}
           </DropdownMenuLinkItem>

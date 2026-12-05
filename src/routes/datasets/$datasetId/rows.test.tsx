@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
   render,
@@ -7,16 +14,12 @@ import {
   waitFor,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
 import type { DataClient } from '#/lib/data-client'
 
 import { Route } from './rows'
-
-interface FileRouteOptions {
-  component?: React.ComponentType
-}
 
 interface RowsSearch {
   q?: string
@@ -39,10 +42,6 @@ const fixtures = vi.hoisted(() => {
 
 const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 
-const navigateMock = vi.hoisted(() =>
-  vi.fn<(options: { search: (previous: RowsSearch) => RowsSearch }) => void>(),
-)
-
 const routeContext = vi.hoisted(() => ({
   value: {
     workspace: { id: 'ws-1', name: 'Process Development', role: 'member' },
@@ -56,27 +55,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
     get: () => 600,
   })
 }
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    useParams: () => ({ datasetId: 'ds-1' }),
-    useSearch: () => fixtures.search,
-    useNavigate: () => navigateMock,
-    useRouteContext: () => ({ context: routeContext.value }),
-    options: config,
-  }),
-
-  Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
-}))
-
-vi.mock('#/components/datasets/value-actions', () => ({
-  ValueActions: () => null,
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
 
 const PAGE_SIZE = 100
 const TOTAL_ROWS = 120
@@ -153,7 +131,7 @@ function page(offset: number) {
   }
 }
 
-function rowsRoute(): React.ComponentType {
+function rowsRoute(): NonNullable<typeof Route.options.component> {
   const component = Route.options.component
 
   if (!component) throw new Error('The rows route declares a component.')
@@ -166,11 +144,38 @@ function renderGrid() {
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId/rows',
+    validateSearch: Route.options.validateSearch,
+    component: rowsRoute(),
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(fixtures.search)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const suffix = params.size ? `?${params.toString()}` : ''
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/datasets/ds-1/rows${suffix}`],
+    }),
+    context: { context: routeContext.value },
+  })
+
+  render(
     <QueryClientProvider client={client}>
-      {React.createElement(rowsRoute())}
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 beforeEach(() => {
@@ -193,10 +198,13 @@ beforeEach(() => {
       return []
     },
   )
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(dataClient.list)
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(dataClient.rpc)
 })
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
 })
 
@@ -309,7 +317,7 @@ describe('dataset rows grid', () => {
   })
 
   it('keeps every character of a burst typed faster than the route echoes it', async () => {
-    renderGrid()
+    const router = renderGrid()
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
 
     fireEvent.change(field, { target: { value: 'Q' } })
@@ -317,30 +325,17 @@ describe('dataset rows grid', () => {
     fireEvent.change(field, { target: { value: 'QA3' } })
 
     expect(field.value).toBe('QA3')
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1))
-
-    const navigated = navigateMock.mock.calls[0][0]
-
-    expect(navigated.search({})).toMatchObject({ q: 'QA3' })
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ q: 'QA3' }),
+    )
   })
 
   it('adopts a query the route sets outside the field', async () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
-
-    const tree = (
-      <QueryClientProvider client={client}>
-        {React.createElement(rowsRoute())}
-      </QueryClientProvider>
-    )
-
-    const view = render(tree)
+    const router = renderGrid()
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
     expect(field.value).toBe('')
 
-    fixtures.search = { q: 'QA3' }
-    view.rerender(tree)
+    await router.navigate({ to: '.', search: { q: 'QA3' } })
 
     await waitFor(() => expect(field.value).toBe('QA3'))
   })

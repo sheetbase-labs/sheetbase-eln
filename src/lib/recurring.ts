@@ -1,4 +1,5 @@
-import { t } from '#/copy'
+import { getLocale, t } from '#/copy'
+import { pseudo } from '#/copy/format'
 import type { DataClient } from './data-client'
 
 export type RepeatKind = 'booking' | 'experiment'
@@ -274,6 +275,25 @@ function listWords(items: string[]): string {
   return repeatListFormat.format(items)
 }
 
+const WEEKDAY_SHORT_KEYS = [
+  'projects.recurring.weekdaysShort.1',
+  'projects.recurring.weekdaysShort.2',
+  'projects.recurring.weekdaysShort.3',
+  'projects.recurring.weekdaysShort.4',
+  'projects.recurring.weekdaysShort.5',
+  'projects.recurring.weekdaysShort.6',
+  'projects.recurring.weekdaysShort.7',
+] as const
+
+function weekdayShort(day: number): string {
+  if (day >= 1 && day <= WEEKDAY_SHORT_KEYS.length)
+    return t(WEEKDAY_SHORT_KEYS[day - 1])
+
+  const fallback = `projects.recurring.weekdaysShort.${day}`
+
+  return getLocale() === 'pseudo' ? pseudo(fallback) : fallback
+}
+
 export function describeRepeatRule(schedule: {
   frequency: RepeatFrequency
   intervalCount: number
@@ -289,13 +309,7 @@ export function describeRepeatRule(schedule: {
         ? t('projects.recurring.summary.daily')
         : t('projects.recurring.summary.dailyEvery', { count: every })
     case 'weekly': {
-      const days = listWords(
-        schedule.weekdays.map((d) =>
-          t(
-            `projects.recurring.weekdaysShort.${d}` as 'projects.recurring.weekdaysShort.1',
-          ),
-        ),
-      )
+      const days = listWords(schedule.weekdays.map(weekdayShort))
 
       return every === 1
         ? t('projects.recurring.summary.weekly', { days })

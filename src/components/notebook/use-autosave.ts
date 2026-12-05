@@ -129,6 +129,8 @@ export function useAutosave<T extends object>({
   )
 
   const offlineRef = React.useRef<boolean>(offline)
+
+  const isOffline = () => offlineRef.current
   const touchedRef = React.useRef(touched)
   const saveRef = React.useRef(save)
   const validateRef = React.useRef(validate)
@@ -187,7 +189,7 @@ export function useAutosave<T extends object>({
   }, [initialSerialized, initialValue])
 
   function setDraft(next: React.SetStateAction<T>) {
-    const resolved = typeof next === 'function' ? next(draftRef.current) : next
+    const resolved = next instanceof Function ? next(draftRef.current) : next
 
     draftRef.current = resolved
     revisionRef.current += 1
@@ -266,7 +268,7 @@ export function useAutosave<T extends object>({
 
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
-          if (offlineRef.current) {
+          if (isOffline()) {
             setStatusSafe('offline')
           } else {
             debounceTimerRef.current = setTimeout(() => {
@@ -363,23 +365,24 @@ export function useAutosave<T extends object>({
 
   React.useEffect(() => {
     if (!offline && statusRef.current === 'offline') {
-      setStatusSafe('dirty')
-
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
       debounceTimerRef.current = setTimeout(() => {
         debounceTimerRef.current = null
         void startSave(draftRef.current, revisionRef.current)
       }, debounceMs)
     }
-  }, [offline, debounceMs, setStatusSafe, startSave])
+  }, [offline, debounceMs, startSave])
 
   const validationErrors = validateRef.current(draft)
+
+  const shownStatus =
+    !offline && status === 'offline' ? ('dirty' as const) : status
 
   return {
     draft,
     setDraft,
-    status,
-    statusLabel: STATUS_LABELS[status],
+    status: shownStatus,
+    statusLabel: STATUS_LABELS[shownStatus],
     error,
     serverValue,
     validationErrors,
@@ -387,6 +390,6 @@ export function useAutosave<T extends object>({
     cancelPending: clearTimers,
     discardDraft,
     retry,
-    hasUnsavedWork: status !== 'clean',
+    hasUnsavedWork: shownStatus !== 'clean',
   }
 }

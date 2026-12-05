@@ -128,7 +128,7 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 export async function runFileUpload(
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: FileToolContext,
 ): Promise<Outcome> {
   const parsed = fileUploadSchema.safeParse(args)
@@ -207,7 +207,7 @@ export async function runFileUpload(
 const TEXT_LIKE = /^(text\/|application\/(json|xml|x-yaml|csv))/
 
 export async function runFileRead(
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: FileToolContext,
 ): Promise<Outcome> {
   const parsed = fileReadSchema.safeParse(args)

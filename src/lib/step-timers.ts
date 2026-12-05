@@ -112,7 +112,7 @@ const STEP_DURATION = z.object({
   durationSeconds: z.number().int().min(1).max(MAX_TIMER_SECONDS),
 })
 
-export function stepDurationSeconds(payload: unknown): number | null {
+export function stepDurationSeconds<Value>(payload: Value): number | null {
   const parsed = STEP_DURATION.safeParse(payload)
 
   return parsed.success ? parsed.data.durationSeconds : null

@@ -8,7 +8,7 @@ import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 import { fetchModelFields } from '#/lib/model-fields'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   DATASET_ARCHIVE_TOOL,
   DATASET_RESTORE_TOOL,
@@ -390,7 +390,7 @@ const itemLabel = (row: FoundItem): string =>
 export async function buildRecordsProposal(
   name: RecordsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

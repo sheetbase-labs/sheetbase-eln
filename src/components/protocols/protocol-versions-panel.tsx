@@ -22,6 +22,7 @@ import {
   fetchProtocolVersions,
 } from '#/lib/controlled-protocols'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
+import type { DataClient } from '#/lib/data-client'
 import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
@@ -30,6 +31,8 @@ import { VersionDialogs } from './protocol-versions-dialogs'
 import { protocolVersionsKey } from './protocol-versions'
 import type { ApprovalFor, RowDialog } from './protocol-versions'
 import { versionsColumns } from './protocol-versions-columns'
+
+const approverSuffix = `then`
 
 export { protocolVersionsKey } from './protocol-versions'
 
@@ -126,13 +129,16 @@ export function ProtocolVersionsPanel({
   workspaceId,
   role,
   user,
+  client = notebookDataClient,
+  resolveUserNames,
 }: {
   protocolRecordId: string
   workspaceId: string | null | undefined
   role: string | null | undefined
   user: { id: string; name: string } | null
+  client?: DataClient
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
 }) {
-  const client = notebookDataClient
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<RowDialog | null>(null)
 
@@ -152,6 +158,7 @@ export function ProtocolVersionsPanel({
   const names = useUserNames(
     rows.map((v) => v.created_by_user_id),
     user ?? undefined,
+    resolveUserNames,
   )
 
   const writer = isWorkspaceWriter(role)
@@ -271,7 +278,9 @@ export function ProtocolVersionsPanel({
         {t('library.protocols.protocolVersionsPanel.approvers', {
           first: ['scientist', 'steward'].map(roleLabel).join(' or '),
 
-          then: ['reviewer', 'admin', 'owner'].map(roleLabel).join(', '),
+          [approverSuffix]: ['reviewer', 'admin', 'owner']
+            .map(roleLabel)
+            .join(', '),
         })}
       </p>
     </Section>

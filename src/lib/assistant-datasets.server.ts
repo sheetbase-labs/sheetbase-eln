@@ -306,7 +306,7 @@ function card(
 export async function buildDatasetsProposal(
   name: DatasetsProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<DatasetsOutcome> {
   switch (name) {

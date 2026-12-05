@@ -1,4 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+} from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 
 import { BoardScope } from '#/features/pipelines/board/board'
 import { ActivityFeed } from '#/components/pipelines/activity/activity-feed'
@@ -10,6 +16,8 @@ import type { PublishApproval } from '#/components/pipelines/activity/use-publis
 import type { ApprovalRequest } from '#/lib/approval-requests'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 import { screenRoutes } from './screen-stories'
+
+const queryClient = new QueryClient()
 
 const meta = {
   title: 'Pipelines/Publish approval',
@@ -24,9 +32,11 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <BoardScope className="w-[820px] max-w-full">
-        <Story />
-      </BoardScope>
+      <QueryClientProvider client={queryClient}>
+        <BoardScope className="w-[820px] max-w-full">
+          <Story />
+        </BoardScope>
+      </QueryClientProvider>
     ),
   ],
 } satisfies Meta
@@ -91,24 +101,44 @@ const request: ApprovalRequest = {
   updated_at: '2026-11-10T10:00:00Z',
 }
 
-const noop = { isPending: false, mutate: () => {} }
+function ApprovalScope({
+  seen,
+  children,
+}: {
+  seen: Pick<PublishApproval, 'pending' | 'canDecide' | 'canWithdraw'>
+  children: (approval: PublishApproval) => ReactNode
+}) {
+  const ask = useMutation({
+    mutationFn: async (_input: { versionId?: string; reason: string }) =>
+      request,
+  })
 
-function approval(seen: {
-  pending: ApprovalRequest | null
-  canDecide: boolean
-  canWithdraw: boolean
-}): PublishApproval {
-  // SAFETY: a stand-in carrying every field these components read.
+  const withdraw = useMutation({
+    mutationFn: async (_reason: string) => request,
+  })
 
-  return {
-    ...seen,
+  const approve = useMutation({
+    mutationFn: async (_reason: string) => request,
+  })
+
+  const returnForChanges = useMutation({
+    mutationFn: async (_reason: string) => request,
+  })
+
+  return children({
+    requests: seen.pending ? [seen.pending] : [],
+    decisions: [],
+    pending: seen.pending,
     latest: seen.pending,
+    loading: false,
+    canDecide: seen.canDecide,
+    canWithdraw: seen.canWithdraw,
+    ask,
+    withdraw,
+    approve,
+    returnForChanges,
     busy: false,
-    ask: noop,
-    withdraw: noop,
-    approve: noop,
-    returnForChanges: noop,
-  } as unknown as PublishApproval
+  })
 }
 
 const who = (id: string | null | undefined) =>
@@ -116,63 +146,71 @@ const who = (id: string | null | undefined) =>
 
 export const ButtonReady: Story = {
   render: () => (
-    <PublishButton
-      pipelineId="pl-1"
-      version={draft.version}
-      draftId={draft.id}
-      versions={[published, draft]}
-      approval={approval({
-        pending: null,
-        canDecide: false,
-        canWithdraw: false,
-      })}
-    />
+    <ApprovalScope
+      seen={{ pending: null, canDecide: false, canWithdraw: false }}
+    >
+      {(approval) => (
+        <PublishButton
+          pipelineId="pl-1"
+          version={draft.version}
+          draftId={draft.id}
+          versions={[published, draft]}
+          approval={approval}
+        />
+      )}
+    </ApprovalScope>
   ),
 }
 
 export const ButtonWaiting: Story = {
   render: () => (
-    <PublishButton
-      pipelineId="pl-1"
-      version={draft.version}
-      draftId={draft.id}
-      versions={[published, draft]}
-      approval={approval({
-        pending: request,
-        canDecide: false,
-        canWithdraw: true,
-      })}
-    />
+    <ApprovalScope
+      seen={{ pending: request, canDecide: false, canWithdraw: true }}
+    >
+      {(approval) => (
+        <PublishButton
+          pipelineId="pl-1"
+          version={draft.version}
+          draftId={draft.id}
+          versions={[published, draft]}
+          approval={approval}
+        />
+      )}
+    </ApprovalScope>
   ),
 }
 
 export const ButtonReview: Story = {
   render: () => (
-    <PublishButton
-      pipelineId="pl-1"
-      version={draft.version}
-      draftId={draft.id}
-      versions={[published, draft]}
-      approval={approval({
-        pending: request,
-        canDecide: true,
-        canWithdraw: false,
-      })}
-    />
+    <ApprovalScope
+      seen={{ pending: request, canDecide: true, canWithdraw: false }}
+    >
+      {(approval) => (
+        <PublishButton
+          pipelineId="pl-1"
+          version={draft.version}
+          draftId={draft.id}
+          versions={[published, draft]}
+          approval={approval}
+        />
+      )}
+    </ApprovalScope>
   ),
 }
 
 export const RequestForApprover: Story = {
   render: () => (
-    <PublishRequestCard
-      versions={[published, draft]}
-      actorLabel={who}
-      approval={approval({
-        pending: request,
-        canDecide: true,
-        canWithdraw: false,
-      })}
-    />
+    <ApprovalScope
+      seen={{ pending: request, canDecide: true, canWithdraw: false }}
+    >
+      {(approval) => (
+        <PublishRequestCard
+          versions={[published, draft]}
+          actorLabel={who}
+          approval={approval}
+        />
+      )}
+    </ApprovalScope>
   ),
 }
 

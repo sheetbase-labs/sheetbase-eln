@@ -218,18 +218,26 @@ export function PluginCell({
   )
 
   const key = JSON.stringify(value ?? null)
+  const valueRef = React.useRef(value)
+
+  React.useEffect(() => {
+    valueRef.current = value
+  }, [value])
+
   React.useEffect(() => {
     let live = true
     setCell(undefined)
 
-    if (value === null || value === undefined || value === '') {
+    const current = valueRef.current
+
+    if (current === null || current === undefined || current === '') {
       setCell(null)
 
       return
     }
 
     void hostFor(extensionKey, itemId)
-      .render(value)
+      .render(current)
       .then((answer) => {
         if (live) setCell(answer)
       })

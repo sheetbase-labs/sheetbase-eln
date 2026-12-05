@@ -292,7 +292,7 @@ describe('registry, workflows and rules', () => {
           kind: 'registry.add',
           parents: [{ recordId: 'v1', role: 'vector' }],
 
-          customFields: { shape: 'circular', sequence_length: '37' },
+          customFields: { ['shape']: 'circular', sequence_length: '37' },
         },
       },
     })

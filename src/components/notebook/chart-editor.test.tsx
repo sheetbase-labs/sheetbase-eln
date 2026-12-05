@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BlockEditor } from './block-editor'
 import type { BlockEditorProps } from './block-editor'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { chartQueryKeys, toCanonicalDatasetSource } from '#/lib/chart-data'
 import type { CanonicalDatasetSource, ResolvedDataset } from '#/lib/chart-data'
@@ -131,6 +132,10 @@ function lineSpec(overrides: Partial<ChartSpec> = {}): ChartSpec {
   }
 }
 
+function jsonSpec(spec: ChartSpec): NotebookBlock['payload']['spec'] {
+  return parseNotebookBlockPayload({ spec }).spec
+}
+
 function makeBlock(payload: NotebookBlock['payload']): NotebookBlock {
   return {
     id: 'block-chart',
@@ -237,7 +242,10 @@ describe('BlockEditor — chart: dataset and type controls', () => {
     )
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'Recovery chart', spec: lineSpec() })}
+        block={makeBlock({
+          title: 'Recovery chart',
+          spec: jsonSpec(lineSpec()),
+        })}
         save={okSave}
       />,
     )
@@ -277,7 +285,7 @@ describe('BlockEditor — chart: dataset and type controls', () => {
     mockOkDataset()
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'My chart', spec: lineSpec() })}
+        block={makeBlock({ title: 'My chart', spec: jsonSpec(lineSpec()) })}
         save={okSave}
       />,
     )
@@ -298,7 +306,7 @@ describe('BlockEditor — chart: field mapping controls', () => {
     mockOkDataset()
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'My chart', spec: lineSpec() })}
+        block={makeBlock({ title: 'My chart', spec: jsonSpec(lineSpec()) })}
         save={okSave}
       />,
     )
@@ -319,7 +327,7 @@ describe('BlockEditor — chart: field mapping controls', () => {
     mockOkDataset()
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'My chart', spec: lineSpec() })}
+        block={makeBlock({ title: 'My chart', spec: jsonSpec(lineSpec()) })}
         save={okSave}
       />,
     )
@@ -341,7 +349,7 @@ describe('BlockEditor — chart: freeze and unfreeze lifecycle', () => {
     const onFreezeChart = vi.fn(async () => {})
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'My chart', spec: lineSpec() })}
+        block={makeBlock({ title: 'My chart', spec: jsonSpec(lineSpec()) })}
         save={okSave}
         onFreezeChart={onFreezeChart}
       />,
@@ -364,7 +372,7 @@ describe('BlockEditor — chart: freeze and unfreeze lifecycle', () => {
       <BlockEditor
         block={makeBlock({
           title: 'Frozen chart',
-          spec: lineSpec(),
+          spec: jsonSpec(lineSpec()),
           frozen: {
             revisionId: null,
             frozenAt: '2025-07-14T10:00:00Z',
@@ -430,7 +438,7 @@ describe('BlockEditor — chart: freeze and unfreeze lifecycle', () => {
       <BlockEditor
         block={makeBlock({
           title: 'Frozen chart',
-          spec: lineSpec(),
+          spec: jsonSpec(lineSpec()),
           frozen: {
             revisionId: null,
             frozenAt: '2025-07-14T10:00:00Z',
@@ -485,7 +493,7 @@ describe('BlockEditor — chart: keyboard accessibility', () => {
     mockOkDataset()
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'My chart', spec: lineSpec() })}
+        block={makeBlock({ title: 'My chart', spec: jsonSpec(lineSpec()) })}
         save={okSave}
       />,
     )
@@ -512,7 +520,10 @@ describe('BlockEditor — chart: keyboard accessibility', () => {
     mockOkDataset()
     renderWithQuery(
       <BlockEditor
-        block={makeBlock({ title: 'Read-only chart', spec: lineSpec() })}
+        block={makeBlock({
+          title: 'Read-only chart',
+          spec: jsonSpec(lineSpec()),
+        })}
         save={okSave}
         readOnly
       />,

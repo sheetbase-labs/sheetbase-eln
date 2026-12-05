@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import type { ChangeEventInput } from '#/lib/webhook-events'
 
 export const OPENLINEAGE_SCHEMA_URL =
@@ -33,9 +35,9 @@ export interface OpenLineageDataset {
     columnLineage?: NonNullable<ReturnType<typeof columnLineageFor>>
   }
 
-  inputFacets?: Record<string, unknown>
+  inputFacets?: Record<string, z.core.util.JSONType>
 
-  outputFacets?: Record<string, unknown>
+  outputFacets?: Record<string, z.core.util.JSONType>
 }
 
 export interface OpenLineageRunEvent {
@@ -114,17 +116,21 @@ export function columnLineageFor(
   > = {}
 
   for (const column of output.columns ?? []) {
-    const sources = inputs
-      .filter((input) =>
+    const matching: typeof inputs = []
+
+    for (const input of inputs)
+      if (
         (input.columns ?? []).some(
           (c) => c.toLowerCase() === column.toLowerCase(),
-        ),
+        )
       )
-      .map((input) => ({
-        namespace,
-        name: `datasets/${input.datasetId}`,
-        field: column,
-      }))
+        matching.push(input)
+
+    const sources = matching.map((input) => ({
+      namespace,
+      name: `datasets/${input.datasetId}`,
+      field: column,
+    }))
 
     if (sources.length > 0) {
       fields[column] = {

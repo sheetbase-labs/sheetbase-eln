@@ -40,7 +40,9 @@ function quoteIdent(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
 }
 
-main().catch((error: unknown) => {
+try {
+  await main()
+} catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
-})
+}

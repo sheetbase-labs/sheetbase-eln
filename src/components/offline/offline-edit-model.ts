@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
 import { isRichTextPayload, richTextToPlainText } from '#/lib/blocks'
@@ -59,37 +61,68 @@ function shortText(value: string, limit = 60): string {
 function previewValue(value: OfflineJsonValue | undefined): string {
   if (value === null || value === undefined) return 'empty'
 
-  if (typeof value === 'string') return shortText(value, 40)
+  const text = z.string().safeParse(value)
 
-  if (typeof value === 'object') return shortText(JSON.stringify(value), 40)
+  if (text.success) return shortText(text.data, 40)
 
-  return String(value)
+  const number = z.number().safeParse(value)
+
+  if (number.success) return String(number.data)
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return String(flag.data)
+
+  return shortText(JSON.stringify(value), 40)
 }
 
 function blockTypeLabel(type: string): string {
   return type.replace(/_/g, ' ')
 }
 
-export function blockPayloadSummary(payload: unknown): string {
+const payloadRecordSchema = z.record(z.string(), z.json())
+const payloadArraySchema = z.array(z.json())
+
+export function blockPayloadSummary(payload: NotebookBlock['payload']): string {
   if (isRichTextPayload(payload)) return richTextToPlainText(payload)
+
   const found: string[] = []
 
-  const walk = (value: unknown, depth: number) => {
+  const walk = (value: z.core.util.JSONType, depth: number) => {
     if (found.length >= 4 || depth > 4) return
 
-    if (typeof value === 'string') {
-      if (value.trim() && !/^[0-9a-f-]{20,}$/i.test(value)) found.push(value)
-    } else if (Array.isArray(value)) {
-      for (const item of value) walk(item, depth + 1)
-    } else if (value && typeof value === 'object') {
-      for (const [key, item] of Object.entries(value)) {
-        if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
-        walk(item, depth + 1)
-      }
+    const text = z.string().safeParse(value)
+
+    if (text.success) {
+      if (text.data.trim() && !/^[0-9a-f-]{20,}$/i.test(text.data))
+        found.push(text.data)
+
+      return
+    }
+
+    const items = payloadArraySchema.safeParse(value)
+
+    if (items.success) {
+      for (const item of items.data) walk(item, depth + 1)
+
+      return
+    }
+
+    const record = payloadRecordSchema.safeParse(value)
+
+    if (!record.success) return
+
+    for (const [key, item] of Object.entries(record.data)) {
+      if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
+      walk(item, depth + 1)
     }
   }
 
-  walk(payload, 0)
+  const record = payloadRecordSchema.safeParse(payload)
+
+  if (!record.success) return ''
+
+  for (const [, item] of Object.entries(record.data)) walk(item, 1)
 
   return found.join(' · ')
 }
@@ -163,7 +196,9 @@ export function canEditBlockOffline(type: string): boolean {
   return OFFLINE_EDITABLE_BLOCK_TYPES.has(type)
 }
 
-export function losslessPlainText(payload: unknown): string | null {
+export function losslessPlainText(
+  payload: NotebookBlock['payload'],
+): string | null {
   if (!isRichTextPayload(payload)) return null
   const text = richTextToPlainText(payload)
   const rebuilt = richTextPayloadFromText(text)

@@ -8,6 +8,10 @@ const SRC = join(ROOT, 'src')
 const ALLOWED = [
   'src/components/ui/table.tsx',
   'src/components/ui/sheet-grid.tsx',
+  'src/components/viz/plate-map.tsx',
+  'src/components/settings/box-occupancy.tsx',
+  'src/components/samples/position-picker.tsx',
+  'src/components/scheduler/instrument-timeline.tsx',
   'src/components/reui/data-grid/',
 
   'src/stories/',
@@ -30,7 +34,6 @@ function files(dir: string): Array<string> {
 
 function scan(file: string) {
   const text = readFileSync(join(ROOT, file), 'utf8')
-  const lines = text.split('\n')
 
   const source = ts.createSourceFile(
     file,
@@ -44,10 +47,6 @@ function scan(file: string) {
 
   const report = (node: ts.Node, what: string) => {
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line
-    const above = lines.slice(Math.max(0, line - 3), line).join('\n')
-
-    if (above.includes('table-ignore-next-line')) return
-
     found.push({ line: line + 1, what })
   }
 

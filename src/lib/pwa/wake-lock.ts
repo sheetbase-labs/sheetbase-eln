@@ -4,16 +4,36 @@ export function wakeLockSupported(nav: Navigator = navigator): boolean {
   return 'wakeLock' in nav
 }
 
+function watchRelease(
+  target: WakeLockSentinel,
+  onRelease: () => void,
+): () => void {
+  const controller = new AbortController()
+
+  target.addEventListener('release', onRelease, {
+    once: true,
+    signal: controller.signal,
+  })
+
+  return () => controller.abort()
+}
+
 export function useWakeLock(active: boolean): void {
   useEffect(() => {
     if (!active || typeof navigator === 'undefined') return
 
     if (!wakeLockSupported()) return
     const api = navigator.wakeLock
-    const releases = new AbortController()
     let sentinel: WakeLockSentinel | null = null
+    let releaseTarget: WakeLockSentinel | null = null
+    let stopWatching: (() => void) | null = null
     const state = { cancelled: false }
     const stopped = () => state.cancelled
+
+    const onRelease = () => {
+      if (sentinel === releaseTarget) sentinel = null
+      releaseTarget = null
+    }
 
     const acquire = async () => {
       if (stopped() || sentinel || document.visibilityState !== 'visible')
@@ -29,13 +49,8 @@ export function useWakeLock(active: boolean): void {
         }
 
         sentinel = next
-        next.addEventListener(
-          'release',
-          () => {
-            if (sentinel === next) sentinel = null
-          },
-          { once: true, signal: releases.signal },
-        )
+        releaseTarget = next
+        stopWatching = watchRelease(next, onRelease)
       } catch {
         // Low battery or a policy refused it; the screen may dim as usual.
       }
@@ -49,7 +64,9 @@ export function useWakeLock(active: boolean): void {
     return () => {
       state.cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
-      releases.abort()
+      stopWatching?.()
+      stopWatching = null
+      releaseTarget = null
       const held = sentinel
       sentinel = null
 

@@ -27,7 +27,6 @@ import {
 } from '#/components/datasets/datasets-data'
 import type { DatasetListRow } from '#/components/datasets/datasets-data'
 import type { ResolvedRunnerPoints } from '#/lib/extensions/runner-points'
-import { isDatasetDetailTab } from '#/components/datasets/dataset-detail-tabs'
 import type { DatasetDetailTab } from '#/components/datasets/dataset-detail-tabs'
 import { DatasetHistoryTab } from '#/components/datasets/dataset-history-tab'
 import { DatasetArchive } from '#/components/datasets/dataset-archive'
@@ -52,16 +51,14 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { useUserNames } from '#/lib/user-names'
 
 import { datasetFacts } from './-dataset-facts'
+import {
+  datasetVersionsQueryKey,
+  parseDatasetDetailSearch,
+} from './-dataset-search'
 import { DatasetSidePanel } from './-dataset-side'
 
-interface DatasetDetailSearch {
-  view?: DatasetDetailTab
-}
-
 export const Route = createFileRoute('/datasets/$datasetId')({
-  validateSearch: (search): DatasetDetailSearch => ({
-    view: isDatasetDetailTab(search.view) ? search.view : undefined,
-  }),
+  validateSearch: parseDatasetDetailSearch,
   beforeLoad: async ({ context: rootContext, params, location }) => {
     const context = rootContext.auth
 
@@ -89,14 +86,13 @@ export interface DatasetVersion {
   rowCount: number
 }
 
-export const datasetVersionsQueryKey = (datasetId: string) =>
-  ['ui-port', 'dataset-versions', datasetId] as const
-
-export function useDatasetVersions(datasetId: string) {
+export function useDatasetVersions<
+  TVersion extends DatasetVersion = DatasetVersion,
+>(datasetId: string) {
   return useQuery({
     queryKey: datasetVersionsQueryKey(datasetId),
     queryFn: () =>
-      notebookDataClient.rpc<DatasetVersion[]>('dataset_version_list', {
+      notebookDataClient.rpc<TVersion[]>('dataset_version_list', {
         p_dataset_id: datasetId,
       }),
   })
@@ -453,7 +449,9 @@ function DatasetMoreItems({
                 aria-label={t('data.datasetPage.ariaDownloadCsv', {
                   name: dataset.name,
                 })}
-              />
+              >
+                {t('data.datasetPage.downloadCsv')}
+              </a>
             }
           >
             {t('data.datasetPage.downloadCsv')}
@@ -465,7 +463,12 @@ function DatasetMoreItems({
               render={
                 <a
                   href={`/api/export/dataset/${dataset.uuid}?format=${encodeURIComponent(item.name)}`}
-                />
+                >
+                  {t('plugins.export.download', {
+                    name: item.declaration.title,
+                    extension: item.declaration.extension,
+                  })}
+                </a>
               }
             >
               {t('plugins.export.download', {

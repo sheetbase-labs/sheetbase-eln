@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { PageHeader } from '#/components/ui/layout'
+import type { DataClient } from '#/lib/data-client'
 import { parseCreateContext } from '#/lib/create-context-search'
 import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
@@ -21,7 +22,7 @@ export { FORM_READ_TIMEOUT_MS }
 
 export const Route = createFileRoute('/experiments/new')({
   validateSearch: (
-    search: Record<string, unknown>,
+    search,
   ): CreateContextSearch & {
     protocol?: string
     template?: string
@@ -48,9 +49,9 @@ export const Route = createFileRoute('/experiments/new')({
   component: NewExperiment,
 })
 
-function NewExperiment() {
+export function NewExperiment({ client }: { client?: DataClient } = {}) {
   const search = Route.useSearch()
-  const form = useNewExperimentForm(search)
+  const form = useNewExperimentForm(search, client)
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

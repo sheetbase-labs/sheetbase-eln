@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
   render,
@@ -8,15 +15,11 @@ import {
   within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as router from '@tanstack/react-router'
 
+import { notebookDataClient } from '#/lib/notebook-data'
 import type { SavedSearchFacets } from '#/lib/search'
 
 import { Route } from './saved-searches'
-
-interface SavedSearchesRouteOptions {
-  component: () => React.JSX.Element
-}
 
 interface SavedSearchRow {
   id: string
@@ -40,36 +43,9 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
+const Page = Route.options.component
 
-  return {
-    ...actual,
-    createFileRoute:
-      () =>
-      <Options extends SavedSearchesRouteOptions>(options: Options) => ({
-        options,
-        useRouteContext: () => ({
-          context: {
-            user: { id: 'u-me' },
-            workspace: { id: 'ws-1', role: mocks.role },
-          },
-        }),
-      }),
-    useNavigate: () => mocks.navigate,
-    redirect: <Options,>(options: Options) => options,
-  }
-})
-
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: { list: mocks.list, rpc: mocks.rpc },
-}))
-
-const PageOption = Route.options.component
-
-if (!PageOption) throw new Error('the route declares its component')
-
-const Page = PageOption
+if (!Page) throw new Error('the route declares its component')
 
 function row(over: Partial<SavedSearchRow>): SavedSearchRow {
   return {
@@ -105,20 +81,24 @@ beforeEach(() => {
     }),
   ]
   mocks.list.mockImplementation(async () => mocks.rows)
-  mocks.rpc.mockImplementation(async (name: string, args: any) => {
-    if (name === 'workspace_members_list')
-      return [{ user_id: 'u-ana', name: 'Ana', role: 'member' }]
+  mocks.rpc.mockImplementation(
+    async (name: string, args: { p_id?: string }) => {
+      if (name === 'workspace_members_list')
+        return [{ user_id: 'u-ana', name: 'Ana', role: 'member' }]
 
-    if (name === 'delete_saved_search')
-      mocks.rows = mocks.rows.filter((r) => r.id !== args.p_id)
+      if (name === 'delete_saved_search')
+        mocks.rows = mocks.rows.filter((r) => r.id !== args.p_id)
 
-    return null
-  })
+      return null
+    },
+  )
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(mocks.list)
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(mocks.rpc)
 })
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 function mount() {
@@ -126,11 +106,38 @@ function mount() {
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/saved-searches',
+    component: Page,
+  })
+
+  const search = createRoute({
+    getParentRoute: () => root,
+    path: '/search',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route, search]),
+    history: createMemoryHistory({ initialEntries: ['/saved-searches'] }),
+    context: {
+      context: {
+        user: { id: 'u-me' },
+        workspace: { id: 'ws-1', role: mocks.role },
+      },
+    },
+  })
+
   render(
     <QueryClientProvider client={client}>
-      <Page />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 describe('saved searches page', () => {
@@ -161,12 +168,10 @@ describe('saved searches page', () => {
   })
 
   it('opens a saved search on the results page', async () => {
-    mount()
+    const router = mount()
     fireEvent.click(await screen.findByText('Buffers'))
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/search',
-      search: { q: 'buffer' },
-    })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
+    expect(router.state.location.search).toMatchObject({ q: 'buffer' })
   })
 
   it('offers changes only on searches the person may change', async () => {

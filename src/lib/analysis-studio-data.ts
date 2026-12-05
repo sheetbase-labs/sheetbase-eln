@@ -250,14 +250,14 @@ export async function createAnalysisView(
 ): Promise<AnalysisViewWire> {
   const created = await client.insert<AnalysisViewWire | AnalysisViewWire[]>(
     'analysis_views',
-    {
+    z.record(z.string(), z.json()).parse({
       workspace_id: workspaceId,
       owner_user_id: userId,
       name: input.name,
       charts: input.charts,
       source_revisions: input.source_revisions,
       export_settings: input.export_settings,
-    },
+    }),
   )
 
   return Array.isArray(created) ? created[0] : created
@@ -271,12 +271,12 @@ export async function updateAnalysisView(
   const updated = await client.patch<AnalysisViewWire>(
     'analysis_views',
     `?id=eq.${encodeURIComponent(id)}`,
-    {
+    z.record(z.string(), z.json()).parse({
       name: input.name,
       charts: input.charts,
       source_revisions: input.source_revisions,
       export_settings: input.export_settings,
-    },
+    }),
   )
 
   if (updated.length === 0) {
@@ -337,8 +337,8 @@ const analysisSpecCountsSchema = z
   })
   .partial()
 
-export function validateAnalysisSpec(
-  spec: unknown,
+export function validateAnalysisSpec<Value>(
+  spec: Value,
   resultRowCount = 0,
 ): { ok: true } | { ok: false; errors: string[] } {
   const specErrors = validateChartSpec(spec)

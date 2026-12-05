@@ -30,6 +30,7 @@ import { ArrangeMenus, SortMenu } from './list-arrange'
 import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
 import { t } from '#/copy'
+import type { JSONType } from 'zod'
 
 export { hiddenCount, nameSorts, sortByName } from './list-data'
 
@@ -475,7 +476,7 @@ function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
       to: '.',
       // SAFETY: Every list keeps its search in `q` and its filter in `filter`; the updater drops only those and keeps the page's other keys.
 
-      search: ((prev: Record<string, unknown>) => ({
+      search: ((prev: Record<string, JSONType | undefined>) => ({
         ...prev,
         q: undefined,
         filter: undefined,

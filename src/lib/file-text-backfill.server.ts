@@ -189,9 +189,9 @@ export function startFileTextBackfill(): void {
       } finally {
         await conn.end()
       }
-    })().catch((error: unknown) => {
+    })().catch((cause: unknown) => {
       logger.warn('file text backfill failed', {
-        error: error instanceof Error ? error.message : String(error),
+        error: cause instanceof Error ? cause.message : String(cause),
       })
     })
   }, 20_000)

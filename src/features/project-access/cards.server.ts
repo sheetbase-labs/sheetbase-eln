@@ -13,7 +13,7 @@ import { findProject } from '#/lib/assistant-labwork.server'
 import { pick } from '#/lib/assistant-upkeep.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   PROJECT_ACCESS_PROPOSE_TOOL_NAMES,
   PROJECT_REMOVE_MEMBER_TOOL,
@@ -117,7 +117,7 @@ const permissionLabels = [
 export async function buildProjectAccessProposal(
   name: ProjectAccessProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

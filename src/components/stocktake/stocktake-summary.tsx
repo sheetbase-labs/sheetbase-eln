@@ -456,6 +456,7 @@ export function StocktakeSummaryView({
   canWrite: boolean
 }) {
   const refresh = useRefresh(stocktake.id)
+  const queryClient = useQueryClient()
   const names = useWorkspaceMemberNames()
   const summary = summariseItems(items)
   const [showConfirmed, setShowConfirmed] = useState(false)
@@ -475,6 +476,9 @@ export function StocktakeSummaryView({
     },
     onSuccess: (_wire, input) => {
       refresh()
+      void queryClient.invalidateQueries({
+        queryKey: stocktakeKeys.items(stocktake.id),
+      })
       toast(
         t('library.stocktake.resolvedToast', {
           action: t(`library.stocktake.resolved.${input.action}`).toLowerCase(),
@@ -498,26 +502,31 @@ export function StocktakeSummaryView({
 
   const fixAll = useMutation({
     mutationFn: async () => {
-      let done = 0
-      let failed = 0
+      const outcomes = await Promise.all(
+        refilable.map(async (item) => {
+          try {
+            await resolveStocktakeItem(client, {
+              itemId: item.id,
+              action: 'refile',
+            })
 
-      for (const item of refilable) {
-        try {
-          await resolveStocktakeItem(client, {
-            itemId: item.id,
-            action: 'refile',
-          })
-          done += 1
-        } catch {
-          failed += 1
-        }
-      }
+            return true
+          } catch {
+            return false
+          }
+        }),
+      )
 
-      return { done, failed }
+      const done = outcomes.filter(Boolean).length
+
+      return { done, failed: outcomes.length - done }
     },
     onSuccess: ({ done, failed }) => {
       setFixingAll(false)
       refresh()
+      void queryClient.invalidateQueries({
+        queryKey: stocktakeKeys.items(stocktake.id),
+      })
       toast(
         failed > 0
           ? t('library.stocktake.summary.fixAllPartial', { done, failed })

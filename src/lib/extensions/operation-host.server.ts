@@ -45,12 +45,10 @@ export async function invokeWithHostCalls(
   deps?: ExtensionRuntimeDeps,
 ): Promise<HostInvokeOutcome> {
   const results: HostAnswer[] = [...(bridge.hostResults ?? [])]
+  const invoke = deps?.invoke ?? invokeExtension
 
   for (;;) {
-    const result = await invokeExtension(
-      { ...args, hostResults: results },
-      deps,
-    )
+    const result = await invoke({ ...args, hostResults: results }, deps)
 
     if (!result.hostCalls) return { kind: 'done', result }
 

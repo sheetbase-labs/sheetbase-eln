@@ -65,7 +65,7 @@ export function PreviewGrid({
         </span>
       ),
     }))
-  }, [columnKey, numericKey])
+  }, [columns, columnKey, numericKey])
 
   const data = useMemo<PreviewRow[]>(
     () =>

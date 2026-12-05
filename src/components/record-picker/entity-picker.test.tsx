@@ -10,11 +10,8 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { choose } from '../../../tests/unit/picker'
-import {
-  PickerMultiSelect,
-  PickerSelect,
-  filterPickerOptions,
-} from './entity-picker'
+import { PickerMultiSelect, PickerSelect } from './entity-picker'
+import { filterPickerOptions } from './entity-picker-filter'
 import type { PickerOption } from './entity-picker'
 
 afterEach(cleanup)

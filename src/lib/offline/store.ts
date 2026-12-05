@@ -104,9 +104,9 @@ export interface OfflineEditStore {
 }
 
 export interface OfflineStorage {
-  get: (key: string) => Promise<unknown>
+  get: (key: string) => Promise<OfflineJsonValue | undefined>
 
-  set: (key: string, value: unknown) => Promise<void>
+  set: (key: string, value: OfflineJsonValue) => Promise<void>
   delete: (key: string) => Promise<void>
 
   keys?: () => Promise<string[]>
@@ -115,16 +115,21 @@ export interface OfflineStorage {
 const DEFAULT_DATABASE_NAME = 'sheetbase-offline'
 const DEFAULT_STORE_NAME = 'edits'
 
-function cloneJsonValue(value: unknown): unknown {
-  if (value === null || value === undefined) return value
+function cloneJsonValue(value: OfflineJsonValue): OfflineJsonValue {
+  if (Array.isArray(value)) return value.map(cloneJsonValue)
 
-  return JSON.parse(JSON.stringify(value))
+  if (value instanceof Object)
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, cloneJsonValue(item)]),
+    )
+
+  return value
 }
 
 export function createInMemoryStorage(
-  initial?: Record<string, unknown>,
+  initial?: Record<string, OfflineJsonValue>,
 ): OfflineStorage {
-  const entries = new Map<string, unknown>()
+  const entries = new Map<string, OfflineJsonValue>()
 
   if (initial) {
     for (const [key, value] of Object.entries(initial)) {
@@ -134,7 +139,9 @@ export function createInMemoryStorage(
 
   return {
     async get(key) {
-      return entries.has(key) ? cloneJsonValue(entries.get(key)) : undefined
+      const stored = entries.get(key)
+
+      return stored === undefined ? undefined : cloneJsonValue(stored)
     },
     async set(key, value) {
       entries.set(key, cloneJsonValue(value))
@@ -148,7 +155,7 @@ export function createInMemoryStorage(
   }
 }
 
-const indexedDbGlobal = globalThis
+const indexedDbGlobal: { indexedDB?: IDBFactory } = globalThis
 
 export function createIndexedDbStorage(
   options: { databaseName?: string; storeName?: string } = {},
@@ -202,11 +209,7 @@ export function createIndexedDbStorage(
       const fail = (error: DOMException | null) => {
         if (settled) return
         settled = true
-        reject(
-          error instanceof Error
-            ? error
-            : new Error(String(error ?? 'Offline database request failed.')),
-        )
+        reject(error ?? new Error('Offline database request failed.'))
       }
 
       const transaction = database.transaction(storeName, mode)
@@ -228,7 +231,8 @@ export function createIndexedDbStorage(
   }
 
   return {
-    get: (key) => run<unknown>('readonly', (store) => store.get(key)),
+    get: (key) =>
+      run<OfflineJsonValue | undefined>('readonly', (store) => store.get(key)),
     set: (key, value) =>
       run<IDBValidKey>('readwrite', (store) => store.put(value, key)).then(
         () => undefined,
@@ -385,13 +389,15 @@ export function createOfflineEditStore(
         recordIds.add(recordId)
       }
 
-      const scopes: string[] = []
+      const scopes = (
+        await Promise.all(
+          [...recordIds].map(async (recordId) => {
+            const edits = await readValidEdits(storage, { userId, recordId })
 
-      for (const recordId of recordIds) {
-        const edits = await readValidEdits(storage, { userId, recordId })
-
-        if (edits.length > 0) scopes.push(recordId)
-      }
+            return edits.length > 0 ? recordId : null
+          }),
+        )
+      ).filter((recordId): recordId is string => recordId !== null)
 
       return scopes.sort()
     },

@@ -139,11 +139,7 @@ function sameArea(a: VisibleArea | null, b: VisibleArea) {
 export function useVisibleArea(active: boolean): VisibleArea | null {
   const [area, setArea] = useState<VisibleArea | null>(null)
   useEffect(() => {
-    if (!active) {
-      setArea(null)
-
-      return
-    }
+    if (!active) return
 
     const update = () => {
       const next = readVisibleArea()
@@ -155,7 +151,7 @@ export function useVisibleArea(active: boolean): VisibleArea | null {
     return watchVisibleArea(update)
   }, [active])
 
-  return area
+  return active ? area : null
 }
 
 export const EDGE_GAP_PX = 8

@@ -179,10 +179,7 @@ export function isoDay(instant: Date, timeZone: string): string {
 }
 
 export function monthKey(instant: Date | string, timeZone: string): string {
-  const d = localDay(
-    typeof instant === 'string' ? new Date(instant) : instant,
-    timeZone,
-  )
+  const d = localDay(new Date(instant.valueOf()), timeZone)
 
   return `${d.year}-${String(d.month).padStart(2, '0')}`
 }

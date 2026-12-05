@@ -25,6 +25,7 @@ import { NotebookOutlinePanel } from './notebook-outline-panel'
 import { notebookOutline } from '#/lib/notebook-outline'
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { RichTextDocument } from '#/lib/blocks'
 
 function blockAnchor(container: HTMLElement, blockId: string) {
@@ -1803,7 +1804,9 @@ describe('NOTE-02 sections and outline anchors', () => {
       id,
       recordId: 'r1',
       type: 'rich_text',
-      payload: { doc: { type: 'doc', content: nodes } },
+      payload: parseNotebookBlockPayload({
+        doc: { type: 'doc', content: nodes },
+      }),
       payloadSchemaVersion: 1,
       order,
       version: 1,

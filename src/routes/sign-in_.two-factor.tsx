@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { parseTwoFactorSearch } from './-sign-in-search'
 
 import { Button } from '#/components/ui/button'
@@ -29,6 +29,11 @@ export function TwoFactorSurface({
   const [backup, setBackup] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const codeInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    codeInput.current?.focus()
+  }, [])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -83,10 +88,9 @@ export function TwoFactorSurface({
             <input
               id="two-factor-code"
               name="code"
+              ref={codeInput}
               inputMode={backup ? 'text' : 'numeric'}
               autoComplete="one-time-code"
-
-              autoFocus
               required
               value={code}
               onChange={(event) => setCode(event.target.value)}
@@ -117,11 +121,13 @@ export function TwoFactorSurface({
               ? t('settings.signIn.twoFactor.useMyAuthenticator')
               : t('settings.signIn.twoFactor.useBackupCode')}
           </button>
-          {/* A full document restart refreshes root auth context and client session state. */}
-          {/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element -- Authentication recovery requires a full document restart, not cached router context. */}
-          <a className="text-label text-fg-muted" href="/sign-in">
+          <Link
+            className="text-label text-fg-muted"
+            to="/sign-in"
+            reloadDocument
+          >
             {t('settings.signIn.twoFactor.startAgain')}
-          </a>
+          </Link>
         </form>
       </main>
     </div>

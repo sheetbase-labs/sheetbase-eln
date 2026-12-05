@@ -24,8 +24,8 @@ export function statusLabel(status: StocktakeStatus): string {
   return t(`library.stocktake.status.${status}`)
 }
 
-export function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 export function relativePath(scopePath: string, path: string): string {

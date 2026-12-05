@@ -3,63 +3,38 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useRouteContext,
-  useSearch,
-} from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 import { rich, t } from '#/copy'
 
 import { CollaborationRoom } from '#/components/collaboration/collaboration-room'
-import { safeBuildRoomId } from '#/components/collaboration/collaboration-room-id'
 import { PresenceStack } from '#/components/collaboration/presence-avatars'
-import { useCollaborationEnabled } from '#/lib/collaboration/collaboration-enabled'
 import { RecordHistoryTimeline } from '#/components/audit'
-import type { ApprovalStepDef, ApprovalStepStatus } from '#/components/audit'
 import { CommentPanel } from '#/components/comments'
 import {
   commentsQueryKeys,
   fetchCommentsForRecord,
-  fetchCommentsForRevision,
   groupCommentsIntoThreads,
   threadState,
 } from '#/lib/comments-data'
-import type {
-  CommentTarget,
-  CommentTargetKind,
-  CommentWire,
-} from '#/lib/comments-data'
-import {
-  returnWithCommentsLabel,
-  returnWithDraftComments,
-  useReviewCommentDrafts,
-} from '#/lib/review-comment-drafts'
+import type { CommentWire } from '#/lib/comments-data'
+import { returnWithCommentsLabel } from '#/lib/review-comment-drafts'
 import type {
   ReviewCommentDraft,
   ReviewCommentDrafts,
+  useReviewCommentDrafts,
 } from '#/lib/review-comment-drafts'
-import { z } from 'zod'
 
-import { diffRevisionEnvelopes } from '#/lib/revision-diff'
 import type { CanonicalRevisionEnvelope } from '#/lib/revision-diff'
-import { buildPreSignReview } from '#/lib/pre-sign-review'
 import type { PreSignInput } from '#/components/review/pre-sign-summary'
 import { RevisionDocumentReview } from '#/components/review'
 import { SuggestEditComposer } from '#/components/review/suggest-edit-composer'
 import { SuggestionBody } from '#/components/comments/suggestion-body'
-import type { SuggestedEdit } from '#/lib/sheet-comment-anchor'
 import { ReviewBar } from '#/components/review/review-bar'
 import type { ReviewChecksState } from '#/components/review/review-bar'
-import {
-  calculationLabelResolver,
-  checkFindings,
-  latestCheckResult,
-} from '#/lib/review-check-findings'
+import type { checkFindings } from '#/lib/review-check-findings'
 import { Sheet, SheetContent } from '#/components/ui/sheet'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
@@ -93,38 +68,16 @@ import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
 import { Textarea } from '#/components/inventory/list'
 import { AmendNotebookDialog } from '#/components/notebook/amend-notebook-dialog'
-import { DataClientError } from '#/lib/data-client'
-import {
-  fetchProjectsForReviews,
-  fetchRecordsForReviews,
-  reviewQueryKeys,
-  reviewsDataClient,
-  workflowStepsFor,
-} from '#/lib/reviews'
+import { reviewQueryKeys, reviewsDataClient } from '#/lib/reviews'
 import { formatDate, formatNotebookDateTime } from '#/lib/notebook-data'
 import {
-  fetchReviewCheckResults,
-  reviewCheckQueryKeys,
-  runDefaultRevisionChecks,
-} from '#/lib/review-checks'
-import type { ReviewCheckResultWire } from '#/lib/review-checks'
-import {
-  approveReview,
   blockedReasonLabel,
   DECISION_CONSEQUENCE,
   DECISION_NEXT_STATE,
-  deriveReviewActionPermission,
-  fetchReviewDecisions,
-  fetchReviewSubmissionByRevision,
-  fetchRevisionOptionsForRecord,
-  fetchRevisionRow,
   reviewWorkspaceQueryKeys,
-  rejectReview,
-  requestChangesOnReview,
-  toCanonicalEnvelope,
-  withdrawReview,
 } from '#/lib/review-workspace'
 import type {
+  deriveReviewActionPermission,
   ReviewBlockedReason,
   ReviewDecisionInput,
   ReviewDecisionKind,
@@ -134,12 +87,8 @@ import type {
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import type { RevisionWire } from '#/lib/notebook-data'
 import {
-  availableSignatureMeanings,
   signatureMeaningEnabled,
-  fetchSignatureEligibility,
   fetchSignatureWitnessCandidates,
-  fetchSignaturesForSubmission,
-  signatureChecksPassed,
   signatureQueryKeys,
   SIGNATURE_MEANING_LABEL,
   signRevision,
@@ -149,10 +98,9 @@ import {
   isExpiredSigningSession,
 } from '#/lib/signatures'
 import { Notice } from '#/components/ui/alert'
-import { useReportFrozen } from '#/components/workspace/workspace-navigation'
-import { useSignaturePolicy } from '#/lib/use-signature-policy'
-import { useOpenNextReview } from '#/lib/review-queue'
-import { useApproveAndSign } from './-use-approve-and-sign'
+import type { useSignaturePolicy } from '#/lib/use-signature-policy'
+import type { useOpenNextReview } from '#/lib/review-queue'
+import type { useApproveAndSign } from './-use-approve-and-sign'
 import {
   ReviewProgress,
   ReviewReviewers,
@@ -163,17 +111,7 @@ import type {
   SignatureMeaning,
   SignatureWire,
 } from '#/lib/signatures'
-import {
-  fetchWorkspaceCertifications,
-  isCurrentStatement,
-  signatureCertificationDataClient,
-  signatureCertificationQueryKeys,
-} from '#/lib/signature-certification'
-import {
-  fetchRecordTimeline,
-  sign002DataClient,
-  sign002QueryKeys,
-} from '#/lib/sign-002'
+import { sign002QueryKeys } from '#/lib/sign-002'
 import {
   buildAmendmentChain,
   deriveReviewLifecycle,
@@ -195,14 +133,23 @@ import { reviewShortcuts } from '#/lib/shortcut-scopes'
 import { cn } from '#/lib/utils'
 import { ObjectLink } from '#/components/ui/object-link'
 import { returnToHere } from '#/lib/return-to'
-import { reviewNextStep } from '#/lib/review-next-step'
+import type { reviewNextStep } from '#/lib/review-next-step'
 import { ReviewNextStepPanel } from '#/components/review/review-next-step'
 
-import { useRegulatedLab } from '#/lib/regulated-lab'
 import {
-  embeddedWorkspaceSearchSchema,
-  workspaceSearchSchema,
-} from './-workspace-search'
+  useReviewWorkspaceState,
+  useSigningMeanings,
+} from './-review-workspace-state'
+import {
+  buildApprovalSteps,
+  buildStepperState,
+  checksGateReason,
+  commentTargetLabel,
+  renderError,
+  statusLabel,
+  useWorkspaceLocation,
+} from './-revision-page-helpers'
+import type { ReviewCommentTarget } from './-revision-page-helpers'
 import type { WorkspaceSearch } from './-workspace-search'
 
 function revisionReasonLabel(reason: string): string {
@@ -228,60 +175,6 @@ function RouteShell({ children }: { children: ReactNode }) {
       {children}
     </div>
   )
-}
-
-export type ReviewCommentTarget = {
-  targetKind: CommentTargetKind
-  target: CommentTarget
-
-  suggest?: SuggestedEdit
-}
-
-export function commentTargetLabel(target: ReviewCommentTarget): string {
-  return t(`projects.revisionPage.commentTargets.${target.targetKind}`)
-}
-
-function useWorkspaceLocation() {
-  const { revisionId, expId } = useParams({ strict: false })
-  const rawSearch = useSearch({ strict: false })
-
-  const search = useMemo(() => {
-    if (!expId) return workspaceSearchSchema.parse(rawSearch)
-
-    const { view, ...rest } = embeddedWorkspaceSearchSchema.parse(rawSearch)
-
-    return { ...rest, tab: view }
-  }, [expId, rawSearch])
-
-  return { revisionId: revisionId ?? '', search, expId }
-}
-
-const workspaceStatusVocabulary: StatusVocabulary = {
-  submitted: {
-    label: t('projects.revisionPage.status.underReview'),
-    tone: 'info',
-    icon: 'check',
-  },
-  withdrawn: {
-    label: t('projects.revisionPage.status.withdrawn'),
-    tone: 'neutral',
-    icon: 'arrowLeft',
-  },
-  approved: {
-    label: t('projects.revisionPage.status.approved'),
-    tone: 'success',
-    icon: 'check',
-  },
-  rejected: {
-    label: t('projects.revisionPage.status.rejected'),
-    tone: 'danger',
-    icon: 'x',
-  },
-  returned: {
-    label: t('projects.revisionPage.status.changesRequested'),
-    tone: 'warning',
-    icon: 'arrowLeft',
-  },
 }
 
 const toneByLifecycle = {
@@ -338,60 +231,86 @@ const lifecycleVocabulary: StatusVocabulary = {
   },
 }
 
-interface StepperState {
-  [step: string]: ApprovalStepStatus
-}
-
-const ERROR_MESSAGE = z.object({ message: z.string() })
-
-export function statusLabel(state: string): string {
-  return Object.hasOwn(workspaceStatusVocabulary, state)
-    ? workspaceStatusVocabulary[state].label
-    : state
-}
-
-export function canCommentOnRevision({
-  canReview,
-  canWithdraw,
-  state,
+export function ReviewWorkspaceRoute({
+  room,
 }: {
-  canReview: boolean
-  canWithdraw: boolean
-  state: string | null
-}): boolean {
-  return canReview || canWithdraw || state === 'returned'
+  room?: ComponentType<{ roomId: string | null; children: ReactNode }>
+} = {}) {
+  return <ReviewWorkspace room={room} />
 }
 
-export function ReviewWorkspaceRoute() {
-  return <ReviewWorkspace />
-}
+function ReviewWorkspace({
+  room,
+}: {
+  room?: ComponentType<{ roomId: string | null; children: ReactNode }>
+}) {
+  const state = useReviewWorkspaceState()
 
-function ReviewWorkspace() {
-  const auth = useRouteContext({ from: '__root__', select: (c) => c.auth })
-
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { revisionId, search } = useWorkspaceLocation()
-
-  const currentUserId = auth?.user.id ?? ''
-  const currentUserName = auth?.user.name ?? ''
-  const commentsPanelRef = useRef<HTMLDivElement>(null)
-
-  const [commentSelection, setCommentSelection] = useState<{
-    revisionId: string
-    anchor: ReviewCommentTarget
-  } | null>(null)
-
-  const commentAnchor =
-    commentSelection?.revisionId === revisionId ? commentSelection.anchor : null
-
-  const [marks, setMarks] = useState(true)
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
-
-  const [requestChangesAsk, setRequestChangesAsk] = useState(0)
+  const {
+    revisionId,
+    search,
+    currentUserId,
+    currentUserName,
+    commentsPanelRef,
+    commentAnchor,
+    setCommentSelection,
+    marks,
+    setMarks,
+    detailsOpen,
+    setDetailsOpen,
+    historyOpen,
+    setHistoryOpen,
+    requestChangesAsk,
+    setRequestChangesAsk,
+    collaborationRoomId,
+    revision,
+    submission,
+    record,
+    project,
+    permission,
+    revisionOptions,
+    effectiveComparisonId,
+    decisions,
+    signatures,
+    commentsQuery,
+    timelineQuery,
+    integrityDigest,
+    commentDrafts,
+    openCommentCount,
+    returnedByName,
+    latestReturn,
+    permissionDenied,
+    loading,
+    headerLifecycle,
+    authorName,
+    round,
+    comparableOptions,
+    canComment,
+    checksGate,
+    checksState,
+    shownFindings,
+    hasMargin,
+    nextStep,
+    beforeEnvelope,
+    afterEnvelope,
+    preSign,
+    handleStayOnPage,
+    navigateComparison,
+    startComment,
+    afterDecision,
+    approvedAwaitingSignature,
+    signRequested,
+    approveAndSign,
+    openSigning,
+    signingOpen,
+    openNextReview,
+    queryClient,
+    isLocked,
+    recordId,
+  } = state
 
   useShortcutScope('review')
+
   useRegisterShortcuts(
     useMemo(
       () =>
@@ -412,324 +331,11 @@ function ReviewWorkspace() {
             })
           },
         }),
-      [],
+      [commentsPanelRef],
     ),
   )
 
-  const revisionQuery = useQuery({
-    queryKey: reviewWorkspaceQueryKeys.revision(revisionId),
-    queryFn: () => fetchRevisionRow(reviewsDataClient, revisionId),
-  })
-
-  const submissionQuery = useQuery({
-    queryKey: reviewWorkspaceQueryKeys.submissionForRevision(revisionId),
-    queryFn: () =>
-      fetchReviewSubmissionByRevision(reviewsDataClient, revisionId),
-  })
-
-  const recordId = revisionQuery.data?.record_id ?? null
-
-  const collaborationEnabled = useCollaborationEnabled()
-
-  const collaborationRoomId = collaborationEnabled
-    ? safeBuildRoomId(auth?.workspace?.id, 'record', recordId)
-    : null
-
-  const revisionOptionsQuery = useQuery({
-    queryKey: reviewWorkspaceQueryKeys.revisionOptions(recordId ?? ''),
-    queryFn: () => fetchRevisionOptionsForRecord(reviewsDataClient, recordId!),
-    enabled: recordId !== null,
-  })
-
-  const submissionId = submissionQuery.data?.id ?? null
-
-  const decisionsQuery = useQuery({
-    queryKey: reviewWorkspaceQueryKeys.decisions(submissionId ?? ''),
-    queryFn: () => fetchReviewDecisions(reviewsDataClient, submissionId!),
-    enabled: submissionId !== null,
-  })
-
-  const signaturesQuery = useQuery({
-    queryKey: signatureQueryKeys.forSubmission(submissionId ?? ''),
-    queryFn: () =>
-      fetchSignaturesForSubmission(reviewsDataClient, submissionId!),
-    enabled: submissionId !== null,
-  })
-
-  const checksQuery = useQuery({
-    queryKey: reviewCheckQueryKeys.resultsForRevision(revisionId),
-    queryFn: () => fetchReviewCheckResults(reviewsDataClient, revisionId),
-  })
-
-  const commentsQuery = useQuery({
-    queryKey: commentsQueryKeys.forRevision(revisionId),
-    queryFn: () => fetchCommentsForRevision(reviewsDataClient, revisionId),
-  })
-
-  const recordIds = useMemo(() => (recordId ? [recordId] : []), [recordId])
-
-  const recordsQuery = useQuery({
-    queryKey: reviewQueryKeys.recordsForReviews(recordIds),
-    queryFn: () => fetchRecordsForReviews(reviewsDataClient, recordIds),
-    enabled: recordIds.length > 0,
-  })
-
-  const projectsQuery = useQuery({
-    queryKey: reviewQueryKeys.projectsForReviews(),
-    queryFn: () => fetchProjectsForReviews(reviewsDataClient),
-  })
-
-  const timelineQuery = useQuery({
-    queryKey: sign002QueryKeys.timeline(recordId ?? ''),
-    queryFn: () => fetchRecordTimeline(sign002DataClient, recordId!),
-    enabled: recordId !== null,
-  })
-
-  const revision = revisionQuery.data ?? null
-  const submission = submissionQuery.data ?? null
-
-  const record = useMemo(
-    () => (recordsQuery.data ?? []).find((r) => r.id === recordId) ?? null,
-    [recordsQuery.data, recordId],
-  )
-
-  const isLocked = Boolean(record?.locked_at)
-
-  useReportFrozen(
-    isLocked || submission?.state === 'approved' ? 'approved' : false,
-  )
-
-  const project = useMemo(() => {
-    const map = projectsQuery.data ?? new Map()
-
-    return record?.project_id ? map.get(record.project_id) : undefined
-  }, [projectsQuery.data, record])
-
-  const revisionOptions = revisionOptionsQuery.data ?? []
-  const comparisonRevisionId = search.comparisonRevisionId ?? null
-
-  const defaultComparisonId = useMemo(() => {
-    if (!revision) return null
-
-    const prior = revisionOptions
-      .filter(
-        (option) =>
-          option.id !== revision.id &&
-          Date.parse(option.created_at) < Date.parse(revision.created_at),
-      )
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-
-    return prior[0]?.id ?? null
-  }, [revisionOptions, revision])
-
-  const effectiveComparisonId = comparisonRevisionId ?? defaultComparisonId
-
-  const comparisonRevisionQuery = useQuery({
-    queryKey: reviewWorkspaceQueryKeys.revision(effectiveComparisonId ?? ''),
-    queryFn: () => fetchRevisionRow(reviewsDataClient, effectiveComparisonId!),
-    enabled: effectiveComparisonId !== null,
-  })
-
-  const decisions = decisionsQuery.data ?? []
-  const signatures = signaturesQuery.data ?? []
-
-  const permission = useMemo(() => {
-    if (!submission || !revision) return null
-
-    return deriveReviewActionPermission({
-      state: submission.state,
-      supersededByRevisionId: revision.superseded_by_revision_id,
-      assignedReviewerUserIds: submission.assigned_reviewer_user_ids,
-      submittedByUserId: submission.submitted_by_user_id,
-      currentUserId,
-    })
-  }, [submission, revision, currentUserId])
-
-  const commentDrafts = useReviewCommentDrafts({
-    revisionId,
-    userId: currentUserId,
-    enabled:
-      permission?.canReview === true && submission?.state === 'submitted',
-  })
-
-  const openCommentCount = useMemo(
-    () =>
-      groupCommentsIntoThreads(commentsQuery.data ?? []).filter(
-        (thread) => threadState(thread) === 'open',
-      ).length,
-    [commentsQuery.data],
-  )
-
-  const latestReturn = useMemo(
-    () =>
-      [...decisions]
-        .reverse()
-        .find((decision) => decision.decision === 'request_changes') ?? null,
-
-    [decisions],
-  )
-
-  const returnedByUserId = latestReturn?.actor_user_id ?? null
-
-  const returnedByNames = useUserNames(
-    returnedByUserId ? [returnedByUserId] : [],
-    { id: currentUserId, name: currentUserName },
-  )
-
-  const returnedByName = returnedByUserId
-    ? (returnedByNames.names[returnedByUserId] ??
-      t('projects.revisionPage.aColleague'))
-    : null
-
-  const integrityDigest = revision?.integrity_digest ?? null
-
-  const [signingOpen, setSigningOpen] = useState(false)
-
-  const signing = useSigningMeanings({
-    submission,
-    revision,
-    signatures,
-    integrityDigest,
-    currentUserId,
-  })
-
-  const autoRanChecks = useRef<string | null>(null)
-
-  const needsChecks =
-    Boolean(submission) &&
-    ['submitted', 'approved'].includes(submission?.state ?? '') &&
-    revision?.superseded_by_revision_id === null &&
-    integrityDigest !== null &&
-    checksQuery.isSuccess &&
-    !checksQuery.data.some(
-      (result) => result.revision_integrity_digest === integrityDigest,
-    )
-
-  useEffect(() => {
-    if (!needsChecks || autoRanChecks.current === revisionId) return
-    autoRanChecks.current = revisionId
-    void runDefaultRevisionChecks(reviewsDataClient, revisionId)
-      .catch(() => undefined)
-      .then(() =>
-        queryClient.invalidateQueries({
-          queryKey: reviewCheckQueryKeys.resultsForRevision(revisionId),
-        }),
-      )
-  }, [needsChecks, revisionId, queryClient])
-
-  const checksGate = reviewChecksGate(
-    checksQuery.isSuccess ? checksQuery.data : null,
-    integrityDigest,
-  )
-
-  const nextStepNames = useUserNames(
-    [
-      ...(submission?.assigned_reviewer_user_ids ?? []).filter(
-        (id) => id !== currentUserId,
-      ),
-      ...(submission ? [submission.submitted_by_user_id] : []),
-    ],
-    { id: currentUserId, name: currentUserName },
-  )
-
-  const nextStep = reviewNextStep({
-    state: submission?.state ?? null,
-    superseded: Boolean(revision?.superseded_by_revision_id),
-    locked: isLocked,
-    isSubmitter: submission?.submitted_by_user_id === currentUserId,
-    isAssignedReviewer:
-      submission?.assigned_reviewer_user_ids.includes(currentUserId) ?? false,
-    hasSigned: signatures.some((sig) => sig.signer_user_id === currentUserId),
-    reviewerNames: (submission?.assigned_reviewer_user_ids ?? [])
-      .filter((id) => id !== currentUserId)
-      .map(
-        (id) =>
-          nextStepNames.names[id] ?? t('projects.revisionPage.aColleague'),
-      ),
-    submitterName: submission
-      ? (nextStepNames.names[submission.submitted_by_user_id] ?? null)
-      : null,
-  })
-
-  const permissionDenied =
-    (revisionQuery.error instanceof DataClientError &&
-      (revisionQuery.error.code === 'permission_denied' ||
-        revisionQuery.error.code === 'unauthenticated')) ||
-    (submissionQuery.error instanceof DataClientError &&
-      submissionQuery.error.code === 'permission_denied')
-
-  const beforeEnvelope = useMemo(() => {
-    if (!comparisonRevisionQuery.data) return null
-
-    return toCanonicalEnvelope(comparisonRevisionQuery.data)
-  }, [comparisonRevisionQuery.data])
-
-  const afterEnvelope = useMemo(() => {
-    if (!revision) return null
-
-    return toCanonicalEnvelope(revision)
-  }, [revision])
-
-  const preSign = useMemo<PreSignInput | null>(() => {
-    if (!afterEnvelope) return null
-
-    const diff = beforeEnvelope
-      ? diffRevisionEnvelopes(beforeEnvelope, afterEnvelope)
-      : null
-
-    return { review: buildPreSignReview(afterEnvelope, diff), diff }
-  }, [afterEnvelope, beforeEnvelope])
-
-  function stayOnPage(patch: Partial<WorkspaceSearch>) {
-    void navigate({
-      to: '/review/$revisionId',
-      params: { revisionId },
-      search: { ...search, ...patch, tab: undefined },
-      replace: true,
-    })
-  }
-
-  function navigateComparison(id: string | null) {
-    stayOnPage({ comparisonRevisionId: id ?? undefined })
-  }
-
-  const calculationLabel = useMemo(
-    () => calculationLabelResolver(afterEnvelope?.sheetEvidence),
-    [afterEnvelope],
-  )
-
-  const latestResult = latestCheckResult(
-    checksQuery.isSuccess ? checksQuery.data : null,
-    integrityDigest,
-  )
-
-  const findings = useMemo(
-    () => checkFindings(latestResult, calculationLabel),
-    [latestResult, calculationLabel],
-  )
-
-  const openNextReview = useOpenNextReview()
-
-  const openSigning = useCallback(() => setSigningOpen(true), [])
-
-  const approveAndSign = useApproveAndSign({
-    canReview: permission?.canReview === true,
-    state: submission?.state,
-    meanings: signing.meanings,
-    policy: signing.policy,
-    submissionId: submission?.id,
-    revisionId: revision?.id,
-    digest: integrityDigest,
-    onSigningOpenChange: setSigningOpen,
-    approve: async (input) => {
-      await runDecision('approve', input)
-    },
-  })
-
-  const loading =
-    revisionQuery.isLoading ||
-    submissionQuery.isLoading ||
-    (recordId !== null && recordsQuery.isLoading)
+  const Room = room ?? CollaborationRoom
 
   if (permissionDenied) {
     return (
@@ -747,114 +353,551 @@ function ReviewWorkspace() {
     )
   }
 
-  const headerLifecycle = deriveReviewLifecycle({
-    submissionState: submission?.state ?? null,
-    lockedAt: record?.locked_at ?? null,
-    lockedByRevisionId: record?.locked_by_revision_id ?? null,
-    viewedRevisionId: revision?.id ?? null,
-    supersededByRevisionId: revision?.superseded_by_revision_id ?? null,
-  })
-
-  const authorName = submission
-    ? (nextStepNames.names[submission.submitted_by_user_id] ?? null)
-    : null
-
-  const round = revision
-    ? revisionOptions.filter(
-        (option) =>
-          Date.parse(option.created_at) <= Date.parse(revision.created_at),
-      ).length
-    : 0
-
-  const comparableOptions = revisionOptions.filter(
-    (option) => option.id !== revisionId,
+  const menuItems = (
+    <ReviewMenuItems
+      comparableOptions={comparableOptions}
+      effectiveComparisonId={effectiveComparisonId}
+      canComment={canComment}
+      revision={revision}
+      recordId={recordId}
+      onCompare={navigateComparison}
+      onComment={() => startComment({ targetKind: 'revision', target: {} })}
+      onDetails={() => setDetailsOpen(true)}
+      onHistory={() => setHistoryOpen(true)}
+    />
   )
 
-  const canComment = canCommentOnRevision({
-    canReview: permission?.canReview === true,
-    canWithdraw: permission?.canWithdraw === true,
-    state: submission?.state ?? '',
-  })
+  const draftList = <ReviewDraftList drafts={commentDrafts.drafts} />
 
-  const checksState: ReviewChecksState =
-    checksGate === 'passed'
-      ? 'passed'
-      : checksGate === 'running'
-        ? 'running'
-        : checksGate === 'failed'
-          ? 'failed'
-          : 'unknown'
+  const actions =
+    submission && permission ? (
+      <ReviewBarActions
+        approvedAwaitingSignature={approvedAwaitingSignature}
+        signRequested={signRequested}
+        onSigning={openSigning}
+        menuItems={menuItems}
+        draftList={draftList}
+        submission={submission}
+        permission={permission}
+        integrityDigest={integrityDigest}
+        draftCommentCount={commentDrafts.count}
+        approveBlockedReason={checksGateReason(checksGate)}
+        onApproveAndSign={approveAndSign.onApproveAndSign}
+        openDecision={search.decide}
+        openRequest={requestChangesAsk}
+        onAfterDecision={afterDecision}
+      />
+    ) : null
 
-  const shownFindings = checksState === 'failed' ? findings : []
+  const renderBlockNote = (blockId: string) => (
+    <BlockFindingsNote
+      blockId={blockId}
+      findings={shownFindings}
+      canRequest={
+        permission?.canReview === true && submission?.state === 'submitted'
+      }
+      onRequest={(text) => {
+        commentDrafts.addDraft({
+          targetKind: 'block',
+          target: { blockId },
+          body: text,
+        })
+        setRequestChangesAsk((count) => count + 1)
+      }}
+    />
+  )
 
-  const hasMargin =
-    (commentsQuery.data?.length ?? 0) > 0 ||
-    commentDrafts.count > 0 ||
-    commentAnchor !== null
+  const unplacedFindings = shownFindings.filter(
+    (finding) =>
+      finding.blockId === null ||
+      !afterEnvelope?.sheetEvidence?.some(
+        (evidence) => evidence.blockId === finding.blockId,
+      ),
+  )
 
-  function startComment(requested: ReviewCommentTarget) {
-    const canSuggest =
-      permission?.canReview === true && submission?.state === 'submitted'
+  return (
+    <Room roomId={collaborationRoomId}>
+      <RouteShell>
+        <div className="flex h-full min-w-0 flex-1 flex-col">
+          <ReviewWorkspaceBar
+            record={record}
+            authorName={authorName}
+            round={round}
+            checksState={checksState}
+            shownFindings={shownFindings}
+            marks={marks}
+            setMarks={setMarks}
+            effectiveComparisonId={effectiveComparisonId}
+            commentDrafts={commentDrafts}
+            actions={actions}
+            submission={submission}
+            revision={revision}
+            project={project}
+            permission={permission}
+            isLocked={isLocked}
+            recordId={recordId}
+          />
 
-    const anchor =
-      requested.suggest && !canSuggest
-        ? { targetKind: requested.targetKind, target: requested.target }
-        : requested
+          <ReviewWorkspaceBody
+            submission={submission}
+            permission={permission}
+            nextStep={nextStep}
+            openCommentCount={openCommentCount}
+            returnedByName={returnedByName}
+            latestReturn={latestReturn}
+            recordId={recordId}
+            onStayOnPage={handleStayOnPage}
+            commentsQuery={commentsQuery}
+            unplacedFindings={unplacedFindings}
+            commentDrafts={commentDrafts}
+            setRequestChangesAsk={setRequestChangesAsk}
+            beforeEnvelope={beforeEnvelope}
+            afterEnvelope={afterEnvelope}
+            revisionOptions={revisionOptions}
+            revisionId={revisionId}
+            effectiveComparisonId={effectiveComparisonId}
+            marks={marks}
+            search={search}
+            canComment={canComment}
+            startComment={startComment}
+            renderBlockNote={renderBlockNote}
+            hasMargin={hasMargin}
+            revision={revision}
+            currentUserId={currentUserId}
+            currentUserName={currentUserName}
+            commentsPanelRef={commentsPanelRef}
+            commentAnchor={commentAnchor}
+            setCommentSelection={setCommentSelection}
+          />
 
-    setCommentSelection({ revisionId, anchor })
-    requestAnimationFrame(() => {
-      commentsPanelRef.current
-        ?.querySelector<HTMLTextAreaElement>('textarea')
-        ?.focus()
-    })
-  }
+          <ReviewWorkspaceOverlays
+            submission={submission}
+            revision={revision}
+            preSign={preSign}
+            record={record}
+            signatures={signatures}
+            integrityDigest={integrityDigest}
+            currentUserId={currentUserId}
+            currentUserName={currentUserName}
+            signingOpen={signingOpen}
+            approveAndSign={approveAndSign}
+            openNextReview={openNextReview}
+            revisionId={revisionId}
+            detailsOpen={detailsOpen}
+            setDetailsOpen={setDetailsOpen}
+            historyOpen={historyOpen}
+            setHistoryOpen={setHistoryOpen}
+            timelineQuery={timelineQuery}
+            decisions={decisions}
+            revisionOptions={revisionOptions}
+            headerLifecycle={headerLifecycle}
+            loading={loading}
+            isLocked={isLocked}
+            recordId={recordId}
+            queryClient={queryClient}
+          />
+        </div>
+      </RouteShell>
+    </Room>
+  )
+}
 
-  async function afterDecision(
-    kind: ReviewDecisionKind,
-    input: ReviewDecisionInput,
-  ) {
-    if (!submission || !revision) return
+function ReviewWorkspaceBar({
+  record,
+  authorName,
+  round,
+  checksState,
+  shownFindings,
+  marks,
+  setMarks,
+  effectiveComparisonId,
+  commentDrafts,
+  actions,
+  submission,
+  revision,
+  project,
+  permission,
+  isLocked,
+  recordId,
+}: {
+  record: {
+    title?: string
+    identifier?: string
+    locked_at?: string | null
+    locked_by_revision_id?: string | null
+  } | null
+  authorName: string | null
+  round: number
+  checksState: ReviewChecksState
+  shownFindings: ReturnType<typeof checkFindings>
+  marks: boolean
+  setMarks: (marks: boolean) => void
+  effectiveComparisonId: string | null
+  commentDrafts: ReturnType<typeof useReviewCommentDrafts>
+  actions: ReactNode
+  submission: ReviewSubmissionWire | null
+  revision: RevisionWire | null
+  project: { title?: string } | undefined
+  permission: ReturnType<typeof deriveReviewActionPermission> | null
+  isLocked: boolean
+  recordId: string | null
+}) {
+  return (
+    <>
+      <ReviewBar
+        title={record?.title ?? t('projects.revisionPage.header.untitled')}
+        identifier={record?.identifier ?? null}
+        authorName={authorName}
+        roundLabel={
+          round > 1
+            ? t('projects.reviewRoom.round', { round })
+            : round === 1
+              ? t('projects.reviewRoom.firstSubmission')
+              : null
+        }
+        checks={{
+          state: checksState,
+          count: Math.max(1, shownFindings.length),
+          authorName: authorName ?? t('projects.reviewNextStep.theAuthor'),
+        }}
+        onShowFinding={() =>
+          document
+            .querySelector('[data-check-finding]')
+            ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }
+        marks={marks}
+        onMarksChange={setMarks}
+        canCompare={effectiveComparisonId !== null}
+        draftCount={commentDrafts.count}
+        actions={actions}
+      />
 
-    if (kind === 'request_changes' && commentDrafts.count > 0) {
-      await returnWithDraftComments(reviewsDataClient, {
-        revisionId: revision.id,
-        drafts: commentDrafts.drafts,
-        decision: input,
-      })
-      commentDrafts.clear()
-      await queryClient.invalidateQueries({
-        queryKey: commentsQueryKeys.forRevision(revisionId),
-      })
-    } else {
-      await runDecision(kind, input)
-    }
+      <WorkspaceHeader
+        embedded
+        submission={submission}
+        record={record}
+        projectTitle={project?.title ?? null}
+        revision={revision}
+        permission={permission}
+        isLocked={isLocked}
+        lockedAt={record?.locked_at ?? null}
+        lockedByRevisionId={record?.locked_by_revision_id ?? null}
+        recordId={recordId}
+      />
+    </>
+  )
+}
 
-    await queryClient.invalidateQueries({
-      queryKey: reviewWorkspaceQueryKeys.decisions(submission.id),
-    })
-    await queryClient.invalidateQueries({
-      queryKey: reviewWorkspaceQueryKeys.submissionForRevision(revision.id),
-    })
+function ReviewWorkspaceBody({
+  submission,
+  permission,
+  nextStep,
+  openCommentCount,
+  returnedByName,
+  latestReturn,
+  recordId,
+  onStayOnPage,
+  commentsQuery,
+  unplacedFindings,
+  commentDrafts,
+  setRequestChangesAsk,
+  beforeEnvelope,
+  afterEnvelope,
+  revisionOptions,
+  revisionId,
+  effectiveComparisonId,
+  marks,
+  search,
+  canComment,
+  startComment,
+  renderBlockNote,
+  hasMargin,
+  revision,
+  currentUserId,
+  currentUserName,
+  commentsPanelRef,
+  commentAnchor,
+  setCommentSelection,
+}: {
+  submission: ReviewSubmissionWire | null
+  permission: ReturnType<typeof deriveReviewActionPermission> | null
+  nextStep: ReturnType<typeof reviewNextStep>
+  openCommentCount: number
+  returnedByName: string | null
+  latestReturn: ReviewDecisionWire | null
+  recordId: string | null
+  onStayOnPage: (patch: Partial<WorkspaceSearch>) => void
+  commentsQuery: ReturnType<typeof useReviewWorkspaceState>['commentsQuery']
+  unplacedFindings: ReturnType<typeof checkFindings>
+  commentDrafts: ReturnType<typeof useReviewCommentDrafts>
+  setRequestChangesAsk: React.Dispatch<React.SetStateAction<number>>
+  beforeEnvelope: CanonicalRevisionEnvelope | null
+  afterEnvelope: CanonicalRevisionEnvelope | null
+  revisionOptions: RevisionOptionWire[]
+  revisionId: string
+  effectiveComparisonId: string | null
+  marks: boolean
+  search: WorkspaceSearch
+  canComment: boolean
+  startComment: (target: ReviewCommentTarget) => void
+  renderBlockNote: (blockId: string) => ReactNode
+  hasMargin: boolean
+  revision: RevisionWire | null
+  currentUserId: string
+  currentUserName: string
+  commentsPanelRef: React.RefObject<HTMLDivElement | null>
+  commentAnchor: ReviewCommentTarget | null
+  setCommentSelection: (
+    value: { revisionId: string; anchor: ReviewCommentTarget } | null,
+  ) => void
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-col gap-3 px-4 pt-3 md:px-6">
+        {submission &&
+        !(submission.state === 'submitted' && permission?.canReview) ? (
+          <ReviewNextStepPanel step={nextStep} />
+        ) : null}
 
-    if (kind === 'request_changes' || kind === 'reject') {
-      void openNextReview({
-        revisionId,
-        decision: kind === 'reject' ? 'rejected' : 'returned',
-        identifier: record?.identifier ?? null,
-      })
-    }
-  }
+        {submission?.state === 'returned' ? (
+          <ReturnedCommentsBanner
+            openCommentCount={openCommentCount}
+            returnedByName={returnedByName}
+            returnedAt={latestReturn?.created_at ?? null}
+            recordId={recordId}
+            onGoToComment={() => {
+              const firstOpen = groupCommentsIntoThreads(
+                commentsQuery.data ?? [],
+              ).find((thread) => threadState(thread) === 'open')
 
-  const approvedAwaitingSignature =
-    submission?.state === 'approved' && !isLocked && signing.meanings.length > 0
+              onStayOnPage({ commentId: firstOpen?.root.id })
+            }}
+          />
+        ) : null}
 
-  const signRequested =
-    Boolean(search.signatureMeaning) &&
-    submission?.state === 'submitted' &&
-    !isLocked &&
-    signing.meanings.length > 0
+        {unplacedFindings.length > 0 ? (
+          <div className="flex flex-col gap-1.5" data-check-finding="record">
+            {unplacedFindings.map((finding) => (
+              <FindingNote
+                key={finding.id}
+                text={finding.text}
+                onRequest={
+                  permission?.canReview === true &&
+                  submission?.state === 'submitted'
+                    ? () => {
+                        commentDrafts.addDraft({
+                          targetKind: 'revision',
+                          target: {},
+                          body: finding.text,
+                        })
+                        setRequestChangesAsk((count) => count + 1)
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
 
-  const menuItems = (
+      <div className="flex min-w-0 flex-1 gap-8 px-4 py-4 md:px-6 lg:pl-14 max-lg:flex-col">
+        <div className="min-w-0 flex-1">
+          <ReviewDocument
+            beforeEnvelope={beforeEnvelope}
+            afterEnvelope={afterEnvelope}
+            revisionOptions={revisionOptions}
+            currentRevisionId={revisionId}
+            effectiveComparisonId={effectiveComparisonId}
+            marks={marks && effectiveComparisonId !== null}
+            recordId={recordId}
+            revisionComments={commentsQuery.data ?? []}
+            focusCommentId={search.commentId}
+            onOpenComment={(commentId) => onStayOnPage({ commentId })}
+            onCommentTarget={canComment ? startComment : undefined}
+            renderBlockNote={renderBlockNote}
+          />
+        </div>
+
+        {hasMargin && submission && revision ? (
+          <ReviewMargin
+            ref={commentsPanelRef}
+            revisionId={revisionId}
+            focusCommentId={search.commentId}
+            commentAnchor={commentAnchor}
+            onCancelAnchor={() => setCommentSelection(null)}
+            currentUserId={currentUserId}
+            currentUserName={currentUserName}
+            canComment={canComment}
+            drafts={commentDrafts}
+            canDraft={
+              permission?.canReview === true && submission.state === 'submitted'
+            }
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function ReviewWorkspaceOverlays({
+  submission,
+  revision,
+  preSign,
+  record,
+  signatures,
+  integrityDigest,
+  currentUserId,
+  currentUserName,
+  signingOpen,
+  approveAndSign,
+  openNextReview,
+  revisionId,
+  detailsOpen,
+  setDetailsOpen,
+  historyOpen,
+  setHistoryOpen,
+  timelineQuery,
+  decisions,
+  revisionOptions,
+  headerLifecycle,
+  loading,
+  isLocked,
+  recordId,
+  queryClient,
+}: {
+  submission: ReviewSubmissionWire | null
+  revision: RevisionWire | null
+  preSign: PreSignInput | null
+  record: { project_id?: string | null; identifier?: string } | null
+  signatures: SignatureWire[]
+  integrityDigest: string | null
+  currentUserId: string
+  currentUserName: string
+  signingOpen: boolean
+  approveAndSign: ReturnType<typeof useApproveAndSign>
+  openNextReview: ReturnType<typeof useOpenNextReview>
+  revisionId: string
+  detailsOpen: boolean
+  setDetailsOpen: (open: boolean) => void
+  historyOpen: boolean
+  setHistoryOpen: (open: boolean) => void
+  timelineQuery: ReturnType<typeof useReviewWorkspaceState>['timelineQuery']
+  decisions: ReviewDecisionWire[]
+  revisionOptions: RevisionOptionWire[]
+  headerLifecycle: ReturnType<typeof deriveReviewLifecycle>
+  loading: boolean
+  isLocked: boolean
+  recordId: string | null
+  queryClient: ReturnType<typeof useQueryClient>
+}) {
+  return (
+    <>
+      {submission && revision ? (
+        <SignaturePanel
+          dialogOnly
+          preSign={preSign}
+          submission={submission}
+          revision={revision}
+          projectId={record?.project_id ?? null}
+          signatures={signatures}
+          integrityDigest={integrityDigest}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
+          open={signingOpen}
+          onOpenChange={approveAndSign.onOpenChange}
+          approveFirst={approveAndSign.approveFirst}
+          onApprovedAndSigned={() =>
+            void openNextReview({
+              revisionId,
+              decision: 'approved',
+              identifier: record?.identifier ?? null,
+            })
+          }
+        />
+      ) : null}
+
+      <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <SheetContent title={t('projects.reviewRoom.detailsTitle')}>
+          <ReviewInspector
+            revision={revision}
+            submission={submission}
+            record={record}
+            decisions={decisions}
+            signatures={signatures}
+            currentUserId={currentUserId}
+            currentUserName={currentUserName}
+            integrityDigest={integrityDigest}
+            loading={loading}
+            isLocked={isLocked}
+            recordId={recordId}
+            revisionOptions={revisionOptions}
+            lifecycleStatus={headerLifecycle.status}
+            onAfterAmendment={async () => {
+              await queryClient.invalidateQueries({
+                queryKey: reviewWorkspaceQueryKeys.revision(revisionId),
+              })
+              await queryClient.invalidateQueries({
+                queryKey: reviewQueryKeys.recordsForReviews(
+                  recordId ? [recordId] : [],
+                ),
+              })
+
+              if (recordId) {
+                await queryClient.invalidateQueries({
+                  queryKey: sign002QueryKeys.timeline(recordId),
+                })
+              }
+            }}
+          />
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent
+          title={t('projects.reviewRoom.historyTitle')}
+          className="lg:w-[480px]"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <RecordHistoryTimeline
+              events={timelineQuery.data ?? []}
+              loading={timelineQuery.isLoading}
+              error={timelineQuery.error}
+              revisionId={revision?.id ?? null}
+              integrityDigest={revision?.integrity_digest ?? null}
+              currentUserId={currentUserId}
+              currentUserName={currentUserName}
+              onRefresh={() => void timelineQuery.refetch()}
+              refreshing={timelineQuery.isFetching && !timelineQuery.isLoading}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+function ReviewMenuItems({
+  comparableOptions,
+  effectiveComparisonId,
+  canComment,
+  revision,
+  recordId,
+  onCompare,
+  onComment,
+  onDetails,
+  onHistory,
+}: {
+  comparableOptions: RevisionOptionWire[]
+  effectiveComparisonId: string | null
+  canComment: boolean
+  revision: RevisionWire | null
+  recordId: string | null
+  onCompare: (id: string | null) => void
+  onComment: () => void
+  onDetails: () => void
+  onHistory: () => void
+}) {
+  return (
     <>
       {comparableOptions.length > 0 ? (
         <>
@@ -864,7 +907,7 @@ function ReviewWorkspace() {
             </DropdownMenuLabel>
             <DropdownMenuItem
               hint={effectiveComparisonId === null ? '✓' : undefined}
-              onClick={() => navigateComparison(null)}
+              onClick={() => onCompare(null)}
             >
               {t('projects.reviewRoom.menu.noEarlier')}
             </DropdownMenuItem>
@@ -872,7 +915,7 @@ function ReviewWorkspace() {
               <DropdownMenuItem
                 key={option.id}
                 hint={effectiveComparisonId === option.id ? '✓' : undefined}
-                onClick={() => navigateComparison(option.id)}
+                onClick={() => onCompare(option.id)}
               >
                 {formatDate(option.created_at)} ·{' '}
                 {revisionReasonLabel(option.reason)}
@@ -883,23 +926,25 @@ function ReviewWorkspace() {
         </>
       ) : null}
       {canComment ? (
-        <DropdownMenuItem
-          icon="comment"
-          onClick={() => startComment({ targetKind: 'revision', target: {} })}
-        >
+        <DropdownMenuItem icon="comment" onClick={onComment}>
           {t('projects.reviewRoom.commentOnWhole')}
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem icon="info" onClick={() => setDetailsOpen(true)}>
+      <DropdownMenuItem icon="info" onClick={onDetails}>
         {t('projects.reviewRoom.menu.details')}
       </DropdownMenuItem>
-      <DropdownMenuItem icon="clock" onClick={() => setHistoryOpen(true)}>
+      <DropdownMenuItem icon="clock" onClick={onHistory}>
         {t('projects.reviewRoom.menu.history')}
       </DropdownMenuItem>
       {revision ? (
         <DropdownMenuLinkItem
           icon="download"
-          render={<a href={`/api/export/revision/${revision.id}/package`} />}
+          render={
+            <a
+              href={`/api/export/revision/${revision.id}/package`}
+              aria-label={t('projects.reviewRoom.menu.evidence')}
+            />
+          }
         >
           {t('projects.reviewRoom.menu.evidence')}
         </DropdownMenuLinkItem>
@@ -914,317 +959,271 @@ function ReviewWorkspace() {
       ) : null}
     </>
   )
+}
 
-  const draftList =
-    commentDrafts.drafts.length > 0 ? (
-      <div className="mx-5 mt-1 flex flex-col gap-2 text-label">
-        <p className="m-0 font-medium text-fg-muted">
-          {t('projects.reviewRoom.goesWithIt')}
-        </p>
-        <ul className="m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-y-auto p-0">
-          {commentDrafts.drafts.map((draft) => (
-            <li
-              key={draft.id}
-              className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-muted/40 px-3 py-2"
-            >
-              <span className="line-clamp-2 text-fg">{draft.body}</span>
-              <span className="text-fg-muted">{commentTargetLabel(draft)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ) : null
-
-  const actions =
-    submission && permission ? (
-      <>
-        {approvedAwaitingSignature ? (
-          <Button variant="primary" onClick={openSigning}>
-            <Icon name="edit" size={14} aria-hidden />
-            {t('projects.revisionPage.signing.signNow')}
-          </Button>
-        ) : signRequested ? (
-          <Button variant="primary" onClick={openSigning}>
-            <Icon name="edit" size={14} aria-hidden />
-            {t('projects.signDialog.trigger')}
-          </Button>
-        ) : null}
-        <ActionButtons
-          layout="bar"
-          menuItems={menuItems}
-          draftList={draftList}
-          submission={submission}
-          permission={permission}
-          integrityDigest={integrityDigest}
-          draftCommentCount={commentDrafts.count}
-          approveBlockedReason={checksGateReason(checksGate)}
-          onApprovedForSigning={openSigning}
-          onApproveAndSign={approveAndSign.onApproveAndSign}
-          openDecision={search.decide}
-          openRequest={requestChangesAsk}
-          onAfterDecision={afterDecision}
-        />
-      </>
-    ) : null
-
-  const renderBlockNote = (blockId: string) => {
-    const here = shownFindings.filter((finding) => finding.blockId === blockId)
-
-    if (here.length === 0) return null
-
-    return (
-      <div className="mt-2 flex flex-col gap-1.5" data-check-finding={blockId}>
-        {here.map((finding) => (
-          <FindingNote
-            key={finding.id}
-            text={finding.text}
-            onRequest={
-              permission?.canReview === true &&
-              submission?.state === 'submitted'
-                ? () => {
-                    commentDrafts.addDraft({
-                      targetKind: 'block',
-                      target: { blockId },
-                      body: finding.text,
-                    })
-                    setRequestChangesAsk((count) => count + 1)
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </div>
-    )
-  }
-
-  const unplacedFindings = shownFindings.filter(
-    (finding) =>
-      finding.blockId === null ||
-      !afterEnvelope?.sheetEvidence?.some(
-        (evidence) => evidence.blockId === finding.blockId,
-      ),
-  )
+function ReviewDraftList({ drafts }: { drafts: ReviewCommentDraft[] }) {
+  if (drafts.length === 0) return null
 
   return (
-    <CollaborationRoom roomId={collaborationRoomId}>
-      <RouteShell>
-        <div className="flex h-full min-w-0 flex-1 flex-col">
-          <ReviewBar
-            title={record?.title ?? t('projects.revisionPage.header.untitled')}
-            identifier={record?.identifier ?? null}
-            authorName={authorName}
-            roundLabel={
-              round > 1
-                ? t('projects.reviewRoom.round', { round })
-                : round === 1
-                  ? t('projects.reviewRoom.firstSubmission')
-                  : null
-            }
-            checks={{
-              state: checksState,
-              count: Math.max(1, shownFindings.length),
-              authorName: authorName ?? t('projects.reviewNextStep.theAuthor'),
-            }}
-            onShowFinding={() =>
-              document
-                .querySelector('[data-check-finding]')
-                ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-            }
-            marks={marks}
-            onMarksChange={setMarks}
-            canCompare={effectiveComparisonId !== null}
-            draftCount={commentDrafts.count}
-            actions={actions}
-          />
-
-          <WorkspaceHeader
-            embedded
-            submission={submission}
-            record={record}
-            projectTitle={project?.title ?? null}
-            revision={revision}
-            permission={permission}
-            isLocked={isLocked}
-            lockedAt={record?.locked_at ?? null}
-            lockedByRevisionId={record?.locked_by_revision_id ?? null}
-            recordId={recordId}
-          />
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="flex flex-col gap-3 px-4 pt-3 md:px-6">
-              {submission &&
-              !(submission.state === 'submitted' && permission?.canReview) ? (
-                <ReviewNextStepPanel step={nextStep} />
-              ) : null}
-
-              {submission?.state === 'returned' ? (
-                <ReturnedCommentsBanner
-                  openCommentCount={openCommentCount}
-                  returnedByName={returnedByName}
-                  returnedAt={latestReturn?.created_at ?? null}
-                  recordId={recordId}
-                  onGoToComment={() => {
-                    const firstOpen = groupCommentsIntoThreads(
-                      commentsQuery.data ?? [],
-                    ).find((thread) => threadState(thread) === 'open')
-
-                    stayOnPage({ commentId: firstOpen?.root.id })
-                  }}
-                />
-              ) : null}
-
-              {unplacedFindings.length > 0 ? (
-                <div
-                  className="flex flex-col gap-1.5"
-                  data-check-finding="record"
-                >
-                  {unplacedFindings.map((finding) => (
-                    <FindingNote
-                      key={finding.id}
-                      text={finding.text}
-                      onRequest={
-                        permission?.canReview === true &&
-                        submission?.state === 'submitted'
-                          ? () => {
-                              commentDrafts.addDraft({
-                                targetKind: 'revision',
-                                target: {},
-                                body: finding.text,
-                              })
-                              setRequestChangesAsk((count) => count + 1)
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="flex min-w-0 flex-1 gap-8 px-4 py-4 md:px-6 lg:pl-14 max-lg:flex-col">
-              <div className="min-w-0 flex-1">
-                <ReviewDocument
-                  beforeEnvelope={beforeEnvelope}
-                  afterEnvelope={afterEnvelope}
-                  revisionOptions={revisionOptions}
-                  currentRevisionId={revisionId}
-                  effectiveComparisonId={effectiveComparisonId}
-                  marks={marks && effectiveComparisonId !== null}
-                  recordId={recordId}
-                  revisionComments={commentsQuery.data ?? []}
-                  focusCommentId={search.commentId}
-                  onOpenComment={(commentId) => stayOnPage({ commentId })}
-                  onCommentTarget={canComment ? startComment : undefined}
-                  renderBlockNote={renderBlockNote}
-                />
-              </div>
-
-              {hasMargin && submission && revision ? (
-                <ReviewMargin
-                  ref={commentsPanelRef}
-                  revisionId={revisionId}
-                  focusCommentId={search.commentId}
-                  commentAnchor={commentAnchor}
-                  onCancelAnchor={() => setCommentSelection(null)}
-                  currentUserId={currentUserId}
-                  currentUserName={currentUserName}
-                  canComment={canComment}
-                  drafts={commentDrafts}
-                  canDraft={
-                    permission?.canReview === true &&
-                    submission.state === 'submitted'
-                  }
-                />
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        {/* The signing dialog lives here, once, whichever way it is opened. */}
-        {submission && revision ? (
-          <SignaturePanel
-            dialogOnly
-            preSign={preSign}
-            submission={submission}
-            revision={revision}
-            projectId={record?.project_id ?? null}
-            signatures={signatures}
-            integrityDigest={integrityDigest}
-            currentUserId={currentUserId}
-            currentUserName={currentUserName}
-            open={signingOpen}
-            onOpenChange={approveAndSign.onOpenChange}
-            approveFirst={approveAndSign.approveFirst}
-            onApprovedAndSigned={() =>
-              void openNextReview({
-                revisionId,
-                decision: 'approved',
-                identifier: record?.identifier ?? null,
-              })
-            }
-          />
-        ) : null}
-
-        <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
-          <SheetContent title={t('projects.reviewRoom.detailsTitle')}>
-            <ReviewInspector
-              revision={revision}
-              submission={submission}
-              record={record}
-              decisions={decisions}
-              signatures={signatures}
-              currentUserId={currentUserId}
-              currentUserName={currentUserName}
-              integrityDigest={integrityDigest}
-              loading={loading}
-              isLocked={isLocked}
-              recordId={recordId}
-              revisionOptions={revisionOptions}
-              lifecycleStatus={headerLifecycle.status}
-              onAfterAmendment={async () => {
-                await queryClient.invalidateQueries({
-                  queryKey: reviewWorkspaceQueryKeys.revision(revisionId),
-                })
-                await queryClient.invalidateQueries({
-                  queryKey: reviewQueryKeys.recordsForReviews(
-                    recordId ? [recordId] : [],
-                  ),
-                })
-
-                if (recordId) {
-                  await queryClient.invalidateQueries({
-                    queryKey: sign002QueryKeys.timeline(recordId),
-                  })
-                }
-              }}
-            />
-          </SheetContent>
-        </Sheet>
-
-        <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-          <SheetContent
-            title={t('projects.reviewRoom.historyTitle')}
-            className="lg:w-[480px]"
+    <div className="mx-5 mt-1 flex flex-col gap-2 text-label">
+      <p className="m-0 font-medium text-fg-muted">
+        {t('projects.reviewRoom.goesWithIt')}
+      </p>
+      <ul className="m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-y-auto p-0">
+        {drafts.map((draft) => (
+          <li
+            key={draft.id}
+            className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-muted/40 px-3 py-2"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <RecordHistoryTimeline
-                events={timelineQuery.data ?? []}
-                loading={timelineQuery.isLoading}
-                error={timelineQuery.error}
-                revisionId={revision?.id ?? null}
-                integrityDigest={revision?.integrity_digest ?? null}
-                currentUserId={currentUserId}
-                currentUserName={currentUserName}
-                onRefresh={() => void timelineQuery.refetch()}
-                refreshing={
-                  timelineQuery.isFetching && !timelineQuery.isLoading
-                }
-              />
-            </div>
-          </SheetContent>
-        </Sheet>
-      </RouteShell>
-    </CollaborationRoom>
+            <span className="line-clamp-2 text-fg">{draft.body}</span>
+            <span className="text-fg-muted">{commentTargetLabel(draft)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ReviewBarActions({
+  approvedAwaitingSignature,
+  signRequested,
+  onSigning,
+  menuItems,
+  draftList,
+  submission,
+  permission,
+  integrityDigest,
+  draftCommentCount,
+  approveBlockedReason,
+  onApproveAndSign,
+  openDecision,
+  openRequest,
+  onAfterDecision,
+}: {
+  approvedAwaitingSignature: boolean
+  signRequested: boolean
+  onSigning: () => void
+  menuItems: ReactNode
+  draftList: ReactNode
+  submission: ReviewSubmissionWire
+  permission: ReturnType<typeof deriveReviewActionPermission>
+  integrityDigest: string | null
+  draftCommentCount: number
+  approveBlockedReason: string | null
+  onApproveAndSign: (() => void) | undefined
+  openDecision?: ReviewDecisionKind
+  openRequest: number
+  onAfterDecision: (
+    kind: ReviewDecisionKind,
+    input: ReviewDecisionInput,
+  ) => Promise<void>
+}) {
+  return (
+    <>
+      {approvedAwaitingSignature ? (
+        <Button variant="primary" onClick={onSigning}>
+          <Icon name="edit" size={14} aria-hidden />
+          {t('projects.revisionPage.signing.signNow')}
+        </Button>
+      ) : signRequested ? (
+        <Button variant="primary" onClick={onSigning}>
+          <Icon name="edit" size={14} aria-hidden />
+          {t('projects.signDialog.trigger')}
+        </Button>
+      ) : null}
+      <ActionButtons
+        layout="bar"
+        menuItems={menuItems}
+        draftList={draftList}
+        submission={submission}
+        permission={permission}
+        integrityDigest={integrityDigest}
+        draftCommentCount={draftCommentCount}
+        approveBlockedReason={approveBlockedReason}
+        onApprovedForSigning={onSigning}
+        onApproveAndSign={onApproveAndSign}
+        openDecision={openDecision}
+        openRequest={openRequest}
+        onAfterDecision={onAfterDecision}
+      />
+    </>
+  )
+}
+
+function BlockFindingsNote({
+  blockId,
+  findings,
+  canRequest,
+  onRequest,
+}: {
+  blockId: string
+  findings: ReturnType<typeof checkFindings>
+  canRequest: boolean
+  onRequest: (text: string) => void
+}) {
+  const here = findings.filter((finding) => finding.blockId === blockId)
+
+  if (here.length === 0) return null
+
+  return (
+    <div className="mt-2 flex flex-col gap-1.5" data-check-finding={blockId}>
+      {here.map((finding) => (
+        <FindingNote
+          key={finding.id}
+          text={finding.text}
+          onRequest={canRequest ? () => onRequest(finding.text) : undefined}
+        />
+      ))}
+    </div>
+  )
+}
+
+function HeaderMeta({
+  lifecycle,
+  projectTitle,
+  record,
+  recordId,
+}: {
+  lifecycle: ReturnType<typeof deriveReviewLifecycle>
+  projectTitle: string | null
+  record: { identifier?: string; kind?: string } | null
+  recordId?: string | null
+}) {
+  return (
+    <>
+      <span className="text-fg">
+        <Status tone={toneByLifecycle[lifecycle.status]}>
+          {lifecycleVocabulary[lifecycle.status].label}
+        </Status>
+      </span>
+      {projectTitle ? <span>{projectTitle}</span> : null}
+      {recordId && record?.identifier ? (
+        <span className="max-md:hidden">
+          <ObjectLink
+            kind={record.kind === 'experiment' ? 'experiment' : 'record'}
+            id={recordId}
+            identifier={record.identifier}
+          />
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+function HeaderActions({
+  recordId,
+  revision,
+}: {
+  recordId?: string | null
+  revision: RevisionWire | null
+}) {
+  return (
+    <>
+      <PresenceStack className="justify-end" />
+      {recordId && revision ? (
+        <>
+          <Link
+            to="/records/$recordId"
+            params={{ recordId }}
+            className="text-body font-medium text-fg hover:underline"
+          >
+            {t('projects.revisionPage.header.openNotebook')}
+          </Link>
+          <Link
+            to="/evidence/$revisionId"
+            params={{ revisionId: revision.id }}
+            className="text-body text-fg-muted hover:underline"
+          >
+            {t('projects.revisionPage.header.viewEvidence')}
+          </Link>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+function LockNotice({
+  lockedByRevisionId,
+  lockedAt,
+}: {
+  lockedByRevisionId: string | null
+  lockedAt: string | null
+}) {
+  return (
+    <Notice icon="lock" role="status">
+      {lockedByRevisionId
+        ? rich('projects.revisionPage.header.lockedByRevision', {
+            id: (
+              <span className="font-mono">
+                {lockedByRevisionId.slice(0, 8)}
+              </span>
+            ),
+          })
+        : t('projects.revisionPage.header.lockedBy')}
+      {lockedAt ? (
+        <span className="ml-1 text-fg-muted">
+          {t('projects.revisionPage.header.lockedOn', {
+            date: formatDate(lockedAt),
+          })}
+        </span>
+      ) : null}
+    </Notice>
+  )
+}
+
+function WorkspaceNotices({
+  state,
+  isSuperseded,
+  isLocked,
+  submission,
+  noPermission,
+  lockedByRevisionId,
+  lockedAt,
+}: {
+  state: string | null
+  isSuperseded: boolean
+  isLocked: boolean
+  submission: ReviewSubmissionWire | null
+  noPermission: boolean
+  lockedByRevisionId: string | null
+  lockedAt: string | null
+}) {
+  const lockedOut = isLocked && !submission
+
+  const inactive =
+    state && state !== 'submitted' && state !== 'approved' && !isSuperseded
+
+  if (!lockedOut && !isSuperseded && !inactive && !noPermission) return null
+
+  return (
+    <div className="space-y-2 px-4 pt-3 md:px-6">
+      {lockedOut ? (
+        <LockNotice
+          lockedByRevisionId={lockedByRevisionId}
+          lockedAt={lockedAt}
+        />
+      ) : null}
+      {isSuperseded ? (
+        <Notice tone="warn" role="status">
+          {t('projects.revisionPage.header.superseded')}
+        </Notice>
+      ) : null}
+      {inactive ? (
+        <Notice role="status">
+          {t('projects.revisionPage.header.inactive', {
+            state: statusLabel(state).toLowerCase(),
+          })}
+        </Notice>
+      ) : null}
+      {noPermission ? (
+        <div
+          role="status"
+          className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+        >
+          {t('projects.revisionPage.header.noPermission')}
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -1268,11 +1267,6 @@ export function WorkspaceHeader({
     supersededByRevisionId: revision?.superseded_by_revision_id ?? null,
   })
 
-  const hasNotices =
-    (isLocked && !submission) ||
-    isSuperseded ||
-    (state && state !== 'submitted' && state !== 'approved')
-
   const noPermission =
     permission &&
     !permission.canReview &&
@@ -1294,103 +1288,26 @@ export function WorkspaceHeader({
           ]}
           title={record?.title ?? t('projects.revisionPage.header.untitled')}
           meta={
-            <>
-              <span className="text-fg">
-                <Status tone={toneByLifecycle[lifecycle.status]}>
-                  {lifecycleVocabulary[lifecycle.status].label}
-                </Status>
-              </span>
-              {projectTitle ? <span>{projectTitle}</span> : null}
-              {recordId && record?.identifier ? (
-                <span className="max-md:hidden">
-                  <ObjectLink
-                    kind={
-                      record.kind === 'experiment' ? 'experiment' : 'record'
-                    }
-                    id={recordId}
-                    identifier={record.identifier}
-                  />
-                </span>
-              ) : null}
-            </>
+            <HeaderMeta
+              lifecycle={lifecycle}
+              projectTitle={projectTitle}
+              record={record}
+              recordId={recordId}
+            />
           }
-          actions={
-            <>
-              {/* COLLAB-04: who else is reviewing right now. */}
-              <PresenceStack className="justify-end" />
-              {/* NOTE-04: from the submit flow's success state, the working
-                Notebook and the frozen evidence view must both stay reachable —
-                audit history (this review) is not the same as the snapshot. */}
-              {recordId && revision ? (
-                <>
-                  <Link
-                    to="/records/$recordId"
-                    params={{ recordId }}
-                    className="text-body font-medium text-fg hover:underline"
-                  >
-                    {t('projects.revisionPage.header.openNotebook')}
-                  </Link>
-                  <Link
-                    to="/evidence/$revisionId"
-                    params={{ revisionId: revision.id }}
-                    className="text-body text-fg-muted hover:underline"
-                  >
-                    {t('projects.revisionPage.header.viewEvidence')}
-                  </Link>
-                </>
-              ) : null}
-            </>
-          }
+          actions={<HeaderActions recordId={recordId} revision={revision} />}
           tabs={tabs}
         />
       )}
-      {hasNotices || noPermission ? (
-        <div className="space-y-2 px-4 pt-3 md:px-6">
-          {isLocked && !submission ? (
-            <Notice icon="lock" role="status">
-              {lockedByRevisionId
-                ? rich('projects.revisionPage.header.lockedByRevision', {
-                    id: (
-                      <span className="font-mono">
-                        {lockedByRevisionId.slice(0, 8)}
-                      </span>
-                    ),
-                  })
-                : t('projects.revisionPage.header.lockedBy')}
-              {lockedAt ? (
-                <span className="ml-1 text-fg-muted">
-                  {t('projects.revisionPage.header.lockedOn', {
-                    date: formatDate(lockedAt),
-                  })}
-                </span>
-              ) : null}
-            </Notice>
-          ) : null}
-          {isSuperseded ? (
-            <Notice tone="warn" role="status">
-              {t('projects.revisionPage.header.superseded')}
-            </Notice>
-          ) : null}
-          {state &&
-          state !== 'submitted' &&
-          state !== 'approved' &&
-          !isSuperseded ? (
-            <Notice role="status">
-              {t('projects.revisionPage.header.inactive', {
-                state: statusLabel(state).toLowerCase(),
-              })}
-            </Notice>
-          ) : null}
-          {noPermission ? (
-            <div
-              role="status"
-              className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
-            >
-              {t('projects.revisionPage.header.noPermission')}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      <WorkspaceNotices
+        state={state}
+        isSuperseded={isSuperseded}
+        isLocked={isLocked}
+        submission={submission}
+        noPermission={Boolean(noPermission)}
+        lockedByRevisionId={lockedByRevisionId}
+        lockedAt={lockedAt}
+      />
     </>
   )
 }
@@ -2037,51 +1954,11 @@ function ReviewInspector({
   )
 }
 
-async function runDecision(
-  kind: ReviewDecisionKind,
-  input: ReviewDecisionInput,
-) {
-  switch (kind) {
-    case 'request_changes':
-      return requestChangesOnReview(reviewsDataClient, input)
-    case 'reject':
-      return rejectReview(reviewsDataClient, input)
-    case 'approve':
-      return approveReview(reviewsDataClient, input)
-    case 'withdraw':
-      return withdrawReview(reviewsDataClient, input)
-  }
+export function ActionButtons(props: Parameters<typeof ActionButtonsState>[0]) {
+  return <ActionButtonsState key={props.openRequest ?? 0} {...props} />
 }
 
-export type ReviewChecksGate = 'passed' | 'running' | 'failed' | 'unknown'
-
-export function reviewChecksGate(
-  results: ReviewCheckResultWire[] | null,
-  integrityDigest: string | null,
-): ReviewChecksGate {
-  if (results === null || integrityDigest === null) return 'unknown'
-
-  const latest = [...results]
-    .filter((result) => result.revision_integrity_digest === integrityDigest)
-    .sort((a, b) => Date.parse(b.run_at) - Date.parse(a.run_at))
-    .at(0)
-
-  if (!latest) return 'running'
-
-  return latest.blocking_failure_count > 0 || latest.overall_status === 'fail'
-    ? 'failed'
-    : 'passed'
-}
-
-export function checksGateReason(gate: ReviewChecksGate): string | null {
-  if (gate === 'running') return t('projects.revisionPage.checks.gateRunning')
-
-  if (gate === 'failed') return t('projects.revisionPage.checks.gateFailed')
-
-  return null
-}
-
-export function ActionButtons({
+function ActionButtonsState({
   submission,
   permission,
   integrityDigest,
@@ -2123,7 +2000,7 @@ export function ActionButtons({
   const [note, setNote] = useState('')
 
   const [pendingKind, setPendingKind] = useState<ReviewDecisionKind | null>(
-    null,
+    openRequest > 0 ? 'request_changes' : null,
   )
 
   const openedFor = useRef<ReviewDecisionKind | null>(null)
@@ -2152,16 +2029,6 @@ export function ActionButtons({
     approveBlockedReason,
     onApproveAndSign,
   ])
-
-  const askedFor = useRef(0)
-  useEffect(() => {
-    if (openRequest === 0 || openRequest === askedFor.current) return
-    askedFor.current = openRequest
-
-    setNote('')
-
-    setPendingKind('request_changes')
-  }, [openRequest])
 
   const [submittingKind, setSubmittingKind] =
     useState<ReviewDecisionKind | null>(null)
@@ -2217,7 +2084,7 @@ export function ActionButtons({
       await onAfterDecision(kind, {
         submissionId: submission.id,
         note: note.trim() || undefined,
-        expectedRevisionDigest: integrityDigest!,
+        expectedRevisionDigest: integrityDigest ?? '',
       })
       setPendingKind(null)
       setNote('')
@@ -2230,12 +2097,7 @@ export function ActionButtons({
     }
   }
 
-  const reviewActions: {
-    kind: ReviewDecisionKind
-    label: string
-    variant: 'default' | 'secondary' | 'danger'
-    icon: IconName
-  }[] = [
+  const reviewActions: ReviewAction[] = [
     {
       kind: 'approve',
       label: t('projects.revisionPage.actions.approve'),
@@ -2260,137 +2122,235 @@ export function ActionButtons({
     },
   ]
 
-  if (layout === 'bar') {
-    const decisionDialog = (kind: ReviewDecisionKind, label: string) => (
-      <DecisionDialog
-        kind={kind}
-        label={label}
-        variant={kind === 'reject' ? 'danger' : 'secondary'}
-        icon="x"
-        trigger={false}
-        disabled={false}
-        draftCommentCount={kind === 'request_changes' ? draftCommentCount : 0}
-        draftList={kind === 'request_changes' ? draftList : undefined}
+  if (layout === 'bar')
+    return (
+      <ActionButtonsBar
+        permission={permission}
+        approveBlockedReason={approveBlockedReason}
+        onApproveAndSign={onApproveAndSign}
+        menuItems={menuItems}
+        draftCommentCount={draftCommentCount}
+        draftList={draftList}
         note={note}
         setNote={setNote}
-        open={pendingKind === kind}
-        error={pendingKind === kind ? error : null}
-        submitting={submittingKind === kind}
-        onOpen={() => setNote('')}
-        onConfirm={confirm}
-        onOpenChange={(open) => {
-          if (open) {
-            setPendingKind(kind)
-            setError(null)
-          } else if (submittingKind === null && pendingKind === kind) {
-            setPendingKind(null)
-          }
-        }}
+        pendingKind={pendingKind}
+        setPendingKind={setPendingKind}
+        submittingKind={submittingKind}
+        error={error}
+        setError={setError}
+        confirm={confirm}
       />
     )
 
-    return (
-      <>
-        {permission.canReview ? (
-          <>
+  return (
+    <ActionButtonsPanel
+      reviewActions={reviewActions}
+      permission={permission}
+      approveBlockedReason={approveBlockedReason}
+      onApproveAndSign={onApproveAndSign}
+      draftCommentCount={draftCommentCount}
+      note={note}
+      setNote={setNote}
+      pendingKind={pendingKind}
+      setPendingKind={setPendingKind}
+      submittingKind={submittingKind}
+      error={error}
+      setError={setError}
+      confirm={confirm}
+    />
+  )
+}
+
+type ReviewAction = {
+  kind: ReviewDecisionKind
+  label: string
+  variant: 'default' | 'secondary' | 'danger'
+  icon: IconName
+}
+
+type DecisionStateProps = {
+  note: string
+  setNote: (note: string) => void
+  pendingKind: ReviewDecisionKind | null
+  setPendingKind: (kind: ReviewDecisionKind | null) => void
+  submittingKind: ReviewDecisionKind | null
+  error: string | null
+  setError: (error: string | null) => void
+  confirm: () => void
+}
+
+function ActionButtonsBar({
+  permission,
+  approveBlockedReason,
+  onApproveAndSign,
+  menuItems,
+  draftCommentCount,
+  draftList,
+  note,
+  setNote,
+  pendingKind,
+  setPendingKind,
+  submittingKind,
+  error,
+  setError,
+  confirm,
+}: DecisionStateProps & {
+  permission: ReturnType<typeof deriveReviewActionPermission>
+  approveBlockedReason: string | null
+  onApproveAndSign: (() => void) | undefined
+  menuItems: ReactNode
+  draftCommentCount: number
+  draftList: ReactNode
+}) {
+  const decisionDialog = (kind: ReviewDecisionKind, label: string) => (
+    <DecisionDialog
+      kind={kind}
+      label={label}
+      variant={kind === 'reject' ? 'danger' : 'secondary'}
+      icon="x"
+      trigger={false}
+      disabled={false}
+      draftCommentCount={kind === 'request_changes' ? draftCommentCount : 0}
+      draftList={kind === 'request_changes' ? draftList : undefined}
+      note={note}
+      setNote={setNote}
+      open={pendingKind === kind}
+      error={pendingKind === kind ? error : null}
+      submitting={submittingKind === kind}
+      onOpen={() => setNote('')}
+      onConfirm={confirm}
+      onOpenChange={(open) => {
+        if (open) {
+          setPendingKind(kind)
+          setError(null)
+        } else if (submittingKind === null && pendingKind === kind) {
+          setPendingKind(null)
+        }
+      }}
+    />
+  )
+
+  return (
+    <>
+      {permission.canReview ? (
+        <>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setNote('')
+              setError(null)
+              setPendingKind('request_changes')
+            }}
+            title={
+              permission.reviewBlockedReason
+                ? blockedReasonLabel(permission.reviewBlockedReason)
+                : undefined
+            }
+          >
+            {t('projects.reviewRoom.requestChanges')}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={approveBlockedReason !== null || !onApproveAndSign}
+            onClick={onApproveAndSign}
+            title={
+              approveBlockedReason
+                ? t('projects.reviewRoom.approveBlocked', {
+                    reason: approveBlockedReason,
+                  })
+                : undefined
+            }
+          >
+            <Icon name="edit" size={14} aria-hidden />
+            {t('projects.reviewRoom.approveAndSign')}
+          </Button>
+        </>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
             <Button
               variant="secondary"
-              onClick={() => {
-                setNote('')
-                setError(null)
-                setPendingKind('request_changes')
-              }}
-              title={
-                permission.reviewBlockedReason
-                  ? blockedReasonLabel(permission.reviewBlockedReason)
-                  : undefined
-              }
+              aria-label={t('projects.reviewRoom.more')}
             >
-              {t('projects.reviewRoom.requestChanges')}
+              <Icon name="more" size={14} aria-hidden />
             </Button>
-            <Button
-              variant="primary"
-              disabled={approveBlockedReason !== null || !onApproveAndSign}
-              onClick={onApproveAndSign}
-              title={
-                approveBlockedReason
-                  ? t('projects.reviewRoom.approveBlocked', {
-                      reason: approveBlockedReason,
-                    })
-                  : undefined
-              }
-            >
-              <Icon name="edit" size={14} aria-hidden />
-              {t('projects.reviewRoom.approveAndSign')}
-            </Button>
-          </>
-        ) : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="secondary"
-                aria-label={t('projects.reviewRoom.more')}
-              >
-                <Icon name="more" size={14} aria-hidden />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end">
-            {menuItems}
-            {permission.canReview ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  icon="x"
-                  danger
-                  onClick={() => {
-                    setNote('')
-                    setError(null)
-                    setPendingKind('reject')
-                  }}
-                >
-                  {t('projects.reviewRoom.menu.reject')}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            {permission.canWithdraw ? (
+          }
+        />
+        <DropdownMenuContent align="end">
+          {menuItems}
+          {permission.canReview ? (
+            <>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
-                icon="arrowLeft"
+                icon="x"
+                danger
                 onClick={() => {
                   setNote('')
                   setError(null)
-                  setPendingKind('withdraw')
+                  setPendingKind('reject')
                 }}
               >
-                {t('projects.reviewRoom.menu.withdraw')}
+                {t('projects.reviewRoom.menu.reject')}
               </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {permission.canReview
-          ? decisionDialog(
-              'request_changes',
-              t('projects.reviewRoom.requestChanges'),
-            )
-          : null}
-        {permission.canReview
-          ? decisionDialog('reject', t('projects.reviewRoom.menu.reject'))
-          : null}
-        {permission.canWithdraw
-          ? decisionDialog(
-              'withdraw',
-              t('projects.revisionPage.actions.withdraw'),
-            )
-          : null}
-      </>
-    )
-  }
+            </>
+          ) : null}
+          {permission.canWithdraw ? (
+            <DropdownMenuItem
+              icon="arrowLeft"
+              onClick={() => {
+                setNote('')
+                setError(null)
+                setPendingKind('withdraw')
+              }}
+            >
+              {t('projects.reviewRoom.menu.withdraw')}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {permission.canReview
+        ? decisionDialog(
+            'request_changes',
+            t('projects.reviewRoom.requestChanges'),
+          )
+        : null}
+      {permission.canReview
+        ? decisionDialog('reject', t('projects.reviewRoom.menu.reject'))
+        : null}
+      {permission.canWithdraw
+        ? decisionDialog(
+            'withdraw',
+            t('projects.revisionPage.actions.withdraw'),
+          )
+        : null}
+    </>
+  )
+}
 
+function ActionButtonsPanel({
+  reviewActions,
+  permission,
+  approveBlockedReason,
+  onApproveAndSign,
+  draftCommentCount,
+  note,
+  setNote,
+  pendingKind,
+  setPendingKind,
+  submittingKind,
+  error,
+  setError,
+  confirm,
+}: DecisionStateProps & {
+  reviewActions: ReviewAction[]
+  permission: ReturnType<typeof deriveReviewActionPermission>
+  approveBlockedReason: string | null
+  onApproveAndSign: (() => void) | undefined
+  draftCommentCount: number
+}) {
   return (
     <div className="space-y-2">
-      {/* Only the people who can decide are offered the decisions: an author
-          is not shown Approve and Reject greyed out. */}
       <div className="grid grid-cols-2 gap-2">
         {(permission.canReview ? reviewActions : []).map((action) => {
           const waitingOnChecks =
@@ -2611,105 +2571,6 @@ function DecisionDialog({
   )
 }
 
-export function buildApprovalSteps(
-  submission: ReviewSubmissionWire | null,
-  { includeSigning = true }: { includeSigning?: boolean } = {},
-): ApprovalStepDef[] {
-  if (!submission) return []
-  const workflowSteps = workflowStepsFor(submission.workflow_definition_key)
-
-  const steps: ApprovalStepDef[] = [
-    {
-      id: 'submission',
-      title: t('projects.revisionPage.steps.submitted'),
-      role: t('projects.revisionPage.steps.author'),
-    },
-    ...workflowSteps.map((step) => ({
-      id: step.key,
-      title: step.label,
-      role: step.required
-        ? t('projects.revisionPage.steps.reviewer')
-        : undefined,
-    })),
-    { id: 'approved', title: t('projects.revisionPage.steps.approved') },
-
-    ...(includeSigning
-      ? [
-          {
-            id: 'signed',
-            title: t('projects.revisionPage.steps.signedLocked'),
-          },
-        ]
-      : []),
-  ]
-
-  return steps
-}
-
-export function buildStepperState(
-  submission: ReviewSubmissionWire | null,
-  decisions: ReviewDecisionWire[],
-  userLabel: (userId: string) => string,
-  { signers = [] }: { signers?: string[] } = {},
-): StepperState {
-  if (!submission) return {}
-
-  const state: StepperState = {
-    submission: {
-      state: 'completed',
-      actor: { name: userLabel(submission.submitted_by_user_id) },
-    },
-  }
-
-  const workflowSteps = workflowStepsFor(submission.workflow_definition_key)
-  const activeStepKey = workflowSteps[0]?.key
-
-  if (submission.state === 'submitted' && activeStepKey) {
-    state[activeStepKey] = { state: 'active' }
-  }
-
-  const reviewDecision = decisions.find(
-    (d) =>
-      d.decision === 'approve' ||
-      d.decision === 'reject' ||
-      d.decision === 'request_changes',
-  )
-
-  if (reviewDecision && activeStepKey) {
-    state[activeStepKey] = {
-      state:
-        reviewDecision.decision === 'approve'
-          ? 'completed'
-          : reviewDecision.decision === 'reject'
-            ? 'rejected'
-            : 'returned',
-      actor: { name: userLabel(reviewDecision.actor_user_id) },
-    }
-  }
-
-  if (submission.state === 'approved') {
-    const approval = decisions.find((d) => d.decision === 'approve')
-    state.approved = {
-      state: 'completed',
-      actor: approval ? { name: userLabel(approval.actor_user_id) } : undefined,
-    }
-
-    state.signed =
-      signers.length > 0
-        ? { state: 'completed', actor: { name: userLabel(signers[0]) } }
-        : { state: 'active' }
-  } else if (submission.state === 'rejected') {
-    state.approved = { state: 'unavailable' }
-    state.signed = { state: 'unavailable' }
-  } else if (submission.state === 'withdrawn') {
-    state[activeStepKey || 'approved'] = {
-      state: 'unavailable',
-    }
-  }
-
-  return state
-}
-
 function PermissionDenied() {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center">
@@ -2738,118 +2599,430 @@ function MissingRevision() {
   )
 }
 
-export function renderError<Thrown>(err: Thrown): string {
-  if (err instanceof DataClientError) {
-    if (err.code === 'SB004') return t('projects.revisionPage.errors.SB004')
+type SigningState = ReturnType<typeof useSigningMeanings>
 
-    if (err.code === 'SB005') return t('projects.revisionPage.errors.SB005')
+function useWitnessCandidates(submissionId: string, projectId: string | null) {
+  return useQuery({
+    queryKey: ['signature-witness-candidates', submissionId],
+    queryFn: () =>
+      projectId
+        ? fetchSignatureWitnessCandidates(reviewsDataClient, submissionId)
+        : Promise.resolve([]),
+    enabled: projectId !== null,
 
-    if (err.code === 'SB006') return t('projects.revisionPage.errors.SB006')
-
-    if (err.code === 'SB001') return t('projects.revisionPage.errors.SB001')
-
-    if (err.code === 'SB002') return t('projects.revisionPage.errors.SB002')
-
-    if (err.code === 'SB007') return t('projects.revisionPage.errors.SB007')
-
-    if (err.code === 'SB008') return t('projects.revisionPage.errors.SB008')
-
-    if (err.code === 'SB009') return t('projects.revisionPage.errors.SB009')
-
-    if (err.code === 'SB010') return t('projects.revisionPage.errors.SB010')
-
-    if (err.code === '42501' || err.code === 'permission_denied')
-      return t('projects.revisionPage.errors.permission')
-
-    return err.message
-  }
-
-  const carried = ERROR_MESSAGE.safeParse(err)
-
-  if (carried.success) return carried.data.message
-
-  return t('projects.revisionPage.errors.failed')
+    placeholderData: keepPreviousData,
+  })
 }
 
-export function useSigningMeanings({
-  submission,
+function SignatureRow({
+  signature,
+  integrityDigest,
   revision,
+}: {
+  signature: SignatureWire
+  integrityDigest: string | null
+  revision: RevisionWire
+}) {
+  const validity = deriveSignatureApplicability({
+    signatureDigest: signature.revision_integrity_digest,
+    viewedRevisionDigest: integrityDigest,
+    viewedRevisionSupersededBy: revision.superseded_by_revision_id,
+  })
+
+  const tone =
+    validity.applicability === 'current'
+      ? 'text-success-text'
+      : validity.applicability === 'superseded'
+        ? 'text-warning-text'
+        : 'text-destructive'
+
+  return (
+    <li
+      className="text-label"
+      title={t('projects.revisionPage.signing.signatureTooltip', {
+        method: t(
+          signature.auth_method === 'demo'
+            ? 'projects.revisionPage.signing.method.demo'
+            : signature.auth_method === 'password'
+              ? 'projects.revisionPage.signing.method.password'
+              : 'projects.revisionPage.signing.method.session',
+        ),
+        digest: signature.revision_integrity_digest.slice(0, 12),
+      })}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground">
+          {signature.signer_name ??
+            t('projects.revisionPage.signing.historicalSigner', {
+              id: signature.signer_user_id.slice(0, 8),
+            })}
+          {signature.auth_method === 'demo' ? (
+            <Badge
+              variant="kind"
+              className="ml-2"
+              title={t('projects.signatures.demoSignatureTooltip')}
+            >
+              {t('projects.signatures.demoSignature')}
+            </Badge>
+          ) : null}
+        </span>
+        <span className="text-muted-foreground">
+          {formatNotebookDateTime(signature.signed_at, { zone: true })}
+        </span>
+      </div>
+      <p className="mt-1 text-muted-foreground">
+        {signatureMeaningLabel(signature.signature_meaning)}
+      </p>
+      <p className={`mt-1 text-xs ${tone}`}>{validity.explanation}</p>
+    </li>
+  )
+}
+
+function SignatureList({
   signatures,
   integrityDigest,
-  currentUserId,
+  revision,
 }: {
-  submission: ReviewSubmissionWire | null
-  revision: RevisionWire | null
   signatures: SignatureWire[]
   integrityDigest: string | null
+  revision: RevisionWire
+}) {
+  if (signatures.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.none')}
+      </p>
+    )
+  }
+
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {signatures.map((signature) => (
+        <SignatureRow
+          key={signature.id}
+          signature={signature}
+          integrityDigest={integrityDigest}
+          revision={revision}
+        />
+      ))}
+    </ul>
+  )
+}
+
+function isPostSubmissionMeaning(
+  meaning: SignatureMeaning,
+): meaning is PostSubmissionSignatureMeaning {
+  return (
+    meaning === 'reviewed' ||
+    meaning === 'reviewed-and-approved' ||
+    meaning === 'witnessed'
+  )
+}
+
+function SignatureSigningDialog({
+  hideTrigger = false,
+  open,
+  onOpenChange,
+  submission,
+  revision,
+  integrityDigest,
+  meanings,
+  approving,
+  requestedMeaning,
+  currentUserName,
+  signing,
+  error,
+  preSign,
+  onConfirm,
+}: {
+  hideTrigger?: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  submission: ReviewSubmissionWire
+  revision: RevisionWire
+  integrityDigest: string | null
+  meanings: SignatureMeaning[]
+  approving: boolean
+  requestedMeaning: SignatureMeaning | undefined
+  currentUserName: string
+  signing: boolean
+  error: string | null
+  preSign: PreSignInput | null | undefined
+  onConfirm: (
+    meaning: PostSubmissionSignatureMeaning,
+    confirmation: string,
+    password: string,
+  ) => Promise<void>
+}) {
+  return (
+    <SignatureDialog
+      hideTrigger={hideTrigger}
+      open={open}
+      onOpenChange={onOpenChange}
+      revision={revision}
+      integrityDigest={integrityDigest}
+      meanings={
+        approving
+          ? ['reviewed-and-approved']
+          : meanings.filter(isPostSubmissionMeaning)
+      }
+      approving={approving}
+      requestedMeaning={
+        requestedMeaning && isPostSubmissionMeaning(requestedMeaning)
+          ? requestedMeaning
+          : undefined
+      }
+      currentUserName={currentUserName}
+      signing={signing}
+      error={error}
+      preSign={preSign}
+      cancelLabel={
+        submission.state === 'approved'
+          ? t('projects.revisionPage.signing.signLater')
+          : undefined
+      }
+      onConfirm={onConfirm}
+    />
+  )
+}
+
+function signingUnavailableNotice({
+  certifications,
+  eligibility,
+  alreadySigned,
+  certificationCurrent,
+  submission,
+  currentUserId,
+  authorMaySign,
+  isAssignedReviewer,
+  integrityDigest,
+  revision,
+  checksQuery,
+  checksPassed,
+}: {
+  certifications: SigningState['certifications']
+  eligibility: SigningState['eligibility']
+  alreadySigned: boolean
+  certificationCurrent: boolean
+  submission: ReviewSubmissionWire
+  currentUserId: string
+  authorMaySign: boolean
+  isAssignedReviewer: boolean
+  integrityDigest: string | null
+  revision: RevisionWire
+  checksQuery: SigningState['checksQuery']
+  checksPassed: boolean
+}) {
+  if (certifications.isError || eligibility.isError) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.eligibilityFailed')}
+      </p>
+    )
+  }
+
+  if (certifications.isSuccess && !alreadySigned && !certificationCurrent) {
+    return (
+      <p className="text-xs text-warning-text">
+        {rich('projects.revisionPage.certificationIsRequiredBefore', {
+          link: (text) => (
+            <Link
+              to="/settings/account/signature"
+              search={{ returnTo: returnToHere() }}
+              className="underline"
+            >
+              {text}
+            </Link>
+          ),
+        })}
+      </p>
+    )
+  }
+
+  if (alreadySigned) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.alreadySigned')}
+      </p>
+    )
+  }
+
+  if (submission.submitted_by_user_id === currentUserId && !authorMaySign) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.isAuthor')}
+      </p>
+    )
+  }
+
+  if (!isAssignedReviewer) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.notAssigned')}
+      </p>
+    )
+  }
+
+  if (!integrityDigest) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.noFingerprint')}
+      </p>
+    )
+  }
+
+  if (revision.superseded_by_revision_id !== null) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.superseded')}
+      </p>
+    )
+  }
+
+  if (eligibility.isSuccess && !eligibility.data.writer) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.roleCannot')}
+      </p>
+    )
+  }
+
+  if (checksQuery.isSuccess && !checksPassed) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.checksNotPassed')}
+      </p>
+    )
+  }
+
+  if (eligibility.isSuccess && certifications.isSuccess) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t('projects.revisionPage.signing.unavailable')}
+      </p>
+    )
+  }
+
+  return null
+}
+
+function SigningUnavailable(
+  props: Parameters<typeof signingUnavailableNotice>[0],
+) {
+  return signingUnavailableNotice(props)
+}
+
+function canRequestSignatureWitness({
+  policy,
+  projectId,
+  writer,
+  integrityDigest,
+  state,
+  superseded,
+  submittedByUserId,
+  assignedReviewerUserIds,
+  currentUserId,
+}: {
+  policy: ReturnType<typeof useSignaturePolicy>['policy']
+  projectId: string | null
+  writer: boolean | undefined
+  integrityDigest: string | null
+  state: ReviewSubmissionWire['state']
+  superseded: boolean
+  submittedByUserId: string
+  assignedReviewerUserIds: readonly string[]
   currentUserId: string
 }) {
-  const eligibility = useQuery({
-    queryKey: signatureQueryKeys.eligibility(
-      submission?.id ?? '',
-      currentUserId,
-    ),
-    queryFn: () =>
-      fetchSignatureEligibility(reviewsDataClient, submission!, currentUserId),
-    enabled: submission !== null,
-  })
-
-  const certifications = useQuery({
-    queryKey: signatureCertificationQueryKeys.workspace(
-      submission?.workspace_id ?? '',
-    ),
-    queryFn: () =>
-      fetchWorkspaceCertifications(
-        signatureCertificationDataClient,
-        submission!.workspace_id,
-      ),
-    enabled: submission !== null,
-  })
-
-  const certificationCurrent = isCurrentStatement(
-    (certifications.data ?? []).find((row) => row.userId === currentUserId),
+  return Boolean(
+    signatureMeaningEnabled(policy, 'witnessed') &&
+    projectId !== null &&
+    writer &&
+    integrityDigest &&
+    ['submitted', 'approved'].includes(state) &&
+    !superseded &&
+    (submittedByUserId === currentUserId ||
+      assignedReviewerUserIds.includes(currentUserId)),
   )
+}
 
-  const checksQuery = useQuery({
-    queryKey: reviewCheckQueryKeys.resultsForRevision(
-      submission?.revision_id ?? '',
-    ),
-    queryFn: () =>
-      fetchReviewCheckResults(reviewsDataClient, submission!.revision_id),
-    enabled: submission !== null,
-  })
+function WitnessRequest({
+  members,
+  witnesses,
+  witnessUserId,
+  setWitnessUserId,
+  selectedWitness,
+  requestingWitness,
+  onRequest,
+}: {
+  members: ReturnType<typeof useWitnessCandidates>
+  witnesses: NonNullable<ReturnType<typeof useWitnessCandidates>['data']>
+  witnessUserId: string
+  setWitnessUserId: (id: string) => void
+  selectedWitness:
+    | NonNullable<ReturnType<typeof useWitnessCandidates>['data']>[number]
+    | undefined
+  requestingWitness: boolean
+  onRequest: () => void
+}) {
+  return (
+    <div className="mt-3 space-y-2">
+      <label htmlFor="signature-witness" className="text-xs font-medium">
+        {t('projects.revisionPage.signing.requestWitnessLabel')}
+      </label>
+      <PickerSelect
+        noun="member"
+        id="signature-witness"
+        value={witnessUserId}
+        disabled={requestingWitness || members.isLoading || members.isError}
+        onChange={(id) => setWitnessUserId(id)}
+        clearLabel="Choose another permitted member"
+        options={witnesses.map((member) => ({
+          ...personOption(member.user_id, member.name, member.workspace_role),
 
-  const checksPassed = checksQuery.isSuccess
-    ? signatureChecksPassed(checksQuery.data, integrityDigest)
-    : true
-
-  const { policy } = useSignaturePolicy(submission?.workspace_id)
-
-  const regulatedLab = useRegulatedLab(submission?.workspace_id)
-
-  const meanings = availableSignatureMeanings({
-    policy,
-    authorMaySign: regulatedLab.loaded && !regulatedLab.regulated,
-    submission,
-    currentUserId,
-    integrityDigest,
-    supersededByRevisionId: revision?.superseded_by_revision_id ?? null,
-    eligibility: eligibility.data,
-    certificationCurrent,
-    checksPassed,
-    signatures,
-  })
-
-  return {
-    authorMaySign: regulatedLab.loaded && !regulatedLab.regulated,
-    eligibility,
-    certifications,
-    certificationCurrent,
-    checksQuery,
-    checksPassed,
-    policy,
-    meanings,
-  }
+          status: member.can_read_record
+            ? undefined
+            : {
+                tone: 'warn' as const,
+                label: t('projects.revisionPage.label'),
+              },
+        }))}
+      />
+      {members.isError ? (
+        <p className="text-xs text-muted-foreground">
+          {t('projects.revisionPage.signing.witnessesFailed')}
+        </p>
+      ) : members.isLoading ? (
+        <p className="text-xs text-muted-foreground">
+          {t('projects.revisionPage.signing.witnessesLoading')}
+        </p>
+      ) : witnesses.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {t('projects.revisionPage.signing.noWitnesses')}
+        </p>
+      ) : null}
+      {selectedWitness && !selectedWitness.can_read_record ? (
+        <p role="alert" className="text-xs text-destructive">
+          {t('projects.revisionPage.signing.witnessCannotRead', {
+            name: selectedWitness.name,
+          })}
+        </p>
+      ) : null}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={
+          !selectedWitness ||
+          !selectedWitness.can_read_record ||
+          requestingWitness ||
+          members.isLoading ||
+          members.isError
+        }
+        onClick={onRequest}
+      >
+        {t('projects.revisionPage.signing.requestWitness')}
+      </Button>
+    </div>
+  )
 }
 
 export function SignaturePanel({
@@ -2894,16 +3067,7 @@ export function SignaturePanel({
   const { revisionId, search } = useWorkspaceLocation()
   const navigate = useNavigate()
 
-  const {
-    authorMaySign,
-    eligibility,
-    certifications,
-    certificationCurrent,
-    checksQuery,
-    checksPassed,
-    policy,
-    meanings,
-  } = useSigningMeanings({
+  const signingState = useSigningMeanings({
     submission,
     revision,
     signatures,
@@ -2911,28 +3075,20 @@ export function SignaturePanel({
     currentUserId,
   })
 
-  const members = useQuery({
-    queryKey: ['signature-witness-candidates', submission.id],
-    queryFn: () =>
-      projectId
-        ? fetchSignatureWitnessCandidates(reviewsDataClient, submission.id)
-        : Promise.resolve([]),
-    enabled: projectId !== null,
-
-    placeholderData: keepPreviousData,
-  })
-
-  const canRequestWitness =
-    signatureMeaningEnabled(policy, 'witnessed') &&
-    projectId !== null &&
-    eligibility.data?.writer &&
-    integrityDigest &&
-    ['submitted', 'approved'].includes(submission.state) &&
-    revision.superseded_by_revision_id === null &&
-    (submission.submitted_by_user_id === currentUserId ||
-      submission.assigned_reviewer_user_ids.includes(currentUserId))
-
+  const members = useWitnessCandidates(submission.id, projectId)
   const witnesses = members.data ?? []
+
+  const canRequestWitness = canRequestSignatureWitness({
+    policy: signingState.policy,
+    projectId,
+    writer: signingState.eligibility.data?.writer,
+    integrityDigest,
+    state: submission.state,
+    superseded: revision.superseded_by_revision_id !== null,
+    submittedByUserId: submission.submitted_by_user_id,
+    assignedReviewerUserIds: submission.assigned_reviewer_user_ids,
+    currentUserId,
+  })
 
   const selectedWitness = witnesses.find(
     (member) => member.user_id === witnessUserId,
@@ -2945,8 +3101,12 @@ export function SignaturePanel({
     (sig) => sig.signer_user_id === currentUserId,
   )
 
-  const canSign = meanings.length > 0
-  const canApproveAndSign = meanings.includes('reviewed-and-approved')
+  const canSign = signingState.meanings.length > 0
+
+  const canApproveAndSign = signingState.meanings.includes(
+    'reviewed-and-approved',
+  )
+
   useRegisterShortcuts(
     useMemo(
       () =>
@@ -3066,258 +3226,151 @@ export function SignaturePanel({
     }
   }
 
-  if (dialogOnly) {
-    return canSign && ['submitted', 'approved'].includes(submission.state) ? (
-      <SignatureDialog
-        hideTrigger
-        open={open}
-        onOpenChange={(next) => {
-          onOpenChange(next)
+  const dialog = (
+    <SignatureSigningDialog
+      hideTrigger={dialogOnly}
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next)
 
-          if (next) setError(null)
-        }}
-        revision={revision}
-        integrityDigest={integrityDigest}
-        meanings={approveFirst ? ['reviewed-and-approved'] : meanings}
-        approving={approveFirst !== null}
-        requestedMeaning={search.signatureMeaning}
-        currentUserName={currentUserName}
-        signing={signing}
-        error={error}
-        preSign={preSign}
-        cancelLabel={
-          submission.state === 'approved'
-            ? t('projects.revisionPage.signing.signLater')
-            : undefined
-        }
-        onConfirm={handleSigned}
-      />
-    ) : null
+        if (next) setError(null)
+      }}
+      submission={submission}
+      revision={revision}
+      integrityDigest={integrityDigest}
+      meanings={signingState.meanings}
+      approving={approveFirst !== null}
+      requestedMeaning={search.signatureMeaning}
+      currentUserName={currentUserName}
+      signing={signing}
+      error={error}
+      preSign={preSign}
+      onConfirm={handleSigned}
+    />
+  )
+
+  if (dialogOnly) {
+    return canSign && ['submitted', 'approved'].includes(submission.state)
+      ? dialog
+      : null
   }
 
   return (
+    <SignaturePanelBody
+      dialog={dialog}
+      signatures={signatures}
+      integrityDigest={integrityDigest}
+      revision={revision}
+      submission={submission}
+      canSign={canSign}
+      withDialog={withDialog}
+      signingState={signingState}
+      alreadySigned={alreadySigned}
+      currentUserId={currentUserId}
+      isAssignedReviewer={isAssignedReviewer}
+      canRequestWitness={canRequestWitness}
+      members={members}
+      witnesses={witnesses}
+      witnessUserId={witnessUserId}
+      setWitnessUserId={setWitnessUserId}
+      selectedWitness={selectedWitness}
+      requestingWitness={requestingWitness}
+      onRequest={() => void handleWitnessRequested()}
+      error={error}
+      open={open}
+    />
+  )
+}
+
+function SignaturePanelBody({
+  dialog,
+  signatures,
+  integrityDigest,
+  revision,
+  submission,
+  canSign,
+  withDialog,
+  signingState,
+  alreadySigned,
+  currentUserId,
+  isAssignedReviewer,
+  canRequestWitness,
+  members,
+  witnesses,
+  witnessUserId,
+  setWitnessUserId,
+  selectedWitness,
+  requestingWitness,
+  onRequest,
+  error,
+  open,
+}: {
+  dialog: ReactNode
+  signatures: SignatureWire[]
+  integrityDigest: string | null
+  revision: RevisionWire
+  submission: ReviewSubmissionWire
+  canSign: boolean
+  withDialog: boolean
+  signingState: SigningState
+  alreadySigned: boolean
+  currentUserId: string
+  isAssignedReviewer: boolean
+  canRequestWitness: boolean
+  members: ReturnType<typeof useWitnessCandidates>
+  witnesses: NonNullable<ReturnType<typeof useWitnessCandidates>['data']>
+  witnessUserId: string
+  setWitnessUserId: (id: string) => void
+  selectedWitness:
+    | NonNullable<ReturnType<typeof useWitnessCandidates>['data']>[number]
+    | undefined
+  requestingWitness: boolean
+  onRequest: () => void
+  error: string | null
+  open: boolean
+}) {
+  return (
     <InspectorSection title={t('projects.revisionPage.signing.title')}>
-      {signatures.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {signatures.map((sig) => (
-            <li
-              key={sig.id}
-              className="text-label"
-              title={t('projects.revisionPage.signing.signatureTooltip', {
-                method: t(
-                  sig.auth_method === 'demo'
-                    ? 'projects.revisionPage.signing.method.demo'
-                    : sig.auth_method === 'password'
-                      ? 'projects.revisionPage.signing.method.password'
-                      : 'projects.revisionPage.signing.method.session',
-                ),
-                digest: sig.revision_integrity_digest.slice(0, 12),
-              })}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground">
-                  {sig.signer_name ??
-                    t('projects.revisionPage.signing.historicalSigner', {
-                      id: sig.signer_user_id.slice(0, 8),
-                    })}
-                  {sig.auth_method === 'demo' ? (
-                    <Badge
-                      variant="kind"
-                      className="ml-2"
-                      title={t('projects.signatures.demoSignatureTooltip')}
-                    >
-                      {t('projects.signatures.demoSignature')}
-                    </Badge>
-                  ) : null}
-                </span>
-                <span className="text-muted-foreground">
-                  {formatNotebookDateTime(sig.signed_at, { zone: true })}
-                </span>
-              </div>
-              <p className="mt-1 text-muted-foreground">
-                {signatureMeaningLabel(sig.signature_meaning)}
-              </p>
-              {(() => {
-                const validity = deriveSignatureApplicability({
-                  signatureDigest: sig.revision_integrity_digest,
-                  viewedRevisionDigest: integrityDigest,
-                  viewedRevisionSupersededBy:
-                    revision.superseded_by_revision_id,
-                })
-
-                const tone =
-                  validity.applicability === 'current'
-                    ? 'text-success-text'
-                    : validity.applicability === 'superseded'
-                      ? 'text-warning-text'
-                      : 'text-destructive'
-
-                return (
-                  <p className={`mt-1 text-xs ${tone}`}>
-                    {validity.explanation}
-                  </p>
-                )
-              })()}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {t('projects.revisionPage.signing.none')}
-        </p>
-      )}
+      <SignatureList
+        signatures={signatures}
+        integrityDigest={integrityDigest}
+        revision={revision}
+      />
 
       {['submitted', 'approved'].includes(submission.state) ? (
         <div className="mt-2">
           {canSign ? (
             withDialog ? (
-              <SignatureDialog
-                open={open}
-                onOpenChange={(next) => {
-                  onOpenChange(next)
-
-                  if (next) setError(null)
-                }}
-                revision={revision}
-                integrityDigest={integrityDigest}
-                meanings={approveFirst ? ['reviewed-and-approved'] : meanings}
-                approving={approveFirst !== null}
-                requestedMeaning={search.signatureMeaning}
-                currentUserName={currentUserName}
-                signing={signing}
-                error={error}
-
-                preSign={preSign}
-                cancelLabel={
-                  submission.state === 'approved'
-                    ? t('projects.revisionPage.signing.signLater')
-                    : undefined
-                }
-                onConfirm={handleSigned}
-              />
+              dialog
             ) : null
-          ) : certifications.isError || eligibility.isError ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.eligibilityFailed')}
-            </p>
-          ) : certifications.isSuccess &&
-            !alreadySigned &&
-            !certificationCurrent ? (
-            <p className="text-xs text-warning-text">
-              {rich('projects.revisionPage.certificationIsRequiredBefore', {
-                link: (text) => (
-                  <Link
-                    to="/settings/account/signature"
-                    search={{ returnTo: returnToHere() }}
-                    className="underline"
-                  >
-                    {text}
-                  </Link>
-                ),
-              })}
-            </p>
-          ) : alreadySigned ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.alreadySigned')}
-            </p>
-          ) : submission.submitted_by_user_id === currentUserId &&
-            !authorMaySign ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.isAuthor')}
-            </p>
-          ) : !isAssignedReviewer ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.notAssigned')}
-            </p>
-          ) : !integrityDigest ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.noFingerprint')}
-            </p>
-          ) : revision.superseded_by_revision_id !== null ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.superseded')}
-            </p>
-          ) : eligibility.isSuccess && !eligibility.data.writer ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.roleCannot')}
-            </p>
-          ) : checksQuery.isSuccess && !checksPassed ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.checksNotPassed')}
-            </p>
-          ) : eligibility.isSuccess && certifications.isSuccess ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.unavailable')}
-            </p>
-          ) : null}
+          ) : (
+            <SigningUnavailable
+              certifications={signingState.certifications}
+              eligibility={signingState.eligibility}
+              alreadySigned={alreadySigned}
+              certificationCurrent={signingState.certificationCurrent}
+              submission={submission}
+              currentUserId={currentUserId}
+              authorMaySign={signingState.authorMaySign}
+              isAssignedReviewer={isAssignedReviewer}
+              integrityDigest={integrityDigest}
+              revision={revision}
+              checksQuery={signingState.checksQuery}
+              checksPassed={signingState.checksPassed}
+            />
+          )}
         </div>
       ) : null}
       {canRequestWitness ? (
-        <div className="mt-3 space-y-2">
-          <label htmlFor="signature-witness" className="text-xs font-medium">
-            {t('projects.revisionPage.signing.requestWitnessLabel')}
-          </label>
-          <PickerSelect
-            noun="member"
-            id="signature-witness"
-            value={witnessUserId}
-            disabled={requestingWitness || members.isLoading || members.isError}
-            onChange={(id) => setWitnessUserId(id)}
-            clearLabel="Choose another permitted member"
-            options={witnesses.map((member) => ({
-              ...personOption(
-                member.user_id,
-                member.name,
-                member.workspace_role,
-              ),
-
-              status: member.can_read_record
-                ? undefined
-                : {
-                    tone: 'warn' as const,
-                    label: t('projects.revisionPage.label'),
-                  },
-            }))}
-          />
-          {/* QA-183: a greyed picker states why it cannot be used. */}
-          {members.isError ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.witnessesFailed')}
-            </p>
-          ) : members.isLoading ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.witnessesLoading')}
-            </p>
-          ) : witnesses.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t('projects.revisionPage.signing.noWitnesses')}
-            </p>
-          ) : null}
-          {/* REV-03: the picker states the refusal before the call, with the
-              reason the server enforces — this person cannot read this record,
-              so the request would be a dead end. */}
-          {selectedWitness && !selectedWitness.can_read_record ? (
-            <p role="alert" className="text-xs text-destructive">
-              {t('projects.revisionPage.signing.witnessCannotRead', {
-                name: selectedWitness.name,
-              })}
-            </p>
-          ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={
-              !selectedWitness ||
-              !selectedWitness.can_read_record ||
-              requestingWitness ||
-              members.isLoading ||
-              members.isError
-            }
-            onClick={() => void handleWitnessRequested()}
-          >
-            {t('projects.revisionPage.signing.requestWitness')}
-          </Button>
-        </div>
+        <WitnessRequest
+          members={members}
+          witnesses={witnesses}
+          witnessUserId={witnessUserId}
+          setWitnessUserId={setWitnessUserId}
+          selectedWitness={selectedWitness}
+          requestingWitness={requestingWitness}
+          onRequest={onRequest}
+        />
       ) : null}
       {error && !open ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
@@ -3396,7 +3449,12 @@ function EvidenceExportSection({ revisionId }: { revisionId: string }) {
         variant="secondary"
         nativeButton={false}
         className="w-full"
-        render={<a href={`/api/export/revision/${revisionId}/package`} />}
+        render={
+          <a
+            href={`/api/export/revision/${revisionId}/package`}
+            aria-label={t('projects.revisionPage.evidenceExport.download')}
+          />
+        }
       >
         <Icon name="download" className="size-3.5 shrink-0" aria-hidden />
         {t('projects.revisionPage.evidenceExport.download')}

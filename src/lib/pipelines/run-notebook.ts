@@ -1,11 +1,13 @@
 import type { DataClient } from '#/lib/data-client'
 import { fetchRecord, formatNotebookDateTime } from '#/lib/notebook-data'
 import { insertBlock } from '#/lib/notebook-mutations'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type {
   RichTextPayload,
   RichTextTextNode,
 } from '#/lib/blocks/rich-text-data'
 import type { PipelineRunWire } from './types'
+import { toJson } from '#/lib/json'
 
 export interface CitationSegment {
   text: string
@@ -135,7 +137,9 @@ export async function addRunToNotebook(
   await insertBlock(client, {
     recordId: args.recordId,
     type: 'rich_text',
-    payload: runCitationPayload(args.paragraphs),
+    payload: pipelineJsonObjectSchema.parse(
+      toJson(runCitationPayload(args.paragraphs)),
+    ),
     expectedStructureVersion: record?.structureVersion,
   })
 

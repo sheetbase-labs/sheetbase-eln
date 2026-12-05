@@ -12,7 +12,7 @@ import {
 import { CORE_OPERATIONS } from '#/lib/operations/registry'
 import { FEATURE_ASSISTANTS } from './assistant.gen'
 import { FEATURE_ASSISTANT_SERVERS } from './assistant.server.gen'
-import type { Feature, FeatureAssistant } from './define'
+import type { Feature } from './define'
 import { FEATURES } from './index.gen'
 
 const DIR = join(process.cwd(), 'src/features')
@@ -74,7 +74,9 @@ describe('feature folders', () => {
   })
 
   it('have words in the copy catalogue for every card', () => {
-    const assistants: readonly FeatureAssistant[] = FEATURE_ASSISTANTS
+    const assistants: readonly {
+      cardWords: Readonly<Record<string, string>>
+    }[] = FEATURE_ASSISTANTS
 
     for (const assistant of assistants)
       for (const [kind, key] of Object.entries(assistant.cardWords))
@@ -86,7 +88,10 @@ describe('feature folders', () => {
 
   it('claim each card kind once', () => {
     const seen = new Set<string>()
-    const assistants: readonly FeatureAssistant[] = FEATURE_ASSISTANTS
+
+    const assistants: readonly {
+      cardWords: Readonly<Record<string, string>>
+    }[] = FEATURE_ASSISTANTS
 
     for (const assistant of assistants)
       for (const kind of Object.keys(assistant.cardWords)) {

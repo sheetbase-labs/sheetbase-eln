@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
@@ -53,11 +53,16 @@ export function ExtensionAnalysisSection({
     [installs.data],
   )
 
+  const queryClient = useQueryClient()
   const [activeName, setActiveName] = useState<string | null>(null)
   const [bindings, setBindings] = useState<Record<string, string>>({})
   const active: Kind | undefined = kinds.find((k) => k.name === activeName)
 
   const run = useMutation<ExtensionAnalysisOutcome, Error, void>({
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...extensionQueryKeys.extensions, 'analysis'],
+      }),
     mutationFn: async () => {
       if (!active || !rows) throw new Error(t('plugins.analysis.needsDataset'))
 

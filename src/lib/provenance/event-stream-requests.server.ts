@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import { annotateRequest } from '#/lib/request-log'
 import { createRateLimiter } from '#/lib/rate-limit'
 import {
@@ -11,7 +13,7 @@ import type { PublicEventPage, StreamPage } from './event-stream'
 export interface StreamCaller {
   workspaceId: string
 
-  claims: Record<string, unknown>
+  claims: Record<string, z.core.util.JSONType>
 }
 
 export interface EventStreamDeps {

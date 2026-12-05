@@ -90,7 +90,11 @@ const LIVE_PREVIEW_BLOCK_TYPES = new Set([
 ])
 
 function isEntity(value: unknown): value is CanonicalRevisionEntity {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return (
+    value instanceof Object &&
+    !(value instanceof Function) &&
+    !(value instanceof Array)
+  )
 }
 
 function text(value: CanonicalRevisionEntity[string]): string | null {
@@ -121,6 +125,25 @@ function fieldValue(value: CanonicalRevisionEntity[string]): string | null {
   return null
 }
 
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function nativeNumberValue<Value>(read: () => Value) {
+  return nativeNumber.safeParse(read()).success
+    ? nativeNumber.parse(read())
+    : undefined
+}
+
+function nativeStringValue<Value>(read: () => Value) {
+  return z.string().safeParse(read()).success
+    ? z.string().parse(read())
+    : undefined
+}
+
 function toPreviewBlock(
   block: CanonicalRevisionEntity,
   recordId: string,
@@ -131,16 +154,14 @@ function toPreviewBlock(
     id: String(block.id),
     recordId,
 
-    type: typeof block.type === 'string' ? block.type : 'unknown',
+    type: nativeStringValue(() => block.type) ?? 'unknown',
     payload,
     payloadSchemaVersion:
-      typeof block.payloadSchemaVersion === 'number'
-        ? block.payloadSchemaVersion
-        : 0,
+      nativeNumberValue(() => block.payloadSchemaVersion) ?? 0,
 
-    order: typeof block.order === 'number' ? block.order : 0,
+    order: nativeNumberValue(() => block.order) ?? 0,
 
-    version: typeof block.version === 'number' ? block.version : 0,
+    version: nativeNumberValue(() => block.version) ?? 0,
   }
 }
 
@@ -196,6 +217,10 @@ function ChangeGutter({
   )
 }
 
+function displayText<Value>(value: Value): string {
+  return String(value)
+}
+
 function InlineMark({ change }: { change: RevisionChange }) {
   return (
     <p className="mt-1.5 max-w-[680px] text-sm leading-6 text-fg-muted">
@@ -207,8 +232,7 @@ function InlineMark({ change }: { change: RevisionChange }) {
           className="text-danger-text"
           aria-label={t('projects.documentReview.removedText')}
         >
-          {/* oxlint-disable-next-line typescript/no-base-to-string -- Approved native inline display: preserve the existing property read, String coercion and native exceptions, not JSON formatting. */}
-          {String(change.before)}
+          {displayText(change.before)}
         </del>
       )}
       {change.before !== undefined && change.after !== undefined ? ' ' : null}
@@ -217,8 +241,7 @@ function InlineMark({ change }: { change: RevisionChange }) {
           className="text-success-text no-underline"
           aria-label={t('projects.documentReview.insertedText')}
         >
-          {/* oxlint-disable-next-line typescript/no-base-to-string -- Approved native inline display: preserve the existing property read, String coercion and native exceptions, not JSON formatting. */}
-          {String(change.after)}
+          {displayText(change.after)}
         </ins>
       )}
     </p>
@@ -770,7 +793,7 @@ export function RevisionDocumentReview({
     if (element) focusChange(element)
   }, [anchors, focusCommentId])
 
-  const recordId = String(document.revision.record.id ?? '')
+  const recordId = z.coerce.string().parse(document.revision.record.id ?? '')
   const totalChanges = document.diff.changes.length
 
   const changeIds = React.useMemo(

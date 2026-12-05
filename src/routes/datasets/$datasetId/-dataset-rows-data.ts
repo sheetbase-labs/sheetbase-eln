@@ -70,7 +70,7 @@ export function useDatasetRowsData(input: {
     queryFn: () =>
       notebookDataClient.rpc<Omit<RowValuePayload, 'datasetVersionId'> | null>(
         'dataset_value_context',
-        { p_dataset_id: datasetId, p_row_id: search.row },
+        { p_dataset_id: datasetId, p_row_id: search.row ?? '' },
       ),
     enabled: liveValue,
   })
@@ -305,9 +305,11 @@ function visibleRows(
 
     if (!needle) return true
 
-    return Object.values(row.values).some((value) =>
-      String(value).toLowerCase().includes(needle),
-    )
+    return Object.values(row.values).some((value) => {
+      const text = textValue(value) ?? JSON.stringify(value)
+
+      return text.toLowerCase().includes(needle)
+    })
   })
 }
 

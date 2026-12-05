@@ -371,6 +371,8 @@ function FileInspector({
   )
 }
 
+const NO_FILES: NonNullable<ReturnType<typeof useExperimentFiles>['data']> = []
+
 const errorMessageSchema = z.object({ message: z.string().min(1) })
 
 function errorMessage(error: Error): string | null {
@@ -383,7 +385,7 @@ export function ExperimentFiles({ expId }: { expId: string }) {
   const files = useExperimentFiles(expId)
   const record = useExperimentRecord(expId)
   const queryClient = useQueryClient()
-  const all = files.data ?? []
+  const all = files.data ?? NO_FILES
 
   const { userLabel } = useUserNames(
     all.flatMap((f) => (f.uploadedBy ? [f.uploadedBy] : [])),

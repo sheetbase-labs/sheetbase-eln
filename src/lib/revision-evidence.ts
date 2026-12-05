@@ -43,8 +43,6 @@ export interface RevisionEvidencePackage {
   decisions?: unknown[]
   checkResults?: unknown[]
   datasetVersions?: unknown[]
-
-  [key: string]: unknown
 }
 
 export const revisionEvidenceQueryKeys = {

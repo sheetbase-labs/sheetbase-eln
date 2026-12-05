@@ -4,6 +4,7 @@ import {
   Workbook,
 } from '@sheetbase-labs/sheetbase-table'
 import type { CellBinding, Worksheet } from '@sheetbase-labs/sheetbase-table'
+import { z } from 'zod'
 
 import {
   calculationSheetName,
@@ -84,7 +85,7 @@ export function scientificSheetName(tableId: string) {
   return calculationSheetName(tableId)
 }
 
-const ERROR_CODES: Partial<Record<string, string>> = {
+const ERROR_CODES = {
   '#DIV/0!': 'DIV_BY_ZERO',
   '#REF!': 'REF',
   '#NAME?': 'NAME',
@@ -93,6 +94,12 @@ const ERROR_CODES: Partial<Record<string, string>> = {
   '#N/A': 'NA',
   '#SPILL!': 'SPILL',
   '#CALC!': 'ERROR',
+} as const
+
+function errorCodeFor(message: string): string {
+  const match = Object.entries(ERROR_CODES).find(([text]) => text === message)
+
+  return match ? match[1] : 'ERROR'
 }
 
 export class ScientificWorkbook {
@@ -233,7 +240,7 @@ export class ScientificWorkbook {
 
       error: message.startsWith('Circular reference')
         ? 'CYCLE'
-        : (ERROR_CODES[message] ?? 'ERROR'),
+        : errorCodeFor(message),
       message,
     }
   }
@@ -269,7 +276,11 @@ export class ScientificWorkbook {
 
     const value = normalizeEngineScalar(raw)
 
-    if (value !== null && typeof value === 'object')
+    const structured = z
+      .union([z.record(z.string(), z.unknown()), z.array(z.unknown())])
+      .safeParse(value)
+
+    if (structured.success)
       return this.errorResult(formula?.source, engineFormula, '#VALUE!')
 
     return {
@@ -333,10 +344,10 @@ export class ScientificWorkbook {
 
     return a1
   }
-  setLiteral(
+  setLiteral<Value>(
     address: WorkbookCellAddress,
 
-    value: unknown,
+    value: Value,
   ): WorkbookChange[] {
     const location = this.locate(address)
     this.formulas.delete(this.key(address))

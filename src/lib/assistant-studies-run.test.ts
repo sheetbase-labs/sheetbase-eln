@@ -2,19 +2,25 @@ import { describe, expect, it, vi } from 'vitest'
 import type { z } from 'zod'
 
 import { runStudiesAction } from './assistant-studies-run'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 type RpcAnswers = Readonly<Record<string, z.core.util.JSONType | undefined>>
 
 function client(answers: RpcAnswers = {}) {
   const rpc = vi.fn(
-    async (name: string, _args?: Record<string, z.core.util.JSONType>) =>
-      answers[name] ?? {},
+    async (name: string, _args?: z.core.util.JSONType) => answers[name] ?? {},
   )
 
-  // SAFETY: The runner only issues the RPCs the answers cover; no other DataClient method is reached.
+  const dataClient: DataClient = {
+    ...createDataClient(),
+    rpc: async <T>(name: string, args: z.core.util.JSONType): Promise<T> => {
+      // SAFETY: the runner expects the answer fixture keyed by this rpc name.
+      return (await rpc(name, args)) as T
+    },
+  }
 
-  return { client: { rpc } as unknown as DataClient, rpc }
+  return { client: dataClient, rpc }
 }
 
 describe('running a planning card', () => {

@@ -14,6 +14,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import type { ReactNode } from 'react'
+import type { JSONType } from 'zod'
 import { mergeDataGridI18n } from '#/components/reui/data-grid/data-grid-i18n'
 import type {
   DataGridI18nConfig,
@@ -527,7 +528,7 @@ function useDataGridAtom<TValue, TSelected>(
 
 const DATA_GRID_UNPUBLISHED_STATE = new Set(['cellSelection', 'columnResizing'])
 
-function isDataGridPropNode(value: unknown): value is object {
+function isDataGridPropNode<T>(value: T): boolean {
   if (!(value instanceof Object) || value instanceof Function) return false
 
   if (Array.isArray(value)) return false
@@ -537,7 +538,7 @@ function isDataGridPropNode(value: unknown): value is object {
   )
 }
 
-function dataGridPropsSignatureReplacer(_key: string, value: unknown) {
+function dataGridPropsSignatureReplacer(_key: string, value: JSONType) {
   if (value instanceof Function) return 'fn'
 
   if (isDataGridPropNode(value)) return 'node'
@@ -589,7 +590,9 @@ function DataGridProvider<TData extends object>({
   const i18n = mergeDataGridI18n(props.i18n)
   const latestRef = useRef({ props, i18n, table })
 
-  latestRef.current = { props, i18n, table }
+  useLayoutEffect(() => {
+    latestRef.current = { props, i18n, table }
+  })
 
   const resizeMode =
     props.tableLayout?.columnsResizable && props.tableLayout.columnsResizeMode
@@ -683,12 +686,14 @@ function DataGridProvider<TData extends object>({
           autoSize,
         },
       }
-
-      publishedRef.current = published
     }
   }
 
   const value = published!.value
+
+  useLayoutEffect(() => {
+    publishedRef.current = published
+  })
 
   return (
     <DataGridContext.Provider value={value}>

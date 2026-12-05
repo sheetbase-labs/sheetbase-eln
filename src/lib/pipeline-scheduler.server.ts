@@ -251,9 +251,7 @@ async function sweepTimedSchedule(
 
   const creator = schedule.created_by_user_id ?? 'system'
 
-  for (const runId of startedRunIds) {
-    await deps.run(creator, runId)
-  }
+  await Promise.all(startedRunIds.map((runId) => deps.run(creator, runId)))
 
   return { fired: startedRunIds.length, recovered }
 }
@@ -510,9 +508,7 @@ async function sweepStaleRecovery(
 
   const creator = schedule.created_by_user_id ?? 'system'
 
-  for (const runId of startedRunIds) {
-    await deps.run(creator, runId)
-  }
+  await Promise.all(startedRunIds.map((runId) => deps.run(creator, runId)))
 
   return { fired: startedRunIds.length, recovered }
 }
@@ -656,11 +652,9 @@ async function sweepEventSchedule(
 
     await conn.commit()
 
-    for (const runId of startedRunIds) {
-      const creator = locked.created_by_user_id ?? 'system'
+    const creator = locked.created_by_user_id ?? 'system'
 
-      await deps.run(creator, runId)
-    }
+    await Promise.all(startedRunIds.map((runId) => deps.run(creator, runId)))
 
     fired += startedRunIds.length
 
@@ -829,8 +823,8 @@ async function sweepEventSchedule(
 
         await conn.commit()
         metrics.schedulerEventsProcessed.inc()
-        const creator = locked.created_by_user_id ?? 'system'
-        await deps.run(creator, runId)
+        const runCreator = locked.created_by_user_id ?? 'system'
+        await deps.run(runCreator, runId)
         fired += 1
       } else {
         await recordActivity(

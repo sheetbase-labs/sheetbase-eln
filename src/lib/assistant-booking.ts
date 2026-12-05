@@ -22,7 +22,7 @@ import type { InstrumentsAction } from './assistant-instruments'
 import { isQcAction } from './assistant-qc'
 import type { QcAction } from './assistant-qc'
 import { FEATURE_ASSISTANTS } from '../features/assistant.gen'
-import type { FeatureActions, FeatureAssistant } from '../features/define'
+import type { FeatureActions, FeatureActionResult } from '../features/define'
 import { isUpkeepAction } from './assistant-upkeep'
 import type { UpkeepAction } from './assistant-upkeep'
 import type { PlanningAction, PlanningActionResult } from './assistant-planning'
@@ -135,7 +135,21 @@ export type AssistantAction =
 
 export type AssistantActionKind = AssistantAction['kind']
 
-const FEATURES_WITH_CARDS: readonly FeatureAssistant[] = FEATURE_ASSISTANTS
+interface CardFeature {
+  readonly isAction: (action: { kind: string }) => action is never
+  readonly run: (
+    client: DataClient,
+    action: never,
+  ) => Promise<FeatureActionResult | undefined | void>
+}
+
+const FEATURES_WITH_CARDS: readonly CardFeature[] = FEATURE_ASSISTANTS.map(
+  (feature) => ({
+    isAction: (action: { kind: string }): action is never =>
+      feature.isAction(action),
+    run: feature.run,
+  }),
+)
 
 export async function runAssistantAction(
   client: DataClient,

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -16,25 +17,13 @@ import type {
 import { handlePluginRuntime } from './runtime-settings-route.server'
 import type { PluginRuntimeRouteDeps } from './runtime-settings-route.server'
 
-vi.mock('../request-auth', () => ({
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-  resolvePersonalAuth: async () => ({
-    ok: true,
-    context: { token: 't', workspaceId: 'w', userId: 'u' },
-  }),
-}))
-
-vi.mock('../connectors/enterprise/execution.server', () => ({
-  createServerDataClient: () => ({}),
-}))
-
-vi.mock('./client', () => ({
-  listExtensions: async () => [
-    { id: '11111111-1111-4111-8111-111111111111', key: 'cell-count' },
-  ],
-}))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
 
 const row = (over: Partial<PluginRuntimeRow> = {}): PluginRuntimeRow => ({
   extensionId: '11111111-1111-4111-8111-111111111111',
@@ -271,9 +260,15 @@ describe('POST/GET /api/plugins/runtime', () => {
     const audit = vi.fn(async () => undefined)
     const r = runner()
 
-    // SAFETY: the route only passes the auth value through to the client it builds below; no case here reads a session from it.
     const deps = {
-      auth: {} as never,
+      auth: {
+        getSession: async () => ({
+          user: { id: 'u' },
+          session: { id: 's' },
+        }),
+        getWorkspaceForUser: async () => ({ id: 'w' }),
+        mintToken: async () => 't',
+      },
       makeClient: () =>
         // SAFETY: the route calls only `rpc` and `list` on this client; the stub answers both and the members it fills in with refusals are never reached.
         ({

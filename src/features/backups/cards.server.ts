@@ -11,6 +11,7 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import { parse } from '#/lib/assistant-upkeep.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -51,7 +52,7 @@ interface Status {
 export async function buildBackupProposal(
   name: BackupProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Outcome> {
   const { client, workspaceId } = context

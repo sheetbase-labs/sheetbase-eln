@@ -296,14 +296,14 @@ const REJECTION = z.object({
   message: z.string().optional(),
 })
 
-function rejectionOf(error: unknown): { code?: string; message?: string } {
-  const parsed = REJECTION.safeParse(error)
+function rejectionOf(cause: unknown): { code?: string; message?: string } {
+  const parsed = REJECTION.safeParse(cause)
 
   return parsed.success ? parsed.data : {}
 }
 
-export function isRelationshipNotAllowedError(error: unknown): boolean {
-  const rejection = rejectionOf(error)
+export function isRelationshipNotAllowedError(cause: unknown): boolean {
+  const rejection = rejectionOf(cause)
 
   if (rejection.code === 'SB080') return true
 
@@ -312,8 +312,8 @@ export function isRelationshipNotAllowedError(error: unknown): boolean {
   )
 }
 
-export function isRelationshipCardinalityError(error: unknown): boolean {
-  const rejection = rejectionOf(error)
+export function isRelationshipCardinalityError(cause: unknown): boolean {
+  const rejection = rejectionOf(cause)
 
   if (rejection.code === 'SB081') return true
 

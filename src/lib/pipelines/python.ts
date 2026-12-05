@@ -87,7 +87,9 @@ export function parseRequirement(
     : null
 }
 
-export function requirementErrors(requirements: unknown): string[] {
+export function requirementErrors<Requirements>(
+  requirements: Requirements,
+): string[] {
   const list = rawColumnsSchema.safeParse(requirements)
 
   if (!list.success) return [t('data.pipelinePython.requirementsMustListName')]
@@ -194,7 +196,7 @@ function columnErrors(
   return errors
 }
 
-export function contractErrors(input: unknown): string[] {
+export function contractErrors<Input>(input: Input): string[] {
   const parsed = rawObjectSchema.safeParse(input)
 
   if (!parsed.success) return [t('data.pipelinePython.contractMustObject')]

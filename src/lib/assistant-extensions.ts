@@ -1,4 +1,7 @@
+import { z } from 'zod'
+
 import type { ExtensionField } from './extensions/points'
+import type { JsonObject, JsonValue } from './workspace-admin'
 
 export const EXTENSION_TOOL_PREFIX = 'plugin.'
 
@@ -13,7 +16,7 @@ export interface ExtensionToolAction {
   extensionKey: string
   operationId: string
 
-  input: Record<string, unknown>
+  input: JsonObject
 }
 
 export function isExtensionToolAction(action: {
@@ -29,11 +32,17 @@ export interface ExtensionToolActionResult {
 export function describeFieldValue(
   field: Pick<ExtensionField, 'type'>,
 
-  value: unknown,
+  value: JsonValue | undefined,
 ): string {
   if (value === null || value === undefined) return ''
 
   if (field.type === 'json') return JSON.stringify(value)
 
-  return String(value)
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data
+
+  const scalar = z.union([z.number(), z.boolean()]).safeParse(value)
+
+  return scalar.success ? String(scalar.data) : JSON.stringify(value)
 }

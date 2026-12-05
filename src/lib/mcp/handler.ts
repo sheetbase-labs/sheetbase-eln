@@ -14,6 +14,7 @@ import { AGENT_TOOL_CATALOGUE, listAgentTools } from '../agent-tool-catalogue'
 import type { AgentToolEntry } from '../agent-tool-catalogue'
 import type { Scope } from '../api-credential-scopes'
 import type { DataClient } from '../data-client'
+import type { ExtensionValue } from '../extensions/points'
 import { DataClientError } from '../data-client'
 import { logger, redact } from '../logger'
 import {
@@ -325,7 +326,7 @@ function textResult<T>(value: T): McpToolResult {
   return {
     content: [{ type: 'text', text }],
     structuredContent:
-      value !== null && typeof value === 'object' && !Array.isArray(value)
+      value instanceof Object && !Array.isArray(value)
         ? value
         : { result: value },
   }
@@ -366,6 +367,10 @@ interface ReadArguments {
   storageUnitId?: string | null
   storageRoomId?: string | null
   outOfRangeOnly?: boolean | null
+}
+
+function jsonArgs(args: ExtensionValue): Record<string, z.core.util.JSONType> {
+  return z.record(z.string(), z.json()).parse(structuredClone(args))
 }
 
 function readToolArgs(name: string, data: ReadArguments) {
@@ -538,7 +543,7 @@ async function callCatalogueTool(
 
     const result = await context.client.rpc<unknown>(
       entry.rpc,
-      readToolArgs(entry.name, input),
+      jsonArgs(readToolArgs(entry.name, input)),
     )
 
     return textResult(result)
@@ -588,14 +593,17 @@ async function callCatalogueTool(
       )
     }
 
-    const proposal = await context.client.rpc('propose_agent_operation', {
-      p_workspace_id: context.workspaceId,
-      p_title: input.title,
-      p_summary: input.summary,
-      p_operation: operation.data,
-      p_provenance: input.provenance,
-      p_idempotency_key: input.idempotencyKey,
-    })
+    const proposal = await context.client.rpc(
+      'propose_agent_operation',
+      jsonArgs({
+        p_workspace_id: context.workspaceId,
+        p_title: input.title,
+        p_summary: input.summary,
+        p_operation: operation.data,
+        p_provenance: input.provenance,
+        p_idempotency_key: input.idempotencyKey,
+      }),
+    )
 
     return textResult(proposal)
   }
@@ -686,18 +694,21 @@ async function callCatalogueTool(
     )
   }
 
-  const proposal = await context.client.rpc('propose_agent_operation', {
-    p_workspace_id: context.workspaceId,
-    p_title: `Agent ${entry.mode}: ${entry.name}`.slice(0, 200),
-    p_summary: entry.description.slice(0, 2_000),
-    p_operation: operation,
-    p_provenance: defaultProvenance(entry, meta),
-    p_idempotency_key: stringMeta(
-      meta,
-      'idempotencyKey',
-      crypto.randomUUID(),
-    ).slice(0, 128),
-  })
+  const proposal = await context.client.rpc(
+    'propose_agent_operation',
+    jsonArgs({
+      p_workspace_id: context.workspaceId,
+      p_title: `Agent ${entry.mode}: ${entry.name}`.slice(0, 200),
+      p_summary: entry.description.slice(0, 2_000),
+      p_operation: operation,
+      p_provenance: defaultProvenance(entry, meta),
+      p_idempotency_key: stringMeta(
+        meta,
+        'idempotencyKey',
+        crypto.randomUUID(),
+      ).slice(0, 128),
+    }),
+  )
 
   return textResult(proposal)
 }
@@ -1301,7 +1312,7 @@ export async function handleMcpMessage(
 }
 
 export async function handleMcpBody(
-  body: unknown,
+  body: z.core.util.JSONType | undefined,
   context: McpContext,
 ): Promise<JsonRpcResponse | null> {
   if (Array.isArray(body)) {

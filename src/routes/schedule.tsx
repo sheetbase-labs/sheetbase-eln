@@ -17,7 +17,7 @@ interface ScheduleSearch {
 const namedParam = z.string().min(1)
 
 export const Route = createFileRoute('/schedule')({
-  validateSearch: (search: Record<string, unknown>): ScheduleSearch => {
+  validateSearch: (search): ScheduleSearch => {
     const { experiment, returnTo } = parseCreateContext(search)
     const book = namedParam.safeParse(search.book)
     const decoded: ScheduleSearch = {}

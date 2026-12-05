@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { isRecord } from './points'
+import type { ExtensionValue } from './points'
 
 export const CELL_DISPLAY_TONES = [
   'neutral',
@@ -75,7 +76,7 @@ function onlyKeys(
 }
 
 export function parseCellDisplay(
-  value: unknown,
+  value: ExtensionValue,
   where: string,
   errors: string[],
 ): CellDisplaySpec | null {
@@ -364,7 +365,7 @@ const displayNumberSchema = z.union([
   z.string().trim().min(1).transform(Number).refine(Number.isFinite),
 ])
 
-function asNumber(value: unknown): number | null {
+function asNumber<Value>(value: Value): number | null {
   const parsed = displayNumberSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
@@ -385,7 +386,7 @@ export function formatDisplayNumber(
   return dot < 0 ? grouped : `${grouped}${fixed.slice(dot)}`
 }
 
-export function sparklineValues(value: unknown): number[] {
+export function sparklineValues<Value>(value: Value): number[] {
   const list = z.array(z.unknown()).safeParse(value)
 
   if (list.success)
@@ -412,10 +413,10 @@ export function sparklineValues(value: unknown): number[] {
     .filter((n): n is number => n !== null)
 }
 
-export function cellDisplayModel(
+export function cellDisplayModel<Value>(
   spec: CellDisplaySpec,
 
-  value: unknown,
+  value: Value,
 ): CellDisplayModel {
   const blank = value === null || value === undefined || value === ''
 
@@ -484,7 +485,7 @@ export function cellDisplayModel(
 
 export const CELL_DISPLAY_FIXTURES: Array<{
   spec: CellDisplaySpec
-  value: unknown
+  value: ExtensionValue
   expect: CellDisplayModel
 }> = [
   {

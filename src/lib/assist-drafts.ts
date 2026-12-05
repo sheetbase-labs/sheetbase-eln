@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { AI_CONTEXT_VERSION } from './ai-context'
 import type { AiContextEnvelope } from './ai-context'
 import type { AiCitation } from './ai-retrieval'
@@ -211,7 +213,7 @@ export async function acceptTextDraft(
 ): Promise<InsertBlockResult> {
   const validation = validateBlock({
     type: args.proposal.block.type,
-    payload: args.proposal.block.payload,
+    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
   })
 
   if (!validation.ok) {
@@ -223,7 +225,7 @@ export async function acceptTextDraft(
   return insertBlock(client, {
     recordId: args.recordId,
     type: args.proposal.block.type,
-    payload: args.proposal.block.payload,
+    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
     afterBlockId: args.afterBlockId,
     expectedStructureVersion: args.expectedStructureVersion,
   })

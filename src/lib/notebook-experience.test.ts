@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { DataClientError } from '#/lib/data-client'
@@ -9,7 +10,7 @@ import type {
   RecordWire,
   RevisionWire,
 } from '#/lib/notebook-data'
-import type { SheetInstance } from '#/lib/sheet-instance-data'
+import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
 
 import {
   blocksFromRevision,
@@ -32,23 +33,11 @@ import {
 } from './notebook-experience'
 import type { NotebookReviewContext } from './notebook-experience'
 
-vi.mock('#/lib/sheet-instance-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  fetchSheetInstance: vi.fn(),
-  duplicateSheetInstance: vi.fn(),
-}))
-
-vi.mock('#/lib/notebook-mutations', async (importOriginal) => ({
-  ...(await importOriginal()),
-  insertSheetInstanceBlock: vi.fn(),
-  insertBlock: vi.fn(),
-}))
-
 function recordWire(overrides: Partial<RecordWire> = {}): RecordWire {
   return {
     id: '11111111-1111-4111-8111-111111111111',
-    workspace_id: 'ws',
-    project_id: 'p1',
+    workspace_id: '99999999-9999-4999-8999-999999999999',
+    project_id: '12121212-1212-4212-8212-121212121212',
     folder_id: null,
     kind: 'experiment',
     identifier: 'EXP-2026-0001',
@@ -120,6 +109,94 @@ function mockClient(overrides: Partial<DataClient> = {}): DataClient {
     patch: vi.fn(async () => []),
     remove: vi.fn(async () => []),
     ...overrides,
+  }
+}
+
+interface RpcCall {
+  name: string
+  args: JsonObject
+}
+
+interface RoutedClient {
+  client: DataClient
+  calls: RpcCall[]
+}
+
+function routedClient(
+  listRows: Record<string, JsonValue[]>,
+  handlers: Partial<Record<string, (args: JsonObject) => JsonValue>>,
+): RoutedClient {
+  const calls: RpcCall[] = []
+
+  return {
+    calls,
+    client: {
+      ...mockClient(),
+      list: async <T>(resource: string): Promise<T[]> => {
+        // SAFETY: the fixtures supply exactly the wire rows the caller's generic asks for.
+        return (listRows[resource] ?? []) as T[]
+      },
+      rpc: async <T>(name: string, args: JsonObject): Promise<T> => {
+        calls.push({ name, args })
+        const handler = handlers[name]
+
+        if (!handler) throw new Error(`Unexpected rpc ${name}.`)
+
+        // SAFETY: each handler answers the wire payload its named rpc returns.
+        return handler(args) as T
+      },
+    },
+  }
+}
+
+function sheetInstanceWire(
+  id: string,
+  name: string,
+  revision: number,
+): JsonValue {
+  return {
+    id,
+    workspace_id: '99999999-9999-4999-8999-999999999999',
+    project_id: '12121212-1212-4212-8212-121212121212',
+    notebook_record_id: null,
+    source_definition_version_id: null,
+    name,
+    description: null,
+    lifecycle: 'active',
+    revision,
+    state: {
+      bindings: [],
+      localFields: [],
+      localValues: {},
+      calculationOverrides: {},
+      presentation: {
+        columnOrder: [],
+        hiddenColumnIds: [],
+        columnWidths: {},
+        frozenColumnCount: 0,
+        density: 'standard',
+        filters: [],
+        sorts: [],
+      },
+      provenance: { createdFrom: 'ad_hoc' },
+    },
+    duplicated_from_instance_id: null,
+    created_at: '2026-08-17T00:00:00.000Z',
+    updated_at: '2026-08-17T00:00:00.000Z',
+    created_by_user_id: 'u1',
+    updated_by_user_id: 'u1',
+  }
+}
+
+function blockWire(id: string, type: string): JsonValue {
+  return {
+    id,
+    record_id: recordWire().id,
+    type,
+    payload: {},
+    payload_schema_version: 1,
+    order: 1,
+    version: 1,
   }
 }
 
@@ -513,44 +590,21 @@ describe('duplicateExperiment', () => {
     const instanceId = '20000000-0000-4000-8000-000000000001'
     const duplicatedId = '20000000-0000-4000-8000-000000000002'
 
-    const { fetchSheetInstance, duplicateSheetInstance } =
-      await import('#/lib/sheet-instance-data')
+    const { client, calls } = routedClient(
+      { sheet_instances: [sheetInstanceWire(instanceId, 'Plate map', 3)] },
+      {
+        create_record_with_blocks: () =>
+          z.json().parse({ record: recordWire(), blocks: [] }),
+        duplicate_sheet_instance: () =>
+          sheetInstanceWire(duplicatedId, 'Plate map copy', 1),
+        insert_sheet_instance_block: () => ({
+          block: blockWire('nb', 'sheet'),
+          instance: { id: duplicatedId },
+          structure_version: 2,
+        }),
+      },
+    )
 
-    const { insertSheetInstanceBlock, insertBlock } =
-      await import('#/lib/notebook-mutations')
-
-    vi.mocked(insertSheetInstanceBlock).mockClear()
-    vi.mocked(insertBlock).mockClear()
-    // SAFETY: The copy path reads only `id`, `name` and `revision` from the
-
-    // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-
-    vi.mocked(fetchSheetInstance).mockResolvedValue({
-      id: instanceId,
-      name: 'Plate map',
-      revision: 3,
-    } as SheetInstance)
-    // SAFETY: The copy path reads only the duplicated instance's `id`, which
-
-    // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-
-    vi.mocked(duplicateSheetInstance).mockResolvedValue({
-      id: duplicatedId,
-      name: 'Plate map copy',
-      revision: 1,
-    } as SheetInstance)
-    vi.mocked(insertSheetInstanceBlock).mockResolvedValue({
-      block: block({ id: 'nb', type: 'sheet', recordId: recordWire().id }),
-      instanceId: duplicatedId,
-      structureVersion: 2,
-    })
-
-    const rpc = vi.fn().mockResolvedValue({
-      record: recordWire(),
-      blocks: [],
-    })
-
-    const client = mockClient({ rpc })
     await duplicateExperiment(client, {
       source: sourceRecord(),
       blocks: [
@@ -561,85 +615,67 @@ describe('duplicateExperiment', () => {
         }),
       ],
     })
-    expect(rpc).toHaveBeenCalledWith(
-      'create_record_with_blocks',
-      expect.objectContaining({
-        p_blocks: [],
-      }),
-    )
-    expect(fetchSheetInstance).toHaveBeenCalledWith(instanceId, client)
-    expect(duplicateSheetInstance).toHaveBeenCalledWith(
-      instanceId,
-      3,
-      'Plate map copy',
-      client,
-    )
-    expect(insertSheetInstanceBlock).toHaveBeenCalledWith(client, {
-      recordId: recordWire().id,
-      instanceId: duplicatedId,
-      expectedStructureVersion: 1,
+
+    expect(calls).toContainEqual({
+      name: 'create_record_with_blocks',
+      args: expect.objectContaining({ p_blocks: [] }),
     })
-    expect(insertBlock).not.toHaveBeenCalled()
+    expect(
+      calls.find((call) => call.name === 'duplicate_sheet_instance')?.args,
+    ).toEqual({
+      p_instance_id: instanceId,
+      p_expected_revision: 3,
+      p_name: 'Plate map copy',
+    })
+    expect(
+      calls.find((call) => call.name === 'insert_sheet_instance_block')?.args,
+    ).toEqual({
+      p_record_id: recordWire().id,
+      p_after_block_id: null,
+      p_expected_structure_version: 1,
+      p_instance_id: duplicatedId,
+    })
+    expect(calls.some((call) => call.name === 'insert_block')).toBe(false)
   })
 
   it('keeps interleaved Sheet order when duplicating text, Sheet, text', async () => {
     const instanceId = '20000000-0000-4000-8000-000000000001'
     const duplicatedId = '20000000-0000-4000-8000-000000000002'
 
-    const { fetchSheetInstance, duplicateSheetInstance } =
-      await import('#/lib/sheet-instance-data')
+    const { client, calls } = routedClient(
+      { sheet_instances: [sheetInstanceWire(instanceId, 'Readings', 1)] },
+      {
+        create_record_with_blocks: () =>
+          z.json().parse({
+            record: recordWire(),
+            blocks: [
+              {
+                id: 'new-t1',
+                record_id: recordWire().id,
+                type: 'rich_text',
+                payload: { doc: { type: 'doc' } },
+                payload_schema_version: 1,
+                order: 1,
+                version: 1,
+                created_at: '2026-08-19T00:00:00.000Z',
+                updated_at: '2026-08-19T00:00:00.000Z',
+              },
+            ],
+          }),
+        duplicate_sheet_instance: () =>
+          sheetInstanceWire(duplicatedId, 'Readings copy', 1),
+        insert_sheet_instance_block: () => ({
+          block: blockWire('new-s', 'sheet'),
+          instance: { id: duplicatedId },
+          structure_version: 2,
+        }),
+        insert_block: () => ({
+          block: blockWire('new-t2', 'rich_text'),
+          structure_version: 3,
+        }),
+      },
+    )
 
-    const { insertSheetInstanceBlock, insertBlock } =
-      await import('#/lib/notebook-mutations')
-
-    vi.mocked(insertSheetInstanceBlock).mockClear()
-    vi.mocked(insertBlock).mockClear()
-    // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-
-    vi.mocked(fetchSheetInstance).mockResolvedValue({
-      id: instanceId,
-      name: 'Readings',
-      revision: 1,
-    } as SheetInstance)
-    // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-
-    vi.mocked(duplicateSheetInstance).mockResolvedValue({
-      id: duplicatedId,
-      name: 'Readings copy',
-      revision: 1,
-    } as SheetInstance)
-    vi.mocked(insertSheetInstanceBlock).mockResolvedValue({
-      block: block({ id: 'new-s', type: 'sheet', recordId: recordWire().id }),
-      instanceId: duplicatedId,
-      structureVersion: 2,
-    })
-    vi.mocked(insertBlock).mockResolvedValue({
-      block: block({
-        id: 'new-t2',
-        type: 'rich_text',
-        recordId: recordWire().id,
-      }),
-      structureVersion: 3,
-    })
-
-    const rpc = vi.fn().mockResolvedValue({
-      record: recordWire(),
-      blocks: [
-        {
-          id: 'new-t1',
-          record_id: recordWire().id,
-          type: 'rich_text',
-          payload: { doc: { type: 'doc' } },
-          payload_schema_version: 1,
-          order: 1,
-          version: 1,
-          created_at: '2026-08-19T00:00:00.000Z',
-          updated_at: '2026-08-19T00:00:00.000Z',
-        },
-      ],
-    })
-
-    const client = mockClient({ rpc })
     await duplicateExperiment(client, {
       source: sourceRecord(),
       blocks: [
@@ -663,25 +699,29 @@ describe('duplicateExperiment', () => {
         }),
       ],
     })
-    expect(rpc).toHaveBeenCalledWith(
-      'create_record_with_blocks',
-      expect.objectContaining({
+
+    expect(calls).toContainEqual({
+      name: 'create_record_with_blocks',
+      args: expect.objectContaining({
         p_blocks: [expect.objectContaining({ type: 'rich_text', order: 1 })],
       }),
-    )
-    expect(insertSheetInstanceBlock).toHaveBeenCalledWith(client, {
-      recordId: recordWire().id,
-      instanceId: duplicatedId,
-      expectedStructureVersion: 1,
-      afterBlockId: 'new-t1',
     })
-    expect(insertBlock).toHaveBeenCalledWith(client, {
-      recordId: recordWire().id,
-      type: 'rich_text',
-      payload: { doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
-      payloadSchemaVersion: 1,
-      expectedStructureVersion: 2,
-      afterBlockId: 'new-s',
+    expect(
+      calls.find((call) => call.name === 'insert_sheet_instance_block')?.args,
+    ).toEqual({
+      p_record_id: recordWire().id,
+      p_after_block_id: 'new-t1',
+      p_expected_structure_version: 1,
+      p_instance_id: duplicatedId,
+    })
+    expect(calls.find((call) => call.name === 'insert_block')?.args).toEqual({
+      p_record_id: recordWire().id,
+      p_type: 'rich_text',
+      p_payload: { doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
+      p_payload_schema_version: 1,
+      p_after_block_id: 'new-s',
+      p_before_block_id: null,
+      p_expected_structure_version: 2,
     })
   })
 
@@ -689,50 +729,25 @@ describe('duplicateExperiment', () => {
     const instanceId = '20000000-0000-4000-8000-000000000001'
     const duplicatedId = '20000000-0000-4000-8000-000000000002'
 
-    const { fetchSheetInstance, duplicateSheetInstance } =
-      await import('#/lib/sheet-instance-data')
+    const { client, calls } = routedClient(
+      { sheet_instances: [sheetInstanceWire(instanceId, 'Plate map', 1)] },
+      {
+        create_record_with_blocks: () =>
+          z.json().parse({ record: recordWire(), blocks: [] }),
+        duplicate_sheet_instance: () =>
+          sheetInstanceWire(duplicatedId, 'Plate map copy', 1),
+        insert_sheet_instance_block: () => ({
+          block: blockWire('new-s', 'sheet'),
+          instance: { id: duplicatedId },
+          structure_version: 2,
+        }),
+        insert_block: () => ({
+          block: blockWire('new-t1', 'rich_text'),
+          structure_version: 3,
+        }),
+      },
+    )
 
-    const { insertSheetInstanceBlock, insertBlock } =
-      await import('#/lib/notebook-mutations')
-
-    vi.mocked(insertSheetInstanceBlock).mockClear()
-    vi.mocked(insertBlock).mockClear()
-    // SAFETY: The copy path reads only `id`, `name` and `revision` from the fetched
-
-    vi.mocked(fetchSheetInstance).mockResolvedValue({
-      id: instanceId,
-      name: 'Plate map',
-      revision: 1,
-    } as SheetInstance)
-    // SAFETY: The copy path reads only the duplicated instance's `id`, which
-
-    // SAFETY: The copy path reads only the duplicated instance's `id`, which this
-
-    vi.mocked(duplicateSheetInstance).mockResolvedValue({
-      id: duplicatedId,
-      name: 'Plate map copy',
-      revision: 1,
-    } as SheetInstance)
-    vi.mocked(insertSheetInstanceBlock).mockResolvedValue({
-      block: block({ id: 'new-s', type: 'sheet', recordId: recordWire().id }),
-      instanceId: duplicatedId,
-      structureVersion: 2,
-    })
-    vi.mocked(insertBlock).mockResolvedValue({
-      block: block({
-        id: 'new-t1',
-        type: 'rich_text',
-        recordId: recordWire().id,
-      }),
-      structureVersion: 3,
-    })
-
-    const rpc = vi.fn().mockResolvedValue({
-      record: recordWire(),
-      blocks: [],
-    })
-
-    const client = mockClient({ rpc })
     await duplicateExperiment(client, {
       source: sourceRecord(),
       blocks: [
@@ -750,26 +765,29 @@ describe('duplicateExperiment', () => {
         }),
       ],
     })
-    expect(rpc).toHaveBeenCalledWith(
-      'create_record_with_blocks',
-      expect.objectContaining({
-        p_blocks: [],
-      }),
-    )
-    expect(insertSheetInstanceBlock).toHaveBeenCalledWith(client, {
-      recordId: recordWire().id,
-      instanceId: duplicatedId,
-      expectedStructureVersion: 1,
+
+    expect(calls).toContainEqual({
+      name: 'create_record_with_blocks',
+      args: expect.objectContaining({ p_blocks: [] }),
     })
-    expect(insertBlock).toHaveBeenCalledWith(client, {
-      recordId: recordWire().id,
-      type: 'rich_text',
-      payload: { doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
-      payloadSchemaVersion: 1,
-      expectedStructureVersion: 2,
-      afterBlockId: 'new-s',
+    expect(
+      calls.find((call) => call.name === 'insert_sheet_instance_block')?.args,
+    ).toEqual({
+      p_record_id: recordWire().id,
+      p_after_block_id: null,
+      p_expected_structure_version: 1,
+      p_instance_id: duplicatedId,
     })
-    expect(insertBlock).toHaveBeenCalledTimes(1)
+    expect(calls.find((call) => call.name === 'insert_block')?.args).toEqual({
+      p_record_id: recordWire().id,
+      p_type: 'rich_text',
+      p_payload: { doc: { type: 'doc', content: [{ type: 'paragraph' }] } },
+      p_payload_schema_version: 1,
+      p_after_block_id: 'new-s',
+      p_before_block_id: null,
+      p_expected_structure_version: 2,
+    })
+    expect(calls.filter((call) => call.name === 'insert_block')).toHaveLength(1)
   })
 
   it('rejects a Notebook without a project', async () => {

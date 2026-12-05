@@ -56,16 +56,19 @@ export function NotebookBlockList({
 export interface NotebookBlockHandleProps {
   label?: string
   className?: string
+  onClick?: React.MouseEventHandler<HTMLElement>
 }
 
 export function NotebookBlockHandle({
   label = 'Drag block',
   className,
+  onClick,
 }: NotebookBlockHandleProps) {
   return (
     <SortableItemHandle
       render={<button type="button" />}
       aria-label={label}
+      onClick={onClick}
       className={cn(
         'rounded p-0.5 text-fg-muted transition-[opacity,background-color,color,scale] duration-150 ease-out hover:bg-surface-hover hover:text-fg active:scale-[.97] focus-visible:ring-2 focus-visible:ring-ring',
 

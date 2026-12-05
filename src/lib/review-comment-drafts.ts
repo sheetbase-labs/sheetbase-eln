@@ -1,8 +1,10 @@
 import * as React from 'react'
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { CommentTarget, CommentTargetKind } from './comments-data'
 import type { DataClient } from './data-client'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type {
   ReviewDecisionInput,
   ReviewDecisionResult,
@@ -184,11 +186,15 @@ export async function returnWithDraftComments(
     p_note: input.decision.note ?? null,
     p_expected_state: input.decision.expectedState ?? 'submitted',
     p_expected_revision_digest: input.decision.expectedRevisionDigest,
-    p_comments: input.drafts.map((draft) => ({
-      targetKind: draft.targetKind,
-      target: draft.target,
-      body: draft.body,
-    })),
+    p_comments: pipelineJsonValueSchema.parse(
+      toJson(
+        input.drafts.map((draft) => ({
+          targetKind: draft.targetKind,
+          target: draft.target,
+          body: draft.body,
+        })),
+      ),
+    ),
   })
 
   return {

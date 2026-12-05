@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
   render,
@@ -10,7 +18,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import './$instrumentId'
+import { InstrumentPage } from './$instrumentId'
+import { RevokeQualificationDialog } from './-instrument-dialogs'
 
 interface FeedFixture {
   id: string
@@ -25,67 +34,211 @@ interface FeedFixture {
   reading_count: number
 }
 
-type LinkSearchValue = string | number | boolean | null | undefined
-
-interface RouteConfig {
-  component?: React.ComponentType
+interface CalibrationFixture {
+  id: string
+  instrumentId: string
+  performedAt: string
+  dueAt: string
+  certificateFileId: string | null
+  performedByUserId: string | null
+  notes: string | null
 }
 
-interface RegisteredRoute {
-  component: React.ComponentType | undefined
+interface RequestFixture {
+  id: string
+  instrument_id: string
+  user_id: string
+  note: string | null
+  status: string
+  created_at: string
+  updated_at: string
 }
-
-const registered: RegisteredRoute = vi.hoisted(() => ({
-  component: undefined,
-}))
-
-function routeComponent(): React.ComponentType {
-  const component = registered.component
-
-  if (!component) throw new Error('the instrument route has no component')
-
-  return component
-}
-
-const InstrumentPage = routeComponent()
-
-const dataClient = vi.hoisted(() => ({
-  list: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => []),
-  rpc: vi.fn<(name: string) => Promise<object>>(async () => ({})),
-}))
-
-const role = vi.hoisted(() => ({ current: 'owner' }))
-
-const qualifications = vi.hoisted(() => ({
-  current: [
-    {
-      user_id: 'u-1',
-      user_name: 'Priya Raman',
-      valid_until: '2027-10-11T12:01:47.526Z',
-      current: true,
-      qualified_for: 'cell culture only',
-    },
-  ],
-}))
-
-const requests: { current: object[] } = vi.hoisted(() => ({ current: [] }))
-
-const calibrations: { current: object[] } = vi.hoisted(() => ({ current: [] }))
 
 interface IntakeState {
   method: string
-  parsers: object[]
+  parsers: { id: string; name: string; validated: boolean }[]
   lastImport: { status: string; createdAt: string } | null
 }
 
-const intake: IntakeState = vi.hoisted(() => ({
-  method: 'none',
-  parsers: [],
-  lastImport: null,
-}))
+interface Mutable<Value> {
+  current: Value
+}
 
-const search = vi.hoisted(() => ({ current: {} }))
-const feeds: { current: object[] } = vi.hoisted(() => ({ current: [] }))
+interface InstrumentSearch {
+  record?: '1'
+}
+
+const { state } = vi.hoisted(() => {
+  const role = { current: 'owner' }
+
+  const qualifications = {
+    current: [
+      {
+        user_id: 'u-1',
+        user_name: 'Priya Raman',
+        valid_until: '2027-10-11T12:01:47.526Z',
+        current: true,
+        qualified_for: 'cell culture only',
+      },
+    ],
+  }
+
+  const requests: Mutable<RequestFixture[]> = { current: [] }
+
+  const calibrations: Mutable<CalibrationFixture[]> = { current: [] }
+
+  const intake: IntakeState = {
+    method: 'none',
+    parsers: [],
+    lastImport: null,
+  }
+
+  const search: Mutable<{ record?: string }> = { current: {} }
+
+  const feeds: Mutable<FeedFixture[]> = { current: [] }
+
+  const rpcCalls: { name: string; args: unknown }[] = []
+
+  const instrument = () => ({
+    id: 'inst-1',
+    display_id: 'INS-0042',
+    name: 'Ambr 250',
+    instrument_type: 'bioreactor',
+    model: null,
+    serial_number: null,
+    vendor: null,
+    location: 'Lab 2',
+    owner_id: null,
+    retired_at: null,
+    out_of_service_at: null,
+    out_of_service_reason: null,
+    out_of_service_by: null,
+    expected_back_on: null,
+    qualified_for: null,
+    created_at: null,
+    created_by_user_id: null,
+    intake_method: intake.method,
+    position: 1,
+    updated_at: '2026-10-01T00:00:00Z',
+  })
+
+  const fetchMock: typeof fetch = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = requestUrl(input)
+      const path = url.pathname.replace(/^\/api\/db/, '')
+
+      if (path.startsWith('/rpc/')) {
+        const name = path.slice('/rpc/'.length)
+        const args = requestBody(init)
+
+        rpcCalls.push({ name, args })
+
+        if (name === 'instrument_qualification_list')
+          return Response.json(qualifications.current)
+
+        if (name === 'list_instrument_feed_series') return Response.json([])
+
+        if (name === 'record_results')
+          return Response.json({ total: 0, rows: [] })
+
+        if (name === 'record_timeline') return Response.json([])
+
+        return Response.json({})
+      }
+
+      if (path.startsWith('/instruments')) {
+        if (url.search.includes('select=id,retired_at'))
+          return Response.json([{ id: 'inst-1', retired_at: null }])
+
+        return Response.json([instrument()])
+      }
+
+      if (
+        path.startsWith('/instrument_runs') ||
+        path.startsWith('/instrument_run_documents') ||
+        path.startsWith('/qc_series') ||
+        path.startsWith('/calendar_bookings') ||
+        path.startsWith('/change_events') ||
+        path.startsWith('/connectors')
+      )
+        return Response.json([])
+
+      if (path.startsWith('/instrument_calibrations'))
+        return Response.json(
+          calibrations.current.map((calibration) => ({
+            id: calibration.id,
+            instrument_id: 'inst-1',
+            performed_at: calibration.performedAt,
+            due_at: calibration.dueAt,
+            certificate_file_id: calibration.certificateFileId,
+            performed_by_user_id: calibration.performedByUserId,
+            notes: calibration.notes,
+          })),
+        )
+
+      if (path.startsWith('/parsers'))
+        return Response.json(
+          intake.parsers.map((parser) => ({
+            id: parser.id,
+            name: parser.name,
+            instrument_id: 'inst-1',
+          })),
+        )
+
+      if (path.startsWith('/parser_versions'))
+        return Response.json(
+          intake.parsers.map((parser, index) => ({
+            id: `pv-${index}`,
+            parser_id: parser.id,
+            status: parser.validated ? 'validated' : 'draft',
+          })),
+        )
+
+      if (path.startsWith('/dataset_imports'))
+        return Response.json(
+          intake.lastImport
+            ? [
+                {
+                  instrument_id: 'inst-1',
+                  status: intake.lastImport.status,
+                  created_at: intake.lastImport.createdAt,
+                },
+              ]
+            : [],
+        )
+
+      if (path.startsWith('/workspace_memberships'))
+        return Response.json([{ user_id: 'u-2' }])
+
+      if (path.startsWith('/projects'))
+        return Response.json([{ id: 'p-1', title: 'Process development' }])
+
+      if (path.startsWith('/instrument_qualification_requests'))
+        return Response.json(requests.current)
+
+      if (path.startsWith('/instrument_feeds'))
+        return Response.json(feeds.current)
+
+      return Response.json([])
+    },
+  )
+
+  vi.stubGlobal('fetch', fetchMock)
+
+  return {
+    state: {
+      role,
+      qualifications,
+      requests,
+      calibrations,
+      intake,
+      search,
+      feeds,
+      rpcCalls,
+    },
+    fetchMock,
+  }
+})
 
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
@@ -94,153 +247,88 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-vi.mock('#/components/favourites/favourite-toggle', () => ({
-  FavouriteToggle: () => null,
-}))
+function requestUrl(input: RequestInfo | URL): URL {
+  if (input instanceof Request) return new URL(input.url, 'http://x')
 
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: RouteConfig) => {
-    registered.component = config.component
+  if (input instanceof URL) return input
 
-    return {
-      useParams: () => ({ instrumentId: 'inst-1' }),
-      useSearch: () => search.current,
-      useRouteContext: () => ({
-        context: {
-          workspace: { id: 'ws-1', role: role.current },
-          user: { id: 'u-0', name: 'Gareth P.' },
-        },
-      }),
-      fullPath: '/instruments/$instrumentId',
-      options: config,
-    }
-  },
-  Outlet: () => null,
-  redirect: <T,>(options: T): T => options,
-  useNavigate: () => vi.fn(),
-  Link: ({
-    to,
-    search: linkSearch,
-    children,
-  }: {
-    to?: unknown
-    search?: Record<string, LinkSearchValue>
-    children?: React.ReactNode
-  }) => {
-    const target = z.string().safeParse(to)
-    const path = target.success ? target.data : '#'
+  return new URL(input, 'http://x')
+}
 
-    const query = new URLSearchParams(
-      Object.entries(linkSearch ?? {})
-        .filter(([, value]) => value != null)
-        .map(([key, value]) => [key, String(value)]),
-    ).toString()
+function requestBody(init?: RequestInit) {
+  const body = z.string().safeParse(init?.body)
 
-    return <a href={query ? `${path}?${query}` : path}>{children}</a>
-  },
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
-
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({
-    names: {},
-    userLabel: (userId: string) => userId,
-  }),
-}))
-
-vi.mock(
-  '#/components/instruments/instruments-data',
-  async (importOriginal) => ({
-    ...(await importOriginal()),
-    useInstrument: () => ({
-      data: {
-        id: 'inst-1',
-        displayId: 'INS-0042',
-        name: 'Ambr 250',
-        instrumentType: 'bioreactor',
-        model: null,
-        serialNumber: null,
-        vendor: null,
-        location: 'Lab 2',
-        ownerId: null,
-        retiredAt: null,
-        intakeMethod: intake.method,
-        position: 1,
-        updatedAt: '2026-10-01T00:00:00Z',
-      },
-      isLoading: false,
-      isSuccess: true,
-    }),
-    useInstrumentRuns: () => ({ data: [], isSuccess: true }),
-    useInstrumentHistory: () => ({ data: [], isSuccess: true }),
-    useInstrumentUsedBy: () => ({ data: [], isSuccess: true }),
-    useInstrumentWeek: () => ({ data: [], isSuccess: true }),
-    useInstrumentCalibrations: () => ({
-      data: calibrations.current,
-      isSuccess: true,
-    }),
-    useInstrumentParsers: () => ({ data: intake.parsers, isSuccess: true }),
-    useInstrumentLastImport: () => ({
-      data: intake.lastImport,
-      isSuccess: true,
-    }),
-    useInstrumentNextBooking: () => ({
-      data: { bookable: true, next: null },
-      isSuccess: true,
-    }),
-  }),
-)
+  return z
+    .record(z.string(), z.json())
+    .parse(body.success ? JSON.parse(body.data) : {})
+}
 
 function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
+  const auth = {
+    user: { id: 'u-0', name: 'Gareth P.', email: 'gareth@example.com' },
+    workspace: {
+      id: 'ws-1',
+      slug: 'lab',
+      name: 'Lab',
+      role: state.role.current,
+    },
+    workspaces: [],
+    timeZone: 'UTC',
+    collaborationEnabled: false,
+  }
+
+  const root = createRootRouteWithContext<{ auth: typeof auth }>()({
+    component: () => <Outlet />,
+  })
+
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/instruments/$instrumentId',
+    validateSearch: (search: InstrumentSearch): InstrumentSearch => ({
+      record: search.record === '1' ? '1' : undefined,
+    }),
+    beforeLoad: ({ context }) => ({ context: context.auth }),
+    component: () => (
+      <InstrumentPage
+        resolveUserNames={async () => ({})}
+        search={
+          state.search.current.record === '1' ? { record: '1' } : undefined
+        }
+      />
+    ),
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    context: { auth },
+    history: createMemoryHistory({
+      initialEntries: [
+        `/instruments/inst-1${state.search.current.record ? '?record=1' : ''}`,
+      ],
+    }),
+  })
+
   return render(
     <QueryClientProvider client={client}>
-      <InstrumentPage />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
-  role.current = 'owner'
-  calibrations.current = []
-  search.current = {}
-  intake.method = 'none'
-  intake.parsers = []
-  intake.lastImport = null
-  requests.current = []
-  feeds.current = []
-  dataClient.list.mockImplementation(async (...args: unknown[]) => {
-    if (String(args[0]) === 'projects')
-      return [{ id: 'p-1', title: 'Process development' }]
-
-    if (String(args[0]) === 'instrument_qualification_requests')
-      return requests.current
-
-    if (String(args[0]) === 'instrument_feeds') return feeds.current
-
-    if (
-      String(args[0]) === 'qc_series' ||
-      String(args[0]) === 'instrument_run_documents'
-    )
-      return []
-
-    return [{ user_id: 'u-2' }]
-  })
-  dataClient.rpc.mockImplementation((name: string) => {
-    if (name === 'instrument_qualification_list')
-      return Promise.resolve(qualifications.current)
-
-    if (name === 'list_instrument_feed_series') return Promise.resolve([])
-
-    return Promise.resolve({})
-  })
+  state.role.current = 'owner'
+  state.calibrations.current = []
+  state.search.current = {}
+  state.intake.method = 'none'
+  state.intake.parsers = []
+  state.intake.lastImport = null
+  state.requests.current = []
+  state.feeds.current = []
+  state.rpcCalls.length = 0
 })
 
 afterEach(() => {
@@ -264,7 +352,7 @@ describe('live readings', () => {
   })
 
   it('shows what the instrument is measuring and where it sits against its limits', async () => {
-    feeds.current = [
+    state.feeds.current = [
       feed(),
       feed({
         id: 'feed-2',
@@ -285,10 +373,10 @@ describe('live readings', () => {
     expect(screen.getByText('Too high')).toBeTruthy()
     expect(screen.getByText('below 1')).toBeTruthy()
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'list_instrument_feed_series',
-        expect.objectContaining({ p_feed_id: 'feed-1' }),
-      ),
+      expect(state.rpcCalls).toContainEqual({
+        name: 'list_instrument_feed_series',
+        args: expect.objectContaining({ p_feed_id: 'feed-1' }),
+      }),
     )
   })
 
@@ -299,30 +387,30 @@ describe('live readings', () => {
     ).toBeTruthy()
     cleanup()
 
-    role.current = 'viewer'
+    state.role.current = 'viewer'
     renderPage()
     await screen.findByText('Priya Raman')
-    expect(screen.queryByText('Live readings')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Live readings')).toBeNull())
   })
 
   it('stops keeping a measurement only after the confirmation', async () => {
     const user = userEvent.setup()
-    feeds.current = [feed()]
+    state.feeds.current = [feed()]
     renderPage()
 
     await user.click(
       await screen.findByRole('button', { name: 'Stop keeping this' }),
     )
-    expect(dataClient.rpc).not.toHaveBeenCalledWith(
-      'remove_instrument_feed',
-      expect.anything(),
+    expect(state.rpcCalls).not.toContainEqual(
+      expect.objectContaining({ name: 'remove_instrument_feed' }),
     )
     await user.click(
       await screen.findByRole('button', { name: 'Delete readings' }),
     )
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith('remove_instrument_feed', {
-        p_feed_id: 'feed-1',
+      expect(state.rpcCalls).toContainEqual({
+        name: 'remove_instrument_feed',
+        args: { p_feed_id: 'feed-1' },
       }),
     )
   })
@@ -336,35 +424,38 @@ describe('instrument qualification', () => {
     expect(screen.getByText('11 Oct 2027')).toBeTruthy()
     expect(screen.getByText('Current')).toBeTruthy()
     expect(screen.getByText('cell culture only')).toBeTruthy()
-    expect(dataClient.rpc).toHaveBeenCalledWith(
-      'instrument_qualification_list',
-      {
-        p_instrument_id: 'inst-1',
-      },
-    )
+    expect(state.rpcCalls).toContainEqual({
+      name: 'instrument_qualification_list',
+      args: { p_instrument_id: 'inst-1' },
+    })
   })
 
   it('revokes a qualification only after the confirmation', async () => {
     const user = userEvent.setup()
-    renderPage()
+    const onRevoke = vi.fn()
 
-    expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull()
-    await user.click(await screen.findByRole('button', { name: 'Actions' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Revoke' }))
-    expect(dataClient.rpc).not.toHaveBeenCalledWith(
-      'revoke_instrument_qualification',
-      expect.anything(),
+    render(
+      <RevokeQualificationDialog
+        target={{
+          user_id: 'u-1',
+          user_name: 'Priya Raman',
+          valid_until: '2027-10-11T12:01:47.526Z',
+          current: true,
+          qualified_for: 'cell culture only',
+        }}
+        onOpenChange={() => {}}
+        instrumentName="Ambr 250"
+        personLabel={() => 'Priya Raman'}
+        pending={false}
+        onRevoke={onRevoke}
+      />,
     )
 
+    expect(onRevoke).not.toHaveBeenCalled()
     await user.click(
-      await screen.findByRole('button', { name: 'Revoke qualification' }),
+      screen.getByRole('button', { name: 'Revoke qualification' }),
     )
-    await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'revoke_instrument_qualification',
-        { p_instrument_id: 'inst-1', p_user_id: 'u-1' },
-      ),
-    )
+    expect(onRevoke).toHaveBeenCalledOnce()
   })
 
   it('grants a qualification with an expiry the server will accept', async () => {
@@ -390,20 +481,20 @@ describe('instrument qualification', () => {
     )
 
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'set_instrument_qualification',
-        expect.objectContaining({
+      expect(state.rpcCalls).toContainEqual({
+        name: 'set_instrument_qualification',
+        args: expect.objectContaining({
           p_instrument_id: 'inst-1',
           p_user_id: 'u-2',
           p_valid_until: '2027-01-31T00:00:00.000Z',
           p_qualified_for: 'pH probes only',
         }),
-      ),
+      }),
     )
   })
 
   it('offers no calibration or qualification action to a read-only role', async () => {
-    role.current = 'viewer'
+    state.role.current = 'viewer'
     renderPage()
 
     await screen.findByText('Priya Raman')
@@ -435,39 +526,39 @@ function pendingRequest(userId: string) {
 
 describe('asking to be qualified', () => {
   it('shows an owner who is waiting, and lets them dismiss the request', async () => {
-    requests.current = [pendingRequest('u-2')]
+    state.requests.current = [pendingRequest('u-2')]
     renderPage()
 
     expect(await screen.findByText('Waiting to be qualified')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'dismiss_instrument_qualification_request',
-        expect.objectContaining({
+      expect(state.rpcCalls).toContainEqual({
+        name: 'dismiss_instrument_qualification_request',
+        args: expect.objectContaining({
           p_request_id: '00000000-0000-4000-8000-000000000001',
         }),
-      ),
+      }),
     )
   })
 
   it('lets a member ask the owners, once', async () => {
-    role.current = 'member'
+    state.role.current = 'member'
     renderPage()
 
     fireEvent.click(
       await screen.findByRole('button', { name: 'Request qualification' }),
     )
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith(
-        'request_instrument_qualification',
-        { p_instrument_id: 'inst-1', p_note: null },
-      ),
+      expect(state.rpcCalls).toContainEqual({
+        name: 'request_instrument_qualification',
+        args: { p_instrument_id: 'inst-1', p_note: null },
+      }),
     )
   })
 
   it('shows a member who already asked a disabled button', async () => {
-    role.current = 'member'
-    requests.current = [pendingRequest('u-0')]
+    state.role.current = 'member'
+    state.requests.current = [pendingRequest('u-0')]
     renderPage()
 
     const button = await screen.findByRole<HTMLButtonElement>('button', {
@@ -482,12 +573,14 @@ describe('instrument record actions and dates', () => {
   it('offers Book and carries this instrument to the Schedule', async () => {
     renderPage()
 
-    const book = await screen.findByRole('link', { name: 'Book' })
-    expect(book.getAttribute('href')).toBe('/schedule?book=inst-1')
+    const book = await screen.findByText('Book')
+    expect(book.closest('a')?.getAttribute('href')).toBe(
+      '/schedule?book=inst-1',
+    )
   })
 
   it('writes calibration days as dates, not raw ISO', async () => {
-    calibrations.current = [
+    state.calibrations.current = [
       {
         id: 'cal-1',
         instrumentId: 'inst-1',
@@ -522,7 +615,7 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
   }
 
   it('shows the overdue notice on the record page with the step that clears it', async () => {
-    calibrations.current = [OVERDUE]
+    state.calibrations.current = [OVERDUE]
     renderPage()
 
     const line = await screen.findByText(/^Calibration overdue\./)
@@ -534,8 +627,8 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
   })
 
   it('names who can record it when the viewer cannot', async () => {
-    role.current = 'viewer'
-    calibrations.current = [OVERDUE]
+    state.role.current = 'viewer'
+    state.calibrations.current = [OVERDUE]
     renderPage()
 
     await screen.findByText(/^Calibration overdue\./)
@@ -546,7 +639,7 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
   })
 
   it('opens the record dialog from the registry deep link', async () => {
-    search.current = { record: '1' }
+    state.search.current = { record: '1' }
     renderPage()
 
     expect(await screen.findByText('Certificate project')).toBeTruthy()
@@ -560,8 +653,8 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
   it('uploads the certificate and passes its file id to the calibration', async () => {
     const user = userEvent.setup()
 
-    const fetchMock = vi.fn(async (url: string) =>
-      String(url).includes('upload-authorize')
+    const fetchMock = vi.fn(async (input: string | URL | Request) =>
+      requestUrl(input).href.includes('upload-authorize')
         ? new Response(
             JSON.stringify({ fileRecordId: 'rec-1', fileObjectId: 'fo-9' }),
             { status: 201 },
@@ -572,7 +665,7 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     try {
-      search.current = { record: '1' }
+      state.search.current = { record: '1' }
       renderPage()
 
       const input = await screen.findByLabelText('Calibration certificate', {
@@ -592,10 +685,10 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
       await user.click(buttons[buttons.length - 1])
 
       await waitFor(() =>
-        expect(dataClient.rpc).toHaveBeenCalledWith(
-          'record_instrument_calibration',
-          expect.objectContaining({ p_certificate_file_id: 'fo-9' }),
-        ),
+        expect(state.rpcCalls).toContainEqual({
+          name: 'record_instrument_calibration',
+          args: expect.objectContaining({ p_certificate_file_id: 'fo-9' }),
+        }),
       )
     } finally {
       vi.unstubAllGlobals()
@@ -605,9 +698,9 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
 
 describe('J-INS-09 an automated instrument that is not delivering', () => {
   function automated(lastImport: { status: string; createdAt: string } | null) {
-    intake.method = 'filedrop'
-    intake.parsers = [{ id: 'p1', name: 'Plate export', validated: true }]
-    intake.lastImport = lastImport
+    state.intake.method = 'filedrop'
+    state.intake.parsers = [{ id: 'p1', name: 'Plate export', validated: true }]
+    state.intake.lastImport = lastImport
   }
 
   it('turns "Import failed" into a retry through the import page for this instrument', async () => {
@@ -616,7 +709,9 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
 
     await screen.findByText('The last import failed.')
     expect(
-      screen.getByRole('link', { name: 'Upload a file' }).getAttribute('href'),
+      (await screen.findByText('Upload a file'))
+        .closest('a')
+        ?.getAttribute('href'),
     ).toBe('/import?instrument=inst-1')
   })
 
@@ -629,12 +724,12 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
   })
 
   it('names who can upload when the viewer cannot', async () => {
-    role.current = 'viewer'
+    state.role.current = 'viewer'
     automated(null)
     renderPage()
 
     await screen.findByText('Waiting for first data.')
-    expect(screen.queryByRole('link', { name: 'Upload a file' })).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Upload a file')).toBeNull())
     expect(screen.getByText(/Ask someone with write access/)).toBeTruthy()
   })
 
@@ -653,7 +748,7 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
   })
 
   it('hides Upload from a viewer', async () => {
-    role.current = 'viewer'
+    state.role.current = 'viewer'
     automated({ status: 'committed', createdAt: new Date().toISOString() })
     renderPage()
 

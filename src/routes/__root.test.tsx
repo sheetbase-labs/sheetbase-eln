@@ -2,65 +2,56 @@ import { render, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
+  createRootRoute,
   createRoute,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import type { AnyRoute } from '@tanstack/react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Route as RootRoute } from './__root'
 
-vi.mock('#/components/workspace/workspace-host', () => ({
-  WorkspaceHost: ({ children }: { children: React.ReactNode }) => children,
-}))
+class FakeEventSource {
+  readyState = 0
+  onopen: ((event: Event) => void) | null = null
+  onerror: ((event: Event) => void) | null = null
+  addEventListener() {}
+  close() {}
+}
 
-vi.mock('#/lib/live-events', () => ({
-  createLiveEventCoordinator: () => ({
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    subscribe: () => () => {},
-    getStatus: () => ({
-      status: 'offline',
-      lastAppliedSeq: 0,
-      workspaceId: null,
-      lastResetReason: null,
-    }),
-  }),
-}))
-
-vi.mock('@tanstack/react-start', () => ({
-  createServerFn: () => ({
-    handler: <T,>(fn: () => T) => fn,
-  }),
-}))
-
-vi.mock('#/lib/current-user', () => ({
-  getCurrentContext: () => null,
-}))
-
-vi.mock('@tanstack/react-start/server', () => ({
-  getRequestHeaders: () => new Headers(),
-}))
-
-afterEach(() => {
-  vi.restoreAllMocks()
+beforeEach(() => {
+  vi.stubGlobal('EventSource', FakeEventSource)
 })
 
-// SAFETY: `./__root` is the root file route of the generated tree; this suite
-
-const rootRoute = RootRoute as AnyRoute
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 function buildRouter() {
+  const root = createRootRoute({
+    component: RootRoute.options.component,
+  })
+
   const child = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => root,
     path: '/',
     component: () => <p data-testid="child-marker">child-content</p>,
   })
 
   const router = createRouter({
-    routeTree: rootRoute.addChildren([child]),
-    context: { queryClient: new QueryClient(), auth: null, shellCounts: {} },
+    routeTree: root.addChildren([child]),
+    context: {
+      queryClient: new QueryClient(),
+      auth: null,
+      shellCounts: {},
+      shellPinned: [],
+      shellHiddenPages: [],
+      shellNotifications: [],
+      themePref: 'system',
+      labLogo: null,
+      capabilities: {},
+      workspaceHost: ({ children }: { children: React.ReactNode }) => children,
+    },
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
 

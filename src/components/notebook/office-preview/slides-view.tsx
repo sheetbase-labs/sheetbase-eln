@@ -5,6 +5,19 @@ import { t } from '#/copy'
 import type { PreviewSlide } from '#/lib/office-preview/slides'
 import { readOnlyEntries } from '../read-only-entries'
 
+function keyedSlideImages(images: PreviewSlide['images']) {
+  const seen = new Map<string, number>()
+
+  return images.map((image) => {
+    const signature = `${image.mediaType}:${image.data.byteLength}:${image.data.at(0) ?? 0}:${image.data.at(-1) ?? 0}`
+    const occurrence = seen.get(signature) ?? 0
+
+    seen.set(signature, occurrence + 1)
+
+    return { key: `${signature}:${occurrence}`, image }
+  })
+}
+
 function SlideImage({ image }: { image: PreviewSlide['images'][number] }) {
   const mount = useCallback(
     (node: HTMLImageElement | null) => {
@@ -71,8 +84,8 @@ export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
         </h4>
         {slide.images.length > 0 ? (
           <div className="flex flex-wrap gap-3">
-            {slide.images.map((image, i) => (
-              <SlideImage key={i} image={image} />
+            {keyedSlideImages(slide.images).map(({ key, image }) => (
+              <SlideImage key={key} image={image} />
             ))}
           </div>
         ) : null}

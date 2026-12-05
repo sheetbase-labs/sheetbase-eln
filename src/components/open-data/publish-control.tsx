@@ -256,8 +256,9 @@ function PublishedDoi({ published }: { published: Publication }) {
       rel="noreferrer"
       title={t('openData.publish.doi')}
     >
-      {/* copy-ignore-next-line */}
-      <Badge>DOI {published.doi}</Badge>
+      <Badge>
+        {t('openData.publish.doiBadge', { doi: published.doi ?? '' })}
+      </Badge>
     </a>
   )
 }
@@ -415,8 +416,7 @@ function PublicationRow({
             target="_blank"
             rel="noreferrer"
           >
-            {/* copy-ignore-next-line */}
-            DOI {p.doi}
+            {t('openData.publish.doiBadge', { doi: p.doi })}
           </a>
         ) : null}
         {p.status === 'draft' && p.draft_url ? (

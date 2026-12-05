@@ -1,7 +1,21 @@
+import { toJson } from '#/lib/json'
+import { z } from 'zod'
+
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import { recordKindName } from '#/lib/record-kind-names'
 import { formatAgo, formatDate as formatSharedDate } from '#/lib/format-date'
+
+export const notebookBlockPayloadSchema = z.record(z.string(), z.json())
+
+export type NotebookBlockPayload = z.infer<typeof notebookBlockPayloadSchema>
+
+export function parseNotebookBlockPayload<Value>(
+  value: Value,
+): NotebookBlockPayload {
+  return notebookBlockPayloadSchema.parse(toJson(value))
+}
 
 export interface ProjectWire {
   id: string
@@ -42,9 +56,9 @@ export interface RecordWire {
   created_by_user_id: string
   updated_by_user_id: string | null
 
-  properties: Record<string, unknown> | null
+  properties: JsonObject | null
 
-  custom_fields?: Record<string, unknown> | null
+  custom_fields?: JsonObject | null
 
   locked_at: string | null
   locked_by_revision_id: string | null
@@ -56,7 +70,7 @@ export interface BlockWire {
   record_id: string
   type: string
 
-  payload: Record<string, unknown>
+  payload: JsonObject
   payload_schema_version: number
   order: number
   version: number
@@ -139,9 +153,9 @@ export interface NotebookRecord {
   createdByUserId: string
   updatedByUserId: string | null
 
-  properties: Record<string, unknown>
+  properties: JsonObject
 
-  customFields?: Record<string, unknown>
+  customFields?: JsonObject
 
   lockedAt: string | null
   lockedByRevisionId: string | null
@@ -153,7 +167,7 @@ export interface NotebookBlock {
   recordId: string
   type: string
 
-  payload: Record<string, unknown>
+  payload: NotebookBlockPayload
   payloadSchemaVersion: number
   order: number
   version: number
@@ -269,7 +283,7 @@ export interface ChangeEventRecordWire {
   record_id: string | null
   actor_user_id: string | null
 
-  payload: Record<string, unknown>
+  payload: JsonObject
   created_at: string
 }
 
@@ -280,7 +294,7 @@ export interface RecordActivityItem {
   actorUserId: string | null
   createdAt: string
 
-  payload: Record<string, unknown>
+  payload: JsonObject
 }
 
 export function toRecordActivityItem(
@@ -472,18 +486,18 @@ export interface RevisionWire {
   structure_version: number
   metadata_version: number
 
-  metadata_snapshot: Record<string, unknown>
+  metadata_snapshot: JsonObject
   block_snapshot: Array<{
     id: string
     type: string
 
-    payload: Record<string, unknown>
+    payload: JsonObject
     payload_schema_version: number
     order: number
     version: number
   }>
 
-  canonical_snapshot?: Record<string, unknown>
+  canonical_snapshot?: JsonObject
   integrity_algorithm?: 'sha256'
   integrity_digest?: string
   reason: string
@@ -555,13 +569,16 @@ export function submitRecordRevision(
 
   return client.rpc(
     'submit_record_revision',
-    input.authorSigningToken
-      ? {
-          ...unsigned,
-          p_author_signing_token: input.authorSigningToken,
-          p_author_confirmation_phrase: input.authorConfirmationPhrase,
-        }
-      : unsigned,
+    z.record(z.string(), z.json()).parse(
+      input.authorSigningToken
+        ? {
+            ...unsigned,
+            p_author_signing_token: input.authorSigningToken,
+            p_author_confirmation_phrase:
+              input.authorConfirmationPhrase ?? null,
+          }
+        : unsigned,
+    ),
   )
 }
 
@@ -596,7 +613,7 @@ export type RevisionSheetEvidenceWire = {
   instance_revision: number | string
   source_definition_version_id: string | null
 
-  instance_state: Record<string, unknown> | null
+  instance_state: JsonObject | null
   dataset_versions: unknown
   composed_grid: unknown
 }
@@ -615,7 +632,7 @@ export function updateRecordProperties(
   client: DataClient,
   recordId: string,
 
-  properties: Record<string, unknown>,
+  properties: JsonObject,
 ) {
   return client.patch<Pick<RecordWire, 'id' | 'properties'>>(
     'records',

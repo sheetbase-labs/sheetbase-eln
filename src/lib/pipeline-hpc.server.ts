@@ -101,11 +101,11 @@ const refused = (message: string): ConnectionLookup => ({
   message,
 })
 
-export function parseHpcConfig(
+export function parseHpcConfig<Value>(
   key: string,
   baseUrl: string,
 
-  settings: unknown,
+  settings: Value,
   token: string,
 ): ConnectionLookup {
   const parsed = connectionConfigSchema.safeParse(settings)
@@ -869,25 +869,27 @@ export async function cancelRemoteJobsOfRun(
       .then((result) => result.rows),
   )
 
-  for (const job of jobs) {
-    const connection = await withTransaction((conn) =>
-      deps.loadConnection(
-        conn,
-        job.workspace_id,
-        job.connection_key,
-        job.secret_name ?? DEFAULT_REMOTE_SECRET,
-      ),
-    )
+  await Promise.all(
+    jobs.map(async (job) => {
+      const connection = await withTransaction((conn) =>
+        deps.loadConnection(
+          conn,
+          job.workspace_id,
+          job.connection_key,
+          job.secret_name ?? DEFAULT_REMOTE_SECRET,
+        ),
+      )
 
-    if (connection.kind === 'ready' && job.external_job_id)
-      await deps
-        .client(connection.connection)
-        .cancel(job.external_job_id)
-        .catch(() => {})
-    await withTransaction((conn) =>
-      settle(conn, job, 'cancelled', 'cancelled', null),
-    )
-  }
+      if (connection.kind === 'ready' && job.external_job_id)
+        await deps
+          .client(connection.connection)
+          .cancel(job.external_job_id)
+          .catch(() => {})
+      await withTransaction((conn) =>
+        settle(conn, job, 'cancelled', 'cancelled', null),
+      )
+    }),
+  )
 
   return jobs.length
 }

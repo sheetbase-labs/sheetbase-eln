@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isWriteScope, LAB_RPCS } from '../lab-api-surface'
 import type { LabRpc } from '../lab-api-surface'
 import { argumentSchema, summariseArguments } from '../mcp/lab'
+import type { ExtensionValue } from './points'
 
 export interface AppActionCheck {
   action: string
@@ -18,9 +19,9 @@ export type AppActionResult =
   ({ ok: true } & AppActionCheck) | { ok: false; message: string }
 
 export function checkAppAction(
-  action: unknown,
+  action: ExtensionValue,
 
-  input: unknown,
+  input: ExtensionValue,
 ): AppActionResult {
   const name = z
     .string()

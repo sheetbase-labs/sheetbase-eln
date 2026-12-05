@@ -161,27 +161,38 @@ const SQL_WORDS =
   /\b(SELECT|FROM|WHERE|AS|ROUND|CASE|WHEN|THEN|ELSE|END|JOIN|LEFT|INNER|ON|AND|OR|NOT|IN|IS|NULL|CAST|NULLIF|COALESCE|true|false)\b/
 
 function sqlLine(line: string): ReactNode[] {
-  return line.split(/('[^']*'|"[^"]*")/).flatMap((part, i) => {
+  const seen = new Map<string, number>()
+
+  const nextKey = (prefix: string, value: string) => {
+    const base = `${prefix}:${value}`
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  }
+
+  return line.split(/('[^']*'|"[^"]*")/).flatMap((part) => {
     if (part.startsWith("'"))
       return [
-        <span key={`s${i}`} className="str">
+        <span key={nextKey('s', part)} className="str">
           {part}
         </span>,
       ]
 
     if (part.startsWith('"')) return [part]
 
-    return part.split(SQL_WORDS).flatMap((piece, j) => {
-      if (j % 2 === 1)
+    return part.split(SQL_WORDS).flatMap((piece) => {
+      if (SQL_WORDS.test(piece))
         return [
-          <span key={`k${i}.${j}`} className="kw">
+          <span key={nextKey('k', piece)} className="kw">
             {piece}
           </span>,
         ]
 
-      return piece.split(/\b(previous)\b/).map((bit, k) =>
-        k % 2 === 1 ? (
-          <span key={`r${i}.${j}.${k}`} className="ref">
+      return piece.split(/\b(previous)\b/).map((bit) =>
+        bit === 'previous' ? (
+          <span key={nextKey('r', bit)} className="ref">
             {bit}
           </span>
         ) : (
@@ -192,6 +203,18 @@ function sqlLine(line: string): ReactNode[] {
   })
 }
 
+function lineKeys(lines: string[]): string[] {
+  const seen = new Map<string, number>()
+
+  return lines.map((line) => {
+    const occurrence = seen.get(line) ?? 0
+
+    seen.set(line, occurrence + 1)
+
+    return `${line}#${occurrence}`
+  })
+}
+
 export function BoardCode({
   lines,
   label,
@@ -199,12 +222,12 @@ export function BoardCode({
   lines: string[]
   label?: string
 }) {
+  const keys = lineKeys(lines)
+
   return (
     <pre className="code" aria-label={label}>
       {lines.map((line, i) => (
-        // SAFETY: the lines are a fixed, ordered snapshot of one statement and never reorder.
-
-        <span key={`${i}:${line}`} className="l">
+        <span key={keys[i]} className="l">
           {sqlLine(line)}
         </span>
       ))}

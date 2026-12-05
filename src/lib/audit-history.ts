@@ -50,9 +50,7 @@ const numberInput = z.union([
   z.literal(-Infinity),
 ])
 
-const objectInput = z.custom<object>(
-  (value) => typeof value === 'object' && value !== null,
-)
+const objectInput = z.custom<object>((value) => Object(value) === value)
 
 function isString<Value>(value: Value): value is Value & string {
   return stringInput.safeParse(value).success

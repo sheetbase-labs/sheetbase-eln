@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import {
   AGENT_OPERATION_TOOL_NAMES,
@@ -6,6 +7,7 @@ import {
 } from './agent-tool-catalogue'
 import type { AgentToolMode } from './agent-tool-catalogue'
 import type { DataClient } from './data-client'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type {
   AgentOperation,
   AgentOperationImpact,
@@ -126,6 +128,10 @@ export interface AgentWorkflowEvent {
   created_at: string
 }
 
+function jsonValue<Value>(value: Value): z.core.util.JSONType {
+  return pipelineJsonValueSchema.parse(toJson(value))
+}
+
 const WORKFLOW_FIELDS =
   'id,workspace_id,goal,status,revision,plan,plan_digest,provenance,idempotency_key,max_operations,max_tokens,max_cost_microusd,used_operations,used_tokens,used_cost_microusd,current_step,created_by_user_id,created_by_credential_id,cancelled_by_user_id,cancelled_by_credential_id,cancelled_at,cancellation_reason,completed_at,created_at,updated_at'
 
@@ -144,10 +150,10 @@ export async function createAgentWorkflow(
   return client.rpc('create_agent_workflow', {
     p_workspace_id: input.workspaceId,
     p_goal: input.goal,
-    p_plan: input.plan,
-    p_budget: input.budget,
-    p_initial_usage: input.initialUsage,
-    p_provenance: input.provenance,
+    p_plan: jsonValue(input.plan),
+    p_budget: jsonValue(input.budget),
+    p_initial_usage: jsonValue(input.initialUsage),
+    p_provenance: jsonValue(input.provenance),
     p_idempotency_key: input.idempotencyKey,
   })
 }

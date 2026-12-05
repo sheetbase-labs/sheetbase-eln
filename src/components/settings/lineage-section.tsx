@@ -53,6 +53,8 @@ export function LineageSection({
 
   dataAccess?: boolean
 }) {
+  const queryClient = useQueryClient()
+
   const settings = useQuery({
     queryKey: lineageAdminKeys.settings(workspaceId),
     queryFn: () => listLineageSettingsFn({ data: { workspaceId } }),
@@ -86,14 +88,19 @@ export function LineageSection({
         ok: true,
         text: t('settings.lineage.retried', { count: result.requeued }),
       })
-      await refresh()
+      await queryClient.invalidateQueries({
+        queryKey: lineageAdminKeys.settings(workspaceId),
+      })
     },
   })
 
   const remove = useMutation({
     mutationFn: (id: string) =>
       deleteLineageTargetFn({ data: { workspaceId, id } }),
-    onSuccess: refresh,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: lineageAdminKeys.settings(workspaceId),
+      }),
   })
 
   const columns: RegistryColumn<LineageTargetWire>[] = [

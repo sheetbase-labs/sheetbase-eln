@@ -450,7 +450,7 @@ type ReadResult = { text: string; isError: boolean }
 export async function runSchemaReadTool(
   name: string,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   try {
@@ -475,7 +475,7 @@ const ok = <Value>(value: Value): ReadResult => ({
 })
 
 async function readModels(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   client: DataClient,
 ): Promise<ReadResult> {
   const parsed = modelsReadSchema.safeParse(args)
@@ -583,7 +583,7 @@ async function readModels(
 }
 
 async function readDefinitions(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   client: DataClient,
   what: 'sheet' | 'template',
 ): Promise<ReadResult> {
@@ -653,7 +653,7 @@ async function readDefinitions(
 }
 
 async function readDependencies(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   client: DataClient,
 ): Promise<ReadResult> {
   const parsed = modelDependenciesSchema.safeParse(args)
@@ -704,7 +704,7 @@ const EFFECT_WORDS = new Map<string, string>([
 export async function buildSchemaProposal(
   name: SchemaProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<SchemaOutcome> {
   const client = context.client

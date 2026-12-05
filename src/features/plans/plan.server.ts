@@ -16,6 +16,7 @@ import {
   proposePlanSchema,
 } from './plan'
 import type { PlanAction } from './plan'
+import type { ToolArguments } from '../define.server'
 
 export type PlanOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -73,7 +74,7 @@ function withDottedTools<T extends { steps: { tool: string }[] }>(input: T): T {
 }
 
 export async function buildPlanProposal(
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<PlanOutcome> {
   const parsed = parse(proposePlanSchema, args)

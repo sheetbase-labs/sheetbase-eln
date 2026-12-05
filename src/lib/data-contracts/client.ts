@@ -1,5 +1,6 @@
 import type { DataClient } from '#/lib/data-client'
 import type { JsonObject } from '#/lib/workspace-admin'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type {
   ContractDatasetStatus,
   ContractGateReport,
@@ -11,6 +12,7 @@ import type {
   ContractTarget,
   DataContract,
 } from './types'
+import { toJson } from '#/lib/json'
 
 export const contractKeys = {
   all: ['data-contracts'] as const,
@@ -161,7 +163,9 @@ export async function saveContract(
       input.target.kind === 'dataset_schema' ? input.target.id : null,
     p_record_model_key:
       input.target.kind === 'record_model' ? input.target.key : null,
-    p_rules: input.rules ?? null,
+    p_rules: input.rules
+      ? pipelineJsonValueSchema.parse(toJson(input.rules))
+      : null,
     p_name: input.name ?? null,
     p_description: input.description ?? null,
     p_owner_user_id: input.ownerUserId ?? null,
@@ -244,7 +248,7 @@ export async function previewRules(
 ): Promise<ContractPreviewEntry[]> {
   return client.rpc<ContractPreviewEntry[]>('preview_contract_rules', {
     p_contract_id: contractId,
-    p_rules: rules,
+    p_rules: pipelineJsonValueSchema.parse(toJson(rules)),
     p_dataset_id: datasetId ?? null,
   })
 }

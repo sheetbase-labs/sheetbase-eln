@@ -15,6 +15,10 @@ interface PackageSignature {
   auth_method?: unknown
 }
 
+const signatureEntry = z.custom<PackageSignature>(
+  (value) => Object(value) === value,
+)
+
 export interface RevisionPdfPackage {
   revision: {
     id: string
@@ -50,18 +54,26 @@ export function verificationCodeFor(digest: string | null): string | null {
 export function revisionPackageToDocument(
   pkg: RevisionPdfPackage,
 ): ClientPortalRecordDocument {
-  const signatures = (pkg.signatures as PackageSignature[]).map((s) => ({
-    id: signatureText.parse(s.id),
-    revisionId: signatureText.parse(s.revision_id) || pkg.revision.id,
+  const signatures = pkg.signatures.map((entry) => {
+    const parsed = signatureEntry.safeParse(entry)
 
-    signerName: typeof s.signer_name === 'string' ? s.signer_name : null,
-    signedAt: signatureText.parse(s.signed_at),
-    signatureMeaning: signatureText.parse(s.signature_meaning),
-    authMethod: signatureText.parse(s.auth_method),
-    integrityDigest:
-      signatureText.parse(s.revision_integrity_digest) ||
-      (pkg.revision.integrityDigest ?? ''),
-  }))
+    if (!parsed.success)
+      throw new TypeError('Signature entries must be objects.')
+    const s = parsed.data
+
+    return {
+      id: signatureText.parse(s.id),
+      revisionId: signatureText.parse(s.revision_id) || pkg.revision.id,
+
+      signerName: signatureText.parse(s.signer_name) || null,
+      signedAt: signatureText.parse(s.signed_at),
+      signatureMeaning: signatureText.parse(s.signature_meaning),
+      authMethod: signatureText.parse(s.auth_method),
+      integrityDigest:
+        signatureText.parse(s.revision_integrity_digest) ||
+        (pkg.revision.integrityDigest ?? ''),
+    }
+  })
 
   const last = signatures.at(-1)
   const structure = Number(pkg.revision.structureVersion)

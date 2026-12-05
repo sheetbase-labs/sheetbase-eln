@@ -72,18 +72,17 @@ export async function upgradeNotebooksInBulk(
   },
   onProgress?: (done: number, total: number) => void,
 ): Promise<BulkUpgradeResult[]> {
-  const results: BulkUpgradeResult[] = []
+  let done = 0
 
-  for (const notebook of input.notebooks) {
-    results.push({
-      notebook,
+  return Promise.all(
+    input.notebooks.map(async (notebook) => {
+      const outcome = await upgradeOne(client, notebook, input.targetVersionId)
+      done++
+      onProgress?.(done, input.notebooks.length)
 
-      outcome: await upgradeOne(client, notebook, input.targetVersionId),
-    })
-    onProgress?.(results.length, input.notebooks.length)
-  }
-
-  return results
+      return { notebook, outcome }
+    }),
+  )
 }
 
 async function upgradeOne(

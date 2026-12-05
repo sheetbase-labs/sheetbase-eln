@@ -2,16 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import {
-  ConfirmDialog,
-  ConfirmDialogAction,
-  ConfirmDialogCancel,
-  ConfirmDialogContent,
-  ConfirmDialogDescription,
-  ConfirmDialogFooter,
-  ConfirmDialogHeader,
-  ConfirmDialogTitle,
-} from '#/components/ui/confirm-dialog'
+import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogBody,
@@ -508,36 +499,19 @@ export function RepositoriesSection({
         </DialogContent>
       </Dialog>
 
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- A removal confirmation is the shared dialog primitives in their standard order; the copy, the mutation and the cache ownership are this section's. */}
-      <ConfirmDialog
+      <ConfirmRemoveDialog
         open={removing !== null}
         onOpenChange={(o) => (o ? null : setRemoving(null))}
-      >
-        <ConfirmDialogContent>
-          <ConfirmDialogHeader>
-            <ConfirmDialogTitle>
-              {t('openData.repos.removeTitle')}
-            </ConfirmDialogTitle>
-            <ConfirmDialogDescription>
-              {t('openData.repos.removeBody')}
-            </ConfirmDialogDescription>
-          </ConfirmDialogHeader>
-          <ConfirmDialogFooter>
-            <ConfirmDialogCancel>
-              {t('common.actions.cancel')}
-            </ConfirmDialogCancel>
-            <ConfirmDialogAction
-              variant="danger-fill"
-              onClick={() => {
-                if (removing) remove.mutate(removing)
-                setRemoving(null)
-              }}
-            >
-              {t('openData.repos.remove')}
-            </ConfirmDialogAction>
-          </ConfirmDialogFooter>
-        </ConfirmDialogContent>
-      </ConfirmDialog>
+        title={t('openData.repos.removeTitle')}
+        body={t('openData.repos.removeBody')}
+        cancelLabel={t('common.actions.cancel')}
+        confirmLabel={t('openData.repos.remove')}
+        confirming={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing)
+          setRemoving(null)
+        }}
+      />
     </Section>
   )
 }

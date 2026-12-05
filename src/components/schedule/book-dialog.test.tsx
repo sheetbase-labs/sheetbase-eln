@@ -11,6 +11,12 @@ import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { DataClientError } from '#/lib/data-client'
@@ -19,29 +25,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 
 import { BookDialog } from './book-dialog'
 import type { ScheduleBooking, ScheduleInstrument } from './schedule-data'
-
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    search,
-    children,
-  }: {
-    to: string
-    params?: Record<string, string>
-    search?: Record<string, string>
-    children: React.ReactNode
-  }) => {
-    const path = Object.entries(params ?? {}).reduce(
-      (acc, [key, value]) => acc.replace(`$${key}`, value),
-      to,
-    )
-
-    const query = search ? `?${new URLSearchParams(search).toString()}` : ''
-
-    return <a href={`${path}${query}`}>{children}</a>
-  },
-}))
 
 const rpc = vi.fn()
 const list = vi.fn()
@@ -111,9 +94,16 @@ const BOOKED: ScheduleBooking = {
 }
 
 function withQueries(node: ReactNode) {
-  return (
-    <QueryClientProvider client={queryClient()}>{node}</QueryClientProvider>
-  )
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={queryClient()}>{node}</QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return <RouterProvider router={router} />
 }
 
 function renderDialog(onBooked = vi.fn()) {
@@ -128,14 +118,16 @@ function renderDialog(onBooked = vi.fn()) {
     ),
   )
 
-  return { onBooked, rerender: view.rerender }
+  return { onBooked, unmount: view.unmount }
 }
 
 async function openAndFill(
   user: UserEvent,
   { instrument = 'res-pr01', title = 'ELISA plate 5' } = {},
 ) {
-  await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Book instrument' }),
+  )
   const dialog = screen.getByRole('dialog')
   await choose(
     user,
@@ -247,7 +239,9 @@ describe('BookDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const next = screen.getByRole('dialog')
     expect(within(next).getByLabelText<HTMLInputElement>(/From/).value).toBe(
       '09:00',
@@ -259,15 +253,18 @@ describe('BookDialog', () => {
 
   it('takes the date from the view the person is looking at, not from first mount', async () => {
     const user = userEvent.setup()
-    const { rerender } = renderDialog()
+    const { unmount } = renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const first = screen.getByRole('dialog')
     const firstDate = within(first).getByLabelText<HTMLInputElement>(/Date/)
     expect(firstDate.value).toBe('2026-10-12')
 
     await user.keyboard('{Escape}')
-    rerender(
+    unmount()
+    render(
       withQueries(
         <BookDialog
           instruments={INSTRUMENTS}
@@ -277,7 +274,9 @@ describe('BookDialog', () => {
         />,
       ),
     )
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const second = screen.getByRole('dialog')
     const nextDate = within(second).getByLabelText<HTMLInputElement>(/Date/)
     expect(nextDate.value).toBe('2026-10-19')
@@ -296,7 +295,9 @@ describe('BookDialog', () => {
       ),
     )
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     expect(screen.getByText(/No instruments are registered/i)).toBeTruthy()
   })
 
@@ -304,7 +305,9 @@ describe('BookDialog', () => {
     const user = userEvent.setup()
     renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: /Instrument/,
@@ -437,7 +440,9 @@ describe('BookDialog', () => {
     const user = userEvent.setup()
     renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 

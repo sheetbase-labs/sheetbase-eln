@@ -56,44 +56,36 @@ export async function rasteriseSvgToPng(
   svg: string,
   settings: FigureExportSettings,
 ): Promise<Blob> {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+  const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
-  const url = URL.createObjectURL(blob)
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('SVG rasterisation failed'))
+    img.src = source
+  })
 
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('SVG rasterisation failed'))
-      img.src = url
-    })
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(settings.width * settings.scale)
+  canvas.height = Math.round(settings.height * settings.scale)
+  const ctx = canvas.getContext('2d')
 
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(settings.width * settings.scale)
-    canvas.height = Math.round(settings.height * settings.scale)
-    const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas is unavailable')
 
-    if (!ctx) throw new Error('Canvas is unavailable')
-
-    if (settings.background === 'opaque') {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-    }
-
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-
-    const png = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) =>
-          result ? resolve(result) : reject(new Error('PNG encoding failed')),
-        'image/png',
-      )
-    })
-
-    return png
-  } finally {
-    URL.revokeObjectURL(url)
+  if (settings.background === 'opaque') {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
+
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) =>
+        result ? resolve(result) : reject(new Error('PNG encoding failed')),
+      'image/png',
+    )
+  })
 }
 
 export async function copySvgToClipboard(svg: string): Promise<boolean> {

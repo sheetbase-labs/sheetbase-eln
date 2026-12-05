@@ -1,5 +1,6 @@
 import { t } from '#/copy'
 import { useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
@@ -159,13 +160,7 @@ export function FrozenSheetEvidencePanel({
   const [pickedKind, setTargetKind] =
     useState<SheetCommentAnchor['targetKind']>('sheet_cell')
 
-  const targetKind: SheetCommentAnchor['targetKind'] =
-    compact && selection
-      ? selection.start.row === selection.end.row &&
-        selection.start.column === selection.end.column
-        ? 'sheet_cell'
-        : 'sheet_range'
-      : pickedKind
+  const targetKind = effectiveTargetKind(compact, selection, pickedKind)
 
   const target = frozenCommentTarget({
     instanceId: evidence.instanceId,
@@ -181,29 +176,231 @@ export function FrozenSheetEvidencePanel({
     targetKind: 'sheet_row',
   })
 
-  const singleCell =
+  const singleCell = isSingleCell(selection)
+  const selectedCells = frozenSelectedCells(target, evidence, grid)
+
+  return (
+    <div
+      className={compact ? 'space-y-2' : 'space-y-3 p-3'}
+      role="region"
+      aria-label={t('notebook.notebookSheetBlock.ariaLabel')}
+    >
+      <FrozenSheetHeader
+        compact={compact}
+        origin={sheetOrigin(evidence)}
+        bindingCount={evidence.datasetBindings.length}
+        instanceRevision={evidence.instanceRevision}
+      />
+      <FrozenCompactActions
+        compact={compact}
+        target={target}
+        rowTarget={rowTarget}
+        singleCell={singleCell}
+        targetKind={targetKind}
+        grid={grid}
+        selection={selection}
+        onCommentTarget={onCommentTarget}
+      />
+      <FrozenCommentControls
+        compact={compact}
+        hasRowKeys={Boolean(grid.rowKeys)}
+        targetKind={targetKind}
+        onTargetKindChange={setTargetKind}
+        target={target?.success ? target.data : null}
+        onCommentTarget={onCommentTarget}
+      />
+      <FrozenSheetGrid
+        grid={grid}
+        selectedCells={selectedCells}
+        onCommentTarget={onCommentTarget}
+        setSelection={setSelection}
+      />
+    </div>
+  )
+}
+
+function effectiveTargetKind(
+  compact: boolean,
+  selection: FrozenSheetSelection | null,
+  pickedKind: SheetCommentAnchor['targetKind'],
+): SheetCommentAnchor['targetKind'] {
+  if (!compact || !selection) return pickedKind
+
+  return isSingleCell(selection) ? 'sheet_cell' : 'sheet_range'
+}
+
+function isSingleCell(selection: FrozenSheetSelection | null): boolean {
+  return (
     selection !== null &&
     selection.start.row === selection.end.row &&
     selection.start.column === selection.end.column
-
-  const selectedCells = new Set(
-    target?.success
-      ? sheetCommentCells(
-          target.data,
-          evidence.instanceId,
-          (grid.rowKeys ?? []).map((id) => ({ id })),
-          grid.columns,
-        ).map(({ row, column }) => `${row}:${column}`)
-      : [],
   )
+}
 
-  const origin =
-    evidence.sourceDefinitionVersionId === null
-      ? t('notebook.notebookSheetBlock.adHocSheet')
-      : t('notebook.notebookSheetBlock.sheetDefinition')
+function sheetOrigin(evidence: FrozenSheetEvidence): string {
+  return evidence.sourceDefinitionVersionId === null
+    ? t('notebook.notebookSheetBlock.adHocSheet')
+    : t('notebook.notebookSheetBlock.sheetDefinition')
+}
 
-  const bindingCount = evidence.datasetBindings.length
+function frozenSelectedCells(
+  target: ReturnType<typeof frozenCommentTarget>,
+  evidence: FrozenSheetEvidence,
+  grid: ReturnType<typeof frozenSheetGridFromEvidence>,
+): ReadonlySet<string> {
+  if (!target?.success) return new Set()
 
+  return new Set(
+    sheetCommentCells(
+      target.data,
+      evidence.instanceId,
+      (grid.rowKeys ?? []).map((id) => ({ id })),
+      grid.columns,
+    ).map(({ row, column }) => `${row}:${column}`),
+  )
+}
+
+function FrozenCompactActions({
+  compact,
+  target,
+  rowTarget,
+  singleCell,
+  targetKind,
+  grid,
+  selection,
+  onCommentTarget,
+}: {
+  compact: boolean
+  target: ReturnType<typeof frozenCommentTarget>
+  rowTarget: ReturnType<typeof frozenCommentTarget>
+  singleCell: boolean
+  targetKind: SheetCommentAnchor['targetKind']
+  grid: ReturnType<typeof frozenSheetGridFromEvidence>
+  selection: FrozenSheetSelection | null
+  onCommentTarget:
+    ((anchor: SheetCommentAnchor, suggest?: SuggestedEdit) => void) | undefined
+}) {
+  if (!compact || !onCommentTarget || !grid.rowKeys || !target?.success)
+    return null
+
+  return (
+    <FrozenSelectionActions
+      target={target.data}
+      rowTarget={rowTarget?.success ? rowTarget.data : null}
+      singleCell={singleCell}
+      targetKind={targetKind}
+      quote={
+        selection
+          ? (grid.rows[selection.end.row]?.[selection.end.column] ?? '')
+          : ''
+      }
+      onCommentTarget={onCommentTarget}
+    />
+  )
+}
+
+function FrozenSheetHeader({
+  compact,
+  origin,
+  bindingCount,
+  instanceRevision,
+}: {
+  compact: boolean
+  origin: string
+  bindingCount: number
+  instanceRevision: number
+}) {
+  if (compact) return null
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs font-medium" role="status">
+          {t('notebook.notebookSheetBlock.frozenSubmittedSheetEvidence')}
+        </p>
+        <Badge variant="add" className="text-xs">
+          {t('notebook.notebookSheetBlock.readOnly')}
+        </Badge>
+      </div>
+      <p className="text-xs text-fg-muted">
+        {t('notebook.notebookSheetBlock.reconstructed')} {origin}
+        {bindingCount > 0
+          ? ` · ${t('notebook.notebookSheetBlock.datasetBindings', { count: bindingCount })}`
+          : ''}
+        {instanceRevision > 0
+          ? t('notebook.notebookSheetBlock.revisionInstancerevision', {
+              instanceRevision,
+            })
+          : ''}
+        .
+      </p>
+    </>
+  )
+}
+
+function FrozenSelectionActions({
+  target,
+  rowTarget,
+  singleCell,
+  targetKind,
+  quote,
+  onCommentTarget,
+}: {
+  target: SheetCommentAnchor
+  rowTarget: SheetCommentAnchor | null
+  singleCell: boolean
+  targetKind: SheetCommentAnchor['targetKind']
+  quote: string
+  onCommentTarget: (anchor: SheetCommentAnchor, suggest?: SuggestedEdit) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => onCommentTarget(target)}
+      >
+        <Icon name="comment" size={12} aria-hidden="true" />
+        {targetKind === 'sheet_cell'
+          ? t('projects.reviewRoom.cellComment')
+          : t('projects.reviewRoom.rangeComment')}
+      </Button>
+      {rowTarget ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onCommentTarget(rowTarget)}
+        >
+          <Icon name="comment" size={12} aria-hidden="true" />
+          {t('projects.reviewRoom.rowComment')}
+        </Button>
+      ) : null}
+      {singleCell ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          onClick={() => onCommentTarget(target, { quote })}
+        >
+          <Icon name="edit" size={12} aria-hidden="true" />
+          {t('projects.reviewRoom.suggestion.suggestCell')}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function FrozenSheetGrid({
+  grid,
+  selectedCells,
+  onCommentTarget,
+  setSelection,
+}: {
+  grid: ReturnType<typeof frozenSheetGridFromEvidence>
+  selectedCells: ReadonlySet<string>
+  onCommentTarget:
+    ((anchor: SheetCommentAnchor, suggest?: SuggestedEdit) => void) | undefined
+  setSelection: Dispatch<SetStateAction<FrozenSheetSelection | null>>
+}) {
   const frozenRows = grid.rows.map((cells, index) => ({ index, cells }))
 
   const frozenColumns: RegistryColumn<(typeof frozenRows)[number]>[] =
@@ -244,117 +441,45 @@ export function FrozenSheetEvidencePanel({
       },
     }))
 
+  if (grid.columns.length === 0)
+    return (
+      <p className="text-sm text-fg-muted">
+        {t('notebook.notebookSheetBlock.noLocalColumnsWere')}
+      </p>
+    )
+
   return (
-    <div
-      className={compact ? 'space-y-2' : 'space-y-3 p-3'}
-      role="region"
-      aria-label={t('notebook.notebookSheetBlock.ariaLabel')}
-    >
-      {compact ? null : (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-medium" role="status">
-            {t('notebook.notebookSheetBlock.frozenSubmittedSheetEvidence')}
-          </p>
-          <Badge variant="add" className="text-xs">
-            {t('notebook.notebookSheetBlock.readOnly')}
-          </Badge>
-        </div>
-      )}
-      {compact ? null : (
-        <p className="text-xs text-fg-muted">
-          {t('notebook.notebookSheetBlock.reconstructed')} {origin}
-          {bindingCount > 0
-            ? ` · ${t('notebook.notebookSheetBlock.datasetBindings', { count: bindingCount })}`
-            : ''}
-          {evidence.instanceRevision > 0
-            ? t('notebook.notebookSheetBlock.revisionInstancerevision', {
-                instanceRevision: evidence.instanceRevision,
-              })
-            : ''}
-          .
-        </p>
-      )}
-      {compact && onCommentTarget && grid.rowKeys && target?.success ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => onCommentTarget(target.data)}
-          >
-            <Icon name="comment" size={12} aria-hidden="true" />
-            {targetKind === 'sheet_cell'
-              ? t('projects.reviewRoom.cellComment')
-              : t('projects.reviewRoom.rangeComment')}
-          </Button>
-          {rowTarget?.success ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => onCommentTarget(rowTarget.data)}
-            >
-              <Icon name="comment" size={12} aria-hidden="true" />
-              {t('projects.reviewRoom.rowComment')}
-            </Button>
-          ) : null}
-          {singleCell ? (
-            <Button
-              size="sm"
-              variant="quiet"
-              onClick={() =>
-                onCommentTarget(target.data, {
-                  quote:
-                    grid.rows[selection.end.row]?.[selection.end.column] ?? '',
-                })
-              }
-            >
-              <Icon name="edit" size={12} aria-hidden="true" />
-              {t('projects.reviewRoom.suggestion.suggestCell')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {onCommentTarget && !compact ? (
-        <FrozenCommentControls
-          hasRowKeys={Boolean(grid.rowKeys)}
-          targetKind={targetKind}
-          onTargetKindChange={setTargetKind}
-          target={target?.success ? target.data : null}
-          onCommentTarget={onCommentTarget}
-        />
-      ) : null}
-      {grid.columns.length === 0 ? (
-        <p className="text-sm text-fg-muted">
-          {t('notebook.notebookSheetBlock.noLocalColumnsWere')}
-        </p>
-      ) : (
-        <TableBox className="rounded-md border">
-          <RegistryGrid
-            label={t('notebook.notebookSheetBlock.frozenSheetAriaLabel')}
-            rows={frozenRows}
-            columns={frozenColumns}
-            getRowId={(row) => String(row.index)}
-            selectable={false}
-            empty={t('notebook.notebookSheetBlock.noLocalRowsWere')}
-          />
-        </TableBox>
-      )}
-    </div>
+    <TableBox className="rounded-md border">
+      <RegistryGrid
+        label={t('notebook.notebookSheetBlock.frozenSheetAriaLabel')}
+        rows={frozenRows}
+        columns={frozenColumns}
+        getRowId={(row) => String(row.index)}
+        selectable={false}
+        empty={t('notebook.notebookSheetBlock.noLocalRowsWere')}
+      />
+    </TableBox>
   )
 }
 
 function FrozenCommentControls({
+  compact,
   hasRowKeys,
   targetKind,
   onTargetKindChange,
   target,
   onCommentTarget,
 }: {
+  compact: boolean
   hasRowKeys: boolean
   targetKind: SheetCommentAnchor['targetKind']
   onTargetKindChange: (kind: SheetCommentAnchor['targetKind']) => void
   target: SheetCommentAnchor | null
-  onCommentTarget: (anchor: SheetCommentAnchor) => void
+  onCommentTarget:
+    ((anchor: SheetCommentAnchor, suggest?: SuggestedEdit) => void) | undefined
 }) {
+  if (compact || !onCommentTarget) return null
+
   if (!hasRowKeys) {
     return (
       <p className="text-xs text-fg-muted" role="status">

@@ -2,25 +2,31 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { ConnectorConfigCard } from './config-card'
-import type * as ConnectorClientModule from '#/lib/connectors/client'
-import type { updateConnector } from '#/lib/connectors/client'
 import type { ConnectorWire } from '#/lib/connectors/types'
 
-const update = vi.hoisted(() =>
-  vi.fn(
-    async (
-      _client: Parameters<typeof updateConnector>[0],
-      _input: Parameters<typeof updateConnector>[1],
-    ) => ({}),
-  ),
-)
+const network = vi.hoisted(() => {
+  const requests: Array<{ url: string; body: string | null }> = []
 
-vi.mock('#/lib/connectors/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof ConnectorClientModule>()
+  const fetchStub: typeof fetch = async (input, init) => {
+    requests.push({
+      url:
+        input instanceof Request
+          ? input.url
+          : input instanceof URL
+            ? input.href
+            : input,
+      body: z.string().safeParse(init?.body).data ?? null,
+    })
 
-  return { ...actual, updateConnector: update }
+    return Response.json({})
+  }
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return { requests }
 })
 
 const CONNECTOR: ConnectorWire = {
@@ -54,8 +60,14 @@ function renderCard(canManage: boolean) {
 
 afterEach(() => {
   cleanup()
-  update.mockClear()
+  network.requests.length = 0
 })
+
+function updateRequests() {
+  return network.requests.filter((request) =>
+    request.url.includes('/rpc/update_connector'),
+  )
+}
 
 describe('ConnectorConfigCard', () => {
   it('saves the bucket through updateConnector, keeping the adapter key', async () => {
@@ -64,11 +76,14 @@ describe('ConnectorConfigCard', () => {
     expect(screen.getByText('Not configured yet')).toBeTruthy()
     await user.type(screen.getByLabelText(/Bucket/), 'lab-data')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
-    await waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls[0]?.[1]).toMatchObject({
-      workspaceId: 'ws',
-      connectorId: 'c1',
-      config: { adapter: 's3', bucket: 'lab-data', forcePathStyle: false },
+    await waitFor(() => expect(updateRequests()).toHaveLength(1))
+
+    const body = JSON.parse(updateRequests()[0]?.body ?? '{}')
+
+    expect(body).toMatchObject({
+      p_workspace_id: 'ws',
+      p_connector_id: 'c1',
+      p_config: { adapter: 's3', bucket: 'lab-data', forcePathStyle: false },
     })
   })
 
@@ -77,7 +92,7 @@ describe('ConnectorConfigCard', () => {
     renderCard(true)
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
     expect(await screen.findByText('Bucket is required.')).toBeTruthy()
-    expect(update).not.toHaveBeenCalled()
+    expect(updateRequests()).toHaveLength(0)
   })
 
   it('tells a viewer who can set it instead of offering a form', () => {

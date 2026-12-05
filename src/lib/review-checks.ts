@@ -1,4 +1,5 @@
 import type { DataClient } from './data-client'
+import type { z } from 'zod'
 
 export type CheckSeverity = 'blocking' | 'warning' | 'informational'
 
@@ -41,7 +42,7 @@ export interface CheckItemResult {
   label: string
   status: CheckItemStatus
 
-  evidence: Record<string, unknown>
+  evidence: Record<string, z.core.util.JSONType>
 }
 
 export type OverallCheckStatus = 'pass' | 'warning' | 'fail'

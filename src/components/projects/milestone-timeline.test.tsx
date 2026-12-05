@@ -2,13 +2,13 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { MilestoneTimeline } from './milestone-timeline'
 import {
-  MilestoneTimeline,
   phaseBands,
   timelineTicks,
   timelineWindow,
-} from './milestone-timeline'
-import type { PlanMilestone } from './milestone-timeline'
+} from './milestone-timeline-data'
+import type { PlanMilestone } from './milestone-timeline-data'
 
 afterEach(cleanup)
 

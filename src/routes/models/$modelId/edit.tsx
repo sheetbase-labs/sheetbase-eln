@@ -40,6 +40,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { DATASET_SCHEMA_VERSION_KIND } from '#/lib/approval-requests'
 import {
   createNextDatasetSchemaVersion,
+  datasetFieldCategoryOptionSchema,
   deleteDatasetSchemaVersion,
   publishDatasetSchemaVersion,
   replaceDatasetSchemaVersionFields,
@@ -1202,8 +1203,18 @@ function EditorDialogs({ editor }: { editor: ModelEditorState }) {
   )
 }
 
-function categoryMetadata(category: DatasetSchemaFieldInput['category']) {
-  return typeof category === 'string' ? {} : (category ?? {})
+const categoryMetadataSchema = z.object({
+  kind: z.string().optional(),
+  vocabularyId: z.string().optional(),
+  options: z.array(datasetFieldCategoryOptionSchema).optional(),
+})
+
+function categoryMetadata(
+  category: DatasetSchemaFieldInput['category'],
+): z.infer<typeof categoryMetadataSchema> {
+  const parsed = categoryMetadataSchema.safeParse(category)
+
+  return parsed.success ? parsed.data : {}
 }
 
 type FieldEditorProps = {
@@ -1657,9 +1668,7 @@ function FieldDefaultEditor({
             <Select
               aria-label={t('library.models.edit.defaultValue')}
               disabled={locked || field.cardinality === 'many'}
-              value={
-                typeof field.defaultValue === 'string' ? field.defaultValue : ''
-              }
+              value={z.string().safeParse(field.defaultValue).data ?? ''}
               onChange={(event) =>
                 onPatch({ defaultValue: event.target.value || null })
               }
@@ -1711,9 +1720,12 @@ function FieldScalarDefault({
       type={numeric ? 'number' : field.logicalType === 'date' ? 'date' : 'text'}
       step="any"
       value={
-        typeof field.defaultValue === 'string' ||
-        typeof field.defaultValue === 'number'
-          ? String(field.defaultValue)
+        z.union([z.string(), z.number()]).safeParse(field.defaultValue).data !==
+        undefined
+          ? String(
+              z.union([z.string(), z.number()]).safeParse(field.defaultValue)
+                .data,
+            )
           : ''
       }
       onChange={(event) =>
@@ -1740,11 +1752,7 @@ function FieldBooleanDefault({
       <Select
         aria-label={t('library.models.edit.defaultValue')}
         disabled={locked || field.cardinality === 'many'}
-        value={
-          typeof field.defaultValue === 'boolean'
-            ? String(field.defaultValue)
-            : ''
-        }
+        value={String(z.boolean().safeParse(field.defaultValue).data ?? '')}
         onChange={(event) =>
           onPatch({
             defaultValue:
@@ -1903,8 +1911,8 @@ function FieldLifecycleEditor({
   )
 }
 
-function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
+function errorMessage(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message : String(cause)
 
   if (message.includes('capability')) {
     return t('library.models.edit.youDontHavePermissionTo')

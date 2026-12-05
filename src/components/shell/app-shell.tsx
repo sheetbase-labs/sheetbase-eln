@@ -51,6 +51,7 @@ import {
 } from '#/lib/offline/store'
 import { clearOfflinePages } from '#/lib/offline/service-worker'
 import { createDataClient } from '#/lib/data-client'
+import type { DataClient } from '#/lib/data-client'
 import {
   fetchMyProfile,
   fetchUserPreferences,
@@ -182,6 +183,8 @@ export function AppShell({
   banner,
   workspaceMenuExtra,
   children,
+  client: clientProp,
+  signOutRequest = () => authClient.signOut(),
 }: {
   data: ShellData
 
@@ -189,7 +192,13 @@ export function AppShell({
 
   workspaceMenuExtra?: React.ReactNode
   children: React.ReactNode
+  client?: DataClient
+  signOutRequest?: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
 }) {
+  const client = useMemo(() => clientProp ?? createDataClient(), [clientProp])
   const navigate = useNavigate()
   const router = useRouter()
   const theme = useTheme()
@@ -269,9 +278,9 @@ export function AppShell({
       const list = [...next].sort()
       setFolded(next)
       writeFolded(list)
-      void setNavFolded(createDataClient(), list).catch(() => undefined)
+      void setNavFolded(client, list).catch(() => undefined)
     },
-    [folded],
+    [client, folded],
   )
 
   const openNav = useCallback(() => setNavOpen(true), [])
@@ -294,7 +303,7 @@ export function AppShell({
     setCollapsed(saved)
     setFolded(new Set(readFolded()))
     let cancelled = false
-    void fetchUserPreferences(createDataClient())
+    void fetchUserPreferences(client)
       .then((preferences) => {
         if (cancelled || !preferences) return
 
@@ -321,7 +330,7 @@ export function AppShell({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [client])
 
   const toggleCollapsed = useCallback(() => {
     collapseTouched.current = true
@@ -334,17 +343,17 @@ export function AppShell({
       /* ignore */
     }
 
-    void setUserPreference(createDataClient(), {
+    void setUserPreference(client, {
       appearance: theme.pref,
       navCollapsed: next,
     }).catch(() => undefined)
-  }, [collapsed, theme.pref])
+  }, [client, collapsed, theme.pref])
 
   const switchWorkspace = useCallback(
     async (workspaceId: string) => {
       if (!(await requestWorkspaceLeave()))
         throw new Error(t('settings.shell.appShell.savePendingEdits'))
-      await setActiveWorkspace(createDataClient(), workspaceId)
+      await setActiveWorkspace(client, workspaceId)
       clearOfflinePages()
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
@@ -352,17 +361,17 @@ export function AppShell({
       await router.navigate({ to: '/', ignoreBlocker: true })
       await router.invalidate()
     },
-    [router],
+    [client, router],
   )
 
   const markNotifications = useCallback(
     async (ids: string[]) => {
       if (ids.length === 0) return
-      await markNotificationsRead(createDataClient(), ids)
+      await markNotificationsRead(client, ids)
       setReadNotifications((current) => new Set([...current, ...ids]))
       await router.invalidate()
     },
-    [router],
+    [client, router],
   )
 
   const unreadIds = useMemo(
@@ -421,6 +430,8 @@ export function AppShell({
                 navCollapsed={collapsed}
                 onToggleNav={toggleCollapsed}
                 onOpenNav={() => setNavOpen(true)}
+                client={client}
+                signOutRequest={signOutRequest}
               />
               {banner}
               <InstallPrompt />
@@ -652,6 +663,8 @@ function TopBar({
   navCollapsed,
   onToggleNav,
   onOpenNav,
+  client,
+  signOutRequest,
 }: {
   data: ShellData
   unreadIds: ReadonlySet<string>
@@ -662,6 +675,11 @@ function TopBar({
   navCollapsed: boolean
   onToggleNav: () => void
   onOpenNav: () => void
+  client: DataClient
+  signOutRequest: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
 }) {
   const platform = usePlatform()
 
@@ -743,7 +761,11 @@ function TopBar({
         unreadIds={unreadIds}
         onMarkRead={onMarkNotificationsRead}
       />
-      <AccountMenu me={data.me} />
+      <AccountMenu
+        me={data.me}
+        client={client}
+        signOutRequest={signOutRequest}
+      />
     </header>
   )
 }
@@ -1246,8 +1268,6 @@ function Notifications({
   )
 }
 
-const appearanceClient = createDataClient()
-
 let deviceOfflineStore: ReturnType<typeof createOfflineEditStore> | null = null
 
 function offlineEditStore() {
@@ -1292,10 +1312,21 @@ function ViewAsSection({ currentId }: { currentId: string }) {
   )
 }
 
-function AccountMenu({ me }: { me: ShellData['me'] }) {
+function AccountMenu({
+  me,
+  client,
+  signOutRequest,
+}: {
+  me: ShellData['me']
+  client: DataClient
+  signOutRequest: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
+}) {
   const profile = useQuery({
     queryKey: myProfileQueryKey,
-    queryFn: () => fetchMyProfile(appearanceClient),
+    queryFn: () => fetchMyProfile(client),
     enabled: Boolean(me.id),
     staleTime: 5 * 60_000,
   })
@@ -1339,9 +1370,9 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
 
       await disablePush().catch(() => undefined)
       applyAppBadge(0)
-      const result = await authClient.signOut()
+      const result = await signOutRequest()
 
-      if (result.error || !result.data.success)
+      if (result.error || !result.data?.success)
         throw new Error(t('settings.shell.appShell.signOutFailed'))
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
@@ -1360,7 +1391,7 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
 
   const choose = (value: ThemePref) => {
     setPref(value)
-    void setUserAppearance(appearanceClient, value).catch(() => undefined)
+    void setUserAppearance(client, value).catch(() => undefined)
   }
 
   const opts: [ThemePref, string][] = [

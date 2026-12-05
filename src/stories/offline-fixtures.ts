@@ -4,6 +4,8 @@ import {
   offlineEditsKey,
 } from '#/lib/offline/store'
 import type { OfflineEdit, OfflineEditScope } from '#/lib/offline/store'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export const SCOPE: OfflineEditScope = {
   userId: 'user-1',
@@ -55,6 +57,8 @@ export const EDITS: OfflineEdit[] = [
 
 export function seededStore(edits: readonly OfflineEdit[] = EDITS) {
   return createOfflineEditStore(
-    createInMemoryStorage({ [offlineEditsKey(SCOPE)]: edits }),
+    createInMemoryStorage({
+      [offlineEditsKey(SCOPE)]: pipelineJsonValueSchema.parse(toJson(edits)),
+    }),
   )
 }

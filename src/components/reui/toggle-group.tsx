@@ -3,7 +3,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
 import type { VariantProps } from 'class-variance-authority'
 
 import { cn } from '#/lib/utils'
-import { toggleVariants } from '#/components/reui/toggle'
+import { toggleVariants } from '#/components/reui/toggle-variants'
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants>

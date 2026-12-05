@@ -11,6 +11,7 @@ import type {
   RecordWorkflowProposeToolName,
 } from './cards'
 import { RECORD_MOVE_TOOL } from './operations'
+import type { ToolArguments } from '../define.server'
 
 export type MoveRecordOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -37,7 +38,7 @@ export function moveRecordProposalDefs(): ProviderToolDef[] {
 export async function buildMoveRecordProposal(
   name: RecordWorkflowProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<MoveRecordOutcome> {
   const parsed = proposeMoveRecordSchema.safeParse(args)

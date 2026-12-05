@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { functionalUpdate } from '@tanstack/react-table'
+import { z } from 'zod'
 import type {
   ColumnDef,
   OnChangeFn,
@@ -72,10 +73,56 @@ export function useRowFocus(
   return { rowSelection, onRowSelectionChange }
 }
 
-export function compareCells(a: unknown, b: unknown): number {
-  if (typeof a === 'number' && typeof b === 'number') return a - b
+const comparable = z.unknown()
 
-  return String(a ?? '').localeCompare(String(b ?? ''), 'en-GB', {
+type Comparable = z.infer<typeof comparable>
+
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function comparableText(value: Comparable): string {
+  if (value === null || value === undefined) return ''
+
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data
+
+  const number = nativeNumber.safeParse(value)
+
+  if (number.success) return String(number.data)
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return String(flag.data)
+
+  const whole = z.bigint().safeParse(value)
+
+  if (whole.success) return String(whole.data)
+
+  const symbol = z.symbol().safeParse(value)
+
+  if (symbol.success) return String(symbol.data)
+
+  if (value instanceof Object) {
+    // SAFETY: native comparison stringifies objects through their own
+    // toString, preserving custom coercion and its exceptions.
+    return (value as { toString: () => string }).toString()
+  }
+
+  return ''
+}
+
+export function compareCells(a: Comparable, b: Comparable): number {
+  const left = nativeNumber.safeParse(a)
+  const right = nativeNumber.safeParse(b)
+
+  if (left.success && right.success) return left.data - right.data
+
+  return comparableText(a).localeCompare(comparableText(b), 'en-GB', {
     numeric: true,
     sensitivity: 'base',
   })

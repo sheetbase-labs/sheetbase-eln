@@ -12,7 +12,7 @@ import {
   normaliseFilterParam,
 } from '#/lib/search-filter'
 
-export function filterSearch(raw: unknown) {
+export function filterSearch<Value>(raw: Value) {
   return { filter: normaliseFilterParam(raw) }
 }
 
@@ -29,19 +29,28 @@ export type FilterCellKind = 'number' | 'boolean' | 'date' | 'text' | 'none'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T|$)/
 
-export function filterCell(value: unknown): FilterCell {
+export function filterCell<Value>(value: Value): FilterCell {
   if (Array.isArray(value)) {
     const cells = value.map(filterCell).filter((cell) => cell !== undefined)
 
     return cells.length > 0 ? cells.join(' ') : undefined
   }
 
-  if (typeof value === 'string' || typeof value === 'number') return value
+  const text = z.string().safeParse(value)
+  const number = z.number().safeParse(value)
 
-  if (typeof value === 'boolean') return value
+  if (text.success) return text.data
 
-  if (typeof value === 'object' && value !== null && 'label' in value)
-    return filterCell(value.label)
+  if (number.success) return number.data
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return flag.data
+
+  const record = z.record(z.string(), z.json()).safeParse(value)
+
+  if (record.success && 'label' in record.data)
+    return filterCell(record.data.label)
 
   return undefined
 }
@@ -49,9 +58,9 @@ export function filterCell(value: unknown): FilterCell {
 export function cellKind(value: FilterCell): FilterCellKind {
   if (value === null || value === undefined || value === '') return 'none'
 
-  if (typeof value === 'number') return 'number'
+  if (z.number().safeParse(value).success) return 'number'
 
-  if (typeof value === 'boolean') return 'boolean'
+  if (z.boolean().safeParse(value).success) return 'boolean'
 
   return ISO_DATE.test(String(value)) ? 'date' : 'text'
 }
@@ -114,8 +123,25 @@ function condition(
 
   if (!entry) return undefined
 
-  const { column, kind = 'text' } =
-    typeof entry === 'string' ? { column: entry } : entry
+  const textEntry = z.string().safeParse(entry)
+  let column: string
+  let kind: PostgrestColumn['kind'] = 'text'
+
+  if (textEntry.success) {
+    column = textEntry.data
+  } else {
+    const columnEntry = z
+      .object({
+        column: z.string(),
+        kind: z.enum(['text', 'exact', 'number', 'date', 'boolean']).optional(),
+      })
+      .safeParse(entry)
+
+    if (!columnEntry.success) return undefined
+
+    column = columnEntry.data.column
+    kind = columnEntry.data.kind ?? 'text'
+  }
 
   const value = node.value
   const text = String(listValues(value)[0] ?? '')

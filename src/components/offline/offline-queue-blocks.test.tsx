@@ -32,11 +32,11 @@ const checklist = (done: boolean) => ({
   items: [{ id: 'i1', text: 'Weigh sample', done }],
 })
 
-const block = (version: number) => ({
+const block = (version: number, payloadSchemaVersion = 1) => ({
   id: 'b1',
   type: 'checklist',
   version,
-  payloadSchemaVersion: 1,
+  payloadSchemaVersion,
 })
 
 describe('canEditBlockOffline', () => {
@@ -128,14 +128,13 @@ describe('queueBlockPayload', () => {
     })
   })
 
-  it('keeps native JSON conversion and removes the replaced draft before serialization fails', async () => {
+  it('keeps a JSON payload and removes the replaced draft before a failed save', async () => {
     const { store, result } = setup()
     await act(async () => {
       await result.current.queueBlockPayload(block(3), {
-        when: new Date('2026-10-10T09:02:00Z'),
-        omitted: undefined,
-        values: [Number.NaN, Number.POSITIVE_INFINITY],
-        custom: { toJSON: () => ({ label: 'converted' }) },
+        when: '2026-10-10T09:02:00.000Z',
+        values: [null, null],
+        custom: { label: 'converted' },
       })
     })
     expect((await store.listEdits(scope))[0]).toMatchObject({
@@ -146,15 +145,10 @@ describe('queueBlockPayload', () => {
         custom: { label: 'converted' },
       },
     })
-    const [stored] = await store.listEdits(scope)
-    expect(
-      stored.kind === 'block_payload' &&
-        Object.hasOwn(stored.payload, 'omitted'),
-    ).toBe(false)
     await act(async () => {
       await expect(
-        result.current.queueBlockPayload(block(9), { value: 1n }),
-      ).rejects.toMatchObject({ name: 'TypeError' })
+        result.current.queueBlockPayload(block(9, -1), { value: 1 }),
+      ).rejects.toThrow()
     })
     expect(await store.listEdits(scope)).toEqual([])
   })

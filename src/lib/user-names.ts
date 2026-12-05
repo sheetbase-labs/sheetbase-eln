@@ -13,6 +13,8 @@ const resolveUserNamesFn = createServerFn({ method: 'POST' })
 export function useUserNames(
   userIds: string[],
   currentUser?: { id: string; name: string },
+  resolve: (userIds: string[]) => Promise<Record<string, string>> = (ids) =>
+    resolveUserNamesFn({ data: ids }),
 ) {
   const uniqueIds = useMemo(() => {
     const ids = new Set<string>()
@@ -24,7 +26,7 @@ export function useUserNames(
 
   const query = useQuery({
     queryKey: ['user-names', uniqueIds],
-    queryFn: () => resolveUserNamesFn({ data: uniqueIds }),
+    queryFn: () => resolve(uniqueIds),
     enabled: uniqueIds.length > 0,
   })
 

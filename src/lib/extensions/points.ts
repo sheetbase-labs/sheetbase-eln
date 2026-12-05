@@ -157,12 +157,21 @@ const operationField = z.object({
   unit: z.string().trim().min(1).max(24).optional(),
 })
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+export type ExtensionJson = z.core.util.JSONType
+
+const extensionValueSchema = z.unknown()
+const extensionFieldsSchema = z.record(z.string(), z.unknown())
+
+export type ExtensionValue = z.infer<typeof extensionValueSchema>
+
+export type ExtensionFields = z.infer<typeof extensionFieldsSchema>
+
+export function isRecord(value: ExtensionValue): value is ExtensionFields {
+  return value instanceof Object && !Array.isArray(value)
 }
 
 export function text(
-  value: unknown,
+  value: ExtensionValue,
   min: number,
   max: number,
 ): value is string {
@@ -176,7 +185,7 @@ export function fieldList(
   where: string,
   label: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionField[] | null {
   const parsedList = z
@@ -257,7 +266,7 @@ export function fieldList(
 export function runner(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionRunner | null {
   const kind = z.object({ kind: z.literal('python') }).safeParse(value)
@@ -289,7 +298,7 @@ export function runner(
 export function head(
   point: ExtensionRunnerPoint,
 
-  entry: unknown,
+  entry: ExtensionFields,
   seen: Set<string>,
   errors: string[],
   descriptionRequired: boolean,
@@ -335,7 +344,7 @@ export function head(
 export function list(
   point: ExtensionRunnerPoint,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ) {
   const parsed = z
@@ -370,7 +379,7 @@ const operationSetting = z.strictObject({
 function operationSettings(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionOperationSetting[] | null {
   if (value === undefined) return []
@@ -405,7 +414,7 @@ function operationSettings(
 }
 
 export function parseOperations(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionOperationDeclaration[] | null {
   const entries = list('operations', value, errors)
@@ -486,7 +495,7 @@ function sharedSettingsAgree(
 }
 
 export function parseAnalysisKinds(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionAnalysisKindDeclaration[] | null {
   const entries = list('analysis-kinds', value, errors)

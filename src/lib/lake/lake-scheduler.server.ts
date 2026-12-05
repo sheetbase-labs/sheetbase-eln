@@ -28,29 +28,32 @@ export async function sweepLakes(
 
   const total = { workspaces: 0, written: 0, failed: 0 }
 
-  for (const row of due) {
-    if (running.has(row.workspace_id)) continue
-    running.add(row.workspace_id)
+  const pending = due.filter((row) => !running.has(row.workspace_id))
 
-    try {
-      const result = await refreshWorkspaceLake(deps, {
-        workspaceId: row.workspace_id,
-        exporterUserId: row.exporter_user_id,
-      })
+  await Promise.all(
+    pending.map(async (row) => {
+      running.add(row.workspace_id)
 
-      total.workspaces++
-      total.written += result.written
-      total.failed += result.failed
-    } catch (error) {
-      total.failed++
-      logger.warn('open tables pass failed', {
-        workspaceId: row.workspace_id,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    } finally {
-      running.delete(row.workspace_id)
-    }
-  }
+      try {
+        const result = await refreshWorkspaceLake(deps, {
+          workspaceId: row.workspace_id,
+          exporterUserId: row.exporter_user_id,
+        })
+
+        total.workspaces++
+        total.written += result.written
+        total.failed += result.failed
+      } catch (error) {
+        total.failed++
+        logger.warn('open tables pass failed', {
+          workspaceId: row.workspace_id,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      } finally {
+        running.delete(row.workspace_id)
+      }
+    }),
+  )
 
   return total
 }

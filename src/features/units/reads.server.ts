@@ -4,6 +4,7 @@ import { UNITS_CONVERT_TOOL } from './operations'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const unitsConvertSchema = z.strictObject({
   value: z.number().describe('The number to convert.'),
@@ -27,7 +28,7 @@ export const isUnitsReadTool = (name: string): boolean =>
 export async function runUnitsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = unitsConvertSchema.safeParse(args)

@@ -36,7 +36,7 @@ const TYPES = new Set<LakeType>(Object.keys(LAKE_SQL_TYPES) as LakeType[])
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`
 
-function refusal(error: unknown, table: string): string {
+function refusal<Cause>(error: Cause, table: string): string {
   const coded = z.object({ code: z.string() }).safeParse(error)
   const code = coded.success ? coded.data.code : ''
 

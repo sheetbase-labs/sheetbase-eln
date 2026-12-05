@@ -1,10 +1,13 @@
+import { z } from 'zod'
+
 import type { DataClient } from './data-client'
 import type { DatasetCommitRow } from './dataset-product'
 import type { DatasetSchemaFieldInput } from './dataset-schema-definition-rpc'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { PipelineConfig } from './pipelines/config'
+import type { JsonObject } from './workspace-admin'
 
-export type AgentJsonDocument = Record<string, unknown>
+export type AgentJsonDocument = JsonObject
 
 export interface AgentProvenance {
   agentId: string
@@ -416,8 +419,8 @@ export async function proposeAgentOperation(
     p_workspace_id: input.workspaceId,
     p_title: input.title,
     p_summary: input.summary,
-    p_operation: input.operation,
-    p_provenance: input.provenance,
+    p_operation: z.json().parse(input.operation),
+    p_provenance: z.json().parse(input.provenance),
     p_idempotency_key: input.idempotencyKey,
   })
 }

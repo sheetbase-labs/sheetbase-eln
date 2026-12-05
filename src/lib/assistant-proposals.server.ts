@@ -49,7 +49,7 @@ function clip(text: string): string {
   return tidy.length <= MAX_SHOWN ? tidy : `${tidy.slice(0, MAX_SHOWN)}…`
 }
 
-function show(value: unknown): string | null {
+function show(value: z.core.util.JSONType | undefined): string | null {
   if (value === undefined || value === null || value === '') return null
 
   const text = z.string().safeParse(value)
@@ -78,9 +78,14 @@ type PipelineArgs = Partial<
 type StoredPipelineConfig = Omit<StoredVersionConfig, 'parameters' | 'inputs'> &
   Partial<Pick<StoredVersionConfig, 'parameters' | 'inputs'>>
 
-function storedPipelineConfig(configuration: unknown): PipelineConfig {
-  // SAFETY: pipeline_definition_versions.configuration is written only from a configuration validatePipelineConfig accepted.
-  const stored = configuration as StoredPipelineConfig
+const storedPipelineConfigValue = z.custom<StoredPipelineConfig>(
+  (value) => z.record(z.string(), z.json()).safeParse(value).success,
+)
+
+function storedPipelineConfig(
+  configuration: z.core.util.JSONType,
+): PipelineConfig {
+  const stored = storedPipelineConfigValue.parse(configuration)
 
   return configView({
     ...stored,
@@ -267,7 +272,7 @@ type ProposalArguments<T extends ProposalToolName> = z.infer<
 function toolArguments<T extends ProposalToolName>(
   _name: T,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
 ): ProposalArguments<T> {
   // SAFETY: buildAssistantProposal parsed these arguments against this tool's schema before dispatching here.
   return args as ProposalArguments<T>
@@ -278,7 +283,7 @@ export async function buildAssistantProposal(
   workspaceId: string,
   name: string,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
 ): Promise<ProposalOutcome> {
   if (!isProposalTool(name)) {
     return { ok: false, message: 'That tool is not available.' }
@@ -353,7 +358,7 @@ export async function buildAssistantProposal(
             afterBlockId,
             block: {
               type: 'rich_text',
-              payload,
+              payload: z.record(z.string(), z.json()).parse(payload),
               payloadSchemaVersion: PAYLOAD_SCHEMA_VERSION,
             },
             expectedRevision: record.structureVersion,
@@ -399,7 +404,7 @@ export async function buildAssistantProposal(
             kind: 'notebook_block.update',
             blockId: block.id,
             expectedVersion: block.version,
-            payload,
+            payload: z.record(z.string(), z.json()).parse(payload),
             payloadSchemaVersion: block.payloadSchemaVersion,
           },
         },
@@ -425,13 +430,13 @@ export async function buildAssistantProposal(
           changes: Object.entries(values).map(([field, value]) => ({
             label: field,
             before: show(current[field]),
-            after: show(value) ?? '(empty)',
+            after: show(z.json().safeParse(value).data) ?? '(empty)',
           })),
           operation: {
             kind: 'record.custom_fields.update',
             recordId: record.id,
             expectedMetadataVersion: record.metadataVersion,
-            values,
+            values: z.record(z.string(), z.json()).parse(values),
           },
         },
       }
@@ -474,7 +479,7 @@ export async function buildAssistantProposal(
           changes.push({
             label: `${label} · ${rowId}`,
             before: show(instance.state.localValues[rowId]?.[fieldId]),
-            after: show(value) ?? '(empty)',
+            after: show(z.json().safeParse(value).data) ?? '(empty)',
           })
         }
       }
@@ -504,7 +509,7 @@ export async function buildAssistantProposal(
             kind: 'sheet_instance.update',
             instanceId: instance.id,
             expectedRevision: instance.revision,
-            state: checked.data,
+            state: z.record(z.string(), z.json()).parse(checked.data),
           },
         },
       }

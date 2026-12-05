@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { DataClient } from './data-client'
 import { sheetCommentAnchorSchema } from './sheet-comment-anchor'
 import type { SheetCommentAnchor } from './sheet-comment-anchor'
+import { pipelineJsonObjectSchema } from './pipelines/types'
+import { toJson } from '#/lib/json'
 
 export type CommentTargetKind =
   | 'revision'
@@ -161,7 +163,7 @@ export function createComment(
   return client.rpc('create_comment', {
     p_revision_id: input.revisionId,
     p_target_kind: input.targetKind,
-    p_target: input.target,
+    p_target: pipelineJsonObjectSchema.parse(toJson(input.target)),
     p_body: input.body,
     p_mentions: input.mentions ?? [],
   })

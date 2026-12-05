@@ -13,6 +13,19 @@ export type GridColumn<TRow> = {
   cell: (row: TRow) => React.ReactNode
 }
 
+function rowKeys<TRow>(rows: TRow[]): string[] {
+  const seen = new Map<string, number>()
+
+  return rows.map((row) => {
+    const base = JSON.stringify(row)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 export function SheetGrid<TRow>({
   label,
   columns,
@@ -28,6 +41,7 @@ export function SheetGrid<TRow>({
 }) {
   const [active, setActive] = useState({ row: 0, col: 0 })
   const ref = useRef<HTMLTableElement>(null)
+  const keys = rowKeys(rows)
 
   const move = (row: number, col: number) => {
     const r = Math.max(0, Math.min(rows.length - 1, row)),
@@ -109,7 +123,7 @@ export function SheetGrid<TRow>({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i}>
+            <tr key={keys[i]}>
               <th
                 scope="row"
                 className="sticky left-0 z-[1] h-7 w-9 min-w-9 border-b border-r border-grid-line bg-surface-muted text-center text-label font-normal text-fg-faint"

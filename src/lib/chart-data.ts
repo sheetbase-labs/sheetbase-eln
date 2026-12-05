@@ -259,6 +259,20 @@ export async function resolveChartDataset(
   return resolveDatasetRef(client, spec.datasets[0])
 }
 
+async function fetchLiveDatasetSnapshot(
+  client: DataClient,
+  datasetId: string,
+  flags: Awaited<ReturnType<typeof fetchActiveDatasetFlags>>,
+) {
+  const [paged, currentFlags, current] = await Promise.all([
+    fetchDatasetRows(client, datasetId),
+    fetchActiveDatasetFlags(client, datasetId),
+    fetchCanonicalDataset(client, datasetId),
+  ])
+
+  return { flags, paged, currentFlags, current }
+}
+
 export async function resolveDatasetRef(
   client: DataClient,
   ref: DatasetRef,
@@ -279,10 +293,11 @@ export async function resolveDatasetRef(
 
   const flags = await fetchActiveDatasetFlags(client, source.datasetId)
 
-  const paged = await fetchDatasetRows(client, source.datasetId)
-  const currentFlags = await fetchActiveDatasetFlags(client, source.datasetId)
-
-  const current = await fetchCanonicalDataset(client, source.datasetId)
+  const { paged, currentFlags, current } = await fetchLiveDatasetSnapshot(
+    client,
+    source.datasetId,
+    flags,
+  )
 
   if (
     !current ||

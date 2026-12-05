@@ -872,14 +872,46 @@ function AuthoringTypeParams({
   )
 }
 
+let annotationSequence = 0
+
+function newAnnotationId(): string {
+  annotationSequence += 1
+
+  return `annotation-${annotationSequence}`
+}
+
+function withAnnotationIds(annotations: ChartAnnotation[]): ChartAnnotation[] {
+  return annotations.map((annotation) =>
+    annotation.id ? annotation : { ...annotation, id: newAnnotationId() },
+  )
+}
+
 function AuthoringAnnotations({
   spec,
   onSpecChange,
   idPrefix,
 }: Pick<ChartConfiguratorProps, 'spec' | 'onSpecChange' | 'idPrefix'>) {
   function setAnnotations(annotations: ChartAnnotation[]) {
-    onSpecChange({ ...spec, display: { ...spec.display, annotations } })
+    onSpecChange({
+      ...spec,
+      display: { ...spec.display, annotations: withAnnotationIds(annotations) },
+    })
   }
+
+  const seen = new Map<string, number>()
+
+  const annotations = (spec.display.annotations ?? []).map((annotation) => {
+    const base =
+      annotation.id ?? `${annotation.label}:${annotation.x}:${annotation.y}`
+
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+
+    return {
+      annotation,
+      key: annotation.id ?? (count === 0 ? base : `${base}#${count}`),
+    }
+  })
 
   return CARTESIAN_CHART_TYPES.includes(spec.type) ? (
     <div className="space-y-2 pt-2.5">
@@ -899,6 +931,7 @@ function AuthoringAnnotations({
             setAnnotations([
               ...(spec.display.annotations ?? []),
               {
+                id: newAnnotationId(),
                 x: 0,
                 y: 0,
                 label: t('data.chartConfigurator.newAnnotation'),
@@ -909,8 +942,8 @@ function AuthoringAnnotations({
           <Icon name="plus" /> {t('data.chartConfigurator.addAnnotation')}
         </Button>
       </div>
-      {(spec.display.annotations ?? []).map((annotation, i) => (
-        <div key={i} className="flex items-end gap-2">
+      {annotations.map(({ annotation, key }, i) => (
+        <div key={key} className="flex items-end gap-2">
           <div className="w-20">
             <label
               className="text-label text-fg-muted"

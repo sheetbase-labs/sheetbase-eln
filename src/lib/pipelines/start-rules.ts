@@ -33,7 +33,7 @@ export type StartWindow = z.infer<typeof startWindowSchema>
 
 export const DEFAULT_START_RULES: StartRules = startRulesSchema.parse({})
 
-export function parseStartRules(raw: unknown): StartRules {
+export function parseStartRules<Raw>(raw: Raw): StartRules {
   const parsed = startRulesSchema.safeParse(raw ?? {})
 
   return parsed.success ? parsed.data : DEFAULT_START_RULES

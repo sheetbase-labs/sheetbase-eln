@@ -57,8 +57,8 @@ export class RecordReferenceCellError extends Error {
   }
 }
 
-export function parsePersistedRecordReference(
-  value: unknown,
+export function parsePersistedRecordReference<Value>(
+  value: Value,
   contract: Pick<RecordReferenceCellContract, 'nullable'>,
 ): string | null {
   if (value === null || value === undefined || value === '') {

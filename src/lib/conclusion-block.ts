@@ -12,7 +12,7 @@ export const CONCLUSION_VERDICT_LABELS: Record<ConclusionVerdict, string> = {
   inconclusive: 'Inconclusive',
 }
 
-export function conclusionVerdictOf(value: unknown): ConclusionVerdict {
+export function conclusionVerdictOf<Value>(value: Value): ConclusionVerdict {
   return (
     CONCLUSION_VERDICTS.find((verdict) => verdict === value) ?? 'inconclusive'
   )

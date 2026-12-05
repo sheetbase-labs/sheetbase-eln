@@ -137,3 +137,44 @@ export function ConfirmDialogAction({
     </DialogClose>
   )
 }
+
+export function ConfirmRemoveDialog({
+  open,
+  onOpenChange,
+  title,
+  body,
+  cancelLabel,
+  confirmLabel,
+  onConfirm,
+  confirming = false,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: React.ReactNode
+  body: React.ReactNode
+  cancelLabel: React.ReactNode
+  confirmLabel: React.ReactNode
+  onConfirm: () => void
+  confirming?: boolean
+}) {
+  return (
+    <ConfirmDialog open={open} onOpenChange={onOpenChange}>
+      <ConfirmDialogContent>
+        <ConfirmDialogHeader>
+          <ConfirmDialogTitle>{title}</ConfirmDialogTitle>
+          <ConfirmDialogDescription>{body}</ConfirmDialogDescription>
+        </ConfirmDialogHeader>
+        <ConfirmDialogFooter>
+          <ConfirmDialogCancel>{cancelLabel}</ConfirmDialogCancel>
+          <ConfirmDialogAction
+            variant="danger-fill"
+            disabled={confirming}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </ConfirmDialogAction>
+        </ConfirmDialogFooter>
+      </ConfirmDialogContent>
+    </ConfirmDialog>
+  )
+}

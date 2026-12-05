@@ -1,6 +1,5 @@
-import { db } from '#/db/client.server'
-
 import { getInboxCounts } from '#/lib/work-items/inbox-counts.server'
+import type { InboxCountPool } from '#/lib/work-items/inbox-counts.server'
 
 export interface ShellCounts {
   inbox?: string | null
@@ -8,15 +7,24 @@ export interface ShellCounts {
   pipelines?: string
 }
 
+export interface ShellCountClient extends InboxCountPool {
+  query: <Row extends { n: string }>(
+    sql: string,
+    values: unknown[],
+  ) => Promise<{ rows: Row[] }>
+}
+
 export async function getShellCounts(
   workspaceId: string,
   userId: string,
+  client?: ShellCountClient,
 ): Promise<ShellCounts> {
-  const client = db.$client
+  const resolved: ShellCountClient =
+    client ?? (await import('#/db/client.server')).db.$client
 
   const [inbox, flags, failed] = await Promise.all([
-    getInboxCounts(workspaceId, userId, client),
-    client.query<{ n: string }>(
+    getInboxCounts(workspaceId, userId, resolved),
+    resolved.query<{ n: string }>(
       `select count(distinct f.dataset_id)::int as n
          from api.dataset_value_flags f
          join api.datasets d on d.id = f.dataset_id
@@ -24,7 +32,7 @@ export async function getShellCounts(
           and d.archived_at is null`,
       [workspaceId],
     ),
-    client.query<{ n: string }>(
+    resolved.query<{ n: string }>(
       `select count(*)::int as n from (
          select distinct on (d.id) r.status
            from api.pipeline_definitions d

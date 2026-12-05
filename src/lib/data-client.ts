@@ -1,6 +1,7 @@
 import { mergeChunkedRows, splitLongInQuery } from '#/lib/chunked-in-query'
 import { z } from 'zod'
 
+import type { JsonObject, JsonValue } from './workspace-admin'
 import { markSessionExpired } from './session-expiry'
 import { CLIENT_ID_HEADER, getOrCreateClientId } from './client-identity'
 import { isBatchableRead } from './batchable-reads'
@@ -103,19 +104,19 @@ export interface DataClient {
   rpc: <T>(
     name: string,
 
-    args: Record<string, unknown>,
+    args: JsonObject,
     options?: { changeReason?: string },
   ) => Promise<T>
 
-  insert: <T>(resource: string, row: Record<string, unknown>) => Promise<T>
+  insert: <T>(resource: string, row: JsonObject) => Promise<T>
   patch: <T>(
     resource: string,
     query: string,
 
-    row: Record<string, unknown>,
+    row: JsonObject,
   ) => Promise<T[]>
 
-  remove: (resource: string, query: string) => Promise<unknown[]>
+  remove: (resource: string, query: string) => Promise<JsonValue[]>
 }
 
 const SHARED_READ_MS = 1000
@@ -323,13 +324,15 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     const sendAlone = () =>
       devFetch(fetchImpl, `${API_BASE}${path}`, { ...init, headers })
 
+    const bodyText = z.string().safeParse(init.body)
+
     const queued = queueRead(
       {
         path,
         method: init.method === 'POST' ? 'POST' : 'GET',
         headers: batchedHeaders(headers),
 
-        body: typeof init.body === 'string' ? init.body : undefined,
+        body: bodyText.success ? bodyText.data : undefined,
       },
       sendAlone,
       (url, batchInit) => devFetch(fetchImpl, url, batchInit),
@@ -390,6 +393,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       accept: 'application/json',
     })
 
+    // SAFETY: the list endpoint returns a JSON array of the caller's row type.
     return JSON.parse(shared.body) as T[]
   }
 
@@ -465,7 +469,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     async rpc<T>(
       name: string,
 
-      args: Record<string, unknown>,
+      args: JsonObject,
       options?: { changeReason?: string },
     ): Promise<T> {
       const headers = {
@@ -488,6 +492,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
           body: JSON.stringify(args),
         })
 
+        // SAFETY: the rpc endpoint returns the JSON body of the caller's result type.
         return (
           shared.status === 204 ? undefined : JSON.parse(shared.body)
         ) as T
@@ -499,13 +504,14 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(args),
       })
 
+      // SAFETY: the rpc endpoint returns the JSON body of the caller's result type.
       return (response.status === 204 ? undefined : await response.json()) as T
     },
 
     async insert<T>(
       resource: string,
 
-      row: Record<string, unknown>,
+      row: JsonObject,
     ): Promise<T> {
       const response = await request(`/${resource}`, {
         method: 'POST',
@@ -517,6 +523,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
+      // SAFETY: the insert endpoint returns the created row as the caller's row type.
       return (await response.json()) as T
     },
 
@@ -524,7 +531,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       resource: string,
       query: string,
 
-      row: Record<string, unknown>,
+      row: JsonObject,
     ): Promise<T[]> {
       const response = await request(`/${resource}${query}`, {
         method: 'PATCH',
@@ -536,10 +543,11 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
+      // SAFETY: the patch endpoint returns the updated rows as the caller's row type.
       return (await response.json()) as T[]
     },
 
-    async remove(resource: string, query: string): Promise<unknown[]> {
+    async remove(resource: string, query: string): Promise<JsonValue[]> {
       const response = await request(`/${resource}${query}`, {
         method: 'DELETE',
         headers: {
@@ -549,7 +557,8 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       })
 
       try {
-        return (await response.json()) as unknown[]
+        // SAFETY: the delete endpoint returns the removed rows as JSON values.
+        return (await response.json()) as JsonValue[]
       } catch {
         return []
       }

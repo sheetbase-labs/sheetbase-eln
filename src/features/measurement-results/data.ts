@@ -1,4 +1,6 @@
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export const RESULT_MODES = ['live', 'latest_snapshot'] as const
 
@@ -125,7 +127,7 @@ export function queryMeasurementTableRows(
 ): Promise<ResultSet> {
   return client.rpc<ResultSet>('query_measurement_table_rows', {
     p_schema_definition_id: tableId,
-    p_query: query,
+    p_query: pipelineJsonObjectSchema.parse(toJson(query)),
     p_limit: limit,
     p_offset: offset,
   })

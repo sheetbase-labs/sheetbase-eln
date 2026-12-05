@@ -586,7 +586,7 @@ async function readFacilityReport(
 export async function runLabReadTool(
   name: string,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   try {
@@ -1571,9 +1571,9 @@ async function withDatasetNames(
   const ids = [
     ...new Set(
       rows.flatMap((row) => {
-        const id = row[column]
+        const id = z.string().safeParse(row[column])
 
-        return typeof id === 'string' ? [id] : []
+        return id.success ? [id.data] : []
       }),
     ),
   ]
@@ -1657,7 +1657,7 @@ async function ownBooking(
 export async function buildBookingProposal(
   name: BookingProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<BookingProposalOutcome> {
   const { client, workspaceId, timeZone } = context

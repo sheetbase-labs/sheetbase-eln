@@ -35,6 +35,20 @@ import { flexRender, Subscribe } from '@tanstack/react-table'
 import type { Cell, Column, Header, Row } from '@tanstack/react-table'
 import { cn } from '#/lib/utils'
 
+import {
+  getDataGridHeadCellResizeHeader,
+  getDataGridHeadCellSizeVar,
+  getDataGridScrollAreaViewport,
+  getDataGridTableMergedHeaderGroups,
+  getDataGridTableResolvedRows,
+  getDataGridTreeIndentStyle,
+  getPinningStyles,
+  hasDataGridTableRightPinnedColumns,
+  readDataGridTableState,
+  renderDataGridTableHeadCellContent,
+} from './data-grid-table-helpers'
+import type { DataGridTablePinnedBoundary } from './data-grid-table-helpers'
+
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Spinner } from '#/components/ui/spinner'
@@ -58,51 +72,10 @@ const bodyCellTruncateWrapVariants = ({
 const footerCellSpacingVariants = ({ size }: { size?: 'dense' | 'default' }) =>
   size === 'dense' ? 'px-2 py-1.5' : 'px-3 py-2'
 
-type DataGridTableState<TData extends object> = Partial<
-  DataGridTableInstance<TData>['state']
->
-
-function readDataGridTableState<TData extends object>(
-  table: DataGridTableInstance<TData>,
-): DataGridTableState<TData> {
-  return table.state
-}
-
 function readDataGridTableAtoms<TData extends object>(
   table: DataGridTableInstance<TData>,
 ): Partial<DataGridTableInstance<TData>['atoms']> {
   return table.atoms
-}
-
-function getPinningStyles<TData extends object>(
-  column: Column<DataGridFeatures, TData, unknown>,
-): CSSProperties {
-  const isPinned = column.getIsPinned()
-
-  return {
-    insetInlineStart:
-      isPinned === 'start' ? `${column.getStart('start')}px` : undefined,
-    insetInlineEnd:
-      isPinned === 'end' ? `${column.getAfter('end')}px` : undefined,
-    position: isPinned ? 'sticky' : undefined,
-    transform: isPinned ? 'translateZ(0)' : undefined,
-    contain: isPinned ? 'paint' : undefined,
-
-    width: column.columnDef.meta?.grow ? undefined : column.getSize(),
-    zIndex: isPinned ? 30 : undefined,
-    backgroundClip: isPinned ? 'padding-box' : undefined,
-  }
-}
-
-function getDataGridTreeIndentStyle<TData extends object>(
-  row: Row<DataGridFeatures, TData>,
-  indent: number = 20,
-): CSSProperties {
-  // SAFETY: React's CSSProperties omits custom properties by design (its index
-
-  return {
-    '--data-grid-tree-padding': `${row.depth * indent}px`,
-  } as CSSProperties
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
@@ -115,20 +88,6 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   }
 
   ref(value)
-}
-
-function getDataGridScrollAreaViewport(node: HTMLElement): HTMLElement | null {
-  const scrollViewport = node.closest<HTMLElement>(
-    '[data-slot="scroll-area-viewport"]',
-  )
-
-  if (!scrollViewport) return null
-
-  const gridContainer = node.closest('[data-slot="data-grid"]')
-
-  if (gridContainer && !gridContainer.contains(scrollViewport)) return null
-
-  return scrollViewport
 }
 
 function getDataGridTableFillMeasurementTarget(node: HTMLElement): HTMLElement {
@@ -554,75 +513,6 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   return () => endResize(lastClientX)
 }
 
-type DataGridTablePinnedBoundary = 'top' | 'bottom'
-
-type DataGridTableRowSections<TData extends object> = {
-  topRows: Row<DataGridFeatures, TData>[]
-  centerRows: Row<DataGridFeatures, TData>[]
-  bottomRows: Row<DataGridFeatures, TData>[]
-}
-
-function getDataGridTableRowSections<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  rowsPinnable?: boolean,
-): DataGridTableRowSections<TData> {
-  if (!rowsPinnable) {
-    return {
-      topRows: [],
-      centerRows: table.getRowModel().rows,
-      bottomRows: [],
-    }
-  }
-
-  return {
-    topRows: table.getTopRows(),
-    centerRows: table.getCenterRows(),
-    bottomRows: table.getBottomRows(),
-  }
-}
-
-function getDataGridTableResolvedRows<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  rowsPinnable?: boolean,
-) {
-  const { topRows, centerRows, bottomRows } = getDataGridTableRowSections(
-    table,
-    rowsPinnable,
-  )
-
-  const resolvedRows: Array<{
-    row: Row<DataGridFeatures, TData>
-    pinnedBoundary?: DataGridTablePinnedBoundary
-  }> = []
-
-  topRows.forEach((row, index) => {
-    resolvedRows.push({
-      row,
-      pinnedBoundary:
-        index === topRows.length - 1 &&
-        (centerRows.length > 0 || bottomRows.length > 0)
-          ? 'top'
-          : undefined,
-    })
-  })
-
-  centerRows.forEach((row) => {
-    resolvedRows.push({ row })
-  })
-
-  bottomRows.forEach((row, index) => {
-    resolvedRows.push({
-      row,
-      pinnedBoundary:
-        index === 0 && (centerRows.length > 0 || topRows.length > 0)
-          ? 'bottom'
-          : undefined,
-    })
-  })
-
-  return resolvedRows
-}
-
 function getDataGridTableOrderedVisibleColumns<TData extends object>(
   table: DataGridTableInstance<TData>,
 ): Column<DataGridFeatures, TData, unknown>[] {
@@ -658,93 +548,6 @@ function getDataGridTableOrderedVisibleCells<TData extends object>(
   ]
 }
 
-function getDataGridTableMergedHeaderGroups<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
-  const leftHeaderGroups = table.getStartHeaderGroups()
-  const centerHeaderGroups = table.getCenterHeaderGroups()
-  const rightHeaderGroups = table.getEndHeaderGroups()
-
-  const headerGroupCount = Math.max(
-    leftHeaderGroups.length,
-    centerHeaderGroups.length,
-    rightHeaderGroups.length,
-  )
-
-  const spans = getDataGridHeaderSpans(table)
-
-  const coveredHeaders = new Map<
-    string,
-    Header<DataGridFeatures, TData, unknown>[]
-  >()
-
-  const getRenderedHeaders = (
-    headers: Header<DataGridFeatures, TData>[] = [],
-  ) => {
-    const rendered = headers.filter((header) => header.rowSpan !== 0)
-
-    if (!spans.size) return rendered
-
-    const cells: Header<DataGridFeatures, TData, unknown>[] = []
-
-    for (let index = 0; index < rendered.length; index++) {
-      const header = rendered[index]
-      cells.push(header)
-
-      const coveredColumns = header.column.columns.length
-        ? undefined
-        : spans.get(header.column.id)
-
-      if (!coveredColumns) continue
-
-      const covered: Header<DataGridFeatures, TData, unknown>[] = []
-
-      for (const coveredColumn of coveredColumns) {
-        const next = rendered.at(index + 1 + covered.length)
-
-        if (
-          next?.column.id !== coveredColumn.id ||
-          next.rowSpan !== header.rowSpan
-        ) {
-          break
-        }
-
-        covered.push(next)
-      }
-
-      if (!covered.length) continue
-
-      coveredHeaders.set(header.id, covered)
-      index += covered.length
-    }
-
-    return cells
-  }
-
-  return Array.from({ length: headerGroupCount }, (_, index) => {
-    const leftGroup = leftHeaderGroups.at(index)
-    const centerGroup = centerHeaderGroups.at(index)
-    const rightGroup = rightHeaderGroups.at(index)
-
-    return {
-      id:
-        [leftGroup?.id, centerGroup?.id, rightGroup?.id]
-          .filter(Boolean)
-          .join(':') || `header-group-${index}`,
-      headers: [
-        ...(leftGroup?.headers ?? []),
-        ...(centerGroup?.headers ?? []),
-        ...(rightGroup?.headers ?? []),
-      ],
-
-      startHeaders: getRenderedHeaders(leftGroup?.headers),
-      centerHeaders: getRenderedHeaders(centerGroup?.headers),
-      endHeaders: getRenderedHeaders(rightGroup?.headers),
-      coveredHeaders,
-    }
-  })
-}
-
 function getDataGridTableAllFlatHeaders<TData extends object>(
   table: DataGridTableInstance<TData>,
 ): Header<DataGridFeatures, TData, unknown>[] {
@@ -767,37 +570,6 @@ function getDataGridHeaderLeafColumns<TData extends object>(
     .map((leafHeader) => leafHeader.column)
 
   return leafColumns.length ? leafColumns : [header.column]
-}
-
-function renderDataGridTableHeadCellContent<TData extends object>(
-  header: Header<DataGridFeatures, TData, unknown>,
-) {
-  return header.isPlaceholder && header.rowSpan <= 1
-    ? null
-    : flexRender(header.column.columnDef.header, header.getContext())
-}
-
-function getDataGridHeadCellResizeHeader<TData extends object>(
-  header: Header<DataGridFeatures, TData, unknown>,
-  coveredHeaders?: Header<DataGridFeatures, TData, unknown>[],
-) {
-  return coveredHeaders?.length && header.column.getIsPinned() !== 'end'
-    ? coveredHeaders[coveredHeaders.length - 1]
-    : header
-}
-
-function getDataGridHeadCellSizeVar<TData extends object>(
-  header: Header<DataGridFeatures, TData, unknown>,
-  coveredHeaders: Header<DataGridFeatures, TData, unknown>[] = [],
-) {
-  if (!coveredHeaders.length)
-    return `calc(var(--header-${header.id}-size) * 1px)`
-
-  const sizes = [header, ...coveredHeaders].map(
-    (spanned) => `var(--header-${spanned.id}-size)`,
-  )
-
-  return `calc((${sizes.join(' + ')}) * 1px)`
 }
 
 function getDataGridHeaderLineEdge<TData extends object>(
@@ -826,12 +598,6 @@ function getDataGridHeaderLineEdge<TData extends object>(
   }
 
   return 'end'
-}
-
-function hasDataGridTableRightPinnedColumns<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
-  return (readDataGridTableState(table).columnPinning?.end.length ?? 0) > 0
 }
 
 function hasDataGridFillColumn<TData extends object>(
@@ -1019,6 +785,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   }, [
     props.tableLayout?.columnsResizable,
     columnSizing,
+    table,
 
     table.state.columnVisibility,
     table.state.columnOrder,
@@ -1276,6 +1043,34 @@ function DataGridTableHeadRowCell<TData extends object>({
 
   useDataGridAtom(table.atoms.columnSizing)
 
+  return renderDataGridHeadCell({
+    children,
+    header,
+    coveredHeaders,
+    dndRef,
+    dndStyle,
+    props,
+    table,
+  })
+}
+
+function renderDataGridHeadCell<TData extends object>({
+  children,
+  header,
+  coveredHeaders = [],
+  dndRef,
+  dndStyle,
+  props,
+  table,
+}: {
+  children: ReactNode
+  header: Header<DataGridFeatures, TData, unknown>
+  coveredHeaders?: Header<DataGridFeatures, TData, unknown>[]
+  dndRef?: React.Ref<HTMLTableCellElement>
+  dndStyle?: CSSProperties
+  props: DataGridLayoutProps<TData>
+  table: DataGridTableInstance<TData>
+}) {
   const { column } = header
 
   const isGroup = column.columns.length > 0
@@ -1494,6 +1289,69 @@ function getDataGridColumnResizeMode(
   return layoutMode ?? tableMode ?? DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE
 }
 
+function dataGridResizeHandleClassName({
+  isPinned,
+  isLastVisibleColumn,
+  isResizeModeOnEnd,
+  isResizing,
+  hidesLastCenterLine,
+  cellBorder,
+  columnsPinnable,
+}: {
+  isPinned: 'start' | 'end' | false
+  isLastVisibleColumn: boolean
+  isResizeModeOnEnd: boolean
+  isResizing: boolean
+  hidesLastCenterLine: boolean | undefined
+  cellBorder: boolean | undefined
+  columnsPinnable: boolean | undefined
+}) {
+  const edge =
+    isPinned === 'end'
+      ? cn(
+          'start-0 w-5 justify-start',
+          columnsPinnable
+            ? 'before:hidden'
+            : 'before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border',
+        )
+      : isLastVisibleColumn
+        ? 'end-0 w-5 justify-end before:hidden'
+        : isPinned
+          ? cn(
+              'end-0 w-5 justify-end',
+              columnsPinnable
+                ? 'before:hidden'
+                : 'before:absolute before:inset-y-0 before:end-0 before:w-px before:bg-border',
+            )
+          : cn(
+              '-end-2 w-5 justify-center',
+              cellBorder || hidesLastCenterLine
+                ? 'before:hidden'
+                : 'before:absolute before:inset-y-0 before:end-2 before:w-px before:bg-border',
+            )
+
+  const active =
+    isResizing &&
+    (isResizeModeOnEnd
+      ? 'opacity-100'
+      : isLastVisibleColumn && isPinned !== 'end'
+        ? 'before:absolute before:end-0 before:block before:inset-y-0 before:w-0.5 before:bg-primary opacity-100'
+        : isPinned
+          ? 'before:block before:bg-primary before:w-0.5 opacity-100'
+          : cn(
+              'before:absolute before:inset-y-0 before:block before:w-0.5 before:bg-primary opacity-100',
+              cellBorder && !hidesLastCenterLine
+                ? 'before:end-[calc(--spacing(2)-1px)]'
+                : 'before:end-2',
+            ))
+
+  return cn(
+    'absolute top-0 h-full cursor-col-resize touch-none select-none z-10 flex',
+    edge,
+    active,
+  )
+}
+
 function DataGridTableHeadRowCellResize<TData extends object>({
   header,
 }: {
@@ -1575,47 +1433,15 @@ function DataGridTableHeadRowCellResize<TData extends object>({
         onDoubleClick: () => column.resetSize(),
         onMouseDown: handleMouseDown,
         onTouchStart: handleTouchStart,
-        className: cn(
-          'absolute top-0 h-full cursor-col-resize touch-none select-none z-10 flex',
-          isPinned === 'end'
-            ? cn(
-                'start-0 w-5 justify-start',
-                props.tableLayout?.columnsPinnable
-                  ? 'before:hidden'
-                  : 'before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border',
-              )
-            : isLastVisibleColumn
-              ? 'end-0 w-5 justify-end before:hidden'
-              : isPinned
-                ? cn(
-                    'end-0 w-5 justify-end',
-
-                    props.tableLayout?.columnsPinnable
-                      ? 'before:hidden'
-                      : 'before:absolute before:inset-y-0 before:end-0 before:w-px before:bg-border',
-                  )
-                : cn(
-                    '-end-2 w-5 justify-center',
-
-                    props.tableLayout?.cellBorder || hidesLastCenterLine
-                      ? 'before:hidden'
-                      : 'before:absolute before:inset-y-0 before:end-2 before:w-px before:bg-border',
-                  ),
-          column.getIsResizing() &&
-            (isResizeModeOnEnd
-              ? 'opacity-100'
-              : isLastVisibleColumn && isPinned !== 'end'
-                ? 'before:absolute before:end-0 before:block before:inset-y-0 before:w-0.5 before:bg-primary opacity-100'
-                : isPinned
-                  ? 'before:block before:bg-primary before:w-0.5 opacity-100'
-                  : cn(
-                      'before:absolute before:inset-y-0 before:block before:w-0.5 before:bg-primary opacity-100',
-
-                      props.tableLayout?.cellBorder && !hidesLastCenterLine
-                        ? 'before:end-[calc(--spacing(2)-1px)]'
-                        : 'before:end-2',
-                    )),
-        ),
+        className: dataGridResizeHandleClassName({
+          isPinned,
+          isLastVisibleColumn,
+          isResizeModeOnEnd,
+          isResizing: column.getIsResizing(),
+          hidesLastCenterLine,
+          cellBorder: props.tableLayout?.cellBorder,
+          columnsPinnable: props.tableLayout?.columnsPinnable,
+        }),
       }}
     />
   )
@@ -1879,7 +1705,22 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
   children: ReactNode
   column: Column<DataGridFeatures, TData, unknown>
 }) {
-  const { props, table } = useDataGrid()
+  const { props, table } = useDataGrid<TData>()
+
+  return renderDataGridSkeletonCell<TData>({ children, column, props, table })
+}
+
+function renderDataGridSkeletonCell<TData extends object>({
+  children,
+  column,
+  props,
+  table,
+}: {
+  children: ReactNode
+  column: Column<DataGridFeatures, TData, unknown>
+  props: DataGridLayoutProps<TData>
+  table: DataGridTableInstance<TData>
+}) {
   const isPinned = column.getIsPinned()
 
   const isLastStartPinned =
@@ -1951,8 +1792,45 @@ function DataGridTableBodyRow<TData extends object>({
   dndDragging?: boolean
   dataIndex?: number
 }) {
-  const context = useDataGrid()
-  const { props, table } = context
+  const { props, table } = useDataGrid<TData>()
+
+  return renderDataGridBodyRow<TData>({
+    children,
+    row,
+    pinnedBoundary,
+    rowRef,
+    dndRef,
+    dndStyle,
+    dndDragging,
+    dataIndex,
+    props,
+    table,
+  })
+}
+
+function renderDataGridBodyRow<TData extends object>({
+  children,
+  row,
+  pinnedBoundary,
+  rowRef,
+  dndRef,
+  dndStyle,
+  dndDragging,
+  dataIndex,
+  props,
+  table,
+}: {
+  children: ReactNode
+  row: Row<DataGridFeatures, TData>
+  pinnedBoundary?: DataGridTablePinnedBoundary
+  rowRef?: React.Ref<HTMLTableRowElement>
+  dndRef?: React.Ref<HTMLTableRowElement>
+  dndStyle?: CSSProperties
+  dndDragging?: boolean
+  dataIndex?: number
+  props: DataGridLayoutProps<TData>
+  table: DataGridTableInstance<TData>
+}) {
   const isRowPinned = row.getIsPinned()
   const rowStatus = props.getRowStatus?.(row.original)
 
@@ -1985,8 +1863,15 @@ function DataGridTableBodyRow<TData extends object>({
       onClick={(event) => {
         if (isDataGridPortalEvent(event)) return
 
-        context.props.onRowClick?.(row.original)
+        props.onRowClick?.(row.original)
       }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return
+
+        event.preventDefault()
+        props.onRowClick?.(row.original)
+      }}
+      tabIndex={props.onRowClick ? 0 : undefined}
       className={cn(
         'hover:bg-row-hover data-[state=selected]:bg-selection',
 
@@ -2874,16 +2759,19 @@ export {
   DataGridTableRowSelectAll,
   DataGridTableRowSpacer,
   DataGridTableViewport,
+}
+
+export {
   getDataGridHeadCellResizeHeader,
   getDataGridHeadCellSizeVar,
   getDataGridScrollAreaViewport,
   getDataGridTableMergedHeaderGroups,
-  renderDataGridTableHeadCellContent,
-  getPinningStyles,
   getDataGridTableResolvedRows,
   getDataGridTableRowSections,
   getDataGridTreeIndentStyle,
+  getPinningStyles,
   hasDataGridTableRightPinnedColumns,
-}
+  renderDataGridTableHeadCellContent,
+} from './data-grid-table-helpers'
 
-export type { DataGridTablePinnedBoundary }
+export type { DataGridTablePinnedBoundary } from './data-grid-table-helpers'

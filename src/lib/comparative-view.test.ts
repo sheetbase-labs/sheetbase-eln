@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { toNumber, validateChartSpec } from './chart-spec'
 import { CHART_ROW_ID_KEY } from './visualisation-pipeline'
 import {
+  buildComparativeView,
   buildDefaultComparativeViewConfig,
   COMPARATIVE_VIEW_CONFIG_VERSION,
   groupRowsByFields,
@@ -12,11 +13,10 @@ import {
   toComparableNumber,
   validateComparativeViewConfig,
 } from './comparative-view'
-import * as comparativeView from './comparative-view'
 import type { ComparativeViewConfig } from './comparative-view'
 import type { ChartRow } from './chart-spec'
 
-const buildComparativeGroups = comparativeView.shapeComparativeView
+const buildComparativeGroups = buildComparativeView
 
 const DATASET_ID = '11111111-1111-1111-8111-111111111111'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'

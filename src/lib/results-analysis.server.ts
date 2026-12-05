@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import type { z } from 'zod'
 
-import type { LoadedInput } from './code-cells/run.server'
+import type { ExecutionResult, LoadedInput } from './code-cells/run.server'
 import {
   findExperiment,
   invalid,
@@ -12,6 +12,7 @@ import {
 } from './assistant-lab-tools.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import type { ProviderToolDef } from './ai-providers/types'
+import type { PythonInputRows } from './pipeline-python.server'
 import type { AssistantProposal } from './assistant-proposals'
 import { snapshotDataset } from './dataset-product'
 import { readAllResultRows } from '#/features/measurement-results/data'
@@ -337,11 +338,19 @@ function settingsFor(
   return { ok: true, settings }
 }
 
-export async function runAnalysisReadTool(
+export async function runAnalysisReadTool<Value>(
   _name: string,
 
-  args: unknown,
+  args: Value,
   context: LabToolContext,
+  executePython: (input: {
+    source: string
+    inputs: Record<string, PythonInputRows>
+  }) => Promise<ExecutionResult> = async (input) => {
+    const { runPython } = await import('./code-cells/run.server')
+
+    return runPython(input)
+  },
 ): Promise<ReadResult> {
   const parsed = analysisRunSchema.safeParse(args)
 
@@ -362,9 +371,7 @@ export async function runAnalysisReadTool(
     if (!chosen.ok) return { text: chosen.message, isError: true }
     const source = analysisSource(await analysisTemplate(), chosen.settings)
 
-    const { runPython } = await import('./code-cells/run.server')
-
-    const result = await runPython({
+    const result = await executePython({
       source,
       inputs: { [ANALYSIS_INPUT_ALIAS]: found.input.rows },
     })
@@ -401,10 +408,10 @@ export async function runAnalysisReadTool(
 const clip = (text: string, length = 3_000) =>
   text.length > length ? `${text.slice(0, length - 1)}…` : text
 
-export async function buildAnalysisProposal(
+export async function buildAnalysisProposal<Value>(
   name: string,
 
-  args: unknown,
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   if (name === ANALYSIS_ADD_SAVED_TOOL)
@@ -522,8 +529,8 @@ async function findSavedAnalysis(
   return { ok: true, row: only }
 }
 
-async function buildSavedAnalysisProposal(
-  args: unknown,
+async function buildSavedAnalysisProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposeAnalysisAddSavedSchema.safeParse(args)

@@ -9,7 +9,7 @@ export function useSettledValue(
 ) {
   const [text, setText] = useState(value)
   const [settled, setSettled] = useState(value)
-  const sent = useRef(value)
+  const [previousValue, setPreviousValue] = useState(value)
   const timer = useRef<number | null>(null)
   const settle = useRef(onSettle)
 
@@ -17,14 +17,15 @@ export function useSettledValue(
     settle.current = onSettle
   })
 
-  useEffect(() => {
-    if (value === sent.current) return
-    clearTimeout(timer.current ?? undefined)
-    timer.current = null
-    sent.current = value
-
+  if (value !== previousValue) {
+    setPreviousValue(value)
     setText(value)
     setSettled(value)
+  }
+
+  useLayoutEffect(() => {
+    clearTimeout(timer.current ?? undefined)
+    timer.current = null
   }, [value])
 
   useEffect(() => () => clearTimeout(timer.current ?? undefined), [])
@@ -34,7 +35,6 @@ export function useSettledValue(
     clearTimeout(timer.current ?? undefined)
     timer.current = window.setTimeout(() => {
       timer.current = null
-      sent.current = next
       setSettled(next)
       settle.current?.(next)
     }, ms)

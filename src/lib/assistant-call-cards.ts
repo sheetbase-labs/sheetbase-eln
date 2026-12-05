@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { DataClient } from './data-client'
 
@@ -28,12 +29,17 @@ export function rpcActionGuard<TKind extends string>(
   return (action): action is RpcCardAction<TKind> => kinds.has(action.kind)
 }
 
+const jsonObject = z.record(z.string(), z.json())
+
 export async function runRpcCard<TKind extends string>(
   client: Pick<DataClient, 'rpc'>,
   table: RpcTable<TKind>,
   action: RpcCardAction<TKind>,
 ): Promise<{ openHref: string } | undefined> {
-  await client.rpc(table[action.kind].rpc, { ...action.params })
+  await client.rpc(
+    table[action.kind].rpc,
+    jsonObject.parse(toJson(action.params)),
+  )
 
   return action.openHref ? { openHref: action.openHref } : undefined
 }

@@ -126,8 +126,8 @@ function settingsLine(run: RunRow): string {
   ].join(', ')
 }
 
-async function buildRememberProposal(
-  args: unknown,
+async function buildRememberProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposePlateRememberSchema.safeParse(args)
@@ -207,10 +207,10 @@ async function buildRememberProposal(
   }
 }
 
-export async function buildPlateExperimentProposal(
+export async function buildPlateExperimentProposal<Value>(
   name: string,
 
-  args: unknown,
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   if (name === PLATE_REMEMBER_TOOL) return buildRememberProposal(args, context)
@@ -299,8 +299,8 @@ export async function buildPlateExperimentProposal(
   }
 }
 
-async function buildPublishProposal(
-  args: unknown,
+async function buildPublishProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposePlatePublishSchema.safeParse(args)

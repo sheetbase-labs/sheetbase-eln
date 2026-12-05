@@ -65,13 +65,13 @@ export async function extractArchive(
   const unzip = new Unzip()
   unzip.register(UnzipInflate)
   const writers: Promise<void>[] = []
-  let failure: RestoreError | null = null
+  const failures: RestoreError[] = []
   unzip.onfile = (file) => {
     if (file.name.endsWith('/')) return
     const target = resolve(root, file.name)
 
     if (!target.startsWith(root + sep)) {
-      failure = new RestoreError(`unsafe path in archive: ${file.name}`)
+      failures.push(new RestoreError(`unsafe path in archive: ${file.name}`))
 
       return
     }
@@ -104,13 +104,13 @@ export async function extractArchive(
     // SAFETY: A file read stream without an encoding yields Buffer chunks.
     unzip.push(chunk as Uint8Array)
 
-    if (failure) throw failure
+    if (failures.length > 0) throw failures[0]
   }
 
   unzip.push(new Uint8Array(0), true)
   await Promise.all(writers)
 
-  if (failure) throw failure
+  if (failures.length > 0) throw failures[0]
 }
 
 async function sha256Of(path: string): Promise<string> {
@@ -154,7 +154,11 @@ async function insertTable(
     const present = new Set<string>()
 
     for (const line of batch) {
-      for (const key of Object.keys(JSON.parse(line) as object)) {
+      const record = z.record(z.string(), z.json()).safeParse(JSON.parse(line))
+
+      if (!record.success) continue
+
+      for (const key of Object.keys(record.data)) {
         if (columns.has(key)) present.add(key)
       }
     }
@@ -221,27 +225,35 @@ export async function restoreWorkspaceArchive(input: {
 
     const manifest = manifestSchema.parse(parsed)
 
-    for (const table of manifest.tables) {
-      if (!table.path || !table.sha256) continue
+    await manifest.tables.reduce(
+      (previous, table) =>
+        previous.then(async () => {
+          if (!table.path || !table.sha256) return
 
-      if ((await sha256Of(join(directory, table.path))) !== table.sha256) {
-        throw new RestoreError(
-          `${table.name} does not match its recorded hash.`,
-        )
-      }
-    }
+          if ((await sha256Of(join(directory, table.path))) !== table.sha256) {
+            throw new RestoreError(
+              `${table.name} does not match its recorded hash.`,
+            )
+          }
+        }),
+      Promise.resolve(),
+    )
 
     const restorableFiles = manifest.files.flatMap((file) =>
       file.status === 'ok' && file.path ? [{ ...file, path: file.path }] : [],
     )
 
-    for (const file of restorableFiles) {
-      if ((await sha256Of(join(directory, file.path))) !== file.sha256) {
-        throw new RestoreError(
-          `File ${String(file.id)} does not match its recorded hash.`,
-        )
-      }
-    }
+    await restorableFiles.reduce(
+      (previous, file) =>
+        previous.then(async () => {
+          if ((await sha256Of(join(directory, file.path))) !== file.sha256) {
+            throw new RestoreError(
+              `File ${String(file.id)} does not match its recorded hash.`,
+            )
+          }
+        }),
+      Promise.resolve(),
+    )
 
     const skippedTables: RestoreReport['skippedTables'] = []
 
@@ -296,18 +308,22 @@ export async function restoreWorkspaceArchive(input: {
         )
       }
 
-      for (const file of restorableFiles) {
-        const storageKey = file.path.replace(/^files\//, '')
+      await restorableFiles.reduce(
+        (previous, file) =>
+          previous.then(async () => {
+            const storageKey = file.path.replace(/^files\//, '')
 
-        if (await input.storage.head(storageKey)) continue
-        const bytes = createReadStream(join(directory, file.path))
-        // SAFETY: The unencoded file stream yields Buffer/Uint8Array chunks.
-        await input.storage.putStream(
-          storageKey,
-          Readable.toWeb(bytes) as ReadableStream<Uint8Array>,
-          FILE_MAX_BYTES,
-        )
-      }
+            if (await input.storage.head(storageKey)) return
+            const bytes = createReadStream(join(directory, file.path))
+            // SAFETY: The unencoded file stream yields Buffer/Uint8Array chunks.
+            await input.storage.putStream(
+              storageKey,
+              Readable.toWeb(bytes) as ReadableStream<Uint8Array>,
+              FILE_MAX_BYTES,
+            )
+          }),
+        Promise.resolve(),
+      )
 
       await conn.query('BEGIN')
 

@@ -5,7 +5,7 @@ import { FILL_PDF_MAX_BYTES } from './assist-fill'
 import { resolveAssistantRuntime } from './assistant-actions'
 
 export const readPdfTextFn = createServerFn({ method: 'POST' })
-  .validator((input: unknown) =>
+  .validator(<Value>(input: Value) =>
     z
       .strictObject({
         workspaceId: z.string().uuid(),

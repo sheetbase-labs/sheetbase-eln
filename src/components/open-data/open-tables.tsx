@@ -4,16 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { CodeBlock } from '#/components/ui/code-block'
-import {
-  ConfirmDialog,
-  ConfirmDialogAction,
-  ConfirmDialogCancel,
-  ConfirmDialogContent,
-  ConfirmDialogDescription,
-  ConfirmDialogFooter,
-  ConfirmDialogHeader,
-  ConfirmDialogTitle,
-} from '#/components/ui/confirm-dialog'
+import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogBody,
@@ -534,11 +525,11 @@ function ConnectSnippets({
           if (isSnippetEngine(value)) onEngine(value)
         }}
         items={[
-          { key: 'duckdb', label: 'DuckDB' },
+          { key: 'duckdb', label: t('openData.logins.engines.duckdb') },
 
-          { key: 'polars', label: 'Polars' },
+          { key: 'polars', label: t('openData.logins.engines.polars') },
 
-          { key: 'spark', label: 'Spark' },
+          { key: 'spark', label: t('openData.logins.engines.spark') },
         ]}
       />
       <CodeBlock
@@ -678,36 +669,19 @@ function LakeLogins({
         }}
       />
 
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- The shared shell is the design system's ConfirmDialog; each open-data panel confirms its own act in its own words, and its twin is being changed separately. */}
-      <ConfirmDialog
+      <ConfirmRemoveDialog
         open={revoking !== null}
         onOpenChange={(o) => (o ? null : setRevoking(null))}
-      >
-        <ConfirmDialogContent>
-          <ConfirmDialogHeader>
-            <ConfirmDialogTitle>
-              {t('openData.logins.revokeTitle')}
-            </ConfirmDialogTitle>
-            <ConfirmDialogDescription>
-              {t('openData.logins.revokeBody')}
-            </ConfirmDialogDescription>
-          </ConfirmDialogHeader>
-          <ConfirmDialogFooter>
-            <ConfirmDialogCancel>
-              {t('common.actions.cancel')}
-            </ConfirmDialogCancel>
-            <ConfirmDialogAction
-              variant="danger-fill"
-              onClick={() => {
-                if (revoking) revoke.mutate(revoking)
-                setRevoking(null)
-              }}
-            >
-              {t('openData.logins.revoke')}
-            </ConfirmDialogAction>
-          </ConfirmDialogFooter>
-        </ConfirmDialogContent>
-      </ConfirmDialog>
+        title={t('openData.logins.revokeTitle')}
+        body={t('openData.logins.revokeBody')}
+        cancelLabel={t('common.actions.cancel')}
+        confirmLabel={t('openData.logins.revoke')}
+        confirming={revoke.isPending}
+        onConfirm={() => {
+          if (revoking) revoke.mutate(revoking)
+          setRevoking(null)
+        }}
+      />
     </Section>
   )
 }

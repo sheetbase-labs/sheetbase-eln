@@ -38,6 +38,7 @@ import { canEditBlockOffline } from '#/components/offline/offline-edit-model'
 import type { BlockEditorProps } from './block-editor'
 import { t } from '#/copy'
 import { validateBlock } from '#/lib/blocks'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import {
   MAX_REACTION_ROWS,
   REACTION_ROLES,
@@ -687,7 +688,7 @@ function DrawingDialog({
   )
 }
 
-function useChemistryAutosave<T extends BlockEditorProps['block']['payload']>(
+function useChemistryAutosave<T extends object>(
   type: 'structure' | 'reaction',
   { block, save, offline, onStatusChange }: BlockEditorProps,
   initial: T,
@@ -710,7 +711,7 @@ function useChemistryAutosave<T extends BlockEditorProps['block']['payload']>(
       return result.ok ? [] : result.errors.map((error) => error.message)
     },
     save: async (value) => {
-      const result = await save(value)
+      const result = await save(parseNotebookBlockPayload(value))
 
       return {
         ...result,

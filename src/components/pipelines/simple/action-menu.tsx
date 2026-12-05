@@ -47,7 +47,11 @@ export function ActionMenu({
   const groupLabel = (group: string) => words('catalogue.groups')(group)
 
   return (
-    <div role="dialog" aria-label={t('features.pipelineSimple.catalogue.aria')}>
+    <dialog
+      open
+      aria-label={t('features.pipelineSimple.catalogue.aria')}
+      className="static m-0 w-full max-w-none border-0 bg-transparent p-0 text-inherit"
+    >
       <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
         <Icon name="search" size={14} className="text-fg-muted" />
         <input
@@ -110,7 +114,7 @@ export function ActionMenu({
         <Icon name="lock" size={12} />
         {t('features.pipelineSimple.catalogue.never')}
       </div>
-    </div>
+    </dialog>
   )
 }
 

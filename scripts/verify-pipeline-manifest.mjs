@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 
 function canonicalJson(value) {
   return JSON.stringify(value, (_key, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
+    v instanceof Object && !Array.isArray(v)
       ? Object.fromEntries(
           Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
         )

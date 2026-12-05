@@ -41,14 +41,11 @@ export function NewProtocolDialog({
 } = {}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(autoOpen)
   usePageCreate('protocol', () => setOpen(true))
 
   useEffect(() => {
-    if (!autoOpen) return
-
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')

@@ -11,6 +11,7 @@ import {
 } from '../extensions/runtime.server'
 import { invokeWithHostCalls } from '../extensions/operation-host.server'
 import type { Scope } from '../api-credential-scopes'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import type { McpContext, McpTool } from './handler'
 
 type Item = RunnerItem<ExtensionOperationDeclaration>
@@ -209,7 +210,9 @@ export async function callExtensionMcpTool(
     .rpc('finish_agent_action', {
       p_request_id: request.id,
       p_ok: outcome.ok,
-      p_result: outcome.ok ? outcome.value : null,
+      p_result: pipelineJsonValueSchema.parse(
+        outcome.ok ? outcome.value : null,
+      ),
       p_error: outcome.ok ? null : outcome.message,
     })
     .catch(() => undefined)

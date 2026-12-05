@@ -102,8 +102,7 @@ export function defaultAssayConfig(): PlateAssayConfig {
 }
 
 const objectInput = z.custom<object>(
-  (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
 const configInput = z.custom<{

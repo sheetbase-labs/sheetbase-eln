@@ -11,6 +11,7 @@ import type { ExtensionAuditIdentity } from './contract'
 import { parseExtensionManifest } from './manifest'
 import type { ExtensionManifest } from './manifest'
 import { isRecord } from './points'
+import type { ExtensionValue } from './points'
 
 export const EXTENSION_UI_POINTS = [
   'object-actions',
@@ -55,7 +56,7 @@ const EMPTY_POINTS: ResolvedExtensionPoints = {
 }
 
 function readCapabilityHint(
-  rawManifest: unknown,
+  rawManifest: ExtensionValue,
   point: ExtensionUiPoint,
   declarationId: string,
   declared: ReadonlySet<string>,
@@ -121,8 +122,10 @@ export function resolveExtensionContributions(
       const declarations = manifest.contributions[point] ?? []
 
       for (const declaration of declarations) {
+        const rawManifest = z.json().safeParse(install.manifest)
+
         const { hint, rejected } = readCapabilityHint(
-          install.manifest,
+          rawManifest.success ? rawManifest.data : undefined,
           point,
           declaration.id,
           declared,

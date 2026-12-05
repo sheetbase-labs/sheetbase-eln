@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -99,6 +99,8 @@ export function MakeSheetFromFile({
     }
   }, [sheet])
 
+  const queryClient = useQueryClient()
+
   const make = useMutation({
     mutationFn: async () => {
       if (!sheet || !built?.made) return
@@ -121,7 +123,13 @@ export function MakeSheetFromFile({
         made: built.made,
       })
     },
-    onSuccess: () => setOpen(false),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'project-sheets'],
+        exact: true,
+      })
+      setOpen(false)
+    },
   })
 
   const made = built?.made ?? null

@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export type WorkflowAction =
   | { kind: 'notify'; to: string; message?: string }
@@ -159,7 +161,7 @@ const STORED_ACTION = z.looseObject({
   projectId: z.string().optional(),
 })
 
-function asAction(raw: unknown): WorkflowAction | null {
+function asAction<Value>(raw: Value): WorkflowAction | null {
   const parsed = STORED_ACTION.safeParse(raw)
 
   if (!parsed.success) return null
@@ -334,17 +336,24 @@ export function draftToWire(draft: WorkflowDraft): WorkflowDefinitionWire {
     description: draft.description.trim(),
     sampleType: draft.sampleType.trim(),
     autoEnrol: draft.autoEnrol,
-    stages: draft.stages.map((s) => ({
-      key: s.key,
-      id: s.id,
-      name: s.name.trim(),
-      description: s.description.trim(),
-      turnaroundDays: s.turnaroundDays.trim() ? Number(s.turnaroundDays) : null,
-      final: s.final,
-      requiredFields: s.requiredFields.map((f) => f.trim()).filter(Boolean),
-      actions: s.actions.map(actionToWire),
-      next: s.final ? [] : s.next,
-    })),
+    stages: draft.stages.map((s) => {
+      const stage: WorkflowStageWire = {
+        key: s.key,
+        name: s.name.trim(),
+        description: s.description.trim(),
+        turnaroundDays: s.turnaroundDays.trim()
+          ? Number(s.turnaroundDays)
+          : null,
+        final: s.final,
+        requiredFields: s.requiredFields.map((f) => f.trim()).filter(Boolean),
+        actions: s.actions.map(actionToWire),
+        next: s.final ? [] : s.next,
+      }
+
+      if (s.id) stage.id = s.id
+
+      return stage
+    }),
   }
 }
 
@@ -389,7 +398,7 @@ export async function saveWorkflow(
 ): Promise<string> {
   return client.rpc<string>('save_sample_workflow', {
     p_workflow_id: draft.id,
-    p_definition: draftToWire(draft),
+    p_definition: pipelineJsonObjectSchema.parse(toJson(draftToWire(draft))),
   })
 }
 

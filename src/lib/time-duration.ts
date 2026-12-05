@@ -147,12 +147,11 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-export function coerceTimeOrDurationInput(
+export function coerceTimeOrDurationInput<Value>(
   logicalType: 'time' | 'duration',
 
-  raw: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- The unread raw input is returned as it arrived.
-): unknown {
+  raw: Value,
+): Value | string | number {
   if (logicalType === 'time') {
     const text = z.string().safeParse(raw)
 
@@ -164,10 +163,10 @@ export function coerceTimeOrDurationInput(
   return typed.success ? (parseDuration(typed.data) ?? raw) : raw
 }
 
-export function displayTimeOrDuration(
+export function displayTimeOrDuration<Value>(
   logicalType: 'time' | 'duration',
 
-  value: unknown,
+  value: Value,
 ): string {
   if (value === null || value === undefined) return ''
 

@@ -21,6 +21,7 @@ import type {
   ExtensionAnalysisKindDeclaration,
   ExtensionField,
   ExtensionRunnerPoint,
+  ExtensionValue,
 } from './points'
 import { pluginStatement } from './python-host.server'
 import { parseActionResult, parseScreenResult } from './screens'
@@ -96,6 +97,8 @@ export interface ExtensionRuntimeDeps {
   ) => Promise<PluginRuntimeRow>
   executePython: typeof executePythonTransform
 
+  invoke?: typeof invokeExtension
+
   recordRun?: (run: PluginRunRecord) => Promise<void>
   audit: (event: {
     workspaceId: string
@@ -116,10 +119,10 @@ type TableRow = z.infer<typeof tableRowSchema>
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-function matches(
+function matches<Value>(
   type: ExtensionField['type'],
 
-  value: unknown,
+  value: Value,
 ): boolean {
   switch (type) {
     case 'text':
@@ -137,10 +140,10 @@ function matches(
   }
 }
 
-export function checkDeclaredValues(
+export function checkDeclaredValues<Value>(
   fields: readonly ExtensionField[],
 
-  value: unknown,
+  value: Value,
   what: 'input' | 'answer',
 ): NamedValues {
   const parsed = namedValuesSchema.safeParse(value)
@@ -197,17 +200,17 @@ export function checkDeclaredValues(
   return out
 }
 
-function failureText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+function failureText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
 }
 
-function pythonMessage(error: unknown): ExtensionRunError {
-  const raw = error instanceof Error ? error.message : String(error)
+function pythonMessage(cause: unknown): ExtensionRunError {
+  const raw = cause instanceof Error ? cause.message : String(cause)
 
   if (raw.startsWith('PluginError: '))
     return new ExtensionRunError('plugin_refused', raw.slice(13, 513))
 
-  const refusal = z.looseObject({ code: z.string() }).safeParse(error)
+  const refusal = z.looseObject({ code: z.string() }).safeParse(cause)
   const code = refusal.success ? refusal.data.code : 'python_failed'
 
   return new ExtensionRunError(
@@ -937,7 +940,7 @@ export type HookOutcome =
 function columnValue(
   type: ExtensionColumnValueType,
 
-  value: unknown,
+  value: ExtensionValue,
 ): string | number | boolean | null {
   if (value === null || value === undefined) return null
 
@@ -1083,8 +1086,8 @@ export async function runExtensionHook(
   const itemId = args.itemId
   const started = deps.now()
 
-  const record = (ok: boolean, error?: unknown) => {
-    const failure = error === undefined ? {} : { error: failureText(error) }
+  const record = (ok: boolean, cause?: unknown) => {
+    const failure = cause === undefined ? {} : { error: failureText(cause) }
 
     return audit(deps, {
       workspaceId: args.workspaceId,

@@ -1,4 +1,13 @@
+import { z } from 'zod'
+import { toJson } from '#/lib/json'
+
 import type { DataClient } from '#/lib/data-client'
+
+const jsonFields = z.array(z.json())
+
+function fieldsPayload(fields: readonly StarterSupplierField[]) {
+  return jsonFields.parse(toJson(fields))
+}
 
 export const supplierKeys = {
   all: ['suppliers'] as const,
@@ -77,6 +86,6 @@ export async function createSupplierModel(client: DataClient): Promise<void> {
     p_name: SUPPLIER_STARTER.name,
     p_prefix: SUPPLIER_STARTER.prefix,
     p_description: SUPPLIER_STARTER.description,
-    p_fields: SUPPLIER_STARTER.fields,
+    p_fields: fieldsPayload(SUPPLIER_STARTER.fields),
   })
 }

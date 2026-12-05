@@ -1,5 +1,11 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ProjectNavigationTree } from './project-navigation-tree'
 import type {
@@ -8,30 +14,16 @@ import type {
   ProjectFolder,
 } from '#/lib/notebook-data'
 
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    children,
-    ...props
-  }: {
-    to: string
-    params?: Record<string, string>
-    children: React.ReactNode
-  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-    let href = to
+async function renderTree(ui: React.ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
 
-    for (const [key, value] of Object.entries(params ?? {})) {
-      href = href.replace(`$${key}`, value)
-    }
+  await router.load()
 
-    return (
-      <a href={href} {...props}>
-        {children}
-      </a>
-    )
-  },
-}))
+  return render(<RouterProvider router={router} />)
+}
 
 afterEach(cleanup)
 
@@ -92,8 +84,8 @@ function record(
 }
 
 describe('ProjectNavigationTree', () => {
-  it('renders the canonical project, folder, and object hierarchy', () => {
-    render(
+  it('renders the canonical project, folder, and object hierarchy', async () => {
+    await renderTree(
       <ProjectNavigationTree
         project={project}
         folders={folders}
@@ -127,8 +119,8 @@ describe('ProjectNavigationTree', () => {
     ).toBe('/reports/report-id')
   })
 
-  it('marks the active stable object destination as current', () => {
-    render(
+  it('marks the active stable object destination as current', async () => {
+    await renderTree(
       <ProjectNavigationTree
         project={project}
         folders={[]}

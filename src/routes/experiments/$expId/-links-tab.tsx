@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { sampleStatus } from '#/components/samples/samples-data'
@@ -67,21 +67,16 @@ export function ExperimentBookings({ expId }: { expId: string }) {
       title={t('projects.expLinks.bookings')}
       count={rows.length}
       action={
-        <Button
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/schedule"
-              search={{
-                experiment: expId,
-                returnTo: `/experiments/${expId}/data/links`,
-              }}
-            />
-          }
+        <Link
+          to="/schedule"
+          search={{
+            experiment: expId,
+            returnTo: `/experiments/${expId}/data/links`,
+          }}
+          className={buttonVariants({ size: 'sm' })}
         >
           {t('projects.expLinks.book')}
-        </Button>
+        </Link>
       }
     >
       {bookings.isError ? (
@@ -119,12 +114,14 @@ export function LinkSamplesAction({ expId }: { expId: string }) {
     mutationFn: async (
       items: { id: string; identifier: string }[],
     ): Promise<number> => {
-      for (const item of items) {
-        await linkExperimentToSample(notebookDataClient, expId, {
-          identifier: item.identifier,
-          recordId: item.id,
-        })
-      }
+      await Promise.all(
+        items.map((item) =>
+          linkExperimentToSample(notebookDataClient, expId, {
+            identifier: item.identifier,
+            recordId: item.id,
+          }),
+        ),
+      )
 
       return items.length
     },

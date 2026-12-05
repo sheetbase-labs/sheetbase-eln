@@ -3,22 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ObjectStorage } from './file-storage'
 import { WopiLocks, signWopiToken } from './office-editor'
-
-const select = vi.fn()
-const store = vi.fn()
-
-vi.mock('#/lib/request-auth', () => ({ postgrestSelect: select }))
-
-vi.mock('#/lib/file-routes', () => ({ storeFileVersion: store }))
-
-vi.mock('#/lib/file-storage', () => ({ getObjectStorage: vi.fn() }))
-
-const {
+import {
   handleCheckFileInfo,
   handleGetFile,
   handleLockOperation,
   handlePutFile,
-} = await import('./wopi-routes')
+} from './wopi-routes'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
+
+const select = vi.fn()
+const store = vi.fn()
 
 const SECRET = 's'.repeat(40)
 
@@ -61,6 +62,8 @@ function deps(locks = new WopiLocks()) {
     locks,
     storage,
     mintToken: async () => 'pg-token',
+    select,
+    store,
   }
 }
 

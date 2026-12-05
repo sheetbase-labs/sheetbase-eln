@@ -15,6 +15,7 @@ import type { AnalysisVersionWire } from '#/lib/analysis-versions'
 import { materialiseLiveChart, chartUsedFieldIds } from '#/lib/chart-data'
 import type { ResolvedDataset } from '#/lib/chart-data'
 import type { ChartColumn, ChartSpec } from '#/lib/chart-spec'
+import type { DatasetCellInput } from '#/lib/dataset-product'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import { cn } from '#/lib/utils'
 import { formatDate } from '#/lib/format-date'
@@ -54,7 +55,7 @@ function glyph(column: ChartColumn): string {
     : 'Aa'
 }
 
-function cellText(value: unknown): string {
+function cellText(value: DatasetCellInput): string {
   if (value === null || value === undefined) return ''
   const text = z.string().safeParse(value).data
 

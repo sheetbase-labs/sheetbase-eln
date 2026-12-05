@@ -1,21 +1,27 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { contextHelpFor } from './context-help-topics'
 import { ContextHelp } from './context-help'
 
-const state = vi.hoisted(() => ({ pathname: '/' }))
+const state = { pathname: '/' }
 
-vi.mock('@tanstack/react-router', () => ({
-  useRouterState: ({
-    select,
-  }: {
-    select: (s: { location: { pathname: string } }) => string
-  }) => select({ location: { pathname: state.pathname } }),
-  Link: ({ to, children }: { to?: string; children?: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
+async function renderHelp() {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => <ContextHelp /> }),
+    history: createMemoryHistory({ initialEntries: [state.pathname] }),
+  })
+
+  await router.load()
+
+  return render(<RouterProvider router={router} />)
+}
 
 afterEach(() => {
   cleanup()
@@ -36,18 +42,18 @@ describe('contextHelpFor', () => {
 })
 
 describe('ContextHelp', () => {
-  it('points a page with no help written for it at the Help centre', () => {
+  it('points a page with no help written for it at the Help centre', async () => {
     state.pathname = '/'
-    render(<ContextHelp />)
+    await renderHelp()
     fireEvent.click(screen.getByRole('button', { name: 'Help for this page' }))
     expect(
       screen.getByRole('link', { name: 'Help and shortcuts' }),
     ).toBeTruthy()
   })
 
-  it('explains the page and links to the Help centre', () => {
+  it('explains the page and links to the Help centre', async () => {
     state.pathname = '/evidence/rev-1'
-    render(<ContextHelp />)
+    await renderHelp()
     fireEvent.click(screen.getByRole('button', { name: 'Help for this page' }))
     expect(screen.getByText('Signed evidence')).toBeTruthy()
     expect(

@@ -36,7 +36,7 @@ export const planStepSchema = z.strictObject({
     .max(120)
     .describe('The card tool this step would have used on its own.'),
   arguments: z
-    .record(z.string(), z.unknown())
+    .record(z.string(), z.json())
     .describe(
       'That tool’s arguments, written exactly as for a card of its own. Name anything an earlier step makes by the name or title that step gives it.',
     ),
@@ -56,12 +56,14 @@ export const proposePlanSchema = z.strictObject({
 
 export type PlanStepInput = z.infer<typeof planStepSchema>
 
+export type PlanArguments = PlanStepInput['arguments']
+
 export interface PlanStep {
   key: string
   title: string
   tool: string
 
-  arguments: Record<string, unknown>
+  arguments: PlanArguments
 
   destructive: boolean
 }

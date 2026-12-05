@@ -381,6 +381,11 @@ function useCanonicalWorkspaceSession({
     instance.lifecycle === 'active'
 
   const gridContainerRef = useRef<HTMLDivElement | null>(null)
+
+  const notifySelection = useRef<
+    (selection: SheetCellSelection | null) => void
+  >(() => undefined)
+
   const [gridHandle, setGridHandle] = useState<SheetbaseGridHandle | null>(null)
   const [activeInput, setActiveInput] = useState('')
 
@@ -628,9 +633,11 @@ function useCanonicalWorkspaceSession({
 
   const selectedCellValue = matrix.data[selected.row]?.[selected.col] ?? null
   useEffect(() => {
+    notifySelection.current = onCellSelectionChange ?? (() => undefined)
+
     if (!onCellSelectionChange) return
 
-    onCellSelectionChange(
+    notifySelection.current(
       commentSelection && selectedColumn
         ? {
             column: selectedColumn,
@@ -643,7 +650,7 @@ function useCanonicalWorkspaceSession({
         : null,
     )
 
-    return () => onCellSelectionChange(null)
+    return () => notifySelection.current(null)
   }, [
     onCellSelectionChange,
     commentSelection,
@@ -747,9 +754,11 @@ function useCanonicalWorkspaceSession({
         }
       }
 
-      for (const [rowKey, values] of fresh) {
-        await offline.queueSheetRow(sheet, { rowKey, values })
-      }
+      await Promise.all(
+        [...fresh].map(([rowKey, values]) =>
+          offline.queueSheetRow(sheet, { rowKey, values }),
+        ),
+      )
 
       if (existing.length > 0) await offline.queueSheetCells(sheet, existing)
       void requestBackgroundSync()
@@ -829,14 +838,22 @@ function useCanonicalWorkspaceSession({
           const known = new Set(matrixRef.current.rowKeys)
           const existing = cells.filter((cell) => known.has(cell.rowKey))
 
-          for (const cell of cells.filter((item) => !known.has(item.rowKey))) {
-            await offlineEditsRef.current.queueSheetRow(sheet, {
-              rowKey: cell.rowKey,
-              values: {
-                [cell.fieldId]: pipelineJsonValueSchema.parse(cell.value),
-              },
-            })
-          }
+          await Promise.all(
+            cells.flatMap((cell) =>
+              known.has(cell.rowKey)
+                ? []
+                : [
+                    offlineEditsRef.current.queueSheetRow(sheet, {
+                      rowKey: cell.rowKey,
+                      values: {
+                        [cell.fieldId]: pipelineJsonValueSchema.parse(
+                          cell.value,
+                        ),
+                      },
+                    }),
+                  ],
+            ),
+          )
 
           if (existing.length > 0) {
             await offlineEditsRef.current.queueSheetCells(
@@ -901,8 +918,10 @@ function useCanonicalWorkspaceSession({
           sheetInstanceDataClient,
         )
 
-        instanceRef.current = next
-        queryClient.setQueryData(['sheet-instance', instance.id], next)
+        if (next.revision >= instanceRef.current.revision) {
+          instanceRef.current = next
+          queryClient.setQueryData(['sheet-instance', instance.id], next)
+        }
 
         return true
       } catch (error) {
@@ -996,33 +1015,45 @@ function useCanonicalWorkspaceSession({
         Math.min(200, Math.floor(1_000 / pastedFields.length)),
       )
 
-      for (let start = 0; start < table.rows.length; start += perGroup) {
-        const group = table.rows.slice(start, start + perGroup)
+      const groups = Array.from(
+        { length: Math.ceil(table.rows.length / perGroup) },
+        (_, groupIndex) => {
+          const start = groupIndex * perGroup
+          const group = table.rows.slice(start, start + perGroup)
 
-        const rows = group.map(() => ({
-          kind: 'local' as const,
-          rowKey: crypto.randomUUID(),
-        }))
+          const rows = group.map(() => ({
+            kind: 'local' as const,
+            rowKey: crypto.randomUUID(),
+          }))
 
-        const cells = group.flatMap((values, rowIndex) =>
-          values.map((value, column) => ({
-            rowKey: rows[rowIndex].rowKey,
-            fieldId: pastedFields[column].fieldId,
-            value: value === '' ? null : value,
-          })),
-        )
+          const cells = group.flatMap((values, rowIndex) =>
+            values.map((value, column) => ({
+              rowKey: rows[rowIndex].rowKey,
+              fieldId: pastedFields[column].fieldId,
+              value: value === '' ? null : value,
+            })),
+          )
 
-        await persistLocalCells(cells, {
-          fieldChanges:
-            start === 0
-              ? pastedFields.map((field) => ({
-                  operation: 'add' as const,
-                  field,
-                }))
-              : undefined,
-          rows,
-        })
-      }
+          return { start, cells, rows }
+        },
+      )
+
+      await groups.reduce<Promise<void>>(
+        (previous, { start, cells, rows }) =>
+          previous.then(async () => {
+            await persistLocalCells(cells, {
+              fieldChanges:
+                start === 0
+                  ? pastedFields.map((field) => ({
+                      operation: 'add' as const,
+                      field,
+                    }))
+                  : undefined,
+              rows,
+            })
+          }),
+        Promise.resolve(),
+      )
 
       setPasteOpen(false)
       setWriteStatus(

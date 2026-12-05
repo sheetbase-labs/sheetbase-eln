@@ -1,164 +1,230 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
-import { recordReagentMovement } from '#/lib/reagent-data'
-import type * as ReagentData from '#/lib/reagent-data'
 import type { ReagentMovement } from '#/lib/reagent-data'
-import type * as MaterialSafetyLib from '#/lib/material-safety'
-import { Route } from './$lotId'
+import { LotPage } from './$lotId'
 import { movementChange } from './-lot-page-model'
 
-vi.mock('#/components/favourites/favourite-toggle', () => ({
-  FavouriteToggle: () => null,
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  createFileRoute: () => (config: { component?: React.ComponentType }) => ({
-    useParams: () => ({ lotId: 'lot-1' }),
-    options: config,
-  }),
-  getRouteApi: () => ({}),
-  redirect: (options: { to: string }) => options,
-  Link: ({
-    to,
-    children,
-    ...props
-  }: {
-    to?: string
-    children?: React.ReactNode
-  } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>) => (
-    <a href={to ?? '#'} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
-
-vi.mock('#/lib/notebook-data', () => ({ notebookDataClient: {} }))
-
-vi.mock('#/lib/use-capability', () => ({ useHasCapability: () => true }))
-
-vi.mock('#/lib/material-safety', async (importOriginal) => {
-  const actual = await importOriginal<typeof MaterialSafetyLib>()
-
-  return {
-    ...actual,
-    fetchMaterialSafety: vi.fn(async () => ({
-      recordId: 'lot-1',
-      pictograms: ['GHS02'],
-      signalWord: 'danger',
-      hazardStatements: ['H225'],
-      sheet: null,
-      updatedAt: '2026-11-04T00:00:00Z',
-    })),
-  }
-})
-
-vi.mock('#/lib/identifier-resolution', () => ({
-  resolveIdentifierParam: vi.fn(),
-}))
-
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({ names: {}, userLabel: () => 'Ada L.' }),
-}))
-
-vi.mock('#/lib/reagent-data', async (importOriginal) => {
-  const actual = await importOriginal<typeof ReagentData>()
-
-  return {
-    ...actual,
-    fetchReagent: vi.fn(async () => ({
-      id: 'lot-1',
-      identifier: 'MAT-0001',
-      title: 'Tris buffer',
-      status: 'available',
-      metadataVersion: 4,
+const { state } = vi.hoisted(() => {
+  const record = {
+    id: 'lot-1',
+    workspace_id: 'w1',
+    project_id: null,
+    folder_id: null,
+    kind: 'material',
+    identifier: 'MAT-0001',
+    title: 'Tris buffer',
+    status: 'available',
+    tags: ['reagent'],
+    structure_version: 1,
+    metadata_version: 4,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-02-01T10:00:00Z',
+    archived_at: null,
+    deleted_at: null,
+    created_by_user_id: 'u-1',
+    updated_by_user_id: null,
+    locked_at: null,
+    locked_by_revision_id: null,
+    properties: {
       supplier: 'Sigma',
-      catalogNo: null,
+      catalog_no: null,
       lot: 'L1',
       expiry: '2099-05-01',
       quantity: 5,
-      initialQuantity: 6,
       unit: 'mL',
       storage: 'Shelf 2',
+      low_stock_threshold: null,
+      expiry_warning_days: null,
+    },
+    custom_fields: {
+      initial_quantity: 6,
       received: '2026-01-01',
-      releasedBy: null,
-      releasedAt: null,
+      released_by: null,
+      released_at: null,
       certificate: null,
-      lowStockThreshold: null,
-      expiryWarningDays: null,
-      updatedAt: '2026-02-01T10:00:00Z',
-      record: { createdByUserId: 'u-1' },
-    })),
-    fetchReagentMovements: vi.fn(async () => [
-      {
-        id: 'm-2',
-        reagentRecordId: 'lot-1',
-        operation: 'consume',
-        quantityDelta: 1,
-        resultingQuantity: 5,
-        unit: 'mL',
-        supplier: null,
-        catalogNo: null,
-        lot: null,
-        expiry: null,
-        reason: 'Used in EXP-0001',
-        actorUserId: 'u-1',
-        createdAt: '2026-02-01T10:00:00Z',
-      },
-      {
-        id: 'm-1',
-        reagentRecordId: 'lot-1',
-        operation: 'receive',
-        quantityDelta: 6,
-        resultingQuantity: 6,
-        unit: 'mL',
-        supplier: null,
-        catalogNo: null,
-        lot: null,
-        expiry: null,
-        reason: null,
-        actorUserId: 'u-1',
-        createdAt: '2026-01-01T10:00:00Z',
-      },
-    ]),
-    fetchReagentUsage: vi.fn(async () => []),
-    fetchReplacementLot: vi.fn(async () => null),
-    fetchCertificateFile: vi.fn(async () => ({
-      fileRecordId: 'f-1',
-      identifier: 'FILE-1',
-      displayName: 'coa.pdf',
-      mediaType: 'application/pdf',
-    })),
-    recordReagentMovement: vi.fn(async () => undefined),
+    },
   }
+
+  const movements = [
+    {
+      id: 'm-2',
+      workspace_id: 'w1',
+      reagent_record_id: 'lot-1',
+      operation: 'consume',
+      quantity_delta: '1',
+      resulting_quantity: '5',
+      unit: 'mL',
+      supplier: null,
+      catalog_no: null,
+      lot: null,
+      expiry: null,
+      reason: 'Used in EXP-0001',
+      actor_user_id: 'u-1',
+      created_at: '2026-02-01T10:00:00Z',
+    },
+    {
+      id: 'm-1',
+      workspace_id: 'w1',
+      reagent_record_id: 'lot-1',
+      operation: 'receive',
+      quantity_delta: '6',
+      resulting_quantity: '6',
+      unit: 'mL',
+      supplier: null,
+      catalog_no: null,
+      lot: null,
+      expiry: null,
+      reason: null,
+      actor_user_id: 'u-1',
+      created_at: '2026-01-01T10:00:00Z',
+    },
+  ]
+
+  const safety = {
+    record_id: 'lot-1',
+    pictograms: ['GHS02'],
+    signal_word: 'danger',
+    hazard_statements: ['H225'],
+    sds_file_object_id: null,
+    updated_at: '2026-11-04T00:00:00Z',
+    sds: null,
+  }
+
+  const lotState = {
+    record,
+    movements,
+    safety,
+    rpcCalls: new Array<{ name: string; args: unknown }>(),
+  }
+
+  const fakeFetch: typeof fetch = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = requestUrl(input)
+      const path = url.pathname.replace(/^\/api\/db/, '')
+
+      if (path.startsWith('/rpc/')) {
+        const name = path.slice('/rpc/'.length)
+        const args = requestBody(init)
+
+        lotState.rpcCalls.push({ name, args })
+
+        if (name === 'record_results')
+          return Response.json({ total: 0, rows: [] })
+
+        if (name === 'record_timeline') return Response.json([])
+
+        return Response.json({})
+      }
+
+      if (path.startsWith('/records')) {
+        const query = url.search
+
+        if (query.includes('id=eq.f-1'))
+          return Response.json([{ id: 'f-1', identifier: 'FILE-1' }])
+
+        if (query.includes('identifier=eq.MAT-0001'))
+          return Response.json([{ id: 'lot-1' }])
+
+        return Response.json([lotState.record])
+      }
+
+      if (path.startsWith('/reagent_movements'))
+        return Response.json(lotState.movements)
+
+      if (path.startsWith('/material_safety'))
+        return Response.json([lotState.safety])
+
+      if (path.startsWith('/record_links')) {
+        if (url.search.includes('link_type=eq.file'))
+          return Response.json([{ target_record_id: 'f-1' }])
+
+        return Response.json([])
+      }
+
+      if (path.startsWith('/file_objects'))
+        return Response.json([
+          { display_name: 'coa.pdf', media_type: 'application/pdf' },
+        ])
+
+      return Response.json([])
+    },
+  )
+
+  vi.stubGlobal('fetch', fakeFetch)
+
+  return { state: lotState }
 })
 
-// SAFETY: `$lotId.tsx` registers its page as the route's component, so the factory above always supplies one.
-const LotPage = Route.options.component as React.ComponentType
+function requestUrl(input: RequestInfo | URL): URL {
+  if (input instanceof Request) return new URL(input.url, 'http://x')
 
-function renderPage() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+  if (input instanceof URL) return input
 
-  return render(
-    <QueryClientProvider client={client}>
-      <LotPage />
-    </QueryClientProvider>,
-  )
+  return new URL(input, 'http://x')
+}
+
+function requestBody(init?: RequestInit) {
+  const body = z.string().safeParse(init?.body)
+
+  return z
+    .record(z.string(), z.json())
+    .parse(body.success ? JSON.parse(body.data) : {})
 }
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
+
+beforeEach(() => {
+  state.rpcCalls.length = 0
+})
+
+function renderPage() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+
+  const root = createRootRoute({ component: () => <Outlet /> })
+
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/materials/$lotId',
+    component: () => <LotPage resolveUserNames={async () => ({})} />,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    context: {
+      auth: {
+        user: { id: 'u-1', name: 'Ada L.', email: 'ada@example.com' },
+        workspace: { id: 'w1', slug: 'lab', name: 'Lab', role: 'owner' },
+        workspaces: [],
+        timeZone: 'UTC',
+        collaborationEnabled: false,
+      },
+    },
+    history: createMemoryHistory({ initialEntries: ['/materials/lot-1'] }),
+  })
+
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
 
 describe('lot page', () => {
   it('shows the hazards of the material', async () => {
@@ -188,13 +254,17 @@ describe('lot page', () => {
     await user.click(await screen.findByRole('button', { name: 'Use' }))
     await user.type(screen.getByLabelText(/Quantity/), '2')
     await user.click(screen.getAllByRole('button', { name: 'Use' }).at(-1)!)
-    await waitFor(() => expect(recordReagentMovement).toHaveBeenCalled())
-    expect(vi.mocked(recordReagentMovement).mock.calls[0][1]).toMatchObject({
-      recordId: 'lot-1',
-      operation: 'consume',
-      quantityDelta: 2,
-      expectedMetadataVersion: 4,
-    })
+    await waitFor(() =>
+      expect(state.rpcCalls).toContainEqual({
+        name: 'record_reagent_movement',
+        args: expect.objectContaining({
+          p_reagent_record_id: 'lot-1',
+          p_operation: 'consume',
+          p_quantity_delta: 2,
+          p_expected_metadata_version: 4,
+        }),
+      }),
+    )
   })
 
   it('refuses more than is left', async () => {
@@ -204,7 +274,9 @@ describe('lot page', () => {
     await user.type(screen.getByLabelText(/Quantity/), '9')
     await user.click(screen.getAllByRole('button', { name: 'Use' }).at(-1)!)
     expect(await screen.findByText(/Only 5 mL is left/)).toBeTruthy()
-    expect(recordReagentMovement).not.toHaveBeenCalled()
+    expect(state.rpcCalls).not.toContainEqual(
+      expect.objectContaining({ name: 'record_reagent_movement' }),
+    )
   })
 
   it('states a movement that moves no stock as a dash', () => {

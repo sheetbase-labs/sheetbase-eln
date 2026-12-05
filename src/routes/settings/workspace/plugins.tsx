@@ -583,34 +583,34 @@ async function sendPlugin(
     },
   )
 
-  if (response.ok) {
+  if (!response.ok) {
     const body = z
-      .object({ plugin: pluginCheckSchema })
+      .object({
+        error: z
+          .object({
+            message: z.string().optional(),
+            problems: z.array(z.string()).optional(),
+          })
+          .optional(),
+      })
       .safeParse(await response.json().catch(() => null))
 
-    return body.success
-      ? { plugin: body.data.plugin }
-      : { problems: [t('plugins.admin.install.readFailed')] }
+    return {
+      problems: body.success
+        ? (body.data.error?.problems ?? [
+            body.data.error?.message ?? t('plugins.admin.install.readFailed'),
+          ])
+        : [t('plugins.admin.install.readFailed')],
+    }
   }
 
   const body = z
-    .object({
-      error: z
-        .object({
-          message: z.string().optional(),
-          problems: z.array(z.string()).optional(),
-        })
-        .optional(),
-    })
+    .object({ plugin: pluginCheckSchema })
     .safeParse(await response.json().catch(() => null))
 
-  return {
-    problems: body.success
-      ? (body.data.error?.problems ?? [
-          body.data.error?.message ?? t('plugins.admin.install.readFailed'),
-        ])
-      : [t('plugins.admin.install.readFailed')],
-  }
+  return body.success
+    ? { plugin: body.data.plugin }
+    : { problems: [t('plugins.admin.install.readFailed')] }
 }
 
 function InstallDialog({
@@ -622,6 +622,7 @@ function InstallDialog({
   onOpenChange: (open: boolean) => void
   onInstalled: (message: string) => void
 }) {
+  const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<InstallStep>({ kind: 'choose' })
   const [trusted, setTrusted] = useState(false)
@@ -657,8 +658,12 @@ function InstallDialog({
 
       return result.plugin
     },
-    onSuccess: (plugin) => {
+    onSuccess: async (plugin) => {
       reset()
+      await queryClient.invalidateQueries({
+        queryKey: extensionQueryKeys.extensions,
+      })
+      await queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
       onInstalled(
         plugin.existing
           ? t('plugins.admin.install.updated', {

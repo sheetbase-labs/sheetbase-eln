@@ -13,17 +13,18 @@ import {
   workspaceMemberQueryKeys,
   withReadDeadline,
   PROJECT_READ_DEADLINE_MS,
+  projectDataClient,
 } from './project-data'
-import type * as DataClient from '#/lib/data-client'
 
-const { rpc, list } = vi.hoisted(() => ({ rpc: vi.fn(), list: vi.fn() }))
+const rpc = vi.spyOn(projectDataClient, 'rpc')
+const list = vi.spyOn(projectDataClient, 'list')
 
-vi.mock('#/lib/data-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof DataClient>()),
-  createDataClient: () => ({ rpc, list }),
-}))
-
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  rpc.mockReset()
+  list.mockReset()
+  rpc.mockResolvedValue(undefined)
+  list.mockResolvedValue([])
+})
 
 const details = {
   title: '  AAV5 capsid screening  ',

@@ -22,7 +22,7 @@ import { pick } from '#/lib/assistant-upkeep.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   BLOCK_DELETE_TOOL,
   BLOCK_MOVE_TOOL,
@@ -443,7 +443,7 @@ interface Headed extends Built {
   summary: string
 }
 
-type Tool = (args: unknown, env: Env) => Promise<Headed | Failure>
+type Tool = (args: ToolArguments, env: Env) => Promise<Headed | Failure>
 
 type Builder<S extends z.ZodType> = (
   input: z.infer<S>,
@@ -1668,7 +1668,7 @@ const BUILDERS: Record<ExperimentEditsProposeToolName, Tool> = {
 export async function buildExperimentEditsProposal(
   name: ExperimentEditsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const built = await BUILDERS[name](args, {

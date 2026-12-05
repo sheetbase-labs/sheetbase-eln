@@ -52,7 +52,7 @@ function errorResponse(status: number, code: string, message: string) {
   })
 }
 
-export function parseStreamBody(raw: unknown) {
+export function parseStreamBody(raw: z.core.util.JSONType) {
   const parsed = streamBodySchema.safeParse(raw)
 
   if (!parsed.success) {
@@ -206,10 +206,10 @@ export async function runStream(
     throw new PickupError(413, 'too_large', 'That batch is too large.')
   }
 
-  let raw: unknown
+  let raw: z.core.util.JSONType
 
   try {
-    raw = JSON.parse(text)
+    raw = z.json().parse(JSON.parse(text))
   } catch {
     throw new PickupError(400, 'invalid_request', 'The body is not JSON.')
   }
@@ -225,17 +225,23 @@ export async function runStream(
   const client = deps.createClient(token)
 
   if (target.kind === 'instrument') {
-    return client.rpc<StreamResult>('record_instrument_readings', {
-      p_instrument_id: target.id,
-      p_readings: readings,
-    })
+    return client.rpc<StreamResult>(
+      'record_instrument_readings',
+      z.record(z.string(), z.json()).parse({
+        p_instrument_id: target.id,
+        p_readings: readings,
+      }),
+    )
   }
 
-  return client.rpc<StreamResult>('record_storage_readings', {
-    p_unit_id: target.kind === 'unit' ? target.id : null,
-    p_room_id: target.kind === 'room' ? target.id : null,
-    p_readings: readings,
-  })
+  return client.rpc<StreamResult>(
+    'record_storage_readings',
+    z.record(z.string(), z.json()).parse({
+      p_unit_id: target.kind === 'unit' ? target.id : null,
+      p_room_id: target.kind === 'room' ? target.id : null,
+      p_readings: readings,
+    }),
+  )
 }
 
 export async function handleStream(

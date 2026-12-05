@@ -17,11 +17,11 @@ export type StartFrom = 'blank' | 'protocol' | 'template'
 export const copyFromSearch = recordSearch(['Experiment'])
 
 export function createErrorMessage(
-  error: unknown,
+  cause: unknown,
 
   fromTemplate = false,
 ): string {
-  const message = error instanceof Error ? error.message : ''
+  const message = cause instanceof Error ? cause.message : ''
 
   if (/project is archived/i.test(message)) {
     return t('projects.newExperiment.errors.archived')

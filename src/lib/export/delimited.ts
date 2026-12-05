@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export interface ExportField {
   id: string
   key: string
@@ -8,14 +10,35 @@ export interface ExportField {
   unit: string | null
 }
 
+export type ExportCellValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | undefined
+  | { toString: () => string }
+
+export const exportCellValueSchema: z.ZodType<ExportCellValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.bigint(),
+    z.null(),
+    z.array(exportCellValueSchema),
+    z.record(z.string(), exportCellValueSchema),
+  ]),
+)
+
 export interface ExportRow {
   rowId: string
   revision: number | string
 
-  values: Record<string, unknown>
+  values: Record<string, ExportCellValue>
 }
 
-export function formatCell(field: ExportField, value: unknown): string {
+export function formatCell(field: ExportField, value: ExportCellValue): string {
   if (value === null || value === undefined) return ''
 
   if (field.logicalType === 'boolean') {

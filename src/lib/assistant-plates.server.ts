@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   PLATES_PROPOSE_TOOL_NAMES,
   PLATE_ANALYSE_TOOL,
@@ -101,7 +103,7 @@ async function findRun(
 export async function buildPlatesProposal(
   name: PlatesProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PlatesOutcome> {
   switch (name) {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
@@ -6,6 +7,10 @@ import { parseNotebookTemplateConfiguration } from './notebook-template'
 import { parseNotebookTemplateUpgradePreviewFromWire } from './notebook-template-upgrade'
 import type { NotebookTemplateConfiguration } from './notebook-template'
 import { parameterUuidSchema, rfc3339TimestampSchema } from './parameter'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from './pipelines/types'
 
 const uuid = parameterUuidSchema
 const timestamp = rfc3339TimestampSchema
@@ -116,7 +121,7 @@ export interface NotebookTemplateInstantiationResult {
 
 export const notebookTemplateDataClient = createDataClient()
 
-export function notebookTemplateFromWire(wire: unknown): NotebookTemplate {
+export function notebookTemplateFromWire<Value>(wire: Value): NotebookTemplate {
   const parsed = notebookTemplateWireSchema.parse(wire)
 
   return {
@@ -134,8 +139,8 @@ export function notebookTemplateFromWire(wire: unknown): NotebookTemplate {
   }
 }
 
-export function notebookTemplateVersionFromWire(
-  wire: unknown,
+export function notebookTemplateVersionFromWire<Value>(
+  wire: Value,
 ): NotebookTemplateVersion {
   const parsed = notebookTemplateVersionWireSchema.parse(wire)
 
@@ -250,7 +255,9 @@ export async function createNotebookTemplate(
       p_key: input.key,
       p_name: input.name,
       p_description: input.description ?? null,
-      p_configuration: input.configuration,
+      p_configuration: pipelineJsonObjectSchema.parse(
+        toJson(input.configuration),
+      ),
     },
   )
 
@@ -284,7 +291,7 @@ export async function createNotebookTemplateVersion(
   const row = await client.rpc<unknown>('create_notebook_template_version', {
     p_template_id: templateId,
     p_expected_template_revision: expectedTemplateRevision,
-    p_configuration: configuration,
+    p_configuration: pipelineJsonObjectSchema.parse(toJson(configuration)),
   })
 
   return notebookTemplateVersionFromWire(row)
@@ -306,7 +313,9 @@ export async function instantiateNotebookTemplateVersion(
       p_version_id: input.versionId,
       p_target_project_id: input.targetProjectId,
       p_title: input.title ?? null,
-      p_parameter_inputs: input.parameterInputs ?? [],
+      p_parameter_inputs: pipelineJsonValueSchema.parse(
+        toJson(input.parameterInputs ?? []),
+      ),
       p_idempotency_key: input.idempotencyKey,
     },
   )
@@ -360,8 +369,10 @@ export async function applyNotebookTemplateUpgrade(
     p_record_id: input.recordId,
     p_expected_structure_version: input.expectedStructureVersion,
     p_target_version_id: input.targetVersionId,
-    p_decisions: input.decisions ?? [],
-    p_parameter_inputs: input.parameterInputs ?? [],
+    p_decisions: pipelineJsonValueSchema.parse(toJson(input.decisions ?? [])),
+    p_parameter_inputs: pipelineJsonValueSchema.parse(
+      toJson(input.parameterInputs ?? []),
+    ),
   })
 }
 

@@ -53,11 +53,7 @@ function itemIcon(status: CheckItemResult['status']) {
 }
 
 function formatEvidence(evidence: CheckItemResult['evidence']): string {
-  try {
-    return JSON.stringify(evidence, null, 2)
-  } catch {
-    return String(evidence)
-  }
+  return JSON.stringify(evidence, null, 2)
 }
 
 function CheckResultItem({ item }: { item: CheckItemResult }) {

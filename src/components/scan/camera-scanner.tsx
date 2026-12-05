@@ -200,6 +200,110 @@ function cameraFailureState(failureName: string): CameraScannerState {
   return 'error'
 }
 
+interface CameraSessionProps {
+  video: RefObject<HTMLVideoElement | null>
+  live: RefObject<{
+    onScan: (value: string, source: 'camera') => void
+    onValueChange: (value: string) => void
+    formats: readonly string[]
+    intervalMs: number
+    setState: (state: CameraScannerState) => void
+    setLastScan: (value: string | null) => void
+    setDecoderFormats: (formats: readonly string[] | null) => void
+  }>
+}
+
+function CameraSession({ video, live }: CameraSessionProps) {
+  useEffect(() => {
+    const controller = new AbortController()
+    let stream: MediaStream | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms)
+      })
+
+    void (async () => {
+      const mediaDevices =
+        typeof navigator === 'undefined' ? undefined : navigator.mediaDevices
+
+      if (!mediaDevices?.getUserMedia) {
+        live.current.setState('no-camera-api')
+
+        return
+      }
+
+      const decoder = await loadCodeDecoder(window, live.current.formats)
+
+      if (!decoder) {
+        live.current.setState('unsupported')
+
+        return
+      }
+
+      live.current.setDecoderFormats(decoder.formats ?? null)
+
+      try {
+        stream = await mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+        })
+      } catch (failure) {
+        if (failure instanceof DOMException && failure.name === 'AbortError')
+          return
+        const named = failureNameSchema.safeParse(failure)
+        live.current.setState(
+          cameraFailureState(named.success ? named.data.name : ''),
+        )
+
+        return
+      }
+
+      const element = video.current
+
+      if (!element) return
+      element.srcObject = stream
+
+      await element.play().catch(() => undefined)
+
+      live.current.setState('scanning')
+
+      let reported: string | null = null
+
+      const scan = async (): Promise<void> => {
+        const codes = await decoder.detect(element).catch(() => [])
+
+        const code =
+          codes
+            .map((candidate) => candidate.trim())
+            .find((c) => c.length > 0) ?? null
+
+        if (code === null) reported = null
+        else if (code !== reported) {
+          reported = code
+          live.current.onValueChange(code)
+          live.current.setLastScan(code)
+          live.current.onScan(code, 'camera')
+        }
+
+        await sleep(live.current.intervalMs)
+
+        return scan()
+      }
+
+      void scan().catch(() => {})
+    })().catch(() => {})
+
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+      stream?.getTracks().forEach((track) => track.stop())
+    }
+  }, [live, video])
+
+  return null
+}
+
 export function CameraScanner({
   onScan,
   value,
@@ -220,95 +324,35 @@ export function CameraScanner({
 
   const [session, setSession] = useState(0)
 
-  const latest = useRef({ onScan, onValueChange, formats })
-  useEffect(() => {
-    latest.current = { onScan, onValueChange, formats }
-  }, [onScan, onValueChange, formats])
+  const latest = useRef({
+    onScan,
+    onValueChange,
+    formats,
+    intervalMs,
+    setState,
+    setLastScan,
+    setDecoderFormats,
+  })
 
   useEffect(() => {
-    if (session === 0) return
-    const stopped = { current: false }
-    let stream: MediaStream | undefined
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    const sleep = (ms: number) =>
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, ms)
-      })
-
-    void (async () => {
-      const mediaDevices =
-        typeof navigator === 'undefined' ? undefined : navigator.mediaDevices
-
-      if (!mediaDevices?.getUserMedia) {
-        setState('no-camera-api')
-
-        return
-      }
-
-      const decoder = await loadCodeDecoder(window, latest.current.formats)
-
-      if (!decoder) {
-        setState('unsupported')
-
-        return
-      }
-
-      setDecoderFormats(decoder.formats ?? null)
-
-      try {
-        stream = await mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-        })
-      } catch (failure) {
-        const named = failureNameSchema.safeParse(failure)
-        setState(cameraFailureState(named.success ? named.data.name : ''))
-
-        return
-      }
-
-      if (stopped.current) {
-        stream.getTracks().forEach((track) => track.stop())
-
-        return
-      }
-
-      const element = video.current
-
-      if (!element) return
-      element.srcObject = stream
-
-      await element.play().catch(() => undefined)
-      setState('scanning')
-
-      let reported: string | null = null
-
-      while (!stopped.current) {
-        const codes = await decoder.detect(element).catch(() => [])
-
-        const code =
-          codes
-            .map((candidate) => candidate.trim())
-            .find((c) => c.length > 0) ?? null
-
-        if (code === null) reported = null
-        else if (code !== reported) {
-          reported = code
-          latest.current.onValueChange(code)
-          setLastScan(code)
-          latest.current.onScan(code, 'camera')
-        }
-
-        await sleep(intervalMs)
-      }
-    })()
-
-    return () => {
-      stopped.current = true
-      clearTimeout(timer)
-      stream?.getTracks().forEach((track) => track.stop())
+    latest.current = {
+      onScan,
+      onValueChange,
+      formats,
+      intervalMs,
+      setState,
+      setLastScan,
+      setDecoderFormats,
     }
-  }, [session, intervalMs])
+  }, [
+    onScan,
+    onValueChange,
+    formats,
+    intervalMs,
+    setState,
+    setLastScan,
+    setDecoderFormats,
+  ])
 
   const scanning = state === 'scanning'
 
@@ -325,6 +369,9 @@ export function CameraScanner({
       className={cn('flex flex-col gap-4', className)}
       data-camera-state={state}
     >
+      {session > 0 ? (
+        <CameraSession key={session} video={video} live={latest} />
+      ) : null}
       <CameraViewfinder
         state={state}
         video={video}

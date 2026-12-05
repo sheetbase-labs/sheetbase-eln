@@ -202,10 +202,7 @@ export function parseSheetCellInput<Input>(
   }
 
   if (field.logicalType === 'time' || field.logicalType === 'duration')
-    // SAFETY: the coercion returns either the raw input unchanged or a
-
-    return coerceTimeOrDurationInput(field.logicalType, raw) as
-      Input | SheetLocalValue
+    return coerceTimeOrDurationInput(field.logicalType, raw)
 
   const text = z.string().safeParse(raw)
 

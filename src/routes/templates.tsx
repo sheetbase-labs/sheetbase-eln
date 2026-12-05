@@ -567,10 +567,7 @@ function NewTemplateDialog({
   usePageCreate('template', () => setOpen(true))
 
   useEffect(() => {
-    if (!autoOpen) return
-
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -614,7 +611,7 @@ function NewTemplateDialog({
 
   return (
     <Dialog
-      open={open}
+      open={open || autoOpen}
       onOpenChange={(next) => {
         setOpen(next)
 

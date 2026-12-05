@@ -89,7 +89,7 @@ export function PeekCard({
   onPin: () => void
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDialogElement>(null)
   const kind = paneKind(target.href)
 
   const summary = useQuery({
@@ -145,11 +145,11 @@ export function PeekCard({
   }, [onClose])
 
   return (
-    <div
+    <dialog
       ref={ref}
+      open
       className="mx-peek"
 
-      role="dialog"
       aria-label={t('projects.peek.label', {
         name: target.identifier ?? target.title,
       })}
@@ -220,6 +220,6 @@ export function PeekCard({
           <span className="mx-kbd">P</span>
         </button>
       </div>
-    </div>
+    </dialog>
   )
 }

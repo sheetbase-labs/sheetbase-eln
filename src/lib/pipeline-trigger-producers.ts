@@ -19,7 +19,7 @@ export function triggerableEvents(): EventCatalogueEntry[] {
   )
 }
 
-export function producerForTriggerEvent(name: unknown): {
+export function producerForTriggerEvent<Value>(name: Value): {
   entityType: string
   operation: string
 

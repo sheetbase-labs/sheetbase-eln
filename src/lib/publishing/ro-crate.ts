@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { z } from 'zod'
 
 import { delimitedHeaderLine, delimitedRowLine } from '../export/delimited'
 import type { ExportField, ExportRow } from '../export/delimited'
@@ -51,7 +52,7 @@ export interface DatasetCrateInput {
   run: CrateRun | null
 }
 
-type Json = Record<string, unknown>
+type Json = Record<string, z.core.util.JSONType | undefined>
 
 const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex')
@@ -60,12 +61,21 @@ const PROCESS_PROFILE = 'https://w3id.org/ro/wfrun/process/0.5'
 const WORKFLOW_PROFILE = 'https://w3id.org/ro/wfrun/workflow/0.5'
 const PROVENANCE_PROFILE = 'https://w3id.org/ro/wfrun/provenance/0.5'
 
-const DATA_TYPE: Record<string, string> = {
-  integer: 'Integer',
-  decimal: 'Number',
-  boolean: 'Boolean',
-  date: 'Date',
-  timestamp: 'DateTime',
+function dataType(logicalType: string): string {
+  switch (logicalType) {
+    case 'integer':
+      return 'Integer'
+    case 'decimal':
+      return 'Number'
+    case 'boolean':
+      return 'Boolean'
+    case 'date':
+      return 'Date'
+    case 'timestamp':
+      return 'DateTime'
+    default:
+      return 'Text'
+  }
 }
 
 export interface BuiltCrate {
@@ -110,7 +120,7 @@ export async function buildDatasetCrate(
       '@type': 'PropertyValue',
       name: field.label,
       alternateName: field.key,
-      valueType: DATA_TYPE[field.logicalType] ?? 'Text',
+      valueType: dataType(field.logicalType),
       unitText: field.unit ?? undefined,
       description: field.nullable ? undefined : 'Required',
       propertyID: terms.map((t) => t.iri),
@@ -268,42 +278,61 @@ export async function buildDatasetCrate(
       })
     }
 
-    const paramEntities: Json[] = []
+    const paramEntities: Array<{
+      '@id': string
+      '@type': string
+      name: string
+      value: string | number | boolean | undefined
+    }> = []
 
-    // SAFETY: the assertion follows a non-null, non-array object check; property values remain unknown.
+    const parameters = z
+      .record(z.string(), z.unknown())
+      .safeParse(run.parameters).data
 
-    const asRecord = (v: unknown): Record<string, unknown> =>
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? (v as Record<string, unknown>)
-        : {}
-
-    for (const [key, value] of Object.entries(asRecord(run.parameters))) {
+    for (const [key, value] of Object.entries(parameters ?? {})) {
       const id = `#param-${safeName(key, 'p')}`
+
+      const scalar = z
+        .union([z.string(), z.number(), z.boolean()])
+        .safeParse(value)
+
       paramEntities.push({
         '@id': id,
         '@type': 'PropertyValue',
         name: key,
 
-        value: typeof value === 'object' ? JSON.stringify(value) : value,
+        value:
+          value === null || !scalar.success
+            ? JSON.stringify(value)
+            : scalar.data,
       })
     }
 
     graph.push(...paramEntities)
 
-    const inputs = Object.entries(asRecord(run.inputVersions)).map(
-      ([key, value]) => {
-        const id = `#input-${safeName(key, 'i')}`
-        graph.push({
-          '@id': id,
-          '@type': 'PropertyValue',
-          name: key,
-          value:
-            typeof value === 'object' ? JSON.stringify(value) : String(value),
-        })
+    const inputVersions = z
+      .record(z.string(), z.unknown())
+      .safeParse(run.inputVersions).data
 
-        return { '@id': id }
-      },
-    )
+    const inputs = Object.entries(inputVersions ?? {}).map(([key, value]) => {
+      const id = `#input-${safeName(key, 'i')}`
+
+      const scalar = z
+        .union([z.string(), z.number(), z.boolean()])
+        .safeParse(value)
+
+      graph.push({
+        '@id': id,
+        '@type': 'PropertyValue',
+        name: key,
+        value:
+          value === null || !scalar.success
+            ? JSON.stringify(value)
+            : String(scalar.data),
+      })
+
+      return { '@id': id }
+    })
 
     graph.push({
       '@id': `#run-${run.id}`,

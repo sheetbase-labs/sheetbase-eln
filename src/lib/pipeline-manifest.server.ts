@@ -124,11 +124,11 @@ function withSortedKeys<T extends object>(value: T) {
   )
 }
 
-export function canonicalJson(value: unknown): string {
+export function canonicalJson<Value>(value: Value): string {
   return JSON.stringify(value, (_key, v) => {
     if (
       v &&
-      typeof v === 'object' &&
+      z.record(z.string(), z.unknown()).safeParse(v).success &&
       !Array.isArray(v) &&
       !(v instanceof Date)
     ) {
@@ -245,7 +245,7 @@ export interface ManifestRunContext {
   input_versions: Record<string, string>
   version_number: number
 
-  configuration: Record<string, unknown>
+  configuration: Record<string, ManifestJson>
   definition_name: string
   definition_version_id: string
 }
@@ -262,7 +262,7 @@ export interface ManifestBuildInput {
     label: string | null
   }
 
-  rows: Array<Record<string, unknown>>
+  rows: Array<Record<string, ManifestJson>>
 
   furtherOutputs?: Array<{
     datasetId: string
@@ -270,7 +270,7 @@ export interface ManifestBuildInput {
     label: string
     from: string | null
 
-    rows: Array<Record<string, unknown>>
+    rows: Array<Record<string, ManifestJson>>
   }>
   actions: Array<{ name: string; operation: string }>
   responses?: ManifestResponse[]

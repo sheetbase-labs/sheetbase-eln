@@ -11,7 +11,7 @@ export function canNativeShare(
     ? undefined
     : navigator,
 ): boolean {
-  return typeof nav?.share === 'function'
+  return nav?.share !== undefined
 }
 
 export async function shareLink(

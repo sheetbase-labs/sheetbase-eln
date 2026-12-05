@@ -253,8 +253,8 @@ export function inputLogicalType(field: FieldDefinition) {
   return INPUT_LOGICAL_TYPES.find((type) => type === field.logicalType)
 }
 
-export function flaggedValueForProvenance(
-  provenance: unknown,
+export function flaggedValueForProvenance<Value>(
+  provenance: Value,
   flagIndex: ReadonlyMap<string, DatasetValueFlag>,
 ): DatasetValueFlag | undefined {
   const candidate = DATASET_PROVENANCE.safeParse(provenance)

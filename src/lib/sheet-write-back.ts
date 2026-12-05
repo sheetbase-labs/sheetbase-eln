@@ -4,6 +4,7 @@ import type { DataClient } from './data-client'
 import { createDataClient } from './data-client'
 import type { ComposedSheetSnapshot } from './sheet-composition-data'
 import { mutateSheetLocalState } from './sheet-local-data'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 
 const uuid = z.string().uuid()
 
@@ -146,7 +147,7 @@ export function resolveSheetWriteTarget(input: {
 
 const thrownErrorSchema = z.looseObject({ code: z.coerce.string().optional() })
 
-export function sheetCellWriteError(error: unknown): SheetCellWriteError {
+export function sheetCellWriteError<Cause>(error: Cause): SheetCellWriteError {
   const coded = thrownErrorSchema.safeParse(error)
   const code = coded.success ? (coded.data.code ?? '') : ''
 
@@ -198,26 +199,32 @@ async function dispatchResolvedSheetCell(
   uuid.parse(input.retryToken)
 
   if (input.target.kind === 'dataset')
-    return client.rpc('commit_dataset_row_batch', {
-      p_dataset_id: input.target.datasetId,
-      p_expected_dataset_revision: input.target.expectedDatasetRevision,
-      p_rows: [
-        {
-          operation: 'update',
-          rowId: input.target.rowId,
-          expectedRevision: input.target.expectedRowRevision,
-          values: { [input.target.fieldId]: input.value },
-        },
-      ],
-      p_idempotency_key: input.retryToken,
-    })
+    return client.rpc(
+      'commit_dataset_row_batch',
+      pipelineJsonObjectSchema.parse({
+        p_dataset_id: input.target.datasetId,
+        p_expected_dataset_revision: input.target.expectedDatasetRevision,
+        p_rows: [
+          {
+            operation: 'update',
+            rowId: input.target.rowId,
+            expectedRevision: input.target.expectedRowRevision,
+            values: { [input.target.fieldId]: input.value },
+          },
+        ],
+        p_idempotency_key: input.retryToken,
+      }),
+    )
 
   if (input.target.kind === 'model')
-    return client.rpc('update_record_custom_fields', {
-      p_record_id: input.target.recordId,
-      p_expected_metadata_version: input.target.expectedMetadataVersion,
-      p_values: { [input.target.fieldName]: input.value },
-    })
+    return client.rpc(
+      'update_record_custom_fields',
+      pipelineJsonObjectSchema.parse({
+        p_record_id: input.target.recordId,
+        p_expected_metadata_version: input.target.expectedMetadataVersion,
+        p_values: { [input.target.fieldName]: input.value },
+      }),
+    )
 
   return mutateSheetLocalState(
     {
@@ -366,85 +373,99 @@ export async function writeSheetCells(
           return v.toString(16)
         })
 
-  for (const [key, group] of datasetGroups) {
-    const [dataset, expectedDatasetRevision] = key.split(':')
+  await Promise.all(
+    [...datasetGroups].map(async ([key, group]) => {
+      const [dataset, expectedDatasetRevision] = key.split(':')
 
-    const rowsByRowId = new Map<
-      string,
-      {
-        rowId: string
-        expectedRevision: number
-        values: Record<string, SheetCellWrite['value']>
-      }
-    >()
-
-    for (const { cell, target: t } of group) {
-      let entry = rowsByRowId.get(t.rowId)
-
-      if (!entry) {
-        entry = {
-          rowId: t.rowId,
-          expectedRevision: t.expectedRowRevision,
-          values: {},
+      const rowsByRowId = new Map<
+        string,
+        {
+          rowId: string
+          expectedRevision: number
+          values: Record<string, SheetCellWrite['value']>
         }
-        rowsByRowId.set(t.rowId, entry)
-      } else if (entry.expectedRevision !== t.expectedRowRevision) {
-        throw new Error('ambiguous_target')
+      >()
+
+      for (const { cell, target: t } of group) {
+        let entry = rowsByRowId.get(t.rowId)
+
+        if (!entry) {
+          entry = {
+            rowId: t.rowId,
+            expectedRevision: t.expectedRowRevision,
+            values: {},
+          }
+          rowsByRowId.set(t.rowId, entry)
+        } else if (entry.expectedRevision !== t.expectedRowRevision) {
+          throw new Error('ambiguous_target')
+        }
+
+        entry.values[t.fieldId] = cell.value
       }
 
-      entry.values[t.fieldId] = cell.value
-    }
+      const rows = [...rowsByRowId.values()].map(
+        ({ rowId, expectedRevision, values }) => ({
+          operation: 'update' as const,
+          rowId,
+          expectedRevision,
+          values,
+        }),
+      )
 
-    const rows = [...rowsByRowId.values()].map(
-      ({ rowId, expectedRevision, values }) => ({
-        operation: 'update' as const,
-        rowId,
-        expectedRevision,
-        values,
-      }),
-    )
+      const validated = await client.rpc<{
+        ok?: boolean
+        errors?: Array<{ code: string }>
+      }>(
+        'validate_dataset_row_batch',
+        pipelineJsonObjectSchema.parse({
+          p_dataset_id: dataset,
+          p_expected_dataset_revision: Number(expectedDatasetRevision),
+          p_rows: rows,
+        }),
+      )
 
-    const validated = await client.rpc<{
-      ok?: boolean
-      errors?: Array<{ code: string }>
-    }>('validate_dataset_row_batch', {
-      p_dataset_id: dataset,
-      p_expected_dataset_revision: Number(expectedDatasetRevision),
-      p_rows: rows,
-    })
+      if (validated.ok === false) {
+        throw new SheetBatchValidationError(validated.errors)
+      }
 
-    if (validated.ok === false) {
-      throw new SheetBatchValidationError(validated.errors)
-    }
+      const committed = await client.rpc<{
+        ok?: boolean
+        errors?: Array<{ code: string }>
+      }>(
+        'commit_dataset_row_batch',
+        pipelineJsonObjectSchema.parse({
+          p_dataset_id: dataset,
+          p_expected_dataset_revision: Number(expectedDatasetRevision),
+          p_rows: rows,
+          p_idempotency_key: `${input.retryToken}-${key.slice(0, 24)}`,
+        }),
+      )
 
-    const committed = await client.rpc<{
-      ok?: boolean
-      errors?: Array<{ code: string }>
-    }>('commit_dataset_row_batch', {
-      p_dataset_id: dataset,
-      p_expected_dataset_revision: Number(expectedDatasetRevision),
-      p_rows: rows,
-      p_idempotency_key: `${input.retryToken}-${key.slice(0, 24)}`,
-    })
+      if (committed.ok === false) {
+        throw new SheetBatchValidationError(committed.errors)
+      }
+    }),
+  )
 
-    if (committed.ok === false) {
-      throw new SheetBatchValidationError(committed.errors)
-    }
-  }
+  await Promise.all(
+    [...recordGroups].map(async ([recordId, group]) => {
+      const values: Record<string, SheetCellWrite['value']> = {}
 
-  for (const [recordId, group] of recordGroups) {
-    const values: Record<string, SheetCellWrite['value']> = {}
+      for (const { cell, target } of group)
+        values[target.fieldName] = cell.value
 
-    for (const { cell, target } of group) values[target.fieldName] = cell.value
+      const t = group[0].target
 
-    const t = group[0].target
-
-    await client.rpc('update_record_custom_fields', {
-      p_record_id: recordId,
-      p_expected_metadata_version: t.expectedMetadataVersion,
-      p_values: values,
-    })
-  }
+      await client.rpc(
+        'update_record_custom_fields',
+        pipelineJsonObjectSchema.parse({
+          p_record_id: recordId,
+          p_expected_metadata_version: t.expectedMetadataVersion,
+          p_values: values,
+        }),
+      )
+    }),
+  )
 
   if (localCells.length > 0) {
     await mutateSheetLocalState(

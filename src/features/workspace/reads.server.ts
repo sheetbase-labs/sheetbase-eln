@@ -4,6 +4,7 @@ import { WORKSPACE_READ_TOOL } from './cards'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const WORKSPACE_READ_AREAS = {
   join_domains:
@@ -139,7 +140,7 @@ export async function listWorkspaceArea(
 export async function runWorkspaceReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = workspaceReadSchema.safeParse(args)

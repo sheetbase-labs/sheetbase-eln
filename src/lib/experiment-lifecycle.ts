@@ -4,6 +4,7 @@ import { fetchPartsForRecord } from '#/lib/experiment-parts'
 import type { ExperimentPart } from '#/lib/experiment-parts'
 import { fetchBlocksForRecord, toRecord } from '#/lib/notebook-data'
 import type { BlockWire, NotebookRecord, RecordWire } from '#/lib/notebook-data'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import {
   applyExperimentSetup,
   insertPinnedProtocol,
@@ -222,7 +223,7 @@ export async function createNewRun(
       p_title: input.title.trim() || `${source.title} (run 2)`,
       p_status: 'draft',
       p_tags: source.tags,
-      p_blocks: blocksForNewRun(blocks),
+      p_blocks: pipelineJsonValueSchema.parse(blocksForNewRun(blocks)),
       p_properties: {},
     },
   )

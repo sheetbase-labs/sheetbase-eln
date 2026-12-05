@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { UseMutationResult } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
+import type { ApprovalRequest } from '#/lib/approval-requests'
 import { pipelineVersion, renderPipeline } from '../test-support'
 import { PublishButton } from './publish-button'
 import type { PublishApproval } from './use-publish-approval'
@@ -11,18 +13,77 @@ type Seen = Pick<PublishApproval, 'canDecide' | 'busy'> & {
   pending: { object_id: string } | null
 }
 
-function approval(seen: Partial<Seen> = {}): PublishApproval {
-  const base: Seen & { ask: { isPending: boolean; mutate: () => void } } = {
-    pending: null,
-    canDecide: false,
-    busy: false,
-    ask: { isPending: false, mutate: () => {} },
-    ...seen,
+function idleMutation<TData, TVariables>(): UseMutationResult<
+  TData,
+  Error,
+  TVariables,
+  unknown
+> {
+  return {
+    context: undefined,
+    data: undefined,
+    variables: undefined,
+    error: null,
+    failureCount: 0,
+    failureReason: null,
+    isPaused: false,
+    isError: false,
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    status: 'idle',
+    submittedAt: 0,
+    mutate: () => {},
+    mutateAsync: async () => {
+      throw new Error('Mutation is not used in this test.')
+    },
+    reset: () => {},
   }
+}
 
-  // SAFETY: a stand-in carrying every field PublishButton reads.
+function pendingRequest(objectId: string): ApprovalRequest {
+  return {
+    id: 'request-1',
+    workspace_id: 'ws-1',
+    object_kind: 'pipeline_definition_version',
+    object_id: objectId,
+    object_revision: 1,
+    required_approver_roles: ['owner'],
+    required_approvals: 1,
+    require_independence: false,
+    state: 'pending',
+    reason: null,
+    decision_reason: null,
+    approved_by_user_ids: [],
+    submitted_by_user_id: null,
+    submitted_at: '2026-10-01T00:00:00.000Z',
+    decided_by_user_id: null,
+    decided_at: null,
+    created_at: '2026-10-01T00:00:00.000Z',
+    updated_at: '2026-10-01T00:00:00.000Z',
+  }
+}
 
-  return base as unknown as PublishApproval
+function approval(seen: Partial<Seen> = {}): PublishApproval {
+  const request = seen.pending ? pendingRequest(seen.pending.object_id) : null
+
+  return {
+    requests: request ? [request] : [],
+    decisions: [],
+    pending: request,
+    latest: request,
+    loading: false,
+    canDecide: seen.canDecide ?? false,
+    canWithdraw: false,
+    ask: idleMutation<
+      ApprovalRequest,
+      { versionId?: string; reason: string }
+    >(),
+    withdraw: idleMutation<ApprovalRequest, string>(),
+    approve: idleMutation<ApprovalRequest, string>(),
+    returnForChanges: idleMutation<ApprovalRequest, string>(),
+    busy: seen.busy ?? false,
+  }
 }
 
 describe('PublishButton', () => {

@@ -63,8 +63,10 @@ export function createEgressProxy({
   const grants = new Map()
 
   const grantFor = (header) => {
-    if (typeof header !== 'string' || !header.startsWith('Basic ')) return null
-    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8')
+    const headerText = String(header ?? '')
+
+    if (!headerText.startsWith('Basic ')) return null
+    const decoded = Buffer.from(headerText.slice(6), 'base64').toString('utf8')
     const token = decoded.split(':').slice(1).join(':')
 
     for (const [known, grant] of grants)

@@ -56,7 +56,7 @@ function s3Client(
   })
 }
 
-function mapS3Error(error: unknown, code: string): ConnectorExecutionError {
+function mapS3Error(cause: unknown, code: string): ConnectorExecutionError {
   const decoded = z
     .object({
       name: z.string().catch(''),
@@ -64,12 +64,12 @@ function mapS3Error(error: unknown, code: string): ConnectorExecutionError {
         .object({ httpStatusCode: z.coerce.number().catch(0) })
         .catch({ httpStatusCode: 0 }),
     })
-    .safeParse(error)
+    .safeParse(cause)
 
   const name = decoded.data?.name ?? ''
   const status = decoded.data?.$metadata.httpStatusCode ?? 0
 
-  const message = boundedErrorMessage(error)
+  const message = boundedErrorMessage(cause)
 
   if (status === 403 || name === 'Forbidden' || /AccessDenied/i.test(message)) {
     return new ConnectorExecutionError(
@@ -103,8 +103,8 @@ function mapS3Error(error: unknown, code: string): ConnectorExecutionError {
     )
   }
 
-  if (error instanceof ConnectorEndpointError) {
-    return new ConnectorExecutionError('invalid_destination', error.message)
+  if (cause instanceof ConnectorEndpointError) {
+    return new ConnectorExecutionError('invalid_destination', cause.message)
   }
 
   return new ConnectorExecutionError(code, message)

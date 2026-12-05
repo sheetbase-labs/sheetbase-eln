@@ -4,7 +4,7 @@ import type {
   GuideStepState,
   GuidedWorkflow,
 } from '#/lib/assist-guide'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 
 import { ExplainPanel } from './explain-panel'
 
@@ -75,16 +75,18 @@ export function GuidePanel({
                 {step.nextActions.map((action) => {
                   if (action.target.kind === 'navigate') {
                     return (
-                      <Button
+                      <a
                         key={action.label}
-                        size="sm"
-                        variant="secondary"
-                        nativeButton={false}
+                        href={action.target.href}
+                        aria-label={action.label}
                         title={action.target.hint}
-                        render={<a href={action.target.href} role="link" />}
+                        className={buttonVariants({
+                          variant: 'secondary',
+                          size: 'sm',
+                        })}
                       >
                         {action.label}
-                      </Button>
+                      </a>
                     )
                   }
 

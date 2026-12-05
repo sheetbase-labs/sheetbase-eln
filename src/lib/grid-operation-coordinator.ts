@@ -38,6 +38,17 @@ type PendingFormulaWrite = {
 
 class LocalValidationError extends Error {}
 
+async function inOrder<T>(
+  items: readonly T[],
+  run: (item: T) => Promise<void>,
+  index = 0,
+): Promise<void> {
+  if (index >= items.length) return
+
+  await run(items[index])
+  await inOrder(items, run, index + 1)
+}
+
 const formulaSourceSchema = z.string().startsWith('=')
 
 const rawScalarSchema = z.union([
@@ -171,8 +182,12 @@ export class GridOperationCoordinator {
     this.config.onStatusChange(status)
   }
 
+  private isDestroyed(): boolean {
+    return this.destroyed
+  }
+
   private async doFlush(attempt: number): Promise<void> {
-    if (this.destroyed || this.config.isReadOnly()) return
+    if (this.isDestroyed() || this.config.isReadOnly()) return
 
     if (this.isFlushing) return
 
@@ -198,7 +213,7 @@ export class GridOperationCoordinator {
     try {
       const changedRows = await this.processBatch(table, cells, batchGeneration)
 
-      if (this.destroyed) return
+      if (this.isDestroyed()) return
       this.config.onRowsUpdated(changedRows)
       this.config.onDraftsCleared(cells)
       this.config.onIssues([])
@@ -482,10 +497,10 @@ export class GridOperationCoordinator {
       }
     }
 
-    for (const formula of formulaWrites) {
+    await inOrder(formulaWrites, async (formula) => {
       const expectedRowVersion = rowVersions.get(formula.rowId)
 
-      if (expectedRowVersion === undefined) continue
+      if (expectedRowVersion === undefined) return
 
       const common = {
         target: {
@@ -526,7 +541,7 @@ export class GridOperationCoordinator {
         },
         'source' in formula ? formula.source : null,
       )
-    }
+    })
 
     return changedRows
   }

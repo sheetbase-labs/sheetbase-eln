@@ -23,12 +23,21 @@ export async function runWorkspaceSettingsAction(
   if (action.kind === 'workspace_settings.access') {
     const { roles, ...rest } = action.params
 
-    for (const role of Array.isArray(roles) ? roles : []) {
+    const roleList = Array.isArray(roles) ? roles : []
+
+    const applyRole = async (index: number): Promise<void> => {
+      const role = roleList[index]
+
+      if (role === undefined) return
+
       await client.rpc(WORKSPACE_SETTINGS_RPC[action.kind], {
         ...rest,
         p_role: role,
       })
+      await applyRole(index + 1)
     }
+
+    await applyRole(0)
 
     return action.openHref ? { openHref: action.openHref } : undefined
   }

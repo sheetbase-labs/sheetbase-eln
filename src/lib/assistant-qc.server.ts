@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   QC_ACKNOWLEDGE_TOOL,
   QC_PROPOSE_TOOL_NAMES,
@@ -90,7 +92,7 @@ const limitsText = (s: { mean: number | null; sd: number | null }) =>
 export async function buildQcProposal(
   name: QcProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<QcOutcome> {
   switch (name) {

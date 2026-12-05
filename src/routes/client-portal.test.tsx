@@ -1,14 +1,31 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import * as React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
+
+import * as clientPortal from '#/lib/client-portal'
 
 import { Route } from './client-portal'
 
-// SAFETY: `client-portal.tsx` declares `component` in its route options, so the
+const ClientPortalRoute = Route.options.component
 
-const ClientPortalRoute = Route.options.component as React.ComponentType
+if (!ClientPortalRoute)
+  throw new Error('the client portal route declares no component')
 
 const portal = vi.hoisted(() => ({
   fetchClientPortalIdentity: vi.fn(),
@@ -20,17 +37,25 @@ const portal = vi.hoisted(() => ({
   postClientPortalMessage: vi.fn(),
 }))
 
-const navigate = vi.hoisted(() => vi.fn())
-const signOutMock = vi.hoisted(() => vi.fn())
+const auth = vi.hoisted(() => {
+  const state = { signOutOk: true, originalFetch: globalThis.fetch }
 
-const routerMock = vi.hoisted(() => ({
-  invalidate: vi.fn(async () => {}),
-  options: {
-    context: {
-      queryClient: { cancelQueries: vi.fn(async () => {}), clear: vi.fn() },
-    },
-  },
-}))
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(
+      input instanceof Request ? input.url : String(input),
+      'http://localhost',
+    )
+
+    if (!url.pathname.endsWith('/sign-out'))
+      return new Response('not found', { status: 404 })
+
+    return state.signOutOk
+      ? Response.json({ success: true })
+      : new Response('refused', { status: 500 })
+  })
+
+  return state
+})
 
 interface PortalSearchState {
   value: { tab?: string }
@@ -49,39 +74,48 @@ const routeContext = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: { component?: React.ComponentType }) => ({
-    useSearch: () => search.value,
-    useRouteContext: () => ({ context: routeContext.value }),
-    useNavigate: () => navigate,
-    options: config,
-  }),
-  redirect: <Options,>(options: Options) => options,
-  useRouter: () => routerMock,
-}))
-
-vi.mock('#/lib/auth-client', () => ({
-  authClient: { signOut: signOutMock },
-}))
-
-vi.mock('#/lib/client-portal', async (importOriginal) => ({
-  ...(await importOriginal()),
-  ...portal,
-}))
-
 function renderPortal() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
+  const clear = vi.spyOn(client, 'clear')
+
+  const tab = search.value.tab
+
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/client-portal',
+    component: ClientPortalRoute,
+  })
+
+  const signIn = createRoute({
+    getParentRoute: () => root,
+    path: '/sign-in',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route, signIn]),
+    history: createMemoryHistory({
+      initialEntries: [tab ? `/client-portal?tab=${tab}` : '/client-portal'],
+    }),
+    context: { context: routeContext.value, queryClient: client },
+  })
+
+  render(
     <QueryClientProvider client={client}>
-      {React.createElement(ClientPortalRoute)}
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return { router, clear }
 }
 
 beforeEach(() => {
+  auth.signOutOk = true
   search.value = {}
   routeContext.value.workspace = {
     id: 'ws-1',
@@ -94,37 +128,60 @@ beforeEach(() => {
   portal.fetchClientPortalProjects.mockResolvedValue([])
   portal.fetchClientPortalRecords.mockResolvedValue([])
   portal.fetchClientPortalReports.mockResolvedValue([])
+  vi.spyOn(clientPortal, 'fetchClientPortalIdentity').mockImplementation(
+    portal.fetchClientPortalIdentity,
+  )
+  vi.spyOn(clientPortal, 'fetchClientPortalMessages').mockImplementation(
+    portal.fetchClientPortalMessages,
+  )
+  vi.spyOn(clientPortal, 'fetchClientPortalMilestones').mockImplementation(
+    portal.fetchClientPortalMilestones,
+  )
+  vi.spyOn(clientPortal, 'fetchClientPortalProjects').mockImplementation(
+    portal.fetchClientPortalProjects,
+  )
+  vi.spyOn(clientPortal, 'fetchClientPortalRecords').mockImplementation(
+    portal.fetchClientPortalRecords,
+  )
+  vi.spyOn(clientPortal, 'fetchClientPortalReports').mockImplementation(
+    portal.fetchClientPortalReports,
+  )
+  vi.spyOn(clientPortal, 'postClientPortalMessage').mockImplementation(
+    portal.postClientPortalMessage,
+  )
 })
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
+})
+
+afterAll(() => {
+  vi.stubGlobal('fetch', auth.originalFetch)
 })
 
 describe('client portal sign-out', () => {
   it('ends the session, clears the cache and returns to sign-in', async () => {
-    signOutMock.mockResolvedValue({ data: { success: true }, error: null })
     const user = userEvent.setup()
-    renderPortal()
+    const { router, clear } = renderPortal()
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
     await vi.waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith({
-        to: '/sign-in',
-        search: { state: 'signed-out' },
-      }),
+      expect(router.state.location.pathname).toBe('/sign-in'),
     )
-    expect(routerMock.options.context.queryClient.clear).toHaveBeenCalled()
+    expect(router.state.location.search).toMatchObject({ state: 'signed-out' })
+    expect(clear).toHaveBeenCalled()
   })
 
   it('says so when the sign-out is not confirmed and stays on the page', async () => {
-    signOutMock.mockResolvedValue({ data: null, error: new Error('x') })
+    auth.signOutOk = false
     const user = userEvent.setup()
-    renderPortal()
+    const { router } = renderPortal()
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
       'could not be confirmed',
     )
-    expect(navigate).not.toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/client-portal')
   })
 })
 
@@ -160,12 +217,14 @@ describe('client portal', () => {
 
   it('records the chosen section in the URL', async () => {
     const user = userEvent.setup()
-    renderPortal()
+    const { router } = renderPortal()
 
     const nav = await screen.findByRole('navigation', { name: 'Portal' })
     await user.click(within(nav).getByRole('button', { name: 'Messages' }))
 
-    expect(navigate).toHaveBeenCalledWith({ search: { tab: 'messages' } })
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ tab: 'messages' }),
+    )
   })
 
   it('names the viewer’s own role and marks the page as a client-view preview', async () => {

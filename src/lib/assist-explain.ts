@@ -45,7 +45,7 @@ const BLOCK_WHY: Record<BlockValidationError, string> = {
   unsupported_payload_schema_version:
     'The payload was written against a schema version this client does not validate, so its shape cannot be trusted.',
 
-  invalid_payload_shape:
+  ['invalid_payload_shape']:
     'The payload is not the shape this block type requires (wrong JSON structure).',
   missing_required_field:
     'A field the block type requires is absent from the payload.',
@@ -59,7 +59,7 @@ const BLOCK_HOW_TO: Record<BlockValidationError, string> = {
   unsupported_payload_schema_version:
     'Re-create the block with the current editor so the payload is rewritten at the supported schema version.',
 
-  invalid_payload_shape:
+  ['invalid_payload_shape']:
     'Reset the block content with the type editor — editing raw JSON will not satisfy the shape check.',
   missing_required_field:
     'Fill in the named field in the block editor, then save again.',

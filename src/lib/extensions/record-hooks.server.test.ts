@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Mock } from 'vitest'
 
-import { runExtensionRecordHook } from './data-runtime.server'
 import {
   PLUGIN_CLIENT_ID,
   applyHookAnswer,
@@ -18,22 +16,28 @@ import type {
 } from './record-hooks.server'
 import type { ExtensionRecordHookDeclaration } from './data-points'
 import type { AfterAnswer, BeforeAnswer, RecordSnapshot } from './hook-answers'
+import type { runExtensionRecordHook } from './data-runtime.server'
 
-vi.mock('#/lib/logger', () => ({
-  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
-}))
+type HookRunner = typeof runExtensionRecordHook
 
-vi.mock('./data-runtime.server', () => ({
-  runExtensionRecordHook: vi.fn(),
-}))
+type HookRunnerArgs = {
+  workspaceId: string
+  actorUserId: string
+  extensionKey: string
+  hookId: string
+  timing: 'before' | 'after'
+  input: Parameters<HookRunner>[0]['input']
+}
 
-type HookRunnerArgs = Parameters<typeof runExtensionRecordHook>[0]
+type HookRunnerDeps = Parameters<HookRunner>[1]
 
-// SAFETY: `vi.mocked` returns the same function object with Vitest's mock
-
-const hookMock = vi.mocked(runExtensionRecordHook) as Mock<
-  (args: HookRunnerArgs) => Promise<BeforeAnswer | AfterAnswer>
->
+const hookMock =
+  vi.fn<
+    (
+      args: HookRunnerArgs,
+      deps?: HookRunnerDeps,
+    ) => Promise<BeforeAnswer | AfterAnswer>
+  >()
 
 const WS = '00000000-0000-4000-8000-000000000002'
 const ID = '11111111-2222-4333-8444-555555555555'
@@ -109,6 +113,7 @@ function deps(
     loadRecord: async () => loaded,
     mintToken: async () => 'tok',
     store: s,
+    runHook: hookMock,
     calls,
   }
 }
@@ -186,7 +191,7 @@ describe('guardRecordWrite', () => {
     const d = deps([])
     const result = await guardRecordWrite(create, d)
     expect(result).toEqual({ kind: 'pass', body: create.body, warnings: [] })
-    expect(runExtensionRecordHook).not.toHaveBeenCalled()
+    expect(hookMock).not.toHaveBeenCalled()
   })
 
   it('does nothing for writes it can’t read or tokens it can’t read', async () => {
@@ -194,7 +199,7 @@ describe('guardRecordWrite', () => {
     await guardRecordWrite({ ...create, resource: 'blocks' }, d)
     await guardRecordWrite({ ...create, token: 'nope' }, d)
     await guardRecordWrite({ ...create, method: 'GET' }, d)
-    expect(runExtensionRecordHook).not.toHaveBeenCalled()
+    expect(hookMock).not.toHaveBeenCalled()
   })
 
   it('refuses with the plugin’s words', async () => {
@@ -279,7 +284,7 @@ describe('guardRecordWrite', () => {
     hookMock.mockClear()
     const gone = await guardRecordWrite(patch, deps([hook('a', {})], null))
     expect(gone.kind).toBe('pass')
-    expect(runExtensionRecordHook).not.toHaveBeenCalled()
+    expect(hookMock).not.toHaveBeenCalled()
   })
 
   it('lets the save go on, with a word, when a hook breaks', async () => {
@@ -410,7 +415,7 @@ describe('whensOfEvent and the pass after a save', () => {
     expect(
       await runAfterRecordHooksForEvent({ ...event, payload: {} }, hidden),
     ).toBe(0)
-    expect(runExtensionRecordHook).not.toHaveBeenCalled()
+    expect(hookMock).not.toHaveBeenCalled()
   })
 })
 

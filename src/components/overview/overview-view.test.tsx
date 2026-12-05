@@ -662,20 +662,20 @@ describe('native overview prose and properties', () => {
       }
     }
 
-    class Document {
+    const doc = {
       get content() {
         return [new Prose()]
-      }
+      },
 
       get unrelated(): never {
         throw new Error('Unrelated document metadata must remain unread')
-      }
+      },
     }
 
     await renderOverview(
       <ExperimentOverview
         {...baseProps()}
-        blocks={[{ id: 'native-prose', payload: { doc: new Document() } }]}
+        blocks={[{ id: 'native-prose', payload: { doc } }]}
       />,
     )
     expect(screen.getByText('Inherited objective text')).toBeDefined()

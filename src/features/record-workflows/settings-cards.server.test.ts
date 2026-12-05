@@ -139,8 +139,7 @@ describe('record workflow cards', () => {
       if (!isWorkflowSettingsProposalTool(name))
         throw new Error(`Unknown ${name}`)
       expect(
-        (await buildWorkflowSettingsProposal(name, null, context(answers())))
-          .ok,
+        (await buildWorkflowSettingsProposal(name, {}, context(answers()))).ok,
       ).toBe(false)
     }
   })

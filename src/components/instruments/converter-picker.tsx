@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -23,6 +23,7 @@ export function ConverterPicker({
 
   onAdded: (key: string) => void | Promise<void>
 }) {
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [vendor, setVendor] = useState('')
 
@@ -38,6 +39,7 @@ export function ConverterPicker({
     mutationFn: () => addConverterParser({ vendor, instrumentId }),
     onSuccess: async (created) => {
       toast.success(t('quality.instrumentData.picker.added'))
+      await queryClient.invalidateQueries({ queryKey: ['converters'] })
       await onAdded(created.key)
       setOpen(false)
       setVendor('')

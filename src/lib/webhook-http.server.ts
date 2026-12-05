@@ -1,4 +1,4 @@
-import { lookup } from 'node:dns/promises'
+import { lookup as dnsLookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 import { request } from 'node:https'
 
@@ -41,7 +41,15 @@ export function isPublicWebhookAddress(address: string): boolean {
   return false
 }
 
-export async function resolveWebhookHost(host: string) {
+type HostLookup = (
+  hostname: string,
+  options: { all: true; verbatim: true },
+) => Promise<Array<{ address: string; family: number }>>
+
+export async function resolveWebhookHost(
+  host: string,
+  lookup: HostLookup = dnsLookup,
+) {
   const hostname = host.replace(/^\[|\]$/g, '')
 
   const addresses = isIP(hostname)

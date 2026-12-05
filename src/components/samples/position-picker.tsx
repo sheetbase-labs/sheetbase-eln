@@ -185,7 +185,8 @@ export function PositionPicker({
                           ) {
                             opening.current = false
 
-                            element.scrollIntoView?.({ block: 'nearest' })
+                            if (element.scrollIntoView instanceof Function)
+                              element.scrollIntoView({ block: 'nearest' })
                           }
                         }}
                         onClick={() => {

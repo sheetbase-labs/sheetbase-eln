@@ -251,6 +251,7 @@ function ColumnsEditor({
   )
 
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const kept = rows.filter((row) => row.keep)
@@ -345,13 +346,14 @@ function ColumnsEditor({
         ),
         sheet: multiSheet ? sheet.name : undefined,
       })
+      setDone(true)
     } catch (failure) {
       setError(
         failure instanceof Error && failure.message
           ? failure.message
           : t('data.importFlow.fileColumns.failed'),
       )
-
+    } finally {
       setBusy(false)
     }
   }
@@ -479,12 +481,12 @@ function ColumnsEditor({
         <IconButton
           icon="arrowLeft"
           label={t('data.importFlow.fileColumns.back')}
-          disabled={busy}
+          disabled={busy || done}
           onClick={onBack}
         />
         <Button
           variant="primary"
-          disabled={busy || problem !== null}
+          disabled={busy || done || problem !== null}
           onClick={() => void create()}
         >
           {busy

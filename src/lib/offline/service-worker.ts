@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export const OFFLINE_SYNC_EVENT = 'sheetbase:offline-sync'
 const SYNC_TAG = 'sheetbase-replay'
 
@@ -7,19 +9,31 @@ declare global {
   }
 }
 
+const messageValueSchema = z.unknown()
+
+type MessageValue = z.infer<typeof messageValueSchema>
+
+function hasMessageType<Value>(
+  value: Value,
+): value is Value & { type?: MessageValue } {
+  return value !== null && value !== undefined && 'type' in Object(value)
+}
+
 function canUseServiceWorker(): boolean {
-  return typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+  return 'serviceWorker' in navigator
 }
 
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     const storage = navigator.storage
 
-    if (!storage || typeof storage.persist !== 'function') return false
+    const persist = storage['persist']
+
+    if (!z.function().safeParse(persist).success) return false
 
     if (await storage.persisted()) return true
 
-    return await storage.persist()
+    return await persist()
   } catch {
     return false
   }
@@ -42,7 +56,7 @@ export async function requestBackgroundSync(): Promise<boolean> {
 
 export function clearOfflinePages(): void {
   try {
-    navigator.serviceWorker?.controller?.postMessage({
+    navigator.serviceWorker.controller?.postMessage({
       type: 'sheetbase:clear-pages',
     })
   } catch {
@@ -63,7 +77,7 @@ export async function startOfflineSupport(): Promise<() => void> {
   if (!canUseServiceWorker()) return () => undefined
 
   const onMessage = (event: MessageEvent) => {
-    if ((event.data as { type?: string } | null)?.type === 'sheetbase:replay') {
+    if (hasMessageType(event.data) && event.data.type === 'sheetbase:replay') {
       window.dispatchEvent(new Event(OFFLINE_SYNC_EVENT))
     }
   }

@@ -7,6 +7,7 @@ import {
   dropSharedReads,
 } from './data-client'
 import { forgetChangeReason, registerChangeReasonAsker } from './change-reason'
+import type { JsonObject } from './workspace-admin'
 
 function mockFetch(response: Response | (() => Response)) {
   const impl = response instanceof Response ? () => response : response
@@ -285,7 +286,7 @@ describe('createDataClient.rpc', () => {
       createDataClient(fetchImpl).rpc(
         'update_block_payload',
         {
-          get payload() {
+          get payload(): JsonObject {
             events.push('payload')
             throw failure
           },

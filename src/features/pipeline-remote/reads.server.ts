@@ -5,6 +5,7 @@ import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { LakehouseSettings } from '#/lib/pipelines/remote/client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const PIPELINE_REMOTE_READ_AREAS = {
   remote_jobs:
@@ -92,7 +93,7 @@ export async function listPipelineRemoteArea(
 export async function runPipelineRemoteReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = pipelineRemoteReadSchema.safeParse(args)

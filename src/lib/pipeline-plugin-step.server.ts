@@ -7,6 +7,10 @@ import {
   openCallable,
 } from './extensions/runtime.server'
 import type { ExtensionRuntimeDeps } from './extensions/runtime.server'
+import type {
+  invokeWithHostCalls as invokeWithHostCallsDefault,
+  personClient as personClientDefault,
+} from './extensions/operation-host.server'
 import type { PipelinePluginDataStep as PipelineStep } from './pipelines/config'
 import { pipelineJsonObjectSchema } from './pipelines/types'
 import type { PythonInputRow } from './pipeline-python.server'
@@ -26,6 +30,19 @@ export interface PluginStepScope {
 }
 
 export class PluginStepError extends Error {}
+
+export interface PluginStepRuntime {
+  openCallable?: (
+    deps: ExtensionRuntimeDeps,
+    workspaceId: string,
+    extensionKey: string,
+    itemId: string,
+  ) => Promise<{
+    callable: { point: string; tableNames: readonly string[] }
+  }>
+  invokeWithHostCalls?: typeof invokeWithHostCallsDefault
+  personClient?: typeof personClientDefault
+}
 
 async function resolveRef(
   ref: string,
@@ -79,6 +96,7 @@ export async function runPluginStep(
     step: PipelineStep
 
     deps?: ExtensionRuntimeDeps
+    runtime?: PluginStepRuntime
   },
   scope: PluginStepScope,
 ): Promise<{ rows: Rows }> {
@@ -89,27 +107,51 @@ export async function runPluginStep(
 
   try {
     const deps = args.deps ?? defaultDeps()
-    const opened = await openCallable(deps, args.workspaceId, name.key, name.id)
+
+    const opened = await (args.runtime?.openCallable ?? openCallable)(
+      deps,
+      args.workspaceId,
+      name.key,
+      name.id,
+    )
 
     if (opened.callable.point !== 'pipeline-steps')
       throw new PluginStepError(
         'Only a plugin step that gives back a table can run inside a pipeline.',
       )
-    const input: Record<string, PluginValue | undefined> = {}
 
-    for (const [key, value] of Object.entries(plugin.arguments)) {
-      const object = pipelineJsonObjectSchema.safeParse(value)
-      const ref = object.success ? z.string().safeParse(object.data.$ref) : null
+    const input: Record<string, PluginValue | undefined> = Object.fromEntries(
+      await Promise.all(
+        Object.entries(plugin.arguments).map(async ([key, value]) => {
+          const object = pipelineJsonObjectSchema.safeParse(value)
 
-      input[key] = ref?.success ? await resolveRef(ref.data, scope) : value
-    }
+          const ref = object.success
+            ? z.string().safeParse(object.data.$ref)
+            : null
+
+          return [
+            key,
+            ref?.success ? await resolveRef(ref.data, scope) : value,
+          ] as const
+        }),
+      ),
+    )
 
     for (const table of opened.callable.tableNames)
       if (input[table] === undefined && scope.previous)
         input[table] = scope.previous
 
-    const { invokeWithHostCalls, personClient } =
-      await import('./extensions/operation-host.server')
+    const { invokeWithHostCalls, personClient } = args.runtime
+      ? {
+          invokeWithHostCalls:
+            args.runtime.invokeWithHostCalls ??
+            (await import('./extensions/operation-host.server'))
+              .invokeWithHostCalls,
+          personClient:
+            args.runtime.personClient ??
+            (await import('./extensions/operation-host.server')).personClient,
+        }
+      : await import('./extensions/operation-host.server')
 
     const hosted = await invokeWithHostCalls(
       {

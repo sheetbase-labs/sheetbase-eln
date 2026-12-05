@@ -748,24 +748,31 @@ function PipelinesList() {
 
   const arrange = useListArrange({ rows: visible, columns, view })
 
-  const { rowSelection, onRowSelectionChange } = useRowFocus(
-    sel?.id ?? null,
-    (id) =>
+  const selectRow = useCallback(
+    (id: string | null) =>
       void navigate({
         to: '/pipelines',
         search: (s) => ({ ...s, selected: id ?? undefined }),
         replace: true,
       }),
+    [navigate],
   )
 
-  const run = useRunLauncher(
-    workspaceId,
-    (started) =>
+  const { rowSelection, onRowSelectionChange } = useRowFocus(
+    sel?.id ?? null,
+    selectRow,
+  )
+
+  const runStarted = useCallback(
+    (started: { id: string }) =>
       void navigate({
         to: '/pipelines/runs/$runId',
         params: { runId: started.id },
       }),
+    [navigate],
   )
+
+  const run = useRunLauncher(workspaceId, runStarted)
 
   const queryClient = useQueryClient()
 
@@ -903,10 +910,7 @@ function NewPipeline({
   usePageCreate('pipeline', () => setOpen(true))
 
   useEffect(() => {
-    if (!autoOpen) return
-
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [tried, setTried] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -971,7 +975,7 @@ function NewPipeline({
 
   return (
     <Dialog
-      open={open}
+      open={open || autoOpen}
       onOpenChange={(next) => {
         setOpen(next)
 

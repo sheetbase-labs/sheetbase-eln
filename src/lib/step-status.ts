@@ -8,7 +8,7 @@ export interface StepBlockLike {
 
   partId?: string | null
 
-  payload: Record<string, unknown>
+  payload: unknown
 }
 
 export interface StepPartsLike {
@@ -48,6 +48,8 @@ const numberMember = z.number().nullable().catch(null)
 
 const booleanMember = z.boolean().catch(false)
 
+const payloadMembers = z.record(z.string(), z.unknown()).catch({})
+
 export function stepProgress(
   blocks: readonly StepBlockLike[],
   timerBlockIds: ReadonlySet<string> = new Set(),
@@ -69,7 +71,10 @@ export function stepProgress(
 
   for (const block of blocks) {
     if (block.type !== 'metric' && block.type !== 'plate_run') continue
-    const step = textMember.parse(block.payload.stepBlockId)
+
+    const step = textMember.parse(
+      payloadMembers.parse(block.payload).stepBlockId,
+    )
 
     if (step) results.set(step, (results.get(step) ?? 0) + 1)
 
@@ -82,7 +87,7 @@ export function stepProgress(
 
   for (const block of blocks) {
     if (block.type !== 'procedure_step') continue
-    const payload = block.payload
+    const payload = payloadMembers.parse(block.payload)
     const label = textMember.parse(payload.text).trim()
 
     if (!label) continue

@@ -59,14 +59,18 @@ export function useCanonicalWorkspaceCalculations({
             : composedSnapshot.rows.map((row) => row.compositionOffset ?? 0),
         )
 
-        for (const offset of offsets) {
-          await recalculateSheetInstance({
-            instanceId: instance.id,
-            expectedRevision: instance.revision,
-            offset,
-            limit: 200,
-          })
-        }
+        await [...offsets].reduce<Promise<void>>(
+          (previous, offset) =>
+            previous.then(async () => {
+              await recalculateSheetInstance({
+                instanceId: instance.id,
+                expectedRevision: instance.revision,
+                offset,
+                limit: 200,
+              })
+            }),
+          Promise.resolve(),
+        )
       }
 
       const batches = await Promise.all(

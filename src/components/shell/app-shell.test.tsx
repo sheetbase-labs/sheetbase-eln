@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router'
+import {
   act,
   cleanup,
   fireEvent,
@@ -23,48 +30,94 @@ import {
 
 import { AppShell } from './app-shell'
 import { getShellCounts } from '#/lib/shell-counts.server'
-import {
-  fetchUserPreferences,
-  setActiveWorkspace,
-  setNavFolded,
-  setUserPreference,
-} from '#/lib/user-preferences'
+import type { ShellCountClient } from '#/lib/shell-counts.server'
+import type { DataClient } from '#/lib/data-client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import type { UserPreferences } from '#/lib/user-preferences'
 import type { Notification } from '#/components/types'
 import { registerWorkspaceLeave } from '#/components/workspace/workspace-navigation'
 
-const { signOut, navigate, invalidate, cancelQueries, clearQueries, goBack } =
-  vi.hoisted(() => ({
-    signOut: vi.fn(),
-    navigate: vi.fn(),
-    invalidate: vi.fn(),
-    cancelQueries: vi.fn(),
-    clearQueries: vi.fn(),
-    goBack: vi.fn(),
-  }))
+const signOut = vi.fn<
+  () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
+>()
 
-const { markNotificationsRead } = vi.hoisted(() => ({
-  markNotificationsRead: vi.fn(async () => 1),
-}))
+let preferences: UserPreferences | null | Promise<UserPreferences | null> = null
+let notificationsFail = false
+let switchReject = false
 
-vi.mock('#/lib/notifications-data', () => ({ markNotificationsRead }))
+interface PreferenceWire {
+  appearance: UserPreferences['appearance']
+  nav_collapsed: boolean
+  nav_folded: string[]
+}
 
-const { shellConnect, shellQuery } = vi.hoisted(() => ({
-  shellConnect: vi.fn(),
-  shellQuery: vi.fn(),
-}))
+interface ProfileWire {
+  initials: string
+  job_title: string
+}
 
-vi.mock('#/db/client.server', () => ({
-  db: { $client: { connect: shellConnect, query: shellQuery } },
-}))
+const list = vi.fn(
+  async (resource: string): Promise<Array<PreferenceWire | ProfileWire>> => {
+    if (resource === 'user_preferences') {
+      const value = await preferences
+
+      return value
+        ? [
+            {
+              appearance: value.appearance,
+              nav_collapsed: value.navCollapsed,
+              nav_folded: value.navFolded,
+            },
+          ]
+        : []
+    }
+
+    if (resource === 'rpc/my_profile')
+      return [{ initials: 'GP', job_title: 'Scientist' }]
+
+    return []
+  },
+)
+
+const rpc = vi.fn(
+  async (name: string, _args: JsonObject): Promise<number | null> => {
+    if (name === 'mark_notifications_read') {
+      if (notificationsFail) throw new Error('offline')
+
+      return 1
+    }
+
+    if (name === 'set_active_workspace' && switchReject)
+      throw new Error('denied')
+
+    return null
+  },
+)
+
+const client: DataClient = {
+  // SAFETY: the fixture list is the wire row array the caller's T names.
+  list: async <T,>(resource: string) => (await list(resource)) as T[],
+  // SAFETY: the fixture RPC value is the JSON answer the caller's T names.
+  rpc: async <T,>(name: string, args: JsonObject) =>
+    (await rpc(name, args)) as T,
+  count: async () => 0,
+  // SAFETY: every write in this suite is unused; the empty wire value is the result type T.
+  insert: async <T,>() => ({}) as T,
+  // SAFETY: every write in this suite is unused; the empty row list is the result type T[].
+  patch: async <T,>() => [] as T[],
+  remove: async () => [],
+}
 
 const routerPath = { current: '/' }
 
-vi.mock('#/lib/auth-client', () => ({ authClient: { signOut } }))
-
 beforeEach(() => {
   vi.clearAllMocks()
-
+  preferences = null
+  notificationsFail = false
+  switchReject = false
   localStorage.clear()
   signOut.mockResolvedValue({ data: { success: true }, error: null })
 })
@@ -80,103 +133,78 @@ afterAll(() => {
   Reflect.deleteProperty(window.navigator, 'platform')
 })
 
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    children,
-    className,
-    onClick,
-    'aria-label': ariaLabel,
-    activeProps,
-    inactiveProps,
-  }: {
-    to?: string
-    params?: Record<string, string>
-    children?: React.ReactNode
-    className?: string
-    onClick?: React.MouseEventHandler<HTMLAnchorElement>
-    'aria-label'?: string
-    activeOptions?: { exact?: boolean }
-    activeProps?: React.AnchorHTMLAttributes<HTMLAnchorElement>
-    inactiveProps?: React.AnchorHTMLAttributes<HTMLAnchorElement>
-  }) => (
-    <a
-      href={
-        to?.replace(
-          /\$([A-Za-z]+)/g,
-          (segment, key: string) => params?.[key] ?? segment,
-        ) ?? '#'
-      }
-      className={className}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      {...(to === routerPath.current ? activeProps : inactiveProps)}
-    >
-      {children}
-    </a>
-  ),
-  useNavigate: () => navigate,
-  useRouter: () => ({
-    invalidate,
-    navigate,
-    history: { back: goBack },
-    options: {
-      context: { queryClient: { cancelQueries, clear: clearQueries } },
-    },
-  }),
-  useRouterState: <Selected,>({
-    select,
-  }: {
-    select: (state: { location: { pathname: string } }) => Selected
-  }) => select({ location: { pathname: routerPath.current } }),
-}))
-
-vi.mock('#/components/search/search-palette', () => ({
-  SearchPalette: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="Search palette" /> : null,
-}))
-
-vi.mock('#/lib/data-client', () => ({
-  createDataClient: () => ({}),
-}))
-
-vi.mock('#/lib/user-preferences', () => ({
-  fetchUserPreferences: vi.fn(async () => ({ navCollapsed: false })),
-  setUserPreference: vi.fn(async () => {}),
-  setNavFolded: vi.fn(async () => {}),
-  setUserAppearance: vi.fn(async () => {}),
-  setActiveWorkspace: vi.fn(async () => {}),
-  myProfileQueryKey: ['my-profile'],
-  fetchMyProfile: vi.fn(async () => ({ initials: '', jobTitle: '' })),
-}))
-
 afterEach(cleanup)
 
 function renderShell(
   overrides: Partial<React.ComponentProps<typeof AppShell>['data']> = {},
   children: React.ReactNode = <p>Content</p>,
 ) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AppShell
-        data={{
-          me: { id: 'u-1', name: 'Gareth P.', initials: 'GP', role: 'Member' },
-          notifications: [],
-          pinned: [],
-          counts: { inbox: '3', datasets: '2', pipelines: '1' },
-          workspace: { id: 'ws-1', name: 'Process Development' },
-          workspaces: [
-            { id: 'ws-1', name: 'Process Development' },
-            { id: 'ws-2', name: 'Analytical' },
-          ],
-          ...overrides,
-        }}
-      >
-        {children}
-      </AppShell>
-    </QueryClientProvider>,
+  const queryClient = new QueryClient()
+  const cancelQueries = vi.spyOn(queryClient, 'cancelQueries')
+  const clear = vi.spyOn(queryClient, 'clear')
+
+  const root = createRootRoute()
+
+  const splat = createRoute({
+    getParentRoute: () => root,
+    path: '$',
+    component: () => null,
+  })
+
+  const signIn = createRoute({
+    getParentRoute: () => root,
+    path: '/sign-in',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([splat, signIn]),
+    history: createMemoryHistory({ initialEntries: [routerPath.current] }),
+    context: { queryClient },
+  })
+
+  const navigate = vi.spyOn(router, 'navigate')
+  const invalidate = vi.spyOn(router, 'invalidate')
+
+  const result = render(
+    <RouterContextProvider router={router}>
+      <QueryClientProvider client={queryClient}>
+        <AppShell
+          data={{
+            me: {
+              id: 'u-1',
+              name: 'Gareth P.',
+              initials: 'GP',
+              role: 'Member',
+            },
+            notifications: [],
+            pinned: [],
+            counts: { inbox: '3', datasets: '2', pipelines: '1' },
+            workspace: { id: 'ws-1', name: 'Process Development' },
+            workspaces: [
+              { id: 'ws-1', name: 'Process Development' },
+              { id: 'ws-2', name: 'Analytical' },
+            ],
+            ...overrides,
+          }}
+          client={client}
+          signOutRequest={signOut}
+        >
+          {children}
+        </AppShell>
+      </QueryClientProvider>
+    </RouterContextProvider>,
   )
+
+  return {
+    ...result,
+    router,
+    queryClient,
+    navigate,
+    invalidate,
+    cancelQueries,
+    clear,
+  }
 }
 
 function notification(overrides: Partial<Notification> = {}): Notification {
@@ -249,9 +277,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
         .getAttribute('aria-expanded'),
     ).toBe('false')
     await waitFor(() =>
-      expect(vi.mocked(setNavFolded)).toHaveBeenCalledWith(expect.anything(), [
-        'methods',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('set_nav_folded', {
+        p_groups: ['methods'],
+      }),
     )
   })
 
@@ -309,9 +337,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
 
     expect(within(sidebar).getByText('Assay development')).toBeTruthy()
     await waitFor(() =>
-      expect(vi.mocked(setNavFolded)).toHaveBeenCalledWith(expect.anything(), [
-        'pins-instruments',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('set_nav_folded', {
+        p_groups: ['pins-instruments'],
+      }),
     )
   })
 
@@ -378,9 +406,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     expect(screen.getAllByRole('link', { name: 'Settings' }).length).toBe(1)
 
     await waitFor(() =>
-      expect(vi.mocked(setUserPreference)).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ navCollapsed: true }),
+      expect(rpc).toHaveBeenCalledWith(
+        'set_user_preference',
+        expect.objectContaining({ p_nav_collapsed: true }),
       ),
     )
   })
@@ -498,10 +526,9 @@ describe('SHELL-01 one sidebar at every width', () => {
       await screen.findByRole('menuitem', { name: 'Analytical' }),
     )
     await waitFor(() =>
-      expect(setActiveWorkspace).toHaveBeenCalledWith(
-        expect.anything(),
-        'ws-2',
-      ),
+      expect(rpc).toHaveBeenCalledWith('set_active_workspace', {
+        p_workspace_id: 'ws-2',
+      }),
     )
   })
 
@@ -577,7 +604,8 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('marks every unread notification read through the API, clearing the bell', async () => {
     const user = userEvent.setup()
-    renderShell({
+
+    const { invalidate } = renderShell({
       notifications: [
         notification({ id: 'n-1' }),
         notification({ id: 'n-2', html: 'Material lot expiring' }),
@@ -592,10 +620,9 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
     )
 
     await waitFor(() =>
-      expect(markNotificationsRead).toHaveBeenCalledWith(expect.anything(), [
-        'n-1',
-        'n-2',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('mark_notifications_read', {
+        p_ids: ['n-1', 'n-2'],
+      }),
     )
     expect(invalidate).toHaveBeenCalled()
     await waitFor(() =>
@@ -633,9 +660,9 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
     await user.click(row)
     await waitFor(() =>
-      expect(markNotificationsRead).toHaveBeenCalledWith(expect.anything(), [
-        'n-9',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('mark_notifications_read', {
+        p_ids: ['n-9'],
+      }),
     )
 
     await waitFor(() =>
@@ -647,7 +674,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('keeps the bell open with the reason when the write fails', async () => {
     const user = userEvent.setup()
-    markNotificationsRead.mockRejectedValueOnce(new Error('offline'))
+    notificationsFail = true
     renderShell({ notifications: [notification({ id: 'n-1' })] })
     await user.click(
       screen.getByRole('button', { name: 'Notifications, 1 unread' }),
@@ -665,16 +692,15 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('switches workspace and re-resolves the shell when the switch succeeds', async () => {
     const user = userEvent.setup()
-    renderShell()
+    const { invalidate, navigate } = renderShell()
     await openWorkspaceMenu(user)
     await user.click(
       await screen.findByRole('menuitem', { name: 'Analytical' }),
     )
     await waitFor(() =>
-      expect(setActiveWorkspace).toHaveBeenCalledWith(
-        expect.anything(),
-        'ws-2',
-      ),
+      expect(rpc).toHaveBeenCalledWith('set_active_workspace', {
+        p_workspace_id: 'ws-2',
+      }),
     )
     expect(invalidate).toHaveBeenCalled()
 
@@ -686,7 +712,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
     try {
       const user = userEvent.setup()
-      renderShell()
+      const { clear } = renderShell()
       await openWorkspaceMenu(user)
       await user.click(
         await screen.findByRole('menuitem', { name: 'Analytical' }),
@@ -694,8 +720,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       expect((await screen.findByRole('alert')).textContent).toContain(
         'couldn’t be opened',
       )
-      expect(setActiveWorkspace).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(rpc).not.toHaveBeenCalledWith(
+        'set_active_workspace',
+        expect.anything(),
+      )
+      expect(clear).not.toHaveBeenCalled()
     } finally {
       unregister()
     }
@@ -703,8 +732,8 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('reports a refused switch instead of re-resolving onto it', async () => {
     const user = userEvent.setup()
-    vi.mocked(setActiveWorkspace).mockRejectedValueOnce(new Error('denied'))
-    renderShell()
+    switchReject = true
+    const { invalidate, navigate } = renderShell()
     await openWorkspaceMenu(user)
     await user.click(
       await screen.findByRole('menuitem', { name: 'Analytical' }),
@@ -718,11 +747,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
   })
 
   it('applies the stored collapse preference when the user has not touched it', async () => {
-    vi.mocked(fetchUserPreferences).mockResolvedValueOnce({
+    preferences = {
       appearance: 'system',
       navCollapsed: true,
       navFolded: [],
-    })
+    }
     renderShell({
       pinned: [PIN],
     })
@@ -734,11 +763,9 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
   it('never lets a late preference response undo a collapse the user made', async () => {
     let release: (value: UserPreferences) => void = () => {}
 
-    vi.mocked(fetchUserPreferences).mockReturnValueOnce(
-      new Promise<UserPreferences>((resolve) => {
-        release = resolve
-      }),
-    )
+    preferences = new Promise<UserPreferences>((resolve) => {
+      release = resolve
+    })
     renderShell({
       pinned: [PIN],
     })
@@ -760,14 +787,16 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 describe('v3 AccountMenu native signout', () => {
   async function chooseSignOut() {
     const user = userEvent.setup()
-    renderShell()
+    const result = renderShell()
     screen.getByRole('button', { name: 'Account: Gareth P.' }).focus()
     await user.keyboard('{ArrowDown}')
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+
+    return result
   }
 
   it('clears authenticated cache and navigates only after native success', async () => {
-    await chooseSignOut()
+    const { navigate, cancelQueries, clear, invalidate } = await chooseSignOut()
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -778,12 +807,12 @@ describe('v3 AccountMenu native signout', () => {
     )
     expect(signOut).toHaveBeenCalledOnce()
     expect(cancelQueries).toHaveBeenCalledOnce()
-    expect(clearQueries).toHaveBeenCalledOnce()
+    expect(clear).toHaveBeenCalledOnce()
     expect(invalidate).toHaveBeenCalledOnce()
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
-      clearQueries.mock.invocationCallOrder[0],
+      clear.mock.invocationCallOrder[0],
     )
-    expect(clearQueries.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(clear.mock.invocationCallOrder[0]).toBeLessThan(
       navigate.mock.invocationCallOrder[0],
     )
   })
@@ -798,11 +827,14 @@ describe('v3 AccountMenu native signout', () => {
           data: null,
           error: failure === 'denial' ? { message: 'Denied' } : null,
         })
-      await chooseSignOut()
+
+      const { navigate, cancelQueries, clear, invalidate } =
+        await chooseSignOut()
+
       await screen.findByRole('alert')
       expect(navigate).not.toHaveBeenCalled()
       expect(cancelQueries).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(clear).not.toHaveBeenCalled()
       expect(invalidate).not.toHaveBeenCalled()
     },
   )
@@ -812,13 +844,13 @@ describe('v3 AccountMenu native signout', () => {
     window.addEventListener('beforeunload', guard)
 
     try {
-      await chooseSignOut()
+      const { navigate, clear } = await chooseSignOut()
       expect((await screen.findByRole('alert')).textContent).toContain(
         'Your edits haven’t been discarded',
       )
       expect(signOut).not.toHaveBeenCalled()
       expect(navigate).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(clear).not.toHaveBeenCalled()
       expect(screen.getByText('Content')).toBeTruthy()
     } finally {
       window.removeEventListener('beforeunload', guard)
@@ -829,10 +861,10 @@ describe('v3 AccountMenu native signout', () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
     try {
-      await chooseSignOut()
+      const { clear } = await chooseSignOut()
       await waitFor(() => expect(signOut).toHaveBeenCalled())
 
-      expect(clearQueries).toHaveBeenCalled()
+      expect(clear).toHaveBeenCalled()
     } finally {
       online.mockRestore()
     }
@@ -889,11 +921,13 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
   it('opens the ⌘K palette from anywhere in the shell', async () => {
     const user = userEvent.setup()
     renderShell()
-    expect(screen.queryByRole('dialog', { name: 'Search palette' })).toBeNull()
+    expect(
+      screen.queryByRole('dialog', { name: 'Search Sheetbase' }),
+    ).toBeNull()
     await user.keyboard('{Meta>}k{/Meta}')
 
     expect(
-      await screen.findByRole('dialog', { name: 'Search palette' }),
+      await screen.findByRole('dialog', { name: 'Search Sheetbase' }),
     ).toBeTruthy()
   })
 
@@ -905,8 +939,12 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     const menu = await screen.findByRole('menu')
     expect(
       within(menu)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href')),
+        .getAllByRole('menuitem')
+        .map(
+          (link) =>
+            new URL(link.getAttribute('href') ?? '', 'http://localhost')
+              .pathname,
+        ),
     ).toEqual([
       '/experiments/new',
       '/samples',
@@ -930,7 +968,7 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     renderShell()
     await user.keyboard('c')
     const menu = await screen.findByRole('menu')
-    await user.click(within(menu).getByRole('link', { name: /Template/ }))
+    await user.click(within(menu).getByRole('menuitem', { name: /Template/ }))
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
@@ -939,34 +977,39 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     const first = renderShell()
     await user.keyboard('g')
     await user.keyboard('p')
-    expect(navigate).toHaveBeenCalledWith({ to: '/projects' })
+    expect(first.navigate).toHaveBeenCalledWith({ to: '/projects' })
     first.unmount()
 
-    navigate.mockClear()
+    first.navigate.mockClear()
     renderShell({}, <input aria-label="Route note" />)
     await user.click(screen.getByRole('textbox', { name: 'Route note' }))
     await user.keyboard('g')
     await user.keyboard('p')
-    expect(navigate).not.toHaveBeenCalled()
+    expect(first.navigate).not.toHaveBeenCalled()
   })
 })
 
 describe('QA4 · the shell badge and a count it could not read', () => {
   it('renders no number for a rejected inbox count, and the counts that did read', async () => {
-    shellConnect.mockResolvedValue({
-      query: vi.fn(async (sql: string) => {
-        if (sql.includes('inbox_needs_action_counts')) throw new Error('down')
+    const countsClient: ShellCountClient = {
+      connect: async () => ({
+        query: async <Row,>(sql: string) => {
+          if (sql.includes('inbox_needs_action_counts')) throw new Error('down')
 
-        return { rows: [] }
+          // SAFETY: the connection query result is unused; the generic row type owns the empty list.
+          return { rows: [] as Row[] }
+        },
+        release: () => {},
       }),
-      release: vi.fn(),
-    })
-    shellQuery.mockImplementation(async (sql: string) =>
-      sql.includes('dataset_value_flags')
-        ? { rows: [{ n: '2' }] }
-        : { rows: [{ n: '1' }] },
-    )
-    const counts = await getShellCounts('ws-1', 'u-1')
+      query: async <Row extends { n: string }>(sql: string) => ({
+        // SAFETY: both fixtures carry the `n` column the count query selects into Row.
+        rows: (sql.includes('dataset_value_flags')
+          ? [{ n: '2' }]
+          : [{ n: '1' }]) as Row[],
+      }),
+    }
+
+    const counts = await getShellCounts('ws-1', 'u-1', countsClient)
     expect(counts.inbox).toBeNull()
 
     const { container } = renderShell({ counts })

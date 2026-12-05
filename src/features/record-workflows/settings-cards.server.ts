@@ -47,6 +47,7 @@ import {
   RECORD_WORKFLOW_PRESET_TOOL,
   RECORD_WORKFLOW_RESET_TOOL,
 } from './operations'
+import type { ToolArguments } from '../define.server'
 
 export type WorkflowSettingsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -217,7 +218,7 @@ const yes = (value: boolean) => (value ? 'On' : 'Off')
 export async function buildWorkflowSettingsProposal(
   name: WorkflowSettingsToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
   switch (name) {
@@ -231,7 +232,7 @@ export async function buildWorkflowSettingsProposal(
 }
 
 async function buildChange(
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
   const parsed = parse(proposeRecordWorkflowChangeSchema, args)
@@ -438,7 +439,7 @@ async function buildChange(
 }
 
 async function buildPreset(
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
   const parsed = parse(proposeRecordWorkflowPresetSchema, args)
@@ -503,7 +504,7 @@ async function buildPreset(
 }
 
 async function buildReset(
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkflowSettingsOutcome> {
   const parsed = parse(proposeRecordWorkflowResetSchema, args)

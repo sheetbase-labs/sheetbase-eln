@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { BlockConflictDiff } from '#/components/offline/block-conflict-diff'
 import { richTextPayloadFromText } from '#/lib/offline/replay'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type {
   OfflineBlockPayloadEdit,
   OfflineReplayPort,
@@ -32,7 +33,9 @@ const port = (saved: string | null): OfflineReplayPort => ({
   commit: async () => {},
   raiseCellConflict: async () => null,
   readServerBlockPayload: async () =>
-    saved === null ? null : richTextPayloadFromText(saved),
+    saved === null
+      ? null
+      : pipelineJsonObjectSchema.parse(richTextPayloadFromText(saved)),
 })
 
 const meta = {

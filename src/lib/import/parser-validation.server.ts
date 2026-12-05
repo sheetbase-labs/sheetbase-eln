@@ -87,13 +87,19 @@ interface ValidationRecord {
   errors: string[]
 }
 
+export interface ParserValidationDeps extends SessionAuthDeps {
+  select?: typeof postgrestSelect
+  withActor?: typeof withParserActor
+}
+
 async function recordValidation(
   context: SessionAuthContext,
   version: VersionWire,
   file: FileWire,
   result: ValidationRecord,
+  withActor: typeof withParserActor,
 ): Promise<ParserSettingsVersion> {
-  return withParserActor(context, async (query) => {
+  return withActor(context, async (query) => {
     const persisted = await query<{ version: ParserSettingsVersion }>(
       'SELECT to_jsonb(internal.record_parser_validation($1, $2, $3, $4::jsonb, $5::jsonb)) AS version',
       [
@@ -114,9 +120,12 @@ async function recordValidation(
 
 export async function handleParserValidation(
   request: Request,
-  deps: SessionAuthDeps = realSessionAuthDeps,
+  deps: ParserValidationDeps = realSessionAuthDeps,
   storage: ObjectStorage = getObjectStorage(),
 ): Promise<Response> {
+  const select = deps.select ?? postgrestSelect
+  const withActor = deps.withActor ?? withParserActor
+
   if (request.method !== 'POST') {
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
   }
@@ -148,12 +157,12 @@ export async function handleParserValidation(
     )
 
   const [versions, files] = await Promise.all([
-    postgrestSelect<VersionWire[]>(
+    select<VersionWire[]>(
       'parser_versions',
       `id=eq.${body.data.parserVersionId}&select=id,workspace_id,parser_id,version,status,signature,mapping,parsers(key,name,format)&limit=1`,
       context.token,
     ),
-    postgrestSelect<FileWire[]>(
+    select<FileWire[]>(
       'dataset_import_files',
       `id=eq.${body.data.fileId}&select=id,workspace_id,dataset_id,filename,format,storage_key,checksum,byte_size&limit=1`,
       context.token,
@@ -358,7 +367,7 @@ export async function handleParserValidation(
         throw new Error(
           'A supported column mapping and a Dataset-linked test file are required to validate this mapping.',
         )
-      const target = await loadDataset(context.token, file.dataset_id)
+      const target = await loadDataset(context.token, file.dataset_id, select)
 
       if (!target.ok) throw new Error(target.message)
       const fields = toTargetFields(target.fields)
@@ -412,7 +421,13 @@ export async function handleParserValidation(
   let persisted: ParserSettingsVersion
 
   try {
-    persisted = await recordValidation(context, version, file, result)
+    persisted = await recordValidation(
+      context,
+      version,
+      file,
+      result,
+      withActor,
+    )
   } catch (error) {
     const failure = z.object({ code: z.string() }).safeParse(error)
     const code = failure.success ? failure.data.code : null

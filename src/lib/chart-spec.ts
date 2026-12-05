@@ -115,7 +115,7 @@ const fieldsInput = z
     facetRow: z.unknown(),
     facetCol: z.unknown(),
 
-    shape: z.unknown(),
+    ['shape']: z.unknown(),
     group: z.unknown(),
     label: z.unknown(),
   })
@@ -253,7 +253,7 @@ export const CHART_TYPES = [
 
 export type ChartType = (typeof CHART_TYPES)[number]
 
-export function chartUnitSymbol(unit: unknown): string | undefined {
+export function chartUnitSymbol<Value>(unit: Value): string | undefined {
   const input = z
     .object({ storageUnit: z.unknown(), symbol: z.unknown() })
     .partial()
@@ -444,6 +444,7 @@ export interface HeatmapParams {
 }
 
 export interface ChartAnnotation {
+  id?: string
   x: number
   y: number
   label: string
@@ -497,7 +498,7 @@ export interface SeriesDisplay {
   lineWidth?: number
   pointSize?: number
 
-  shape?: string
+  ['shape']?: string
 }
 
 export interface ErrorBarsOverlay {
@@ -568,7 +569,7 @@ export interface ChartSpec {
     facetRow?: FieldBinding | null
     facetCol?: FieldBinding | null
 
-    shape?: FieldBinding | null
+    ['shape']?: FieldBinding | null
     group?: FieldBinding | null
     label?: FieldBinding | null
   }
@@ -688,11 +689,17 @@ function isUuid<Value>(v: Value): v is Value & string {
   return isString(v) && UUID_RE.test(v)
 }
 
-function isOneOf<T extends string>(v: unknown, allowed: readonly T[]): v is T {
-  return allowed.some((entry) => entry === v)
+function isOneOf<Value, T extends string>(
+  v: Value,
+  allowed: readonly T[],
+): v is Value & T {
+  return allowed.some((entry) => z.literal(entry).safeParse(v).success)
 }
 
-function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
+function validateFieldBinding<Value>(
+  v: Value,
+  field: string,
+): ChartSpecError[] {
   if (v === null || v === undefined) return []
 
   if (!isInput(bindingInput, v))
@@ -716,7 +723,7 @@ function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
   return []
 }
 
-function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
+function validateAxisDisplay<Value>(v: Value, field: string): ChartSpecError[] {
   if (!isInput(axisInput, v))
     return [
       {
@@ -751,8 +758,8 @@ function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
   return errors
 }
 
-function validateBinCount(
-  v: unknown,
+function validateBinCount<Value>(
+  v: Value,
   field: string,
   max: number,
 ): ChartSpecError[] {
@@ -770,8 +777,8 @@ function validateBinCount(
   return []
 }
 
-function validateReferenceOverlay(
-  item: unknown,
+function validateReferenceOverlay<Value>(
+  item: Value,
   field: string,
 ): ChartSpecError[] {
   if (!isInput(referenceInput, item) || !isNonEmptyString(item.kind))
@@ -845,8 +852,8 @@ function validateReferenceOverlay(
   ]
 }
 
-function validateTypeParams(
-  v: unknown,
+function validateTypeParams<Value>(
+  v: Value,
   type: ChartType | null,
 ): ChartSpecError[] {
   if (v === undefined || v === null) return []
@@ -1089,7 +1096,7 @@ function validateTypeParams(
   return errors
 }
 
-export function validateChartSpec(spec: unknown): ChartSpecError[] {
+export function validateChartSpec<Value>(spec: Value): ChartSpecError[] {
   if (!isInput(specInput, spec))
     return [
       {
@@ -1523,7 +1530,7 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
   return errors
 }
 
-export function validateChartPayload(payload: unknown): ChartSpecError[] {
+export function validateChartPayload<Value>(payload: Value): ChartSpecError[] {
   if (!isInput(payloadInput, payload))
     return [{ code: 'invalid_shape', message: 'payload must be an object' }]
 
@@ -1622,7 +1629,7 @@ export function toNumber(v: ChartValue): number | null {
 }
 
 function chartCellLabel(value: ChartValue): string {
-  return String(value)
+  return z.coerce.string().parse(value)
 }
 
 function quantileSorted(sorted: number[], p: number): number {

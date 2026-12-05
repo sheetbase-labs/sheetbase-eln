@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { DataClient } from '#/lib/data-client'
 
@@ -8,6 +9,7 @@ import {
   MAX_CONTEXT_SAMPLES,
 } from './plan'
 import type { ExperimentPlan, PlannerContext } from './plan'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export interface PlannedExperiment {
   recordId: string
@@ -25,7 +27,7 @@ export function createPlannedExperiment(
 ): Promise<PlannedExperiment> {
   return client.rpc<PlannedExperiment>('create_planned_experiment', {
     p_project_id: input.projectId,
-    p_plan: input.plan,
+    p_plan: pipelineJsonObjectSchema.parse(toJson(input.plan)),
   })
 }
 

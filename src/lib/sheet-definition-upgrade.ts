@@ -114,10 +114,10 @@ export type SheetDefinitionUpgradeDecision = z.infer<
   typeof sheetDefinitionUpgradeDecisionSchema
 >
 
-export function parseSheetDefinitionUpgradePreview(value: unknown) {
+export function parseSheetDefinitionUpgradePreview<Value>(value: Value) {
   return sheetDefinitionUpgradePreviewSchema.parse(value)
 }
 
-export function parseSheetDefinitionUpgradeDecisions(value: unknown) {
+export function parseSheetDefinitionUpgradeDecisions<Value>(value: Value) {
   return sheetDefinitionUpgradeDecisionsSchema.parse(value)
 }

@@ -312,7 +312,7 @@ function serialize(input: PythonTransformInput): string {
   let body: string
 
   try {
-    body = JSON.stringify(input, (_key, value: unknown) => {
+    body = JSON.stringify(input, (_key, value: z.core.util.JSONType) => {
       serializationNodeSchema.parse(value)
 
       return value

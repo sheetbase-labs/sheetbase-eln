@@ -55,9 +55,9 @@ const STATUS: Record<
   },
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
+function errorText(cause: unknown): string {
+  return cause instanceof Error && cause.message
+    ? cause.message
     : t('library.protocols.trainingRoster.failed')
 }
 

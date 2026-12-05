@@ -196,15 +196,13 @@ function PolicySection({
   workspaceId: string
   onSaved: () => void
 }) {
-  const [meanings, setMeanings] = useState<Record<string, boolean>>(
-    policy.meanings,
-  )
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({})
 
-  const [stored, setStored] = useState(policy.meanings)
+  const meanings = { ...policy.meanings, ...overrides }
 
   useAutoSave({
     draft: meanings,
-    saved: stored,
+    saved: policy.meanings,
     equal: sameMeanings,
     valid: canManage,
     save: async (next) => {
@@ -212,10 +210,10 @@ function PolicySection({
         workspaceId,
         signaturePolicy: { meanings: next, reauth: 'every' },
       })
-      setStored(next)
+      setOverrides({})
       onSaved()
     },
-    restore: setMeanings,
+    restore: setOverrides,
     message: t('settings.signatures.signaturePolicySavedToast'),
   })
 
@@ -240,7 +238,7 @@ function PolicySection({
               checked={meanings[m] ?? false}
               disabled={!canManage || m === 'Authored'}
               onCheckedChange={(on) =>
-                setMeanings((current) => ({ ...current, [m]: on }))
+                setOverrides((current) => ({ ...current, [m]: on }))
               }
             />
           ),

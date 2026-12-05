@@ -6,6 +6,12 @@ import { insertBlock } from './notebook-mutations'
 import { ANALYSIS_INPUT_ALIAS } from './results-analysis'
 import type { AnalysisAction, AnalysisActionResult } from './results-analysis'
 import { experimentPath } from './navigation'
+import { pipelineJsonObjectSchema } from './pipelines/types'
+import { toJson } from '#/lib/json'
+
+function jsonObject<Value>(value: Value) {
+  return pipelineJsonObjectSchema.parse(toJson(value))
+}
 
 export async function runAnalysisAction(
   client: DataClient,
@@ -47,15 +53,22 @@ export async function runAnalysisAction(
   const cell = await insertBlock(client, {
     recordId: action.recordId,
     type: 'code_cell',
-    payload: { language: 'python', source: action.source, inputs, output },
+    payload: jsonObject({
+      language: 'python',
+      source: action.source,
+      inputs,
+      output,
+    }),
   })
 
   await insertBlock(client, {
     recordId: action.recordId,
     type: 'rich_text',
     afterBlockId: cell.block.id,
-    payload: plainTextToRichText(
-      `## ${action.heading} (draft)\n\nDrafted by the assistant from ${output.reference}. Check it against the figures and edit it before you sign.\n\n${action.draftSummary}`,
+    payload: jsonObject(
+      plainTextToRichText(
+        `## ${action.heading} (draft)\n\nDrafted by the assistant from ${output.reference}. Check it against the figures and edit it before you sign.\n\n${action.draftSummary}`,
+      ),
     ),
   })
 

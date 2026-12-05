@@ -19,6 +19,19 @@ import type { StepCall, StepItem, StepState } from '#/lib/assistant-steps'
 
 type StepText = (props: { text: string }) => ReactNode
 
+const callKey = (call: StepCall) => `${call.toolName}:${callLine(call)}`
+
+function uniqueKeys(values: readonly string[]): string[] {
+  const seen = new Map<string, number>()
+
+  return values.map((value) => {
+    const count = seen.get(value) ?? 0
+    seen.set(value, count + 1)
+
+    return count === 0 ? value : `${value}#${count}`
+  })
+}
+
 function StateIcon({ state }: { state: StepState }) {
   return state === 'running' ? (
     <Spinner size={12} />
@@ -62,6 +75,8 @@ function StepRow({ call, Text }: { call: StepCall; Text: StepText }) {
 }
 
 function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
+  const keys = uniqueKeys(item.calls.map(callKey))
+
   return (
     <Collapsible>
       <div
@@ -88,7 +103,7 @@ function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
           data-testid="assistant-lookup-each"
         >
           {item.calls.map((call, index) => (
-            <StepRow key={index} call={call} Text={Text} />
+            <StepRow key={keys[index]} call={call} Text={Text} />
           ))}
         </div>
       </CollapsiblePanel>
@@ -104,14 +119,17 @@ export function StepList({
 
   Text?: StepText
 }) {
+  const items = groupSteps(calls)
+  const keys = uniqueKeys(items.map((item) => callKey(item.calls[0])))
+
   return (
     <div className="flex flex-col gap-1">
-      {groupSteps(calls).map((item, index) =>
+      {items.map((item, index) =>
         item.calls.length > 1 ? (
-          <StepGroup key={index} item={item} Text={Text} />
-        ) : item.calls[0] ? (
-          <StepRow key={index} call={item.calls[0]} Text={Text} />
-        ) : null,
+          <StepGroup key={keys[index]} item={item} Text={Text} />
+        ) : (
+          <StepRow key={keys[index]} call={item.calls[0]} Text={Text} />
+        ),
       )}
     </div>
   )

@@ -40,8 +40,9 @@ export class ZipWriter {
   private readonly staged: ZipEntry[] = []
 
   add(name: string, content: string | Uint8Array): void {
-    const data =
-      typeof content === 'string' ? new TextEncoder().encode(content) : content
+    const data = ArrayBuffer.isView(content)
+      ? new Uint8Array(content.buffer, content.byteOffset, content.byteLength)
+      : new TextEncoder().encode(content)
 
     this.staged.push({
       name: new TextEncoder().encode(name),

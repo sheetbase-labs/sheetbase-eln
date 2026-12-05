@@ -37,32 +37,23 @@ export function protocolStepProgress(
     if (block.type !== 'procedure_step') continue
     const payload = block.payload
 
-    const text = typeof payload.text === 'string' ? payload.text.trim() : ''
+    const text = z.string().safeParse(payload.text).data?.trim() ?? ''
 
     if (!text) continue
     steps.push({
       blockId: block.id,
       partId: block.partId ?? null,
-      stepNumber:
-        typeof payload.stepNumber === 'number' ? payload.stepNumber : null,
+      stepNumber: z.number().safeParse(payload.stepNumber).data ?? null,
       text,
       completed: payload.completed === true,
-      completedAt:
-        typeof payload.completedAt === 'string' ? payload.completedAt : null,
+      completedAt: z.string().safeParse(payload.completedAt).data ?? null,
       completedByUserId:
-        typeof payload.completedByUserId === 'string'
-          ? payload.completedByUserId
-          : null,
-      note:
-        typeof payload.note === 'string' && payload.note ? payload.note : null,
+        z.string().safeParse(payload.completedByUserId).data ?? null,
+      note: z.string().safeParse(payload.note).data ?? null,
       sourceProtocolRevisionId:
-        typeof payload.sourceProtocolRevisionId === 'string'
-          ? payload.sourceProtocolRevisionId
-          : null,
+        z.string().safeParse(payload.sourceProtocolRevisionId).data ?? null,
       sourceStepBlockId:
-        typeof payload.sourceStepBlockId === 'string'
-          ? payload.sourceStepBlockId
-          : null,
+        z.string().safeParse(payload.sourceStepBlockId).data ?? null,
     })
   }
 
@@ -161,7 +152,9 @@ const evidenceText = z.string().min(1).nullable().catch(null)
 const evidenceRecord = z
   .custom<CheckItemResult['evidence']>(
     (value) =>
-      value !== null && typeof value === 'object' && !Array.isArray(value),
+      value instanceof Object &&
+      !(value instanceof Function) &&
+      !(value instanceof Array),
   )
   .catch(() => ({}))
 
@@ -254,14 +247,15 @@ function locationForCheck(result: ReadinessCheckResult): DerivedLocation {
   const path = evidenceText.parse(evidence.path)
 
   if (path != null) {
-    const count = evidence.count
-    const minCount = evidence.minCount
+    const count =
+      z.union([z.string(), z.number()]).safeParse(evidence.count).data ?? 0
+
+    const minCount =
+      z.union([z.string(), z.number()]).safeParse(evidence.minCount).data ?? 0
 
     return {
       blockId: null,
-      detail: `Found ${String(count ?? 0)} of ${String(
-        minCount ?? 0,
-      )} required at ${path}.`,
+      detail: `Found ${count} of ${minCount} required at ${path}.`,
       unresolvedReason:
         'The check is record-level; no cell location resolves it.',
     }

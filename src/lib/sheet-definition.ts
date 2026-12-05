@@ -4,6 +4,7 @@ import { MAX_DURATION_SECONDS, isTimeOfDay } from './time-duration'
 
 import {
   FIELD_LOGICAL_TYPES,
+  persistedFieldJsonObjectSchema,
   validateFieldDefinition,
 } from './field-definition'
 import { parameterSchema, parameterUuidSchema } from './parameter'
@@ -15,7 +16,6 @@ export const SHEET_DEFINITION_CONFIGURATION_FORMAT_VERSION = 1 as const
 const uuid = parameterUuidSchema
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,59}$/)
 const label = z.string().trim().min(1).max(200)
-const jsonObject = z.record(z.string(), z.unknown())
 
 const presentationFilterSchema = z
   .strictObject({
@@ -165,7 +165,7 @@ export const sheetFieldDefinitionSchema = z
       minLength: z.number().int().min(0).max(100_000).optional(),
       maxLength: z.number().int().min(0).max(100_000).optional(),
       pattern: z.string().max(1_000).optional(),
-      extensions: jsonObject.optional(),
+      extensions: persistedFieldJsonObjectSchema.optional(),
     }),
     category: categorySchema.nullable(),
     relationship: relationshipSchema.nullable(),
@@ -745,12 +745,12 @@ const configurationSchema = z
 
 export type SheetDefinitionConfiguration = z.infer<typeof configurationSchema>
 
-export function parseSheetDefinitionConfiguration(
-  value: unknown,
+export function parseSheetDefinitionConfiguration<Value>(
+  value: Value,
 ): SheetDefinitionConfiguration {
   return configurationSchema.parse(value)
 }
 
-export function safeParseSheetDefinitionConfiguration(value: unknown) {
+export function safeParseSheetDefinitionConfiguration<Value>(value: Value) {
   return configurationSchema.safeParse(value)
 }

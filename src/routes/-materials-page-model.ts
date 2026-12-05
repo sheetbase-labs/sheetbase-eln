@@ -21,8 +21,8 @@ export const tabs = [
 
 export type MaterialTab = (typeof tabs)[number]
 
-export function failureMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function failureMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 export function todayISO(): string {

@@ -1249,6 +1249,15 @@ export interface NewSampleContainerInput {
   sampleType?: string
 }
 
+function newContainerWire(input: NewSampleContainerInput) {
+  return {
+    title: input.title ?? null,
+    barcode: input.barcode ?? null,
+    storageLocation: input.storageLocation ?? null,
+    sampleType: input.sampleType ?? null,
+  }
+}
+
 export interface WithdrawSampleInput {
   recordId: string
   quantity: number
@@ -1283,7 +1292,9 @@ export async function withdrawSample(
     p_purpose_experiment_id: input.purposeExperimentId,
     p_unit: input.unit ?? null,
     p_notes: input.notes ?? null,
-    p_new_container: input.newContainer ?? null,
+    p_new_container: input.newContainer
+      ? newContainerWire(input.newContainer)
+      : null,
   })
 
   return {
@@ -1580,7 +1591,9 @@ export async function aliquotSample(
     p_expected_metadata_version: input.expectedMetadataVersion,
     p_unit: input.unit ?? null,
     p_notes: input.notes ?? null,
-    p_new_container: input.newContainer ?? null,
+    p_new_container: input.newContainer
+      ? newContainerWire(input.newContainer)
+      : null,
   })
 
   return {
@@ -1629,7 +1642,9 @@ export async function poolSamples(
       p_purpose_experiment_id: input.purposeExperimentId,
       p_unit: input.unit ?? null,
       p_notes: input.notes ?? null,
-      p_new_container: input.newContainer ?? null,
+      p_new_container: input.newContainer
+        ? newContainerWire(input.newContainer)
+        : null,
     },
   )
 
@@ -1689,7 +1704,7 @@ export async function fetchSampleReleaseCheckStatus(
   }
 }
 
-export function releaseFailedChecks(error: unknown): string[] | null {
+export function releaseFailedChecks<Cause>(error: Cause): string[] | null {
   if (!(error instanceof DataClientError)) return null
   const match = /release checks failed:\s*(\[.*\])/s.exec(error.message)
 
@@ -1707,7 +1722,7 @@ export function releaseFailedChecks(error: unknown): string[] | null {
   }
 }
 
-export function describeSampleError(error: unknown): string {
+export function describeSampleError<Cause>(error: Cause): string {
   if (error instanceof DataClientError) {
     switch (error.code) {
       case 'SB006':

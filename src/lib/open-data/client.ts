@@ -371,20 +371,20 @@ df = spark.read.parquet("/tmp/<table>.parquet")`
   return { duckdb, polars, spark, filesUrl }
 }
 
-export function describeOpenDataError(error: unknown): string {
-  if (!(error instanceof DataClientError)) {
-    return error instanceof Error
-      ? error.message
+export function describeOpenDataError(cause: unknown): string {
+  if (!(cause instanceof DataClientError)) {
+    return cause instanceof Error
+      ? cause.message
       : 'That didn’t work. Try again.'
   }
 
-  if (/duplicate key/i.test(error.message)) {
+  if (/duplicate key/i.test(cause.message)) {
     return 'A repository with that name already exists.'
   }
 
-  if (error.code === '42501' && error.message.trim() === '') {
+  if (cause.code === '42501' && cause.message.trim() === '') {
     return 'You don’t have access to do that.'
   }
 
-  return error.message
+  return cause.message
 }

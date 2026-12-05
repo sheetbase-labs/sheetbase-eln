@@ -124,7 +124,7 @@ function objectiveText(blocks: readonly ReadinessBlock[]): string {
 }
 
 const nativeProseObject = z.custom<object>(
-  (value) => value !== null && typeof value === 'object',
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
 function docContent(payload: NotebookBlock['payload']): unknown[] {

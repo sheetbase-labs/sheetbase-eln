@@ -45,6 +45,8 @@ export interface PipelineRunRequestDeps {
   connect: () => Promise<ExecConnection>
 
   wake?: () => void
+
+  tryDraft?: typeof tryPipelineDraft
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -308,7 +310,7 @@ export async function handlePipelineTryDraft(
 
   annotateRequest({ workspace: { id: body.workspaceId } })
 
-  const report: PipelineTrialReport = await tryPipelineDraft(
+  const report: PipelineTrialReport = await (deps.tryDraft ?? tryPipelineDraft)(
     session.user.id,
     {
       workspaceId: body.workspaceId,

@@ -463,22 +463,26 @@ export function useProjectMilestones(projectId: string) {
       )
 
       if (tasks.length === 0) return []
+
       const ids = tasks.map((task) => task.id)
-      const rows: MilestoneWire[] = []
 
-      for (let i = 0; i < ids.length; i += 12) {
-        const chunk = ids
-          .slice(i, i + 12)
-          .map((id) => encodeURIComponent(id))
-          .join(',')
+      const chunks = Array.from(
+        { length: Math.ceil(ids.length / 12) },
+        (_, index) => ids.slice(index * 12, index * 12 + 12),
+      )
 
-        const part = await projectDataClient.list<MilestoneWire>(
-          'study_deliverables',
-          `?task_id=in.(${chunk})&select=id,task_id,name,status,due_at,linked_record_id,linked_record_identifier&order=due_at.asc.nullslast,id.asc`,
+      const rows = (
+        await Promise.all(
+          chunks.map(async (chunkIds) => {
+            const chunk = chunkIds.map((id) => encodeURIComponent(id)).join(',')
+
+            return projectDataClient.list<MilestoneWire>(
+              'study_deliverables',
+              `?task_id=in.(${chunk})&select=id,task_id,name,status,due_at,linked_record_id,linked_record_identifier&order=due_at.asc.nullslast,id.asc`,
+            )
+          }),
         )
-
-        rows.push(...part)
-      }
+      ).flat()
 
       return [
         ...tasks

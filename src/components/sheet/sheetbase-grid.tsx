@@ -1,7 +1,9 @@
 import type { CellDisplays } from '#/lib/extensions/cell-display'
 import { t } from '#/copy'
-import type { ComponentType, ErrorInfo, ReactNode } from 'react'
-import { Component, useEffect, useId, useState } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
+import { Component, useContext, useEffect, useId, useState } from 'react'
+import { SheetGridRendererContext } from './sheet-grid-renderer-context'
+import type { TableClientGrid } from './sheet-grid-renderer-context'
 
 export type SheetbaseGridJsonValue =
   | string
@@ -351,13 +353,15 @@ function GridFailure({ message }: { message: string }) {
   )
 }
 
-type TableClientGrid = ComponentType<SheetbaseGridProps>
-
 const DEFAULT_DESCRIPTION = t(
   'notebook.sheetbaseGrid.spreadsheetTabMovesForward',
 )
 
 export function SheetbaseTableGrid(props: SheetbaseGridProps) {
+  const Injected = useContext(SheetGridRendererContext)
+
+  if (Injected) return <Injected {...props} />
+
   return <SheetbaseGridShell {...props} />
 }
 

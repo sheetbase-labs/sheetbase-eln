@@ -13,6 +13,7 @@ import {
 } from './assist-drafts'
 import { validateBlock } from './blocks'
 import { validateChartSpec } from './chart-spec'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 import type { ImportTargetField } from './import-mapping'
 
@@ -147,7 +148,11 @@ describe('acceptTextDraft', () => {
       structure_version: 2,
     }))
 
-    const client = { rpc } as unknown as DataClient
+    // SAFETY: this double answers only insert_block, whose caller expects the wire row the mock resolves.
+    const client: DataClient = {
+      ...createDataClient(),
+      rpc: rpc as DataClient['rpc'],
+    }
 
     const result = await acceptTextDraft(client, {
       recordId: 'r1',

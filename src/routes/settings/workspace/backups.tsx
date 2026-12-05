@@ -227,7 +227,11 @@ function BackupsBody({
               icon="download"
               disabled={!canManage}
               nativeButton={false}
-              render={<a href="/api/export/workspace" download />}
+              render={
+                <a href="/api/export/workspace" download>
+                  {t('settings.backups.exportButton')}
+                </a>
+              }
             >
               {t('settings.backups.exportButton')}
             </Button>
@@ -417,7 +421,11 @@ function BackupsTable({
             })}
             nativeButton={false}
             render={
-              <a href={`/api/export/workspace-backup/${b.id}`} download />
+              <a href={`/api/export/workspace-backup/${b.id}`} download>
+                {t('settings.backups.downloadAria', {
+                  when: formatDate(b.startedAt, { time: true }),
+                })}
+              </a>
             }
           />
         ) : null

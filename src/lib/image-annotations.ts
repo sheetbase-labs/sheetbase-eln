@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { JsonObject } from './workspace-admin'
+
 export const ANNOTATION_COLORS = [
   'yellow',
   'red',
@@ -99,7 +101,7 @@ const storedAnnotation = z.discriminatedUnion('kind', [
 
 const annotationsList = z.looseObject({ annotations: z.array(z.unknown()) })
 
-export function readAnnotations(payload: unknown): ImageAnnotation[] {
+export function readAnnotations<Value>(payload: Value): ImageAnnotation[] {
   const list = annotationsList.safeParse(payload)
 
   if (!list.success) return []
@@ -114,24 +116,35 @@ export function readAnnotations(payload: unknown): ImageAnnotation[] {
   return out
 }
 
-export function annotationsAreValid(payload: Record<string, unknown>): boolean {
-  if (payload.annotations === undefined) return true
+const annotationList = z.looseObject({
+  annotations: z.array(z.json()).optional(),
+})
 
-  if (!Array.isArray(payload.annotations)) return false
+export function annotationsAreValid<Value>(payload: Value): boolean {
+  const list = annotationList.safeParse(payload)
 
-  if (payload.annotations.length > MAX_ANNOTATIONS) return false
+  if (!list.success) return false
+  const annotations = list.data.annotations
 
-  return readAnnotations(payload).length === payload.annotations.length
+  if (annotations === undefined) return true
+
+  if (annotations.length > MAX_ANNOTATIONS) return false
+
+  return readAnnotations(payload).length === annotations.length
 }
 
-export function withAnnotations(
-  payload: Record<string, unknown>,
+export function withAnnotations<Value>(
+  payload: Value,
   annotations: readonly ImageAnnotation[],
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The result is the same stored block payload the caller passed in, with `annotations` replaced.
-): Record<string, unknown> {
-  const { annotations: _old, ...rest } = payload
+): JsonObject {
+  const object = z.record(z.string(), z.json()).safeParse(payload)
 
-  return annotations.length === 0 ? rest : { ...rest, annotations }
+  if (!object.success) return { annotations: [...annotations] }
+  const { annotations: _old, ...rest } = object.data
+
+  return annotations.length === 0
+    ? rest
+    : { ...rest, annotations: [...annotations] }
 }
 
 export function newAnnotationId(): string {

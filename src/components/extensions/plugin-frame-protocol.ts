@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { JSONType } from 'zod'
 
 export const maxStateBytes = 4 * 1024 * 1024
 
@@ -57,7 +58,7 @@ const frameMessageSchema = z.discriminatedUnion('type', [
     sb: z.literal(1),
     type: z.literal('emit'),
     name: z.string().max(40),
-    payload: z.unknown(),
+    payload: storedStateSchema,
   }),
   z.object({
     sb: z.literal(1),
@@ -70,7 +71,11 @@ const frameMessageSchema = z.discriminatedUnion('type', [
     text: z.string().max(300),
     tone: z.enum(NOTICE_TONES),
   }),
-  z.object({ sb: z.literal(1), type: z.literal('state'), state: z.unknown() }),
+  z.object({
+    sb: z.literal(1),
+    type: z.literal('state'),
+    state: storedStateSchema,
+  }),
   z.object({
     sb: z.literal(1),
     type: z.literal('host'),
@@ -89,7 +94,7 @@ const frameMessageSchema = z.discriminatedUnion('type', [
 
 export type PluginFrameMessage = z.infer<typeof frameMessageSchema>
 
-export function parseFrameMessage(data: unknown): PluginFrameMessage | null {
+export function parseFrameMessage(data: JSONType): PluginFrameMessage | null {
   return frameMessageSchema.safeParse(data).data ?? null
 }
 
@@ -107,7 +112,7 @@ export function readStoredState(storageKey: string | null) {
   }
 }
 
-export function writeStoredState(storageKey: string | null, state: unknown) {
+export function writeStoredState(storageKey: string | null, state: JSONType) {
   if (!storageKey) return
 
   try {

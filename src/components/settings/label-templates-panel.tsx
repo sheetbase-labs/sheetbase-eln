@@ -576,10 +576,13 @@ function TemplateArchiveButton({
   client: DataClient
   onArchived: () => void
 }) {
+  const queryClient = useQueryClient()
+
   const archive = useMutation({
     mutationFn: (archived: boolean) =>
       setLabelTemplateArchived(client, template.id, archived),
     onSuccess: (_, archived) => {
+      void queryClient.invalidateQueries({ queryKey: ['label-templates'] })
       toast(
         archived
           ? t('settings.labelTemplatesPanel.templateArchived')

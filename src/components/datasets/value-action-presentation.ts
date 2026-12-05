@@ -8,23 +8,29 @@ import { personName } from '#/lib/well-person'
 import type { MarkOutOfRangeDialogProps } from './value-actions'
 
 interface RuleThresholdMembers {
-  min?: DatasetSystemFlagProvenance['threshold']
-  max?: DatasetSystemFlagProvenance['threshold']
-  cvPercent?: DatasetSystemFlagProvenance['threshold']
-  replicateCount?: DatasetSystemFlagProvenance['threshold']
-  maxCvPercent?: DatasetSystemFlagProvenance['threshold']
+  min?: number | string
+  max?: number | string
+  cvPercent?: number | string
+  replicateCount?: number | string
+  maxCvPercent?: number | string
 }
 
-const ruleThresholdSchema = z.custom<RuleThresholdMembers>((value) => {
-  return value !== null && typeof value === 'object'
-})
+const missingValueSchema = z.union([z.null(), z.undefined()])
+
+function isRuleThresholdMembers(
+  value: DatasetSystemFlagProvenance['threshold'],
+): value is RuleThresholdMembers {
+  return value instanceof Object && !(value instanceof Function)
+}
 
 export function formatProvenanceValue(
   value: DatasetSystemFlagProvenance['evaluatedValue'],
 ): string {
-  if (value == null) return t('data.valueActions.noValue')
+  if (missingValueSchema.safeParse(value).success)
+    return t('data.valueActions.noValue')
 
-  if (typeof value === 'object') return JSON.stringify(value)
+  if (value instanceof Object && !(value instanceof Function))
+    return JSON.stringify(value)
 
   return String(value)
 }
@@ -32,7 +38,9 @@ export function formatProvenanceValue(
 export function formatSelectedValue(
   value: MarkOutOfRangeDialogProps['value'],
 ): string {
-  return value == null ? '—' : String(value)
+  if (missingValueSchema.safeParse(value).success) return '—'
+
+  return String(value)
 }
 
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹'
@@ -107,10 +115,9 @@ export function formatRuleThreshold(
   rule: DatasetSystemFlagProvenance['rule'],
   threshold: DatasetSystemFlagProvenance['threshold'],
 ): string | null {
-  const parsed = ruleThresholdSchema.safeParse(threshold)
+  if (!isRuleThresholdMembers(threshold)) return null
 
-  if (!parsed.success) return null
-  const th = parsed.data
+  const th = threshold
 
   if (rule === 'out_of_range') {
     const { min, max } = th

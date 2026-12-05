@@ -1,20 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type * as router from '@tanstack/react-router'
-
 import { Home, Route } from './index'
-
-type FileRouteOptions = Parameters<ReturnType<typeof router.createFileRoute>>[0]
-
-const linkSearch = z.record(z.string(), z.unknown())
-
-const searchText = z
-  .union([z.string(), z.number(), z.boolean()])
-  .catch('')
-  .transform((value) => String(value))
 
 interface HomeFixture {
   inbox: number
@@ -361,59 +357,6 @@ vi.hoisted(() => {
   return { list, count, rpc }
 })
 
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-
-  return {
-    ...actual,
-
-    createFileRoute: () => (options: FileRouteOptions) => ({
-      options,
-      useSearch: () => ({}),
-      useRouteContext: () => ({
-        context: {
-          user: { id: 'user-1' },
-          workspace: { id: 'ws-1', name: 'Process Development' },
-        },
-        shellCounts: {},
-      }),
-    }),
-    redirect: (options: { to: string }) => options,
-
-    Link: ({
-      to,
-      children,
-      params,
-      search,
-      ...rest
-    }: React.ComponentProps<'a'> & {
-      to?: unknown
-      params?: unknown
-      search?: unknown
-    }) => {
-      void params
-
-      const values = linkSearch.safeParse(search)
-
-      const suffix = values.success
-        ? '?' +
-          new URLSearchParams(
-            Object.entries(values.data).map(([key, value]) => [
-              key,
-              searchText.parse(value),
-            ]),
-          ).toString()
-        : ''
-
-      return (
-        <a href={`${z.string().catch('#').parse(to)}${suffix}`} {...rest}>
-          {children}
-        </a>
-      )
-    },
-  }
-})
-
 afterEach(cleanup)
 
 beforeEach(() => {
@@ -426,13 +369,34 @@ beforeEach(() => {
 })
 
 function renderHome() {
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    validateSearch: Route.options.validateSearch,
+    component: Home,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+    context: {
+      context: {
+        user: { id: 'user-1' },
+        workspace: { id: 'ws-1', name: 'Process Development' },
+      },
+      shellCounts: {},
+    },
+  })
+
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <Home />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
@@ -453,7 +417,7 @@ describe('Home landing', () => {
           location: { href: '/' },
         }),
       ),
-    ).rejects.toEqual({ to: '/client-portal' })
+    ).rejects.toMatchObject({ options: { to: '/client-portal' } })
     expect(
       await beforeLoad({
         context: { auth: { workspace: { role: 'member' } } },

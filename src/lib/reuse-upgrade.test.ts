@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { z } from 'zod'
 
 import {
   buildNotebookTemplateUpgradeAdoption,
@@ -21,7 +22,7 @@ const BLOCK_ID = '99999999-9999-4999-8999-999999999999'
 
 const CONFLICT_ID = 'parameter-removed:aaaaaaaa-bbbbbbbb-cccccccc-dddddddd-eeee'
 
-type PreviewPatch = Record<string, unknown>
+type PreviewPatch = Record<string, z.core.util.JSONType>
 
 function sheetPreview(overrides: PreviewPatch = {}) {
   return {

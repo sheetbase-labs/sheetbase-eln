@@ -139,7 +139,9 @@ export function rowIdentityKey(spec: RowIdentitySpec, values: unknown[]) {
 export function resolveRowIdentityBatch(
   spec: RowIdentitySpec,
 
-  rows: Array<Record<string, unknown> & { localId?: string }>,
+  rows: Array<
+    Record<string, z.core.util.JSONType | undefined> & { localId?: string }
+  >,
 ): RowIdentityBatchResult {
   const errors: RowIdentityError[] = []
 

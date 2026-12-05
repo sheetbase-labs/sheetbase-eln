@@ -154,7 +154,7 @@ export function outputsOf(config: {
   return [config.output, ...(config.moreOutputs ?? [])]
 }
 
-export function outputTarget(raw: unknown): string | null {
+export function outputTarget<Raw>(raw: Raw): string | null {
   const parsed = rawOutputSchema.safeParse(raw)
 
   if (!parsed.success) return null
@@ -563,10 +563,10 @@ function validatePluginStep(
   }
 }
 
-function outputErrors(
+function outputErrors<Raw>(
   errors: ConfigError[],
 
-  raw: unknown,
+  raw: Raw,
   field: string,
   dataSteps: Set<string>,
   options: { named: boolean },
@@ -678,12 +678,12 @@ function outputErrors(
     )
 }
 
-function includeErrors(
+function includeErrors<Include, Parameters>(
   errors: ConfigError[],
 
-  include: unknown,
+  include: Include,
 
-  parameters: unknown,
+  parameters: Parameters,
 ): void {
   if (include === undefined) return
 
@@ -744,7 +744,7 @@ function includeErrors(
   }
 }
 
-function dataStepNames(steps: unknown): Set<string> {
+function dataStepNames<Steps>(steps: Steps): Set<string> {
   const names = new Set<string>()
 
   if (!Array.isArray(steps)) return names
@@ -761,7 +761,9 @@ function dataStepNames(steps: unknown): Set<string> {
   return names
 }
 
-export function validatePipelineConfig(configuration: unknown): ConfigError[] {
+export function validatePipelineConfig<Configuration>(
+  configuration: Configuration,
+): ConfigError[] {
   const decoded = rawConfigSchema.safeParse(configuration)
   const errors: ConfigError[] = []
 
@@ -1624,10 +1626,10 @@ export function confirmExpiryHours(confirm: PipelineStepConfirm): number {
   return confirm.expiresHours ?? DEFAULT_CONFIRM_EXPIRY_HOURS
 }
 
-export function validateConfirmAnswer(
+export function validateConfirmAnswer<Input>(
   confirm: PipelineStepConfirm,
 
-  input: unknown,
+  input: Input,
 ): string | null {
   const decoded = rawAnswerSchema.safeParse(input)
 
@@ -1664,12 +1666,12 @@ export interface ResolvedRunRequest {
   inputVersions: Record<string, string>
 }
 
-export function validatePipelineRunRequest(
+export function validatePipelineRunRequest<RawParameters, RawInputVersions>(
   config: PipelineConfig,
 
-  rawParameters: unknown,
+  rawParameters: RawParameters,
 
-  rawInputVersions: unknown,
+  rawInputVersions: RawInputVersions,
 ): ConfigError[] {
   const parsedParameters = rawValuesSchema.safeParse(rawParameters)
   const parsedInputVersions = rawValuesSchema.safeParse(rawInputVersions)

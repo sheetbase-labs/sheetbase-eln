@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { PipelineParameter } from '#/lib/pipelines/config'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { DataClient } from '#/lib/data-client'
 
@@ -60,7 +62,7 @@ export async function saveParameterSet(
       p_workspace_id: input.workspaceId,
       p_key: input.key,
       p_name: input.name,
-      p_parameters: input.parameters,
+      p_parameters: pipelineJsonValueSchema.parse(toJson(input.parameters)),
       p_description: input.description,
     }),
   )

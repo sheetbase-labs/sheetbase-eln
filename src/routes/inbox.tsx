@@ -1,4 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  useNavigate,
+  useRouter,
+  useSearch,
+} from '@tanstack/react-router'
+import type { ReactElement } from 'react'
 
 import { useReviewQueueFacts } from '#/lib/review-queue'
 
@@ -20,10 +26,30 @@ export const Route = createFileRoute('/inbox')({
   component: Inbox,
 })
 
-function Inbox() {
-  const { tab, type } = useInboxFilters()
+export interface InboxDeps {
+  search: InboxSearch
+  navigate: ReturnType<typeof useNavigate>
+  router: Pick<ReturnType<typeof useRouter>, 'buildLocation' | 'invalidate'>
+  notificationSettingsLink?: ReactElement
+}
 
-  const view = useInboxViewState()
+export function Inbox() {
+  const search = useSearch({ from: '/inbox' })
+  const navigate = useNavigate()
+  const router = useRouter()
+
+  return <InboxPage search={search} navigate={navigate} router={router} />
+}
+
+export function InboxPage({
+  search,
+  navigate,
+  router,
+  notificationSettingsLink,
+}: InboxDeps) {
+  const { tab, type } = useInboxFilters(search)
+
+  const view = useInboxViewState({ search, navigate })
 
   const rows = useInboxRows({ tab, type, later: view.later })
   const list = useInboxList(rows, view.expandedRepeats)
@@ -34,6 +60,8 @@ function Inbox() {
     selectedKeyRef: view.selectedKeyRef,
     setSelectedKey: view.setSelectedKey,
     setSelection: view.setSelection,
+    navigate,
+    router,
   })
 
   const { selected, selectedCount, selectedSeenKeys, markableKeys } =
@@ -45,7 +73,7 @@ function Inbox() {
       selectedKey: view.selectedKey,
     })
 
-  const markSeen = useMarkInboxSeen()
+  const markSeen = useMarkInboxSeen({ router })
   const queue = useReviewQueueFacts(rows.reviewItems)
 
   const page = rows.page
@@ -64,6 +92,7 @@ function Inbox() {
           onSelectTab={view.selectTab}
           countsKnown={countsKnown}
           tabCount={(name) => page?.tabs[name] ?? 0}
+          notificationSettingsLink={notificationSettingsLink}
         />
 
         <InboxToolbar

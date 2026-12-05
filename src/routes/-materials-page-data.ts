@@ -29,6 +29,7 @@ import { useReagentOrders } from '#/components/materials/reagent-orders'
 import { useListView } from '#/lib/list-views'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { DataClient } from '#/lib/data-client'
 import { requireBuiltInModel } from '#/lib/built-in-models'
 import type { ModelFieldRecordValues } from '#/lib/model-fields'
 import { saveNewObjectFields } from '#/lib/model-subtypes'
@@ -69,21 +70,24 @@ export interface ReplacementLotInput {
   reason?: string
 }
 
-export function useMaterialsReads(tab: MaterialTab | undefined) {
+export function useMaterialsReads(
+  tab: MaterialTab | undefined,
+  client: DataClient = notebookDataClient,
+) {
   const canWrite = useHasCapability('record.create')
   const canPlaceOrders = useHasCapability('schema.edit')
   const orders = useReagentOrders()
-  const page = useReagentPage()
-  const archivedPage = useReagentPage(undefined, true, tab === 'archived')
-  const archivedCount = useArchivedReagentCount()
+  const page = useReagentPage(client)
+  const archivedPage = useReagentPage(client, true, tab === 'archived')
+  const archivedCount = useArchivedReagentCount(client)
   const view = useListView('materials')
   const bulk = useBulkSelection()
-  const projects = useWritableProjectNames()
-  const hasProjectAccess = useHasProjectAccess()
+  const projects = useWritableProjectNames(client)
+  const hasProjectAccess = useHasProjectAccess(client)
 
   const safetyByLot = useQuery({
     queryKey: materialSafetyKeys.all(),
-    queryFn: () => fetchAllMaterialSafety(notebookDataClient),
+    queryFn: () => fetchAllMaterialSafety(client),
     staleTime: 30_000,
   })
 
@@ -114,24 +118,27 @@ export function materialRows(
   ]).map(toMaterialListRow)
 }
 
-export function useMaterialLotReads(sel: MaterialListRow | undefined) {
+export function useMaterialLotReads(
+  sel: MaterialListRow | undefined,
+  client: DataClient = notebookDataClient,
+) {
   const usage = useQuery({
     queryKey: ['ui-port', 'materials', 'usage', sel?.id ?? ''],
-    queryFn: () => fetchReagentUsage(notebookDataClient, sel!.id),
+    queryFn: () => fetchReagentUsage(client, sel!.id),
     enabled: Boolean(sel),
     staleTime: 15_000,
   })
 
   const replacementLink = useQuery({
     queryKey: ['ui-port', 'materials', 'replacement', sel?.id ?? ''],
-    queryFn: () => fetchReplacementLot(notebookDataClient, sel!.id),
+    queryFn: () => fetchReplacementLot(client, sel!.id),
     enabled: Boolean(sel),
     staleTime: 15_000,
   })
 
   const certificate = useQuery({
     queryKey: ['ui-port', 'materials', 'certificate', sel?.uuid ?? ''],
-    queryFn: () => fetchCertificateFile(notebookDataClient, sel!.uuid),
+    queryFn: () => fetchCertificateFile(client, sel!.uuid),
     enabled: Boolean(sel),
     staleTime: 15_000,
   })
@@ -147,6 +154,7 @@ export function useMaterialLotActions({
   closeRegister,
   closeReceive,
   onRegistered,
+  client = notebookDataClient,
 }: {
   sel: MaterialListRow | undefined
   queryClient: QueryClient
@@ -157,10 +165,11 @@ export function useMaterialLotActions({
   closeReceive: () => void
 
   onRegistered: (created: { id: string; identifier: string }) => void
+  client?: DataClient
 }) {
   const quarantine = useMutation({
     mutationFn: (reason: string) =>
-      recordReagentMovement(notebookDataClient, {
+      recordReagentMovement(client, {
         recordId: sel!.uuid,
         operation: 'quarantine',
         quantityDelta: 0,
@@ -185,7 +194,7 @@ export function useMaterialLotActions({
 
   const restore = useMutation({
     mutationFn: () =>
-      recordReagentMovement(notebookDataClient, {
+      recordReagentMovement(client, {
         recordId: sel!.uuid,
         operation: 'restore',
         quantityDelta: 0,
@@ -205,7 +214,7 @@ export function useMaterialLotActions({
 
   const replacement = useMutation({
     mutationFn: (input: ReplacementLotInput) =>
-      registerReplacementLot(notebookDataClient, {
+      registerReplacementLot(client, {
         recordId: sel!.uuid,
         lot: input.lot,
         expiry: input.expiry,
@@ -231,7 +240,7 @@ export function useMaterialLotActions({
 
   const register = useMutation({
     mutationFn: async (input: RegisterLotInput) => {
-      const created = await createReagent(notebookDataClient, {
+      const created = await createReagent(client, {
         projectId: input.projectId,
         title: input.title,
         properties: {
@@ -249,7 +258,7 @@ export function useMaterialLotActions({
       if (!input.typeKey) return created
 
       const typed = await saveNewObjectFields(
-        notebookDataClient,
+        client,
         MATERIAL_MODEL,
         created.id,
         input.typeKey,
@@ -282,7 +291,7 @@ export function useMaterialLotActions({
       quantity: number
       reason?: string
     }) =>
-      recordReagentMovement(notebookDataClient, {
+      recordReagentMovement(client, {
         recordId: input.lot.uuid,
         operation: 'receive',
         quantityDelta: input.quantity,

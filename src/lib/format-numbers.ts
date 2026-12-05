@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { JsonValue } from './workspace-admin'
+
 export function formatCount(value: number): string {
   if (!Number.isFinite(value)) return '—'
 
@@ -38,17 +40,19 @@ const storedScalar = z.union([
   z.string().transform((value): DisplayValue => ({ kind: 'text', value })),
 ])
 
-function decodeDisplayValue(raw: unknown): DisplayValue {
+function decodeDisplayValue(raw: JsonValue | undefined): DisplayValue {
   const parsed = storedScalar.safeParse(raw)
 
   if (parsed.success) return parsed.data
 
-  if (raw == null) return { kind: 'absent' }
+  if (raw === null || raw === undefined) return { kind: 'absent' }
 
-  return { kind: 'other', text: String(raw) }
+  const text = z.string().safeParse(raw)
+
+  return { kind: 'other', text: text.success ? text.data : JSON.stringify(raw) }
 }
 
-export function formatMetricValue(raw: unknown): string {
+export function formatMetricValue(raw: JsonValue | undefined): string {
   const value = decodeDisplayValue(raw)
 
   switch (value.kind) {
@@ -63,7 +67,7 @@ export function formatMetricValue(raw: unknown): string {
   }
 }
 
-export function formatCellValue(raw: unknown): string {
+export function formatCellValue(raw: JsonValue | undefined): string {
   const value = decodeDisplayValue(raw)
 
   switch (value.kind) {
@@ -115,7 +119,9 @@ const magnitudeValue = z.union([
     .transform((value) => Number(value)),
 ])
 
-export function formatMagnitude(raw: unknown): string | undefined {
+export function formatMagnitude(
+  raw: JsonValue | undefined,
+): string | undefined {
   const parsed = magnitudeValue.safeParse(raw)
   const numeric = parsed.success ? parsed.data : Number.NaN
 

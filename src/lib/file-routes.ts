@@ -183,9 +183,20 @@ async function persistSequenceFile(
     const { stream } = await storage.getStream(storageKey)
     const text = await extractTextFromStream(stream, SEQUENCE_READ_MAX_BYTES)
     const sequences = parseSequenceFile(text)
+    const summary = summarise(sequences[0])
     await postgrestRpc(
       'record_file_sequence',
-      { p_file_id: fileId, p_summary: summarise(sequences[0]) },
+      {
+        p_file_id: fileId,
+        p_summary: {
+          name: summary.name,
+          molecule: summary.molecule,
+          topology: summary.topology,
+          length: summary.length,
+          featureCount: summary.featureCount,
+          gc: summary.gc,
+        },
+      },
       token,
     )
     await postgrestRpc(

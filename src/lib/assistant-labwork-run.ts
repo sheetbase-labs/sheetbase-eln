@@ -115,8 +115,11 @@ export async function runLabworkAction(
       })
 
       if (made?.id) {
-        for (const parent of action.parents ?? [])
-          await addParent(client, made.id, parent.recordId, asRole(parent.role))
+        await Promise.all(
+          (action.parents ?? []).map((parent) =>
+            addParent(client, made.id, parent.recordId, asRole(parent.role)),
+          ),
+        )
       }
 
       return { openHref: made?.id ? `/records/${made.id}` : '/registry' }

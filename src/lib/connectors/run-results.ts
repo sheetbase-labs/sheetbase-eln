@@ -1,3 +1,5 @@
+import { pipelineJsonValueSchema } from '../pipelines/types'
+
 import type { DataClient } from '../data-client'
 import type { ParsedInstrumentPayload } from './registry'
 
@@ -134,22 +136,34 @@ export async function recordRunSampleResults(
   client: DataClient,
   input: { workspaceId: string; runId: string; results: SampleResult[] },
 ): Promise<RunResultsOutcome> {
-  const outcome: RunResultsOutcome = { linked: 0, checks: 0, unknown: [] }
+  const chunks = Array.from(
+    { length: Math.ceil(input.results.length / CHUNK) },
+    (_, index) => input.results.slice(index * CHUNK, index * CHUNK + CHUNK),
+  )
 
-  for (let at = 0; at < input.results.length; at += CHUNK) {
+  const runChunk = async (
+    index: number,
+    outcome: RunResultsOutcome,
+  ): Promise<RunResultsOutcome> => {
+    const results = chunks.at(index)
+
+    if (!results) return outcome
+
     const part = await client.rpc<RunResultsOutcome>(
       'record_run_sample_results',
       {
         p_workspace_id: input.workspaceId,
         p_run_id: input.runId,
-        p_results: input.results.slice(at, at + CHUNK),
+        p_results: pipelineJsonValueSchema.parse(structuredClone(results)),
       },
     )
 
-    outcome.linked += part.linked
-    outcome.checks += part.checks
-    outcome.unknown.push(...part.unknown)
+    return runChunk(index + 1, {
+      linked: outcome.linked + part.linked,
+      checks: outcome.checks + part.checks,
+      unknown: [...outcome.unknown, ...part.unknown],
+    })
   }
 
-  return outcome
+  return runChunk(0, { linked: 0, checks: 0, unknown: [] })
 }

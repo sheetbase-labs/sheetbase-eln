@@ -26,19 +26,14 @@ import type {
   PipelineStepAction,
 } from '#/lib/pipelines/config'
 import { ACTION_AREA_FACET, actionOptions } from './action-options'
+import { destinationName } from './destination-name'
+import type { Destination } from './destination-name'
 import { pluginLabel } from './kinds'
 
 const OUTCOME_LABELS: Record<ConfirmNoAnswerOutcome, string> = {
   reask: t('data.stepsEditor.askAgain'),
   apply: t('data.stepsEditor.applyStep'),
   fail: t('data.stepsEditor.failRun'),
-}
-
-export interface Destination {
-  id: string
-  key: string
-  description: string | null
-  status: string
 }
 
 export function useNotificationDestinations() {
@@ -53,8 +48,9 @@ export function useNotificationDestinations() {
   })
 }
 
-export const destinationName = (d: Destination) =>
-  d.description?.trim() || d.key
+export { destinationName } from './destination-name'
+
+export type { Destination } from './destination-name'
 
 export function AskStepBody({
   step,

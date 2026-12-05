@@ -99,8 +99,8 @@ type DialogKind =
   | 'dissolve'
   | null
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : t('projects.lifecycle.failed')
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : t('projects.lifecycle.failed')
 }
 
 export function ExperimentLifecycleActions({
@@ -372,6 +372,9 @@ function useLifecycleMutations({
       close()
 
       if (joinOnRun) await joinSeries(membership.data, record.id)
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'experiments'],
+      })
       toast(t('projects.lifecycle.created', { identifier: record.identifier }))
       await navigate({
         to: '/experiments/$expId/notebook',

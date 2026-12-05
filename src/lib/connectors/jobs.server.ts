@@ -124,7 +124,7 @@ export interface JobsRequest {
   volumeUnit?: 'ul' | 'nl' | 'ml'
 }
 
-export function parseJobsBody(raw: unknown): JobsRequest {
+export function parseJobsBody(raw: z.core.util.JSONType): JobsRequest {
   const envelope = z.record(z.string(), z.unknown()).safeParse(raw)
 
   if (!envelope.success) {
@@ -337,10 +337,10 @@ export async function runJobs(request: Request, deps: JobsDeps) {
     throw new PickupError(413, 'too_large', 'That request is too large.')
   }
 
-  let raw: unknown
+  let raw: z.core.util.JSONType
 
   try {
-    raw = JSON.parse(text)
+    raw = z.json().parse(JSON.parse(text))
   } catch {
     throw new PickupError(400, 'invalid_request', 'The body is not JSON.')
   }
@@ -409,15 +409,17 @@ export async function runJobs(request: Request, deps: JobsDeps) {
     reconciled = reconcileJobLog(planned, body)
   }
 
+  const jobArgs = z.record(z.string(), z.json()).parse({
+    p_job_id: body.jobId,
+    p_status: body.status,
+    p_remote_ref: body.remoteRef ?? null,
+    p_message: body.message ?? null,
+    p_reconciled: reconciled,
+  })
+
   const job = await client.rpc<InstrumentJobWire>(
     'agent_report_instrument_job',
-    {
-      p_job_id: body.jobId,
-      p_status: body.status,
-      p_remote_ref: body.remoteRef ?? null,
-      p_message: body.message ?? null,
-      p_reconciled: reconciled,
-    },
+    jobArgs,
   )
 
   return { job: { id: job.id, number: job.number, status: job.status } }

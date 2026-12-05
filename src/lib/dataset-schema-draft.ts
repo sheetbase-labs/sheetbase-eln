@@ -191,11 +191,17 @@ export function validateDraft(
 }
 
 export function stableJson(value: z.core.util.JSONType): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value)
+  if (value === null) return JSON.stringify(value)
 
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
 
-  const entries = Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+  const object = z.record(z.string(), z.json()).safeParse(value)
+
+  if (!object.success) return JSON.stringify(value)
+
+  const entries = Object.entries(object.data).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )
 
   return `{${entries
     .map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`)
@@ -304,16 +310,16 @@ export function mergeDraftRows(input: {
   return merged
 }
 
-export function isStaleRevision(error: unknown): boolean {
-  if (error instanceof DataClientError) return error.code === 'SB001'
-  const message = error instanceof Error ? error.message : String(error)
+export function isStaleRevision(cause: unknown): boolean {
+  if (cause instanceof DataClientError) return cause.code === 'SB001'
+  const message = cause instanceof Error ? cause.message : String(cause)
 
   return /stale dataset schema version revision/i.test(message)
 }
 
-export function isApprovalLock(error: unknown): boolean {
-  if (error instanceof DataClientError) return error.code === 'SB085'
-  const message = error instanceof Error ? error.message : String(error)
+export function isApprovalLock(cause: unknown): boolean {
+  if (cause instanceof DataClientError) return cause.code === 'SB085'
+  const message = cause instanceof Error ? cause.message : String(cause)
 
   return /locked while approval is pending/i.test(message)
 }

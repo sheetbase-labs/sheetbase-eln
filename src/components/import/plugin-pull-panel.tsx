@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { FieldForm, readFieldValues } from '#/components/plugins/field-form'
@@ -31,6 +31,7 @@ export function PluginPullPanel({
   const [name, setName] = useState(connectors[0]?.name ?? '')
   const [values, setValues] = useState<FieldValues>({})
   const [missing, setMissing] = useState<string | null>(null)
+  const queryClient = useQueryClient()
   const active = connectors.find((c) => c.name === name) ?? connectors[0]
   const declaration = active.declaration
 
@@ -83,6 +84,9 @@ export function PluginPullPanel({
       await onFile(file)
 
       return file
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['plugins', 'import'] })
     },
   })
 

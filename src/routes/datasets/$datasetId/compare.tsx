@@ -89,16 +89,16 @@ interface DiffEntry {
   to: unknown
 }
 
-function diffText(value: unknown): string {
-  if (value === null || value === undefined) return ''
+function diffText(cause: unknown): string {
+  if (cause === null || cause === undefined) return ''
 
   const primitive = z
     .union([z.string(), z.number(), z.boolean()])
-    .safeParse(value)
+    .safeParse(cause)
 
   if (primitive.success) return String(primitive.data)
 
-  if (Array.isArray(value)) return value.map((item) => diffText(item)).join(',')
+  if (Array.isArray(cause)) return cause.map((item) => diffText(item)).join(',')
 
   return '[object Object]'
 }

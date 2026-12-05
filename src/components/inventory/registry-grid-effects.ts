@@ -98,7 +98,7 @@ export function useLinkedRegistrySelection<T extends RowData>({
     onRowSelectionChange?.({ [followedSelection]: true })
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     follow()
   }, [followedSelection])
 }

@@ -1,68 +1,38 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ApprovalRequest } from '#/lib/approval-requests'
+import type { DataClient } from '#/lib/data-client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import {
   ColumnPromotionsPanel,
   promotionNextStep,
 } from './column-promotions-panel'
 
-interface ApprovalIndexFixture {
-  data?: object
-}
-
-const mocks = vi.hoisted(() => {
-  const index: ApprovalIndexFixture = {}
-
-  return {
-    list: vi.fn(),
-    apply: vi.fn(),
-    approve: vi.fn(),
-    navigate: vi.fn(),
-    index,
-  }
-})
-
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to }: { children?: React.ReactNode; to?: string }) => (
-    <a href={to}>{children}</a>
-  ),
-  useNavigate: () => mocks.navigate,
-}))
-
-vi.mock('#/lib/schema-evolution', () => ({
-  listOpenColumnPromotions: (...a: unknown[]) => mocks.list(...a),
-  applyColumnPromotion: (...a: unknown[]) => mocks.apply(...a),
-}))
-
-vi.mock('#/lib/approval-requests', async (importOriginal) => ({
-  ...(await importOriginal()),
-  approveApprovalRequest: (...a: unknown[]) => mocks.approve(...a),
-}))
-
-vi.mock('#/components/models/model-approval-data', () => ({
-  useModelApprovalIndex: () => ({ data: mocks.index.data }),
-}))
-
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: {},
-  formatNotebookDateTime: (iso: string) => iso.slice(0, 10),
-}))
-
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({ userLabel: () => 'Ada' }),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
-
 const PROMO = '00000000-0000-4000-8000-0000000000a1'
 const SHEET = '00000000-0000-4000-8000-0000000000b1'
 const ASKER = 'user-asker'
 const STEWARD = 'user-steward'
+
+let requests: ApprovalRequest[] = []
+
+interface ApplyResult {
+  applied: boolean
+  datasetId?: string
+}
+
+let applied: ApplyResult = { applied: false }
+
+const rpcCalls: Array<{ name: string; args: JsonObject }> = []
 
 function request(over: Partial<ApprovalRequest>): ApprovalRequest {
   return {
@@ -106,30 +76,74 @@ function promotion() {
   }
 }
 
-function withRequests(requests: ApprovalRequest[]) {
-  mocks.index.data = { byVersion: new Map([[PROMO, requests]]) }
+// SAFETY: the panel reads and writes through these approved-column client methods only.
+const client: DataClient = {
+  list: async (resource: string) => {
+    if (resource === 'column_promotions') return [promotion()]
+
+    if (resource === 'approval_requests') return requests
+
+    return []
+  },
+  rpc: async (name: string, args: JsonObject) => {
+    rpcCalls.push({ name, args })
+
+    if (name === 'apply_column_promotion') return applied
+
+    const found = requests.at(0)
+
+    return found ? { ...found, state: 'approved' } : null
+  },
+} as DataClient
+
+function withRequests(next: ApprovalRequest[]) {
+  requests = next
 }
 
-function mount(user: string, role: string) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+async function mount(user: string, role: string) {
+  const root = createRootRoute()
+
+  const dataset = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId',
+    component: () => null,
   })
 
+  const index = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    component: () => (
+      <ColumnPromotionsPanel
+        role={role}
+        user={{ id: user, name: user }}
+        client={client}
+      />
+    ),
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([dataset, index]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  await router.load()
+
   render(
-    <QueryClientProvider client={client}>
-      <ColumnPromotionsPanel role={role} user={{ id: user, name: user }} />
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 beforeEach(() => {
-  mocks.list.mockResolvedValue([promotion()])
+  requests = []
+  applied = { applied: false }
+  rpcCalls.length = 0
 })
 
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+afterEach(cleanup)
 
 describe('promotionNextStep', () => {
   it('lets an independent steward decide and makes the asker wait', () => {
@@ -137,6 +151,7 @@ describe('promotionNextStep', () => {
     expect(promotionNextStep(pending, STEWARD, 'steward', ASKER)).toBe('decide')
     expect(promotionNextStep(pending, ASKER, 'steward', ASKER)).toBe('waiting')
   })
+
   it('offers apply after approval and settle after a return', () => {
     expect(
       promotionNextStep(
@@ -161,35 +176,36 @@ describe('promotionNextStep', () => {
 describe('ColumnPromotionsPanel', () => {
   it('names who must decide when the viewer cannot', async () => {
     withRequests([request({})])
-    mount(ASKER, 'scientist')
+    await mount(ASKER, 'scientist')
     expect(await screen.findByText(/Waiting for Steward/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
   it('lets the steward approve', async () => {
     const user = userEvent.setup()
-    mocks.approve.mockResolvedValue(request({ state: 'approved' }))
     withRequests([request({})])
-    mount(STEWARD, 'steward')
+    await mount(STEWARD, 'steward')
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
     await user.click(screen.getAllByRole('button', { name: 'Approve' }).at(-1)!)
-    await waitFor(() => expect(mocks.approve).toHaveBeenCalled())
-    expect(mocks.approve.mock.calls[0][1]).toBe('req-1')
+
+    await waitFor(() =>
+      expect(rpcCalls).toContainEqual({
+        name: 'approve_approval_request',
+        args: { p_request_id: 'req-1', p_reason: null },
+      }),
+    )
   })
 
   it('applies an approved promotion and lands on the dataset', async () => {
     const user = userEvent.setup()
-    mocks.apply.mockResolvedValue({ applied: true, datasetId: 'ds-7' })
+    applied = { applied: true, datasetId: 'ds-7' }
     withRequests([request({ state: 'approved' })])
-    mount(ASKER, 'scientist')
+    const router = await mount(ASKER, 'scientist')
     await user.click(
       await screen.findByRole('button', { name: 'Add to dataset' }),
     )
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/datasets/$datasetId',
-        params: { datasetId: 'ds-7' },
-      }),
+      expect(router.state.location.pathname).toBe('/datasets/ds-7'),
     )
   })
 })

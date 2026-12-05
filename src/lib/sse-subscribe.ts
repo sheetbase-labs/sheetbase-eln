@@ -23,7 +23,7 @@ export interface ChangeEventRow {
   actor_credential_id: string | null
   client_id: string | null
 
-  payload: Record<string, unknown>
+  payload: Record<string, z.core.util.JSONType>
   created_at: string
 }
 

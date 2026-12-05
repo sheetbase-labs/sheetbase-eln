@@ -1,26 +1,25 @@
+import { useSyncExternalStore } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { Route } from './inbox'
+import { InboxPage } from './inbox'
 import { itemLink, rowKey, runLink } from '#/lib/work-items/inbox-rows'
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 import { WorkspaceNavigationContext } from '#/components/workspace/workspace-navigation'
 import type { WorkspaceNavigation } from '#/components/workspace/workspace-navigation'
-import { notebookDataClient } from '#/lib/notebook-data'
-import type * as router from '@tanstack/react-router'
-import type * as workItems from '#/lib/work-items/data'
-import type { WorkItem } from '#/lib/work-items/data'
+import { toWorkItem } from '#/lib/work-items/data'
+import type { WorkItem, WorkItemWire } from '#/lib/work-items/data'
 import { itemKey, itemTab, workItemType } from '#/lib/work-items/predicate'
-
-interface InboxSearch {
-  item?: string
-  tab?: string
-  type?: string
-}
+import type { InboxSearch } from './-inbox-model'
 
 interface SearchUpdaterCall {
   to?: string
@@ -34,8 +33,16 @@ interface InboxState {
   search: InboxSearch
 }
 
-const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
-  () => {
+interface InboxPageWire {
+  items: WorkItemWire[]
+  total: number
+  offset: number
+  tabs: Record<string, number>
+  types: Record<string, number>
+}
+
+const { navigate, items, state, invalidate, seen, listeners, fetchState } =
+  vi.hoisted(() => {
     const navigateMock = vi.fn()
     const invalidateMock = vi.fn()
     const seenKeys: string[] = []
@@ -72,6 +79,61 @@ const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
       search: seenSearch,
     }
 
+    const rpcCalls: { name: string; args: unknown }[] = []
+
+    const pageBuilder = {
+      build: (_args: {
+        p_tab: string
+        p_type: string | null
+        p_offset: number
+      }): InboxPageWire => ({
+        items: [],
+        total: 0,
+        offset: 0,
+        tabs: {},
+        types: {},
+      }),
+    }
+
+    const fetchMock: typeof fetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = requestUrl(input)
+        const path = url.pathname.replace(/^\/api\/db/, '')
+
+        if (path.startsWith('/rpc/')) {
+          const name = path.slice('/rpc/'.length)
+          const body = requestBody(init)
+
+          rpcCalls.push({ name, args: body })
+
+          if (name === 'inbox_work_items_page') {
+            if (inboxState.loading) return new Promise<Response>(() => {})
+
+            const args = z
+              .object({
+                p_tab: z.string(),
+                p_type: z.string().nullable(),
+                p_offset: z.number(),
+              })
+              .parse(body)
+
+            return Response.json(pageBuilder.build(args))
+          }
+
+          if (name === 'mark_work_items_seen') return Response.json([])
+
+          if (name === 'inbox_needs_action_counts')
+            return Response.json([{ total: workItems.length, reviews: 0 }])
+
+          return Response.json([])
+        }
+
+        return Response.json([])
+      },
+    )
+
+    vi.stubGlobal('fetch', fetchMock)
+
     return {
       navigate: navigateMock,
       invalidate: invalidateMock,
@@ -79,122 +141,161 @@ const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
       seen: seenKeys,
       listeners: new Set<() => void>(),
       state: inboxState,
+      fetchState: { rpcCalls, pageBuilder },
     }
-  },
-)
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-  const { useSyncExternalStore } = await import('react')
-
-  const locationRouter = actual.createRouter({
-    routeTree: actual.createRootRoute(),
-    history: actual.createMemoryHistory({ initialEntries: ['/inbox'] }),
   })
 
-  const inboxRouter = {
-    invalidate,
-    buildLocation: locationRouter.buildLocation,
-  }
+fetchState.pageBuilder.build = ({ p_tab, p_type, p_offset }) => {
+  if (state.error) throw state.error
+
+  const seenKeys = new Set(seen)
+  const inTab = items.filter((item) => itemTab(item, seenKeys) === p_tab)
+
+  const visible = inTab.filter(
+    (item) => !p_type || workItemType(item.kind) === p_type,
+  )
+
+  const tabs = Object.fromEntries(
+    ['needs-action', 'following', 'done-today'].map((tab) => [
+      tab,
+      items.filter((item) => itemTab(item, seenKeys) === tab).length,
+    ]),
+  )
+
+  const types = Object.fromEntries(
+    ['reviews', 'data', 'runs', 'materials', 'lab', 'admin'].map((type) => [
+      type,
+      inTab.filter((item) => workItemType(item.kind) === type).length,
+    ]),
+  )
 
   return {
-    ...actual,
-    Link: ({ to, children }: { to?: unknown; children?: React.ReactNode }) => {
-      const target = z.string().safeParse(to)
-
-      return <a href={target.success ? target.data : '#'}>{children}</a>
-    },
-    useNavigate: () => navigate,
-    useRouter: () => inboxRouter,
-    useSearch: () =>
-      useSyncExternalStore(
-        (listener) => {
-          listeners.add(listener)
-
-          return () => listeners.delete(listener)
-        },
-        () => state.search,
-      ),
+    items: visible.map((item) => ({
+      kind: item.kind,
+      record_id: item.recordId,
+      identifier: item.identifier,
+      title: item.title,
+      project_id: item.projectId,
+      reason: item.reason,
+      due_at: item.dueAt,
+      state: item.state,
+      created_at: item.createdAt,
+      source_type: item.sourceType ?? null,
+      source_id: item.sourceId ?? null,
+      parser_version_id: item.parserVersionId ?? null,
+      connector_id: item.connectorId ?? null,
+      revision_id: item.revisionId ?? null,
+      dataset_id: item.datasetId ?? null,
+      row_id: item.rowId ?? null,
+      field_id: item.fieldId ?? null,
+    })),
+    total: visible.length,
+    offset: p_offset,
+    tabs,
+    types,
   }
-})
+}
 
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
+function requestUrl(input: RequestInfo | URL): URL {
+  if (input instanceof Request) return new URL(input.url, 'http://x')
 
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: {
-    list: vi.fn(async () => seen.map((item_key) => ({ item_key }))),
-    rpc: vi.fn(async () => []),
-  },
-}))
+  if (input instanceof URL) return input
 
-vi.mock('#/lib/work-items/data', async (importOriginal) => {
-  const actual = await importOriginal<typeof workItems>()
+  return new URL(input, 'http://x')
+}
 
-  return {
-    ...actual,
-    useInboxPage: (tab: string, type?: string) => {
-      const seenKeys = new Set(seen)
-      const inTab = items.filter((item) => itemTab(item, seenKeys) === tab)
+function requestBody(init?: RequestInit) {
+  const body = z.string().safeParse(init?.body)
 
-      const visible = inTab.filter(
-        (item) => !type || workItemType(item.kind) === type,
-      )
-
-      const tabs = Object.fromEntries(
-        ['needs-action', 'following', 'done-today'].map((t) => [
-          t,
-          items.filter((item) => itemTab(item, seenKeys) === t).length,
-        ]),
-      )
-
-      const types = Object.fromEntries(
-        ['reviews', 'data', 'runs', 'materials', 'lab', 'admin'].map((t) => [
-          t,
-          inTab.filter((item) => workItemType(item.kind) === t).length,
-        ]),
-      )
-
-      return state.error
-        ? {
-            data: undefined,
-            isLoading: false,
-            isPending: false,
-            isError: true,
-            isFetching: false,
-            error: state.error,
-            refetch: vi.fn(),
-          }
-        : state.loading
-          ? {
-              data: undefined,
-              isLoading: true,
-              isPending: true,
-              isError: false,
-            }
-          : {
-              data: {
-                pages: [{ items: visible, total: visible.length, tabs, types }],
-              },
-              isLoading: false,
-              isPending: false,
-              isError: false,
-            }
-    },
-  }
-})
+  return z
+    .record(z.string(), z.json())
+    .parse(body.success ? JSON.parse(body.data) : {})
+}
 
 beforeEach(() => {
   navigate.mockImplementation(
-    (arg: { search?: (previous: InboxSearch) => InboxSearch }) => {
-      if (typeof arg.search === 'function') {
+    (arg: { to?: string; search?: (previous: InboxSearch) => InboxSearch }) => {
+      if (arg.to === '/inbox' && arg.search) {
         state.search = arg.search(state.search)
         listeners.forEach((listener) => listener())
       }
     },
   )
 })
+
+const locationRouter = createRouter({
+  routeTree: createRootRoute(),
+  history: createMemoryHistory({ initialEntries: ['/inbox'] }),
+})
+
+const inboxRouter = {
+  invalidate,
+  buildLocation: locationRouter.buildLocation,
+}
+
+function searchSubscribe(listener: () => void) {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function Harness() {
+  const search = useSyncExternalStore(searchSubscribe, () => state.search)
+
+  return (
+    <InboxPage
+      search={search}
+      navigate={navigate}
+      router={inboxRouter}
+      notificationSettingsLink={
+        <a href="/settings/account/notifications">Notification settings</a>
+      }
+    />
+  )
+}
+
+function renderInbox(workspace: WorkspaceNavigation | null = null) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+
+  if (!state.loading && !state.error) {
+    for (const tab of ['needs-action', 'following', 'done-today']) {
+      for (const type of [
+        undefined,
+        'reviews',
+        'data',
+        'runs',
+        'materials',
+        'lab',
+        'admin',
+      ]) {
+        const page = fetchState.pageBuilder.build({
+          p_tab: tab,
+          p_type: type ?? null,
+          p_offset: 0,
+        })
+
+        queryClient.setQueryData(['work-items', 'page', tab, type], {
+          pages: [{ ...page, items: page.items.map((row) => toWorkItem(row)) }],
+          pageParams: [0],
+        })
+      }
+    }
+  }
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ShortcutProvider definitions={[]}>
+        <WorkspaceNavigationContext value={workspace}>
+          <Harness />
+        </WorkspaceNavigationContext>
+      </ShortcutProvider>
+    </QueryClientProvider>,
+  )
+}
 
 const witnessItem: WorkItem = {
   kind: 'witness_requested',
@@ -220,27 +321,8 @@ afterEach(() => {
   state.search = {}
   seen.length = 0
   items.splice(2)
+  fetchState.rpcCalls.length = 0
 })
-
-function renderInbox(workspace: WorkspaceNavigation | null = null) {
-  const Inbox = Route.options.component
-
-  if (!Inbox) throw new Error('inbox route has no component')
-
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <ShortcutProvider definitions={[]}>
-        <WorkspaceNavigationContext value={workspace}>
-          <Inbox />
-        </WorkspaceNavigationContext>
-      </ShortcutProvider>
-    </QueryClientProvider>,
-  )
-}
 
 function currentRow() {
   return document.querySelector('li[aria-current]')
@@ -521,10 +603,12 @@ describe('Inbox list shortcuts (SHELL-03.3)', () => {
 })
 
 describe('Inbox failure and filter honesty (QA-013, QA-014, QA-015)', () => {
-  it('states a failed read instead of presenting it as an empty inbox', () => {
+  it('states a failed read instead of presenting it as an empty inbox', async () => {
     state.error = new Error('The work list is unavailable')
     const { getByRole, getByText, queryByText } = renderInbox()
-    expect(getByText('Couldn’t load your inbox')).toBeTruthy()
+    await waitFor(() =>
+      expect(getByText('Couldn’t load your inbox')).toBeTruthy(),
+    )
     expect(getByText('The work list is unavailable')).toBeTruthy()
     expect(queryByText('Nothing here')).toBeNull()
     expect(getByRole('button', { name: 'Try again' })).toBeTruthy()
@@ -679,13 +763,13 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
 
 describe('Inbox marking and empty state (QA3-inbox-1, QA3-inbox-2)', () => {
   it('marks only the rows the active filter shows', async () => {
-    const rpc = vi.mocked(notebookDataClient.rpc)
     const { getByRole } = renderInbox()
     fireEvent.click(getByRole('button', { name: /^Reviews 1$/ }))
     fireEvent.click(getByRole('button', { name: 'Mark all seen' }))
     await waitFor(() =>
-      expect(rpc).toHaveBeenCalledWith('mark_work_items_seen', {
-        p_item_keys: ['review_requested:record-1'],
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['review_requested:record-1'] },
       }),
     )
   })
@@ -727,23 +811,16 @@ describe('Inbox URL and tab keyboard (QA3-inbox-3, QA3-inbox-4)', () => {
         .getAttribute('aria-selected'),
     ).toBe('true')
     state.search = {}
-    const Inbox = Route.options.component!
-
-    view.rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <ShortcutProvider definitions={[]}>
-          <Inbox />
-        </ShortcutProvider>
-      </QueryClientProvider>,
-    )
+    cleanup()
+    const restored = renderInbox()
     expect(
-      view
+      restored
         .getByRole('tab', { name: /^Needs action/ })
         .getAttribute('aria-selected'),
     ).toBe('true')
-    expect(view.getByRole('button', { name: /First review/ })).toBeTruthy()
+    expect(restored.getByRole('button', { name: /First review/ })).toBeTruthy()
     expect(
-      view
+      restored
         .getByRole('button', { name: 'All types' })
         .getAttribute('aria-pressed'),
     ).toBe('true')
@@ -850,10 +927,10 @@ describe('Inbox bulk select (Phase 4)', () => {
     fireEvent.click(getByRole('checkbox', { name: 'Select Second review' }))
     fireEvent.click(getByRole('button', { name: 'Mark selected seen' }))
     await waitFor(() =>
-      expect(notebookDataClient.rpc).toHaveBeenCalledWith(
-        'mark_work_items_seen',
-        { p_item_keys: ['data_issue:record-2'] },
-      ),
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['data_issue:record-2'] },
+      }),
     )
   })
 
@@ -909,10 +986,10 @@ describe('Inbox repeats', () => {
     )
     fireEvent.click(getByRole('button', { name: 'Mark selected seen' }))
     await waitFor(() =>
-      expect(notebookDataClient.rpc).toHaveBeenCalledWith(
-        'mark_work_items_seen',
-        { p_item_keys: ['run_failed:run-2', 'run_failed:run-1'] },
-      ),
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['run_failed:run-2', 'run_failed:run-1'] },
+      }),
     )
   })
 })

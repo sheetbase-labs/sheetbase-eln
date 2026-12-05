@@ -14,7 +14,11 @@ import { AiExplainPanel } from '#/components/assist/ai-explain-panel'
 import { RichTextContent, isRichTextPayload, validateBlock } from '#/lib/blocks'
 import type { BlockValidationError, RichTextPayload } from '#/lib/blocks'
 import { summarizeBlockPayload } from '#/lib/blocks/registry'
-import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
+import {
+  formatNotebookDateTime,
+  notebookDataClient,
+  parseNotebookBlockPayload,
+} from '#/lib/notebook-data'
 import type {
   NotebookBlock,
   NotebookRecord,
@@ -216,6 +220,7 @@ export interface BlockEditorProps {
 }
 
 const pluginState = z.json()
+const payloadText = z.string().catch('')
 
 function PluginBlockEditor(props: BlockEditorProps) {
   const payload = props.block.payload
@@ -322,7 +327,7 @@ function useBlockAutosave<T extends object>(
 
   const saveAdapter = React.useCallback(
     async (value: T): Promise<SaveResult<T>> => {
-      const r = await save(z.record(z.string(), z.unknown()).parse(value))
+      const r = await save(parseNotebookBlockPayload(value))
 
       return {
         ...r,
@@ -1103,7 +1108,9 @@ function MetricEditor({
   const saveDraft = React.useCallback(
     async (payload: NotebookBlock['payload']) => {
       const result = await save(
-        metricPayloadFromDraft(metricDraft.parse(payload)),
+        parseNotebookBlockPayload(
+          metricPayloadFromDraft(metricDraft.parse(payload)),
+        ),
       )
 
       return result.serverValue === undefined
@@ -1919,7 +1926,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
   })
 
   if (pinned) {
-    const status = String(block.payload.approvalStatus)
+    const status = payloadText.parse(block.payload.approvalStatus)
 
     const statusVariant =
       status === 'Approved' ? 'add' : status === 'Rejected' ? 'del' : 'chg'
@@ -1929,12 +1936,12 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <p className="text-sm font-medium">
-              {String(block.payload.protocolTitle)}
+              {payloadText.parse(block.payload.protocolTitle)}
             </p>
             <p className="font-mono text-xs text-fg-muted">
               {t('notebook.blockEditor.identifierVersion', {
-                identifier: String(block.payload.protocolIdentifier),
-                version: String(block.payload.version),
+                identifier: payloadText.parse(block.payload.protocolIdentifier),
+                version: payloadText.parse(block.payload.version),
               })}
             </p>
           </div>
@@ -1944,7 +1951,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
           <Icon name="pin" className="size-3" />
           {t('notebook.blockEditor.pinnedNotebookdatetime', {
             notebookDateTime: formatNotebookDateTime(
-              String(block.payload.pinnedAt),
+              payloadText.parse(block.payload.pinnedAt),
               {
                 zone: true,
               },

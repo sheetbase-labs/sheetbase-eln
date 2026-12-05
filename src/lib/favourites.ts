@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
@@ -141,9 +142,15 @@ export function setFavourite(
       p_favourite: favourite,
     })
     .then((row) => {
-      if (typeof row === 'string') return row
+      const text = z.string().safeParse(row)
 
-      return row?.created_at ?? null
+      if (text.success) return text.data
+
+      const created = z
+        .object({ created_at: z.string().optional() })
+        .safeParse(row)
+
+      return created.success ? (created.data.created_at ?? null) : null
     })
 }
 
@@ -436,7 +443,9 @@ export interface SetFavouriteVariables {
 export function useSetFavourite(client: DataClient = notebookDataClient) {
   const queryClient = useQueryClient()
 
-  const router = useRouter({ warn: false })
+  // SAFETY: useRouter({ warn: false }) returns null outside a mounted router.
+  const router = useRouter({ warn: false }) as
+    { invalidate: () => Promise<void> } | undefined
 
   return useMutation({
     mutationFn: async ({

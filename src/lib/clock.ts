@@ -1,4 +1,10 @@
+import { z } from 'zod'
+
 declare const __SHEETBASE_NOW__: string | undefined
+
+const processSchema = z.object({
+  env: z.record(z.string(), z.string().optional()),
+})
 
 const PINNED = resolvePinnedNow()
 
@@ -12,19 +18,29 @@ function resolvePinnedNow(): Date | null {
 }
 
 function readPinnedValue(): string | null {
-  if (typeof process !== 'undefined') {
-    const environment = process.env.SHEETBASE_ENV
+  const runtime = processSchema.safeParse({
+    env: typeof process === 'undefined' ? {} : { ...process.env },
+  })
+
+  if (runtime.success) {
+    const environment = runtime.data.env.SHEETBASE_ENV
 
     if (environment === 'development' || environment === 'test') {
-      if (process.env.SHEETBASE_NOW) return process.env.SHEETBASE_NOW
+      const pinned = runtime.data.env.SHEETBASE_NOW
+
+      if (pinned) return pinned
     }
   }
 
-  if (typeof __SHEETBASE_NOW__ === 'string' && __SHEETBASE_NOW__) {
-    return __SHEETBASE_NOW__
-  }
+  return buildPinnedValue()
+}
 
-  return null
+function buildPinnedValue(): string | null {
+  try {
+    return __SHEETBASE_NOW__ ?? null
+  } catch {
+    return null
+  }
 }
 
 export function isClockPinned(): boolean {

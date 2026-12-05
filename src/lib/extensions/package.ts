@@ -311,10 +311,7 @@ export function buildPluginPackage(
 
   const provides = raw.provides
 
-  const contributions: Record<
-    string,
-    ReturnType<typeof toStored> | ReturnType<typeof toStoredHooks>
-  > = {}
+  const contributions: Record<string, PackageInputValue> = {}
 
   if (!isRecord(provides)) errors.push('provides must be an object')
   else {
@@ -340,7 +337,11 @@ export function buildPluginPackage(
 
       for (const entry of Array.isArray(provides[point]) ? provides[point] : [])
         if (isRecord(entry)) {
-          const where = `provides.${point}.${String(entry.id)}`
+          const id = z.string().safeParse(entry.id)
+
+          const where = `provides.${point}.${
+            id.success ? id.data : new String(entry.id).toString()
+          }`
 
           if (!HOOK_POINTS.includes(point)) {
             entryExists(entry.run, files, where, errors)
@@ -404,9 +405,16 @@ export function buildPluginPackage(
 
         const operation = z.string().safeParse(example.operation)
 
-        return operation.success
-          ? [{ ...example, operation: operation.data, input: example.input }]
-          : []
+        if (!operation.success) return []
+
+        const described: PluginExample = {
+          operation: operation.data,
+          input: example.input,
+        }
+
+        if (example.output !== undefined) described.output = example.output
+
+        return [described]
       })
 
       if (checked.length !== raw.examples.length)

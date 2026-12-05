@@ -178,18 +178,28 @@ export async function sweepEmbeddingsBatch(
       }
 
       const chunks = chunkDocument(row)
+
+      const batchStarts = Array.from(
+        { length: Math.ceil(chunks.length / EMBEDDING_BATCH) },
+        (_, index) => index * EMBEDDING_BATCH,
+      )
+
+      const embedded = await Promise.all(
+        batchStarts.map((start) => {
+          const part = chunks.slice(start, start + EMBEDDING_BATCH)
+
+          return embed(
+            use.profile,
+            use.apiKey,
+            part.map((chunk) => chunk.text),
+            options.deps,
+          )
+        }),
+      )
+
       const vectors: number[][] = []
 
-      for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH) {
-        const part = chunks.slice(i, i + EMBEDDING_BATCH)
-
-        const done = await embed(
-          use.profile,
-          use.apiKey,
-          part.map((chunk) => chunk.text),
-          options.deps,
-        )
-
+      for (const done of embedded) {
         vectors.push(...done.vectors)
         result.tokens += done.tokens
       }
@@ -351,9 +361,9 @@ export function startEmbeddingIndexer(): void {
         await conn.end()
       }
     })()
-      .catch((error: unknown) => {
+      .catch((cause: unknown) => {
         logger.warn('embedding sweep failed', {
-          error: error instanceof Error ? error.message : String(error),
+          error: cause instanceof Error ? cause.message : String(cause),
         })
       })
       .finally(() => {

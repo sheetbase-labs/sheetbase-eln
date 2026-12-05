@@ -67,7 +67,7 @@ function asRecord(value: FrozenJson | undefined): FrozenSheetState | null {
   return parsed.success ? parsed.data : null
 }
 
-export function formatFrozenCell(value: unknown): string {
+export function formatFrozenCell<Value>(value: Value): string {
   if (value === null || value === undefined) return ''
 
   const flag = booleanValue.safeParse(value)

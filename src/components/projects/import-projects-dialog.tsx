@@ -44,26 +44,28 @@ export function ImportProjectsDialog({
 
   const run = useMutation({
     mutationFn: async () => {
-      const failures: string[] = []
-      let made = 0
+      const results = await Promise.all(
+        importable.map(async (row) => {
+          if (!row.input) return null
 
-      for (const row of importable) {
-        if (!row.input) continue
+          try {
+            await createProject(row.input)
 
-        try {
-          await createProject(row.input)
-          made += 1
-        } catch (cause) {
-          failures.push(
-            t('projects.projectImport.failed', {
+            return null
+          } catch (cause) {
+            return t('projects.projectImport.failed', {
               title: row.title,
               reason: cause instanceof Error ? cause.message : '',
-            }),
-          )
-        }
-      }
+            })
+          }
+        }),
+      )
 
-      return { made, failures }
+      const failures = results.filter(
+        (failure): failure is string => failure !== null,
+      )
+
+      return { made: importable.length - failures.length, failures }
     },
     onSuccess: ({ made, failures }) => {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })

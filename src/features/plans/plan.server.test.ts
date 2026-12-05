@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import { testClient } from '#/lib/mcp/test-transport'
 import type { DataClient } from '#/lib/data-client'
 
+import type { ToolArguments } from '../define.server'
 import { PLAN_TOOL } from './plan'
 import {
   buildPlanProposal,
@@ -17,9 +19,11 @@ const WS = '44444444-4444-4444-8444-444444444444'
 function context(levels: Record<string, string> = {}): LabToolContext {
   const rpc = vi
     .fn<DataClient['rpc']>()
-    .mockImplementation(
-      async (_name, args) => levels[String(args.p_action_key)] ?? 'ask',
-    )
+    .mockImplementation(async (_name, args) => {
+      const key = z.string().safeParse(args.p_action_key)
+
+      return key.success ? (levels[key.data] ?? 'ask') : 'ask'
+    })
 
   const client = testClient({ rpc })
 
@@ -28,7 +32,13 @@ function context(levels: Record<string, string> = {}): LabToolContext {
 
 const base = { title: 'PicoGreen assay', summary: 'Set it up.' }
 
-const steps = [
+type PlanStepFixture = {
+  title: string
+  tool: string
+  arguments: ToolArguments
+}
+
+const steps: PlanStepFixture[] = [
   {
     title: 'Create the experiment',
     tool: 'sheetbase.planner.plan_experiment',
@@ -177,7 +187,7 @@ describe('plan card', () => {
   })
 
   it('refuses malformed input', async () => {
-    expect((await buildPlanProposal(null, context())).ok).toBe(false)
+    expect((await buildPlanProposal({}, context())).ok).toBe(false)
     expect(
       (await buildPlanProposal({ ...base, steps: [] }, context())).ok,
     ).toBe(false)

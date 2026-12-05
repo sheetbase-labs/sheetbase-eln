@@ -16,6 +16,7 @@ import type {
   UpdateAiSettingsInput,
   WorkspaceAiSettingsRow,
 } from './ai-settings'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import { logger, redact } from './logger'
 import { canManageSettings } from './settings-access'
 
@@ -104,7 +105,11 @@ async function buildView(
     ? toWorkspaceAiSettings(row)
     : defaultWorkspaceAiSettings()
 
-  const featureFlags = resolveAiFeatureFlags(row?.ai_feature_flags)
+  const storedFlags = pipelineJsonValueSchema.safeParse(row?.ai_feature_flags)
+
+  const featureFlags = resolveAiFeatureFlags(
+    storedFlags.success ? storedFlags.data : null,
+  )
 
   return {
     workspaceId: session.workspaceId,
@@ -176,17 +181,19 @@ export const updateAiSettingsFn = createServerFn({ method: 'POST' })
     const client = createServerDataClient(session.token)
     const before = await readRow(session.token, data.workspaceId)
 
-    const updated = await client.rpc<WorkspaceAiSettingsRow | null>(
-      'update_workspace_ai_settings',
-      {
-        p_workspace_id: data.workspaceId,
-        p_enabled: data.enabled,
-        p_provider_profile: data.providerProfile,
-        p_model: data.model,
-        p_cloud_egress_enabled: data.cloudEgressEnabled,
-        p_max_tokens: data.maxTokensPerCall,
-        p_max_cost: data.maxCostMicrousdPerCall,
-      },
+    const updated = await Promise.resolve(before).then(() =>
+      client.rpc<WorkspaceAiSettingsRow | null>(
+        'update_workspace_ai_settings',
+        {
+          p_workspace_id: data.workspaceId,
+          p_enabled: data.enabled,
+          p_provider_profile: data.providerProfile,
+          p_model: data.model,
+          p_cloud_egress_enabled: data.cloudEgressEnabled,
+          p_max_tokens: data.maxTokensPerCall,
+          p_max_cost: data.maxCostMicrousdPerCall,
+        },
+      ),
     )
 
     if (!updated || !updated.workspace_id) {

@@ -6,8 +6,6 @@ import { searchWithPlugins } from './plugin-search.server'
 
 const run = vi.hoisted(() => vi.fn())
 
-vi.mock('./data-runtime.server', () => ({ runExtensionSearch: run }))
-
 const install = {
   id: 'ext-1',
   workspace_id: 'w',
@@ -108,11 +106,15 @@ describe('searchWithPlugins with an indexed provider', () => {
       })
     const c = client()
 
-    const view = await searchWithPlugins(c, {
-      workspaceId: 'w',
-      actorUserId: 'u',
-      query: 'sub:c1ccccc1',
-    })
+    const view = await searchWithPlugins(
+      c,
+      {
+        workspaceId: 'w',
+        actorUserId: 'u',
+        query: 'sub:c1ccccc1',
+      },
+      { runSearch: run },
+    )
 
     expect(run.mock.calls[0][0]).toMatchObject({ documents: [], stage: 'plan' })
     expect(c.rpc).toHaveBeenCalledWith(
@@ -130,11 +132,15 @@ describe('searchWithPlugins with an indexed provider', () => {
   it('does not load every document up front', async () => {
     run.mockResolvedValueOnce({ hits: [], nearest: null })
     const c = client()
-    await searchWithPlugins(c, {
-      workspaceId: 'w',
-      actorUserId: 'u',
-      query: 'x',
-    })
+    await searchWithPlugins(
+      c,
+      {
+        workspaceId: 'w',
+        actorUserId: 'u',
+        query: 'x',
+      },
+      { runSearch: run },
+    )
     expect(
       c.list.mock.calls.filter(
         ([table, query]) =>
@@ -148,11 +154,15 @@ describe('searchWithPlugins with an indexed provider', () => {
   it('leaves an ordinary provider as it was: every document, one call', async () => {
     provider().indexed = false
     run.mockResolvedValueOnce({ hits: [], nearest: null })
-    await searchWithPlugins(client(), {
-      workspaceId: 'w',
-      actorUserId: 'u',
-      query: 'x',
-    })
+    await searchWithPlugins(
+      client(),
+      {
+        workspaceId: 'w',
+        actorUserId: 'u',
+        query: 'x',
+      },
+      { runSearch: run },
+    )
 
     const call: SearchCall = run.mock.calls[0][0]
 

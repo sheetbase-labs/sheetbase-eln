@@ -1,57 +1,23 @@
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
+import * as helpModule from '#/lib/help'
 
 import { Route } from './index'
 
-interface FileRouteOptions {
-  component?: React.ComponentType
-}
-
-interface HelpSearch {
-  topic?: string
-}
-
-interface HelpPayload {
-  release: {
-    version: string
-    build: string
-    released: string
-    validation: { tone: string; label: string; detail: string }
-    statement: string
-  }
-  support: {
-    hours: string
-    urgent: string
-    diagnostics: string[]
-    notIncluded: string
-    integrated: boolean
-  }
-}
-
-const help = vi.hoisted<{ value: HelpPayload | undefined }>(() => ({
+const help = vi.hoisted<{ value: helpModule.HelpData | undefined }>(() => ({
   value: undefined,
 }))
 
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    useSearch: (): HelpSearch => ({}),
-    useNavigate: () => vi.fn(),
-    options: config,
-  }),
-  redirect: (options: { to: string; search?: Record<string, string> }) =>
-    options,
-  Outlet: () => null,
-  Link: ({ children }: { children?: React.ReactNode }) => (
-    <a href="#">{children}</a>
-  ),
-}))
-
-vi.mock('#/lib/help', () => ({ useHelp: () => help.value }))
-
-function helpData(version: string): HelpPayload {
+function helpData(version: string): helpModule.HelpData {
   return {
     release: {
       version,
@@ -72,11 +38,18 @@ function helpData(version: string): HelpPayload {
 
 beforeEach(() => {
   help.value = helpData('3.4.0')
+  vi.spyOn(helpModule, 'useHelp').mockImplementation(() => {
+    const value = help.value
+
+    if (!value) throw new Error('help fixture required')
+
+    return value
+  })
 })
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 function renderHelp() {
@@ -84,18 +57,31 @@ function renderHelp() {
 
   if (!HelpCentre) throw new Error('the help route declares no component')
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/help/',
+    component: HelpCentre,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ['/help/'] }),
+  })
+
   return render(
     <ShortcutProvider definitions={[]}>
-      <HelpCentre />
+      <RouterProvider router={router} />
     </ShortcutProvider>,
   )
 }
 
 describe('help release list', () => {
-  it('marks only the release the deployment reports', () => {
+  it('marks only the release the deployment reports', async () => {
     renderHelp()
 
-    const running = screen.getAllByText('· running here')
+    const running = await screen.findAllByText('· running here')
     expect(running).toHaveLength(1)
     const entry = screen.getByText('Sheetbase 3.4.0').closest('article')
     expect(within(entry!).getByText('· running here')).toBeTruthy()

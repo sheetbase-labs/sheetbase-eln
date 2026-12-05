@@ -612,10 +612,10 @@ function AiBudget({
   onChange: (patch: Partial<FormState>) => void
   canManage: boolean
 }) {
-  const [tokens, setTokens] = useState(maxTokens)
+  const [draft, setDraft] = useState<{ tokens?: number; cost?: number }>({})
 
-  const [cost, setCost] = useState(maxCost)
-
+  const tokens = draft.tokens ?? maxTokens
+  const cost = draft.cost ?? maxCost
   const tokensOk = tokensValid(tokens)
   const costOk = costValid(cost)
 
@@ -636,7 +636,12 @@ function AiBudget({
             max={AI_SETTINGS_MAX_TOKENS_CEILING}
             step={1}
             value={Number.isFinite(tokens) ? tokens : ''}
-            onChange={(event) => setTokens(Number(event.target.value))}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                tokens: Number(event.target.value),
+              }))
+            }
             onBlur={() => {
               if (tokensOk && tokens !== maxTokens)
                 onChange({ maxTokensPerCall: tokens })
@@ -651,7 +656,9 @@ function AiBudget({
         >
           <DollarInput
             micro={maxCost}
-            onChange={setCost}
+            onChange={(next) =>
+              setDraft((current) => ({ ...current, cost: next }))
+            }
             onBlur={() => {
               if (costOk && cost !== maxCost)
                 onChange({ maxCostMicrousdPerCall: cost })

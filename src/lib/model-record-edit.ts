@@ -58,8 +58,8 @@ export function changedModelFieldValues(
   return Object.fromEntries(changes)
 }
 
-export function describeFieldEditError(error: unknown): string {
-  const parsed = z.object({ code: z.string() }).safeParse(error)
+export function describeFieldEditError(cause: unknown): string {
+  const parsed = z.object({ code: z.string() }).safeParse(cause)
   const code = parsed.success ? parsed.data.code : ''
 
   if (code === 'SB001')
@@ -70,5 +70,5 @@ export function describeFieldEditError(error: unknown): string {
 
   if (code === 'SB004') return 'This record is archived and cannot be edited.'
 
-  return error instanceof Error ? error.message : 'Could not save the changes.'
+  return cause instanceof Error ? cause.message : 'Could not save the changes.'
 }

@@ -113,27 +113,28 @@ export function ShortcutProvider({
     [allDefinitions],
   )
 
-  const pending = React.useRef<{ steps: string[]; index: number }>({
+  const pending = React.useRef<{
+    steps: string[]
+    index: number
+    expires: number
+  }>({
     steps: [],
     index: 0,
+    expires: 0,
   })
-
-  const timer = React.useRef<number | null>(null)
 
   React.useEffect(() => {
     if (!enabled) return
     const platform = currentPlatform()
 
     function clearPending() {
-      pending.current = { steps: [], index: 0 }
-
-      if (timer.current !== null) {
-        window.clearTimeout(timer.current)
-        timer.current = null
-      }
+      pending.current = { steps: [], index: 0, expires: 0 }
     }
 
     function onKeyDown(event: KeyboardEvent) {
+      if (pending.current.expires > 0 && Date.now() >= pending.current.expires)
+        clearPending()
+
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -201,7 +202,7 @@ export function ShortcutProvider({
           } else {
             pending.current.steps.push(event.key)
             pending.current.index += 1
-            timer.current = window.setTimeout(clearPending, SEQUENCE_TIMEOUT_MS)
+            pending.current.expires = Date.now() + SEQUENCE_TIMEOUT_MS
           }
 
           return
@@ -235,8 +236,11 @@ export function ShortcutProvider({
       if (starts.length > 0) {
         event.preventDefault()
         event.stopPropagation()
-        pending.current = { steps: [event.key], index: 1 }
-        timer.current = window.setTimeout(clearPending, SEQUENCE_TIMEOUT_MS)
+        pending.current = {
+          steps: [event.key],
+          index: 1,
+          expires: Date.now() + SEQUENCE_TIMEOUT_MS,
+        }
       }
     }
 

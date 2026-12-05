@@ -89,7 +89,7 @@ function statusOf(status: string): ProjectRow['status'] {
   }
 }
 
-export function toProjectRow(row: ProjectSummaryWire): ProjectRow {
+function toProjectRow(row: ProjectSummaryWire): ProjectRow {
   return {
     uuid: row.id,
     id: row.display_id ?? row.key,
@@ -309,7 +309,6 @@ function ProjectsIndexRoute() {
       setSearch={onSearchChange}
       onCreate={(input) => create.mutate(input)}
       creating={create.isPending}
-      createdProjectId={create.data?.id ?? null}
       createError={
         create.error instanceof DataClientError
           ? create.error.message

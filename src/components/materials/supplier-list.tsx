@@ -60,7 +60,7 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
       toast.success(t('spend.suppliers.setUpDone'))
     },
 
-    onError: (e: unknown) =>
+    onError: (e) =>
       toast.error(
         e instanceof Error && e.message
           ? e.message
@@ -119,7 +119,7 @@ export function SupplierListDialog({
       onOpenChange(false)
     },
 
-    onError: (e: unknown) =>
+    onError: (e) =>
       toast.error(
         e instanceof Error && e.message
           ? e.message

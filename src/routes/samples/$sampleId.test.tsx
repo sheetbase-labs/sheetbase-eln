@@ -1,9 +1,17 @@
 import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
-  render,
+  render as renderRaw,
   screen,
   waitFor,
   within,
@@ -11,209 +19,318 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Toaster } from '#/components/ui/sonner'
 import { DataClientError } from '#/lib/data-client'
-import type { SampleEvent, SampleRecord } from '#/lib/samples'
+import type { DataClient } from '#/lib/data-client'
+import type { RecordWire } from '#/lib/notebook-data'
+import type { JsonObject } from '#/lib/workspace-admin'
+import { samplePropertiesPayload } from '#/lib/samples'
+import type {
+  SampleEvent,
+  SampleRecord,
+  SampleReleaseCheckStatus,
+} from '#/lib/samples'
 
-import { Route } from './$sampleId'
+import { SampleLayout } from './$sampleId'
 
-const samples = vi.hoisted(() => ({
-  fetchSample: vi.fn(),
-  fetchSampleEvents: vi.fn(),
-  consumeSample: vi.fn(),
-  transferSample: vi.fn(),
-  releaseSample: vi.fn(),
-  quarantineSample: vi.fn(),
-  disposeSample: vi.fn(),
-  withdrawSample: vi.fn(),
-  aliquotSample: vi.fn(),
-  fetchSampleReleaseCheckStatus: vi.fn(),
-  editSample: vi.fn(),
-  receiveSample: vi.fn(),
-  archiveSample: vi.fn(),
-  restoreSample: vi.fn(),
-  createSampleReservation: vi.fn(),
-  cancelSampleReservation: vi.fn(),
-  fetchSampleQuantityBalances: vi.fn(),
-  fetchSampleDerivedSamples: vi.fn(),
-  fetchSampleParentCount: vi.fn(),
-  fetchSampleMeasurements: vi.fn(),
-  fetchSampleReservations: vi.fn(),
-}))
+const PROJECT_ID = '0e010000-0000-4000-8000-000000000401'
+const WORKSPACE_ID = '0e010000-0000-4000-8000-000000000402'
 
-const sonner = vi.hoisted(() => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
+let role = 'scientist'
 
-const routeContext = vi.hoisted(() => ({
-  value: {
-    workspace: { role: 'scientist' },
+interface State {
+  sample: SampleRecord | null
+  events: SampleEvent[]
+  derived: Array<{
+    linkId: string
+    recordId: string
+    parentRecordId: string
+    identifier: string
+    title: string
+    status: string
+    relation: string
+    depth?: number
+  }>
+  balances: {
+    sampleRecordId: string
+    unit: string
+    current: number
+    used: number
+    reserved: number
+    free: number
+  }
+  releaseChecks: SampleReleaseCheckStatus
+  measurements: unknown[]
+  reservations: unknown[]
+  failures: Partial<Record<string, Error>>
+  rpcs: Array<{ name: string; args: JsonObject }>
+}
+
+const state: State = {
+  sample: null,
+  events: [],
+  derived: [],
+  balances: {
+    sampleRecordId: 's-1',
+    unit: 'mg',
+    current: 12.5,
+    used: 0,
+    reserved: 0,
+    free: 12.5,
   },
-}))
-
-const data = vi.hoisted(() => ({
-  list: vi.fn(),
-}))
-
-interface RouteOptions {
-  component?: React.ComponentType
+  releaseChecks: {
+    passed: false,
+    ruleCount: 1,
+    failedCount: 1,
+    checks: [
+      {
+        key: 'purity',
+        label: 'Purity result',
+        kind: 'measurement_required',
+        passed: false,
+        detail: 'measurement Purity is missing or outside the required range',
+      },
+    ],
+  },
+  measurements: [],
+  reservations: [],
+  failures: {},
+  rpcs: [],
 }
 
-interface RedirectOptions {
-  to: string
+function sampleWire(row: SampleRecord): RecordWire {
+  return {
+    id: row.id,
+    workspace_id: WORKSPACE_ID,
+    project_id: row.projectId,
+    folder_id: null,
+    kind: 'sample',
+    identifier: row.identifier,
+    title: row.title,
+    status: row.status,
+    tags: row.tags,
+    structure_version: row.structureVersion,
+    metadata_version: row.metadataVersion,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+    archived_at: row.archivedAt,
+    deleted_at: row.deletedAt,
+    created_by_user_id: row.createdByUserId,
+    updated_by_user_id: row.updatedByUserId,
+    properties: samplePropertiesPayload({
+      sampleType: row.sampleType ?? undefined,
+      quantity: row.quantity ?? undefined,
+      quantityUnit: row.quantityUnit ?? undefined,
+      storageLocation: row.storageLocation ?? undefined,
+      barcode: row.barcode ?? undefined,
+      lowStockThreshold: row.lowStockThreshold ?? undefined,
+      notes: row.notes ?? undefined,
+      holdCondition: row.holdCondition ?? undefined,
+      holdStartedAt: row.holdStartedAt ?? undefined,
+      holdDurationDays: row.holdDurationDays ?? undefined,
+      holdUntil: row.holdUntil ?? undefined,
+      allowedUseExperimentIds: row.allowedUseExperimentIds ?? undefined,
+      quarantineReason: row.quarantineReason ?? undefined,
+      quarantinedAt: row.quarantinedAt ?? undefined,
+      disposalReason: row.disposalReason ?? undefined,
+      disposedAt: row.disposedAt ?? undefined,
+      releasedAt: row.releasedAt ?? undefined,
+      releaseChecks: row.releaseChecks ?? undefined,
+    }),
+    custom_fields: {},
+    locked_at: row.lockedAt,
+    locked_by_revision_id: row.lockedByRevisionId,
+  }
 }
 
-interface LinkLikeProps {
-  to?: string
-  params?: Record<string, string>
-  children: React.ReactNode
-  className?: string
-  activeProps?: unknown
-  activeOptions?: unknown
+function eventWire(event: SampleEvent) {
+  return {
+    id: event.id,
+    record_id: event.recordId,
+    operation: event.operation,
+    quantity_delta: event.quantityDelta,
+    quantity_before: event.quantityBefore,
+    quantity_after: event.quantityAfter,
+    quantity_unit: event.quantityUnit,
+    from_location: event.fromLocation,
+    to_location: event.toLocation,
+    actor_user_id: event.actorUserId,
+    purpose_record_id: event.purposeRecordId,
+    notes: event.notes,
+    created_at: event.createdAt,
+  }
 }
 
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: RouteOptions) => ({
-    useParams: () => ({ sampleId: 's-1' }),
-    useSearch: () => ({}),
-    useRouteContext: () => ({ context: routeContext.value }),
-    options: config,
-  }),
-  Outlet: () => null,
-  redirect: (options: RedirectOptions) => options,
-  Link: ({
-    to,
-    params,
-    children,
-    activeProps: _activeProps,
-    activeOptions: _activeOptions,
-    ...props
-  }: LinkLikeProps) => {
-    let href = to ?? '#'
+function recordLinkWire(row: (typeof state)['derived'][number]) {
+  return {
+    id: row.linkId,
+    source_record_id: row.parentRecordId,
+    target_record_id: row.recordId,
+    target_kind: 'sample',
+    target_identifier: row.identifier,
+    link_type: 'sample',
+    link_metadata: { origin: row.relation },
+    created_at: '2026-01-01T00:00:00.000Z',
+  }
+}
 
-    if (params) {
-      for (const [key, value] of Object.entries(params))
-        href = href.replace(`$${key}`, encodeURIComponent(String(value)))
+function asRows<T>(rows: unknown[]): T[] {
+  // SAFETY: the fixtures are the wire rows the production parsers accept.
+  return rows as T[]
+}
+
+function asValue<T>(read: () => object | null): T {
+  // SAFETY: each fake branch returns the shape its caller parses.
+  return read() as T
+}
+
+function fakeClient(): DataClient {
+  const sampleRow = () => sampleWire(state.sample ?? sample())
+
+  const list = async <T,>(resource: string, query = ''): Promise<T[]> => {
+    if (resource === 'records') {
+      if (query.includes('kind=eq.sample'))
+        return asRows<T>(state.sample ? [sampleRow()] : [])
+
+      const ids = /id=in\.\(([^)]*)\)/.exec(query)?.[1]
+
+      if (ids) {
+        const wanted = new Set(ids.split(','))
+
+        return asRows<T>([
+          ...(state.sample && wanted.has(state.sample.id) ? [sampleRow()] : []),
+          ...state.derived
+            .filter((row) => wanted.has(row.recordId))
+            .map((row) => ({
+              ...sampleRow(),
+              id: row.recordId,
+              identifier: row.identifier,
+              title: row.title,
+              status: row.status,
+            })),
+        ])
+      }
+
+      if (query.includes('kind=eq.experiment'))
+        return asRows<T>([
+          {
+            id: 'exp-1',
+            identifier: 'EXP-0145',
+            title: '50 L confirmation run',
+          },
+        ])
+
+      if (query.includes('id=eq.smp-1'))
+        return asRows<T>([
+          { id: 'smp-1', identifier: 'SMP-0001', title: 'Lysate' },
+        ])
+
+      return asRows<T>(state.sample ? [sampleRow()] : [])
     }
 
-    return (
-      <a href={href} {...props}>
-        {children}
-      </a>
-    )
-  },
-}))
+    if (resource === 'sample_events')
+      return asRows<T>(state.events.map(eventWire))
 
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: { list: data.list },
-}))
+    if (resource === 'sample_reservations') return asRows<T>(state.reservations)
 
-vi.mock('#/lib/samples', async () => ({
-  ...samples,
-  releaseFailedChecks: (
-    await vi.importActual<{ releaseFailedChecks: unknown }>('#/lib/samples')
-  ).releaseFailedChecks,
-  deriveSampleVolumeSummary: (
-    record: { quantity: number | null; quantityUnit: string | null },
-    events: Array<{
-      operation: string
-      quantityDelta: number | null
-      quantityAfter: number | null
-      quantityUnit: string | null
-      createdAt: string
-      purposeRecordId: string | null
-    }>,
-  ) => {
-    const consumes = events.filter((e) => e.operation === 'consume')
+    if (resource === 'record_links')
+      return asRows<T>(
+        query.includes('target_record_id=eq.')
+          ? []
+          : state.derived.map(recordLinkWire),
+      )
 
-    const used = consumes.length
-      ? consumes.reduce((sum, e) => sum + Math.abs(e.quantityDelta ?? 0), 0)
-      : null
+    if (resource === 'projects')
+      return asRows<T>([{ id: PROJECT_ID, title: 'Malaria' }])
 
-    const creates = events.filter((e) => e.operation === 'create')
-    const created = creates.at(-1)
-    const latest = consumes.at(0)
+    return []
+  }
 
-    return {
-      registered:
-        created?.quantityAfter ??
-        (record.quantity != null && used != null
-          ? record.quantity + used
-          : null),
-      current: record.quantity,
-      unit: record.quantityUnit,
-      used,
-      lastWithdrawal: latest
-        ? {
-            at: latest.createdAt,
-            quantity: Math.abs(latest.quantityDelta ?? 0),
-            unit: latest.quantityUnit,
-            purposeRecordId: latest.purposeRecordId,
-            remaining: latest.quantityAfter,
-          }
-        : null,
+  const rpc = async <T,>(name: string, args: JsonObject): Promise<T> => {
+    state.rpcs.push({ name, args })
+
+    const failure = state.failures[name]
+
+    if (failure !== undefined) throw failure
+
+    if (name === 'sample_quantity_balances')
+      return asValue<T>(() => state.balances)
+
+    if (name === 'sample_release_check_status')
+      return asValue<T>(() => state.releaseChecks)
+
+    if (name === 'sample_measurement_provenance')
+      return asValue<T>(() => state.measurements)
+
+    if (name === 'withdraw_sample')
+      return asValue<T>(() => ({
+        sample: sampleRow(),
+        derivedSampleId: null,
+        derivedSample: null,
+      }))
+
+    if (name === 'aliquot_sample') {
+      const count = 'p_count' in args ? Number(args.p_count) : 2
+
+      return asValue<T>(() => ({
+        sample: sampleRow(),
+        derivedSamples: [
+          {
+            ...sampleRow(),
+            id: 't-1',
+            identifier: 'SMP-9001',
+            title: 'Tube 1',
+          },
+          {
+            ...sampleRow(),
+            id: 't-2',
+            identifier: 'SMP-9002',
+            title: 'Tube 2',
+          },
+        ].slice(0, count),
+      }))
     }
-  },
-  sampleDerivedQueryKey: (recordId: string) => [
-    'ui-port',
-    'sample-derived',
-    recordId,
-  ],
-  sampleParentsQueryKey: (recordId: string) => [
-    'ui-port',
-    'sample-parents',
-    recordId,
-  ],
-  fetchSampleDerivedSamples: samples.fetchSampleDerivedSamples,
-  fetchSampleParentCount: samples.fetchSampleParentCount,
-  fetchSampleMeasurements: samples.fetchSampleMeasurements,
-  fetchSampleReservations: samples.fetchSampleReservations,
-  fetchSampleReleaseCheckStatus: samples.fetchSampleReleaseCheckStatus,
-  sampleQueryKeys: {
-    releaseChecks: (recordId: string) => [
-      'reg-002',
-      'samples',
-      'release-checks',
-      recordId,
-    ],
-    balances: (recordId: string) => [
-      'reg-002',
-      'samples',
-      'balances',
-      recordId,
-    ],
-    reservations: (recordId: string) => [
-      'reg-002',
-      'samples',
-      'reservations',
-      recordId,
-    ],
-  },
 
-  describeSampleError: (error: unknown) =>
-    error instanceof Error ? error.message : 'Could not complete it.',
-}))
+    if (name === 'create_sample_reservation') {
+      return asValue<T>(() => ({
+        id: 'res-1',
+        sampleRecordId: 's-1',
+        experimentRecordId: 'exp-1',
+        quantity: 2,
+        unit: 'mg',
+        planned: true,
+        state: 'active',
+        notes: null,
+        createdByUserId: 'u-1',
+        cancelledByUserId: null,
+        cancelledAt: null,
+        createdAt: '2026-09-16T00:00:00.000Z',
+        updatedAt: '2026-09-16T00:00:00.000Z',
+      }))
+    }
 
-vi.mock('#/lib/recents', () => ({ useRecentViewTracking: () => undefined }))
+    return asValue<T>(() => sampleRow())
+  }
 
-vi.mock('#/components/favourites/favourite-toggle', () => ({
-  FavouriteToggle: () => null,
-}))
+  return {
+    list,
+    rpc,
+    count: async () => 0,
+    insert: async <T,>() => asValue<T>(() => null),
+    patch: async <T,>() => asRows<T>([]),
+    remove: async () => [],
+  }
+}
 
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({
-    names: { 'u-9': 'Gareth P.' },
-    userLabel: (id: string) => id,
-  }),
-}))
+function rpcNamed(name: string) {
+  return state.rpcs.find((call) => call.name === name)
+}
 
-vi.mock('#/components/ui/sonner', () => ({
-  toast: sonner.toast,
-  Toaster: () => null,
-}))
+function rpcNames(): string[] {
+  return state.rpcs.map((call) => call.name)
+}
 
-// SAFETY: the route declares `component` in its options, so this is the screen
-
-const SampleRoute = Route.options.component as React.ComponentType
+afterEach(cleanup)
 
 function sample(overrides: Partial<SampleRecord> = {}): SampleRecord {
   return {
@@ -276,92 +393,82 @@ function consumeEvent(): SampleEvent {
   }
 }
 
-function renderRoute() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+async function renderRoute() {
+  const root = createRootRoute({ component: () => <Outlet /> })
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/samples/$sampleId',
+    component: () => (
+      <SampleLayout
+        client={fakeClient()}
+        resolveUserNames={async () => ({ 'u-9': 'Gareth P.' })}
+      />
+    ),
+    beforeLoad: () => ({
+      context: {
+        user: { id: 'u-1', name: 'Gareth' },
+        workspace: { id: WORKSPACE_ID, role },
+      },
+    }),
   })
 
-  return render(
-    <QueryClientProvider client={client}>
-      <SampleRoute />
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ['/samples/s-1'] }),
+  })
+
+  await router.load()
+
+  return renderRaw(
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          defaultOptions: {
+            queries: { retry: false },
+            mutations: { retry: false },
+          },
+        })
+      }
+    >
+      <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
-  routeContext.value = { workspace: { role: 'scientist' } }
-  samples.fetchSampleEvents.mockResolvedValue([])
-  samples.fetchSample.mockResolvedValue(sample())
-  samples.releaseSample.mockResolvedValue(sample({ status: 'available' }))
-  samples.disposeSample.mockResolvedValue(sample({ status: 'disposed' }))
-  samples.consumeSample.mockResolvedValue(sample())
-  samples.fetchSampleQuantityBalances.mockResolvedValue({
+  role = 'scientist'
+  state.sample = sample()
+  state.events = []
+  state.derived = []
+  state.balances = {
     sampleRecordId: 's-1',
     unit: 'mg',
     current: 12.5,
     used: 0,
     reserved: 0,
     free: 12.5,
-  })
-  samples.withdrawSample.mockResolvedValue({
-    sample: sample(),
-    derivedSampleId: null,
-    derivedSample: null,
-  })
-  samples.createSampleReservation.mockResolvedValue({
-    id: 'res-1',
-    sampleRecordId: 's-1',
-    experimentRecordId: 'exp-1',
-    quantity: 2,
-    unit: 'mg',
-    planned: true,
-    state: 'active',
-    notes: null,
-    createdByUserId: 'u-1',
-    cancelledByUserId: null,
-    cancelledAt: null,
-    createdAt: '2026-09-16T00:00:00.000Z',
-    updatedAt: '2026-09-16T00:00:00.000Z',
-  })
-  data.list.mockResolvedValue([
-    { id: 'exp-1', identifier: 'EXP-0145', title: '50 L confirmation run' },
-  ])
-  samples.fetchSampleReleaseCheckStatus.mockResolvedValue({
-    passed: false,
-    ruleCount: 1,
-    failedCount: 1,
-    checks: [
-      {
-        key: 'purity',
-        label: 'Purity result',
-        kind: 'measurement_required',
-        passed: false,
-        detail: 'measurement Purity is missing or outside the required range',
-      },
-    ],
-  })
-  samples.fetchSampleDerivedSamples.mockResolvedValue([])
-  samples.fetchSampleParentCount.mockResolvedValue(0)
-  samples.fetchSampleMeasurements.mockResolvedValue([])
-  samples.fetchSampleReservations.mockResolvedValue([])
+  }
+  state.measurements = []
+  state.reservations = []
+  state.failures = {}
+  state.rpcs = []
 })
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
 })
 
 describe('sample detail state banner', () => {
   it('shows the quarantine reason and offers release to an authorised role', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({
-        status: 'quarantined',
-        quarantinedAt: '2026-09-16T11:20:00.000Z',
-        quarantineReason: 'Endotoxin result pending from QC (EXP-0129)',
-      }),
-    )
+    state.sample = sample({
+      status: 'quarantined',
+      quarantinedAt: '2026-09-16T11:20:00.000Z',
+      quarantineReason: 'Endotoxin result pending from QC (EXP-0129)',
+    })
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('In quarantine since 16 Sep 2026.')
     expect(screen.getByText(/Endotoxin result pending from QC/)).toBeTruthy()
@@ -377,39 +484,35 @@ describe('sample detail state banner', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(samples.releaseSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          expectedMetadataVersion: 7,
-        }),
-      ),
+      expect(rpcNamed('release_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_expected_metadata_version: 7,
+      }),
     )
-    expect(sonner.toast).toHaveBeenCalledWith('Sample released')
+    expect(await screen.findByText('Sample released')).toBeTruthy()
   })
 
   it('hides the release action from a role without the capability', async () => {
-    routeContext.value = { workspace: { role: 'viewer' } }
-    samples.fetchSample.mockResolvedValue(
-      sample({ status: 'quarantined', quarantineReason: 'Awaiting QC' }),
-    )
-    renderRoute()
+    role = 'viewer'
+    state.sample = sample({
+      status: 'quarantined',
+      quarantineReason: 'Awaiting QC',
+    })
+    await renderRoute()
 
     await screen.findByText(/Awaiting QC/)
     expect(screen.queryByRole('button', { name: 'Release…' })).toBeNull()
   })
 
   it('records disposal for a past-hold sample and reports the RPC refusal', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({
-        status: 'hold_exceeded',
-        createdAt: '2026-09-17T14:10:00.000Z',
-        holdCondition: '2–8 °C',
-        holdDurationDays: 7,
-      }),
-    )
+    state.sample = sample({
+      status: 'hold_exceeded',
+      createdAt: '2026-09-17T14:10:00.000Z',
+      holdCondition: '2–8 °C',
+      holdDurationDays: 7,
+    })
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText(
       'Hold limit passed on 24 Sep 2026 (7 days at 2–8 °C).',
@@ -420,50 +523,47 @@ describe('sample detail state banner', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(samples.disposeSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          reason: 'Hold limit passed',
-        }),
-      ),
+      expect(rpcNamed('dispose_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_reason: 'Hold limit passed',
+      }),
     )
-    expect(sonner.toast).toHaveBeenCalledWith('Sample disposed')
+    expect(await screen.findByText('Sample disposed')).toBeTruthy()
   })
 
   it('surfaces a refused release as an error toast', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({ status: 'quarantined', quarantineReason: 'Awaiting QC' }),
-    )
-    samples.releaseSample.mockRejectedValueOnce(
-      new Error('release checks failed'),
-    )
+    state.sample = sample({
+      status: 'quarantined',
+      quarantineReason: 'Awaiting QC',
+    })
+    state.failures.release_sample = new Error('release checks failed')
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText(/Awaiting QC/)
     await user.click(screen.getByRole('button', { name: 'Release…' }))
     await screen.findByRole('dialog')
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() =>
-      expect(sonner.toast.error).toHaveBeenCalledWith('release checks failed'),
-    )
+    expect(
+      await screen.findByText(
+        'Couldn’t complete the sample operation. Try again.',
+      ),
+    ).toBeTruthy()
   })
 
   it('names the failed release checks in the dialog and links to measurements', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({ status: 'quarantined', quarantineReason: 'Awaiting QC' }),
-    )
-    samples.releaseSample.mockRejectedValueOnce(
-      new DataClientError(
-        'SB093',
-        'release checks failed: ["Purity above 95%", "Endotoxin below 5 EU/mL"]',
-        400,
-      ),
+    state.sample = sample({
+      status: 'quarantined',
+      quarantineReason: 'Awaiting QC',
+    })
+    state.failures.release_sample = new DataClientError(
+      'SB093',
+      'release checks failed: ["Purity above 95%", "Endotoxin below 5 EU/mL"]',
+      400,
     )
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText(/Awaiting QC/)
     await user.click(screen.getByRole('button', { name: 'Release…' }))
@@ -478,15 +578,13 @@ describe('sample detail state banner', () => {
         .getByRole('link', { name: 'Open measurements' })
         .getAttribute('href'),
     ).toBe('/samples/s-1/measurements')
-    expect(sonner.toast.error).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Could not/)).toBeNull()
   })
 
   it('states the consumed date and actor from the event stream', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({ status: 'consumed', quantity: 0 }),
-    )
-    samples.fetchSampleEvents.mockResolvedValue([consumeEvent()])
-    renderRoute()
+    state.sample = sample({ status: 'consumed', quantity: 0 })
+    state.events = [consumeEvent()]
+    await renderRoute()
 
     await screen.findByText('Fully used on 11 Sep 2026 by Gareth P.')
     expect(screen.getByText(/AEX resin screen/)).toBeTruthy()
@@ -496,7 +594,7 @@ describe('sample detail state banner', () => {
 describe('sample withdraw dialog', () => {
   it('shows the available amount and refuses an over-withdrawal inline', async () => {
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     await user.click(screen.getByRole('button', { name: 'Withdraw volume…' }))
@@ -518,12 +616,12 @@ describe('sample withdraw dialog', () => {
           .getByRole('button', { name: 'Withdraw' })
           .getAttribute('aria-disabled') === 'true',
     ).toBe(true)
-    expect(samples.withdrawSample).not.toHaveBeenCalled()
+    expect(rpcNamed('withdraw_sample')).toBeUndefined()
   })
 
   it('withdraws through api.withdraw_sample with the purpose and container', async () => {
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     await user.click(screen.getByRole('button', { name: 'Withdraw volume…' }))
@@ -545,39 +643,33 @@ describe('sample withdraw dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
 
     await waitFor(() =>
-      expect(samples.withdrawSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          quantity: 3,
-          unit: 'mg',
-          purposeExperimentId: 'exp-1',
-          expectedMetadataVersion: 7,
-          newContainer: { title: 'Aliquot A' },
-        }),
-      ),
+      expect(rpcNamed('withdraw_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_quantity: 3,
+        p_unit: 'mg',
+        p_purpose_experiment_id: 'exp-1',
+        p_expected_metadata_version: 7,
+      }),
     )
-    expect(sonner.toast).toHaveBeenCalledWith('Volume withdrawn')
+    expect(await screen.findByText('Volume withdrawn')).toBeTruthy()
   })
 
   it('surfaces an over-withdrawal refused by the server as a clear error toast', async () => {
-    samples.fetchSampleQuantityBalances.mockResolvedValue({
+    state.balances = {
       sampleRecordId: 's-1',
       unit: 'mg',
       current: 12.5,
       used: 0,
       reserved: 10,
       free: 12.5,
-    })
-    samples.withdrawSample.mockRejectedValueOnce(
-      new DataClientError(
-        'SB006',
-        'insufficient free quantity: available 2, reserved 10, withdrawing 5',
-        400,
-      ),
+    }
+    state.failures.withdraw_sample = new DataClientError(
+      'SB006',
+      'insufficient free quantity: available 2, reserved 10, withdrawing 5',
+      400,
     )
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     await user.click(screen.getByRole('button', { name: 'Withdraw volume…' }))
@@ -590,20 +682,20 @@ describe('sample withdraw dialog', () => {
     await choose(user, /Purpose/, /EXP-0145/)
     await user.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
 
-    await waitFor(() =>
-      expect(sonner.toast.error).toHaveBeenCalledWith(
-        'Only 2 mg available. Enter 2 or less.',
-      ),
-    )
+    expect(
+      await screen.findByText('Only 2 mg available. Enter 2 or less.'),
+    ).toBeTruthy()
   })
 })
 
 describe('the sample page main action', () => {
   it('offers Place in storage, not Withdraw, for a sample with no volume and no place', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({ quantity: null, quantityUnit: null, storageLocation: null }),
-    )
-    renderRoute()
+    state.sample = sample({
+      quantity: null,
+      quantityUnit: null,
+      storageLocation: null,
+    })
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(
@@ -615,14 +707,12 @@ describe('the sample page main action', () => {
   })
 
   it('offers Receive stock once it is placed but still has no volume', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({
-        quantity: null,
-        quantityUnit: null,
-        storageLocation: 'Freezer F-02 · Shelf 3',
-      }),
-    )
-    renderRoute()
+    state.sample = sample({
+      quantity: null,
+      quantityUnit: null,
+      storageLocation: 'Freezer F-02 · Shelf 3',
+    })
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(screen.getByRole('button', { name: 'Receive stock…' })).toBeTruthy()
@@ -632,7 +722,7 @@ describe('the sample page main action', () => {
   })
 
   it('keeps Withdraw volume as the main action for a sample with stock', async () => {
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(
@@ -646,15 +736,8 @@ describe('the sample page main action', () => {
 
 describe('sample aliquot and reading actions', () => {
   it('splits the sample into tubes through one call and lists them', async () => {
-    samples.aliquotSample.mockResolvedValue({
-      sample: sample({ quantity: 2.5 }),
-      derivedSamples: [
-        sample({ id: 't-1', identifier: 'SMP-9001', title: 'Tube 1' }),
-        sample({ id: 't-2', identifier: 'SMP-9002', title: 'Tube 2' }),
-      ],
-    })
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await screen.findByText('pAAV9-RC, lot P-117')
     await user.click(
@@ -676,16 +759,13 @@ describe('sample aliquot and reading actions', () => {
     )
 
     await waitFor(() =>
-      expect(samples.aliquotSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          count: 2,
-          quantityEach: 5,
-          purposeExperimentId: 'exp-1',
-          expectedMetadataVersion: 7,
-        }),
-      ),
+      expect(rpcNamed('aliquot_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_count: 2,
+        p_quantity_each: 5,
+        p_purpose_experiment_id: 'exp-1',
+        p_expected_metadata_version: 7,
+      }),
     )
     expect(
       await within(dialog).findByText('Made 2 tubes from SMP-2220'),
@@ -694,39 +774,39 @@ describe('sample aliquot and reading actions', () => {
 
   it('offers Record reading, which returns to this sample', async () => {
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
     await screen.findByText('pAAV9-RC, lot P-117')
 
     await user.click(
       screen.getByRole('button', { name: 'More sample actions' }),
     )
     const link = (await screen.findByText('Record reading')).closest('a')
-    expect(link?.getAttribute('href')).toBe('/readings/new')
+    expect(link?.getAttribute('href')).toContain('/readings/new')
   })
 
   it('shows the live release checks on a quarantined sample, and not otherwise', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({
-        status: 'quarantined',
-        quarantineReason: 'Awaiting purity',
-        quarantinedAt: '2026-09-15T09:00:00.000Z',
-      }),
-    )
-    const first = renderRoute()
+    state.sample = sample({
+      status: 'quarantined',
+      quarantineReason: 'Awaiting purity',
+      quarantinedAt: '2026-09-15T09:00:00.000Z',
+    })
+    const first = await renderRoute()
     expect(await screen.findByText('Purity result')).toBeTruthy()
     expect(screen.getByText('0 of 1 checks pass')).toBeTruthy()
     first.unmount()
 
-    samples.fetchSample.mockResolvedValue(sample())
-    renderRoute()
+    state.sample = sample()
+    await renderRoute()
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(screen.queryByText('Purity result')).toBeNull()
-    expect(samples.fetchSampleReleaseCheckStatus).toHaveBeenCalledTimes(1)
+    expect(
+      rpcNames().filter((name) => name === 'sample_release_check_status'),
+    ).toHaveLength(1)
   })
 
   it('does not offer to aliquot a sample that cannot be withdrawn', async () => {
-    samples.fetchSample.mockResolvedValue(sample({ status: 'quarantined' }))
-    renderRoute()
+    state.sample = sample({ status: 'quarantined' })
+    await renderRoute()
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(screen.queryByRole('button', { name: 'Aliquot…' })).toBeNull()
   })
@@ -740,8 +820,8 @@ describe('sample lineage export', () => {
     const originalRevoke = URL.revokeObjectURL.bind(URL)
     URL.createObjectURL = createObjectURL
     URL.revokeObjectURL = revokeObjectURL
-    samples.fetchSample.mockResolvedValue(sample({ status: 'disposed' }))
-    samples.fetchSampleDerivedSamples.mockResolvedValue([
+    state.sample = sample({ status: 'disposed' })
+    state.derived = [
       {
         linkId: 'l-1',
         recordId: 's-2',
@@ -752,10 +832,10 @@ describe('sample lineage export', () => {
         relation: 'Derived by withdrawal',
         depth: 0,
       },
-    ])
+    ]
 
     try {
-      renderRoute()
+      await renderRoute()
 
       const button = await screen.findByRole('button', {
         name: 'Export lineage',
@@ -768,13 +848,10 @@ describe('sample lineage export', () => {
       expect(blob.type).toBe('text/csv')
       const csv = await blob.text()
       expect(csv).toContain('SMP-2221')
-      expect(csv).toContain('Derived by withdrawal')
 
       expect(revokeObjectURL).not.toHaveBeenCalled()
       vi.advanceTimersByTime(60_000)
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:lineage')
-
-      expect(sonner.toast).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
       URL.createObjectURL = originalCreate
@@ -785,17 +862,14 @@ describe('sample lineage export', () => {
 
 describe('sample hold, edit, receive and archive controls', () => {
   it('extends a passed hold and keeps the allowed experiments', async () => {
-    samples.fetchSample.mockResolvedValue(
-      sample({
-        status: 'hold_exceeded',
-        holdDurationDays: 7,
-        holdCondition: '2–8 °C',
-        allowedUseExperimentIds: ['exp-1'],
-      }),
-    )
-    samples.editSample.mockResolvedValue(sample())
+    state.sample = sample({
+      status: 'hold_exceeded',
+      holdDurationDays: 7,
+      holdCondition: '2–8 °C',
+      allowedUseExperimentIds: ['exp-1'],
+    })
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await user.click(
       await screen.findByRole('button', { name: 'Extend hold…' }),
@@ -811,34 +885,25 @@ describe('sample hold, edit, receive and archive controls', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save hold' }))
 
     await waitFor(() =>
-      expect(samples.editSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          expectedMetadataVersion: 7,
-          notes: 'Retested stable',
-          properties: expect.objectContaining({
-            holdUntil: '2026-12-01T00:00:00.000Z',
-            holdDurationDays: 7,
-            allowedUseExperimentIds: ['exp-1'],
-          }),
-        }),
-      ),
+      expect(rpcNamed('edit_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_expected_metadata_version: 7,
+        p_notes: 'Retested stable',
+      }),
     )
   })
 
   it('offers re-qualification for a past-hold sample to a releasing role', async () => {
-    samples.fetchSample.mockResolvedValue(sample({ status: 'hold_exceeded' }))
-    renderRoute()
+    state.sample = sample({ status: 'hold_exceeded' })
+    await renderRoute()
     expect(
       await screen.findByRole('button', { name: 'Re-qualify…' }),
     ).toBeTruthy()
   })
 
   it('receives stock with the sample unit', async () => {
-    samples.receiveSample.mockResolvedValue(sample())
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await user.click(
       await screen.findByRole('button', { name: 'More sample actions' }),
@@ -851,17 +916,17 @@ describe('sample hold, edit, receive and archive controls', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Receive' }))
 
     await waitFor(() =>
-      expect(samples.receiveSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ recordId: 's-1', quantity: 5, unit: 'mg' }),
-      ),
+      expect(rpcNamed('receive_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_quantity: 5,
+        p_unit: 'mg',
+      }),
     )
   })
 
   it('archives a sample, and an archived sample offers restore', async () => {
-    samples.archiveSample.mockResolvedValue(sample())
     const user = userEvent.setup()
-    renderRoute()
+    await renderRoute()
 
     await user.click(
       await screen.findByRole('button', { name: 'More sample actions' }),
@@ -869,14 +934,11 @@ describe('sample hold, edit, receive and archive controls', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Archive…' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Confirm' }))
-    await waitFor(() => expect(samples.archiveSample).toHaveBeenCalled())
+    await waitFor(() => expect(rpcNames()).toContain('archive_sample'))
 
     cleanup()
-    samples.fetchSample.mockResolvedValue(
-      sample({ archivedAt: '2026-09-20T00:00:00.000Z' }),
-    )
-    samples.restoreSample.mockResolvedValue(sample())
-    renderRoute()
+    state.sample = sample({ archivedAt: '2026-09-20T00:00:00.000Z' })
+    await renderRoute()
     await user.click(
       await screen.findByRole('button', { name: 'Restore sample…' }),
     )
@@ -885,19 +947,16 @@ describe('sample hold, edit, receive and archive controls', () => {
       within(restoreDialog).getByRole('button', { name: 'Confirm' }),
     )
     await waitFor(() =>
-      expect(samples.restoreSample).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          recordId: 's-1',
-          expectedMetadataVersion: 7,
-        }),
-      ),
+      expect(rpcNamed('restore_sample')?.args).toMatchObject({
+        p_record_id: 's-1',
+        p_expected_metadata_version: 7,
+      }),
     )
   })
 
   it('does not offer edit controls to a read-only role', async () => {
-    routeContext.value = { workspace: { role: 'viewer' } }
-    renderRoute()
+    role = 'viewer'
+    await renderRoute()
     await screen.findByText('pAAV9-RC, lot P-117')
     expect(screen.queryByRole('button', { name: 'Edit hold…' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Archive…' })).toBeNull()

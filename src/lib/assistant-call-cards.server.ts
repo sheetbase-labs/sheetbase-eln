@@ -29,7 +29,7 @@ export interface CardSpec<
   schema: z.ZodType
 
   build: (
-    args: unknown,
+    args: Record<string, z.core.util.JSONType>,
     context: LabToolContext,
   ) => Promise<(CardBuilt & CardWords) | string>
 }
@@ -109,7 +109,7 @@ export async function buildCard<TTool extends string, TKind extends string>(
   specs: readonly CardSpec<TTool, TKind>[],
   name: string,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<CardOutcome<TTool, TKind>> {
   const spec = specs.find((candidate) => candidate.tool === name)

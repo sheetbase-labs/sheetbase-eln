@@ -48,7 +48,7 @@ const persistedFieldJsonSchema: z.ZodType<PersistedFieldJson> = z.lazy(() =>
   ]),
 )
 
-const persistedFieldJsonObjectSchema = z.record(
+export const persistedFieldJsonObjectSchema = z.record(
   z.string(),
   persistedFieldJsonSchema,
 )
@@ -60,7 +60,7 @@ export interface FieldValidation {
   maxLength?: number
   pattern?: string
 
-  extensions?: Record<string, unknown>
+  extensions?: Record<string, PersistedFieldJson>
 }
 
 export interface FieldOption {
@@ -172,8 +172,8 @@ function persistedStrings(
   return parsed.success ? parsed.data : null
 }
 
-export function fieldQuantityFromPersistedUnit(
-  value: unknown,
+export function fieldQuantityFromPersistedUnit<Value>(
+  value: Value,
 ): FieldQuantityDefinition | null {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
 
@@ -216,7 +216,7 @@ export function fieldQuantityFromPersistedUnit(
   return quantity
 }
 
-function asValidation(value: unknown): FieldValidation {
+function asValidation<Value>(value: Value): FieldValidation {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
   const validation: FieldValidation = {}
 

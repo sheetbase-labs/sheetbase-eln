@@ -231,7 +231,8 @@ function csvCell(value: ScientificRowWire[string]) {
         ? numeric.toExponential(15).replace(/\.?(0+)(e)/, '$2')
         : Number(numeric.toPrecision(15)).toString()
   } else {
-    text = String(value)
+    const textValue = z.string().safeParse(value)
+    text = textValue.success ? textValue.data : JSON.stringify(value)
   }
 
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text

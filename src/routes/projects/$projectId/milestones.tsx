@@ -38,15 +38,13 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
-import {
-  MilestoneTimeline,
-  phaseBands,
-} from '#/components/projects/milestone-timeline'
+import { MilestoneTimeline } from '#/components/projects/milestone-timeline'
+import { phaseBands } from '#/components/projects/milestone-timeline-data'
 import type {
   MilestoneScale,
   PlanDependency,
   PlanMilestone,
-} from '#/components/projects/milestone-timeline'
+} from '#/components/projects/milestone-timeline-data'
 import {
   fetchProjectSummaries,
   fetchWorkspaceMemberIdentities,
@@ -196,7 +194,7 @@ function useMilestonePlan() {
   const denied = state === 'denied' || !canEdit
   const scale: MilestoneScale = scaleParam ?? 'month'
   const queryClient = useQueryClient()
-  const navigate = useNavigate({ from: '/projects/$projectId/milestones' })
+  const openMilestone = useNavigate({ from: '/projects/$projectId/milestones' })
   const [addOpen, setAddOpen] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [hideOpen, setHideOpen] = useState(false)
@@ -404,7 +402,7 @@ function useMilestonePlan() {
   const { rowSelection, onRowSelectionChange } = useRowFocus(
     selected?.id ?? null,
     (id) =>
-      void navigate({
+      void openMilestone({
         to: '/projects/$projectId/milestones',
         params: { projectId },
         search: (prev) => ({
@@ -713,7 +711,7 @@ function useMilestonePlan() {
     permissions,
     denied,
     scale,
-    navigate,
+    openMilestone,
     addOpen,
     setAddOpen,
     moveOpen,
@@ -768,7 +766,7 @@ function Milestones() {
     permissions,
     denied,
     scale,
-    navigate,
+    openMilestone,
     setAddOpen,
     moveOpen,
     setMoveOpen,
@@ -937,7 +935,7 @@ function Milestones() {
             dependencies={planDependencies}
             scale={scale}
             onScaleChange={(next) =>
-              void navigate({
+              void openMilestone({
                 to: '/projects/$projectId/milestones',
                 params: { projectId },
                 search: (prev) => ({
@@ -949,7 +947,7 @@ function Milestones() {
             }
             selectedId={selected.id}
             onSelect={(id) =>
-              void navigate({
+              void openMilestone({
                 to: '/projects/$projectId/milestones',
                 params: { projectId },
                 search: (prev) => ({ ...prev, m: id }),

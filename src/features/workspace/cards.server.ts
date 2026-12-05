@@ -23,6 +23,7 @@ import type {
   ProposalChange,
 } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export type WorkspaceOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -103,7 +104,7 @@ const TABLE_LABELS: Record<(typeof STARTER_TABLE_KEYS)[number], string> = {
 export async function buildWorkspaceProposal(
   name: WorkspaceProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkspaceOutcome> {
   const { client, workspaceId } = context

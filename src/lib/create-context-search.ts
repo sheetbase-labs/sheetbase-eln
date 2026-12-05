@@ -27,24 +27,26 @@ const inAppPath = z
       value.startsWith('/') && !value.startsWith('//') && !value.includes('\\'),
   )
 
-export function safeReturnTo(value: unknown): string | undefined {
+export function safeReturnTo<Value>(value: Value): string | undefined {
   const path = inAppPath.safeParse(value)
 
   return path.success ? path.data : undefined
 }
 
-export function parseCreateContext(
-  search: Record<string, unknown>,
-): CreateContextSearch {
+const searchParams = z.record(z.string(), z.json())
+
+export function parseCreateContext<Value>(search: Value): CreateContextSearch {
   const out: CreateContextSearch = {}
+  const parsed = searchParams.safeParse(search)
+  const params = parsed.success ? parsed.data : {}
 
   for (const key of KEYS) {
-    const value = contextId.safeParse(search[key])
+    const value = contextId.safeParse(params[key])
 
     if (value.success) out[key] = value.data
   }
 
-  const returnTo = safeReturnTo(search.returnTo)
+  const returnTo = safeReturnTo(params.returnTo)
 
   if (returnTo) out.returnTo = returnTo
 

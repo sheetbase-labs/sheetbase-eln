@@ -39,9 +39,10 @@ describe('agent permission cards', () => {
     for (const name of AGENT_POLICY_PROPOSE_TOOL_NAMES) {
       if (!isAgentPolicyProposalTool(name))
         throw new Error(`Unknown tool ${name}`)
-      expect((await buildAgentPolicyProposal(name, null, context({}))).ok).toBe(
-        false,
-      )
+      expect(
+        (await buildAgentPolicyProposal(name, { invalid: null }, context({})))
+          .ok,
+      ).toBe(false)
     }
   })
 

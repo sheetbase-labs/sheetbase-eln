@@ -132,12 +132,19 @@ export function useLiveRichText({
 
     if (latest.current.edited()) return
 
-    let cancelled = false
+    const cancelled = { current: false }
+    const wasCancelled = () => cancelled.current
     let timer: ReturnType<typeof setTimeout> | null = null
+
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms)
+      })
+
     const { doc } = provider
 
     const finish = () => {
-      if (!cancelled && !latest.current.edited()) setLiveFor(provider)
+      if (!wasCancelled() && !latest.current.edited()) setLiveFor(provider)
     }
 
     const onTransaction = () => {
@@ -149,12 +156,10 @@ export function useLiveRichText({
 
     const stopWatching = () => {
       doc.off('afterTransaction', onTransaction)
-
-      if (timer) clearTimeout(timer)
     }
 
     const attempt = async (retriesLeft: number) => {
-      if (cancelled) return
+      if (wasCancelled()) return
 
       if (isSeeded(doc, blockId)) {
         const alone = provider.awareness.getStates().size <= 1
@@ -172,7 +177,7 @@ export function useLiveRichText({
 
       const granted = await provider.claimSeed(blockId)
 
-      if (cancelled) {
+      if (wasCancelled()) {
         if (granted) provider.releaseSeed(blockId)
 
         return
@@ -189,19 +194,21 @@ export function useLiveRichText({
         return finish()
       }
 
-      doc.on('afterTransaction', onTransaction)
-      timer = setTimeout(() => {
-        doc.off('afterTransaction', onTransaction)
+      await wait(2500)
+      doc.off('afterTransaction', onTransaction)
 
-        if (retriesLeft > 0) void attempt(retriesLeft - 1)
-      }, 2500)
+      if (!wasCancelled() && retriesLeft > 0) await attempt(retriesLeft - 1)
     }
+
+    doc.on('afterTransaction', onTransaction)
 
     void attempt(2)
 
     return () => {
-      cancelled = true
-      stopWatching()
+      cancelled.current = true
+
+      if (timer) clearTimeout(timer)
+      doc.off('afterTransaction', onTransaction)
     }
   }, [blockId, provider, synced, canWrite, crowded, liveFor, latest])
 

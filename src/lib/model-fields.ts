@@ -394,9 +394,15 @@ export function parseModelFieldInput(
   definition: ModelFieldDefinition,
   value: string | boolean,
 ) {
-  if (typeof value === 'boolean') return value
+  const boolean = z.boolean().safeParse(value)
 
-  if (value === '') return definition.nullable ? null : value
+  if (boolean.success) return boolean.data
+
+  const text = z.string().safeParse(value)
+
+  if (!text.success) return value
+
+  if (text.data === '') return definition.nullable ? null : text.data
 
   if (
     definition.logicalType === 'integer' ||
@@ -404,31 +410,31 @@ export function parseModelFieldInput(
   ) {
     const parsed = parseQuantityNumericValue(
       definitionOfModelField(definition),
-      value,
+      text.data,
     )
 
     const numeric = z.number().safeParse(parsed)
 
     if (numeric.success) return numeric.data
 
-    return value
+    return text.data
   }
 
   if (
     definition.logicalType === 'time' ||
     definition.logicalType === 'duration'
   )
-    return timeOrDurationFromText(definition.logicalType, value)
+    return timeOrDurationFromText(definition.logicalType, text.data)
 
-  if (definition.logicalType === 'well') return wellFromText(value)
+  if (definition.logicalType === 'well') return wellFromText(text.data)
 
-  return value
+  return text.data
 }
 
-export function validateModelFieldValue(
+export function validateModelFieldValue<Value>(
   definition: ModelFieldDefinition,
 
-  value: unknown,
+  value: Value,
 ): string | null {
   return validateFieldValue(definitionOfModelField(definition), value)
 }
@@ -466,10 +472,10 @@ export function modelFieldValuesFromInput(
   )
 }
 
-export function displayModelFieldValue(
+export function displayModelFieldValue<Value>(
   definition: ModelFieldDefinition,
 
-  value: unknown,
+  value: Value,
 
   people?: ReadonlyMap<string, string>,
 ): string {
@@ -517,7 +523,7 @@ export function displayModelFieldValue(
   return unit ? `${text} ${unit}` : text
 }
 
-export function modelFieldValueText(value: unknown): string {
+export function modelFieldValueText<Value>(value: Value): string {
   const parsed = pipelineJsonValueSchema.safeParse(value)
 
   if (!parsed.success) return '—'
@@ -541,13 +547,16 @@ export function configureModelFieldSemantics(
   definitionId: string,
   semantics: ModelFieldSemanticsInput,
 ) {
-  return client.rpc('configure_model_field_semantics', {
-    p_definition_id: definitionId,
-    p_quantity: semantics.quantity,
-    p_cardinality: semantics.cardinality,
-    p_category_source: semantics.categorySource,
-    p_relationship: semantics.relationship,
-  })
+  return client.rpc(
+    'configure_model_field_semantics',
+    z.record(z.string(), z.json()).parse({
+      p_definition_id: definitionId,
+      p_quantity: semantics.quantity,
+      p_cardinality: semantics.cardinality,
+      p_category_source: semantics.categorySource,
+      p_relationship: semantics.relationship,
+    }),
+  )
 }
 
 export function modelFieldValidationForServer(
@@ -581,18 +590,21 @@ export async function createModelFieldWithSemantics(
   client: DataClient,
   input: CreateModelFieldWithSemanticsInput,
 ) {
-  const created = await client.rpc<{ id: string }>('create_model_field', {
-    p_workspace_id: input.workspaceId,
-    p_model_key: input.modelKey,
-    p_field_name: input.fieldName,
-    p_label: input.label,
-    p_logical_type: input.logicalType,
-    p_nullable: input.nullable,
-    p_default_value: input.defaultValue,
-    p_validation: modelFieldValidationForServer(input.validation),
-    p_unit: input.unit,
-    p_description: input.description,
-  })
+  const created = await client.rpc<{ id: string }>(
+    'create_model_field',
+    z.record(z.string(), z.json()).parse({
+      p_workspace_id: input.workspaceId,
+      p_model_key: input.modelKey,
+      p_field_name: input.fieldName,
+      p_label: input.label,
+      p_logical_type: input.logicalType,
+      p_nullable: input.nullable,
+      p_default_value: input.defaultValue ?? null,
+      p_validation: modelFieldValidationForServer(input.validation),
+      p_unit: input.unit,
+      p_description: input.description,
+    }),
+  )
 
   await configureModelFieldSemantics(client, created.id, input.semantics)
   let position = 0

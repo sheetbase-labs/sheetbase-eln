@@ -288,7 +288,12 @@ export function ParserSettings({
 
   const rotate = useMutation({
     mutationFn: (parserId: string) => rotateWebhookParserKey(parserId),
-    onSuccess: (result) => setNewKey(result.secret),
+    onSuccess: async (result) => {
+      setNewKey(result.secret)
+      await qc.invalidateQueries({
+        queryKey: parserSettingsQueryKeys.list(workspaceId),
+      })
+    },
   })
 
   const upload = useMutation({

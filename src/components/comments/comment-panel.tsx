@@ -145,21 +145,11 @@ export function CommentPanel(props: CommentPanelProps) {
       aria-label={panelLabel(props)}
       className={cn('space-y-3', className)}
     >
-      {quiet ? null : (
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
-              {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
-            </Badge>
-            <span className="text-xs text-fg-muted">
-              {t('notebook.commentPanel.openResolved', {
-                openCount,
-                resolvedCount: threads.length - openCount,
-              })}
-            </span>
-          </div>
-        </header>
-      )}
+      <CommentPanelHeader
+        threads={threads.length}
+        openCount={openCount}
+        quiet={quiet}
+      />
 
       {loadError ? (
         <Notice tone="bad">
@@ -167,33 +157,20 @@ export function CommentPanel(props: CommentPanelProps) {
         </Notice>
       ) : null}
 
-      {loading ? (
-        <p className="text-xs text-fg-muted">
-          {t('notebook.commentPanel.loadingComments')}
-        </p>
-      ) : threads.length === 0 && !loadError ? (
-        quiet ? null : (
-          <EmptyState
-            icon="comment"
-            className="py-2"
-            title={emptyTitle(props)}
-            description={t('notebook.commentPanel.description')}
-          />
-        )
-      ) : (
-        <CommentThreadList
-          threads={threads}
-          currentUserId={currentUserId}
-          currentUserName={currentUserName}
-          canComment={canComment}
-          isTargetAvailable={isTargetAvailable}
-          names={names}
-          mentionCandidates={mentionCandidates}
-          replyMutation={actions.replyMutation}
-          resolveMutation={actions.resolveMutation}
-          reopenMutation={actions.reopenMutation}
-        />
-      )}
+      <CommentPanelThreads
+        props={props}
+        loading={loading}
+        loadError={loadError}
+        quiet={quiet}
+        threads={threads}
+        currentUserId={currentUserId}
+        currentUserName={currentUserName}
+        canComment={canComment}
+        isTargetAvailable={isTargetAvailable}
+        names={names}
+        mentionCandidates={mentionCandidates}
+        actions={actions}
+      />
 
       {canComment && canCreate ? (
         <CommentComposer
@@ -215,6 +192,98 @@ export function CommentPanel(props: CommentPanelProps) {
 
       {actions.error ? <Notice tone="bad">{actions.error}</Notice> : null}
     </section>
+  )
+}
+
+function CommentPanelHeader({
+  threads,
+  openCount,
+  quiet,
+}: {
+  threads: number
+  openCount: number
+  quiet: boolean
+}) {
+  if (quiet) return null
+
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
+          {threads} {threads === 1 ? 'thread' : 'threads'}
+        </Badge>
+        <span className="text-xs text-fg-muted">
+          {t('notebook.commentPanel.openResolved', {
+            openCount,
+            resolvedCount: threads - openCount,
+          })}
+        </span>
+      </div>
+    </header>
+  )
+}
+
+function CommentPanelThreads({
+  props,
+  loading,
+  loadError,
+  quiet,
+  threads,
+  currentUserId,
+  currentUserName,
+  canComment,
+  isTargetAvailable,
+  names,
+  mentionCandidates,
+  actions,
+}: {
+  props: CommentPanelProps
+  loading: boolean
+  loadError: Error | null
+  quiet: boolean
+  threads: CommentThreadGroup[]
+  currentUserId: string | null
+  currentUserName: string
+  canComment: boolean
+  isTargetAvailable: ((comment: CommentWire) => boolean) | undefined
+  names: Record<string, string>
+  mentionCandidates: MentionCandidate[]
+  actions: CommentActions
+}) {
+  if (loading) {
+    return (
+      <p className="text-xs text-fg-muted">
+        {t('notebook.commentPanel.loadingComments')}
+      </p>
+    )
+  }
+
+  if (threads.length === 0) {
+    if (loadError || quiet) return null
+
+    return (
+      <EmptyState
+        icon="comment"
+        className="py-2"
+        title={emptyTitle(props)}
+        description={t('notebook.commentPanel.description')}
+      />
+    )
+  }
+
+  return (
+    <CommentThreadList
+      threads={threads}
+      currentUserId={currentUserId}
+      currentUserName={currentUserName}
+      canComment={canComment}
+      isTargetAvailable={isTargetAvailable}
+      names={names}
+      mentionCandidates={mentionCandidates}
+      replyMutation={actions.replyMutation}
+      resolveMutation={actions.resolveMutation}
+      reopenMutation={actions.reopenMutation}
+    />
   )
 }
 

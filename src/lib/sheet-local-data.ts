@@ -91,9 +91,9 @@ export async function mutateSheetLocalState(
       p_instance_id: input.instanceId,
       p_expected_revision: input.expectedRevision,
       p_retry_token: uuid.parse(input.retryToken),
-      p_field_changes: fieldChanges,
-      p_rows: rows,
-      p_cells: cells,
+      p_field_changes: pipelineJsonValueSchema.parse(fieldChanges),
+      p_rows: pipelineJsonValueSchema.parse(rows),
+      p_cells: pipelineJsonValueSchema.parse(cells),
     },
   )
 
@@ -152,8 +152,8 @@ export async function mutateSheetInstanceCalculations(
   },
   client: DataClient = createDataClient(),
 ) {
-  pipelineJsonValueSchema.parse(input.changes)
-  z.array(calculationChangeSchema).min(1).max(32).parse(input.changes)
+  const changes = pipelineJsonValueSchema.parse(input.changes)
+  z.array(calculationChangeSchema).min(1).max(32).parse(changes)
 
   const result = await client.rpc<unknown>(
     'mutate_sheet_instance_calculations',
@@ -161,7 +161,7 @@ export async function mutateSheetInstanceCalculations(
       p_instance_id: uuid.parse(input.instanceId),
       p_expected_revision: input.expectedRevision,
       p_retry_token: uuid.parse(input.retryToken),
-      p_changes: input.changes,
+      p_changes: changes,
     },
   )
 

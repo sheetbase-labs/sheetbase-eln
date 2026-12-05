@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { z } from 'zod'
 
 import { cn } from '#/lib/utils'
 
@@ -19,9 +20,11 @@ export interface PropertyProps {
 }
 
 function CodeValue({ children }: { children: React.ReactNode }) {
-  if (typeof children !== 'string') return children
+  const text = z.string().safeParse(children)
 
-  return children.split(/([,;/:=])/).map((part, index) => (
+  if (!text.success) return children
+
+  return text.data.split(/([,;/:=])/).map((part, index) => (
     <React.Fragment key={`${part}-${index}`}>
       {part}
       {/^[,;/:=]$/.test(part) ? <wbr /> : null}

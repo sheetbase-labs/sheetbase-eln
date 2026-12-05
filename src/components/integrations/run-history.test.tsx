@@ -7,24 +7,26 @@ import { RunHistory } from './run-history'
 import type { ConnectorRunWire } from '#/lib/connectors/types'
 
 const runs = vi.hoisted(() => {
-  const current: ConnectorRunWire[] = []
+  // SAFETY: the fixture starts empty and tests replace it with wire rows.
+  const state = { current: [] as ConnectorRunWire[] }
 
-  return { current }
+  const fetchStub: typeof fetch = async (input) => {
+    const url =
+      input instanceof Request
+        ? input.url
+        : input instanceof URL
+          ? input.href
+          : input
+
+    return url.includes('connector_run_logs')
+      ? Response.json([])
+      : Response.json(state.current)
+  }
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return state
 })
-
-vi.mock('#/lib/connectors/client', () => ({
-  connectorQueryKeys: {
-    runs: (id: string) => ['connector-runs', id],
-    runLogs: (id: string) => ['connector-run-logs', id],
-  },
-  describeConnectorsError: (error: Error) => error.message,
-  listConnectorRuns: async () => runs.current,
-  listRunLogs: async () => [],
-}))
-
-vi.mock('#/lib/data-client', () => ({
-  createDataClient: () => ({}),
-}))
 
 const RUN: ConnectorRunWire = {
   id: 'run-1',

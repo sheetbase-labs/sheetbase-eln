@@ -265,7 +265,9 @@ function str(value: string | Date | null | undefined): string | null {
   return value != null ? String(value) : null
 }
 
-export function toSubscriptionWire(input: unknown): WebhookSubscriptionWire {
+export function toSubscriptionWire<Value>(
+  input: Value,
+): WebhookSubscriptionWire {
   const row = subscriptionRowSchema.parse(input)
   const rawEventTypes = row.event_types
 
@@ -289,7 +291,7 @@ export function toSubscriptionWire(input: unknown): WebhookSubscriptionWire {
   }
 }
 
-export function toHealthWire(input: unknown): WebhookEndpointHealthWire {
+export function toHealthWire<Value>(input: Value): WebhookEndpointHealthWire {
   const row = healthRowSchema.parse(input)
   const rawError = row.last_error
 
@@ -324,7 +326,7 @@ export function toHealthWire(input: unknown): WebhookEndpointHealthWire {
   }
 }
 
-export function toDeliveryWire(input: unknown): WebhookDeliveryWire {
+export function toDeliveryWire<Value>(input: Value): WebhookDeliveryWire {
   const row = deliveryRowSchema.parse(input)
 
   return {

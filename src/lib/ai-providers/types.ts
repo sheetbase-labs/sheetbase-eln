@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 export type ProviderKind =
   'openrouter' | 'anthropic' | 'openai-compatible' | 'local'
 
@@ -47,7 +49,7 @@ export interface ProviderToolDef {
   name: string
   description: string
 
-  parameters: Record<string, unknown>
+  parameters: z.core.JSONSchema.BaseSchema
 }
 
 export interface ProviderToolCall {

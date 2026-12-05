@@ -123,62 +123,67 @@ export function InstrumentTimeline({ instrumentId }: { instrumentId: string }) {
             ? t('automation.schedule.timeline.empty')
             : t('automation.schedule.timeline.explain')}
         </p>
-        <div
-          role="table"
+        <table
           aria-label={t('automation.schedule.timeline.tableLabel')}
-          className="flex flex-col"
+          className="w-full border-collapse"
         >
-          {Array.from({ length: DAYS }, (_, day) => {
-            const dayStart = origin + day * DAY_MS
+          <tbody>
+            {Array.from({ length: DAYS }, (_, day) => {
+              const dayStart = origin + day * DAY_MS
 
-            return (
-              <div
-                role="row"
-                key={day}
-                className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-t border-border py-1.5 first:border-t-0"
-              >
-                <span role="rowheader" className="text-label text-fg-muted">
-                  {formatDate(new Date(dayStart + 12 * 3_600_000), {
-                    year: false,
-                  })}
-                </span>
-                <div
-                  role="cell"
-                  className="relative h-6 rounded-sm bg-surface-muted"
+              return (
+                <tr
+                  key={day}
+                  className="border-t border-border first:border-t-0"
                 >
-                  {list.flatMap((slot) =>
-                    slotSegments(slot, origin)
-                      .filter(([d]) => d === day)
-                      .map(([, left, width]) => (
-                        <Tooltip
-                          key={`${slot.key}-${day}`}
-                          content={t(
-                            slot.proposed
-                              ? 'automation.schedule.timeline.slotProposed'
-                              : 'automation.schedule.timeline.slotBooked',
-                            {
-                              title: slot.title,
-                              from: formatTime(new Date(slot.start)),
-                              to: formatTime(new Date(slot.end)),
-                            },
-                          )}
-                        >
-                          <span
-                            className={
-                              slot.proposed
-                                ? 'absolute top-0.5 bottom-0.5 rounded-sm border border-dashed border-link bg-transparent'
-                                : 'absolute top-0.5 bottom-0.5 rounded-sm bg-link'
-                            }
-                            style={{ left: `${left}%`, width: `${width}%` }}
-                          />
-                        </Tooltip>
-                      )),
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                  <th
+                    scope="row"
+                    className="w-24 py-1.5 pr-3 text-left align-middle text-label font-normal text-fg-muted"
+                  >
+                    {formatDate(new Date(dayStart + 12 * 3_600_000), {
+                      year: false,
+                    })}
+                  </th>
+                  <td className="py-1.5 align-middle">
+                    <div className="relative h-6 rounded-sm bg-surface-muted">
+                      {list.flatMap((slot) =>
+                        slotSegments(slot, origin)
+                          .filter(([d]) => d === day)
+                          .map(([, left, width]) => (
+                            <Tooltip
+                              key={`${slot.key}-${day}`}
+                              content={t(
+                                slot.proposed
+                                  ? 'automation.schedule.timeline.slotProposed'
+                                  : 'automation.schedule.timeline.slotBooked',
+                                {
+                                  title: slot.title,
+                                  from: formatTime(new Date(slot.start)),
+                                  to: formatTime(new Date(slot.end)),
+                                },
+                              )}
+                            >
+                              <span
+                                className={
+                                  slot.proposed
+                                    ? 'absolute top-0.5 bottom-0.5 rounded-sm border border-dashed border-link bg-transparent'
+                                    : 'absolute top-0.5 bottom-0.5 rounded-sm bg-link'
+                                }
+                                style={{
+                                  left: `${left}%`,
+                                  width: `${width}%`,
+                                }}
+                              />
+                            </Tooltip>
+                          )),
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
     </Section>
   )

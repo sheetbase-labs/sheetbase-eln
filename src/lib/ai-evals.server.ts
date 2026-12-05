@@ -639,50 +639,48 @@ export async function runEvalTasks(
     now: new Date('2026-11-06T09:00:00Z'),
   })
 
-  const results: EvalResult[] = []
+  return Promise.all(
+    TASKS.map(async (task) => {
+      const started = Date.now()
+      let outcome: Outcome
 
-  for (const task of TASKS) {
-    const started = Date.now()
-    let outcome: Outcome
+      try {
+        if (input.mode === 'model' && task.meta.usesModel) {
+          // SAFETY: RunEvalsInput requires a harness in model mode, and this branch only runs in that mode.
 
-    try {
-      if (input.mode === 'model' && task.meta.usesModel) {
-        // SAFETY: RunEvalsInput requires a harness in model mode, and this branch only runs in that mode.
-
-        outcome = await runWithModel(
-          task,
-          input.harness as ModelHarness,
-          client,
-          toolkit,
-        )
-      } else {
-        outcome = await runInTools(task, toolkit)
+          outcome = await runWithModel(
+            task,
+            input.harness as ModelHarness,
+            client,
+            toolkit,
+          )
+        } else {
+          outcome = await runInTools(task, toolkit)
+        }
+      } catch (error) {
+        outcome = {
+          text: '',
+          proposals: [],
+          error: error instanceof Error ? error.message : 'The check crashed.',
+        }
       }
-    } catch (error) {
-      outcome = {
-        text: '',
-        proposals: [],
-        error: error instanceof Error ? error.message : 'The check crashed.',
+
+      let problem = check(outcome, task.expect)
+
+      if (outcome.error && !task.expect.noCard) {
+        problem = outcome.error
       }
-    }
 
-    let problem = check(outcome, task.expect)
-
-    if (outcome.error && !task.expect.noCard) {
-      problem = outcome.error
-    }
-
-    results.push({
-      taskKey: task.meta.key,
-      area: task.meta.area,
-      title: task.meta.title,
-      status: problem === null ? 'passed' : 'failed',
-      expected: expectedText(task.expect),
-      actual: outcome.text.slice(0, 600),
-      detail: problem ?? '',
-      durationMs: Date.now() - started,
-    })
-  }
-
-  return results
+      return {
+        taskKey: task.meta.key,
+        area: task.meta.area,
+        title: task.meta.title,
+        status: problem === null ? 'passed' : 'failed',
+        expected: expectedText(task.expect),
+        actual: outcome.text.slice(0, 600),
+        detail: problem ?? '',
+        durationMs: Date.now() - started,
+      }
+    }),
+  )
 }

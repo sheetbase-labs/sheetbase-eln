@@ -214,9 +214,9 @@ const editorFields = configurationObject({
   }).optional(),
 })
 
-export const editorConfiguration = pipelineJsonObjectSchema
-  .transform(storedToEditor)
-  .pipe(editorFields)
+export const editorConfiguration = pipelineJsonObjectSchema.transform((value) =>
+  editorFields.parse(storedToEditor(value)),
+)
 
 export type PipelineConfiguration = z.output<typeof editorFields>
 

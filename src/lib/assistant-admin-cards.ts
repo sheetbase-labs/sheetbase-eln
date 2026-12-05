@@ -1,4 +1,6 @@
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 import type { FeatureActionResult } from '../features/define'
 
@@ -24,7 +26,10 @@ export async function runRpcAction<TKind extends string>(
   rpcs: Readonly<Record<TKind, string>>,
   action: RpcCardAction<TKind>,
 ): Promise<FeatureActionResult | undefined> {
-  await client.rpc(rpcs[action.kind], { ...action.params })
+  await client.rpc(
+    rpcs[action.kind],
+    pipelineJsonObjectSchema.parse(toJson(action.params)),
+  )
 
   return action.openHref ? { openHref: action.openHref } : undefined
 }

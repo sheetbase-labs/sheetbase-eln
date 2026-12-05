@@ -112,13 +112,13 @@ function isEntity(value: unknown): value is CanonicalRevisionEntity {
   return canonicalEntity.safeParse(value).success
 }
 
-function asString(value: unknown): string | null {
+function asString<Value>(value: Value): string | null {
   const parsed = nonEmptyText.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-function numericField(value: unknown): number | undefined {
+function numericField<Value>(value: Value): number | undefined {
   const parsed = z.number().safeParse(value)
 
   return parsed.success ? parsed.data : undefined

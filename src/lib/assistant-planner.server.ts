@@ -149,7 +149,7 @@ async function findRecord(
 export async function buildPlannerProposal(
   name: PlannerProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PlannerOutcome> {
   const tidy = tidyPlanArgs(args)

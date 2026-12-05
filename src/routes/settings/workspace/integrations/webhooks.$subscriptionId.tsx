@@ -205,15 +205,18 @@ function useWebhookDeliveries() {
 
   const retry = useMutation({
     mutationFn: async () => {
-      let replayed = 0
+      const results = await Promise.all(
+        (['dead_letter', 'failed'] as const).map((status) =>
+          replayWebhookDeliveriesFn({
+            data: { workspaceId, subscriptionId, status },
+          }),
+        ),
+      )
 
-      for (const status of ['dead_letter', 'failed'] as const) {
-        const result = await replayWebhookDeliveriesFn({
-          data: { workspaceId, subscriptionId, status },
-        })
-
-        replayed += result.replayedCount
-      }
+      const replayed = results.reduce(
+        (total, result) => total + result.replayedCount,
+        0,
+      )
 
       if (sub?.status === 'disabled') {
         await setWebhookSubscriptionStatusFn({

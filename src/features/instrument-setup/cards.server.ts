@@ -23,6 +23,7 @@ import type {
   InstrumentSetupKind,
   InstrumentSetupProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
 const S = instrumentSetupSchemas
 const C = INSTRUMENT_SETUP_CARDS
@@ -930,7 +931,7 @@ export const instrumentSetupProposalDefs = () => cardDefs(specs)
 export const buildInstrumentSetupProposal = (
   name: InstrumentSetupProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ) =>
   buildCard<InstrumentSetupProposeToolName, InstrumentSetupKind>(

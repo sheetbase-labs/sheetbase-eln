@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { z } from 'zod'
 import type { ReactNode } from 'react'
 
 import { cn } from '#/lib/utils'
@@ -49,7 +50,7 @@ export function ObjectLink({
           to,
           event,
 
-          typeof label === 'string' ? label : undefined,
+          z.string().safeParse(label).data,
         )
       }}
     >

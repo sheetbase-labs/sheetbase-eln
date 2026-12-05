@@ -1,6 +1,6 @@
 import type * as arrowTypes from 'apache-arrow'
 
-import type { ExportField, ExportRow } from './serializers'
+import type { ExportCellValue, ExportField, ExportRow } from './delimited'
 
 export const PARQUET_MAX_ROWS = 200_000
 
@@ -47,7 +47,7 @@ export async function parquetDocument(
 function columnVector(
   arrow: typeof arrowTypes,
   logicalType: string,
-  raw: unknown[],
+  raw: ExportCellValue[],
 ): arrowTypes.Vector {
   switch (logicalType) {
     case 'integer': {

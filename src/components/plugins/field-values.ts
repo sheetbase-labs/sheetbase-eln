@@ -63,7 +63,7 @@ export function readFieldValues(
   return missing.length ? { ok: false, missing } : { ok: true, input }
 }
 
-export function formatFieldValue(value: unknown): string {
+export function formatFieldValue(value: PluginInput[string]): string {
   if (value === null || value === undefined) return ''
 
   const flag = z.boolean().safeParse(value).data

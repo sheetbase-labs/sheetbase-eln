@@ -1,6 +1,15 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getShellCounts } from './shell-counts.server'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
 
 const { connect, release, connectionQuery, query } = vi.hoisted(() => {
   const releaseMock = vi.fn()
@@ -18,7 +27,7 @@ const { connect, release, connectionQuery, query } = vi.hoisted(() => {
   }
 })
 
-vi.mock('#/db/client.server', () => ({ db: { $client: { connect, query } } }))
+const client = { connect, query }
 
 const WORKSPACE = '00000000-0000-4000-8000-000000004a0a'
 const USER = 'shell-count-user'
@@ -49,7 +58,7 @@ beforeEach(() => {
 
 describe('getShellCounts', () => {
   it('states every count that read', async () => {
-    expect(await getShellCounts(WORKSPACE, USER)).toEqual({
+    expect(await getShellCounts(WORKSPACE, USER, client)).toEqual({
       inbox: '253',
       datasets: '2 errors',
       pipelines: '1 failed',
@@ -59,7 +68,7 @@ describe('getShellCounts', () => {
 
   it('states a failed inbox read as unknown, and still states the counts that read', async () => {
     answerInbox(new Error('down'))
-    const counts = await getShellCounts(WORKSPACE, USER)
+    const counts = await getShellCounts(WORKSPACE, USER, client)
     expect(counts).toEqual({
       inbox: null,
       datasets: '2 errors',
@@ -72,7 +81,7 @@ describe('getShellCounts', () => {
 
   it('keeps a successful zero an absent count, as the badge always had', async () => {
     answerInbox(0)
-    const counts = await getShellCounts(WORKSPACE, USER)
+    const counts = await getShellCounts(WORKSPACE, USER, client)
     expect('inbox' in counts).toBe(false)
     expect(counts).toEqual({ datasets: '2 errors', pipelines: '1 failed' })
   })
@@ -86,7 +95,7 @@ describe('getShellCounts', () => {
 
       return { query: connectionQuery, release }
     })
-    const pending = getShellCounts(WORKSPACE, USER)
+    const pending = getShellCounts(WORKSPACE, USER, client)
     await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2))
     releaseInbox()
     expect(await pending).toEqual({

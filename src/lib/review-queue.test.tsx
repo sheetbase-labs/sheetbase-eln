@@ -7,14 +7,11 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkItemWire } from '#/lib/work-items/data'
-
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
-
-vi.mock('#/components/ui/sonner', () => ({ toast }))
+import { Toaster } from '#/components/ui/sonner'
 
 let inbox: WorkItemWire[] = []
 
@@ -30,7 +27,6 @@ const { dropSharedReads } = await import('#/lib/data-client')
 afterEach(() => {
   cleanup()
   dropSharedReads()
-  toast.mockClear()
   transport.mockClear()
   inbox = []
 })
@@ -215,6 +211,7 @@ async function renderOpenNext() {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   )
   await waitFor(() => expect(openNext).toBeDefined())
@@ -244,7 +241,7 @@ describe('useOpenNextReview', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/review/rev-next'),
     )
-    expect(toast).toHaveBeenCalledWith('Approved EXP-1. Next: EXP-2')
+    expect(await screen.findByText('Approved EXP-1. Next: EXP-2')).toBeTruthy()
   })
 
   it('stays on the decided review when nothing else is to decide', async () => {
@@ -254,7 +251,9 @@ describe('useOpenNextReview', () => {
 
     await open({ revisionId: 'rev-now', decision: 'returned' })
 
-    expect(toast).toHaveBeenCalledWith('Sent back. No more reviews to decide')
+    expect(
+      await screen.findByText('Sent back. No more reviews to decide'),
+    ).toBeTruthy()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -272,9 +271,9 @@ describe('useOpenNextReview', () => {
       identifier: 'EXP-1',
     })
 
-    expect(toast).toHaveBeenCalledWith(
-      'Sent back EXP-1. No more reviews to decide',
-    )
+    expect(
+      await screen.findByText('Sent back EXP-1. No more reviews to decide'),
+    ).toBeTruthy()
     expect(router.state.location.pathname).toBe('/')
   })
 

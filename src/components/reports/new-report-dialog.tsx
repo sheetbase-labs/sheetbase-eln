@@ -44,9 +44,9 @@ export function NewReportDialog({
   useEffect(() => {
     if (!autoOpen) return
 
-    setOpen(true)
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
+  const shown = open || autoOpen
   const [projectId, setProjectId] = useState(fixedProjectId ?? '')
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
@@ -91,7 +91,7 @@ export function NewReportDialog({
 
   return (
     <Dialog
-      open={open}
+      open={shown}
       onOpenChange={(next) => {
         setOpen(next)
 

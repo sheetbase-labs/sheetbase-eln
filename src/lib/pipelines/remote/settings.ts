@@ -52,20 +52,20 @@ const remoteJobSchema = z.strictObject({
 
 const lakeSchema = z.strictObject({ tables: z.array(z.string()) })
 
-export function readRemoteJob(value: unknown): PipelineRemoteJob | null {
+export function readRemoteJob<Value>(value: Value): PipelineRemoteJob | null {
   const parsed = remoteJobSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-export function readLake(value: unknown): PipelineLake | null {
+export function readLake<Value>(value: Value): PipelineLake | null {
   const parsed = lakeSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-export function remoteJobProblem(
-  value: unknown,
+export function remoteJobProblem<Value>(
+  value: Value,
 ): 'invalid' | 'connection' | 'queue' | 'secret' | 'script' | 'limit' | null {
   const job = readRemoteJob(value)
 
@@ -94,8 +94,8 @@ export function remoteJobProblem(
   return null
 }
 
-export function lakeProblem(
-  value: unknown,
+export function lakeProblem<Value>(
+  value: Value,
 ): 'invalid' | 'none' | 'many' | 'name' | 'duplicate' | null {
   const lake = readLake(value)
 

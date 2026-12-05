@@ -177,7 +177,9 @@ function decodeFilterEntry(entry: string): RegistryFilterValue | null {
   return parsed.success ? parsed.data : null
 }
 
-export function decodeRegistryFilters(value: unknown): RegistryFilterValue[] {
+export function decodeRegistryFilters<Value>(
+  value: Value,
+): RegistryFilterValue[] {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 
   if (!encoded.success) return []
@@ -224,7 +226,7 @@ const storedQuerySchema = z.object({
   filters: z.array(registryFilterSchema),
 })
 
-export function decodeRegistryQuery(value: unknown): RegistryQuery | null {
+export function decodeRegistryQuery<Value>(value: Value): RegistryQuery | null {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 
   if (!encoded.success) return null

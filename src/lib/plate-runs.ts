@@ -13,6 +13,7 @@ import type {
   WorklistFormat,
   WorklistMode,
 } from '#/lib/plate-worklist'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export const plateRunKeys = {
   all: ['plate-runs'] as const,
@@ -137,16 +138,21 @@ export async function createPlateRun(
   client: DataClient,
   input: NewPlateRun,
 ): Promise<PlateRunRow> {
-  const wire = await client.rpc<PlateRunWire>('create_plate_run', {
-    p_name: input.name.trim(),
-    p_format: input.format,
-    p_wells: input.wells,
-    p_readout: input.readout,
-    p_config: input.config,
-    p_project_id: input.projectId ?? null,
-    p_record_id: input.recordId ?? null,
-    p_design_id: input.designId ?? null,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'create_plate_run',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_name: input.name.trim(),
+        p_format: input.format,
+        p_wells: input.wells,
+        p_readout: input.readout,
+        p_config: input.config,
+        p_project_id: input.projectId ?? null,
+        p_record_id: input.recordId ?? null,
+        p_design_id: input.designId ?? null,
+      }),
+    ),
+  )
 
   return toRun(wire)
 }
@@ -162,14 +168,19 @@ export async function updatePlateRun(
   },
   expectedVersion?: number,
 ): Promise<PlateRunRow> {
-  const wire = await client.rpc<PlateRunWire>('update_plate_run', {
-    p_plate_run_id: id,
-    p_name: patch.name ?? null,
-    p_wells: patch.wells ?? null,
-    p_readout: patch.readout ?? null,
-    p_config: patch.config ?? null,
-    p_expected_metadata_version: expectedVersion ?? null,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'update_plate_run',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_plate_run_id: id,
+        p_name: patch.name ?? null,
+        p_wells: patch.wells ?? null,
+        p_readout: patch.readout ?? null,
+        p_config: patch.config ?? null,
+        p_expected_metadata_version: expectedVersion ?? null,
+      }),
+    ),
+  )
 
   return toRun(wire)
 }
@@ -183,12 +194,17 @@ export async function analyseAndSavePlateRun(
 ): Promise<{ run: PlateRunRow; analysis: PlateAnalysis }> {
   const analysis = analysePlate(run.wells, run.readout, run.config)
 
-  const wire = await client.rpc<PlateRunWire>('save_plate_run_analysis', {
-    p_plate_run_id: run.id,
-    p_analysis: analysis,
-    p_qc_status: analysis.qc.status,
-    p_expected_metadata_version: run.metadata_version,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'save_plate_run_analysis',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_plate_run_id: run.id,
+        p_analysis: analysis,
+        p_qc_status: analysis.qc.status,
+        p_expected_metadata_version: run.metadata_version,
+      }),
+    ),
+  )
 
   return { run: toRun(wire), analysis }
 }
@@ -227,24 +243,30 @@ export async function resolveSampleIds(
 
   const found = new Map<string, string>()
 
-  for (let i = 0; i < unique.length; i += 100) {
-    const batch = unique.slice(i, i + 100)
-    const list = batch.map((l) => `"${l.replace(/[",()\\]/g, '')}"`).join(',')
+  const batches = Array.from(
+    { length: Math.ceil(unique.length / 100) },
+    (_, index) => unique.slice(index * 100, index * 100 + 100),
+  )
 
-    const rows = await client.list<{
-      id: string
-      identifier: string
-      title: string
-    }>(
-      'records',
-      `?select=id,identifier,title&kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${list}),title.in.(${list}))&limit=500`,
-    )
+  const pages = await Promise.all(
+    batches.map((batch) => {
+      const list = batch.map((l) => `"${l.replace(/[",()\\]/g, '')}"`).join(',')
 
-    for (const r of rows) {
-      found.set(r.identifier, r.id)
+      return client.list<{
+        id: string
+        identifier: string
+        title: string
+      }>(
+        'records',
+        `?select=id,identifier,title&kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${list}),title.in.(${list}))&limit=500`,
+      )
+    }),
+  )
 
-      if (!found.has(r.title)) found.set(r.title, r.id)
-    }
+  for (const r of pages.flat()) {
+    found.set(r.identifier, r.id)
+
+    if (!found.has(r.title)) found.set(r.title, r.id)
   }
 
   return found
@@ -374,6 +396,6 @@ export async function cancelPlateWorklist(
   await client.rpc<unknown>('cancel_plate_worklist', { p_worklist_id: id })
 }
 
-export function messageOf(error: unknown, fallback: string): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }

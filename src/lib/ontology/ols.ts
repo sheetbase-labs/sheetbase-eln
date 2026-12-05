@@ -96,7 +96,7 @@ export function olsSearchUrl(
   return `${OLS_SEARCH_URL}?${params.toString()}`
 }
 
-export function parseOlsResponse(body: unknown): OntologyTerm[] {
+export function parseOlsResponse<Body>(body: Body): OntologyTerm[] {
   const envelope = olsResponse.safeParse(body)
 
   if (!envelope.success) return []

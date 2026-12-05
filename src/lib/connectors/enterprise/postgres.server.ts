@@ -66,10 +66,10 @@ async function connect(
   return client
 }
 
-function mapPostgresError(error: unknown): ConnectorExecutionError {
-  const decoded = z.object({ code: z.string().optional() }).safeParse(error)
+function mapPostgresError(cause: unknown): ConnectorExecutionError {
+  const decoded = z.object({ code: z.string().optional() }).safeParse(cause)
   const code = decoded.success ? (decoded.data.code ?? '') : ''
-  const message = boundedErrorMessage(error)
+  const message = boundedErrorMessage(cause)
 
   if (/password authentication failed|role .* does not exist/i.test(message)) {
     return new ConnectorExecutionError(

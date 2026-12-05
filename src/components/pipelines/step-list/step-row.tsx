@@ -8,43 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import type { Tone } from '#/components/ui/status'
 import { BoardRow } from '#/features/pipelines/board/board'
-
-interface StateStatus {
-  tone: Tone
-  label: string
-}
-
-export function runStateStatus(
-  state:
-    | 'done'
-    | 'failed'
-    | 'waiting'
-    | 'running'
-    | 'not_started'
-    | 'new'
-    | undefined,
-  version: number | undefined,
-): StateStatus {
-  switch (state) {
-    case 'done':
-      return { tone: 'ok', label: t('data.stepList.statePassed') }
-    case 'failed':
-      return { tone: 'bad', label: t('data.stepList.stateFailed') }
-    case 'waiting':
-      return { tone: 'warn', label: t('data.stepList.stateWaiting') }
-    case 'running':
-      return { tone: 'progress', label: t('data.stepList.stateRunning') }
-    case 'new':
-      return {
-        tone: 'draft',
-        label: t('data.stepList.stateNewIn', { version: version ?? 0 }),
-      }
-    default:
-      return { tone: 'none', label: t('data.stepList.stateNotYet') }
-  }
-}
 
 export function StepRow({
   icon,

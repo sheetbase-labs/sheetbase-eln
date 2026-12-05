@@ -1,56 +1,49 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 
 import {
   AnalysisStudio,
   AnalysisStudioHeader,
   SavedViewsPanel,
 } from './-analysis-studio-page'
-import type * as router from '@tanstack/react-router'
-import type * as studioData from '#/lib/analysis-studio-data'
 
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
+function renderInRouter(node: ReactNode) {
+  const root = createRootRoute({ component: () => <>{node}</> })
 
-  return {
-    ...actual,
-    getRouteApi: () => ({
-      useSearch: () => ({}),
-      useRouteContext: () => ({
-        context: { user: { id: 'user-1' }, workspace: { id: 'ws-1' } },
-      }),
-    }),
-    useBlocker: () => ({}),
-    useNavigate: () => vi.fn(),
-    Link: ({ children, to }: { children?: React.ReactNode; to?: string }) => (
-      <a href={to ?? '#'}>{children}</a>
-    ),
-  }
-})
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
 
-vi.mock('#/lib/analysis-studio-data', async (importOriginal) => {
-  const actual = await importOriginal<typeof studioData>()
-
-  return {
-    ...actual,
-    analysisStudioQueryKeys: {
-      views: ['analysis-views'] as const,
-      datasets: ['analysis-datasets'] as const,
-      view: (id: string) => ['analysis-view', id] as const,
-      sourceStatus: (id: string) =>
-        ['analysis-view', id, 'source-status'] as const,
-      citations: (id: string) => ['analysis-view', id, 'citations'] as const,
-    },
-    fetchDatasetSummaries: async () => [],
-    fetchAnalysisViews: async () => [],
-  }
-})
+  return render(<RouterProvider router={router} />)
+}
 
 function renderStudio() {
-  // SAFETY: `AnalysisStudio` is the studio screen this suite renders; the route declares it as the component for `/analysis`.
-  const Studio = AnalysisStudio as React.ComponentType
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/analysis/new',
+    component: AnalysisStudio,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ['/analysis/new'] }),
+    context: {
+      context: { user: { id: 'user-1' }, workspace: { id: 'ws-1' } },
+    },
+  })
 
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -58,15 +51,13 @@ function renderStudio() {
 
   return render(
     <QueryClientProvider client={client}>
-      <Studio />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
-function studioTabs() {
-  const list = document.querySelector('[role="tablist"]')
-
-  if (!list) throw new Error('the studio mode switch is not a tablist')
+async function studioTabs() {
+  const list = await screen.findByRole('tablist')
 
   return Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'))
 }
@@ -79,7 +70,7 @@ describe('Analysis Studio mode switch', () => {
   it('keeps one tab stop and moves selection with the arrow keys, Home and End', async () => {
     const user = userEvent.setup()
     renderStudio()
-    const tabs = studioTabs()
+    const tabs = await studioTabs()
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Chart builder',
       'Analyse',
@@ -119,7 +110,7 @@ describe('Analysis Studio mode switch', () => {
 
 describe('saved views panel — Save as new (J-DAT-11)', () => {
   const panel = (selectedViewId: string | null, onSave = vi.fn()) =>
-    render(
+    renderInRouter(
       <SavedViewsPanel
         views={[]}
         selectedViewId={selectedViewId}
@@ -139,16 +130,21 @@ describe('saved views panel — Save as new (J-DAT-11)', () => {
     const user = userEvent.setup()
 
     await user.click(
-      screen.getByRole('button', { name: 'Save as new analysis view' }),
+      await screen.findByRole('button', {
+        name: 'Save as new analysis view',
+      }),
     )
     expect(onSave).toHaveBeenLastCalledWith(true)
 
-    await user.click(screen.getByRole('button', { name: 'Save analysis view' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Save analysis view' }),
+    )
     expect(onSave).toHaveBeenLastCalledWith(false)
   })
 
-  it('does not offer it for a view that has not been saved yet', () => {
+  it('does not offer it for a view that has not been saved yet', async () => {
     panel(null)
+    await screen.findByRole('button', { name: 'Save analysis view' })
     expect(
       screen.queryByRole('button', { name: 'Save as new analysis view' }),
     ).toBeNull()
@@ -157,7 +153,7 @@ describe('saved views panel — Save as new (J-DAT-11)', () => {
 
 describe('Analysis Studio return path (Phase 4)', () => {
   function header(returnTo?: string) {
-    render(
+    renderInRouter(
       <AnalysisStudioHeader
         datasets={[]}
         loading={false}
@@ -169,17 +165,20 @@ describe('Analysis Studio return path (Phase 4)', () => {
     )
   }
 
-  it('offers the way back to the page that opened the studio', () => {
+  it('offers the way back to the page that opened the studio', async () => {
     header('/experiments/e1/data/results')
     expect(
-      screen
-        .getByRole('link', { name: 'Back to what you were doing' })
-        .getAttribute('href'),
+      (
+        await screen.findByRole('link', {
+          name: 'Back to what you were doing',
+        })
+      ).getAttribute('href'),
     ).toBe('/experiments/e1/data/results')
   })
 
-  it('offers no way back when the studio was opened directly', () => {
+  it('offers no way back when the studio was opened directly', async () => {
     header()
+    await screen.findByRole('heading', { name: 'Analysis Studio' })
     expect(screen.queryByRole('link', { name: /Back to/ })).toBeNull()
   })
 })

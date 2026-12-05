@@ -99,7 +99,7 @@ export interface ReadSequence {
   fingerprint: string
   length: number
 
-  shape: 'circular' | 'linear'
+  ['shape']: 'circular' | 'linear'
   molecule: 'dna' | 'rna' | 'protein'
 }
 
@@ -132,7 +132,7 @@ export function SequenceReader({
         fingerprint: info.fingerprint,
         length: info.length,
 
-        shape: info.topology === 'circular' ? 'circular' : 'linear',
+        ['shape']: info.topology === 'circular' ? 'circular' : 'linear',
         molecule: info.molecule,
       })
 
@@ -182,7 +182,7 @@ export function SequenceReader({
                   count: value.length,
                 }),
 
-                shape: t(`sequences.summary.${value.shape}`),
+                ['shape']: t(`sequences.summary.${value.shape}`),
               })}
             </span>
             <Button

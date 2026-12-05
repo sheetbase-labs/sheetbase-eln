@@ -63,8 +63,8 @@ function useInstrumentOptions() {
   })
 }
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 export function SchedulePanel({

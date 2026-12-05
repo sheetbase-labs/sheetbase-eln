@@ -202,15 +202,17 @@ describe('barcode declarations', () => {
     }
 
     for (const dimension of ['1d', '2d']) {
-      const entry = { ...declaration, shape: dimension }
+      const entry = { ...declaration, ['shape']: dimension }
       const errors: string[] = []
-      expect(parseBarcodeFormats([entry], errors)).toEqual([entry])
+      expect(parseBarcodeFormats([entry], errors)).toEqual([
+        { ...declaration, dimension },
+      ])
       expect(errors).toEqual([])
     }
 
     const errors: string[] = []
     expect(
-      parseBarcodeFormats([{ ...declaration, shape: '3d' }], errors),
+      parseBarcodeFormats([{ ...declaration, ['shape']: '3d' }], errors),
     ).toBeNull()
     expect(errors).toEqual([
       'contributions.barcode-formats.code shape must be 1d or 2d',

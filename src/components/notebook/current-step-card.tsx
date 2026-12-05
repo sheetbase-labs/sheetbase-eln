@@ -16,7 +16,11 @@ import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { useInstruments } from '#/components/instruments/instruments-data'
 import { useStepTimers } from '#/components/notebook/step-timer'
-import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
+import {
+  notebookBlockPayloadSchema,
+  notebookDataClient,
+  notebookQueryKeys,
+} from '#/lib/notebook-data'
 import { useRecordPartsProgress } from '#/components/notebook/use-record-parts'
 import {
   SignOffPartCard,
@@ -80,7 +84,18 @@ export function CurrentStepCard({
     [timers.data],
   )
 
-  const { parts } = useRecordPartsProgress(recordId, blocks)
+  const partBlocks = React.useMemo(
+    () =>
+      blocks.map((block) => ({
+        id: block.id,
+        type: block.type,
+        partId: block.partId,
+        payload: notebookBlockPayloadSchema.safeParse(block.payload).data ?? {},
+      })),
+    [blocks],
+  )
+
+  const { parts } = useRecordPartsProgress(recordId, partBlocks)
 
   const signoffs = usePartSignoffs(
     recordId,
@@ -271,6 +286,7 @@ function RunningStep({
   startedAt?: string
 }) {
   const refresh = useRefreshSteps(recordId)
+  const queryClient = useQueryClient()
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
@@ -281,6 +297,9 @@ function RunningStep({
         p_done: true,
       }),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.blocks(recordId),
+      })
       await refresh()
       toast.success(
         t('notebook.currentStep.stepDone', {
@@ -527,6 +546,7 @@ function AddResultDialog({
   onClose: () => void
 }) {
   const refresh = useRefreshSteps(recordId)
+  const queryClient = useQueryClient()
   const [label, setLabel] = React.useState('')
   const [value, setValue] = React.useState('')
   const [unit, setUnit] = React.useState('')
@@ -540,6 +560,9 @@ function AddResultDialog({
         p_unit: unit.trim() || null,
       }),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.blocks(recordId),
+      })
       await refresh()
       toast.success(t('notebook.currentStep.resultAdded'))
       onClose()

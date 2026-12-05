@@ -7,7 +7,10 @@ import { assertPinnedSchemaVersion } from './import-mapping'
 import type { MappedImport } from './import-mapping'
 import { getSamenessRule } from './registry-sameness'
 import { validateSheetRecordBatch } from './sheet-record-mapping'
-import { pipelineJsonObjectSchema } from './pipelines/types'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from './pipelines/types'
 
 export interface DatasetImportTarget {
   kind: 'dataset'
@@ -106,7 +109,7 @@ async function commitDatasetImport(
     {
       p_dataset_id: target.datasetId,
       p_expected_dataset_revision: target.expectedRevision,
-      p_rows: rows,
+      p_rows: pipelineJsonValueSchema.parse(rows),
       p_idempotency_key: idempotencyKey,
       p_file_id: target.fileId,
       p_parser_id: target.parserId,
@@ -209,48 +212,59 @@ async function commitRecordImport(
 
   const ruled = (await getSamenessRule(client, target.recordKind)) !== null
 
-  for (const [index, row] of mapped.rows.entries()) {
-    if (ruled) {
-      try {
-        await createRegistryEntry(client, {
-          projectId: target.projectId,
-          kind: target.recordKind,
-          title: row.title?.trim() || '',
-          customFields: row.values,
-          allowDuplicate: false,
+  const failure = await mapped.rows.reduce<Promise<ImportCommitReport | null>>(
+    (previous, row, index) =>
+      previous.then(async (prior) => {
+        if (prior) return prior
+
+        if (ruled) {
+          try {
+            await createRegistryEntry(client, {
+              projectId: target.projectId,
+              kind: target.recordKind,
+              title: row.title?.trim() || '',
+              customFields: row.values,
+              allowDuplicate: false,
+            })
+            committed += 1
+          } catch (error) {
+            return {
+              ok: false,
+              committed,
+              errors: [
+                {
+                  row: index + 1,
+                  code: isDuplicateError(error) ? 'duplicate' : 'invalid',
+                  message:
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not add the entry.',
+                },
+              ],
+            }
+          }
+
+          return null
+        }
+
+        await client.rpc('create_model_record', {
+          p_project_id: target.projectId,
+          p_kind: target.recordKind,
+          p_title: row.title?.trim() || '',
+          p_status:
+            row.status?.trim() || defaultRecordStatus(target.recordKind),
+          p_tags: [],
+          p_properties: {},
+          p_custom_fields: pipelineJsonObjectSchema.parse(row.values),
         })
         committed += 1
-      } catch (error) {
-        return {
-          ok: false,
-          committed,
-          errors: [
-            {
-              row: index + 1,
-              code: isDuplicateError(error) ? 'duplicate' : 'invalid',
-              message:
-                error instanceof Error
-                  ? error.message
-                  : 'Could not add the entry.',
-            },
-          ],
-        }
-      }
 
-      continue
-    }
+        return null
+      }),
+    Promise.resolve(null),
+  )
 
-    await client.rpc('create_model_record', {
-      p_project_id: target.projectId,
-      p_kind: target.recordKind,
-      p_title: row.title?.trim() || '',
-      p_status: row.status?.trim() || defaultRecordStatus(target.recordKind),
-      p_tags: [],
-      p_properties: {},
-      p_custom_fields: row.values,
-    })
-    committed += 1
-  }
+  if (failure) return failure
 
   return { ok: true, committed, errors: [] }
 }

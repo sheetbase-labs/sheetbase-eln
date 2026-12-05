@@ -1,4 +1,5 @@
 import type * as arrowTypes from 'apache-arrow'
+import { z } from 'zod'
 
 export type LakeType =
   'int64' | 'float64' | 'varchar' | 'boolean' | 'date' | 'timestamptz'
@@ -31,17 +32,16 @@ export type LakeCell = string | number | bigint | boolean | Date | null
 
 type Arrow = typeof arrowTypes
 
-const CELL_KINDS = new Set(['string', 'number', 'bigint', 'boolean'])
+const cellSchema = z.union([z.string(), z.number(), z.bigint(), z.boolean()])
 
-function lakeCell(value: unknown): LakeCell {
+function lakeCell<Value>(value: Value): LakeCell {
   if (value === null || value === undefined) return null
 
   if (value instanceof Date) return value
 
-  const kind = typeof value
+  const parsed = cellSchema.safeParse(value)
 
-  // SAFETY: the probe above returned one of the four kinds `CELL_KINDS` holds, so the value is one of those primitives.
-  return CELL_KINDS.has(kind) ? (value as LakeCell) : null
+  return parsed.success ? parsed.data : null
 }
 
 function toBigInt(value: LakeCell): bigint | null {
@@ -85,10 +85,14 @@ function toMicros(value: LakeCell): bigint | null {
 function micros(value: bigint): string {
   const ms = Number(value / 1000n)
   const rest = Number(((value % 1000n) + 1000n) % 1000n)
-  const iso = new Date(ms).toISOString()
+  const date = new Date(ms)
+  const pad = (part: number, width = 2) => String(part).padStart(width, '0')
 
-  const base = iso.slice(0, 10) + ' ' + iso.slice(11, 19)
-  const fraction = iso.slice(20, 23) + String(rest).padStart(3, '0')
+  const base =
+    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` +
+    ` ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`
+
+  const fraction = pad(date.getUTCMilliseconds(), 3) + pad(rest, 3)
 
   return `${base}.${fraction}+00`
 }

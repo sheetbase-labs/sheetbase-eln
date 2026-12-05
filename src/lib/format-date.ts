@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import { now as appNow } from './clock'
 import { formatInstant } from './display-time-zone'
@@ -17,12 +19,20 @@ export interface DateOptions {
 }
 
 function toIso(value: string | number | Date): string {
-  if (typeof value === 'number') value = new Date(value)
+  const numeric = z.number().safeParse(value)
+  const dated = numeric.success ? new Date(numeric.data) : value
+  const text = z.string().safeParse(dated)
 
-  if (typeof value === 'string')
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value
+  if (text.success)
+    return /^\d{4}-\d{2}-\d{2}$/.test(text.data)
+      ? `${text.data}T12:00:00Z`
+      : text.data
 
-  return Number.isNaN(value.getTime()) ? '' : value.toISOString()
+  const instant = z.date().safeParse(dated)
+
+  return instant.success && !Number.isNaN(instant.data.getTime())
+    ? instant.data.toISOString()
+    : ''
 }
 
 export function formatDate(

@@ -1,59 +1,59 @@
-import {
-  acceptCompletion,
-  autocompletion,
-  closeBrackets,
-  closeBracketsKeymap,
-  completionKeymap,
-} from '@codemirror/autocomplete'
 import type { CompletionContext } from '@codemirror/autocomplete'
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from '@codemirror/commands'
-import {
-  codeFolding,
-  foldEffect,
-  foldedRanges,
-  indentUnit,
-  unfoldEffect,
-} from '@codemirror/language'
-import {
-  highlightSelectionMatches,
-  search,
-  searchKeymap,
-} from '@codemirror/search'
-
-import {
-  Annotation,
-  EditorSelection,
-  EditorState,
-  Prec,
-  RangeSet,
-  StateEffect,
-  StateField,
-  Transaction,
+import type {
+  EditorState as EditorStateType,
+  StateEffect as StateEffectType,
 } from '@codemirror/state'
-
-import {
-  Decoration,
-  EditorView,
-  GutterMarker,
-  WidgetType,
-  drawSelection,
-  gutter,
-  highlightActiveLine,
-  keymap,
-  lineNumberMarkers,
-  lineNumbers,
-  placeholder as placeholderText,
+import type {
+  DecorationSet,
+  EditorView as EditorViewType,
 } from '@codemirror/view'
-import type { DecorationSet } from '@codemirror/view'
 import { useEffect, useImperativeHandle, useRef } from 'react'
 
 import { cn } from '#/lib/utils'
 import { codeEditorTheme } from './code-editor-theme'
+
+const [
+  {
+    Annotation,
+    EditorSelection,
+    EditorState,
+    Prec,
+    RangeSet,
+    StateEffect,
+    StateField,
+    Transaction,
+  },
+  {
+    Decoration,
+    EditorView,
+    GutterMarker,
+    WidgetType,
+    drawSelection,
+    gutter,
+    highlightActiveLine,
+    keymap,
+    lineNumberMarkers,
+    lineNumbers,
+    placeholder: placeholderText,
+  },
+  { defaultKeymap, history, historyKeymap, indentWithTab },
+  { codeFolding, foldEffect, foldedRanges, indentUnit, unfoldEffect },
+  { highlightSelectionMatches, search, searchKeymap },
+  {
+    acceptCompletion,
+    autocompletion,
+    closeBrackets,
+    closeBracketsKeymap,
+    completionKeymap,
+  },
+] = await Promise.all([
+  import('@codemirror/state'),
+  import('@codemirror/view'),
+  import('@codemirror/commands'),
+  import('@codemirror/language'),
+  import('@codemirror/search'),
+  import('@codemirror/autocomplete'),
+])
 
 export interface CodeToken {
   from: number
@@ -195,7 +195,7 @@ const badNumber = new BadNumber()
 const problemField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(value, tr) {
-    let effect: StateEffect<CodeProblem[]> | undefined
+    let effect: StateEffectType<CodeProblem[]> | undefined
 
     for (const candidate of tr.effects)
       if (candidate.is(setProblems)) effect = candidate
@@ -272,7 +272,7 @@ function changeBetween(from: string, to: string) {
   return { from: start, to: endFrom, insert: to.slice(start, endTo) }
 }
 
-function startsFolded(state: EditorState) {
+function startsFolded(state: EditorStateType) {
   let folded = false
 
   foldedRanges(state).between(0, 0, (from) => {
@@ -298,7 +298,7 @@ function tokenDecorations(tokens: CodeToken[]) {
   )
 }
 
-export function CodeEditorView({
+function useCodeEditorController({
   value,
   onChange,
   ref,
@@ -321,7 +321,7 @@ export function CodeEditorView({
   placeholder,
 }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
-  const view = useRef<EditorView | null>(null)
+  const view = useRef<EditorViewType | null>(null)
 
   const live = useRef({
     onChange,
@@ -400,7 +400,7 @@ export function CodeEditorView({
       }
     }
 
-    const enter = (target: EditorView) => {
+    const enter = (target: EditorViewType) => {
       if (target.state.readOnly) return false
       const after = live.current.indentAfter
 
@@ -435,7 +435,7 @@ export function CodeEditorView({
       state: EditorState.create({
         doc: start.value,
         extensions: [
-          codeEditorTheme,
+          codeEditorTheme(EditorView),
           start.numbered
             ? lineNumbers({
                 formatNumber: (n, state) =>
@@ -637,24 +637,24 @@ export function CodeEditorView({
     },
   }))
 
-  return (
-    <div
-      ref={host}
-      className={cn('code-editor', className)}
-      style={{
-        minHeight,
-        maxHeight,
-        display: 'flex',
-        border: '1px solid var(--border)',
-        borderRadius: 8,
+  return { host, className, minHeight, maxHeight, suggestFooter }
+}
 
-        // SAFETY: a CSS custom property is not in React's style type; the one name is checked here.
-        ...(suggestFooter
-          ? ({
-              '--cm-hint-footer': JSON.stringify(suggestFooter),
-            } as React.CSSProperties)
-          : null),
-      }}
-    />
+export function CodeEditorView(props: CodeEditorProps) {
+  const { host, className, minHeight, maxHeight, suggestFooter } =
+    useCodeEditorController(props)
+
+  const style: React.CSSProperties & { '--cm-hint-footer'?: string } = {
+    minHeight,
+    maxHeight,
+    display: 'flex',
+    border: '1px solid var(--border)',
+    borderRadius: 8,
+  }
+
+  if (suggestFooter) style['--cm-hint-footer'] = JSON.stringify(suggestFooter)
+
+  return (
+    <div ref={host} className={cn('code-editor', className)} style={style} />
   )
 }

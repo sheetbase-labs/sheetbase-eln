@@ -38,23 +38,22 @@ function deps(
   fetchImpl: (url: URL, init: RequestInit) => Response | Promise<Response>,
   over: Partial<WebCallDeps> = {},
 ): WebCallDeps & { fetch: ReturnType<typeof vi.fn> } {
-  const fetchMock = vi.fn(async (url: URL | string, init?: RequestInit) =>
-    fetchImpl(new URL(url), init ?? {}),
-  )
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+    const url = input instanceof Request ? input.url : input.toString()
 
-  // SAFETY: the fields are every WebCallDeps member, and fetch is the mock.
+    return fetchImpl(new URL(url), init ?? {})
+  })
+
   return {
     loadConnection: async () => CONNECTION,
     loadSecret: async (_ws, _id, name) =>
       name === 'LIMS_READ_TOKEN' ? SECRET : null,
-    // SAFETY: the mock takes the same arguments as fetch and answers with a Response.
-
-    fetch: fetchMock as unknown as typeof fetch,
     sleep: async () => undefined,
     resolveHost: async () => ['93.184.216.34'],
     checkHostPolicy: () => undefined,
     ...over,
-  } as WebCallDeps & { fetch: ReturnType<typeof vi.fn> }
+    fetch: fetchMock,
+  }
 }
 
 const GET: PipelineWebCall = {

@@ -46,7 +46,7 @@ const categoryWireSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('embedded'), options: z.array(z.unknown()) }),
 ])
 
-function parseCategory(value: unknown): FieldCategorySource | null {
+function parseCategory<Value>(value: Value): FieldCategorySource | null {
   const parsed = categoryWireSchema.safeParse(value)
 
   if (!parsed.success) return null

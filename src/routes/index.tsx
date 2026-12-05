@@ -21,7 +21,7 @@ interface HomeSearch {
 }
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): HomeSearch => ({
+  validateSearch: (search): HomeSearch => ({
     setup: search.setup === true || search.setup === '1' ? true : undefined,
   }),
   beforeLoad: async ({ context: rootContext, location }) => {

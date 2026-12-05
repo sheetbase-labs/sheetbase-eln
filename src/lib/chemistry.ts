@@ -75,7 +75,7 @@ const namedValues = z.record(z.string(), z.unknown())
 
 const storedObject = z.custom<PayloadObject>((value) => isObject(value))
 
-function isObject(value: unknown): value is PayloadObject {
+function isObject<Value>(value: Value): value is Value & PayloadObject {
   return namedValues.safeParse(value).success
 }
 
@@ -83,7 +83,7 @@ const text = z.string()
 
 const amount = z.number().nullish()
 
-export function structureIssues(payload: unknown): ChemistryIssue[] {
+export function structureIssues<Value>(payload: Value): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]
   const issues: ChemistryIssue[] = []
@@ -111,7 +111,7 @@ export function structureIssues(payload: unknown): ChemistryIssue[] {
   return issues
 }
 
-export function reactionIssues(payload: unknown): ChemistryIssue[] {
+export function reactionIssues<Value>(payload: Value): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]
   const issues: ChemistryIssue[] = []

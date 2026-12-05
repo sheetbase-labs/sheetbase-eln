@@ -12,13 +12,15 @@ export async function runQcAction(
 
       return { openHref: '/plates' }
     case 'qc.acknowledge':
-      for (const pointId of action.pointIds) {
-        await acknowledgeQcPoint(client, {
-          pointId,
-          note: action.note,
-          exclude: action.exclude,
-        })
-      }
+      await Promise.all(
+        action.pointIds.map((pointId) =>
+          acknowledgeQcPoint(client, {
+            pointId,
+            note: action.note,
+            exclude: action.exclude,
+          }),
+        ),
+      )
 
       return { openHref: '/plates' }
   }

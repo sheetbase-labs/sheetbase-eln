@@ -346,10 +346,10 @@ export const parameterSchema = z
 
 export type Parameter = z.infer<typeof parameterSchema>
 
-export function parseParameter(value: unknown): Parameter {
+export function parseParameter<Value>(value: Value): Parameter {
   return parameterSchema.parse(value)
 }
 
-export function safeParseParameter(value: unknown) {
+export function safeParseParameter<Value>(value: Value) {
   return parameterSchema.safeParse(value)
 }

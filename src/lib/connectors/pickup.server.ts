@@ -74,7 +74,7 @@ export function readBearer(headers: Headers): string | null {
 export function sanitiseFileName(raw: string | null): string {
   const base = (raw ?? '').split(/[\\/]/).pop() ?? ''
 
-  const cleaned = base.replace(/[\u0000-\u001f]/g, '').trim()
+  const cleaned = base.replace(/[\p{Cc}]/gu, '').trim()
 
   if (!cleaned || cleaned === '.' || cleaned === '..') {
     throw new PickupError(400, 'invalid_file_name', 'fileName is required.')

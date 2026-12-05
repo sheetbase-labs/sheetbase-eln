@@ -4,6 +4,7 @@ import { RECORD_WORKFLOW_READ_TOOL } from './operations'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const recordWorkflowReadSchema = z.strictObject({
   kind: z
@@ -31,7 +32,7 @@ export const isRecordWorkflowReadTool = (name: string): boolean =>
 export async function runRecordWorkflowReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = recordWorkflowReadSchema.safeParse(args)

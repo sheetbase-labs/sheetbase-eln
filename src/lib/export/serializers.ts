@@ -1,5 +1,7 @@
+import { z } from 'zod'
+
 import { ZipWriter } from './zip'
-import type { ExportField, ExportRow } from './delimited'
+import type { ExportCellValue, ExportField, ExportRow } from './delimited'
 
 export { delimitedHeaderLine, delimitedRowLine, formatCell } from './delimited'
 
@@ -104,15 +106,21 @@ interface XlsxCell {
   number?: number
 }
 
-function xlsxCellFor(value: unknown): XlsxCell {
+const finiteNumber = z.number()
+const bigintCell = z.bigint()
+
+function xlsxCellFor(value: ExportCellValue): XlsxCell {
   if (value === null || value === undefined)
     return { kind: 'inline', inline: '' }
 
-  if (typeof value === 'number' && Number.isFinite(value))
-    return { kind: 'number', number: value }
+  const number = finiteNumber.safeParse(value)
 
-  if (typeof value === 'bigint')
-    return { kind: 'number', number: Number(value) }
+  if (number.success && Number.isFinite(number.data))
+    return { kind: 'number', number: number.data }
+
+  const big = bigintCell.safeParse(value)
+
+  if (big.success) return { kind: 'number', number: Number(big.data) }
 
   if (value === true || value === false)
     return { kind: 'boolean', number: value ? 1 : 0 }

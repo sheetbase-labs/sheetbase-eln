@@ -657,17 +657,28 @@ export function DescriptionList({
 
   if (shown.length === 0) return null
 
+  const seen = new Map<string, number>()
+
   return (
     <dl
       className={cn('m-0 grid gap-x-3 gap-y-2 text-label', className)}
       style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}
     >
-      {shown.map(([k, v], i) => (
-        <div key={i} className="contents">
-          <dt className="text-fg-muted">{k}</dt>
-          <dd className="m-0 min-w-0 font-medium text-fg">{v}</dd>
-        </div>
-      ))}
+      {shown.map(([k, v]) => {
+        const label = String(JSON.stringify(k))
+        const count = seen.get(label) ?? 0
+        seen.set(label, count + 1)
+
+        return (
+          <div
+            key={count === 0 ? label : `${label}#${count}`}
+            className="contents"
+          >
+            <dt className="text-fg-muted">{k}</dt>
+            <dd className="m-0 min-w-0 font-medium text-fg">{v}</dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }

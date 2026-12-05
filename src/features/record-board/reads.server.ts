@@ -4,6 +4,7 @@ import { RECORD_BOARD_READ_TOOL } from './operations'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const recordBoardReadSchema = z.strictObject({
   kind: z
@@ -42,7 +43,7 @@ export const isRecordBoardReadTool = (name: string): boolean =>
 export async function runRecordBoardReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = recordBoardReadSchema.safeParse(args)

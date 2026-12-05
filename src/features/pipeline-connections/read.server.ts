@@ -5,6 +5,7 @@ import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 
 import { CONNECTIONS_READ_TOOL } from './cards'
+import type { ToolArguments } from '../define.server'
 
 const readSchema = z.strictObject({
   query: z.string().max(120).optional().describe('Words in the name or key.'),
@@ -29,7 +30,7 @@ export function isPipelineConnectionsReadTool(name: string): boolean {
 export async function runPipelineConnectionsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = readSchema.safeParse(args)

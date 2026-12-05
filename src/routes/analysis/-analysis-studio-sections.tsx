@@ -5,7 +5,7 @@ import { Icon } from '#/components/icons'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { datasetOption } from '#/components/record-picker/entity-options'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -70,14 +70,12 @@ export function AnalysisStudioHeader({
           {t('data.analysisStudio.analysisStudio')}
         </h1>
         {returnTo ? (
-          <Button
-            size="sm"
-            variant="quiet"
-            nativeButton={false}
-            render={<Link to={returnTo} />}
+          <Link
+            to={returnTo}
+            className={buttonVariants({ size: 'sm', variant: 'quiet' })}
           >
             {returnLabel(returnTo)}
-          </Button>
+          </Link>
         ) : null}
       </div>
       <div className="flex items-center gap-2">

@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import type { ContractGateReport } from '#/lib/data-contracts/types'
 
 import type { InferredColumn } from '#/lib/import-infer'
@@ -130,11 +132,11 @@ export interface DatasetImportRecord {
   connector_run_id: string | null
   imported_row_ids: string[]
 
-  parser_provenance: Record<string, unknown>
+  parser_provenance: Record<string, z.core.util.JSONType>
 
-  source_provenance: Record<string, unknown>
+  source_provenance: Record<string, z.core.util.JSONType>
 
-  outcome: Record<string, unknown>
+  outcome: Record<string, z.core.util.JSONType>
   snapshot_version_id: string | null
   status: string
   error_detail: string | null

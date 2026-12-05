@@ -14,6 +14,7 @@ import {
   proposeParameterSetSaveSchema,
 } from './cards'
 import type { ParameterSetAction, ParameterSetProposeToolName } from './cards'
+import type { ToolArguments } from '../define.server'
 
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -79,7 +80,7 @@ const names = (parameters: Array<{ name: string }>) =>
 export async function buildParameterSetProposal(
   name: ParameterSetProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Outcome> {
   const { client, workspaceId } = context

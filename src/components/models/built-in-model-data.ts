@@ -156,11 +156,11 @@ export async function retireBuiltInModelField(
   await client.rpc('retire_model_field', { p_definition_id: definitionId })
 }
 
-export function describeFieldAuthoringError(error: unknown): string {
-  const parsed = z.object({ code: z.string() }).safeParse(error)
+export function describeFieldAuthoringError(cause: unknown): string {
+  const parsed = z.object({ code: z.string() }).safeParse(cause)
   const code = parsed.success ? parsed.data.code : ''
 
-  const message = error instanceof Error ? error.message : ''
+  const message = cause instanceof Error ? cause.message : ''
 
   if (code === '42501')
     return 'Your workspace role can’t change fields. Ask a workspace owner, admin or steward.'

@@ -12,6 +12,7 @@ import type { SessionAuthDeps } from '../request-auth'
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
 import { diffMatches, diffResultRows } from '../pipelines/reproduce-diff'
 import type { ReproduceDiff } from '../pipelines/reproduce-diff'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import type {
   PythonEnvironment,
   PythonInputRows,
@@ -314,46 +315,44 @@ export async function loadInputs(
   client: DataClient,
   inputs: Array<{ alias: string; datasetVersionId: string }>,
 ): Promise<LoadedInput[]> {
-  const loaded: LoadedInput[] = []
+  return Promise.all(
+    inputs.map(async (input) => {
+      let doc: DatasetJson
 
-  for (const input of inputs) {
-    let doc: DatasetJson
+      try {
+        doc = await client.rpc<DatasetJson>('dataset_version_rows_json', {
+          p_version_id: input.datasetVersionId,
+          p_limit: INPUT_ROW_LIMIT,
+        })
+      } catch (error) {
+        throw new CodeCellError(
+          404,
+          'input_not_found',
+          error instanceof Error && error.message
+            ? `${input.alias}: ${error.message}`
+            : `${input.alias}: that dataset version is not available.`,
+        )
+      }
 
-    try {
-      doc = await client.rpc<DatasetJson>('dataset_version_rows_json', {
-        p_version_id: input.datasetVersionId,
-        p_limit: INPUT_ROW_LIMIT,
-      })
-    } catch (error) {
-      throw new CodeCellError(
-        404,
-        'input_not_found',
-        error instanceof Error && error.message
-          ? `${input.alias}: ${error.message}`
-          : `${input.alias}: that dataset version is not available.`,
-      )
-    }
+      if (doc.truncated) {
+        throw new CodeCellError(
+          413,
+          'input_too_large',
+          `${input.alias} has more than ${INPUT_ROW_LIMIT} rows, which is more than a code cell reads.`,
+        )
+      }
 
-    if (doc.truncated) {
-      throw new CodeCellError(
-        413,
-        'input_too_large',
-        `${input.alias} has more than ${INPUT_ROW_LIMIT} rows, which is more than a code cell reads.`,
-      )
-    }
-
-    loaded.push({
-      alias: input.alias,
-      datasetVersionId: input.datasetVersionId,
-      label: doc.label,
-      columns: doc.columns,
-      rows: doc.rows,
-      rowCount: doc.rowCount,
-      digest: digestRows(doc.rows),
-    })
-  }
-
-  return loaded
+      return {
+        alias: input.alias,
+        datasetVersionId: input.datasetVersionId,
+        label: doc.label,
+        columns: doc.columns,
+        rows: doc.rows,
+        rowCount: doc.rowCount,
+        digest: digestRows(doc.rows),
+      }
+    }),
+  )
 }
 
 interface RunRow {
@@ -606,13 +605,15 @@ export async function runCodeCell(
       : null,
     p_output_digest: outputDigest,
     p_runtime: execution?.runtime ?? null,
-    p_environment: execution?.environment ?? null,
+    p_environment: pipelineJsonValueSchema.parse(
+      execution?.environment ?? null,
+    ),
     p_logs: execution?.logs ?? [],
     p_error: failure,
     p_duration_ms: duration,
     p_reproduces_run_id: original?.id ?? null,
     p_matches: matches,
-    p_diff: diff,
+    p_diff: pipelineJsonValueSchema.parse(diff),
   })
 
   return {

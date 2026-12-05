@@ -287,7 +287,9 @@ export interface ExtensionAdds {
   items: Array<{ id: string; title: string; detail: string }>
 }
 
-export function describeRunnerAdds(manifest: unknown): ExtensionAdds[] {
+export function describeRunnerAdds<Manifest>(
+  manifest: Manifest,
+): ExtensionAdds[] {
   let parsed
 
   try {

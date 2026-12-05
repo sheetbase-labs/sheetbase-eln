@@ -67,7 +67,15 @@ export function canonicalWorkspaceGridColumn(
     }
 
   if (kind === 'number')
-    return { ...base, type: 'number', displayText: formatMagnitude }
+    return {
+      ...base,
+      type: 'number',
+      displayText: (value) => {
+        const magnitude = z.union([z.string(), z.number()]).safeParse(value)
+
+        return magnitude.success ? formatMagnitude(magnitude.data) : undefined
+      },
+    }
 
   if (kind === 'date') return { ...base, type: 'date' }
 
@@ -170,11 +178,14 @@ function withUnit(
   value: SheetbaseGridCellValue,
   unit: string,
 ): string | undefined {
-  if (typeof value !== 'number' && typeof value !== 'string') return undefined
+  const number = z.number().safeParse(value)
+  const stored = z.string().safeParse(value)
 
-  if (value === '') return undefined
+  if (!number.success && !stored.success) return undefined
 
-  const numeric = typeof value === 'number' ? value : Number(value)
+  if (stored.success && stored.data === '') return undefined
+
+  const numeric = number.success ? number.data : Number(stored.data)
 
   if (!Number.isFinite(numeric)) return undefined
   const text = formatMagnitude(numeric) ?? String(numeric)

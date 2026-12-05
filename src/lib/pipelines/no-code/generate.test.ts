@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
+import { toJson } from '#/lib/json'
 
 import type { NoCodeForm } from './forms'
 import { noCodeStatement } from './generate'
@@ -16,7 +17,7 @@ const filter = {
 }
 
 function json(value: NoCodeForm): z.core.util.JSONType {
-  return z.json().parse(JSON.parse(JSON.stringify(value)))
+  return z.json().parse(toJson(value))
 }
 
 describe('no-code step SQL', () => {

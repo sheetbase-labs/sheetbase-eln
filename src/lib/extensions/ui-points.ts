@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { ExtensionContributions } from './manifest'
 import { EXTENSION_ID_RE, MAX_EXTENSION_DECLARATIONS } from './points'
+import type { ExtensionValue } from './points'
 
 export const EXTENSION_UI_POINTS = [
   'pages',
@@ -52,7 +53,7 @@ const uiEntryInput = z.object({
 export function parseUiPoint(
   point: ExtensionUiPoint,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionWidgetDeclaration[] | null {
   const list = z

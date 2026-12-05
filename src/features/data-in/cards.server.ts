@@ -14,6 +14,7 @@ import {
   openDatasetInSheetSchema,
 } from './cards'
 import type { DataInAction } from './cards'
+import type { ToolArguments } from '../define.server'
 
 export type DataInOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -75,7 +76,7 @@ async function findDataset(
 export async function buildDataInProposal(
   name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<DataInOutcome> {
   if (name !== SHEET_OPEN_DATASET_TOOL)

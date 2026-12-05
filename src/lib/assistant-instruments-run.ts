@@ -14,7 +14,7 @@ export async function runInstrumentsAction(
         p_workspace_id: action.workspaceId,
         p_name: action.name,
 
-        p_instrument_type: action.instrumentType || undefined,
+        p_instrument_type: action.instrumentType || null,
         p_model: action.model,
         p_serial_number: action.serialNumber,
         p_vendor: action.vendor,

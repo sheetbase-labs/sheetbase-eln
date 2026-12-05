@@ -7,43 +7,21 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
 import { RecordBoard } from './record-board'
 import type { BoardCard } from './record-board'
 import type { RecordWorkflow } from '#/lib/record-workflows'
 
-const client = vi.hoisted(() => ({
-  list: vi.fn(),
-  count: vi.fn(),
-  rpc: vi.fn(),
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  notebookDataClient: client,
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => vi.fn(),
-  Link: ({
-    to,
-    children,
-    className,
-  }: {
-    to: string
-    children: React.ReactNode
-    className?: string
-  }) => (
-    <a href={to} className={className}>
-      {children}
-    </a>
-  ),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
+const rpc = vi.spyOn(notebookDataClient, 'rpc')
+const list = vi.spyOn(notebookDataClient, 'list')
 
 const status = (
   key: string,
@@ -84,18 +62,25 @@ function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RecordBoard kind="report" cards={CARDS} canWrite {...props} />
-    </QueryClientProvider>,
-  )
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={queryClient}>
+          <RecordBoard kind="report" cards={CARDS} canWrite {...props} />
+        </QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
 }
 
 beforeEach(() => {
-  client.rpc.mockImplementation((name: string) =>
+  rpc.mockImplementation((name: string) =>
     Promise.resolve(name === 'record_workflow' ? WORKFLOW : null),
   )
-  client.list.mockResolvedValue([{ metadata_version: 4 }])
+  list.mockResolvedValue([{ metadata_version: 4 }])
 })
 
 afterEach(() => {
@@ -138,7 +123,7 @@ describe('RecordBoard', () => {
     await moveTo('RPT-2', 'Doing')
 
     await waitFor(() =>
-      expect(client.rpc).toHaveBeenCalledWith('move_record', {
+      expect(rpc).toHaveBeenCalledWith('move_record', {
         p_record_id: 'r2',
         p_to_status: 'doing',
         p_expected_metadata_version: 4,
@@ -153,16 +138,13 @@ describe('RecordBoard', () => {
 
     const reason = await screen.findByRole('textbox', { name: 'Reason' })
 
-    expect(client.rpc).not.toHaveBeenCalledWith(
-      'move_record',
-      expect.anything(),
-    )
+    expect(rpc).not.toHaveBeenCalledWith('move_record', expect.anything())
 
     fireEvent.change(reason, { target: { value: 'Found a mistake' } })
     fireEvent.click(screen.getByRole('button', { name: 'Move to Doing' }))
 
     await waitFor(() =>
-      expect(client.rpc).toHaveBeenCalledWith(
+      expect(rpc).toHaveBeenCalledWith(
         'move_record',
         expect.objectContaining({
           p_to_status: 'doing',
@@ -181,10 +163,7 @@ describe('RecordBoard', () => {
     const guard = await screen.findByTestId('board-guard')
 
     expect(within(guard).getByText('Approval comes from a review')).toBeTruthy()
-    expect(client.rpc).not.toHaveBeenCalledWith(
-      'move_record',
-      expect.anything(),
-    )
+    expect(rpc).not.toHaveBeenCalledWith('move_record', expect.anything())
 
     fireEvent.click(
       within(guard).getByRole('button', { name: 'Send for review' }),
@@ -234,7 +213,7 @@ describe('RecordBoard', () => {
     ).toBeNull()
     unmount()
 
-    client.rpc.mockImplementation((name: string) =>
+    rpc.mockImplementation((name: string) =>
       Promise.resolve(
         name === 'record_workflow' ? { ...WORKFLOW, canManage: true } : null,
       ),

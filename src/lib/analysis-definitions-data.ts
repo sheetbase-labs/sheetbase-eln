@@ -1,3 +1,4 @@
+import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -67,6 +68,10 @@ export async function fetchAnalysisDefinition(
   return rows[0] ?? null
 }
 
+function wireJson<Value>(value: Value): z.core.util.JSONType {
+  return toJson(value)
+}
+
 export interface SaveAnalysisDefinitionInput {
   id?: string
   name: string
@@ -86,8 +91,8 @@ export async function createAnalysisDefinition(
       workspace_id: workspaceId,
       owner_user_id: userId,
       name: input.name,
-      definition: input.definition,
-      source_revisions: input.source_revisions,
+      definition: wireJson(input.definition),
+      source_revisions: wireJson(input.source_revisions),
     },
   )
 
@@ -104,8 +109,8 @@ export async function updateAnalysisDefinition(
     `?id=eq.${encodeURIComponent(id)}`,
     {
       name: input.name,
-      definition: input.definition,
-      source_revisions: input.source_revisions,
+      definition: wireJson(input.definition),
+      source_revisions: wireJson(input.source_revisions),
     },
   )
 

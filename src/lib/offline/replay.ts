@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { DataClient } from '#/lib/data-client'
 import { DataClientError, createDataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD } from '#/lib/blocks'
@@ -78,46 +80,70 @@ export class OfflineReplayRefusedError extends Error {
   }
 }
 
-export function isOfflineReplayOverlap(error: unknown): boolean {
-  if (error instanceof OfflineReplayOverlapError) return true
+const payloadScalar = z.union([z.string(), z.number(), z.boolean()])
 
-  if (error instanceof DataClientError) {
-    if (error.code === 'stale_version' || error.code === 'conflict') return true
+const replayValueSchema = z.unknown()
+
+type ReplayValue = z.infer<typeof replayValueSchema>
+
+function stringFrom(value: ReplayValue): string {
+  return String(value)
+}
+
+function causeText(cause: unknown): string {
+  if (cause instanceof Error) return cause.message
+
+  return stringFrom(cause)
+}
+
+function isPayloadRecord<Value>(
+  value: Value,
+): value is Value & Record<string, z.core.util.JSONType> {
+  return (
+    value !== null &&
+    value !== undefined &&
+    !Array.isArray(value) &&
+    !payloadScalar.safeParse(value).success
+  )
+}
+
+export function isOfflineReplayOverlap(cause: unknown): boolean {
+  if (cause instanceof OfflineReplayOverlapError) return true
+
+  if (cause instanceof DataClientError) {
+    if (cause.code === 'stale_version' || cause.code === 'conflict') return true
   }
 
+  const coded = cause instanceof Object && 'code' in cause
+
   const code =
-    error &&
-    typeof error === 'object' &&
-    'code' in error &&
-    typeof error.code === 'string'
-      ? error.code
-      : ''
+    coded && z.string().safeParse(cause.code).success ? cause.code : ''
 
   if (code === 'SB001' || code === 'SB073') return true
 
-  const message = error instanceof Error ? error.message : String(error ?? '')
+  const message = causeText(cause)
 
   return /SB001|SB073|stale|revision conflict/i.test(message)
 }
 
-function isRefused(error: unknown): boolean {
-  if (error instanceof OfflineReplayRefusedError) return true
+function isRefused(cause: unknown): boolean {
+  if (cause instanceof OfflineReplayRefusedError) return true
 
-  if (error instanceof DataClientError)
-    return error.status >= 400 && error.status < 500
+  if (cause instanceof DataClientError)
+    return cause.status >= 400 && cause.status < 500
 
-  if (error instanceof Error) {
-    if (error.name === 'ZodError') return true
+  if (cause instanceof Error) {
+    if (cause.name === 'ZodError') return true
 
     if (
-      error.name === 'SheetBatchValidationError' ||
-      error.name === 'SheetMixedAuthorityWriteError'
+      cause.name === 'SheetBatchValidationError' ||
+      cause.name === 'SheetMixedAuthorityWriteError'
     )
       return true
 
     if (
       /unresolved_target|ambiguous_target|calculated_read_only/.test(
-        error.message,
+        cause.message,
       )
     )
       return true
@@ -126,12 +152,12 @@ function isRefused(error: unknown): boolean {
   return false
 }
 
-function failureReason(error: unknown): OfflineReplayReason {
-  return isRefused(error) ? 'refused' : 'commit_failed'
+function failureReason(cause: unknown): OfflineReplayReason {
+  return isRefused(cause) ? 'refused' : 'commit_failed'
 }
 
-function failureMessage(error: unknown, reason: OfflineReplayReason): string {
-  const detail = error instanceof Error ? error.message : String(error ?? '')
+function failureMessage(cause: unknown, reason: OfflineReplayReason): string {
+  const detail = causeText(cause)
 
   return reason === 'refused'
     ? `The server refused this edit; it stays queued. ${detail}`.trim()
@@ -157,10 +183,11 @@ export type OfflineBlockPayloadEdit = Extract<
   { kind: 'block_payload' }
 >
 
-export function samePayload(a: unknown, b: unknown): boolean {
+export function samePayload<Value>(a: Value, b: Value): boolean {
   if (a === b) return true
 
-  if (typeof a !== typeof b || a === null || b === null) return false
+  if (a === null || b === null || a === undefined || b === undefined)
+    return false
 
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
@@ -171,18 +198,15 @@ export function samePayload(a: unknown, b: unknown): boolean {
     )
   }
 
-  if (typeof a !== 'object') return false
-  // SAFETY: Both operands are non-null objects of the same native type. Indexed
+  if (payloadScalar.safeParse(a).success || payloadScalar.safeParse(b).success)
+    return false
 
-  const left = a as Record<string, unknown>
-  // SAFETY: The preceding native type/null checks establish an object, not its values.
-
-  const right = b as Record<string, unknown>
-  const keys = Object.keys(left)
+  if (!isPayloadRecord(a) || !isPayloadRecord(b)) return false
+  const keys = Object.keys(a)
 
   return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => key in right && samePayload(left[key], right[key]))
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && samePayload(a[key], b[key]))
   )
 }
 
@@ -546,7 +570,9 @@ export function createCanonicalOfflineReplayWriter(
         case 'block_text':
           await updateBlockPayload(client, {
             blockId: edit.blockId,
-            payload: richTextPayloadFromText(edit.text),
+            payload: z
+              .record(z.string(), z.json())
+              .parse(structuredClone(richTextPayloadFromText(edit.text))),
             expectedVersion: edit.expectedRevision,
           })
 

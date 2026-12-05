@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { compileFormula } from '@sheetbase-labs/sheetbase-table'
 
 import { env } from '#/env.server'
-import type { JsonValue } from '#/lib/workspace-admin'
+import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
 import { getAppSession } from '#/lib/auth'
 import {
   buildPersistedFormulaArtifact,
@@ -39,7 +39,7 @@ export const formulaWriteInput = z.discriminatedUnion('operation', [
     target,
     ...versions,
     expectedFormulaVersion: z.number().int().positive(),
-    replacement: z.unknown(),
+    replacement: z.json(),
   }),
 ])
 
@@ -53,11 +53,7 @@ export interface FormulaWriteDeps {
     text: string,
     values: unknown[],
   ) => Promise<QueryResult<T>>
-  trustedWrite: (
-    actor: string,
-
-    write: Record<string, unknown>,
-  ) => Promise<JsonValue>
+  trustedWrite: (actor: string, write: JsonObject) => Promise<JsonValue>
 }
 
 type TableContext = {
@@ -154,7 +150,7 @@ export async function executeFormulaWrite(
 
   if (!targetMaps) throw new Error('Formula target map is unavailable.')
 
-  const write: Record<string, unknown> = {
+  const write: JsonObject = {
     operation: input.operation,
     target: input.target,
     expectedSchemaVersion: input.expectedSchemaVersion,
@@ -193,7 +189,9 @@ export async function executeFormulaWrite(
       }
     }
 
-    write.artifact = buildPersistedFormulaArtifact(parsed, table.id)
+    write.artifact = z
+      .json()
+      .parse(buildPersistedFormulaArtifact(parsed, table.id))
   }
 
   return deps.trustedWrite(actor, write)

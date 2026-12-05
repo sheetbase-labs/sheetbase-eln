@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { z } from 'zod'
 import { logger } from './logger'
 
 import { PooledClient } from '#/db/pool.server'
@@ -26,7 +27,7 @@ export interface QueueConnection {
 export type PipelineJobKind = 'execute' | 'resume'
 
 export interface PipelineJobPayload {
-  readonly answer?: unknown
+  readonly answer?: z.core.util.JSONType
 }
 
 export interface PipelineJob {
@@ -269,7 +270,7 @@ export interface PipelineWorkerDeps {
     actor: string,
     runId: string,
 
-    answer: unknown,
+    answer: z.core.util.JSONType,
   ) => Promise<PipelineExecuteReport>
 
   failRun: (runId: string, code: string, message: string) => Promise<void>
@@ -292,14 +293,17 @@ export async function reapAbandonedJobs(
       RETURNING run_id`,
   )
 
-  for (const row of rows)
-    await deps
-      .failRun(
-        row.run_id,
-        'worker_lost',
-        'The worker executing this run stopped responding and no attempts remain.',
-      )
-      .catch(() => {})
+  await Promise.all(
+    rows.map((row) =>
+      deps
+        .failRun(
+          row.run_id,
+          'worker_lost',
+          'The worker executing this run stopped responding and no attempts remain.',
+        )
+        .catch(() => {}),
+    ),
+  )
 
   return rows.length
 }
@@ -354,7 +358,11 @@ export async function processPipelineJob(
   try {
     report =
       job.kind === 'resume'
-        ? await deps.resume(job.actorUserId, job.runId, job.payload.answer)
+        ? await deps.resume(
+            job.actorUserId,
+            job.runId,
+            job.payload.answer ?? null,
+          )
         : await deps.execute(job.actorUserId, job.runId)
   } catch (error) {
     thrown = error instanceof Error ? error.message : String(error)
@@ -568,9 +576,9 @@ export function startPipelineWorker(
     ? Math.min(Math.max(parsed, 1), 8)
     : 2
 
-  let stopped = false
+  const lifecycle = { stopped: false }
   stopWorker = () => {
-    stopped = true
+    lifecycle.stopped = true
     wake?.()
   }
 
@@ -589,7 +597,7 @@ export function startPipelineWorker(
   void (async () => {
     await sleep(2_000)
 
-    while (!stopped) {
+    while (!lifecycle.stopped) {
       try {
         if (Date.now() - lastAdopted > ORPHAN_SCAN_INTERVAL_MS) {
           lastAdopted = Date.now()

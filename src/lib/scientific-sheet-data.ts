@@ -455,14 +455,12 @@ export async function applyScientificRowChanges(
   edits: ScientificEdit[],
   inserts: ScientificValues[],
 ): Promise<ScientificEditResult> {
-  const args = {
+  const args = pipelineJsonObjectSchema.parse({
     p_table_id: tableId,
     p_expected_schema_version: schemaVersion,
     p_edits: edits,
     p_inserts: inserts,
-  }
-
-  pipelineJsonObjectSchema.parse(args)
+  })
 
   return scientificEditResultSchema.parse(
     await client.rpc<unknown>('apply_scientific_row_changes', args),
@@ -560,7 +558,11 @@ export async function addScientificColumn(
   schemaVersion: number,
   input: ScientificColumnInput,
 ) {
-  const args = {
+  const parsedDefault = Object.hasOwn(input, 'defaultValue')
+    ? pipelineJsonValueSchema.optional().parse(input.defaultValue)
+    : null
+
+  const args = pipelineJsonObjectSchema.parse({
     p_table_id: tableId,
     p_expected_schema_version: schemaVersion,
     p_label: input.label,
@@ -569,11 +571,9 @@ export async function addScientificColumn(
     p_unit: modelFieldUnitSchema.nullable().parse(input.unit ?? null),
     p_validation: modelFieldValidationSchema.parse(input.validation),
     p_options: input.options ?? null,
+  })
 
-    p_default: Object.hasOwn(input, 'defaultValue')
-      ? pipelineJsonValueSchema.optional().parse(input.defaultValue)
-      : null,
-  }
+  if (parsedDefault !== undefined) args.p_default = parsedDefault
 
   return pipelineJsonObjectSchema.parse(
     await client.rpc<unknown>('add_scientific_column', args),

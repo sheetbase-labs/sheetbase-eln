@@ -453,12 +453,7 @@ export function CommandLoading({
 }
 
 export function CommandSeparator({ className }: { className?: string }) {
-  return (
-    <div
-      role="separator"
-      className={cn('my-1 h-px bg-border-subtle', className)}
-    />
-  )
+  return <hr className={cn('my-1 h-px border-0 bg-border-subtle', className)} />
 }
 
 export function CommandFooter({

@@ -69,38 +69,44 @@ export async function runBenchAction(
         samples: action.samples,
       })
 
-      if (action.experimentId) {
-        for (const sample of made) {
+      const experimentId = action.experimentId
+
+      if (experimentId) {
+        await Promise.all(
+          made.map(async (sample) => {
+            try {
+              await linkExperimentToSample(client, experimentId, {
+                identifier: sample.identifier,
+                recordId: sample.id,
+              })
+            } catch (error) {
+              throw new Error(
+                `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be linked to the experiment: ${describeActionError(error)}`,
+              )
+            }
+          }),
+        )
+      }
+
+      await Promise.all(
+        action.positionIds.map(async (positionId, index) => {
+          const sample = made.at(index)
+
+          if (!sample) return
+
           try {
-            await linkExperimentToSample(client, action.experimentId, {
-              identifier: sample.identifier,
+            await moveSampleToPosition(client, {
               recordId: sample.id,
+              positionId,
+              expectedMetadataVersion: sample.metadataVersion,
             })
           } catch (error) {
             throw new Error(
-              `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be linked to the experiment: ${describeActionError(error)}`,
+              `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be filed in its box: ${describeActionError(error)}`,
             )
           }
-        }
-      }
-
-      for (const [index, positionId] of action.positionIds.entries()) {
-        const sample = made.at(index)
-
-        if (!sample) break
-
-        try {
-          await moveSampleToPosition(client, {
-            recordId: sample.id,
-            positionId,
-            expectedMetadataVersion: sample.metadataVersion,
-          })
-        } catch (error) {
-          throw new Error(
-            `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be filed in its box: ${describeActionError(error)}`,
-          )
-        }
-      }
+        }),
+      )
 
       return
     }
@@ -116,23 +122,25 @@ export async function runBenchAction(
 
       return
     case 'sample.move':
-      for (const move of action.moves) {
-        if (move.positionId) {
-          await moveSampleToPosition(client, {
-            recordId: move.recordId,
-            positionId: move.positionId,
-            expectedMetadataVersion: move.expectedMetadataVersion,
-            notes: action.notes ?? undefined,
-          })
-        } else if (move.toLocation) {
-          await transferSample(client, {
-            recordId: move.recordId,
-            toLocation: move.toLocation,
-            expectedMetadataVersion: move.expectedMetadataVersion,
-            notes: action.notes ?? undefined,
-          })
-        }
-      }
+      await Promise.all(
+        action.moves.map(async (move) => {
+          if (move.positionId) {
+            await moveSampleToPosition(client, {
+              recordId: move.recordId,
+              positionId: move.positionId,
+              expectedMetadataVersion: move.expectedMetadataVersion,
+              notes: action.notes ?? undefined,
+            })
+          } else if (move.toLocation) {
+            await transferSample(client, {
+              recordId: move.recordId,
+              toLocation: move.toLocation,
+              expectedMetadataVersion: move.expectedMetadataVersion,
+              notes: action.notes ?? undefined,
+            })
+          }
+        }),
+      )
 
       return
     case 'sample.split':

@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import * as React from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-
-import type * as router from '@tanstack/react-router'
 
 import { dropSharedReads } from '#/lib/data-client'
 import { ExperimentBookings, LinksPanel } from '../-links-tab'
@@ -20,22 +24,16 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof router>()),
-  Link: ({
-    to,
-    search,
-    children,
-  }: {
-    to?: string
-    search?: Record<string, string>
-    children?: React.ReactNode
-  }) => (
-    <a href={`${to ?? '#'}?${new URLSearchParams(search ?? {}).toString()}`}>
-      {children}
-    </a>
-  ),
-}))
+function renderInRouter(ui: ReactNode) {
+  const root = createRootRoute({ component: () => <>{ui}</> })
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
+}
 
 vi.hoisted(() => {
   const transport: typeof fetch = async (input) => {
@@ -71,7 +69,7 @@ function renderBookings() {
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
+  return renderInRouter(
     <QueryClientProvider client={client}>
       <ExperimentBookings expId="exp-1" />
     </QueryClientProvider>,
@@ -126,7 +124,7 @@ describe('LinksPanel samples', () => {
       defaultOptions: { queries: { retry: false } },
     })
 
-    render(
+    renderInRouter(
       <QueryClientProvider client={client}>
         <LinksPanel expId="exp-1" />
       </QueryClientProvider>,

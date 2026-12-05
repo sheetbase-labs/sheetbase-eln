@@ -45,7 +45,7 @@ function asText(value: string | number | boolean | null): string {
 }
 
 export function readWebhookParserAnswer(
-  body: unknown,
+  body: z.core.util.JSONType | null | undefined,
 ): ParsedInstrumentPayload {
   const parsed = responseSchema.safeParse(body)
 
@@ -103,7 +103,7 @@ const refusalSchema = z.object({
 export function readWebhookParserError(
   status: number,
 
-  body: unknown,
+  body: z.core.util.JSONType | null | undefined,
 ): WebhookParserError {
   const refusal = refusalSchema.safeParse(body)
 

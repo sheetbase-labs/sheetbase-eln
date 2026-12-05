@@ -4,6 +4,7 @@ import type { DataClient } from '#/lib/data-client'
 import { samenessKeyFor } from '#/lib/registry-sameness'
 import { canonicalSequence } from '#/lib/sequence-fingerprint'
 import type { ParsedSequence } from '#/lib/sequence'
+import type { JsonObject } from '#/lib/workspace-admin'
 
 export const registryKeys = {
   all: ['registry'] as const,
@@ -17,6 +18,18 @@ export type CustomFieldValues = {
   [field: string]: z.core.util.JSONType | undefined
 }
 
+function definedJsonValues(values: CustomFieldValues): JsonObject {
+  const out: JsonObject = {}
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined) continue
+
+    out[key] = value
+  }
+
+  return out
+}
+
 export const PARENT_ROLES = [
   'parent',
   'vector',
@@ -28,7 +41,7 @@ export const PARENT_ROLES = [
 
 export type ParentRole = (typeof PARENT_ROLES)[number]
 
-export function asRole(value: unknown): ParentRole {
+export function asRole<Value>(value: Value): ParentRole {
   return z.enum(PARENT_ROLES).catch('parent').parse(value)
 }
 
@@ -138,7 +151,7 @@ export async function findDuplicates(
   const rows = await client.rpc<DuplicateWire[]>('registry_find_duplicates', {
     p_kind: input.kind,
     p_title: input.title,
-    p_custom_fields: input.customFields,
+    p_custom_fields: definedJsonValues(input.customFields),
     p_exclude_id: input.excludeId ?? null,
   })
 
@@ -179,7 +192,7 @@ export async function createRegistryEntry<T>(
     p_project_id: input.projectId,
     p_kind: input.kind,
     p_title: input.title,
-    p_custom_fields: input.customFields,
+    p_custom_fields: definedJsonValues(input.customFields),
     p_allow_duplicate: input.allowDuplicate,
     p_sameness_value: samenessValue,
   })
@@ -322,7 +335,7 @@ export async function createStarterRegistry(
     p_name: starter.name,
     p_prefix: starter.prefix,
     p_description: starter.description,
-    p_fields: starter.fields,
+    p_fields: z.json().parse(starter.fields),
     p_key_fields: starter.keyFields,
     p_sequence_field: starter.sequenceField,
   })
@@ -363,14 +376,14 @@ export async function readSequence(seq: ParsedSequence): Promise<SequenceInfo> {
   }
 }
 
-export function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 const DUPLICATE_REFUSAL = z.object({ code: z.literal('SB012') })
 
-export function isDuplicateError(error: unknown): boolean {
-  return DUPLICATE_REFUSAL.safeParse(error).success
+export function isDuplicateError(cause: unknown): boolean {
+  return DUPLICATE_REFUSAL.safeParse(cause).success
 }
 
 export interface LineageNode {

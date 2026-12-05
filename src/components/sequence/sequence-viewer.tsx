@@ -72,6 +72,7 @@ export function SequenceViewer({
 }) {
   const [index, setIndex] = useState(0)
   const seq = sequences[Math.min(index, sequences.length - 1)]
+  const counts = new Map<string, number>()
 
   return (
     <SequencePane
@@ -85,11 +86,18 @@ export function SequenceViewer({
             value={index}
             onChange={(e) => setIndex(Number(e.target.value))}
           >
-            {sequences.map((s, i) => (
-              <option key={i} value={i}>
-                {s.name}
-              </option>
-            ))}
+            {sequences.map((s, i) => {
+              const base = `${s.name}:${s.molecule}:${s.topology}:${s.length}`
+              const occurrence = counts.get(base) ?? 0
+
+              counts.set(base, occurrence + 1)
+
+              return (
+                <option key={`${base}:${occurrence}`} value={i}>
+                  {s.name}
+                </option>
+              )
+            })}
           </Select>
         ) : null
       }
@@ -222,7 +230,6 @@ function SequencePane({
         </p>
       ) : null}
 
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- The sequence-tools plugin ships its own standalone copy of this map card; the app cannot share a component across the package boundary. */}
       <div className="rounded-lg border border-border bg-surface p-3">
         {view === 'circular' ? (
           <div className="flex justify-center">
@@ -241,46 +248,18 @@ function SequencePane({
               from={from}
               to={to}
             />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                icon="plus"
-                aria-label={t('sequences.viewer.zoomIn')}
-                onClick={() => zoom(0.5)}
-              />
-              <Button
-                size="sm"
-                icon="minus"
-                aria-label={t('sequences.viewer.zoomOut')}
-                onClick={() => zoom(2)}
-              />
-              <Button
-                size="sm"
-                onClick={() => {
-                  setFrom(1)
-                  setTo(seq.length)
-                }}
-                disabled={span === seq.length}
-              >
-                {t('sequences.viewer.zoomReset')}
-              </Button>
-              <input
-                type="range"
-                aria-label={t('sequences.viewer.scroll')}
-                className="min-w-32 flex-1 accent-[var(--primary)]"
-                min={1}
-                max={Math.max(1, seq.length - span + 1)}
-                value={from}
-                disabled={span >= seq.length}
-                onChange={(e) => move(Number(e.target.value))}
-              />
-              <span className="num text-label text-fg-muted">
-                {t('sequences.viewer.range', {
-                  start: formatBases(from),
-                  end: formatBases(to),
-                })}
-              </span>
-            </div>
+            <RangeControls
+              length={seq.length}
+              from={from}
+              to={to}
+              span={span}
+              onZoom={zoom}
+              onMove={move}
+              onReset={() => {
+                setFrom(1)
+                setTo(seq.length)
+              }}
+            />
           </div>
         )}
       </div>
@@ -441,7 +420,7 @@ function FeatureDetail({
           className="size-3 rounded-sm"
           style={{ background: featureColour(feature.type) }}
         />
-        <h3 className="text-body font-medium">{feature.label}</h3>
+        <h2 className="text-body font-medium">{feature.label}</h2>
         <span className="num text-label text-fg-muted">
           {feature.type} · {positionLabel(feature)} ·{' '}
           {t(`sequences.summary.length.${seq.molecule}`, {
@@ -486,6 +465,60 @@ function FeatureDetail({
         </div>
       ) : null}
     </section>
+  )
+}
+
+function RangeControls({
+  length,
+  from,
+  to,
+  span,
+  onZoom,
+  onMove,
+  onReset,
+}: {
+  length: number
+  from: number
+  to: number
+  span: number
+  onZoom: (factor: number) => void
+  onMove: (start: number) => void
+  onReset: () => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        icon="plus"
+        aria-label={t('sequences.viewer.zoomIn')}
+        onClick={() => onZoom(0.5)}
+      />
+      <Button
+        size="sm"
+        icon="minus"
+        aria-label={t('sequences.viewer.zoomOut')}
+        onClick={() => onZoom(2)}
+      />
+      <Button size="sm" onClick={onReset} disabled={span === length}>
+        {t('sequences.viewer.zoomReset')}
+      </Button>
+      <input
+        type="range"
+        aria-label={t('sequences.viewer.scroll')}
+        className="min-w-32 flex-1 accent-[var(--primary)]"
+        min={1}
+        max={Math.max(1, length - span + 1)}
+        value={from}
+        disabled={span >= length}
+        onChange={(e) => onMove(Number(e.target.value))}
+      />
+      <span className="num text-label text-fg-muted">
+        {t('sequences.viewer.range', {
+          start: formatBases(from),
+          end: formatBases(to),
+        })}
+      </span>
+    </div>
   )
 }
 
@@ -545,7 +578,7 @@ function Bases({
               <span>
                 {line.cells.map((cell, i) => (
                   <span
-                    key={i}
+                    key={line.start + i}
                     className={cn(
                       cell.f && 'rounded-[2px]',
                       i > 0 && i % 10 === 0 && 'ml-2',

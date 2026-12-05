@@ -1,43 +1,33 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 export function useProjectCreateIntent({
   canCreate,
   requested,
-  createdProjectId,
   setSearch,
+  createdProjectId = null,
 }: {
   canCreate: boolean
   requested: boolean | undefined
-  createdProjectId: string | null
   setSearch: (patch: { new?: boolean }) => void
+  createdProjectId?: string | null
 }) {
-  const [open, setOpen] = useState(canCreate && !!requested)
-
-  const requestedNow = canCreate && !!requested
-  const lastRequested = useRef(requestedNow)
-
-  useEffect(() => {
-    if (requestedNow && !lastRequested.current) {
-      setOpen(true)
-    }
-
-    lastRequested.current = requestedNow
-  }, [requestedNow])
-
-  useEffect(() => {
-    if (createdProjectId) setOpen(false)
-  }, [createdProjectId])
+  const [localOpen, setLocalOpen] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
 
   return {
-    open,
-
+    open:
+      canCreate &&
+      (localOpen || !!requested) &&
+      !dismissed &&
+      (localOpen || !createdProjectId),
     close: () => {
-      setOpen(false)
-
-      if (requested) setSearch({ new: undefined })
+      setDismissed(true)
+      setLocalOpen(false)
+      setSearch({ new: undefined })
     },
     request: () => {
-      setOpen(true)
+      setDismissed(false)
+      setLocalOpen(true)
       setSearch({ new: true })
     },
   }

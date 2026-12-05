@@ -64,6 +64,7 @@ function DownloadMenu({ generationId }: { generationId: string }) {
               <a
                 href={`/api/export/report-generation/${generationId}?format=${item.format}`}
                 download
+                aria-label={t(`projects.reports.generated.${item.label}`)}
               />
             }
           >

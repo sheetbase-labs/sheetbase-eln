@@ -270,6 +270,6 @@ function UndoItem({ item }: { item: UndoPreviewItem }) {
   )
 }
 
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : t('common.errors.generic')
+function reasonOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : t('common.errors.generic')
 }

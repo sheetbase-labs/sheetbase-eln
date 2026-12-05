@@ -601,10 +601,10 @@ function useSaveReading(input: {
       }
     },
 
-    onError: (error: unknown) => {
+    onError: (cause: unknown) => {
       toast.error(
-        error instanceof Error
-          ? error.message
+        cause instanceof Error
+          ? cause.message
           : t('data.newReading.couldnTSave'),
       )
     },

@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { QueryClientContext } from '@tanstack/react-query'
 
 import { cn } from '#/lib/utils'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type {
   NotebookBlock as NotebookBlockData,
   NotebookRecord,
@@ -75,6 +76,7 @@ import {
 import { ScientificWorkbookProvider } from './scientific-workbook-provider'
 import { LiveBlockComments } from '#/components/notebook/live-block-comments'
 import { GateDialog, useGates } from '#/components/notebook/gates'
+import type { GateDraft } from '#/components/notebook/gates'
 import { hasCapability } from '#/lib/capability'
 import { PresenceSync } from '#/components/collaboration/use-set-presence'
 import { BlockCoEditBadge } from '#/components/collaboration/presence-co-editing'
@@ -323,7 +325,7 @@ function useNotebookDocument({
     [onBlockHashChange],
   )
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const currentIds = new Set(blocks.map((block) => block.id))
     const map = statusByIdRef.current
     let changed = false
@@ -357,7 +359,7 @@ function useNotebookDocument({
     unsavedWorkChangeRef.current = onUnsavedWorkChange
   }, [onUnsavedWorkChange])
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     unsavedWorkChangeRef.current?.(hasUnsavedWork)
   }, [hasUnsavedWork])
 
@@ -433,19 +435,15 @@ function useNotebookDocument({
     replace?: NotebookBlockData
   } | null>(null)
 
-  async function handleGateInsert(draft: {
-    label: string
-    mode: 'warn' | 'block'
-    conditions: unknown[]
-  }) {
+  async function handleGateInsert(draft: GateDraft) {
     const target = gateTarget
 
     if (!target) return
 
-    const payload: NotebookBlockData['payload'] = {
+    const payload = parseNotebookBlockPayload({
       mode: draft.mode,
       conditions: draft.conditions,
-    }
+    })
 
     if (draft.label.trim()) payload.label = draft.label.trim()
 
@@ -983,7 +981,8 @@ function useNotebookDocument({
       let saved = false
 
       try {
-        saved = (await onSaveBlock(previous, joined)).ok
+        saved = (await onSaveBlock(previous, parseNotebookBlockPayload(joined)))
+          .ok
       } catch (err) {
         const message =
           err instanceof Error

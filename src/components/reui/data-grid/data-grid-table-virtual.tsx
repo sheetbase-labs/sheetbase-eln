@@ -10,6 +10,7 @@ import {
 } from '#/components/reui/data-grid/data-grid'
 import type {
   DataGridFeatures,
+  DataGridLayoutProps,
   DataGridTableInstance,
 } from '#/components/reui/data-grid/data-grid'
 import {
@@ -563,6 +564,306 @@ function DataGridTableVirtualSkeletonRows<TData extends object>({
   )
 }
 
+type DataGridColumnVirtualizerScroll = {
+  scrollToIndex: (
+    index: number,
+    options: {
+      align: DataGridTableVirtualScrollAlignment
+      behavior: ScrollBehavior
+    },
+  ) => void
+}
+
+function runDataGridColumnScrollEffect<TData extends object>({
+  columnVirtualizationActive,
+  scrollToColumnIndex,
+  centerVisibleColumns,
+  viewportElements,
+  scrollToColumnAlign,
+  scrollBehavior,
+  columnVirtualizer,
+  lastRequestRef,
+}: {
+  columnVirtualizationActive: boolean
+  scrollToColumnIndex: number | undefined
+  centerVisibleColumns: Column<DataGridFeatures, TData, unknown>[]
+  viewportElements: DataGridTableVirtualScrollElements
+  scrollToColumnAlign: DataGridTableVirtualScrollAlignment
+  scrollBehavior: ScrollBehavior
+  columnVirtualizer: DataGridColumnVirtualizerScroll
+  lastRequestRef: { current: DataGridTableColumnScrollRequest | null }
+}) {
+  if (
+    !columnVirtualizationActive ||
+    scrollToColumnIndex === undefined ||
+    scrollToColumnIndex < 0 ||
+    scrollToColumnIndex >= centerVisibleColumns.length ||
+    !viewportElements.scrollElement
+  ) {
+    return
+  }
+
+  const request: DataGridTableColumnScrollRequest = {
+    align: scrollToColumnAlign,
+    behavior: scrollBehavior,
+    columnId: centerVisibleColumns[scrollToColumnIndex]?.id,
+    columnIndex: scrollToColumnIndex,
+    scrollElement: viewportElements.scrollElement,
+  }
+
+  if (isSameDataGridTableColumnScrollRequest(lastRequestRef.current, request)) {
+    return
+  }
+
+  lastRequestRef.current = request
+  columnVirtualizer.scrollToIndex(scrollToColumnIndex, {
+    align: scrollToColumnAlign,
+    behavior: scrollBehavior === 'smooth' ? 'smooth' : 'auto',
+  })
+}
+
+function runDataGridRowScrollEffect({
+  scrollToRowIndex,
+  centerRowCount,
+  pendingScrollToRowIndexRef,
+  lastScrollRequestRef,
+  resolveScrollElement,
+  containerElement,
+  isVirtualizationEnabled,
+  virtualizer,
+  headerSticky,
+  scrollToRowAlign,
+  scrollBehavior,
+  scrollToRowId,
+}: {
+  scrollToRowIndex: number | undefined
+  centerRowCount: number
+  pendingScrollToRowIndexRef: { current: number | null }
+  lastScrollRequestRef: { current: DataGridTableVirtualScrollRequest | null }
+  resolveScrollElement: () => HTMLElement | null
+  containerElement: HTMLDivElement | null
+  isVirtualizationEnabled: boolean
+  virtualizer: DataGridTableVirtualizerInstance
+  headerSticky: boolean
+  scrollToRowAlign: DataGridTableVirtualScrollAlignment
+  scrollBehavior: ScrollBehavior
+  scrollToRowId: string | undefined
+}) {
+  const previousRequest = lastScrollRequestRef.current
+
+  if (
+    scrollToRowIndex === undefined ||
+    scrollToRowIndex < 0 ||
+    scrollToRowIndex >= centerRowCount
+  ) {
+    pendingScrollToRowIndexRef.current = null
+    lastScrollRequestRef.current = null
+
+    if (previousRequest) {
+      const scrollElement = resolveScrollElement()
+
+      if (scrollElement) {
+        scrollDataGridTableToOffset({
+          behavior: 'auto',
+          scrollElement,
+          targetTop: scrollElement.scrollTop,
+          virtualizer: isVirtualizationEnabled ? virtualizer : undefined,
+        })
+      }
+    }
+
+    return
+  }
+
+  const scrollElement = resolveScrollElement()
+
+  if (!containerElement || !scrollElement) return
+
+  const nextRequest: DataGridTableVirtualScrollRequest = {
+    align: scrollToRowAlign,
+    behavior: scrollBehavior,
+    containerElement,
+    headerSticky,
+    isVirtualizationEnabled,
+    rowId: scrollToRowId,
+    rowIndex: scrollToRowIndex,
+    scrollElement,
+  }
+
+  if (isSameDataGridTableScrollRequest(previousRequest, nextRequest)) return
+
+  pendingScrollToRowIndexRef.current = null
+
+  const rowWasHandled = scrollDataGridTableRowIntoView({
+    align: scrollToRowAlign,
+    behavior: scrollBehavior,
+    cancelPendingScroll: previousRequest !== null,
+    containerElement,
+    headerSticky,
+    rowIndex: scrollToRowIndex,
+    scrollElement,
+    virtualizer: isVirtualizationEnabled ? virtualizer : undefined,
+  })
+
+  if (rowWasHandled) {
+    lastScrollRequestRef.current = nextRequest
+
+    return
+  }
+
+  if (!isVirtualizationEnabled) return
+
+  pendingScrollToRowIndexRef.current = scrollToRowIndex
+  lastScrollRequestRef.current = nextRequest
+  virtualizer.scrollToIndex(scrollToRowIndex, {
+    align: scrollToRowAlign,
+    behavior: scrollBehavior,
+  })
+}
+
+function runDataGridPendingRowScrollEffect({
+  isVirtualizationEnabled,
+  scrollToRowIndex,
+  pendingScrollToRowIndexRef,
+  hasScrollToRowVirtualItem,
+  scrollToRowAlign,
+  containerElement,
+  headerSticky,
+  resolveScrollElement,
+  virtualizer,
+}: {
+  isVirtualizationEnabled: boolean
+  scrollToRowIndex: number | undefined
+  pendingScrollToRowIndexRef: { current: number | null }
+  hasScrollToRowVirtualItem: boolean
+  scrollToRowAlign: DataGridTableVirtualScrollAlignment
+  containerElement: HTMLDivElement | null
+  headerSticky: boolean
+  resolveScrollElement: () => HTMLElement | null
+  virtualizer: DataGridTableVirtualizerInstance
+}) {
+  if (
+    !isVirtualizationEnabled ||
+    scrollToRowIndex === undefined ||
+    pendingScrollToRowIndexRef.current !== scrollToRowIndex ||
+    !hasScrollToRowVirtualItem
+  ) {
+    return
+  }
+
+  const rowWasHandled = scrollDataGridTableRowIntoView({
+    align: scrollToRowAlign,
+    behavior: 'auto',
+    cancelPendingScroll: true,
+    containerElement,
+    headerSticky,
+    rowIndex: scrollToRowIndex,
+    scrollElement: resolveScrollElement(),
+    virtualizer,
+  })
+
+  if (rowWasHandled) pendingScrollToRowIndexRef.current = null
+}
+
+function runDataGridFetchMoreEffect({
+  isVirtualizationEnabled,
+  onFetchMore,
+  hasMore,
+  isFetchingMore,
+  virtualItems,
+  centerRowCount,
+  fetchMoreFiredAtCountRef,
+  resolvedFetchMoreOffset,
+}: {
+  isVirtualizationEnabled: boolean
+  onFetchMore: (() => void) | undefined
+  hasMore: boolean | undefined
+  isFetchingMore: boolean
+  virtualItems: VirtualItem[]
+  centerRowCount: number
+  fetchMoreFiredAtCountRef: { current: number | null }
+  resolvedFetchMoreOffset: number
+}) {
+  if (
+    !isVirtualizationEnabled ||
+    !onFetchMore ||
+    hasMore === false ||
+    isFetchingMore
+  )
+    return
+
+  const lastItem = virtualItems.at(-1)
+
+  if (!lastItem) return
+
+  if (fetchMoreFiredAtCountRef.current === centerRowCount) return
+
+  if (lastItem.index >= centerRowCount - 1 - resolvedFetchMoreOffset) {
+    fetchMoreFiredAtCountRef.current = centerRowCount
+    onFetchMore()
+  }
+}
+
+function useDataGridColumnScrollEffect<TData extends object>(
+  args: Parameters<typeof runDataGridColumnScrollEffect<TData>>[0],
+) {
+  useEffect(() => {
+    runDataGridColumnScrollEffect(args)
+  }, [
+    args,
+    args.columnVirtualizationActive,
+    args.columnVirtualizer,
+    args.centerVisibleColumns,
+    args.scrollToColumnAlign,
+    args.scrollToColumnIndex,
+    args.scrollBehavior,
+    args.viewportElements.scrollElement,
+  ])
+}
+
+function useDataGridRowScrollEffect(
+  args: Parameters<typeof runDataGridRowScrollEffect>[0],
+) {
+  useEffect(() => {
+    runDataGridRowScrollEffect(args)
+  }, [args])
+}
+
+function useDataGridPendingRowScrollEffect(
+  args: Parameters<typeof runDataGridPendingRowScrollEffect>[0],
+) {
+  useEffect(() => {
+    runDataGridPendingRowScrollEffect(args)
+  }, [
+    args,
+    args.isVirtualizationEnabled,
+    args.headerSticky,
+    args.resolveScrollElement,
+    args.scrollToRowAlign,
+    args.scrollToRowIndex,
+    args.hasScrollToRowVirtualItem,
+    args.virtualizer,
+    args.containerElement,
+  ])
+}
+
+function useDataGridFetchMoreEffect(
+  args: Parameters<typeof runDataGridFetchMoreEffect>[0],
+) {
+  useEffect(() => {
+    runDataGridFetchMoreEffect(args)
+  }, [
+    args,
+    args.centerRowCount,
+    args.hasMore,
+    args.isFetchingMore,
+    args.isVirtualizationEnabled,
+    args.onFetchMore,
+    args.resolvedFetchMoreOffset,
+    args.virtualItems,
+  ])
+}
+
 function DataGridTableVirtualBody<TData extends object>({
   table,
   topRows,
@@ -580,6 +881,47 @@ function DataGridTableVirtualBody<TData extends object>({
   centerColumnWindow,
 }: VirtualBodyProps<TData>) {
   const { isLoading } = useDataGrid()
+
+  return renderDataGridVirtualBody({
+    table,
+    topRows,
+    centerRows,
+    bottomRows,
+    virtualItems,
+    totalSize,
+    isVirtualizationEnabled,
+    isInfiniteMode,
+    isFetchingMore,
+    hasMore,
+    loadingMoreMessage,
+    allRowsLoadedMessage,
+    measureRowRef,
+    centerColumnWindow,
+    isLoading,
+  })
+}
+
+function renderDataGridVirtualBody<TData extends object>(
+  props: VirtualBodyProps<TData> & { isLoading: boolean },
+) {
+  const {
+    table,
+    topRows,
+    centerRows,
+    bottomRows,
+    virtualItems,
+    totalSize,
+    isVirtualizationEnabled,
+    isInfiniteMode,
+    isFetchingMore,
+    hasMore,
+    loadingMoreMessage,
+    allRowsLoadedMessage,
+    measureRowRef,
+    centerColumnWindow,
+    isLoading,
+  } = props
+
   const totalRows = topRows.length + centerRows.length + bottomRows.length
 
   if (!totalRows) {
@@ -719,6 +1061,101 @@ const MemoizedVirtualBody = memo(
     !!readDataGridTableState(next.table).columnResizing?.isResizingColumn ||
     next.table._isSelectingCells === true,
 ) as typeof DataGridTableVirtualBody
+
+function renderDataGridVirtualHeader<TData extends object>({
+  renderHeader,
+  mergedHeaderGroups,
+  props,
+  centerColumnWindow,
+  hasRightPinnedColumns,
+  centerVisibleColumns,
+}: {
+  renderHeader: boolean
+  mergedHeaderGroups: ReturnType<
+    typeof getDataGridTableMergedHeaderGroups<TData>
+  >
+  props: DataGridLayoutProps<TData>
+  centerColumnWindow: { start: number; end: number } | undefined
+  hasRightPinnedColumns: boolean
+  centerVisibleColumns: Column<DataGridFeatures, TData, unknown>[]
+}) {
+  if (!renderHeader) return null
+
+  return (
+    <DataGridTableHead>
+      {mergedHeaderGroups.map((headerGroup, rowIndex) => {
+        const fillHeadCell =
+          props.tableLayout?.columnsResizable && rowIndex === 0 ? (
+            <DataGridTableFillHeadCell rowSpan={mergedHeaderGroups.length} />
+          ) : null
+
+        const renderHeadCell = (
+          header: (typeof headerGroup.startHeaders)[number],
+        ) => {
+          const coveredHeaders = headerGroup.coveredHeaders.get(header.id)
+
+          const resizeHeader = getDataGridHeadCellResizeHeader(
+            header,
+            coveredHeaders,
+          )
+
+          return (
+            <DataGridTableHeadRowCell
+              header={header}
+              coveredHeaders={coveredHeaders}
+              key={header.id}
+            >
+              {renderDataGridTableHeadCellContent(header)}
+              {props.tableLayout?.columnsResizable &&
+                resizeHeader.column.getCanResize() && (
+                  <DataGridTableHeadRowCellResize header={resizeHeader} />
+                )}
+            </DataGridTableHeadRowCell>
+          )
+        }
+
+        return (
+          <DataGridTableHeadRow key={headerGroup.id} rowId={headerGroup.id}>
+            {centerColumnWindow
+              ? headerGroup.startHeaders.map(renderHeadCell)
+              : null}
+            {centerColumnWindow && centerColumnWindow.start > 0 ? (
+              <th
+                aria-hidden="true"
+                data-col-spacer="start"
+                colSpan={centerColumnWindow.start}
+                className="p-0"
+              />
+            ) : null}
+            {centerColumnWindow
+              ? headerGroup.centerHeaders
+                  .slice(centerColumnWindow.start, centerColumnWindow.end + 1)
+                  .map(renderHeadCell)
+              : null}
+            {centerColumnWindow &&
+            centerVisibleColumns.length - 1 - centerColumnWindow.end > 0 ? (
+              <th
+                aria-hidden="true"
+                data-col-spacer="end"
+                colSpan={
+                  centerVisibleColumns.length - 1 - centerColumnWindow.end
+                }
+                className="p-0"
+              />
+            ) : null}
+            {!centerColumnWindow &&
+              [...headerGroup.startHeaders, ...headerGroup.centerHeaders].map(
+                renderHeadCell,
+              )}
+            {hasRightPinnedColumns ? fillHeadCell : null}
+            {headerGroup.endHeaders.map(renderHeadCell)}
+            {!hasRightPinnedColumns ? fillHeadCell : null}
+          </DataGridTableHeadRow>
+        )
+      })}
+    </DataGridTableHead>
+  )
+}
 
 function DataGridTableVirtual<TData extends object>({
   height,
@@ -921,288 +1358,148 @@ function DataGridTableVirtual<TData extends object>({
   const lastColumnScrollRequestRef =
     useRef<DataGridTableColumnScrollRequest | null>(null)
 
-  useEffect(() => {
-    if (
-      !columnVirtualizationActive ||
-      scrollToColumnIndex === undefined ||
-      scrollToColumnIndex < 0 ||
-      scrollToColumnIndex >= centerVisibleColumns.length ||
-      !viewportElements.scrollElement
-    ) {
-      return
-    }
-
-    const request: DataGridTableColumnScrollRequest = {
-      align: scrollToColumnAlign,
-      behavior: scrollBehavior,
-      columnId: centerVisibleColumns[scrollToColumnIndex]?.id,
-      columnIndex: scrollToColumnIndex,
-      scrollElement: viewportElements.scrollElement,
-    }
-
-    if (
-      isSameDataGridTableColumnScrollRequest(
-        lastColumnScrollRequestRef.current,
-        request,
-      )
-    ) {
-      return
-    }
-
-    lastColumnScrollRequestRef.current = request
-    columnVirtualizer.scrollToIndex(scrollToColumnIndex, {
-      align: scrollToColumnAlign,
-      behavior: scrollBehavior === 'smooth' ? 'smooth' : 'auto',
-    })
-  }, [
+  useDataGridColumnScrollEffect({
     columnVirtualizationActive,
-    columnVirtualizer,
-    centerVisibleColumns,
-    scrollToColumnAlign,
     scrollToColumnIndex,
+    centerVisibleColumns,
+    viewportElements,
+    scrollToColumnAlign,
     scrollBehavior,
-    viewportElements.scrollElement,
-  ])
-
-  useEffect(() => {
-    const previousRequest = lastScrollRequestRef.current
-
-    if (
-      scrollToRowIndex === undefined ||
-      scrollToRowIndex < 0 ||
-      scrollToRowIndex >= centerRows.length
-    ) {
-      pendingScrollToRowIndexRef.current = null
-      lastScrollRequestRef.current = null
-
-      if (previousRequest) {
-        const scrollElement = resolveScrollElement()
-
-        if (scrollElement) {
-          scrollDataGridTableToOffset({
-            behavior: 'auto',
-            scrollElement,
-            targetTop: scrollElement.scrollTop,
-            virtualizer: isVirtualizationEnabled ? virtualizer : undefined,
-          })
-        }
-      }
-
-      return
-    }
-
-    const scrollElement = resolveScrollElement()
-    const containerElement = viewportElements.containerElement
-
-    if (!containerElement || !scrollElement) return
-
-    const headerSticky = renderHeader && !!props.tableLayout?.headerSticky
-
-    const nextRequest: DataGridTableVirtualScrollRequest = {
-      align: scrollToRowAlign,
-      behavior: scrollBehavior,
-      containerElement,
-      headerSticky,
-      isVirtualizationEnabled,
-      rowId: scrollToRowId,
-      rowIndex: scrollToRowIndex,
-      scrollElement,
-    }
-
-    if (isSameDataGridTableScrollRequest(previousRequest, nextRequest)) return
-
-    pendingScrollToRowIndexRef.current = null
-
-    const rowWasHandled = scrollDataGridTableRowIntoView({
-      align: scrollToRowAlign,
-      behavior: scrollBehavior,
-      cancelPendingScroll: previousRequest !== null,
-      containerElement,
-      headerSticky,
-      rowIndex: scrollToRowIndex,
-      scrollElement,
-      virtualizer: isVirtualizationEnabled ? virtualizer : undefined,
-    })
-
-    if (rowWasHandled) {
-      lastScrollRequestRef.current = nextRequest
-
-      return
-    }
-
-    if (!isVirtualizationEnabled) return
-
-    pendingScrollToRowIndexRef.current = scrollToRowIndex
-    lastScrollRequestRef.current = nextRequest
-    virtualizer.scrollToIndex(scrollToRowIndex, {
-      align: scrollToRowAlign,
-      behavior: scrollBehavior,
-    })
+    columnVirtualizer,
+    lastRequestRef: lastColumnScrollRequestRef,
   })
 
-  useEffect(() => {
-    if (
-      !isVirtualizationEnabled ||
-      scrollToRowIndex === undefined ||
-      pendingScrollToRowIndexRef.current !== scrollToRowIndex ||
-      !scrollToRowVirtualItem
-    ) {
-      return
-    }
-
-    const rowWasHandled = scrollDataGridTableRowIntoView({
-      align: scrollToRowAlign,
-      behavior: 'auto',
-      cancelPendingScroll: true,
-      containerElement: viewportElements.containerElement,
-      headerSticky: renderHeader && !!props.tableLayout?.headerSticky,
-      rowIndex: scrollToRowIndex,
-      scrollElement: resolveScrollElement(),
-      virtualizer,
-    })
-
-    if (rowWasHandled) {
-      pendingScrollToRowIndexRef.current = null
-    }
-  }, [
-    isVirtualizationEnabled,
-    props.tableLayout?.headerSticky,
-    renderHeader,
-    resolveScrollElement,
-    scrollToRowAlign,
+  useDataGridRowScrollEffect({
     scrollToRowIndex,
-    scrollToRowVirtualItem,
+    centerRowCount: centerRows.length,
+    pendingScrollToRowIndexRef,
+    lastScrollRequestRef,
+    resolveScrollElement,
+    containerElement: viewportElements.containerElement,
+    isVirtualizationEnabled,
     virtualizer,
-    viewportElements.containerElement,
-  ])
+    headerSticky: renderHeader && !!props.tableLayout?.headerSticky,
+    scrollToRowAlign,
+    scrollBehavior,
+    scrollToRowId,
+  })
 
-  useEffect(() => {
-    if (
-      !isVirtualizationEnabled ||
-      !onFetchMore ||
-      hasMore === false ||
-      isFetchingMore
-    ) {
-      return
-    }
+  useDataGridPendingRowScrollEffect({
+    isVirtualizationEnabled,
+    scrollToRowIndex,
+    pendingScrollToRowIndexRef,
+    hasScrollToRowVirtualItem: Boolean(scrollToRowVirtualItem),
+    scrollToRowAlign,
+    containerElement: viewportElements.containerElement,
+    headerSticky: renderHeader && !!props.tableLayout?.headerSticky,
+    resolveScrollElement,
+    virtualizer,
+  })
 
-    const lastItem = virtualItems.at(-1)
-
-    if (!lastItem) return
-
-    if (fetchMoreFiredAtCountRef.current === centerRows.length) return
-
-    if (lastItem.index >= centerRows.length - 1 - resolvedFetchMoreOffset) {
-      fetchMoreFiredAtCountRef.current = centerRows.length
-      onFetchMore()
-    }
-  }, [
-    centerRows.length,
-    hasMore,
-    isFetchingMore,
-    isInfiniteMode,
+  useDataGridFetchMoreEffect({
     isVirtualizationEnabled,
     onFetchMore,
-    resolvedFetchMoreOffset,
+    hasMore,
+    isFetchingMore,
     virtualItems,
-  ])
+    centerRowCount: centerRows.length,
+    fetchMoreFiredAtCountRef,
+    resolvedFetchMoreOffset,
+  })
 
   const headerNode = useMemo(
     () =>
-      renderHeader && (
-        <DataGridTableHead>
-          {mergedHeaderGroups.map((headerGroup, rowIndex) => {
-            const fillHeadCell =
-              props.tableLayout?.columnsResizable && rowIndex === 0 ? (
-                <DataGridTableFillHeadCell
-                  rowSpan={mergedHeaderGroups.length}
-                />
-              ) : null
-
-            const renderHeadCell = (
-              header: (typeof headerGroup.startHeaders)[number],
-            ) => {
-              const coveredHeaders = headerGroup.coveredHeaders.get(header.id)
-
-              const resizeHeader = getDataGridHeadCellResizeHeader(
-                header,
-                coveredHeaders,
-              )
-
-              return (
-                <DataGridTableHeadRowCell
-                  header={header}
-                  coveredHeaders={coveredHeaders}
-                  key={header.id}
-                >
-                  {renderDataGridTableHeadCellContent(header)}
-                  {props.tableLayout?.columnsResizable &&
-                    resizeHeader.column.getCanResize() && (
-                      <DataGridTableHeadRowCellResize header={resizeHeader} />
-                    )}
-                </DataGridTableHeadRowCell>
-              )
-            }
-
-            return (
-              <DataGridTableHeadRow key={headerGroup.id} rowId={headerGroup.id}>
-                {/* Under an active column window the single ungrouped header
-                        row is bucketed start / windowed center / end, with each
-                        off-window flank one colSpan spacer sized by the intact
-                        colgroup - the same shape the body rows take. */}
-                {centerColumnWindow
-                  ? headerGroup.startHeaders.map(renderHeadCell)
-                  : null}
-                {centerColumnWindow && centerColumnWindow.start > 0 ? (
-                  <th
-                    aria-hidden="true"
-                    data-col-spacer="start"
-                    colSpan={centerColumnWindow.start}
-                    className="p-0"
-                  />
-                ) : null}
-                {centerColumnWindow
-                  ? headerGroup.centerHeaders
-                      .slice(
-                        centerColumnWindow.start,
-                        centerColumnWindow.end + 1,
-                      )
-                      .map(renderHeadCell)
-                  : null}
-                {centerColumnWindow &&
-                centerVisibleColumns.length - 1 - centerColumnWindow.end > 0 ? (
-                  <th
-                    aria-hidden="true"
-                    data-col-spacer="end"
-                    colSpan={
-                      centerVisibleColumns.length - 1 - centerColumnWindow.end
-                    }
-                    className="p-0"
-                  />
-                ) : null}
-                {!centerColumnWindow &&
-                  [
-                    ...headerGroup.startHeaders,
-                    ...headerGroup.centerHeaders,
-                  ].map(renderHeadCell)}
-                {hasRightPinnedColumns ? fillHeadCell : null}
-                {headerGroup.endHeaders.map(renderHeadCell)}
-                {!hasRightPinnedColumns ? fillHeadCell : null}
-              </DataGridTableHeadRow>
-            )
-          })}
-        </DataGridTableHead>
-      ),
+      renderDataGridVirtualHeader({
+        renderHeader,
+        mergedHeaderGroups,
+        props,
+        centerColumnWindow,
+        hasRightPinnedColumns,
+        centerVisibleColumns,
+      }),
 
     [
       renderHeader,
       table,
+      props,
       props.tableLayout,
       centerColumnWindow,
       hasRightPinnedColumns,
+      mergedHeaderGroups,
+      centerVisibleColumns,
     ],
   )
 
+  return renderDataGridVirtualTable({
+    handleViewportRef,
+    usesExternalScrollArea,
+    height,
+    headerNode,
+    renderHeader,
+    props,
+    table,
+    topRows,
+    centerRows,
+    bottomRows,
+    virtualItems,
+    totalSize,
+    isVirtualizationEnabled,
+    isInfiniteMode,
+    isFetchingMore,
+    hasMore,
+    loadingMoreMessage,
+    allRowsLoadedMessage,
+    measureRowRef,
+    centerColumnWindow,
+    footerContent,
+  })
+}
+
+function renderDataGridVirtualTable<TData extends object>({
+  handleViewportRef,
+  usesExternalScrollArea,
+  height,
+  headerNode,
+  renderHeader,
+  props,
+  table,
+  topRows,
+  centerRows,
+  bottomRows,
+  virtualItems,
+  totalSize,
+  isVirtualizationEnabled,
+  isInfiniteMode,
+  isFetchingMore,
+  hasMore,
+  loadingMoreMessage,
+  allRowsLoadedMessage,
+  measureRowRef,
+  centerColumnWindow,
+  footerContent,
+}: {
+  handleViewportRef: (node: HTMLDivElement | null) => void
+  usesExternalScrollArea: boolean
+  height: number | string | undefined
+  headerNode: ReactNode
+  renderHeader: boolean
+  props: DataGridLayoutProps<TData>
+  table: DataGridTableInstance<TData>
+  topRows: Row<DataGridFeatures, TData>[]
+  centerRows: Row<DataGridFeatures, TData>[]
+  bottomRows: Row<DataGridFeatures, TData>[]
+  virtualItems: VirtualItem[]
+  totalSize: number
+  isVirtualizationEnabled: boolean
+  isInfiniteMode: boolean
+  isFetchingMore: boolean
+  hasMore: boolean | undefined
+  loadingMoreMessage: ReactNode
+  allRowsLoadedMessage: ReactNode
+  measureRowRef: ((node: HTMLTableRowElement | null) => void) | undefined
+  centerColumnWindow: { start: number; end: number } | undefined
+  footerContent: ReactNode
+}) {
   return (
     <DataGridTableViewport
       viewportRef={handleViewportRef}
@@ -1244,8 +1541,6 @@ function DataGridTableVirtual<TData extends object>({
             measureRowRef={measureRowRef}
             centerColumnWindow={centerColumnWindow}
           />
-          {/* Same appended region as the standard body, so onRowCreate and
-              a consumer draft work in the virtual layout too. */}
           {props.appendRow}
           <DataGridTableAddRow />
         </DataGridTableBody>

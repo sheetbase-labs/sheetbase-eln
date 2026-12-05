@@ -15,6 +15,7 @@ import { guardStorageMove, isStorageMove } from './storage-rules.server'
 import type { StorageGuardDeps } from './storage-rules.server'
 import { describeRecordWrite } from './record-writes'
 import type { PlannedWrite } from './record-writes'
+import type { ExtensionValue } from './points'
 import { resolveRunnerPoints } from './runner-points'
 import type { RunnerItem } from './runner-points'
 import type {
@@ -89,6 +90,20 @@ export interface RecordHookDeps {
   mintToken?: (claims: TokenClaims) => Promise<string>
 
   storage?: StorageGuardDeps
+
+  runHook?: (
+    args: RunnerCall,
+    deps?: ExtensionRuntimeDeps,
+  ) => Promise<BeforeAnswer | AfterAnswer>
+}
+
+interface RunnerCall {
+  workspaceId: string
+  actorUserId: string
+  extensionKey: string
+  hookId: string
+  timing: 'before' | 'after'
+  input: RecordHookInput
 }
 
 const CACHE_MS = 10_000
@@ -133,39 +148,50 @@ async function loadHooks(workspaceId: string): Promise<RecordHook[]> {
 const SNAPSHOT_SELECT =
   'id,identifier,kind,title,status,tags,properties,custom_fields,project_id'
 
-export function defaultHookStore(): HookStore {
+function rpcArgs(args: ExtensionValue): Record<string, z.core.util.JSONType> {
+  return z.record(z.string(), z.json()).parse(args)
+}
+
+export interface HookStoreDatabase {
+  execute: (query: ReturnType<typeof sql>) => Promise<ReadonlyArray<unknown>>
+}
+
+export function defaultHookStore(database?: HookStoreDatabase): HookStore {
+  const execute = async (query: ReturnType<typeof sql>) => {
+    if (database) return database.execute(query)
+
+    const { db } = await import('#/db/client.server')
+
+    return db.execute(query)
+  }
+
   return {
     raiseFlag: async (flag) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_raise_flag(${flag.recordId}::uuid, ${flag.hook.extensionKey}, ${flag.hook.extensionName},
               ${flag.key}, ${flag.kind}, ${flag.title}, ${flag.message}, ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(flag.roles)}::jsonb)), ${flag.approvals},
               ${flag.independent}, ${flag.actorUserId})`,
       )
     },
     clearFlag: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_clear_flag(${args.recordId}::uuid, ${args.extensionKey}, ${args.key})`,
       )
     },
     storeSummary: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_store_summary(${args.recordId}::uuid, ${args.hook.extensionKey},
               ${args.hook.extensionName}, ${args.hook.id}, ${args.summary})`,
       )
     },
     storeIndex: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_store_index(${args.recordId}::uuid, ${args.extensionKey}, ${args.index},
               ${JSON.stringify(args.entries)}::jsonb)`,
       )
     },
     saveNote: async (note) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`INSERT INTO api.plugin_notes
               (workspace_id, user_id, extension_key, extension_name, hook_id, event_id, title, body, record_id)
             VALUES (${note.workspaceId}::uuid, ${note.userId}, ${note.hook.extensionKey}, ${note.hook.extensionName},
@@ -209,11 +235,11 @@ export function defaultHookStore(): HookStore {
       if (args.set.custom_fields) {
         const done = await postgrestRpc<{ metadata_version: number }>(
           'update_record_custom_fields',
-          {
+          rpcArgs({
             p_record_id: args.recordId,
             p_expected_metadata_version: version,
             p_values: args.set.custom_fields,
-          },
+          }),
           token,
         )
 
@@ -229,7 +255,7 @@ export function defaultHookStore(): HookStore {
         const done = await postgrestPatch(
           'records',
           `id=eq.${args.recordId}&metadata_version=eq.${version}`,
-          {
+          rpcArgs({
             properties: args.set.properties
               ? {
                   ...(isObject(row.properties) ? row.properties : undefined),
@@ -238,7 +264,7 @@ export function defaultHookStore(): HookStore {
               : undefined,
             tags: args.set.tags,
             metadata_version: version + 1,
-          },
+          }),
           token,
         )
 
@@ -268,7 +294,7 @@ const failureBodySchema = z.object({
   error: z.object({ message: z.string().optional() }).optional(),
 })
 
-function describeFailure(body: unknown, what: string): string {
+function describeFailure(body: ExtensionValue, what: string): string {
   const refusal = failureBodySchema.safeParse(body)
 
   const message = refusal.success
@@ -309,13 +335,18 @@ export function matchHooks(
 
     if (d.timing !== timing) continue
 
-    if (d.kinds && !d.kinds.includes(record.kind)) continue
+    const kinds = d.kinds ? new Set(d.kinds) : null
+
+    if (kinds && !kinds.has(record.kind)) continue
+
+    const whenSet = new Set(d.when)
+    const statuses = d.statuses ? new Set(d.statuses) : null
 
     const when = whens.find((candidate) => {
-      if (!d.when.includes(candidate)) return false
+      if (!whenSet.has(candidate)) return false
 
-      if (candidate === 'status-changed' && d.statuses)
-        return d.statuses.includes(record.status)
+      if (candidate === 'status-changed' && statuses)
+        return statuses.has(record.status)
 
       return true
     })
@@ -552,7 +583,7 @@ async function runBefore(
   warnings: string[],
 ): Promise<BeforeAnswer | null> {
   try {
-    return await runExtensionRecordHook(
+    const answer = await (deps.runHook ?? runExtensionRecordHook)(
       {
         workspaceId: claims.workspaceId,
         actorUserId: claims.actorUserId,
@@ -563,6 +594,9 @@ async function runBefore(
       },
       deps.runtime,
     )
+
+    // SAFETY: the runner was asked for the before moment and returns that answer.
+    return answer as BeforeAnswer
   } catch (error) {
     logger.warn('plugin hook failed before a save', {
       plugin: hook.extensionKey,
@@ -697,7 +731,7 @@ async function runAfter(
   input: RecordHookInput,
 ): Promise<AfterAnswer | null> {
   try {
-    return await runExtensionRecordHook(
+    const answer = await (deps.runHook ?? runExtensionRecordHook)(
       {
         workspaceId: claims.workspaceId,
         actorUserId: claims.actorUserId,
@@ -708,6 +742,9 @@ async function runAfter(
       },
       deps.runtime,
     )
+
+    // SAFETY: the runner was asked for the after moment and returns that answer.
+    return answer as AfterAnswer
   } catch (error) {
     logger.warn('plugin hook failed after a save', {
       plugin: hook.extensionKey,
@@ -956,96 +993,126 @@ export async function applyHookAnswer(
       byIndex.set(item.index, list)
     }
 
-    for (const [index, entries] of byIndex)
-      await step(`index ${index}`, () =>
-        store.storeIndex({
-          recordId,
-          extensionKey: hook.extensionKey,
-          index,
-          entries,
-        }),
-      )
+    await [...byIndex].reduce(
+      (previous, [index, entries]) =>
+        previous.then(() =>
+          step(`index ${index}`, () =>
+            store.storeIndex({
+              recordId,
+              extensionKey: hook.extensionKey,
+              index,
+              entries,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
   }
 
   if (ctx.recordId) {
     const recordId = ctx.recordId
 
-    for (const flag of answer.flags ?? [])
-      await step(`flag ${flag.key}`, () =>
-        store.raiseFlag({
-          recordId,
-          hook,
-          key: flag.key,
-          kind: 'flag',
-          title: flag.title,
-          message: flag.message ?? '',
-          roles: [],
-          approvals: 1,
-          independent: true,
-          actorUserId: ctx.actorUserId,
-        }),
-      )
+    await (answer.flags ?? []).reduce(
+      (previous, flag) =>
+        previous.then(() =>
+          step(`flag ${flag.key}`, () =>
+            store.raiseFlag({
+              recordId,
+              hook,
+              key: flag.key,
+              kind: 'flag',
+              title: flag.title,
+              message: flag.message ?? '',
+              roles: [],
+              approvals: 1,
+              independent: true,
+              actorUserId: ctx.actorUserId,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
 
-    for (const request of answer.sign_off ?? [])
-      await step(`sign-off ${request.key}`, () =>
-        store.raiseFlag({
-          recordId,
-          hook,
-          key: request.key,
-          kind: 'sign_off',
-          title: request.title,
-          message: request.message ?? '',
-          roles: request.roles,
-          approvals: request.approvals ?? 1,
-          independent: request.independent ?? true,
-          actorUserId: ctx.actorUserId,
-        }),
-      )
+    await (answer.sign_off ?? []).reduce(
+      (previous, request) =>
+        previous.then(() =>
+          step(`sign-off ${request.key}`, () =>
+            store.raiseFlag({
+              recordId,
+              hook,
+              key: request.key,
+              kind: 'sign_off',
+              title: request.title,
+              message: request.message ?? '',
+              roles: request.roles,
+              approvals: request.approvals ?? 1,
+              independent: request.independent ?? true,
+              actorUserId: ctx.actorUserId,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
 
-    for (const key of answer.clear ?? [])
-      await step(`clear ${key}`, () =>
-        store.clearFlag({ recordId, extensionKey: hook.extensionKey, key }),
-      )
-  }
-
-  for (const change of answer.changes ?? []) {
-    const target = change.record ?? ctx.recordId
-
-    if (!target || !ctx.actorUserId) {
-      outcome.problems.push(
-        'changes: there is no person to make the change as, or no record to change',
-      )
-      continue
-    }
-
-    const actorUserId = ctx.actorUserId
-
-    await step(`change ${target}`, () =>
-      store.changeRecord({
-        workspaceId: ctx.workspaceId,
-        actorUserId,
-        recordId: target,
-        set: change.set,
-      }),
+    await (answer.clear ?? []).reduce(
+      (previous, key) =>
+        previous.then(() =>
+          step(`clear ${key}`, () =>
+            store.clearFlag({ recordId, extensionKey: hook.extensionKey, key }),
+          ),
+        ),
+      Promise.resolve(),
     )
   }
+
+  await (answer.changes ?? []).reduce(
+    (previous, change) =>
+      previous.then(async () => {
+        const target = change.record ?? ctx.recordId
+
+        if (!target || !ctx.actorUserId) {
+          outcome.problems.push(
+            'changes: there is no person to make the change as, or no record to change',
+          )
+
+          return
+        }
+
+        const actorUserId = ctx.actorUserId
+
+        await step(`change ${target}`, () =>
+          store.changeRecord({
+            workspaceId: ctx.workspaceId,
+            actorUserId,
+            recordId: target,
+            set: change.set,
+          }),
+        )
+      }),
+    Promise.resolve(),
+  )
 
   if (answer.notes?.length && ctx.actorUserId && ctx.eventId) {
     const userId = ctx.actorUserId
     const eventId = ctx.eventId
 
-    for (const note of answer.notes)
-      await step(`note ${note.title}`, () =>
-        store.saveNote({
-          workspaceId: ctx.workspaceId,
-          userId,
-          hook,
-          eventId,
-          recordId: ctx.recordId,
-          title: note.title,
-          body: note.body ?? null,
-        }),
-      )
+    await answer.notes.reduce(
+      (previous, note) =>
+        previous.then(() =>
+          step(`note ${note.title}`, () =>
+            store.saveNote({
+              workspaceId: ctx.workspaceId,
+              userId,
+              hook,
+              eventId,
+              recordId: ctx.recordId,
+              title: note.title,
+              body: note.body ?? null,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
   }
 
   return outcome

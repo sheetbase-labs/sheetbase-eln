@@ -15,6 +15,7 @@ import {
   defaultDeps,
 } from './runtime.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
+import type { ExtensionValue } from './points'
 import { resolveLimits } from './runtime-config'
 import { invokeWithHostCalls } from './operation-host.server'
 import type { HostBridge } from './operation-host.server'
@@ -156,26 +157,26 @@ export async function largestDataLimitBytes(
   return Math.round(mb * 1024 * 1024)
 }
 
-export const reply = (body: unknown, status = 200) =>
+export const reply = <Body>(body: Body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export const refuse = (status: number, message: string) =>
   reply({ error: message }, status)
 
-export function failure(error: unknown): Response {
-  if (error instanceof ExtensionRunError) {
+export function failure(cause: unknown): Response {
+  if (cause instanceof ExtensionRunError) {
     const status =
-      error.code === 'not_installed' || error.code === 'not_declared'
+      cause.code === 'not_installed' || cause.code === 'not_declared'
         ? 404
-        : error.code === 'not_enabled' || error.code === 'point_off'
+        : cause.code === 'not_enabled' || cause.code === 'point_off'
           ? 409
-          : error.code === 'bad_input'
+          : cause.code === 'bad_input'
             ? 400
-            : error.code === 'environment_not_ready'
+            : cause.code === 'environment_not_ready'
               ? 503
               : 502
 
-    return refuse(status, error.message)
+    return refuse(status, cause.message)
   }
 
   return refuse(500, 'The plugin could not do that.')
@@ -191,7 +192,7 @@ export async function handleExtensionRun(
   const member = await deps.getMember(session.user.id)
 
   if (!member) return refuse(403, 'You need a workspace to use plugins.')
-  let raw: unknown
+  let raw: ExtensionValue
   let size = 0
 
   try {

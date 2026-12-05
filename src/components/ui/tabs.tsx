@@ -1,4 +1,5 @@
 import { useContext, useRef } from 'react'
+import { z } from 'zod'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
@@ -29,6 +30,10 @@ const END = 'md:ml-auto'
 
 function endPush(items: readonly { end?: boolean }[], index: number) {
   return items.findIndex((item) => item.end) === index ? END : undefined
+}
+
+function tabItemKey(item: TabItem): string {
+  return item.key ?? item.link?.to ?? JSON.stringify(item.label)
 }
 
 export type TabVariant = 'strip' | 'segment' | 'chip'
@@ -188,10 +193,9 @@ function StateTabs({
 }
 
 function carryFilter<Item extends { link: LinkProps }>(item: Item): Item {
-  const search: unknown = item.link.search
+  const search = z.record(z.string(), z.json()).safeParse(item.link.search).data
 
-  if (search === null || typeof search !== 'object' || 'filter' in search)
-    return item
+  if (!search || 'filter' in search) return item
 
   // SAFETY: The updater reads one key of the current page's search; the link's own keys stay as written.
   const carried = ((prev: { filter?: unknown }) => ({
@@ -245,7 +249,7 @@ function UrlTabs({
 
         return (
           <Link
-            key={item.key ?? item.link.to ?? index}
+            key={tabItemKey(item)}
             {...item.link}
             aria-current={current ? 'page' : undefined}
             className={cn(
@@ -277,9 +281,9 @@ function UrlTabs({
             <Icon name="chevronDown" size={12} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[180px]">
-            {tuckedItems.map((item, index) => (
+            {tuckedItems.map((item) => (
               <DropdownMenuLinkItem
-                key={item.key ?? item.link.to ?? index}
+                key={tabItemKey(item)}
                 render={<Link {...item.link} />}
               >
                 {item.label}

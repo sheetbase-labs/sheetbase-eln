@@ -34,7 +34,9 @@ export function projectDatasetFilter(projectId: string): string {
 
 const PAGE_NUMBER = z.coerce.number().catch(Number.NaN)
 
-export function parseProjectPage(value: unknown): number {
+export function parseProjectPage(
+  value: string | number | null | undefined,
+): number {
   const parsed = PAGE_NUMBER.safeParse(value)
   const n = parsed.success ? parsed.data : Number.NaN
 

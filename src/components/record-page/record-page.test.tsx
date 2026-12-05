@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { followQueryKey } from '#/lib/follows'
 import type { TimelineEventWire } from '#/lib/sign-002'
@@ -10,10 +10,6 @@ import type { RecordPageProps } from './record-page'
 import { activityDayLabel, recentActivityGroups } from '#/lib/record-activity'
 import { RecordProperties } from './record-side-panel'
 import { RecordStateLine } from './record-state-line'
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
 
 const RECORD = 'rec-1'
 

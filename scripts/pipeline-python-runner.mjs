@@ -32,8 +32,9 @@ const ARTEFACT_TTL_MS = 24 * 60 * 60 * 1000
 export const ARTEFACT_KEY = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/
 export const DIGEST_IMAGE = /^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/
 
-const isObject = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
+const isObject = (value) => value instanceof Object && !Array.isArray(value)
+
+export const isText = (value) => value?.constructor === String
 
 export class RunnerError extends Error {
   constructor(message, status = 422, code = 'transform_failed', details = {}) {
@@ -68,8 +69,7 @@ const IMAGE_ID = /^sha256:[a-f0-9]{64}$/
 const PLUGIN_LOG_BYTES = 1024 * 1024
 const MIB = 1024 * 1024
 
-const positive = (value) =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0
+const positive = (value) => Number.isFinite(value) && value > 0
 
 export function limitsOf(job) {
   const given = job.limits
@@ -129,7 +129,7 @@ export function failureDetails(result) {
 
   if (
     Array.isArray(result.logs) &&
-    result.logs.every((line) => typeof line === 'string') &&
+    result.logs.every(isText) &&
     Buffer.byteLength(result.logs.join('\n')) <= LIMITS.logBytes
   )
     details.logs = result.logs
@@ -164,7 +164,7 @@ export function validateJob(job) {
 
   if (
     !isObject(job) ||
-    typeof job.statement !== 'string' ||
+    !isText(job.statement) ||
     !job.statement.trim() ||
     (!limit.custom && job.statement.length > 128_000) ||
     !isObject(job.inputs) ||
@@ -183,7 +183,7 @@ export function validateJob(job) {
   if (
     job.environment !== undefined &&
     (!limit.custom ||
-      typeof job.environment !== 'string' ||
+      !isText(job.environment) ||
       !ENVIRONMENT_ID.test(job.environment))
   )
     throw new RunnerError(
@@ -197,10 +197,7 @@ export function validateJob(job) {
     (!limit.custom ||
       !Array.isArray(job.network) ||
       job.network.some(
-        (host) =>
-          typeof host !== 'string' ||
-          host.length > 253 ||
-          !PLUGIN_HOST.test(host),
+        (host) => !isText(host) || host.length > 253 || !PLUGIN_HOST.test(host),
       ))
   )
     throw new RunnerError(
@@ -213,9 +210,7 @@ export function validateJob(job) {
     job.requirements !== undefined &&
     (!Array.isArray(job.requirements) ||
       job.requirements.length > MAX_REQUIREMENTS ||
-      job.requirements.some(
-        (line) => typeof line !== 'string' || !REQUIREMENT.test(line),
-      ))
+      job.requirements.some((line) => !isText(line) || !REQUIREMENT.test(line)))
   )
     throw new RunnerError(
       'Requirements must be pinned as name==version.',
@@ -252,7 +247,7 @@ export function validateResult(result, limit = limitsOf({})) {
 
   if (
     !Array.isArray(result.logs) ||
-    result.logs.some((line) => typeof line !== 'string') ||
+    result.logs.some((line) => !isText(line)) ||
     Buffer.byteLength(result.logs.join('\n')) > limit.logBytes
   ) {
     throw new RunnerError('Python log output exceeds its limit.')
@@ -469,13 +464,13 @@ export async function pruneArtefacts(
 }
 
 function reportedEnvironment(value) {
-  if (!isObject(value) || typeof value.python !== 'string') return undefined
+  if (!isObject(value) || !isText(value.python)) return undefined
 
   if (!isObject(value.packages)) return undefined
   const packages = {}
 
   for (const [name, version] of Object.entries(value.packages)) {
-    if (typeof version !== 'string') return undefined
+    if (!isText(version)) return undefined
     packages[name] = version
   }
 
@@ -526,7 +521,7 @@ export function validateRequirements(requirements) {
     requirements.length === 0 ||
     requirements.some(
       (line) =>
-        typeof line !== 'string' ||
+        !isText(line) ||
         line.length > 300 ||
         line.startsWith('-') ||
         !PLUGIN_REQUIREMENT.test(line.trim()),
@@ -822,7 +817,7 @@ export async function runDockerJob(job, image, command = docker, context = {}) {
 
     if (completed.code !== 0 || result.error)
       throw new RunnerError(
-        typeof result.error === 'string'
+        isText(result.error)
           ? result.error.slice(0, 2000)
           : 'Python execution failed.',
         422,
@@ -878,7 +873,7 @@ async function removeJobContainer(command, name) {
 }
 
 function authorized(header, token) {
-  if (typeof header !== 'string') return false
+  if (!isText(header)) return false
   const hash = (value) => createHash('sha256').update(value).digest()
 
   return timingSafeEqual(hash(header), hash(`Bearer ${token}`))
@@ -913,11 +908,7 @@ export function createRunnerServer({
       )
   },
 }) {
-  if (
-    typeof token !== 'string' ||
-    token.length < 32 ||
-    !DIGEST_IMAGE.test(image ?? '')
-  )
+  if (!isText(token) || token.length < 32 || !DIGEST_IMAGE.test(image ?? ''))
     throw new Error(
       'Configure a runner token of at least 32 characters and a digest-pinned Python image.',
     )
@@ -1015,8 +1006,8 @@ export function createRunnerServer({
 
         if (
           !isObject(release) ||
-          typeof release.key !== 'string' ||
-          typeof release.keep !== 'boolean'
+          !isText(release.key) ||
+          (release.keep !== true && release.keep !== false)
         )
           return send(400, {
             error: 'Provide an artefact key and whether to keep it.',

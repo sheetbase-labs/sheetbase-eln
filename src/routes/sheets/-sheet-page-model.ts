@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import type { Crumb } from '#/components/ui/breadcrumb'
+import type { DataClient } from '#/lib/data-client'
 import {
   notebookDataClient,
   fetchProject,
@@ -18,13 +19,18 @@ import { t } from '#/copy'
 export function useSheetPageModel({
   sheetId,
   projectIdParam,
+  clients,
 }: {
   sheetId: string
   projectIdParam: string | undefined
+  clients?: { sheets: DataClient; notebook: DataClient }
 }) {
+  const sheets = clients?.sheets ?? sheetInstanceDataClient
+  const notebook = clients?.notebook ?? notebookDataClient
+
   const instanceQuery = useQuery({
     queryKey: ['sheet-instance', sheetId],
-    queryFn: () => fetchSheetInstance(sheetId, sheetInstanceDataClient),
+    queryFn: () => fetchSheetInstance(sheetId, sheets),
   })
 
   const instance = instanceQuery.data ?? null
@@ -33,13 +39,13 @@ export function useSheetPageModel({
 
   const projectQuery = useQuery({
     queryKey: notebookQueryKeys.project(instanceProjectId ?? 'none'),
-    queryFn: () => fetchProject(notebookDataClient, instanceProjectId!),
+    queryFn: () => fetchProject(notebook, instanceProjectId!),
     enabled: Boolean(instanceProjectId),
   })
 
   const owningRecordQuery = useQuery({
     queryKey: notebookQueryKeys.record(owningRecordId ?? 'none'),
-    queryFn: () => fetchRecord(notebookDataClient, owningRecordId!),
+    queryFn: () => fetchRecord(notebook, owningRecordId!),
     enabled: Boolean(owningRecordId),
   })
 

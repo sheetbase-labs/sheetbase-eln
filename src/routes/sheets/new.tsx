@@ -7,7 +7,7 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PageHeader, Muted } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
@@ -38,8 +38,7 @@ import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
 export const Route = createFileRoute('/sheets/new')({
-  validateSearch: (search: Record<string, unknown>): CreateContextSearch =>
-    parseCreateContext(search),
+  validateSearch: (search): CreateContextSearch => parseCreateContext(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 
@@ -125,6 +124,7 @@ function NewSheet() {
   const search = Route.useSearch()
   const workspaceId = context.workspace?.id ?? ''
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const projects = useQuery({
     queryKey: ['ui-port', 'sheets', 'new', 'projects'],
@@ -223,6 +223,9 @@ function NewSheet() {
       const inNotebook =
         placed ?? (await attachToNotebook(experiment.data, instance.id))
 
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'project-sheets'],
+      })
       toast(t('notebook.sheetsNew.sheetCreated'), {
         description: createdDescription({
           experiment: experiment.data,

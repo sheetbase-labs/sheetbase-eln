@@ -39,7 +39,7 @@ export interface OfflineEditsContextValue {
   queueBlockText: (
     block: { id: string; version: number },
 
-    payload: unknown,
+    payload: NotebookBlock['payload'],
   ) => Promise<boolean>
 
   queueBlockPayload: (
@@ -192,10 +192,7 @@ export function OfflineEditsProvider({
         blockType: block.type,
         payloadSchemaVersion: block.payloadSchemaVersion,
 
-        payload: JSON.parse(JSON.stringify(payload)) as Record<
-          string,
-          OfflineJsonValue
-        >,
+        payload: structuredClone(payload),
 
         expectedRevision,
       })
@@ -213,46 +210,51 @@ export function OfflineEditsProvider({
       const scopeKey = { userId: scope.userId, recordId: scope.recordId }
       const existing = await store.listEdits(scopeKey)
 
-      for (const cell of cells) {
-        const row = existing.find(
-          (edit) =>
-            edit.kind === 'row' &&
-            edit.sheetInstanceId === sheet.instanceId &&
-            edit.rowKey === cell.rowId,
-        )
+      await cells.reduce<Promise<void>>(
+        (previous, cell) =>
+          previous.then(async () => {
+            const row = existing.find(
+              (edit) =>
+                edit.kind === 'row' &&
+                edit.sheetInstanceId === sheet.instanceId &&
+                edit.rowKey === cell.rowId,
+            )
 
-        if (row && row.kind === 'row') {
-          await store.removeEdits(scopeKey, [row.id])
-          await store.putEdit(scopeKey, {
-            kind: 'row',
-            sheetInstanceId: sheet.instanceId,
-            rowKey: row.rowKey,
-            values: { ...row.values, [cell.columnId]: cell.value },
-            expectedRevision: row.expectedRevision,
-            id: row.id,
-            createdAt: row.createdAt,
-          })
-          continue
-        }
+            if (row && row.kind === 'row') {
+              await store.removeEdits(scopeKey, [row.id])
+              await store.putEdit(scopeKey, {
+                kind: 'row',
+                sheetInstanceId: sheet.instanceId,
+                rowKey: row.rowKey,
+                values: { ...row.values, [cell.columnId]: cell.value },
+                expectedRevision: row.expectedRevision,
+                id: row.id,
+                createdAt: row.createdAt,
+              })
 
-        const earlier = existing.find(
-          (edit) =>
-            edit.kind === 'cell' &&
-            edit.sheetInstanceId === sheet.instanceId &&
-            edit.rowId === cell.rowId &&
-            edit.columnId === cell.columnId,
-        )
+              return
+            }
 
-        if (earlier) await store.removeEdits(scopeKey, [earlier.id])
-        await store.putEdit(scopeKey, {
-          kind: 'cell',
-          sheetInstanceId: sheet.instanceId,
-          rowId: cell.rowId,
-          columnId: cell.columnId,
-          value: cell.value,
-          expectedRevision: earlier?.expectedRevision ?? sheet.revision,
-        })
-      }
+            const earlier = existing.find(
+              (edit) =>
+                edit.kind === 'cell' &&
+                edit.sheetInstanceId === sheet.instanceId &&
+                edit.rowId === cell.rowId &&
+                edit.columnId === cell.columnId,
+            )
+
+            if (earlier) await store.removeEdits(scopeKey, [earlier.id])
+            await store.putEdit(scopeKey, {
+              kind: 'cell',
+              sheetInstanceId: sheet.instanceId,
+              rowId: cell.rowId,
+              columnId: cell.columnId,
+              value: cell.value,
+              expectedRevision: earlier?.expectedRevision ?? sheet.revision,
+            })
+          }),
+        Promise.resolve(),
+      )
 
       refresh()
     },

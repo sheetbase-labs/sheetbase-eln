@@ -85,8 +85,8 @@ const rowCount = z.number().int()
 
 const methodVersion = z.number().int().min(1)
 
-export function validateAnalysisBlockPayload(
-  payload: unknown,
+export function validateAnalysisBlockPayload<Value>(
+  payload: Value,
 ): AnalysisBlockError[] {
   const given = jsonObject.safeParse(payload)
 

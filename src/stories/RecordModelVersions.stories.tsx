@@ -198,7 +198,11 @@ const reads = {
   record_models: [model],
   record_model_versions: versions,
   record_model_version_usage: usage,
-  discover_model_dependencies: { kind: 'model', id: MODEL_KEY, dependencies },
+  discover_model_dependencies: {
+    kind: 'model',
+    id: MODEL_KEY,
+    dependencies: dependencies.map((dependency) => ({ ...dependency })),
+  },
   approval_requests: [],
   approval_request_decisions: [],
 } satisfies Record<string, ClientRead>

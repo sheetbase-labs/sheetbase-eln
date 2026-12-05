@@ -213,7 +213,12 @@ function ProjectOverview() {
           action={
             <Button
               nativeButton={false}
-              render={<a href={`/api/export/project/${projectId}/eln`} />}
+              render={
+                <a
+                  href={`/api/export/project/${projectId}/eln`}
+                  aria-label={t('projects.projectOverview.experiments.export')}
+                />
+              }
             >
               {t('projects.projectOverview.experiments.export')}
             </Button>

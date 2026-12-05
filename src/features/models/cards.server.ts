@@ -19,7 +19,7 @@ import type { DataClient } from '#/lib/data-client'
 import { fetchModelFields } from '#/lib/model-fields'
 import { SUPPLIER_STARTER } from '#/lib/suppliers'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   MODELS_PROPOSE_TOOL_NAMES,
   MODEL_FIELD_ACTIVATE_TOOL,
@@ -371,7 +371,7 @@ const logicalTypeWords = (type: string): string => type.replaceAll('_', ' ')
 export async function buildModelsProposal(
   name: ModelsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context

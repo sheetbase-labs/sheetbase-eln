@@ -84,17 +84,32 @@ export function createInMemorySignOutRetentionStorage(
   }
 }
 
+async function inOrder<T, R>(
+  items: readonly T[],
+  run: (item: T) => Promise<R>,
+  index = 0,
+  results: R[] = [],
+): Promise<R[]> {
+  if (index >= items.length) return results
+
+  results.push(await run(items[index]))
+
+  return inOrder(items, run, index + 1, results)
+}
+
 export async function countRetainedDrafts<TDraft>(
   store: RetainedDraftStore<TDraft>,
   userId: string,
 ): Promise<number> {
-  let total = 0
+  const scopes = await store.listScopes(userId)
 
-  for (const recordId of await store.listScopes(userId)) {
-    total += (await store.listDrafts({ userId, recordId })).length
-  }
+  const counts = await inOrder(scopes, async (recordId) => {
+    const drafts = await store.listDrafts({ userId, recordId })
 
-  return total
+    return drafts.length
+  })
+
+  return counts.reduce((total, count) => total + count, 0)
 }
 
 export async function retainDraftsOnSignOut<TDraft>(
@@ -118,13 +133,12 @@ export async function restoreDraftsForUser<TDraft>(
   store: RetainedDraftStore<TDraft>,
   userId: string,
 ): Promise<Array<{ recordId: string; drafts: TDraft[] }>> {
-  const restored: Array<{ recordId: string; drafts: TDraft[] }> = []
+  const scopes = await store.listScopes(userId)
 
-  for (const recordId of await store.listScopes(userId)) {
-    const drafts = await store.listDrafts({ userId, recordId })
+  const restored = await inOrder(scopes, async (recordId) => ({
+    recordId,
+    drafts: await store.listDrafts({ userId, recordId }),
+  }))
 
-    if (drafts.length > 0) restored.push({ recordId, drafts })
-  }
-
-  return restored
+  return restored.filter((entry) => entry.drafts.length > 0)
 }

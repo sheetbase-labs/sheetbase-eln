@@ -95,6 +95,10 @@ export function ProjectsPage({
     setSearch,
   })
 
+  useEffect(() => {
+    if (createdProjectId && search.new) setSearch({ new: undefined })
+  }, [createdProjectId, search.new, setSearch])
+
   usePageCreate('project', canCreate ? intent.request : null)
 
   const refusedNewProject = useRef(false)

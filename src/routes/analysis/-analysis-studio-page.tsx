@@ -1565,6 +1565,8 @@ export function AnalysisPreview({
     [analysisMaterialised.series],
   )
 
+  const errorCounts = new Map<string, number>()
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -1587,9 +1589,13 @@ export function AnalysisPreview({
               {t('data.analysisStudio.specificationProblems')}
             </p>
             <ul className="mt-1 list-disc pl-4">
-              {validation.errors.map((e, i) => (
-                <li key={i}>{e}</li>
-              ))}
+              {validation.errors.map((e) => {
+                const occurrence = errorCounts.get(e) ?? 0
+
+                errorCounts.set(e, occurrence + 1)
+
+                return <li key={`${e}:${occurrence}`}>{e}</li>
+              })}
             </ul>
           </div>
         ) : null}

@@ -219,15 +219,20 @@ export function useNotebookGates({
         const block = blocks.find((b) => b.id === editing.blockId)
 
         if (!block) return
+
+        const label = draft.label.trim()
+
+        const payload: NotebookBlock['payload'] = {
+          ...block.payload,
+          mode: draft.mode,
+          conditions: draft.conditions,
+        }
+
+        if (label) payload.label = label
         await updateBlockPayload(notebookDataClient, {
           blockId: block.id,
           expectedVersion: block.version,
-          payload: {
-            ...block.payload,
-            label: draft.label.trim() || undefined,
-            mode: draft.mode,
-            conditions: draft.conditions,
-          },
+          payload,
         })
 
         return
@@ -264,7 +269,12 @@ export function useNotebookGates({
       })
     },
     onSuccess: async () => {
-      await refresh()
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.blocks(recordId),
+        }),
+      ])
       toast.success(t('notebook.gates.removed'))
       setEditing(null)
     },

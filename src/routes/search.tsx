@@ -41,14 +41,14 @@ import { SearchResultsSection } from './-search-results'
 
 export { searchMatchCount } from './-search-page-model'
 
-function urlText(value: unknown): string | undefined {
-  const parsed = z.string().safeParse(value)
+function urlText(cause: unknown): string | undefined {
+  const parsed = z.string().safeParse(cause)
 
   return parsed.success ? parsed.data : undefined
 }
 
-function urlTextList(value: unknown): string[] | undefined {
-  const parsed = z.array(z.unknown()).safeParse(value)
+function urlTextList(cause: unknown): string[] | undefined {
+  const parsed = z.array(z.unknown()).safeParse(cause)
 
   if (!parsed.success) return undefined
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { statusIsIn } from '#/lib/workflow-words'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -175,6 +176,7 @@ export function useRecordSignPermission({
   lockedAt,
   lockedByRevisionId,
   reviewRevisionId,
+  signatureToGive,
 }: {
   record: NotebookRecord
   currentUserId?: string
@@ -184,11 +186,14 @@ export function useRecordSignPermission({
   lockedAt: string | null
   lockedByRevisionId: string | null
   reviewRevisionId: string | undefined
+  signatureToGive?: boolean
 }) {
-  const hasSignatureToGive = useHasSignatureToGive({
-    revisionId: reviewRevisionId,
-    currentUserId,
+  const hookedSignatureToGive = useHasSignatureToGive({
+    revisionId: signatureToGive === undefined ? reviewRevisionId : null,
+    currentUserId: signatureToGive === undefined ? currentUserId : undefined,
   })
+
+  const hasSignatureToGive = signatureToGive ?? hookedSignatureToGive
 
   const approvedOrLocked =
     reviewActivity === 'approved' || Boolean(lockedAt && lockedByRevisionId)
@@ -240,6 +245,7 @@ export function useRecordHeaderFlags({
   canWrite = true,
   liveLockedAt,
   liveLockedByRevisionId,
+  signatureToGive,
 }: {
   record: NotebookRecord
   projectId?: string
@@ -253,6 +259,7 @@ export function useRecordHeaderFlags({
   canWrite?: boolean
   liveLockedAt?: string | null
   liveLockedByRevisionId?: string | null
+  signatureToGive?: boolean
 }) {
   const reviewState = useRecordReviewState({
     record,
@@ -290,6 +297,7 @@ export function useRecordHeaderFlags({
     lockedAt: reviewState.lockedAt,
     lockedByRevisionId: reviewState.lockedByRevisionId,
     reviewRevisionId: reviewState.reviewRevisionId,
+    signatureToGive,
   })
 
   const withdraw = useRecordWithdrawPermission({
@@ -306,16 +314,24 @@ export function useReopenTask({
   canSign,
   openSubmit,
   openSign,
+  onReopen,
 }: {
   canSubmit: boolean
   canSign: boolean
   openSubmit: () => void
   openSign: () => void
+  onReopen?: (task: 'submit' | 'sign') => void
 }) {
   const navigate = useNavigate()
 
   const reopenTask = useRouterState({
-    select: (state) => reopenTaskFromSearch(state.location.search),
+    select: (state) => {
+      const parsed = z
+        .object({ reopen: z.string().optional() })
+        .safeParse(state.location.search)
+
+      return reopenTaskFromSearch(parsed.success ? parsed.data : {})
+    },
   })
 
   const readyReopen =
@@ -326,8 +342,13 @@ export function useReopenTask({
   if (handledReopen !== readyReopen) {
     setHandledReopen(readyReopen)
 
-    if (readyReopen === 'submit') openSubmit()
-    else if (readyReopen === 'sign') openSign()
+    if (readyReopen === 'submit') {
+      if (onReopen) onReopen('submit')
+      else openSubmit()
+    } else if (readyReopen === 'sign') {
+      if (onReopen) onReopen('sign')
+      else openSign()
+    }
   }
 
   useEffect(() => {
@@ -341,14 +362,15 @@ export function useReopenTask({
 
     void navigate({
       to: '.',
-      search: (
-        previous: ReturnType<typeof useRouterState>['location']['search'],
+      // SAFETY: the router applies this updater to the current route search; `never` only satisfies the union of every route's search shape.
+      search: ((
+        previous: Record<string, string | number | boolean | undefined>,
       ) => ({
         ...previous,
         reopen: undefined,
-      }),
+      })) as never,
       replace: true,
-    } as never)
+    })
   }, [canSubmit, canSign, navigate, reopenTask])
 
   return { readyReopen, handledReopen }

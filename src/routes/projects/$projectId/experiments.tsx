@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { z } from 'zod'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
 import { Status } from '#/components/ui/status'
@@ -24,7 +25,13 @@ import { t } from '#/copy'
 
 export const Route = createFileRoute('/projects/$projectId/experiments')({
   validateSearch: (search): { page?: number } => {
-    const page = parseProjectPage(search.page)
+    const value = z
+      .union([z.string(), z.number(), z.null()])
+      .optional()
+      .catch(undefined)
+      .parse(search.page)
+
+    const page = parseProjectPage(value)
 
     return page > 1 ? { page } : {}
   },

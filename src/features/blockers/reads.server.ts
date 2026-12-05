@@ -23,6 +23,7 @@ import type { RecordRow } from '#/lib/assistant-planning.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import type { DataClient } from '#/lib/data-client'
 import { formatDate } from '#/lib/format-date'
+import type { ToolArguments } from '../define.server'
 
 export const blockersReadSchema = z.strictObject({
   record: z
@@ -384,7 +385,7 @@ async function datasetBlockers(
 export async function runBlockersReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = blockersReadSchema.safeParse(args)

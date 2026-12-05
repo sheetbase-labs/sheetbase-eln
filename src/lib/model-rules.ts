@@ -1,6 +1,8 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export type ModelRuleEffect = 'flag_block_submit' | 'warn' | 'block'
 
@@ -126,7 +128,7 @@ export async function createModelRule(
     p_model_key: input.modelKey,
     p_name: input.name,
     p_field_keys: input.fieldKeys,
-    p_condition: input.condition,
+    p_condition: pipelineJsonObjectSchema.parse(toJson(input.condition)),
     p_effect: input.effect,
     p_message: input.message,
   })
@@ -149,7 +151,11 @@ export async function updateModelRule(
 ): Promise<ModelRule> {
   const row = await client.rpc<ModelRuleWire>('update_model_rule', {
     p_rule_id: ruleId,
-    p_patch: patch,
+    p_patch: pipelineJsonObjectSchema.parse(
+      Object.fromEntries(
+        Object.entries(patch).filter(([, value]) => value !== undefined),
+      ),
+    ),
   })
 
   return fromWire(row)

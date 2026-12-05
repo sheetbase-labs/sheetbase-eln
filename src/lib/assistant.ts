@@ -331,9 +331,9 @@ export async function prepare(
   }
 }
 
-export function gatewayFailure(error: unknown): Failure {
-  if (error instanceof ModelGatewayError) {
-    if (error.code === 'provider_error') {
+export function gatewayFailure(cause: unknown): Failure {
+  if (cause instanceof ModelGatewayError) {
+    if (cause.code === 'provider_error') {
       return {
         status: 'error',
         code: 'provider_error',
@@ -345,7 +345,7 @@ export function gatewayFailure(error: unknown): Failure {
       status: 'error',
       code: 'gateway_error',
       message:
-        error.code === 'budget_exhausted'
+        cause.code === 'budget_exhausted'
           ? 'This request exceeds the workspace AI budget.'
           : 'The AI policy rejected this request.',
     }
@@ -623,7 +623,13 @@ export async function streamAssistant(
         }
       }
 
-      for (const [position, call] of calls.entries()) {
+      const streamToolCall = async function* (
+        position: number,
+      ): AsyncGenerator<AssistantStreamEvent> {
+        const call = calls.at(position)
+
+        if (!call) return
+
         const name = fromWireToolName(call.name)
         const parsed = parseJson(call.arguments)
         yield { type: 'tool', id: call.id, name, phase: 'start', input: parsed }
@@ -662,7 +668,11 @@ export async function streamAssistant(
           toolCallId: call.id,
           content: result.text,
         })
+
+        yield* streamToolCall(position + 1)
       }
+
+      yield* streamToolCall(0)
 
       for (const message of messages) {
         if (

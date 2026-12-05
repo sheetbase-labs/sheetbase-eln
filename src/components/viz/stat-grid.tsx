@@ -37,7 +37,7 @@ export function StatGrid<T>({
   const keyed = useMemo(
     () => rows.map((row, index) => ({ row, key: getRowId(row, index) })),
 
-    [rows],
+    [rows, getRowId],
   )
 
   type Keyed = (typeof keyed)[number]

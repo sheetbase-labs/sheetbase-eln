@@ -28,8 +28,8 @@ const createdPipeline = z.object({
   revision: z.union([z.number(), z.string()]).optional(),
 })
 
-export function failureReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : ''
+export function failureReason(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message : ''
 
   return /stale|revision|version|conflict/i.test(message)
     ? t('notebook.assistantPanel.proposal.stale')

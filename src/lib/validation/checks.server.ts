@@ -639,33 +639,34 @@ const auditResults = new Map<string, AuditResult>()
 
 export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
   auditResults.delete(deps.workspaceId)
-  const results: CheckResult[] = []
 
-  for (const check of CHECKS) {
-    const started = Date.now()
-    let outcome: Awaited<ReturnType<CheckDefinition['run']>>
+  const results = await Promise.all(
+    CHECKS.map(async (check): Promise<CheckResult> => {
+      const started = Date.now()
+      let outcome: Awaited<ReturnType<CheckDefinition['run']>>
 
-    try {
-      outcome = await check.run(deps)
-    } catch (error) {
-      outcome = fail(
-        `The check could not finish: ${error instanceof Error ? error.message : String(error)}.`,
-      )
-    }
+      try {
+        outcome = await check.run(deps)
+      } catch (error) {
+        outcome = fail(
+          `The check could not finish: ${error instanceof Error ? error.message : String(error)}.`,
+        )
+      }
 
-    results.push({
-      id: check.id,
-      kind: check.kind,
-      title: check.title,
-      method: check.method,
-      expected: check.expected,
-      requirements: check.requirements,
-      status: outcome.status,
-      detail: outcome.detail,
-      evidence: outcome.evidence ?? {},
-      durationMs: Date.now() - started,
-    })
-  }
+      return {
+        id: check.id,
+        kind: check.kind,
+        title: check.title,
+        method: check.method,
+        expected: check.expected,
+        requirements: check.requirements,
+        status: outcome.status,
+        detail: outcome.detail,
+        evidence: outcome.evidence ?? {},
+        durationMs: Date.now() - started,
+      }
+    }),
+  )
 
   auditResults.delete(deps.workspaceId)
 

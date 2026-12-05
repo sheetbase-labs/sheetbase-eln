@@ -72,27 +72,27 @@ export function CellDisplayView({
           {model.text}
         </span>
       )
-    case 'bar':
+    case 'bar': {
+      const percent = Math.round(model.fraction * 100)
+
       return (
-        <span
-          role="meter"
-          aria-valuenow={Math.round(model.fraction * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={model.label ?? undefined}
-          className="flex items-center gap-2"
-        >
-          <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-skeleton">
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-skeleton"
+          >
             <span
               className={cn('block h-full rounded-full', TONE_FILL[model.tone])}
-              style={{ width: `${model.fraction * 100}%` }}
+              style={{ width: `${percent}%` }}
             />
           </span>
-          {model.label ? (
-            <span className="tabular-nums">{model.label}</span>
-          ) : null}
+          <span className={model.label ? 'tabular-nums' : 'sr-only'}>
+            {model.label ?? `${percent}%`}
+          </span>
         </span>
       )
+    }
+
     case 'sparkline':
       return <Sparkline values={model.values} tone={model.tone} />
     case 'svg': {

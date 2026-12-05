@@ -95,15 +95,16 @@ export async function wakeRemoteJobRuns(
   deps: RemoteJobDeps,
 ): Promise<RemoteResumeReport> {
   const report = await sweepRemoteJobs((fn) => transaction(connect, fn), deps)
-  let resumed = 0
 
-  for (const runId of report.ready) {
-    const woke = await transaction(connect, (conn) =>
-      resumeWaitingRun(conn, runId),
-    ).catch(() => false)
+  const woken = await Promise.all(
+    report.ready.map((runId) =>
+      transaction(connect, (conn) => resumeWaitingRun(conn, runId)).catch(
+        () => false,
+      ),
+    ),
+  )
 
-    if (woke) resumed += 1
-  }
+  const resumed = woken.filter(Boolean).length
 
   if (resumed > 0) wakePipelineWorker()
 

@@ -19,6 +19,7 @@ import type {
   ExtensionNotificationChannelDeclaration,
   ExtensionPublisherDeclaration,
 } from './data-points'
+import type { ExtensionValue } from './points'
 import { settingsScope } from './plugin-settings.server'
 
 const rowSchema = z.record(z.string(), z.unknown())
@@ -137,58 +138,57 @@ async function send(
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), CONNECTOR_TIMEOUT_MS)
-  const responses: ConnectorResponse[] = []
 
   try {
-    for (const request of checked) {
-      const hasType = Object.keys(request.headers).some(
-        (name) => name.toLowerCase() === 'content-type',
-      )
+    return await Promise.all(
+      checked.map(async (request) => {
+        const hasType = Object.keys(request.headers).some(
+          (name) => name.toLowerCase() === 'content-type',
+        )
 
-      const headers: z.infer<typeof requestHeadersSchema> = {
-        Accept: 'application/json, text/plain, */*',
-      }
+        const headers: z.infer<typeof requestHeadersSchema> = {
+          Accept: 'application/json, text/plain, */*',
+        }
 
-      if (request.body !== undefined && !hasType)
-        headers['Content-Type'] = request.json
-          ? 'application/json'
-          : 'text/plain; charset=utf-8'
+        if (request.body !== undefined && !hasType)
+          headers['Content-Type'] = request.json
+            ? 'application/json'
+            : 'text/plain; charset=utf-8'
 
-      Object.assign(headers, request.headers)
+        Object.assign(headers, request.headers)
 
-      const init: Parameters<ConnectorFetch>[1] = {
-        method: request.method,
-        headers,
-        signal: controller.signal,
-      }
+        const init: Parameters<ConnectorFetch>[1] = {
+          method: request.method,
+          headers,
+          signal: controller.signal,
+        }
 
-      if (request.body !== undefined) init.body = request.body
+        if (request.body !== undefined) init.body = request.body
 
-      const answer = await fetchUrl(request.url, init).catch(
-        (error: unknown) => {
-          if (error instanceof ExtensionRunError) throw error
-          throw new ExtensionRunError(
-            'service_unreachable',
-            `${request.url.hostname} could not be reached.`,
-          )
-        },
-      )
+        const answer = await fetchUrl(request.url, init).catch(
+          (cause: unknown) => {
+            if (cause instanceof ExtensionRunError) throw cause
+            throw new ExtensionRunError(
+              'service_unreachable',
+              `${request.url.hostname} could not be reached.`,
+            )
+          },
+        )
 
-      const text = new TextDecoder().decode(answer.body)
-      const json = jsonBody(text)
+        const text = new TextDecoder().decode(answer.body)
+        const json = jsonBody(text)
 
-      responses.push({
-        url: request.url.toString(),
-        status: answer.status,
-        text,
-        json,
-      })
-    }
+        return {
+          url: request.url.toString(),
+          status: answer.status,
+          text,
+          json,
+        }
+      }),
+    )
   } finally {
     clearTimeout(timer)
   }
-
-  return responses
 }
 
 export interface PublishOutcome {
@@ -197,7 +197,7 @@ export interface PublishOutcome {
   requests: number
 }
 
-function asRows(value: unknown): Row[] {
+function asRows(value: ExtensionValue): Row[] {
   const rows = z.array(rowSchema).safeParse(value)
 
   if (!rows.success)
@@ -270,8 +270,7 @@ export async function publishFromCallable(
   itemId: string,
   input: Row,
   fetchUrl: ConnectorFetch = defaultFetch,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The callable's answer is the publisher's own JSON outcome, carried in the runtime's dictionary envelope; `PublishOutcome` is what this file builds it from.
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, z.core.util.JSONType>> {
   const declaration = resolved.manifest.contributions.publishers?.find(
     (entry) => entry.id === itemId,
   )

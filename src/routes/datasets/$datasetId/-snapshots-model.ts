@@ -21,7 +21,8 @@ import { keepDatasetVersion } from '#/lib/dataset-explorer-data'
 import { snapshotDataset } from '#/lib/dataset-product'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { formatDate } from '#/lib/format-date'
-import { datasetVersionsQueryKey, useDatasetVersions } from '../$datasetId'
+import { datasetVersionsQueryKey } from '../-dataset-search'
+import { useDatasetVersions } from '../$datasetId'
 
 export type SnapshotProperty = [string, React.ReactNode]
 
@@ -69,9 +70,9 @@ export function useSnapshotsScreen(input: {
 }) {
   const { datasetId, viewer } = input
   const queryClient = useQueryClient()
-  const versions = useDatasetVersions(datasetId)
+  const versions = useDatasetVersions<SnapshotVersion>(datasetId)
 
-  const rows = (versions.data ?? []) as unknown as SnapshotVersion[]
+  const rows = versions.data ?? []
   const [selected, setSelected] = useState<string | null>(null)
 
   const { rowSelection, onRowSelectionChange } = useRowFocus(

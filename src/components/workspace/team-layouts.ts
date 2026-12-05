@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { notebookDataClient } from '#/lib/notebook-data'
 import { restoreSavedLayouts } from '#/lib/workspace-state'
 import type { SavedLayout } from '#/lib/workspace-state'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 interface TeamLayoutWire {
   id: string
@@ -54,7 +56,7 @@ export function useTeamLayouts(enabled: boolean) {
     async (layout: SavedLayout) => {
       await notebookDataClient.rpc('save_team_layout', {
         p_name: layout.name,
-        p_layout: layout,
+        p_layout: pipelineJsonObjectSchema.parse(toJson(layout)),
       })
       await refresh()
     },

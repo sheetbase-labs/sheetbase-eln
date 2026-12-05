@@ -5,7 +5,7 @@ export class ByteChannel {
   private queued = 0
   private closed = false
 
-  private failure: unknown = null
+  private failure: Error | null = null
   private cancelled = false
   private readWaiter: (() => void) | null = null
   private writeWaiter: (() => void) | null = null
@@ -86,8 +86,11 @@ export class ByteChannel {
     this.readWaiter = null
   }
 
-  fail(error: unknown): void {
-    this.failure = error ?? new Error('archive failed')
+  fail<Failure>(error: Failure): void {
+    this.failure =
+      error instanceof Error
+        ? error
+        : new Error('archive failed', { cause: error })
     this.readWaiter?.()
     this.readWaiter = null
   }

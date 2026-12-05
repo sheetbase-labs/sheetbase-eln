@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useMemo } from 'react'
 import type * as React from 'react'
 
@@ -86,11 +87,14 @@ export function useTemplateVersionFacts(
     (p) => p.kind === 'narrative' && p.blockType === 'protocol_reference',
   )
 
-  const protocolLabel =
-    protocolEntry?.kind === 'narrative' &&
-    typeof protocolEntry.payload.protocol === 'string'
-      ? `${protocolEntry.payload.protocol} v${String(protocolEntry.payload.version ?? '')}`.trim()
-      : null
+  const protocolPayload =
+    protocolEntry?.kind === 'narrative' ? protocolEntry.payload : undefined
+
+  const protocolName = z.string().safeParse(protocolPayload?.protocol).data
+
+  const protocolLabel = protocolName
+    ? `${protocolName} v${z.string().safeParse(protocolPayload?.version).data ?? ''}`.trim()
+    : null
 
   const referencedModels = useMemo(() => {
     const labels = new Set<string>()

@@ -360,7 +360,7 @@ type ReadResult = { text: string; isError: boolean }
 export async function runNotebookReadTool(
   name: string,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   try {
@@ -390,7 +390,7 @@ interface TrainingRequest {
 }
 
 async function readComments(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = commentsReadSchema.safeParse(args)
@@ -436,7 +436,7 @@ async function readComments(
 }
 
 async function readProtocols(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = protocolsReadSchema.safeParse(args)
@@ -515,7 +515,7 @@ async function readProtocols(
 }
 
 async function readFiles(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = filesReadSchema.safeParse(args)
@@ -579,7 +579,7 @@ async function readFiles(
 }
 
 async function readApprovals(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = approvalsReadSchema.safeParse(args)
@@ -656,7 +656,7 @@ const names = (people: readonly { name: string }[]) =>
 export async function buildNotebookProposal(
   name: NotebookProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<NotebookOutcome> {
   const client = context.client

@@ -443,7 +443,7 @@ export async function listTemplates(
 export async function runLookup(
   name: string,
 
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: { client: DataClient; grants: { templates: boolean } },
 ): Promise<{ text: string; isError: boolean }> {
   if (name === PROTOCOL_READ_TOOL) {

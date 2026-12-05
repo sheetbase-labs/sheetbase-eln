@@ -14,7 +14,6 @@ import type { AutomationProposeToolName } from './assistant-automation'
 import type { PlannerProposeToolName } from './assistant-planner'
 import type { UpkeepProposeToolName } from './assistant-upkeep'
 import type { FEATURE_ASSISTANTS } from '../features/assistant.gen'
-import type { FeatureProposeTools } from '../features/define'
 import {
   INPUT_NAME_RE,
   MAX_INPUTS,
@@ -264,6 +263,12 @@ export interface ProposalChange {
   after: string
 }
 
+type ToolOfAssistant<T> = T extends { readonly __tool?: infer Name }
+  ? Exclude<Name, undefined>
+  : never
+
+type FeatureProposeTools = ToolOfAssistant<(typeof FEATURE_ASSISTANTS)[number]>
+
 export interface AssistantProposal {
   tool:
     | ProposalToolName
@@ -271,7 +276,7 @@ export interface AssistantProposal {
     | BenchProposeToolName
     | PlanningProposeToolName
     | UpkeepProposeToolName
-    | FeatureProposeTools<typeof FEATURE_ASSISTANTS>
+    | FeatureProposeTools
     | LabworkProposeToolName
     | PlatesProposeToolName
     | QcProposeToolName
@@ -298,12 +303,21 @@ export interface AssistantProposal {
   }
 }
 
-export function proposalFromOutput(output: unknown): AssistantProposal | null {
-  if (output === null || typeof output !== 'object' || !('proposal' in output))
-    return null
-  const proposal = output.proposal
+const proposalOutputSchema = z.object({
+  proposal: z.record(z.string(), z.json()),
+})
 
-  if (proposal === null || typeof proposal !== 'object') return null
+const assistantProposalValue = z.custom<AssistantProposal>(
+  (value) => z.record(z.string(), z.json()).safeParse(value).success,
+)
+
+export function proposalFromOutput<Value>(
+  output: Value,
+): AssistantProposal | null {
+  const parsed = proposalOutputSchema.safeParse(output)
+
+  if (!parsed.success) return null
+  const proposal = parsed.data.proposal
 
   if (
     !('tool' in proposal) ||
@@ -312,8 +326,7 @@ export function proposalFromOutput(output: unknown): AssistantProposal | null {
   )
     return null
 
-  // SAFETY: the chat server attaches the proposal it built as an AssistantProposal, and the checks above establish the keys the card switches on.
-  return proposal as AssistantProposal
+  return assistantProposalValue.parse(proposal)
 }
 
 export function plainWords(text: string): string {

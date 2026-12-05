@@ -19,6 +19,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { contextKindLabel } from '#/lib/assistant-context'
 import type { AssistantPageContext } from '#/lib/assistant-context'
 import { aiReadinessMessage } from '#/lib/ai-settings'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import {
   ASSISTANT_CHAT_PATH,
   messageText,
@@ -272,8 +273,6 @@ function ChatBody({
       if (!question || busy || !ready || attached.reading.length > 0) return
       clearError()
 
-      setDraft('')
-
       void sendMessage({
         text: question,
         metadata:
@@ -391,7 +390,10 @@ function ChatBody({
         <PromptBox
           value={draft}
           onChange={setDraft}
-          onSubmit={() => send(draft)}
+          onSubmit={() => {
+            setDraft('')
+            send(draft)
+          }}
           onStop={stop}
           busy={busy}
           disabled={!ready}
@@ -420,8 +422,7 @@ const carriedOut = new Set<string>()
 
 function openOnce(
   toolCallId: string,
-
-  input: unknown,
+  input: Parameters<typeof parseWorkspaceRequest>[0],
 ) {
   if (carriedOut.has(toolCallId)) return
   carriedOut.add(toolCallId)
@@ -485,7 +486,9 @@ export function ChatMessage({
         part.toolName === WORKSPACE_TOOL_NAME &&
         part.state === 'output-available'
       ) {
-        openOnce(part.toolCallId, part.input)
+        const args = pipelineJsonObjectSchema.safeParse(part.input)
+
+        if (args.success) openOnce(part.toolCallId, args.data)
       }
     }
   }, [message.parts])
@@ -518,16 +521,27 @@ export function ChatMessage({
     }
   }
 
+  const blockCounts = new Map<string, number>()
+
   return (
     <Message from="assistant" data-testid="assistant-answer" aria-live="polite">
       <MessageContent>
-        {answerBlocks(message).map((block, index) => {
+        {answerBlocks(message).map((block) => {
+          const base =
+            block.type === 'text'
+              ? `text:${block.text}`
+              : block.type === 'proposal'
+                ? `proposal:${block.callId}`
+                : `steps:${block.calls.map((call) => `${call.toolName}:${JSON.stringify(call.input)}`).join('|')}`
+
+          const occurrence = blockCounts.get(base) ?? 0
+
+          blockCounts.set(base, occurrence + 1)
+          const key = `${base}:${occurrence}`
+
           if (block.type === 'text') {
             return block.text.trim() === '' ? null : (
-              <MessageResponse
-                key={index}
-                isAnimating={streaming && block.last}
-              >
+              <MessageResponse key={key} isAnimating={streaming && block.last}>
                 {block.text}
               </MessageResponse>
             )
@@ -536,7 +550,7 @@ export function ChatMessage({
           if (block.type === 'proposal') {
             return (
               <ProposalCard
-                key={block.callId}
+                key={key}
                 callId={block.callId}
                 workspaceId={workspaceId}
                 proposal={block.proposal}
@@ -544,7 +558,7 @@ export function ChatMessage({
             )
           }
 
-          return <StepList key={index} calls={block.calls} />
+          return <StepList key={key} calls={block.calls} />
         })}
       </MessageContent>
 

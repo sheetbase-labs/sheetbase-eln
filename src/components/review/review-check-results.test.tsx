@@ -52,76 +52,30 @@ function expand(evidence: CheckItemResult['evidence']) {
 }
 
 describe('immutable review evidence', () => {
-  it('expands native JSON without invoking its String fallback', () => {
-    const trace: string[] = []
-    expand({
-      get toJSON() {
-        trace.push('toJSON')
-
-        return () => {
-          trace.push('call')
-
-          return { titre: '9.5000E+05', unit: 'TU/mL' }
-        }
-      },
-      toString() {
-        throw new Error('must not convert JSON evidence')
-      },
-    })
+  it('expands JSON evidence', () => {
+    expand({ titre: '9.5000E+05', unit: 'TU/mL' })
     expect(screen.getByText(/9.5000E\+05/)).toBeTruthy()
     expect(screen.getByText(/TU\/mL/)).toBeTruthy()
-    expect(trace).toEqual(['toJSON', 'call'])
     expect(
       screen.getByRole('button', { name: /Scientific quantity evidence/ }),
     ).toHaveProperty('ariaExpanded', 'true')
   })
 
-  it('uses the native String fallback for cyclic and bigint evidence', () => {
-    const cyclic: CheckItemResult['evidence'] = {
-      toString: () => 'Native cyclic evidence',
-    }
-
-    cyclic.self = cyclic
-    expand(cyclic)
-    expect(screen.getByText('Native cyclic evidence')).toBeTruthy()
-    cleanup()
-    expand({ value: 17n, toString: () => 'Native bigint evidence' })
-    expect(screen.getByText('Native bigint evidence')).toBeTruthy()
+  it('renders nested and array evidence', () => {
+    expand({ samples: [{ id: 'a', value: 17 }], note: null })
+    expect(screen.getByText(/samples/)).toBeTruthy()
+    expect(screen.getByText(/17/)).toBeTruthy()
   })
 
-  it('converts only after a native JSON failure and preserves coercion refusal', () => {
-    const trace: string[] = []
-    expand({
-      toJSON() {
-        trace.push('JSON')
-        throw new Error('JSON refused')
-      },
-      toString() {
-        trace.push('String')
+  it('renders scalar evidence without coercion', () => {
+    expand({ count: 17, passed: true, note: null })
 
-        return 'Native fallback'
-      },
+    const code = screen.getByRole('group', {
+      name: /Evidence for Scientific quantity evidence/,
     })
-    expect(screen.getByText('Native fallback')).toBeTruthy()
-    expect(trace).toEqual(['JSON', 'String'])
-    cleanup()
-    const refusalTrace: string[] = []
-    expect(() =>
-      expand({
-        toJSON() {
-          refusalTrace.push('JSON')
-          throw new Error('JSON refused')
-        },
-        toString() {
-          refusalTrace.push('String')
-          throw new Error('String refused')
-        },
-      }),
-    ).toThrow('String refused')
-    expect(refusalTrace.length).toBeGreaterThan(0)
 
-    for (let index = 0; index < refusalTrace.length; index += 2) {
-      expect(refusalTrace.slice(index, index + 2)).toEqual(['JSON', 'String'])
-    }
+    expect(code.textContent).toContain('count')
+    expect(code.textContent).toContain('passed')
+    expect(code.textContent).toContain('true')
   })
 })

@@ -1,38 +1,31 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type * as experimentToTemplate from '#/lib/experiment-to-template'
+import { Toaster } from '#/components/ui/sonner'
+import type { saveExperimentAsTemplate } from '#/lib/experiment-to-template'
 import { SaveAsTemplateDialog } from './save-as-template-dialog'
 
-const mocks = vi.hoisted(() => ({
-  save: vi.fn(),
-  navigate: vi.fn(),
-  toast: vi.fn(),
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => mocks.navigate,
-}))
-
-vi.mock('#/lib/notebook-data', () => ({ notebookDataClient: {} }))
-
-vi.mock('#/lib/experiment-to-template', async (importOriginal) => ({
-  ...(await importOriginal<typeof experimentToTemplate>()),
-  saveExperimentAsTemplate: (...args: unknown[]) => mocks.save(...args),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign((...args: unknown[]) => mocks.toast(...args), {
-    error: vi.fn(),
-  }),
-}))
+const save =
+  vi.fn<
+    (
+      client: Parameters<typeof saveExperimentAsTemplate>[0],
+      input: Parameters<typeof saveExperimentAsTemplate>[1],
+    ) => Promise<{ template: { id: string; name: string }; leftOut: string[] }>
+  >()
 
 afterEach(cleanup)
 
 beforeEach(() => {
-  vi.resetAllMocks()
+  save.mockReset()
 })
 
 const experiment = {
@@ -43,31 +36,53 @@ const experiment = {
 }
 
 function renderDialog() {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <SaveAsTemplateDialog
-        open
-        onOpenChange={() => undefined}
-        experiment={experiment}
-      />
-    </QueryClientProvider>,
+  const root = createRootRoute()
+
+  const index = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+  })
+
+  const template = createRoute({
+    getParentRoute: () => root,
+    path: '/templates/$templateId',
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([index, template]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  render(
+    <RouterContextProvider router={router}>
+      <QueryClientProvider client={new QueryClient()}>
+        <SaveAsTemplateDialog
+          open
+          onOpenChange={() => undefined}
+          experiment={experiment}
+          saveExperiment={save}
+        />
+        <Toaster />
+      </QueryClientProvider>
+    </RouterContextProvider>,
   )
+
+  return router
 }
 
 describe('SaveAsTemplateDialog', () => {
   it('saves with a key made from the name, says what was left out and opens the template', async () => {
     const user = userEvent.setup()
-    mocks.save.mockResolvedValue({
+    save.mockResolvedValue({
       template: { id: 'tpl-1', name: 'Harvest clarification' },
-      version: {},
       leftOut: ['2 charts'],
     })
-    renderDialog()
+    const router = renderDialog()
     await user.click(
       await screen.findByRole('button', { name: 'Save as template' }),
     )
     await waitFor(() =>
-      expect(mocks.save).toHaveBeenCalledWith(
+      expect(save).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
           experimentId: experiment.id,
@@ -78,14 +93,9 @@ describe('SaveAsTemplateDialog', () => {
       ),
     )
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/templates/$templateId',
-        params: { templateId: 'tpl-1' },
-      }),
+      expect(router.state.location.pathname).toBe('/templates/tpl-1'),
     )
-    expect(mocks.toast.mock.calls[0]?.[1]).toMatchObject({
-      description: expect.stringContaining('Not carried over: 2 charts'),
-    })
+    expect(await screen.findByText(/Not carried over: 2 charts/)).toBeTruthy()
   })
 
   it('will not save with a key the server would refuse', async () => {
@@ -96,6 +106,6 @@ describe('SaveAsTemplateDialog', () => {
     await user.type(key, 'Bad Key')
     const button = screen.getByRole('button', { name: 'Save as template' })
     expect(button.hasAttribute('disabled')).toBe(true)
-    expect(mocks.save).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
   })
 })

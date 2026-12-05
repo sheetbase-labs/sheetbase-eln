@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { ExtensionValue } from './points'
+
 export interface PluginPythonDeclaration {
   requirements: string[]
 
@@ -19,7 +21,7 @@ const REQUIREMENT = new RegExp(
   `^${NAME}${EXTRAS}(?:${VERSIONS}|\\s*@\\s*https://[^\\s;]+)${MARKER}$`,
 )
 
-export function requirementProblem(line: unknown): string | null {
+export function requirementProblem(line: ExtensionValue): string | null {
   const parsed = z.string().safeParse(line)
 
   if (!parsed.success) return 'a package must be written as text'
@@ -41,7 +43,7 @@ export function requirementProblem(line: unknown): string | null {
 const HOST =
   /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
-export function hostProblem(host: unknown): string | null {
+export function hostProblem(host: ExtensionValue): string | null {
   const parsed = z.string().safeParse(host)
 
   if (!parsed.success) return 'a host must be written as text'
@@ -65,7 +67,10 @@ export function hostAllowed(allowed: readonly string[], host: string): boolean {
   )
 }
 
-export function parsePythonDeclaration(value: unknown, where = 'python') {
+export function parsePythonDeclaration(
+  value: ExtensionValue,
+  where = 'python',
+) {
   const errors: string[] = []
   const out: PluginPythonDeclaration = { requirements: [], network: [] }
 
@@ -167,7 +172,7 @@ export const PLUGIN_LIMIT_KEYS = [
 
 export type PluginLimitOverrides = Partial<PluginLimits>
 
-export function resolveLimits(overrides?: unknown): PluginLimits {
+export function resolveLimits(overrides?: ExtensionValue): PluginLimits {
   const out: PluginLimits = { ...DEFAULT_PLUGIN_LIMITS }
   const parsed = z.looseObject({}).safeParse(overrides)
 
@@ -198,7 +203,7 @@ export function resolveLimits(overrides?: unknown): PluginLimits {
   return out
 }
 
-export function validateLimitOverrides(input: unknown) {
+export function validateLimitOverrides(input: ExtensionValue) {
   const errors: string[] = []
   const value: PluginLimitOverrides = {}
   const parsed = z.looseObject({}).safeParse(input)

@@ -9,6 +9,7 @@ import type {
 } from '#/lib/plate-assay'
 import { createPlateDesign } from '#/lib/plate-designer'
 import type { PlateFormat } from '#/lib/plate-map'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 
 export const assayDesignKeys = {
   all: ['assay-designs'] as const,
@@ -73,11 +74,11 @@ export async function saveAssaySetup(
 ): Promise<void> {
   await client.rpc<unknown>('save_plate_design_assay_setup', {
     p_design_id: input.designId,
-    p_setup: {
+    p_setup: pipelineJsonValueSchema.parse({
       config: input.setup.config,
       negativeColumns: input.setup.negativeColumns,
       positiveColumns: input.setup.positiveColumns,
-    },
+    }),
     p_plate_run_id: input.runId ?? null,
   })
 }

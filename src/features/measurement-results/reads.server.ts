@@ -7,6 +7,7 @@ import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { DataClient } from '#/lib/data-client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export const measurementResultsReadSchema = z.strictObject({
   table: z
@@ -225,7 +226,7 @@ export async function resultQueryFor(
 export async function runMeasurementResultsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = measurementResultsReadSchema.safeParse(args)

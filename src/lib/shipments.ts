@@ -196,7 +196,7 @@ export async function cancelShipment(
   })
 }
 
-export function messageOf(error: unknown, fallback: string): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 

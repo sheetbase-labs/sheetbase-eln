@@ -13,11 +13,48 @@ import type {
   NotebookTemplateConfiguration,
   NotebookTemplatePlacement,
 } from '#/lib/notebook-template'
+import type { GateCondition } from '#/lib/experiment-gates'
 import { t } from '#/copy'
 
 export type TemplatePart = NonNullable<
   NotebookTemplateConfiguration['parts']
 >[number]
+
+type TemplateGateCondition = NonNullable<TemplatePart['opensWhen']>[number]
+
+function templateConditions(
+  conditions: readonly GateCondition[],
+): TemplateGateCondition[] {
+  const converted: TemplateGateCondition[] = []
+
+  for (const condition of conditions) {
+    if (condition.kind === 'part_done')
+      converted.push({ kind: 'part_done', partId: condition.partId })
+    else if (condition.kind === 'samples_linked')
+      converted.push(
+        condition.min === undefined
+          ? { kind: 'samples_linked' }
+          : { kind: 'samples_linked', min: condition.min },
+      )
+    else if (
+      condition.kind === 'field_set' &&
+      (condition.field === 'assignee' ||
+        condition.field === 'planned_end' ||
+        condition.field === 'reviewer')
+    )
+      converted.push(
+        condition.label === undefined
+          ? { kind: 'field_set', field: condition.field }
+          : {
+              kind: 'field_set',
+              field: condition.field,
+              label: condition.label,
+            },
+      )
+  }
+
+  return converted
+}
 
 export function TemplatePartsSection({
   parts,
@@ -233,15 +270,15 @@ export function TemplatePartsSection({
                     title: p.title,
                   })),
                 }}
-                onSave={(draft) =>
+                onSave={(draft) => {
+                  const conditions = templateConditions(draft.conditions)
+
                   save({
-                    opensWhen: draft.conditions.length
-                      ? (draft.conditions as TemplatePart['opensWhen'])
-                      : undefined,
-                    gateMode: draft.conditions.length ? draft.mode : undefined,
+                    opensWhen: conditions.length ? conditions : undefined,
+                    gateMode: conditions.length ? draft.mode : undefined,
                     stepsInOrder: draft.stepsInOrder || undefined,
                   })
-                }
+                }}
                 onRemove={() =>
                   save({ opensWhen: undefined, gateMode: undefined })
                 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
+import type { JsonValue } from './workspace-admin'
 import { t } from '#/copy'
 
 export const AI_FEATURE_FLAG_KEYS = [
@@ -111,7 +112,7 @@ export function noAiFeatureFlags(): AiFeatureFlags {
   )
 }
 
-export function resolveAiFeatureFlags(value: unknown): AiFeatureFlags {
+export function resolveAiFeatureFlags(value: JsonValue): AiFeatureFlags {
   const resolved = defaultAiFeatureFlags()
   const stored = storedAiFeatureFlags.safeParse(value)
 
@@ -139,7 +140,7 @@ export async function readAiFeatureFlags(
   client: DataClient,
   workspaceId: string,
 ): Promise<AiFeatureFlags> {
-  const rows = await client.list<{ ai_feature_flags: unknown }>(
+  const rows = await client.list<{ ai_feature_flags: JsonValue }>(
     'workspace_settings',
     `?select=ai_feature_flags&workspace_id=eq.${encodeURIComponent(workspaceId)}&limit=1`,
   )

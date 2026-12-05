@@ -14,6 +14,7 @@ import type {
   SubmitReadinessMode,
   SubmitReadinessProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
 export type SubmitReadinessOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -46,7 +47,7 @@ export function submitReadinessProposalDefs(): ProviderToolDef[] {
 export async function buildSubmitReadinessProposal(
   name: SubmitReadinessProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<SubmitReadinessOutcome> {
   const parsed = proposeSubmitReadinessSchema.safeParse(args)

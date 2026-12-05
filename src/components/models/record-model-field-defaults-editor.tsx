@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { ModelMetadataPatch } from '#/lib/model-fields'
@@ -21,6 +23,10 @@ export function RecordModelFieldDefaultsEditor({
     else validation[bound] = Number(raw)
     onChange({ validation })
   }
+
+  const defaultNumber = z.number().safeParse(field.default_value)
+
+  const defaultText = defaultNumber.success ? String(defaultNumber.data) : ''
 
   return (
     <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
@@ -68,11 +74,7 @@ export function RecordModelFieldDefaultsEditor({
             <Input
               type="number"
               step="any"
-              value={
-                typeof field.default_value === 'number'
-                  ? String(field.default_value)
-                  : ''
-              }
+              value={defaultText}
               onChange={(event) =>
                 onChange({
                   default_value:

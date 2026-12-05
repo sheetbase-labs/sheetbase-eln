@@ -44,7 +44,7 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
 }
 
 function bodyText(init: RequestInit | undefined): string {
-  return typeof init?.body === 'string' ? init.body : ''
+  return z.string().safeParse(init?.body).data ?? ''
 }
 
 afterEach(() => {

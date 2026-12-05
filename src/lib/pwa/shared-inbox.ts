@@ -23,22 +23,23 @@ export async function readSharedFiles(): Promise<File[]> {
       a.url.localeCompare(b.url, undefined, { numeric: true }),
     )
 
-    const files: File[] = []
+    const files = await Promise.all(
+      keys.map(async (key) => {
+        const response = await cache.match(key)
 
-    for (const key of keys) {
-      const response = await cache.match(key)
+        if (!response) return null
 
-      if (!response) continue
+        const name = decodeURIComponent(
+          response.headers.get('x-file-name') ?? 'shared-file',
+        )
 
-      const name = decodeURIComponent(
-        response.headers.get('x-file-name') ?? 'shared-file',
-      )
+        const type = response.headers.get('content-type') ?? ''
 
-      const type = response.headers.get('content-type') ?? ''
-      files.push(new File([await response.blob()], name, { type }))
-    }
+        return new File([await response.blob()], name, { type })
+      }),
+    )
 
-    return files
+    return files.filter((file): file is File => file !== null)
   } catch {
     return []
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DataClientError } from './data-client'
+import type { JsonValue } from './workspace-admin'
 import {
   DUPLICATE_SCIENTIFIC_LINK_MESSAGE,
   KIND_PREFIX,
@@ -198,7 +199,7 @@ describe('validateProperties', () => {
   })
 
   it('rejects wrong-typed values for each logical type', () => {
-    const cases: Array<[string, unknown, RegExp]> = [
+    const cases: Array<[string, JsonValue, RegExp]> = [
       ['count', '1', /whole number/],
       ['count', 1.5, /whole number/],
       ['mass', 'heavy', /number/],

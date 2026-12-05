@@ -83,12 +83,9 @@ export function BackupTargetForm({
 
   return (
     <Section title={t('settings.backups.offsiteTitle')}>
-      {/* react-doctor-disable-next-line react-doctor/no-prevent-default -- The form saves through a mutation and has no action to post to; Enter submits it in place. */}
       <form
         className="flex max-w-xl flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-
+        action={() => {
           if (ready && canManage) save.mutate()
         }}
       >

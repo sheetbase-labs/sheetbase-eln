@@ -17,8 +17,16 @@ export const SEARCH_SORTS = ['relevance', 'updated', 'created'] as const
 
 export type SearchSort = (typeof SEARCH_SORTS)[number]
 
-export function parseSearchSort(value: unknown): SearchSort | undefined {
-  return value === 'updated' || value === 'created' ? value : undefined
+const searchSortInputSchema = z.unknown()
+
+export function parseSearchSort(
+  value: z.input<typeof searchSortInputSchema>,
+): SearchSort | undefined {
+  const text = z.string().safeParse(value)
+
+  return text.success && (text.data === 'updated' || text.data === 'created')
+    ? text.data
+    : undefined
 }
 
 export const FILTER_MAX_DEPTH = 4
@@ -100,35 +108,44 @@ export function encodeFilter(
   return compact(node) ?? undefined
 }
 
-const compactObject = z.custom<Record<string, ConditionNode['value']>>(
+const compactRecordSchema = z.record(z.string(), z.unknown())
+
+type CompactRecord = z.infer<typeof compactRecordSchema>
+
+const compactRecordInput = z.custom<CompactRecord>(
   (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+    value instanceof Object &&
+    !(value instanceof Function) &&
+    !Array.isArray(value),
 )
 
 type MutableCondition = {
   -readonly [K in keyof ConditionNode]: ConditionNode[K]
 }
 
+function isCombinator(value: string): value is Combinator {
+  return COMBINATORS.some((combinator) => combinator === value)
+}
+
 function expand(
-  raw: unknown,
+  raw: CompactRecord,
   path: string,
   depth: number,
   budget: { left: number },
 ): FilterNode | undefined {
-  const parsed = compactObject.safeParse(raw)
+  const combinator = z.string().safeParse(raw.g)
 
-  if (!parsed.success) return undefined
-  const body = parsed.data
-
-  if (typeof body.g === 'string') {
+  if (combinator.success) {
     if (depth >= FILTER_MAX_DEPTH) return undefined
 
-    if (!COMBINATORS.includes(body.g as Combinator)) return undefined
+    if (!isCombinator(combinator.data)) return undefined
 
-    if (!Array.isArray(body.k)) return undefined
+    const rawChildren = z.array(compactRecordInput).safeParse(raw.k)
+
+    if (!rawChildren.success) return undefined
     const children: FilterNode[] = []
 
-    for (const [index, child] of body.k.entries()) {
+    for (const [index, child] of rawChildren.data.entries()) {
       const node = expand(child, `${path}.${index}`, depth + 1, budget)
 
       if (node) children.push(node)
@@ -138,43 +155,51 @@ function expand(
       type: 'group',
       id: `n${path}`,
 
-      combinator: body.g as Combinator,
+      combinator: combinator.data,
       children,
     }
   }
 
-  if (typeof body.f !== 'string' || typeof body.o !== 'string') return undefined
-  const operator = normaliseOperator(body.o)
+  const field = z.string().safeParse(raw.f)
+  const operatorName = z.string().safeParse(raw.o)
 
-  if (!body.f || !operator || budget.left <= 0) return undefined
+  if (!field.success || !operatorName.success) return undefined
+  const operator = normaliseOperator(z.string().parse(raw.o))
+
+  if (!z.string().parse(raw.f) || !operator || budget.left <= 0)
+    return undefined
   budget.left -= 1
 
   const condition: MutableCondition = {
     type: 'condition',
     id: `n${path}`,
-    field: body.f,
+    field: z.string().parse(raw.f),
     operator,
   }
 
-  if (body.v !== undefined) condition.value = body.v
+  if (raw.v !== undefined) condition.value = raw.v
 
   return condition
 }
 
-export function decodeFilter(raw: unknown): GroupNode | undefined {
-  let parsed: unknown = raw
+export function decodeFilter<Value>(raw: Value): GroupNode | undefined {
+  let candidate: unknown = raw
 
   const text = z.string().safeParse(raw)
 
   if (text.success) {
     try {
-      parsed = JSON.parse(text.data)
+      candidate = JSON.parse(text.data)
     } catch {
       return undefined
     }
   }
 
-  const node = expand(parsed, '', 0, { left: FILTER_MAX_CONDITIONS })
+  const input = compactRecordInput.safeParse(candidate)
+
+  if (!input.success) return undefined
+
+  const node = expand(input.data, '', 0, { left: FILTER_MAX_CONDITIONS })
 
   if (!node || countConditions(node) === 0) return undefined
 
@@ -183,7 +208,9 @@ export function decodeFilter(raw: unknown): GroupNode | undefined {
     : { type: 'group', id: 'n', combinator: 'AND', children: [node] }
 }
 
-export function normaliseFilterParam(raw: unknown): FilterParam | undefined {
+export function normaliseFilterParam<Value>(
+  raw: Value,
+): FilterParam | undefined {
   return encodeFilter(decodeFilter(raw))
 }
 

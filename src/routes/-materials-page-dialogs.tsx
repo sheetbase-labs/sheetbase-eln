@@ -1,10 +1,8 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 
-import {
-  FillFromText,
-  addedFillFields,
-} from '#/components/assist/fill-from-text'
+import { FillFromText } from '#/components/assist/fill-from-text'
+import { addedFillFields } from '#/lib/assist-fill-fields'
 import { onlyIsoDate } from '#/lib/assist-fill'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'

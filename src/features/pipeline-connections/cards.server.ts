@@ -25,6 +25,7 @@ import type {
   PipelineConnectionAction,
   PipelineConnectionProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
 export type PipelineConnectionOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -136,7 +137,7 @@ const STATUS_WORDS = { active: 'On', off: 'Off' } as const
 export async function buildPipelineConnectionProposal(
   name: PipelineConnectionProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<PipelineConnectionOutcome> {
   const { client, workspaceId } = context

@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { DataClient } from '../../data-client'
+import { createDataClient } from '../../data-client'
 import { parseExtensionManifest } from '../manifest'
 import { resolveExtensionContributions } from '../registry'
 import { installSampleExtension } from './install'
@@ -59,9 +59,9 @@ describe('sample extension manifest', () => {
 
   it('installs and enables through the public client surface', async () => {
     const rpc = vi.fn(async () => ({ id: 'ext-1' }))
-    // SAFETY: `installSampleExtension` only issues the two RPCs asserted below; the double supplies `rpc` alone.
+    const client = Object.assign(createDataClient(), { rpc })
 
-    await installSampleExtension({ rpc } as unknown as DataClient, 'ws-1')
+    await installSampleExtension(client, 'ws-1')
     expect(rpc).toHaveBeenCalledWith(
       'install_extension',
       expect.objectContaining({

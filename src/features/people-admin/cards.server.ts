@@ -10,7 +10,7 @@ import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import { pick } from '#/lib/assistant-upkeep.server'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   CLIENT_ARCHIVE_TOOL,
   CLIENT_MESSAGE_TOOL,
@@ -84,7 +84,7 @@ interface SessionRow {
 export async function buildPeopleAdminProposal(
   name: PeopleAdminProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context

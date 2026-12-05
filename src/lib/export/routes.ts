@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { parsePluginName } from '../extensions/points'
 import { runExtensionExporter } from '../extensions/data-runtime.server'
+import { exportCellValueSchema } from './delimited'
 import {
   delimitedHeaderLine,
   delimitedRowLine,
@@ -231,7 +232,7 @@ const queryRowsSchema = z.object({
     z.object({
       rowId: z.uuid(),
       revision: z.union([z.number(), z.string()]),
-      values: z.record(z.string(), z.unknown()),
+      values: z.record(z.string(), exportCellValueSchema),
     }),
   ),
   totalCount: z.number().int().nonnegative(),
@@ -657,15 +658,35 @@ function slug(name: string): string {
   )
 }
 
-interface SheetExportField {
-  fieldId?: z.core.util.JSONType
-  key?: z.core.util.JSONType
-  label?: z.core.util.JSONType
-  logicalType?: z.core.util.JSONType
-  lifecycle?: z.core.util.JSONType
-  nullable?: z.core.util.JSONType
-  quantity?: z.core.util.JSONType
-}
+const sheetExportFieldSchema = z.looseObject({
+  fieldId: z.string().optional().catch(undefined),
+  key: z.string().optional().catch(undefined),
+  label: z.string().optional().catch(undefined),
+  logicalType: z.string().optional().catch(undefined),
+  lifecycle: z.string().optional().catch(undefined),
+  nullable: z.boolean().optional().catch(undefined),
+  quantity: z
+    .looseObject({ storageUnit: z.string().optional().catch(undefined) })
+    .nullish()
+    .catch(undefined),
+})
+
+type SheetExportField = z.output<typeof sheetExportFieldSchema>
+
+const sheetInstanceStateWireSchema = z.looseObject({
+  localFields: z.array(sheetExportFieldSchema).optional().catch(undefined),
+  localValues: z
+    .record(z.string(), z.record(z.string(), exportCellValueSchema))
+    .optional()
+    .catch(undefined),
+  presentation: z
+    .looseObject({
+      columnOrder: z.array(z.string()).optional().catch(undefined),
+      hiddenColumnIds: z.array(z.string()).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+})
 
 interface SheetInstanceWire {
   id: string
@@ -675,15 +696,11 @@ interface SheetInstanceWire {
   name: string
   lifecycle: string
   revision: number | string
-  state: {
-    localFields?: SheetExportField[]
-    localValues?: Record<string, ExportRow['values']>
-    presentation?: { columnOrder?: string[]; hiddenColumnIds?: string[] }
-  }
+  state: unknown
 }
 
 function fieldKey(field: SheetExportField, fallback: string): string {
-  return typeof field.key === 'string' && field.key ? field.key : fallback
+  return field.key ?? fallback
 }
 
 export async function handleSheetInstanceExport(
@@ -717,7 +734,8 @@ export async function handleSheetInstanceExport(
 
   const instance = instances[0]
 
-  const state = instance.state
+  const state =
+    sheetInstanceStateWireSchema.safeParse(instance.state).data ?? {}
 
   const activeFields = (state.localFields ?? []).filter(
     (f) => f.lifecycle === undefined || f.lifecycle === 'active',
@@ -725,45 +743,33 @@ export async function handleSheetInstanceExport(
 
   const presentation = state.presentation ?? {}
 
-  const order = Array.isArray(presentation.columnOrder)
-    ? presentation.columnOrder
-    : []
+  const order = presentation.columnOrder ?? []
 
   const orderedIds = new Set(order)
 
-  const hidden = new Set(
-    Array.isArray(presentation.hiddenColumnIds)
-      ? presentation.hiddenColumnIds
-      : [],
-  )
+  const hidden = new Set(presentation.hiddenColumnIds ?? [])
 
   const ordered = [
     ...order
       .map((id) => activeFields.find((f) => f.fieldId === id))
       .filter(
         (f): f is SheetExportField =>
-          Boolean(f) && !hidden.has(String(f?.fieldId)),
+          f !== undefined && !hidden.has(f.fieldId ?? ''),
       ),
     ...activeFields.filter(
-      (f) =>
-        !orderedIds.has(String(f.fieldId)) && !hidden.has(String(f.fieldId)),
+      (f) => !orderedIds.has(f.fieldId ?? '') && !hidden.has(f.fieldId ?? ''),
     ),
   ]
 
   const fields: ExportField[] = ordered.map((f, index) => ({
-    id: String(f.fieldId),
+    id: f.fieldId ?? '',
     key: fieldKey(f, `field_${index + 1}`),
 
-    label: typeof f.label === 'string' ? f.label : String(f.fieldId),
+    label: f.label ?? f.fieldId ?? '',
 
-    logicalType: typeof f.logicalType === 'string' ? f.logicalType : 'text',
+    logicalType: f.logicalType ?? 'text',
     nullable: f.nullable !== false,
-    unit:
-      f.quantity &&
-      typeof f.quantity === 'object' &&
-      typeof (f.quantity as { storageUnit?: unknown }).storageUnit === 'string'
-        ? String((f.quantity as { storageUnit: string }).storageUnit)
-        : null,
+    unit: f.quantity?.storageUnit ?? null,
   }))
 
   const rawRows: ExportRow[] = Object.entries(state.localValues ?? {}).map(

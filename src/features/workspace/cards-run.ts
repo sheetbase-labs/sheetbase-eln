@@ -1,4 +1,5 @@
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type { WorkspaceAction } from './cards'
 import type { FeatureActionResult } from '../define'
 
@@ -32,7 +33,7 @@ export async function runWorkspaceAction(
     case 'sheet.resolve_conflict':
       await client.rpc('resolve_cell_conflict', {
         p_conflict_id: action.conflictId,
-        p_value: action.value,
+        p_value: pipelineJsonValueSchema.parse(action.value ?? null),
         p_reason: action.reason,
       })
 

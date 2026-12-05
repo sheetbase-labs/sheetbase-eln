@@ -44,13 +44,13 @@ export function ProjectSheets({ projectId }: { projectId: string }) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'project-sheets'] })
 
-  const failed = (title: string) => (error: unknown) =>
+  const failed = (title: string) => (cause: unknown) =>
     toast.error(
       t('projects.projectSheets.failed', {
         title,
         reason:
-          error instanceof Error
-            ? error.message
+          cause instanceof Error
+            ? cause.message
             : t('projects.projectSheets.pleaseTryAgain'),
       }),
     )

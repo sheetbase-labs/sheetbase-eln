@@ -57,55 +57,59 @@ export async function runEventHookPass(
         [workspaceId, cursor.rows[0].sequence, BATCH],
       )
 
-      for (const row of rows) {
-        seen += 1
+      await rows.reduce<Promise<void>>(
+        (previous, row) =>
+          previous.then(async () => {
+            seen += 1
 
-        const event: ChangeEventInput = {
-          id: row.id,
-          workspaceId: row.workspace_id,
-          sequence: Number(row.sequence),
-          entityType: row.entity_type,
-          entityUuid: row.entity_uuid,
-          operation: row.operation,
-          recordId: row.record_id,
-          projectId: row.project_id,
-          actorUserId: row.actor_user_id,
-          actorCredentialId: row.actor_credential_id,
-          clientId: row.client_id,
-          payload: row.payload,
-          createdAt: row.created_at,
-        }
+            const event: ChangeEventInput = {
+              id: row.id,
+              workspaceId: row.workspace_id,
+              sequence: Number(row.sequence),
+              entityType: row.entity_type,
+              entityUuid: row.entity_uuid,
+              operation: row.operation,
+              recordId: row.record_id,
+              projectId: row.project_id,
+              actorUserId: row.actor_user_id,
+              actorCredentialId: row.actor_credential_id,
+              clientId: row.client_id,
+              payload: row.payload,
+              createdAt: row.created_at,
+            }
 
-        const name = mapEventType(
-          event.entityType,
-          event.operation,
-          event.payload,
-        )
+            const name = mapEventType(
+              event.entityType,
+              event.operation,
+              event.payload,
+            )
 
-        if (name)
-          await runEventHooks({
-            id: event.id,
-            workspaceId: event.workspaceId,
-            actorUserId: event.actorUserId,
-            recordId: event.recordId,
-            entityType: event.entityType,
-            entityId: event.entityUuid,
-            name,
-            data: buildEventPayload(event, name),
-            clientId: row.client_id,
-          })
-        await runRecordHooks({
-          id: event.id,
-          workspaceId: event.workspaceId,
-          actorUserId: event.actorUserId,
-          clientId: row.client_id,
-          entityType: event.entityType,
-          entityUuid: event.entityUuid,
-          operation: event.operation,
-          recordId: event.recordId,
-          payload: event.payload,
-        })
-      }
+            if (name)
+              await runEventHooks({
+                id: event.id,
+                workspaceId: event.workspaceId,
+                actorUserId: event.actorUserId,
+                recordId: event.recordId,
+                entityType: event.entityType,
+                entityId: event.entityUuid,
+                name,
+                data: buildEventPayload(event, name),
+                clientId: row.client_id,
+              })
+            await runRecordHooks({
+              id: event.id,
+              workspaceId: event.workspaceId,
+              actorUserId: event.actorUserId,
+              clientId: row.client_id,
+              entityType: event.entityType,
+              entityUuid: event.entityUuid,
+              operation: event.operation,
+              recordId: event.recordId,
+              payload: event.payload,
+            })
+          }),
+        Promise.resolve(),
+      )
 
       if (rows.length > 0)
         await client.query(

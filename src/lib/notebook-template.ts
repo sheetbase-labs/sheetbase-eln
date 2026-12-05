@@ -180,8 +180,8 @@ export type NotebookTemplatePlacement = z.infer<
   typeof notebookTemplatePlacementSchema
 >
 
-export function parseNotebookTemplateConfiguration(
-  value: unknown,
+export function parseNotebookTemplateConfiguration<Value>(
+  value: Value,
 ): NotebookTemplateConfiguration {
   return notebookTemplateConfigurationSchema.parse(value)
 }

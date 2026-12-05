@@ -59,6 +59,8 @@ type Result = { text: string; isError: boolean }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const jsonDictionarySchema = z.record(z.string(), z.json())
+
 const SKIP_KEYS = new Set([
   'id',
   'type',
@@ -71,16 +73,19 @@ const SKIP_KEYS = new Set([
   'order',
 ])
 
-export function textOf(value: unknown, depth = 0): string[] {
+export function textOf(value: z.core.util.JSONType, depth = 0): string[] {
   if (depth > 12) return []
 
-  if (typeof value === 'string')
-    return value.trim() === '' ? [] : [value.trim()]
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data.trim() === '' ? [] : [text.data.trim()]
 
   if (Array.isArray(value)) return value.flatMap((v) => textOf(v, depth + 1))
 
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, v]) =>
+  const dictionary = jsonDictionarySchema.safeParse(value)
+
+  if (dictionary.success) {
+    return Object.entries(dictionary.data).flatMap(([key, v]) =>
       SKIP_KEYS.has(key) ? [] : textOf(v, depth + 1),
     )
   }
@@ -174,7 +179,7 @@ async function readTemplate(
       versionState: latest?.lifecycle ?? null,
       blocks: (latest?.configuration.placements ?? []).map((placement) => ({
         type: placement.blockType ?? placement.kind,
-        text: clipText(textOf(placement.payload), 600),
+        text: clipText(textOf(placement.payload ?? null), 600),
       })),
     }),
   }
@@ -264,7 +269,7 @@ async function findAny(
 }
 
 export async function readRecord(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = recordReadSchema.safeParse(args)
@@ -523,7 +528,7 @@ interface SavedMessage {
 }
 
 export async function readCreated(
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = assistantCreatedSchema.safeParse(args)

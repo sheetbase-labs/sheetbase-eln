@@ -32,7 +32,9 @@ export type BlockPayloadFields = z.infer<typeof blockFields>
 
 const nativeBlockObject = z.custom<BlockPayloadFields>(
   (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+    Object(value) === value &&
+    !Array.isArray(value) &&
+    !(value instanceof Function),
 )
 
 const stringValue = z.string()

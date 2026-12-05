@@ -12,6 +12,7 @@ import type { AssistantDeps } from './assistant'
 import type { WorkspaceAiSettings } from './ai-settings'
 import { defaultAiFeatureFlags } from './ai-feature-flags'
 import type { ModelProvider, ModelRequest } from './ai-gateway'
+import type { ProviderToolDef } from './ai-providers/types'
 import type { DataClient } from './data-client'
 
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111'
@@ -500,7 +501,7 @@ describe('assistant tools', () => {
     keyAvailable: true,
   }
 
-  const toolDef = {
+  const toolDef: ProviderToolDef = {
     name: 'sheetbase__search',
     description: 'Search',
     parameters: { type: 'object', properties: {} },

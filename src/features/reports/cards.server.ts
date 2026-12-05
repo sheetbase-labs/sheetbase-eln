@@ -15,7 +15,7 @@ import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   REPORTS_PROPOSE_TOOL_NAMES,
   REPORT_CREATE_TOOL,
@@ -209,7 +209,7 @@ const blockWords = (block: { type?: string; payload?: unknown }): string =>
 export async function buildReportsProposal(
   name: ReportsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context

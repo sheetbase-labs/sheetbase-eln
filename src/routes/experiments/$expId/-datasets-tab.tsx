@@ -64,18 +64,18 @@ function importFacts(
   ]
 }
 
-function cellText(value: unknown): string {
-  if (value == null) return '—'
+function cellText(cause: unknown): string {
+  if (cause == null) return '—'
 
-  const numeric = CELL_NUMBER.safeParse(value).data
+  const numeric = CELL_NUMBER.safeParse(cause).data
 
   if (numeric !== undefined) return String(numeric)
 
-  const text = CELL_TEXT.safeParse(value).data
+  const text = CELL_TEXT.safeParse(cause).data
 
   if (text !== undefined) return text
 
-  return JSON.stringify(value)
+  return JSON.stringify(cause)
 }
 
 function sourceText(files: ExperimentFile[], identifier: string): string {

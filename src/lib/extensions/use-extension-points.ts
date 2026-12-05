@@ -19,10 +19,12 @@ type PluginOperationInput = Extract<
   { kind: 'operation' }
 >['input']
 
-export interface PluginRunAnswer {
-  output: Record<string, unknown>
-  durationMs: number
-}
+const pluginRunAnswerSchema = z.object({
+  output: z.record(z.string(), z.unknown()),
+  durationMs: z.number(),
+})
+
+export type PluginRunAnswer = z.infer<typeof pluginRunAnswerSchema>
 
 export function useExtensionPoints(): ResolvedRunnerPoints {
   return useExtensionPointsState().points

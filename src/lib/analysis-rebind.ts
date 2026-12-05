@@ -1,5 +1,8 @@
+import { z } from 'zod'
+
 import type { ChartColumn, ChartSpec } from './chart-spec'
 import { chartUsedFieldIds } from './chart-data'
+import type { JsonValue } from './workspace-admin'
 
 export interface FieldMatch {
   fromFieldId: string
@@ -34,6 +37,10 @@ function firstBy<T>(
   return index
 }
 
+const chartSpecValue = z.custom<ChartSpec>(
+  (value) => z.record(z.string(), z.json()).safeParse(value).success,
+)
+
 export function specFieldIds(spec: ChartSpec): string[] {
   return [
     ...new Set([
@@ -43,14 +50,21 @@ export function specFieldIds(spec: ChartSpec): string[] {
   ]
 }
 
-function replaceIds(value: unknown, map: ReadonlyMap<string, string>): unknown {
-  if (typeof value === 'string') return map.get(value) ?? value
+function replaceIds(
+  value: JsonValue,
+  map: ReadonlyMap<string, string>,
+): JsonValue {
+  const text = z.string().safeParse(value)
+
+  if (text.success) return map.get(text.data) ?? text.data
 
   if (Array.isArray(value)) return value.map((item) => replaceIds(item, map))
 
-  if (typeof value === 'object' && value !== null) {
+  const object = z.record(z.string(), z.json()).safeParse(value)
+
+  if (object.success) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, inner]) => [
+      Object.entries(object.data).map(([key, inner]) => [
         key,
         replaceIds(inner, map),
       ]),
@@ -103,8 +117,7 @@ export function rebindSpec(
   if (unmatched.length > 0) return { spec: null, matches, unmatched }
   const map = new Map(matches.map((m) => [m.fromFieldId, m.toFieldId]))
 
-  // SAFETY: replaceIds only substitutes string leaves, so the walked copy keeps exactly the ChartSpec members and value types it was given.
-  const moved = replaceIds(spec, map) as ChartSpec
+  const moved = chartSpecValue.parse(replaceIds(z.json().parse(spec), map))
 
   return {
     spec: { ...moved, datasets: [{ datasetId: target.datasetId }] },

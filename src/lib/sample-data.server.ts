@@ -145,12 +145,16 @@ async function loadSample(db: Db, userId: string): Promise<void> {
     })
     .onConflictDoNothing()
 
-  for (const step of designSteps) {
-    if (step.name === JOIN_BEFORE_STEP) await joinDesignAsLead(db, userId)
+  await designSteps.reduce<Promise<void>>(
+    (previous, step) =>
+      previous.then(async () => {
+        if (step.name === JOIN_BEFORE_STEP) await joinDesignAsLead(db, userId)
 
-    await step.run(db)
-    logger.info('demo load step done', { step: step.name })
-  }
+        await step.run(db)
+        logger.info('demo load step done', { step: step.name })
+      }),
+    Promise.resolve(),
+  )
 
   await db
     .update(workspaces)

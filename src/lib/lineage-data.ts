@@ -1438,7 +1438,7 @@ export function lineageNodeDestination(node: LineageNode): string | null {
   return recordDestination(node.kind, node.recordId)
 }
 
-export function parseLineageSeedParam(search: unknown): string | null {
+export function parseLineageSeedParam<Value>(search: Value): string | null {
   const query = z.string().safeParse(search).data
 
   const raw =

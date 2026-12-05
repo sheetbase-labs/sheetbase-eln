@@ -2,6 +2,8 @@ import type { DataClient } from './data-client'
 import { formatAgo, formatDate as formatDateOnly } from './format-date'
 import { DataClientError } from './data-client'
 import type { AuditEventWire } from './audit-history'
+import { pipelineJsonValueSchema } from './pipelines/types'
+import { toJson } from '#/lib/json'
 
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
@@ -363,7 +365,9 @@ export async function createInvitation(
       p_role: input.role,
       p_expires_after_days: input.expiresAfterDays,
       p_client_id: input.clientId ?? null,
-      p_project_grants: input.projectGrants ?? [],
+      p_project_grants: pipelineJsonValueSchema.parse(
+        toJson(input.projectGrants ?? []),
+      ),
     },
   )
 
@@ -658,7 +662,7 @@ export function formatDate(timestamp: string | null | undefined): string {
   return formatDateOnly(timestamp, { time: true })
 }
 
-export function describeAdminError(error: unknown): string {
+export function describeAdminError<Cause>(error: Cause): string {
   if (!(error instanceof DataClientError))
     return 'Could not complete the administration operation. Try again.'
 

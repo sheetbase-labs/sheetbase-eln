@@ -1,11 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { toast } from '#/components/ui/sonner'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { describeSampleError, recordSampleLabelPrint } from '#/lib/samples'
+import {
+  describeSampleError,
+  recordSampleLabelPrint,
+  sampleQueryKeys,
+} from '#/lib/samples'
 
 import { t } from '#/copy'
 import { SampleLabelCard } from './sample-label-card'
@@ -103,6 +107,8 @@ export function PrintLabelButton({
   onPrinted?: () => void
   className?: string
 }) {
+  const queryClient = useQueryClient()
+
   const recordPrint = useMutation({
     mutationFn: () =>
       recordSampleLabelPrint(client, {
@@ -110,7 +116,15 @@ export function PrintLabelButton({
         expectedMetadataVersion: record.metadataVersion,
         identifier: record.identifier,
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: sampleQueryKeys.detail(record.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: sampleQueryKeys.events(record.id),
+        }),
+      ])
       onPrinted?.()
       toast(t('library.samples.sampleLabelPrint.labelSentToPrint'))
     },

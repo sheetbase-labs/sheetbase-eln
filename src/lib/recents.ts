@@ -632,11 +632,12 @@ export async function fetchRecentItems(
 export function useRecentViewTracking(
   kind: RecentObjectKind,
   objectId: string | null | undefined,
+  client: DataClient = notebookDataClient,
 ): void {
   const queryClient = useQueryClient()
   useEffect(() => {
     if (!objectId) return
-    recordRecentView(notebookDataClient, kind, objectId)
+    recordRecentView(client, kind, objectId)
       .then((viewedAt) => {
         if (!viewedAt) return
         void queryClient.invalidateQueries({ queryKey: ['recents'] })
@@ -651,5 +652,5 @@ export function useRecentViewTracking(
       .catch(() => {
         /* best-effort: a failed view write never blocks the page */
       })
-  }, [kind, objectId, queryClient])
+  }, [client, kind, objectId, queryClient])
 }

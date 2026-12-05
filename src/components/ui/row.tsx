@@ -13,15 +13,15 @@ const densities = {
   card: {
     row: 'gap-3 rounded-md border border-border bg-surface p-3',
 
-    title: 'text-sm font-medium',
-    meta: 'text-xs text-fg-muted',
+    titleClass: 'text-sm font-medium',
+    metaClass: 'text-xs text-fg-muted',
   },
 
   list: {
     row: 'gap-2 rounded-md px-2 py-1.5',
 
-    title: 'text-xs font-medium',
-    meta: 'text-[0.65rem] text-fg-muted',
+    titleClass: 'text-xs font-medium',
+    metaClass: 'text-[0.65rem] text-fg-muted',
   },
 } as const
 
@@ -78,9 +78,9 @@ function RowBody({
         <span className="flex shrink-0 items-center">{leading}</span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate', scale.title)}>{title}</span>
+        <span className={cn('block truncate', scale.titleClass)}>{title}</span>
         {kind || (meta !== undefined && meta !== null) ? (
-          <span className={cn('block truncate', scale.meta)}>
+          <span className={cn('block truncate', scale.metaClass)}>
             {kind ? <span>{kind}</span> : null}
             {kind && meta !== undefined && meta !== null ? ' · ' : null}
             {meta !== undefined && meta !== null ? <span>{meta}</span> : null}

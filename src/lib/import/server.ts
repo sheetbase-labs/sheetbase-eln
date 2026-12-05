@@ -34,6 +34,7 @@ import {
   resolveSessionAuth,
 } from '#/lib/request-auth'
 import type { SessionAuthContext, SessionAuthDeps } from '#/lib/request-auth'
+import type { ExtensionValue } from '#/lib/extensions/points'
 import { recordParserFailure } from './parser-governance.server'
 import { z } from 'zod'
 import type { ContractGateReport } from '#/lib/data-contracts/types'
@@ -64,8 +65,8 @@ const raisedErrorSchema = z.object({
   error: z.string().optional(),
 })
 
-function raisedRpcError(
-  body: unknown,
+function raisedRpcError<Body>(
+  body: Body,
 ): { code: string; message: string } | undefined {
   const record = Array.isArray(body) ? body[0] : body
   const parsed = raisedErrorSchema.safeParse(record)
@@ -75,10 +76,36 @@ function raisedRpcError(
 
   if (code !== undefined && message !== undefined) return { code, message }
 
-  if (error !== undefined && error.trim())
+  if (error !== undefined && error.trim()) {
+    try {
+      const carried = raisedErrorSchema.safeParse(JSON.parse(error))
+
+      if (
+        carried.success &&
+        carried.data.code !== undefined &&
+        carried.data.message !== undefined
+      )
+        return { code: carried.data.code, message: carried.data.message }
+    } catch {
+      return { code: 'rpc_error', message: error }
+    }
+
     return { code: 'rpc_error', message: error }
+  }
 
   return undefined
+}
+
+function rpcArgs(args: ExtensionValue): Record<string, z.core.util.JSONType> {
+  const record = z.record(z.string(), z.unknown()).parse(args)
+
+  return z
+    .record(z.string(), z.json())
+    .parse(
+      Object.fromEntries(
+        Object.entries(record).filter(([, value]) => value !== undefined),
+      ),
+    )
 }
 
 function parserFailureForRaisedError(error: {
@@ -273,11 +300,12 @@ export function sampleReviewRows(
 export async function loadDataset(
   token: string,
   datasetId: string,
+  select: typeof postgrestSelect = postgrestSelect,
 ): Promise<
   | { ok: true; dataset: DatasetWire; fields: FieldWire[] }
   | { ok: false; status: number; code: string; message: string }
 > {
-  const datasetRes = await postgrestSelect<DatasetWire[]>(
+  const datasetRes = await select<DatasetWire[]>(
     'datasets',
     `id=eq.${encodeURIComponent(datasetId)}&select=id,workspace_id,schema_version_id,revision,lifecycle&limit=1`,
     token,
@@ -296,7 +324,7 @@ export async function loadDataset(
     }
   }
 
-  const fieldsRes = await postgrestSelect<FieldWire[]>(
+  const fieldsRes = await select<FieldWire[]>(
     'dataset_schema_version_fields',
     `schema_version_id=eq.${encodeURIComponent(dataset.schema_version_id)}&lifecycle=eq.active&select=field_id,label,logical_type,nullable,quantity,relationship&order=display_order.asc`,
     token,
@@ -459,39 +487,49 @@ async function ensureParsers(
     token,
   )
 
-  for (const parser of IMPORT_PARSERS) {
-    const result = await postgrestRpc<{
-      parserId: string
-      parserVersionId: string
-      status: string
-    }>(
-      'ensure_parser',
-      {
-        p_workspace_id: workspaceId,
-        p_key: parser.key,
-        p_name: parser.label,
-        p_format: parser.format,
-        p_version: parser.version,
-        p_signature: parser.signature,
-        p_mapping: {},
-        p_status: 'draft',
-      },
-      token,
-    )
+  const entries = await Promise.all(
+    IMPORT_PARSERS.map(async (parser) => {
+      const result = await postgrestRpc<{
+        parserId: string
+        parserVersionId: string
+        status: string
+      }>(
+        'ensure_parser',
+        rpcArgs({
+          p_workspace_id: workspaceId,
+          p_key: parser.key,
+          p_name: parser.label,
+          p_format: parser.format,
+          p_version: parser.version,
+          p_signature: parser.signature,
+          p_mapping: {},
+          p_status: 'draft',
+        }),
+        token,
+      )
 
-    const body = asRow(result.body)
+      const body = asRow(result.body)
 
-    if (result.status >= 400 || !body || !('parserId' in body)) continue
-    summaries.set(parser.key, {
-      key: parser.key,
-      label: parser.label,
-      format: parser.format,
-      version: parser.version,
-      confidence: 1,
-      parserId: body.parserId,
-      parserVersionId: body.parserVersionId,
-      status: body.status,
-    })
+      if (result.status >= 400 || !body || !('parserId' in body)) return null
+
+      return [
+        parser.key,
+        {
+          key: parser.key,
+          label: parser.label,
+          format: parser.format,
+          version: parser.version,
+          confidence: 1,
+          parserId: body.parserId,
+          parserVersionId: body.parserVersionId,
+          status: body.status,
+        },
+      ] as const
+    }),
+  )
+
+  for (const entry of entries) {
+    if (entry) summaries.set(entry[0], entry[1])
   }
 
   return summaries
@@ -1252,12 +1290,12 @@ export async function handleImportReview(
     summary: ImportReviewResponseSummary
   }>(
     'preview_dataset_import_rows',
-    {
+    rpcArgs({
       p_dataset_id: prepared.dataset.id,
       p_rows: commitRows(mapped),
       p_control_field_id: controlFieldId,
       p_control_pattern: parser?.controlPattern ?? null,
-    },
+    }),
     context.token,
   )
 
@@ -1296,9 +1334,15 @@ interface ImportReviewResponseSummary {
   skipped: number
 }
 
+export interface ImportHandlerDeps extends SessionAuthDeps {
+  recordParserFailure?: (
+    ...args: Parameters<typeof recordParserFailure>
+  ) => Promise<void | { rowCount?: number | null }>
+}
+
 export async function handleImportCommit(
   request: Request,
-  deps: SessionAuthDeps = realSessionAuthDeps,
+  deps: ImportHandlerDeps = realSessionAuthDeps,
   storage: ObjectStorage = getObjectStorage(),
 ): Promise<Response> {
   if (request.method !== 'POST') {
@@ -1372,7 +1416,7 @@ export async function handleImportCommit(
         parserVersionId: string
       }>(
         'ensure_parser',
-        {
+        rpcArgs({
           p_workspace_id: context.workspaceId,
           p_key: parser?.key ?? `sheetbase.manual-${prepared.file.format}`,
           p_name:
@@ -1382,7 +1426,7 @@ export async function handleImportCommit(
           p_version: parser?.version ?? 1,
           p_signature: parser?.signature ?? { manualMapping: true },
           p_status: 'draft',
-        },
+        }),
         context.token,
       )
 
@@ -1439,12 +1483,12 @@ export async function handleImportCommit(
     rows: ReviewRpcRow[]
   }>(
     'preview_dataset_import_rows',
-    {
+    rpcArgs({
       p_dataset_id: prepared.dataset.id,
       p_rows: commitRows(mapped),
       p_control_field_id: controlFieldId,
       p_control_pattern: parser?.controlPattern ?? null,
-    },
+    }),
     context.token,
   )
 
@@ -1480,7 +1524,7 @@ export async function handleImportCommit(
     errors?: Array<{ code: string; rowIndex?: number }>
   }>(
     'commit_dataset_import',
-    {
+    rpcArgs({
       p_dataset_id: prepared.dataset.id,
       p_expected_dataset_revision: prepared.dataset.revision,
       p_rows: rowsToCommit,
@@ -1492,7 +1536,7 @@ export async function handleImportCommit(
       p_parser_version_id: parserVersionId,
       p_experiment_record_id: body.experimentRecordId ?? null,
       p_instrument_id: body.instrumentId ?? null,
-    },
+    }),
     context.token,
   )
 
@@ -1506,7 +1550,7 @@ export async function handleImportCommit(
       const failure = parserFailureForRaisedError(raised)
 
       if (failure) {
-        await recordParserFailure(
+        await (deps.recordParserFailure ?? recordParserFailure)(
           context,
           prepared.file.id,
           parserVersionId,

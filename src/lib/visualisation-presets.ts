@@ -61,8 +61,6 @@ export function emptyChartSpec(datasetId: string): ChartSpec {
       facet: null,
       facetRow: null,
       facetCol: null,
-
-      shape: null,
       group: null,
       label: null,
     },

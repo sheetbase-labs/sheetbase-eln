@@ -33,7 +33,7 @@ export function GovernanceDialog({
   onClose: () => void
   onDone: () => void
 
-  onStale: (version: NotebookTemplateVersion, error: unknown) => void
+  onStale: (version: NotebookTemplateVersion, cause: unknown) => void
 }) {
   const [reason, setReason] = useState('')
 

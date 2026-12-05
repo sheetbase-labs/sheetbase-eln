@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { ConnectorWire } from '../types'
 import type { PostgresConnectorConfig, S3ConnectorConfig } from './types'
 import { ConnectorExecutionError } from './errors'
 import {
@@ -7,7 +8,9 @@ import {
   validateConnectorHost,
 } from './host-policy.server'
 
-export function parseS3Config(config: unknown): S3ConnectorConfig {
+export function parseS3Config(
+  config: ConnectorWire['config'],
+): S3ConnectorConfig {
   const input = z
     .object({
       bucket: z.string().trim().catch(''),
@@ -48,7 +51,9 @@ export const POSTGRES_SYSTEM_SCHEMAS = new Set([
   'pg_toast',
 ])
 
-export function parsePostgresConfig(config: unknown): PostgresConnectorConfig {
+export function parsePostgresConfig(
+  config: ConnectorWire['config'],
+): PostgresConnectorConfig {
   const input = z
     .object({
       host: z.string().trim().catch(''),

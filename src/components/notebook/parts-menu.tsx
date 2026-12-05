@@ -88,11 +88,17 @@ export function PartsMenu({
 }) {
   const [editing, setEditing] = React.useState<Editing>(null)
   const refresh = useRefreshParts(recordId)
+  const queryClient = useQueryClient()
 
   const move = useMutation({
     mutationFn: (afterPartId: string | null) =>
       moveExperimentPart(notebookDataClient, shown.id, afterPartId),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
+      await refresh()
+    },
     onError: () => toast.error(t('notebook.parts.couldNotChange')),
   })
 
@@ -100,6 +106,9 @@ export function PartsMenu({
     mutationFn: (value: boolean) =>
       setPartDone(notebookDataClient, shown.id, value),
     onSuccess: async (_row, value) => {
+      await queryClient.invalidateQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
       await refresh()
       toast.success(
         t(value ? 'notebook.parts.partDone' : 'notebook.parts.partReopened', {
@@ -116,6 +125,9 @@ export function PartsMenu({
     mutationFn: (required: boolean) =>
       setPartsSignOff(notebookDataClient, recordId, required),
     onSuccess: async (_row, required) => {
+      await queryClient.invalidateQueries({
+        queryKey: partSignoffQueryKeys.forRecord(recordId),
+      })
       await refresh()
       toast.success(
         t(
@@ -567,11 +579,15 @@ export function SplitIntoPartsDialog({
   onClose: () => void
 }) {
   const refresh = useRefreshParts(recordId)
+  const queryClient = useQueryClient()
 
   const split = useMutation({
     mutationFn: () =>
       splitRecordIntoParts(notebookDataClient, recordId, points),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
       await refresh()
       toast.success(t('notebook.parts.splitDone'))
       onClose()
@@ -634,6 +650,7 @@ export function SplitIntoPartsAction({
 }) {
   const [open, setOpen] = React.useState(false)
   const refresh = useRefreshParts(recordId)
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const points = React.useMemo(() => splitPointsAtHeadings(blocks), [blocks])
 
@@ -645,6 +662,9 @@ export function SplitIntoPartsAction({
         dayOffset: 0,
       }),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
       await refresh()
       void navigate({
         to: '/experiments/$expId/notebook/$part',

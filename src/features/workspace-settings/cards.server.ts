@@ -11,7 +11,7 @@ import type { ProposalChange } from '#/lib/assistant-proposals'
 import { pick } from '#/lib/assistant-upkeep.server'
 import { SETTINGS_AREA_LABELS, settingsLevelFor } from '#/lib/settings-access'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   GROUP_ROLE_ADOPT_TOOL,
   ONTOLOGY_LOOKUP_TOOL,
@@ -181,7 +181,7 @@ const dayNames = (days: readonly number[]): string =>
 export async function buildWorkspaceSettingsProposal(
   name: WorkspaceSettingsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context

@@ -6,8 +6,7 @@ import type { ImportSearch } from '#/components/import/import-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
 export const Route = createFileRoute('/import/$importId')({
-  validateSearch: (search: Record<string, unknown>): ImportSearch =>
-    parseImportSearch(search),
+  validateSearch: (search): ImportSearch => parseImportSearch(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 

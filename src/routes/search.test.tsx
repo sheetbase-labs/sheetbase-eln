@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -7,25 +15,12 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Mock } from 'vitest'
 import { z } from 'zod'
 
 import { Route } from './search'
-import type * as router from '@tanstack/react-router'
 import { dropSharedReads } from '#/lib/data-client'
 
 type SearchState = ReturnType<typeof Route.useSearch>
-
-interface SearchNavigation {
-  to?: string
-  replace?: boolean
-  search: (previous: SearchState) => SearchState
-}
-
-interface PageDouble {
-  navigate: Mock<(options: SearchNavigation) => void>
-  search: SearchState
-}
 
 interface TransportCall {
   path: string
@@ -49,11 +44,6 @@ const mocks = vi.hoisted(() => {
     rows: {},
     rpc: {},
     failOnce: {},
-  }
-
-  const page: PageDouble = {
-    navigate: vi.fn<(options: SearchNavigation) => void>(),
-    search: {},
   }
 
   vi.stubGlobal(
@@ -116,10 +106,9 @@ const mocks = vi.hoisted(() => {
     },
   )
 
-  return { page, transport: state }
+  return { transport: state }
 })
 
-const page = mocks.page
 const transport = mocks.transport
 
 function rpcCalls(name: string): Array<z.core.util.JSONType | null> {
@@ -127,31 +116,6 @@ function rpcCalls(name: string): Array<z.core.util.JSONType | null> {
     .filter((call) => call.path === `/api/db/rpc/${name}`)
     .map((call) => (call.body === null ? null : JSON.parse(call.body)))
 }
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-
-  type FileRouteOptions = Parameters<
-    ReturnType<typeof router.createFileRoute>
-  >[0]
-
-  return {
-    ...actual,
-
-    createFileRoute: () => (options: FileRouteOptions) => ({
-      options,
-      useSearch: () => page.search,
-      useNavigate: () => page.navigate,
-      useRouteContext: () => ({
-        context: { user: { id: 'u-1' }, workspace: { id: 'ws-1' } },
-      }),
-    }),
-    Link: ({ to, children }: React.ComponentProps<'a'> & { to?: string }) => (
-      <a href={to ?? '#'}>{children}</a>
-    ),
-    redirect: (options: { to: string }) => options,
-  }
-})
 
 const RECORD_ROW = {
   result_type: 'record',
@@ -174,8 +138,16 @@ const RECORD_ROW = {
 
 const PROJECTS = [{ id: 'project-a', title: 'Process Development' }]
 
+function searchQuery(search: SearchState) {
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(search))
+    if (value !== undefined) params.set(key, JSON.stringify(value))
+
+  return params.toString()
+}
+
 function mountSearch(search: SearchState = {}) {
-  page.search = search
   const SearchPage = Route.options.component
 
   if (!SearchPage) throw new Error('the search route has no component')
@@ -184,19 +156,45 @@ function mountSearch(search: SearchState = {}) {
     defaultOptions: { queries: { retry: false } },
   })
 
-  const element = () => (
-    <QueryClientProvider client={client}>
-      <SearchPage />
-    </QueryClientProvider>
-  )
+  const root = createRootRoute()
 
-  const view = render(element())
+  const searchRoute = createRoute({
+    getParentRoute: () => root,
+    path: '/search',
+    component: SearchPage,
+    validateSearch: Route.options.validateSearch,
+  })
+
+  const catchAll = createRoute({
+    getParentRoute: () => root,
+    path: '/$',
+    component: () => null,
+  })
+
+  const query = searchQuery(search)
+
+  const router = createRouter({
+    routeTree: root.addChildren([searchRoute, catchAll]),
+    history: createMemoryHistory({
+      initialEntries: [query ? `/search?${query}` : '/search'],
+    }),
+    context: {
+      auth: { user: { id: 'u-1' }, workspace: { id: 'ws-1' } },
+      context: { user: { id: 'u-1' }, workspace: { id: 'ws-1' } },
+    },
+  })
+
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
 
   return {
     view,
-    setUrl: (next: SearchState) => {
-      page.search = next
-      view.rerender(element())
+    router,
+    setUrl: async (next: SearchState) => {
+      await act(() => router.navigate({ to: '/search', search: next }))
     },
   }
 }
@@ -209,7 +207,6 @@ afterEach(() => {
   transport.rows = {}
   transport.rpc = {}
   transport.failOnce = {}
-  page.navigate.mockReset()
 })
 
 describe('Search results page (SRCH-02)', () => {
@@ -254,22 +251,29 @@ describe('Search results page (SRCH-02)', () => {
   })
 
   it('shows a date range as a chip that removes it', async () => {
-    mountSearch({ q: 'plate', from: '2026-09-01', to: '2026-09-30' })
+    const { router } = mountSearch({
+      q: 'plate',
+      from: '2026-09-01',
+      to: '2026-09-30',
+    })
+
     await screen.findAllByText('EXP-0142').catch(() => undefined)
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove the date range' }),
     )
 
-    const call = page.navigate.mock.calls.at(-1)?.[0]
-
-    expect(
-      call?.search({ q: 'plate', from: '2026-09-01', to: '2026-09-30' }),
-    ).toEqual({ q: 'plate', from: undefined, to: undefined })
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ q: 'plate' }),
+    )
   })
 
   it('pushes a new query into the history so Back returns to the previous one', async () => {
-    mountSearch()
-    const input = screen.getAllByPlaceholderText('Search everything')[0]
+    const { router } = mountSearch()
+
+    const input = (
+      await screen.findAllByPlaceholderText('Search everything')
+    )[0]
+
     fireEvent.change(input, { target: { value: 'plate' } })
     const form = input.closest('form')
 
@@ -277,19 +281,24 @@ describe('Search results page (SRCH-02)', () => {
 
     fireEvent.submit(form)
 
-    await waitFor(() => expect(page.navigate).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ q: 'plate' }),
+    )
+    expect(router.history.canGoBack()).toBe(true)
 
-    const call = page.navigate.mock.calls[0][0]
+    act(() => router.history.back())
 
-    expect(call.to).toBe('/search')
-    expect(call.replace).toBeUndefined()
-    expect(call.search({ q: 'earlier' })).toEqual({ q: 'plate' })
+    await waitFor(() => expect(router.state.location.search.q).toBeUndefined())
   })
 
   it('turns type:sample -project:"AAV8 TFF" typed in the box into filters', async () => {
     transport.rows = { projects: [{ id: 'project-a', title: 'AAV8 TFF' }] }
-    mountSearch()
-    const input = screen.getAllByPlaceholderText('Search everything')[0]
+    const { router } = mountSearch()
+
+    const input = (
+      await screen.findAllByPlaceholderText('Search everything')
+    )[0]
+
     fireEvent.change(input, {
       target: { value: 'buffer type:sample -project:"AAV8 TFF"' },
     })
@@ -299,20 +308,18 @@ describe('Search results page (SRCH-02)', () => {
 
     fireEvent.submit(form)
 
-    await waitFor(() => expect(page.navigate).toHaveBeenCalledTimes(1))
-
-    const call = page.navigate.mock.calls[0][0]
-
-    expect(call.search({})).toEqual({
-      q: 'buffer',
-      filter: {
-        g: 'AND',
-        k: [
-          { f: 'type', o: 'eq', v: 'sample' },
-          { g: 'NOT', k: [{ f: 'project', o: 'eq', v: 'project-a' }] },
-        ],
-      },
-    })
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        q: 'buffer',
+        filter: {
+          g: 'AND',
+          k: [
+            { f: 'type', o: 'eq', v: 'sample' },
+            { g: 'NOT', k: [{ f: 'project', o: 'eq', v: 'project-a' }] },
+          ],
+        },
+      }),
+    )
   })
 
   it('sends the filter in the URL and the sort to the search service, and shows it as chips', async () => {
@@ -379,7 +386,7 @@ describe('Search results page (SRCH-02)', () => {
       expect.objectContaining({ p_query: 'clarification' }),
     )
 
-    setUrl({ q: 'EXP-0091' })
+    void setUrl({ q: 'EXP-0091' })
 
     expect(
       await screen.findByRole('heading', {
@@ -417,18 +424,18 @@ describe('Search count and no-results state (QA3-search-1, QA3-search-2)', () =>
 
   it('keeps Clear filters when a facet emptied the list, and it clears it', async () => {
     transport.rpc = { search: [] }
-    mountSearch({ q: 'zzz', type: ['Records'] })
+    const { router } = mountSearch({ q: 'zzz', type: ['Records'] })
     expect(
       await screen.findByText('Nothing matches with these filters.'),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-    const call = page.navigate.mock.calls.at(-1)?.[0]
+    await waitFor(() => {
+      const search = router.state.location.search
 
-    expect(call?.search({ type: ['Records'] })).toEqual({
-      type: undefined,
-      project: undefined,
-      updated: undefined,
+      expect(search.type).toBeUndefined()
+      expect(search.project).toBeUndefined()
+      expect(search.updated).toBeUndefined()
     })
   })
 

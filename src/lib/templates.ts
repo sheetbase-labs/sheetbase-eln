@@ -92,7 +92,7 @@ export interface TemplateLinkWire {
   target_identifier: string
   link_type: string
 
-  link_metadata: Record<string, unknown> | null
+  link_metadata: Record<string, z.core.util.JSONType> | null
   created_at: string
 }
 
@@ -104,7 +104,7 @@ export interface TemplateLink {
   targetIdentifier: string
   linkType: string
 
-  linkMetadata: Record<string, unknown>
+  linkMetadata: Record<string, z.core.util.JSONType>
   createdAt: string
 }
 
@@ -273,12 +273,12 @@ export interface TemplateExport {
     structureVersion: number
     metadataVersion: number
 
-    properties: Record<string, unknown>
+    properties: NotebookRecord['properties']
   }
   blocks: Array<{
     type: string
 
-    payload: Record<string, unknown>
+    payload: NotebookBlock['payload']
     payloadSchemaVersion: number
     order: number
   }>
@@ -319,7 +319,7 @@ export interface TemplateUsageLinkWire {
   id: string
   source_record_id: string
 
-  link_metadata: Record<string, unknown> | null
+  link_metadata: Record<string, z.core.util.JSONType> | null
   created_at: string
 }
 

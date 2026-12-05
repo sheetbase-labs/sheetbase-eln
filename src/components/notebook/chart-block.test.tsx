@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlockPreview } from './block-preview'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { ResolvedDataset, CanonicalDatasetSource } from '#/lib/chart-data'
 import { chartQueryKeys } from '#/lib/chart-data'
@@ -143,12 +144,12 @@ function lineSpec(overrides: Partial<ChartSpec> = {}): ChartSpec {
   }
 }
 
-function makeBlock(payload: NotebookBlock['payload']): NotebookBlock {
+function makeBlock<Value>(payload: Value): NotebookBlock {
   return {
     id: 'block-chart',
     recordId: 'experiment-1',
     type: 'chart',
-    payload,
+    payload: parseNotebookBlockPayload(payload),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,

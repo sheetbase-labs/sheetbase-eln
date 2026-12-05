@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   ACCESS_DECIDE_TOOL,
   ACCESS_GRANT_TOOL,
@@ -302,7 +304,7 @@ async function findGroup(
 export async function buildPeopleProposal(
   name: PeopleProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PeopleOutcome> {
   const { client, workspaceId } = context

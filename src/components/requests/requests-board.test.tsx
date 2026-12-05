@@ -7,33 +7,20 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
 import type { RequestRow } from '#/lib/requests'
 
 import { RequestsBoard } from './requests-board'
 
-const client = vi.hoisted(() => ({
-  list: vi.fn(),
-  count: vi.fn(),
-  rpc: vi.fn(),
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  notebookDataClient: client,
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => vi.fn(),
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
+const rpc = vi.spyOn(notebookDataClient, 'rpc')
 
 const request = (
   id: string,
@@ -63,17 +50,24 @@ const ROWS = [
 ]
 
 function show(handled: string[] = ['order']) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RequestsBoard
-        rows={ROWS}
-        formNames={new Map()}
-        askerNames={new Map([['u1', 'Ada']])}
-        handled={new Set(handled)}
-        isLoading={false}
-      />
-    </QueryClientProvider>,
-  )
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={new QueryClient()}>
+          <RequestsBoard
+            rows={ROWS}
+            formNames={new Map()}
+            askerNames={new Map([['u1', 'Ada']])}
+            handled={new Set(handled)}
+            isLoading={false}
+          />
+        </QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
 }
 
 afterEach(() => {
@@ -120,7 +114,7 @@ describe('RequestsBoard', () => {
     await moveTo('RQ-1', 'Accepted')
 
     await waitFor(() =>
-      expect(client.rpc).toHaveBeenCalledWith('decide_request', {
+      expect(rpc).toHaveBeenCalledWith('decide_request', {
         p_record_id: 'rq-1',
         p_decision: 'accepted',
         p_note: null,
@@ -133,7 +127,7 @@ describe('RequestsBoard', () => {
     await moveTo('RQ-2', 'Completed')
 
     await waitFor(() =>
-      expect(client.rpc).toHaveBeenCalledWith(
+      expect(rpc).toHaveBeenCalledWith(
         'decide_request',
         expect.objectContaining({
           p_record_id: 'rq-2',
@@ -147,7 +141,7 @@ describe('RequestsBoard', () => {
     show()
     await moveTo('RQ-1', 'Declined')
 
-    expect(client.rpc).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
 
     fireEvent.change(await screen.findByRole('textbox', { name: 'Reason' }), {
       target: { value: 'Out of stock' },
@@ -155,7 +149,7 @@ describe('RequestsBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move to Declined' }))
 
     await waitFor(() =>
-      expect(client.rpc).toHaveBeenCalledWith('decide_request', {
+      expect(rpc).toHaveBeenCalledWith('decide_request', {
         p_record_id: 'rq-1',
         p_decision: 'declined',
         p_note: 'Out of stock',
@@ -168,7 +162,7 @@ describe('RequestsBoard', () => {
     await moveTo('RQ-2', 'Requested')
 
     expect(await screen.findByTestId('board-guard')).toBeTruthy()
-    expect(client.rpc).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
   })
 
   it('leaves a settled request, and one of a form the person does not handle, where it is', async () => {

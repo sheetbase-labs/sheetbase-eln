@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 import { t } from '#/copy'
 import { parseImportText } from '#/lib/import-parse'
 
@@ -385,18 +385,21 @@ export function parseHplcPeaksCsv(text: string): ParsedInstrumentPayload {
   return { metadata, headers, rows, warnings }
 }
 
+const jsonObject = z.record(z.string(), z.json())
+const jsonScalar = z.union([z.string(), z.number(), z.boolean()])
+
+function isJsonObject(
+  value: z.core.util.JSONType,
+): value is Record<string, z.core.util.JSONType> {
+  return jsonObject.safeParse(value).success
+}
+
 function stringifyValue(value: z.core.util.JSONType): string {
   if (value === null) return ''
 
-  switch (typeof value) {
-    case 'string':
-      return value
-    case 'number':
-    case 'boolean':
-      return String(value)
-    default:
-      return JSON.stringify(value)
-  }
+  const scalar = jsonScalar.safeParse(value)
+
+  return scalar.success ? String(scalar.data) : JSON.stringify(value)
 }
 
 export function parseJsonRecords(text: string): ParsedInstrumentPayload {
@@ -412,7 +415,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const metadata: Record<string, string> = {}
   let records = doc
 
-  if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+  if (isJsonObject(doc)) {
     const key = ['rows', 'records', 'data', 'results'].find((name) =>
       Array.isArray(doc[name]),
     )
@@ -424,7 +427,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
     records = doc[key]
     const meta = doc.metadata
 
-    if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+    if (isJsonObject(meta)) {
       for (const [name, value] of Object.entries(meta)) {
         metadata[normaliseKey(name)] = stringifyValue(value)
       }
@@ -450,7 +453,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const rows: Array<Record<string, string>> = []
 
   for (const record of records) {
-    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    if (!isJsonObject(record)) {
       throw new Error(t('data.instrumentParsers.everyJsonRowMust'))
     }
 

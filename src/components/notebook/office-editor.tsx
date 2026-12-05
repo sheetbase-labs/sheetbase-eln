@@ -271,9 +271,7 @@ function WopiFrame({
         name={frameName}
         title={session.fileName}
         className={className}
-
-        sandbox="allow-scripts allow-same-origin allow-forms"
-
+        sandbox="allow-scripts allow-forms"
         allow={`clipboard-read ${session.editorOrigin}; clipboard-write ${session.editorOrigin}`}
         onLoad={onLoad}
       />

@@ -222,8 +222,38 @@ export function isValidWellCode(
 }
 
 const objectInput = z.custom<object>(
-  (value) => typeof value === 'object' && value !== null,
+  (value) => value instanceof Object && !(value instanceof Function),
 )
+
+const stringifiableInput = z.custom<{ toString: () => string }>(
+  (value) => value instanceof Object,
+)
+
+const nativeTextInput = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.symbol(),
+  stringifiableInput,
+])
+
+function nativeText<Value>(value: Value, fallback: string): string {
+  const parsed = nativeTextInput.safeParse(value)
+
+  if (!parsed.success) return fallback
+
+  const primitive = z
+    .union([z.string(), z.number(), z.boolean()])
+    .safeParse(parsed.data)
+
+  if (primitive.success) return String(primitive.data)
+
+  const object = stringifiableInput.safeParse(parsed.data)
+
+  if (object.success) return String(object.data)
+
+  throw new TypeError('Cannot convert a Symbol value to a string')
+}
 
 const nonArrayObjectInput = objectInput.refine((value) => !Array.isArray(value))
 const arrayInput = z.custom<unknown[]>(Array.isArray)
@@ -604,10 +634,10 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       isInput(sampleRefInput, sampleRef) &&
       isString(sampleRef.recordId)
     ) {
-      const ref = sampleRef
-      const repKey = well.replicate ?? 0
+      const recordId = z.string().safeParse(sampleRef.recordId).data ?? ''
+      const repKey = nativeText(well.replicate, '0')
 
-      const key = `${ref.recordId}:${role}:${repKey}`
+      const key = `${recordId}:${role}:${repKey}`
 
       const indices = assignmentMap.get(key)
 
@@ -686,13 +716,14 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
         const vol = well.volume
 
         if (!isInput(volumeInput, vol) || !isNumber(vol.value)) return
+        const unit = nativeText(vol.unit, '')
 
         if (isNumber(volMin) && vol.value < volMin) {
           errors.push({
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
 
-            message: `volume ${vol.value} ${vol.unit ?? ''} is below minimum ${volMin}`,
+            message: `volume ${vol.value} ${unit} is below minimum ${volMin}`,
           })
         }
 
@@ -701,7 +732,7 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
 
-            message: `volume ${vol.value} ${vol.unit ?? ''} exceeds maximum ${volMax}`,
+            message: `volume ${vol.value} ${unit} exceeds maximum ${volMax}`,
           })
         }
       })

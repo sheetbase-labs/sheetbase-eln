@@ -3,7 +3,7 @@ import { t } from '#/copy'
 const RELOAD_KEY = 'sheetbase.stale-chunk-reload'
 const RELOAD_WINDOW_MS = 30_000
 
-export function isStaleChunkError(error: unknown): boolean {
+export function isStaleChunkError<Cause>(error: Cause): boolean {
   const message = error instanceof Error ? error.message : ''
 
   return /dynamically imported module|importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(

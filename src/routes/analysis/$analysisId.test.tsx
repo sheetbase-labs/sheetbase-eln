@@ -1,14 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { Route } from './$analysisId'
-import type * as router from '@tanstack/react-router'
-import type {
-  AnalysisViewSourceStatus,
-  SaveAnalysisViewInput,
-} from '#/lib/analysis-studio-data'
-import type { DataClient } from '#/lib/data-client'
+import { analysisStudioDataClient } from '#/lib/analysis-studio-data'
+import type { AnalysisViewSourceStatus } from '#/lib/analysis-studio-data'
+import { analysisDefinitionsDataClient } from '#/lib/analysis-definitions-data'
+import type { JsonObject } from '#/lib/workspace-admin'
+import { notebookDataClient } from '#/lib/notebook-data'
 
 interface DatasetSummary {
   id: string
@@ -37,118 +44,16 @@ interface SavedAnalysis {
   updated_at: string
 }
 
-const mocks = vi.hoisted(() => {
-  const datasets: DatasetSummary[] = []
-  const columns: SourceColumn[] = []
+const DS = '11111111-1111-4111-8111-111111111111'
 
-  return {
-    datasets,
-    columns,
-    list: vi.fn(async (): Promise<SavedAnalysis[]> => []),
-    sourceStatus: vi.fn(
-      async (): Promise<AnalysisViewSourceStatus | null> => null,
-    ),
-    update: vi.fn(
-      async (
-        _client: DataClient,
-        _id: string,
-        _input: SaveAnalysisViewInput,
-      ): Promise<{ version: number }> => ({ version: 4 }),
-    ),
-  }
-})
+let views: SavedAnalysis[] = []
+let datasets: DatasetSummary[] = []
+let columns: SourceColumn[] = []
 
-vi.mock('#/components/favourites/favourite-toggle', () => ({
-  FavouriteToggle: () => null,
-}))
+let sourceStatusAnswer: () => Promise<AnalysisViewSourceStatus | null> =
+  async () => null
 
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-
-  return {
-    ...actual,
-    createFileRoute: () => (options: { component?: React.ComponentType }) => ({
-      options,
-      useParams: () => ({ analysisId: 'view-1' }),
-      useRouteContext: () => ({
-        context: { user: { id: 'u1', name: 'Ada' }, workspace: { id: 'ws1' } },
-      }),
-    }),
-
-    Link: ({
-      to,
-      search,
-      children,
-    }: {
-      to?: string
-      search?: Record<string, string | undefined>
-      children?: React.ReactNode
-    }) => {
-      const params = new URLSearchParams()
-
-      for (const [key, value] of Object.entries(search ?? {})) {
-        if (value !== undefined) params.set(key, value)
-      }
-
-      const query = params.toString()
-
-      return <a href={`${to ?? '#'}${query ? `?${query}` : ''}`}>{children}</a>
-    },
-    redirect: (options: { to: string }) => options,
-  }
-})
-
-vi.mock('#/components/datasets/datasets-data', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useDatasetSummaries: () => ({ data: mocks.datasets, isLoading: false }),
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  fetchProject: async () => ({ id: 'prj-1', title: 'Clarification programme' }),
-}))
-
-vi.mock('#/lib/analysis-studio-data', () => ({
-  analysisStudioDataClient: { list: mocks.list, rpc: vi.fn() },
-  analysisStudioQueryKeys: {
-    sourceStatus: (id: string) => ['analysis-view', id, 'source-status'],
-    citations: (id: string) => ['analysis-view', id, 'citations'],
-  },
-  fetchAnalysisViewSourceStatus: () => mocks.sourceStatus(),
-  fetchAnalysisViewCitations: async () => [],
-  updateAnalysisView: mocks.update,
-  validateAnalysisSpec: () => ({ ok: true }),
-}))
-
-vi.mock('#/lib/chart-data', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  resolveChartDataset: async () => ({
-    source: {
-      name: 'Clarification runs',
-      schemaVersionNumber: 2,
-      columns: mocks.columns,
-    },
-    totalCount: 3,
-    rows: [],
-    series: [],
-  }),
-
-  materialiseLiveChart: () => ({
-    state: { kind: 'ok' as const },
-    columns: [],
-    rows: [],
-    series: [],
-    xLabel: 'x',
-    yLabel: 'y',
-    xUnit: undefined,
-    yUnit: undefined,
-    droppedPoints: 0,
-  }),
-}))
-
-vi.mock('#/components/viz/chart-renderer', () => ({
-  ChartRenderer: () => <div data-testid="chart" />,
-}))
+const updates: Array<{ id: string; charts: z.core.util.JSONType[] }> = []
 
 const VIEW = {
   id: 'view-1',
@@ -161,9 +66,19 @@ const VIEW = {
     {
       specVersion: 1,
       type: 'line',
-      datasets: [{ datasetId: 'ds-1' }],
-      fields: { x: { fieldId: 'load' }, y: { fieldId: 'y' }, series: null },
-      display: { axes: { x: { label: 'Load' }, y: { label: 'Y' } } },
+      datasets: [{ datasetId: DS }],
+      fields: {
+        x: { fieldId: '22222222-2222-4222-8222-222222222222' },
+        y: { fieldId: '55555555-5555-4555-8555-555555555555' },
+        series: null,
+      },
+      display: {
+        axes: {
+          x: { label: 'Load', scale: 'linear' },
+          y: { label: 'Y', scale: 'linear' },
+        },
+        series: [],
+      },
       filters: [],
       transformations: [],
       typeParams: {},
@@ -195,38 +110,196 @@ function sourceStatus(
 }
 
 function renderView() {
-  // SAFETY: `$analysisId.tsx` registers its page as the route's component, so the factory above always supplies one.
-  const AnalysisView = Route.options.component as React.ComponentType
+  const AnalysisView = Route.options.component
+
+  if (!AnalysisView) throw new Error('the analysis route has no component')
+
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+
+  const root = createRootRoute()
+
+  const analysis = createRoute({
+    getParentRoute: () => root,
+    path: '/analysis/$analysisId',
+    component: AnalysisView,
+  })
+
+  const analysisList = createRoute({
+    getParentRoute: () => root,
+    path: '/analysis',
+    component: () => null,
+  })
+
+  const project = createRoute({
+    getParentRoute: () => root,
+    path: '/projects/$projectId',
+    component: () => null,
+  })
+
+  const experiment = createRoute({
+    getParentRoute: () => root,
+    path: '/experiments/$expId',
+    component: () => null,
+  })
+
+  const dataset = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([
+      analysis,
+      analysisList,
+      project,
+      experiment,
+      dataset,
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/analysis/view-1'] }),
+    context: {
+      auth: {
+        user: { id: 'u1', name: 'Ada' },
+        workspace: { id: 'ws1', role: 'owner' },
+      },
+      context: {
+        user: { id: 'u1', name: 'Ada' },
+        workspace: { id: 'ws1', role: 'owner' },
+      },
+    },
+  })
 
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <AnalysisView />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
-  mocks.list.mockResolvedValue([VIEW])
-  mocks.datasets = []
+  views = [VIEW]
+  datasets = []
+  columns = []
+  updates.length = 0
+  sourceStatusAnswer = async () => null
+
+  vi.spyOn(analysisStudioDataClient, 'list').mockImplementation(
+    async (resource: string): Promise<object[]> => {
+      if (resource === 'analysis_views') return views
+
+      if (resource === 'analysis_view_versions') return []
+
+      if (resource === 'datasets')
+        return [
+          {
+            id: DS,
+            workspace_id: 'ws-1',
+            schema_version_id: 'sv-1',
+            name: 'Clarification runs',
+            lifecycle: 'active',
+            revision: 3,
+          },
+        ]
+
+      if (resource === 'dataset_schema_version_fields')
+        return columns.map((column, index) => ({
+          field_id: column.id,
+          label: column.label,
+          logical_type: column.logicalType,
+          display_order: index,
+          lifecycle: 'active',
+          quantity: null,
+        }))
+
+      if (resource === 'dataset_schema_versions')
+        return [{ id: 'sv-1', version: 2 }]
+
+      if (resource === 'dataset_value_flags') return []
+
+      return []
+    },
+  )
+
+  vi.spyOn(analysisStudioDataClient, 'rpc').mockImplementation(
+    async (name: string): Promise<object | null> => {
+      if (name === 'analysis_view_source_status') return sourceStatusAnswer()
+
+      if (name === 'analysis_view_citations') return []
+
+      if (name === 'query_dataset_rows')
+        return { rows: [], totalCount: 3, datasetRevision: 3 }
+
+      if (name === 'set_record_favourite') return null
+
+      return null
+    },
+  )
+
+  vi.spyOn(analysisStudioDataClient, 'patch').mockImplementation(
+    async (_resource: string, query: string, row: JsonObject) => {
+      const id = decodeURIComponent(/id=eq\.([^&]+)/.exec(query)?.[1] ?? '')
+      const charts = z.array(z.json()).parse(row.charts)
+
+      updates.push({ id, charts })
+
+      return [{ ...VIEW, version: 4 }]
+    },
+  )
+
+  vi.spyOn(analysisDefinitionsDataClient, 'list').mockResolvedValue([])
+
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(
+    async (resource: string): Promise<object[]> => {
+      if (resource === 'projects')
+        return [{ id: 'prj-1', title: 'Clarification programme' }]
+
+      if (resource === 'user_favourites') return []
+
+      return []
+    },
+  )
+
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(
+    async (name: string): Promise<object | null> => {
+      if (name === 'dataset_list_summary')
+        return datasets.map((dataset) => ({
+          id: dataset.uuid,
+          display_id: dataset.id,
+          name: 'Clarification runs',
+          model: null,
+          project_id: dataset.projectId,
+          created_by_user_id: null,
+          row_count: 3,
+          issue_count: 0,
+          out_of_range_count: 0,
+          missing_unit_count: 0,
+          missing_unit_fields: [],
+          experiment_display_id: dataset.experimentId,
+          review_state: null,
+          updated_at: '2026-09-01T00:00:00Z',
+          archived_at: null,
+        }))
+
+      return null
+    },
+  )
 })
 
 afterEach(() => {
   cleanup()
-  mocks.list.mockReset()
-  mocks.sourceStatus.mockReset()
+  vi.restoreAllMocks()
 })
 
 describe('Read-only analysis view (R5-STUDIO-03)', () => {
   it('does not claim the sources are up to date while the check is still running', async () => {
-    mocks.sourceStatus.mockImplementation(async () => {
+    sourceStatusAnswer = async () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
 
       return sourceStatus('current')
-    })
+    }
+
     renderView()
 
     expect(await screen.findByText('Checking sources…')).toBeTruthy()
@@ -236,7 +309,10 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
   })
 
   it('says the source check is unavailable when it fails, not that the analysis is current', async () => {
-    mocks.sourceStatus.mockRejectedValue(new Error('status unavailable'))
+    sourceStatusAnswer = async () => {
+      throw new Error('status unavailable')
+    }
+
     renderView()
 
     expect(await screen.findByText('Source check unavailable')).toBeTruthy()
@@ -244,28 +320,28 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
   })
 
   it('reports the canonical answer once the check completes', async () => {
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('stale'))
+    sourceStatusAnswer = async () => sourceStatus('stale')
     const { unmount } = renderView()
     expect(await screen.findByText('Sources changed')).toBeTruthy()
     unmount()
 
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('current'))
+    sourceStatusAnswer = async () => sourceStatus('current')
     renderView()
     expect(await screen.findByText('Up to date')).toBeTruthy()
   })
 
   it('sends the studio the view it is reading', async () => {
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('current'))
+    sourceStatusAnswer = async () => sourceStatus('current')
     renderView()
 
     const link = await screen.findByRole('link', { name: 'Edit in studio' })
     const href = link.getAttribute('href') ?? ''
     expect(href).toContain('view=view-1')
-    expect(href).toContain('dataset=ds-1')
+    expect(href).toContain(`dataset=${DS}`)
   })
 
   it('agrees the citation verb with the count it states', async () => {
-    mocks.sourceStatus.mockResolvedValue({
+    sourceStatusAnswer = async () => ({
       ...sourceStatus('current'),
       citedByCount: 1,
     })
@@ -278,7 +354,7 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
     ).toBeTruthy()
     unmount()
 
-    mocks.sourceStatus.mockResolvedValue({
+    sourceStatusAnswer = async () => ({
       ...sourceStatus('current'),
       citedByCount: 2,
     })
@@ -291,11 +367,11 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
   })
 
   it('climbs from the analysis to its dataset, experiment and project', async () => {
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('current'))
-    mocks.datasets = [
+    sourceStatusAnswer = async () => sourceStatus('current')
+    datasets = [
       {
         id: 'DS-0311',
-        uuid: 'ds-1',
+        uuid: DS,
         projectId: 'prj-1',
         experimentId: 'EXP-0142',
       },
@@ -307,15 +383,15 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
 
-    expect(hrefs).toContain('/projects/$projectId')
-    expect(hrefs).toContain('/experiments/$expId')
-    expect(hrefs).toContain('/datasets/$datasetId')
+    expect(hrefs).toContain('/projects/prj-1')
+    expect(hrefs).toContain('/experiments/EXP-0142')
+    expect(hrefs).toContain(`/datasets/${DS}`)
     expect(screen.getByText('EXP-0142')).toBeTruthy()
     expect(screen.getByText('DS-0311')).toBeTruthy()
   })
 
   it('keeps the Analysis list as the root when the dataset is unknown', async () => {
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('current'))
+    sourceStatusAnswer = async () => sourceStatus('current')
     renderView()
     await screen.findByText('Up to date')
     expect(
@@ -327,9 +403,19 @@ describe('Read-only analysis view (R5-STUDIO-03)', () => {
 const chart = (y: string, label: string) => ({
   specVersion: 1,
   type: 'line',
-  datasets: [{ datasetId: 'ds-1' }],
-  fields: { x: { fieldId: 'load' }, y: { fieldId: y }, series: null },
-  display: { axes: { x: { label: 'Load' }, y: { label } } },
+  datasets: [{ datasetId: DS }],
+  fields: {
+    x: { fieldId: '22222222-2222-4222-8222-222222222222' },
+    y: { fieldId: y },
+    series: null,
+  },
+  display: {
+    axes: {
+      x: { label: 'Load', scale: 'linear' },
+      y: { label, scale: 'linear' },
+    },
+    series: [],
+  },
   filters: [],
   transformations: [],
   typeParams: {},
@@ -338,45 +424,55 @@ const chart = (y: string, label: string) => ({
 
 describe('An analysis with several charts', () => {
   beforeEach(() => {
-    mocks.columns = [
-      { id: 'load', label: 'Load', logicalType: 'decimal' },
-      { id: 'yield', label: 'Step yield', logicalType: 'decimal' },
-      { id: 'ntu', label: 'Turbidity out', logicalType: 'decimal' },
+    columns = [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        label: 'Load',
+        logicalType: 'decimal',
+      },
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        label: 'Step yield',
+        logicalType: 'decimal',
+      },
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        label: 'Turbidity out',
+        logicalType: 'decimal',
+      },
     ]
-    mocks.list.mockResolvedValue([
+    views = [
       {
         ...VIEW,
         charts: [
-          chart('yield', 'Step yield (%)'),
-          chart('ntu', 'Turbidity out (NTU)'),
+          chart('33333333-3333-4333-8333-333333333333', 'Step yield (%)'),
+          chart('44444444-4444-4444-8444-444444444444', 'Turbidity out (NTU)'),
         ],
       },
-    ])
-    mocks.sourceStatus.mockResolvedValue(sourceStatus('current'))
+    ]
+    sourceStatusAnswer = async () => sourceStatus('current')
   })
   afterEach(() => {
-    mocks.columns = []
+    columns = []
   })
 
   it('stacks each chart under a numbered title', async () => {
     renderView()
     expect(await screen.findByText('1 · Step yield (%)')).toBeTruthy()
     expect(screen.getByText('2 · Turbidity out (NTU)')).toBeTruthy()
-    expect(screen.getAllByTestId('chart')).toHaveLength(2)
+    expect(screen.getAllByRole('group', { name: /^Chart / })).toHaveLength(2)
   })
 
   it('offers a save as the next version only after a change', async () => {
     renderView()
     await screen.findByText('1 · Step yield (%)')
     expect(screen.queryByRole('button', { name: 'Save as v4' })).toBeNull()
-    fireEvent.click(screen.getByRole('group', { name: 'Chart 2' }))
+    fireEvent.click(screen.getByRole('group', { name: /^Chart 2/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove this chart' }))
     const save = await screen.findByRole('button', { name: 'Save as v4' })
     fireEvent.click(save)
-    await vi.waitFor(() => expect(mocks.update).toHaveBeenCalled())
+    await vi.waitFor(() => expect(updates).toHaveLength(1))
 
-    const input = mocks.update.mock.calls[0][2]
-
-    expect(input.charts).toHaveLength(1)
+    expect(updates[0]?.charts).toHaveLength(1)
   })
 })

@@ -12,12 +12,10 @@ import {
 
 let seq = 0
 
-interface OutlineTextNode {
-  type: string
-  attrs?: { level: number }
-  content?: OutlineTextNode[]
-  text?: string
-}
+type OutlineTextNode =
+  | { type: string; attrs: { level: number }; content: OutlineTextNode[] }
+  | { type: string; content: OutlineTextNode[] }
+  | { type: string; text: string }
 
 function richTextBlock(
   headings: Array<{ level: 2 | 3 }>,
@@ -409,7 +407,7 @@ describe('NOTE-02 review fixes', () => {
     seq = 0
     const h2a = richTextBlock([{ level: 2 }], 1)
 
-    const boundary = {
+    const boundary: NotebookBlock = {
       ...richTextBlock([{ level: 2 }], 2),
       payload: {
         doc: {

@@ -63,8 +63,8 @@ import { canScheduleKind } from './scheduled-report-access'
 
 const client = notebookDataClient
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 const MEMBERS_KEY = ['scheduled-reports', 'members'] as const

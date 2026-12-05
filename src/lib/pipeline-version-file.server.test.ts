@@ -1,11 +1,16 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { handleVersionFile } from './pipeline-version-file.server'
 import type { VersionFileDeps } from './pipeline-version-file.server'
 
-vi.mock('#/env.server', () => ({ env: { DATABASE_URL: 'postgres://unused' } }))
-
-vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 const asPerson: VersionFileDeps = {
   getSession: () => Promise.resolve({ user: { id: 'u-1' } }),
@@ -22,16 +27,21 @@ const nobody: VersionFileDeps = {
   checkToken: () => Promise.resolve(false),
 }
 
-const post = (body: unknown, deps: VersionFileDeps) =>
-  handleVersionFile(
+type PostedBody = string | z.core.util.JSONType
+
+const post = (body: PostedBody, deps: VersionFileDeps) => {
+  const raw = z.string().safeParse(body)
+
+  return handleVersionFile(
     new Request('http://x/api/pipelines/version-file', {
       method: 'POST',
       headers: { authorization: 'Bearer abc' },
 
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      body: raw.success ? raw.data : JSON.stringify(body),
     }),
     deps,
   )
+}
 
 const FILE = [
   'pipeline: PL-0021',

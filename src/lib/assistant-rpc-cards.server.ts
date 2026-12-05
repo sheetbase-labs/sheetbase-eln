@@ -40,7 +40,7 @@ export interface RpcCard<TTool extends string = string> {
   def: () => ProviderToolDef
 
   propose: (
-    args: unknown,
+    args: Record<string, z.core.util.JSONType>,
     context: LabToolContext,
   ) => Promise<FeatureProposalOutcome>
 }
@@ -100,7 +100,7 @@ export function rpcFamily(cards: ReadonlyArray<RpcCard>) {
     build: (
       name: string,
 
-      args: unknown,
+      args: Record<string, z.core.util.JSONType>,
       context: LabToolContext,
     ): Promise<FeatureProposalOutcome> => {
       const card = byTool.get(name)

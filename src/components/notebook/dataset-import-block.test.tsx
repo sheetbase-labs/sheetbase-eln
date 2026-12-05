@@ -197,7 +197,7 @@ it.each(['success', 'refusal', 'conflict'])(
 
       if (url.pathname === '/api/db/rpc/update_block_payload') {
         const body = z
-          .object({ p_payload: z.record(z.string(), z.unknown()) })
+          .object({ p_payload: z.record(z.string(), z.json()) })
           .parse(JSON.parse(z.string().parse(init?.body)))
 
         saves.push(body.p_payload)

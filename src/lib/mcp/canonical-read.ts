@@ -93,6 +93,12 @@ function redactText(value: string): string {
     )
 }
 
+function redactedText(value: z.JSONType | undefined): z.JSONType | undefined {
+  const text = z.string().safeParse(value)
+
+  return text.success ? redactText(text.data) : value
+}
+
 function redactItem(
   resource: CanonicalReadResource,
   item: { [column: string]: z.JSONType | undefined },
@@ -100,25 +106,20 @@ function redactItem(
   if (!UNTRUSTED_RESOURCES.has(resource)) return item
   const next = { ...item }
 
-  if (typeof next.message === 'string') {
-    next.message = redactText(next.message)
-  }
+  next.message = redactedText(next.message)
 
   if (next.detail !== undefined) next.detail = redact(next.detail)
 
-  if (typeof next.body === 'string') next.body = redactText(next.body)
+  next.body = redactedText(next.body)
 
   if (next.payload !== undefined) next.payload = redact(next.payload)
 
-  if (typeof next.signature === 'string') next.signature = '[redacted]'
+  if (z.string().safeParse(next.signature).success)
+    next.signature = '[redacted]'
 
-  if (typeof next.response_body === 'string') {
-    next.response_body = redactText(next.response_body)
-  }
+  next.response_body = redactedText(next.response_body)
 
-  if (typeof next.error_message === 'string') {
-    next.error_message = redactText(next.error_message)
-  }
+  next.error_message = redactedText(next.error_message)
 
   return next
 }

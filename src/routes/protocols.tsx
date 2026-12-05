@@ -95,7 +95,7 @@ const tabLabel: Record<ProtocolTab, string> = {
 const DEFAULT_SORT: SortingState = [{ id: 'updatedAt', desc: true }]
 
 export const Route = createFileRoute('/protocols')({
-  validateSearch: (search: Record<string, unknown>): ProtocolsSearch => ({
+  validateSearch: (search): ProtocolsSearch => ({
     ...filterSearch(search.filter),
     new: search.new === true || search.new === 'true' ? true : undefined,
     q: protocolSearchText.safeParse(search.q).data,

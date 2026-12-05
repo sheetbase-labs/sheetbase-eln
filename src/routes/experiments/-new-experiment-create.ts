@@ -7,6 +7,7 @@ import {
   insertPinnedProtocol,
 } from '#/lib/notebook-create'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { DataClient } from '#/lib/data-client'
 import { instantiateNotebookTemplateVersion } from '#/lib/notebook-template-data'
 import type { NotebookTemplateParameterInput } from '#/lib/notebook-template-data'
 import { saveNewObjectFields } from '#/lib/model-subtypes'
@@ -50,6 +51,7 @@ export interface CreatedExperiment {
 
 export async function runCreateExperiment(
   input: NewExperimentCreate,
+  client: DataClient = notebookDataClient,
 ): Promise<CreatedExperiment> {
   const templateVersionRow =
     input.startFrom === 'template' ? input.templateVersionRow : null
@@ -57,10 +59,7 @@ export async function runCreateExperiment(
   const series = input.seriesId === undefined ? null : { id: input.seriesId }
 
   if (input.acknowledgeProtocol) {
-    await acknowledgeProtocolVersion(
-      notebookDataClient,
-      input.protocolVersionId,
-    )
+    await acknowledgeProtocolVersion(client, input.protocolVersionId)
   }
 
   let record: { id: string; identifier: string }
@@ -84,19 +83,19 @@ export async function runCreateExperiment(
         }),
         idempotencyKey: input.idempotencyKey,
       },
-      notebookDataClient,
+      client,
     )
 
     record = instantiated.record
   } else {
-    record = await createBlankExperiment(notebookDataClient, {
+    record = await createBlankExperiment(client, {
       projectId: input.projectId,
       title: input.title,
     })
   }
 
   if (input.reviewerUserId || input.plannedEnd) {
-    await notebookDataClient.rpc('set_experiment_fields', {
+    await client.rpc('set_experiment_fields', {
       p_record_id: record.id,
       p_reviewer_user_id: input.reviewerUserId || null,
       p_planned_end: input.plannedEnd || null,
@@ -104,13 +103,13 @@ export async function runCreateExperiment(
   }
 
   await saveNewObjectFields(
-    notebookDataClient,
+    client,
     EXPERIMENT_MODEL,
     record.id,
     input.addedFieldsTypeKey,
     input.addedFieldsPayload(),
   )
-  await applyExperimentSetup(notebookDataClient, record.id, {
+  await applyExperimentSetup(client, record.id, {
     protocolRecordId: input.protocolRecordId || undefined,
     copyFromRecordId: input.copyFromRecordId || undefined,
     sampleRecordId: input.sampleRecordId,
@@ -121,11 +120,7 @@ export async function runCreateExperiment(
 
   if (input.protocolRecordId) {
     try {
-      await insertPinnedProtocol(
-        notebookDataClient,
-        record.id,
-        input.protocolRecordId,
-      )
+      await insertPinnedProtocol(client, record.id, input.protocolRecordId)
       protocolInNotebook = true
     } catch (error) {
       protocolPinError =
@@ -139,7 +134,7 @@ export async function runCreateExperiment(
 
   if (series) {
     try {
-      await addSeriesMember(notebookDataClient, {
+      await addSeriesMember(client, {
         seriesId: series.id,
         memberId: record.id,
       })
@@ -150,11 +145,11 @@ export async function runCreateExperiment(
   }
 
   if (input.startNow) {
-    const current = await notebookDataClient.list<{
+    const current = await client.list<{
       metadata_version: number
     }>('records', `?id=eq.${record.id}&select=metadata_version&limit=1`)
 
-    await notebookDataClient.rpc('start_experiment', {
+    await client.rpc('start_experiment', {
       p_record_id: record.id,
       p_expected_metadata_version: current.at(0)?.metadata_version ?? 1,
       p_protocol_version_id: input.protocolVersionId || null,

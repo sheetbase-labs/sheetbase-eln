@@ -15,7 +15,7 @@ import {
   parseAnalysisKinds,
   parseOperations,
 } from './points'
-import type { ExtensionRunnerContributions } from './points'
+import type { ExtensionRunnerContributions, ExtensionValue } from './points'
 import {
   EXTENSION_HOOK_POINTS,
   parseBlocks,
@@ -46,7 +46,7 @@ export type ExtensionContributionPoint =
   (typeof EXTENSION_CONTRIBUTION_POINTS)[number]
 
 function isContributionPoint(
-  value: unknown,
+  value: ExtensionValue,
 ): value is ExtensionContributionPoint {
   return z.enum(EXTENSION_CONTRIBUTION_POINTS).safeParse(value).success
 }
@@ -107,7 +107,7 @@ export class ExtensionManifestError extends Error {
   }
 }
 
-function checkKey(value: unknown, errors: string[]): string | null {
+function checkKey(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().regex(EXTENSION_KEY_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -121,7 +121,7 @@ function checkKey(value: unknown, errors: string[]): string | null {
   return parsed.data
 }
 
-function checkName(value: unknown, errors: string[]): string | null {
+function checkName(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().trim().min(1).max(200).safeParse(value)
 
   if (!parsed.success) {
@@ -133,7 +133,10 @@ function checkName(value: unknown, errors: string[]): string | null {
   return parsed.data
 }
 
-function checkManifestId(value: unknown, errors: string[]): string | null {
+function checkManifestId(
+  value: ExtensionValue,
+  errors: string[],
+): string | null {
   const parsed = z.string().regex(EXTENSION_ID_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -147,7 +150,7 @@ function checkManifestId(value: unknown, errors: string[]): string | null {
   return parsed.data
 }
 
-function checkVersion(value: unknown, errors: string[]): string | null {
+function checkVersion(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().regex(SEMVER_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -159,7 +162,7 @@ function checkVersion(value: unknown, errors: string[]): string | null {
   return parsed.data
 }
 
-function checkSource(value: unknown, errors: string[]): string | null {
+function checkSource(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().min(1).max(500).safeParse(value)
 
   if (!parsed.success) {
@@ -178,7 +181,10 @@ function checkSource(value: unknown, errors: string[]): string | null {
   return null
 }
 
-function checkCompatibleWith(value: unknown, errors: string[]): string | null {
+function checkCompatibleWith(
+  value: ExtensionValue,
+  errors: string[],
+): string | null {
   if (value === undefined) return null
 
   const parsed = z.string().safeParse(value)
@@ -200,7 +206,7 @@ function checkCompatibleWith(value: unknown, errors: string[]): string | null {
 }
 
 function checkCapabilities(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Capability[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -228,7 +234,7 @@ function checkCapabilities(
   return [...seen]
 }
 
-function checkScopes(value: unknown, errors: string[]): Scope[] | null {
+function checkScopes(value: ExtensionValue, errors: string[]): Scope[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
 
   if (!parsed.success) {
@@ -257,7 +263,7 @@ function checkScopes(value: unknown, errors: string[]): Scope[] | null {
 function checkNamedList(
   point: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionNamedDeclaration[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -313,7 +319,7 @@ function checkNamedList(
 }
 
 function checkPanels(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionPanelDeclaration[] | null {
   const named = checkNamedList('panels', value, errors)
@@ -336,7 +342,7 @@ function checkPanels(
 }
 
 function checkEventSubscriptions(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionEventSubscriptionDeclaration[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -380,7 +386,7 @@ function checkEventSubscriptions(
   return out
 }
 
-function readExtensionManifest(input: unknown) {
+function readExtensionManifest(input: ExtensionValue) {
   const errors: string[] = []
 
   if (!isRecord(input))
@@ -600,11 +606,11 @@ function readExtensionManifest(input: unknown) {
   return { value, errors }
 }
 
-export function validateExtensionManifest(input: unknown): string[] {
+export function validateExtensionManifest<Input>(input: Input): string[] {
   return readExtensionManifest(input).errors
 }
 
-export function parseExtensionManifest(input: unknown): ExtensionManifest {
+export function parseExtensionManifest<Input>(input: Input): ExtensionManifest {
   const parsed = readExtensionManifest(input)
 
   if (parsed.value === null) throw new ExtensionManifestError(parsed.errors)
@@ -612,7 +618,7 @@ export function parseExtensionManifest(input: unknown): ExtensionManifest {
   return parsed.value
 }
 
-export function assertValidExtensionKey(key: unknown): string {
+export function assertValidExtensionKey<Key>(key: Key): string {
   const errors: string[] = []
   const ok = checkKey(key, errors)
 

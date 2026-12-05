@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { CatalogueTree, CopyValue, Message, PluralMessage } from './types'
 
 const pluralRules = new Map<string, Intl.PluralRules>()
@@ -28,13 +30,32 @@ function numberFormatFor(locale: string) {
 export function isMessage(
   value: Message | CatalogueTree | null | undefined,
 ): value is Message {
-  if (typeof value === 'string') return true
+  if (value === null || value === undefined) return false
 
-  return typeof value === 'object' && value !== null && 'other' in value
+  if (!(value instanceof Object)) return true
+
+  return 'other' in value
 }
 
 export function isPlural(message: Message): message is PluralMessage {
-  return typeof message === 'object'
+  return message instanceof Object
+}
+
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function isNumberValue(value: CopyValue): value is number {
+  return nativeNumber.safeParse(value).success
+}
+
+const copyValueSchema = z.union([z.string(), z.number()])
+
+export function isCopyValue(value: unknown): value is CopyValue {
+  return copyValueSchema.safeParse(value).success
 }
 
 export function selectPlural(
@@ -49,9 +70,7 @@ export function selectPlural(
 }
 
 export function formatValue(locale: string, value: CopyValue): string {
-  return typeof value === 'number'
-    ? numberFormatFor(locale).format(value)
-    : value
+  return isNumberValue(value) ? numberFormatFor(locale).format(value) : value
 }
 
 export function interpolate(

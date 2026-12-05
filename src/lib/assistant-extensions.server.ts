@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { listExtensions } from './extensions/client'
 import { invokeWithHostCalls } from './extensions/operation-host.server'
 import { pluginOperationName, fieldsJsonSchema } from './extensions/points'
@@ -18,6 +20,7 @@ import type { ExtensionToolAction } from './assistant-extensions'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 import type { ProviderToolDef } from './ai-providers/types'
+import type { JsonObject } from './workspace-admin'
 
 export type ExtensionToolItem = RunnerItem<ExtensionOperationDeclaration>
 
@@ -55,7 +58,10 @@ export async function loadExtensionToolset(
             item.declaration.access === 'write'
               ? `${item.declaration.description} (From the ${item.extensionName} extension. Proposes a change: the person sees a card and presses a button to do it; nothing happens until they do.)`
               : `${item.declaration.description} (From the ${item.extensionName} extension. Reads only.)`,
-          parameters: fieldsJsonSchema(item.declaration.inputs),
+          parameters: {
+            ...fieldsJsonSchema(item.declaration.inputs),
+            type: 'object' as const,
+          },
         })),
     find: (name) => items.find((item) => item.name === name),
   }
@@ -73,7 +79,7 @@ export async function runExtensionTool(
   toolset: ExtensionToolset,
   name: string,
 
-  args: Record<string, unknown>,
+  args: JsonObject,
   context: {
     workspaceId: string
     userId: string
@@ -101,19 +107,21 @@ export async function runExtensionTool(
       }
     }
 
+    const declared = z.record(z.string(), z.json()).parse(input)
+
     const changes: ProposalChange[] = declaration.inputs
-      .filter((field) => input[field.name] !== undefined)
+      .filter((field) => Object.hasOwn(declared, field.name))
       .map((field) => ({
         label: field.description?.slice(0, 40) ?? field.name,
         before: null,
-        after: describeFieldValue(field, input[field.name]),
+        after: describeFieldValue(field, declared[field.name]),
       }))
 
     const action: ExtensionToolAction = {
       kind: 'plugin.run',
       extensionKey: item.extensionKey,
       operationId: item.id,
-      input,
+      input: declared,
     }
 
     return {

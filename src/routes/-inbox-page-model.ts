@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
+import type { useNavigate, useRouter } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -36,32 +36,26 @@ import {
 } from './-inbox-model'
 import type { InboxSearch, InboxType } from './-inbox-model'
 
-export function useInboxFilters() {
-  const search = useSearch({ from: '/inbox' })
-
+export function useInboxFilters(search: InboxSearch) {
   return { tab: search.tab ?? 'needs-action', type: search.type }
 }
 
-export function useInboxViewState() {
-  const search = useSearch({ from: '/inbox' })
-
+export function useInboxViewState({
+  search,
+  navigate,
+}: {
+  search: InboxSearch
+  navigate: ReturnType<typeof useNavigate>
+}) {
   const [later, setLater] = useState<boolean | null>(null)
 
-  const [selectedKey, setSelectedKeyState] = useState<string | null>(
-    () => search.item ?? null,
-  )
+  const selectedKey = search.item ?? null
 
   const [selection, setSelection] = useState<Set<string>>(() => new Set())
 
   const [expandedRepeats, setExpandedRepeats] = useState<Set<string>>(
     () => new Set(),
   )
-
-  useEffect(() => {
-    setSelectedKeyState(search.item ?? null)
-  }, [search.item])
-
-  const navigate = useNavigate()
 
   const updateSearch = useCallback(
     (patch: InboxSearch) => {
@@ -88,7 +82,6 @@ export function useInboxViewState() {
     (key: string | null) => {
       if (key === selectedKeyRef.current) return
       selectedKeyRef.current = key
-      setSelectedKeyState(key)
       void navigate({
         to: '/inbox',
         search: (previous) => ({
@@ -270,15 +263,17 @@ export function useInboxShortcuts({
   selectedKeyRef,
   setSelectedKey,
   setSelection,
+  navigate,
+  router,
 }: {
   orderedRows: readonly WorkItem[]
   selectedKey: string | null
   selectedKeyRef: React.RefObject<string | null>
   setSelectedKey: (key: string | null) => void
   setSelection: React.Dispatch<React.SetStateAction<Set<string>>>
+  navigate: ReturnType<typeof useNavigate>
+  router: Pick<ReturnType<typeof useRouter>, 'buildLocation'>
 }) {
-  const navigate = useNavigate()
-  const router = useRouter()
   const workspace = useWorkspaceNavigation()
   const filterRef = useRef<HTMLDivElement>(null)
   const rowsRef = useRef<WorkItem[]>([...orderedRows])
@@ -371,9 +366,12 @@ export function useInboxShortcuts({
   return { filterRef, openItem }
 }
 
-export function useMarkInboxSeen() {
+export function useMarkInboxSeen({
+  router,
+}: {
+  router: Pick<ReturnType<typeof useRouter>, 'invalidate'>
+}) {
   const queryClient = useQueryClient()
-  const router = useRouter()
 
   return useMutation({
     mutationFn: (keys: string[]) =>
@@ -385,9 +383,9 @@ export function useMarkInboxSeen() {
       void router.invalidate()
     },
 
-    onError: (error: unknown) =>
+    onError: (cause: unknown) =>
       toast.error(
-        error instanceof Error ? error.message : t('projects.inbox.markFailed'),
+        cause instanceof Error ? cause.message : t('projects.inbox.markFailed'),
       ),
   })
 }

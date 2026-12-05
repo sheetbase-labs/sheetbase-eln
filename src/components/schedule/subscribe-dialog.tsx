@@ -259,7 +259,12 @@ export function SubscribeDialog({
                     size="sm"
                     nativeButton={false}
 
-                    render={<a href={webcalUrl(link)} />}
+                    render={
+                      <a
+                        href={webcalUrl(link)}
+                        aria-label={t('calendarFeed.open')}
+                      />
+                    }
                   >
                     {t('calendarFeed.open')}
                   </Button>

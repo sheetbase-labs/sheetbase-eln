@@ -143,6 +143,14 @@ function payloadText(
   return text.success && text.data ? text.data : null
 }
 
+const nativeValueSchema = z.unknown()
+
+type NativeValue = z.infer<typeof nativeValueSchema>
+
+function nativeText(value: NativeValue): string {
+  return String(value)
+}
+
 function leadingText(
   payload: Extract<NotebookTemplatePlacement, { kind: 'narrative' }>['payload'],
 ): string | null {
@@ -219,7 +227,7 @@ export function describeSections(
             placement,
             name,
             subtitle: protocol
-              ? `From protocol ${protocol} v${String(p.version ?? '')}`.trim()
+              ? `From protocol ${protocol} v${nativeText(p.version ?? '')}`.trim()
               : 'From protocol',
           }
         }
@@ -337,8 +345,9 @@ export function diffTemplatePlacements(
 
       if (was && now) {
         const occurrences = new Map<string, number>()
+        const added = now.filter((f) => !was['includes'](f))
 
-        for (const field of now.filter((f) => !was.includes(f))) {
+        for (const field of added) {
           const subject = `${field} field`
           const occurrence = occurrences.get(subject) ?? 0
           occurrences.set(subject, occurrence + 1)

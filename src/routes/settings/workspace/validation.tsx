@@ -17,6 +17,8 @@ import {
 } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import { downloadTextFile } from '#/lib/download'
+import { z } from 'zod'
+
 import { formatDate } from '#/lib/format-date'
 import { canManageSettings } from '#/lib/settings-access'
 import { useRegulatedLab } from '#/lib/regulated-lab'
@@ -52,8 +54,13 @@ function statusLabel(status: CheckStatus): string {
   return t(`settings.validation.${status}`)
 }
 
+const traceEntrySchema = z.object({ requirement: z.string() })
+
 function testCount(requirementId: string): number {
-  return trace.entries.filter((e) => e.requirement === requirementId).length
+  return z
+    .array(traceEntrySchema)
+    .parse(trace.entries)
+    .filter((entry) => entry.requirement === requirementId).length
 }
 
 function Validation() {

@@ -26,6 +26,7 @@ export function SaveAsTemplateDialog({
   open,
   onOpenChange,
   experiment,
+  saveExperiment = saveExperimentAsTemplate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -35,6 +36,10 @@ export function SaveAsTemplateDialog({
     identifier: string
     title: string
   }
+  saveExperiment?: (
+    client: Parameters<typeof saveExperimentAsTemplate>[0],
+    input: Parameters<typeof saveExperimentAsTemplate>[1],
+  ) => Promise<{ template: { id: string; name: string }; leftOut: string[] }>
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -45,7 +50,7 @@ export function SaveAsTemplateDialog({
 
   const save = useMutation({
     mutationFn: () =>
-      saveExperimentAsTemplate(notebookDataClient, {
+      saveExperiment(notebookDataClient, {
         workspaceId: experiment.workspace_id,
         experimentId: experiment.id,
         key: effectiveKey,

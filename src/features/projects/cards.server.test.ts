@@ -76,9 +76,9 @@ describe('project and folder cards', () => {
   it('rejects malformed proposal input for every tool', async () => {
     for (const name of PROJECTS_PROPOSE_TOOL_NAMES) {
       if (!isProjectsProposalTool(name)) throw new Error(`Unknown tool ${name}`)
-      expect(
-        (await buildProjectsProposal(name, null, context({}).ctx)).ok,
-      ).toBe(false)
+      expect((await buildProjectsProposal(name, {}, context({}).ctx)).ok).toBe(
+        false,
+      )
     }
   })
 

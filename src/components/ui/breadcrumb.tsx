@@ -12,6 +12,22 @@ export type Crumb = {
   mono?: boolean
 }
 
+function trailKeys(trail: readonly Crumb[]): string[] {
+  const seen = new Map<string, number>()
+
+  return trail.map((crumb) => {
+    const base = crumb.link
+      ? String(crumb.link.to)
+      : JSON.stringify(crumb.label)
+
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 export function Breadcrumb({
   trail,
   className,
@@ -19,6 +35,8 @@ export function Breadcrumb({
   trail: readonly Crumb[]
   className?: string
 }) {
+  const keys = trailKeys(trail)
+
   return (
     <nav
       aria-label={t('settings.uiKit.breadcrumb.breadcrumbAria')}
@@ -27,7 +45,7 @@ export function Breadcrumb({
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-0.5 p-0">
         {trail.map((crumb, index) => (
           <li
-            key={index}
+            key={keys[index]}
             className="flex min-w-0 items-center gap-1.5"
             aria-current={
               index === trail.length - 1 && !crumb.link ? 'page' : undefined

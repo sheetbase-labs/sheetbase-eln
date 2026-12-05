@@ -29,7 +29,7 @@ export interface RecordSnapshot {
   project_id: string | null
 }
 
-const objectOfValues = z.record(z.string(), z.unknown())
+const objectOfValues = z.record(z.string(), z.json())
 
 export const fieldFill = z.strictObject({
   custom_fields: objectOfValues.optional(),

@@ -303,12 +303,16 @@ function useSignatureCertification() {
         enteredPassword,
       )
     },
-    onSuccess: () =>
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: signatureCertificationQueryKeys.workspace(workspaceId),
+      })
       toast(t('settings.mySignature.practiceSignatureCompletedToast'), {
         description: t(
           'settings.mySignature.passwordCertificationVerifiedDescription',
         ),
-      }),
+      })
+    },
   })
 
   const withdraw = useMutation({
@@ -713,6 +717,7 @@ function CredentialEnrollment({
   available: boolean
   onChanged: () => void
 }) {
+  const queryClient = useQueryClient()
   const [recovering, setRecovering] = useState(false)
   const [secret, setSecret] = useState('')
   const [password, setPassword] = useState('')
@@ -724,7 +729,12 @@ function CredentialEnrollment({
         workspaceId,
         purpose: recovering ? 'recover-request' : 'enroll-request',
       }),
-    onSuccess: () => setMessage(t('settings.mySignature.oneUseSecret')),
+    onSuccess: async () => {
+      setMessage(t('settings.mySignature.oneUseSecret'))
+      await queryClient.invalidateQueries({
+        queryKey: signatureCertificationQueryKeys.workspace(workspaceId),
+      })
+    },
   })
 
   const enroll = useMutation({

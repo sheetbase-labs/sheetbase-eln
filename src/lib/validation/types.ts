@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 export type CheckKind = 'iq' | 'oq'
 
 export type CheckStatus = 'passed' | 'failed' | 'skipped'
@@ -15,7 +17,7 @@ export interface CheckResult {
 
   detail: string
 
-  evidence: Record<string, unknown>
+  evidence: Record<string, z.core.util.JSONType>
   durationMs: number
 }
 

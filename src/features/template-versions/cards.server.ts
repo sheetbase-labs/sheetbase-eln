@@ -6,7 +6,7 @@ import { pick } from '#/lib/assistant-upkeep.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   proposeTemplateUpgradeSchema,
   proposeTemplateUseSchema,
@@ -69,7 +69,7 @@ async function latestPublished(
 export async function buildTemplateVersionsProposal(
   name: TemplateVersionsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

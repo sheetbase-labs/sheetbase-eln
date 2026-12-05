@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { en } from './en'
 import {
   interpolate,
+  isCopyValue,
   isMessage,
   isPlural,
   pseudo,
@@ -123,15 +124,14 @@ export function rich<TKey extends CopyKey>(
   const renderers = new Map<string, (text: ReactNode) => ReactNode>()
 
   for (const [name, value] of Object.entries(all)) {
-    if (typeof value === 'function') {
+    if (value instanceof Function) {
       renderers.set(name, value)
       continue
     }
 
     values[name] = value
 
-    if (typeof value === 'string' || typeof value === 'number')
-      plain[name] = value
+    if (isCopyValue(value)) plain[name] = value
   }
 
   const text = resolve(key, plain)

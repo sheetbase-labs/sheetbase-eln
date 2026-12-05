@@ -284,6 +284,7 @@ describe('frozen evidence reproduction', () => {
       },
     ]
 
+    // SAFETY: fetchFrozenAnalysisRows only calls rpc on this test double.
     const client = {
       rpc: async (
         _name: string,
@@ -292,7 +293,7 @@ describe('frozen evidence reproduction', () => {
         rows: versionRows.slice(args.p_offset, args.p_offset + args.p_limit),
         totalCount: versionRows.length,
       }),
-    } as unknown as DataClient
+    } as DataClient
 
     const pinned = await fetchFrozenAnalysisRows(
       client,
@@ -325,6 +326,7 @@ describe('frozen evidence reproduction', () => {
       values: { [FIELD_TIME]: i, [FIELD_RECOVERY]: i },
     }))
 
+    // SAFETY: fetchFrozenAnalysisRows only calls rpc on this test double.
     const client = {
       rpc: async (
         _name: string,
@@ -333,7 +335,7 @@ describe('frozen evidence reproduction', () => {
         rows: versionRows.slice(args.p_offset, args.p_offset + args.p_limit),
         totalCount: versionRows.length,
       }),
-    } as unknown as DataClient
+    } as DataClient
 
     const pinned = await fetchFrozenAnalysisRows(client, VERSION_ID, 3)
     expect(pinned.matchesProvenance).toBe(false)

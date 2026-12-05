@@ -420,13 +420,19 @@ export function AmendPartDialog({
   onClose: () => void
 }) {
   const refresh = useRefreshSignoffs(recordId)
+  const queryClient = useQueryClient()
   const [reason, setReason] = React.useState('')
 
   const amend = useMutation({
     mutationFn: () =>
       amendExperimentPart(notebookDataClient, part.id, reason.trim()),
     onSuccess: async () => {
-      await refresh()
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({
+          queryKey: partSignoffQueryKeys.forRecord(recordId),
+        }),
+      ])
       toast.success(
         t('notebook.partSignoff.amendedToast', { number: String(part.number) }),
       )

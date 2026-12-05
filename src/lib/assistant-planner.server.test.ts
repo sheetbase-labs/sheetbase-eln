@@ -41,7 +41,10 @@ const base = {
   goal: 'Dose response of compound X',
   project: 'Cell assays',
   experimentTitle: 'Compound X dose response',
-  parts: [{ title: 'Seed' }, { title: 'Read', gate: 'block' as const }],
+  parts: [
+    { title: 'Seed', gate: 'warn' },
+    { title: 'Read', gate: 'block' as const },
+  ],
 }
 
 describe('planner assistant card', () => {

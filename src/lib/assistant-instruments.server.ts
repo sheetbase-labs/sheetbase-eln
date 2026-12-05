@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   CONNECTOR_SET_TOOL,
   INSTRUMENTS_PROPOSE_TOOL_NAMES,
@@ -139,7 +141,7 @@ const startOf = (day: string) => `${day}T00:00:00Z`
 export async function buildInstrumentsProposal(
   name: InstrumentsProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<InstrumentsOutcome> {
   switch (name) {

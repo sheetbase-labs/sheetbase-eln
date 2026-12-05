@@ -6,10 +6,8 @@ import { useScrollLoad } from '#/lib/use-scroll-load'
 import { z } from 'zod'
 
 import { ObjectLink } from '#/components/ui/object-link'
-import {
-  FillFromText,
-  addedFillFields,
-} from '#/components/assist/fill-from-text'
+import { FillFromText } from '#/components/assist/fill-from-text'
+import { addedFillFields } from '#/lib/assist-fill-fields'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
@@ -155,15 +153,9 @@ const textParam = z.string().optional().catch(undefined)
 
 const namedParam = z.string().min(1).optional().catch(undefined)
 
-function pickSampleContext(search: Record<string, unknown>) {
-  const { project, experiment, returnTo } = parseCreateContext(search)
-
-  return { project, experiment, returnTo }
-}
-
 export const Route = createFileRoute('/samples')({
-  validateSearch: (search: Record<string, unknown>): SamplesSearch => ({
-    ...pickSampleContext(search),
+  validateSearch: (search): SamplesSearch => ({
+    ...parseCreateContext(search),
     q: textParam.parse(search.q),
     ...filterSearch(search.filter),
 
@@ -502,13 +494,13 @@ function reportRegisteredSample(
   }: { created: SampleRecordValue; linkError: string | null },
   {
     queryClient,
-    navigate,
+    goTo,
     experimentId,
     experimentLabel,
     returnTo,
   }: {
     queryClient: QueryClient
-    navigate: SamplesNavigate
+    goTo: SamplesNavigate
     experimentId: string | undefined
     experimentLabel: string | undefined
     returnTo: string | undefined
@@ -544,7 +536,7 @@ function reportRegisteredSample(
   )
 
   if (experimentId && !linkError) {
-    void navigate({
+    void goTo({
       href:
         returnTo ?? `/experiments/${encodeURIComponent(experimentId)}/samples`,
     })
@@ -552,7 +544,7 @@ function reportRegisteredSample(
     return
   }
 
-  void navigate({
+  void goTo({
     to: '/samples/$sampleId',
     params: { sampleId: created.id },
   })
@@ -670,10 +662,10 @@ function useHiddenSamples({
 function SamplesList() {
   const { context } = Route.useRouteContext()
   const search = Route.useSearch()
-  const navigate = Route.useNavigate()
+  const goTo = Route.useNavigate()
 
   const openSample = useOpenRow<SampleListRow>(
-    navigate,
+    goTo,
     (row) => samplePath(row.uuid),
     (row) => row.name,
   )
@@ -758,7 +750,7 @@ function SamplesList() {
     tab,
     projects: projects.data,
     userId: context.user.id,
-    navigate,
+    navigate: goTo,
   })
 
   const columns = useMemo<RegistryColumn<SampleListRow>[]>(
@@ -813,7 +805,7 @@ function SamplesList() {
     onSuccess: (result) =>
       reportRegisteredSample(result, {
         queryClient,
-        navigate,
+        goTo,
         experimentId: search.experiment,
         experimentLabel: forExperiment.data?.identifier,
         returnTo: search.returnTo,
@@ -823,7 +815,7 @@ function SamplesList() {
   usePageCreate(
     'sample',
 
-    () => navigate({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
+    () => goTo({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
     canWrite,
   )
 
@@ -837,7 +829,7 @@ function SamplesList() {
           filterParam={search.filter}
           canWrite={canWrite}
           onRegisterFromList={() =>
-            navigate({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
+            goTo({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
           }
         />
         <SamplesListBody
@@ -857,7 +849,7 @@ function SamplesList() {
           tabName={tabLabel[tab]}
           hasProjectAccess={hasProjectAccess}
           onSearch={(next) =>
-            void navigate({
+            void goTo({
               to: '/samples',
               search: (s) => ({ ...s, q: next || undefined }),
               replace: true,
@@ -877,7 +869,7 @@ function SamplesList() {
       <SamplesOverlays
         selectedSample={sel ? recordsById.get(sel.uuid) : undefined}
         search={search}
-        navigate={navigate}
+        navigate={goTo}
         projectOptions={projectOptions}
         defaultProjectId={defaultProjectId}
         locations={locations}

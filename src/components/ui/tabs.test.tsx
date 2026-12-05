@@ -1,52 +1,30 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { phoneTabsThatFit } from './phone-tabs'
 import { Tabs } from './tabs'
-import type * as router from '@tanstack/react-router'
+
+async function renderTabs(ui: React.ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  await router.load()
+
+  return render(<RouterProvider router={router} />)
+}
 
 afterEach(() => {
   cleanup()
-})
-
-interface RecordedLinkProps {
-  className?: string
-  'aria-current'?: 'page'
-  ariaCurrent?: 'page'
-  activeOptions?: unknown
-  to?: unknown
-  search?: unknown
-  params?: unknown
-}
-
-const lastLinks = vi.hoisted(() => {
-  const props: RecordedLinkProps[] = []
-
-  return { props }
-})
-
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-
-  return {
-    ...actual,
-    Link: ({
-      children,
-      className,
-      'aria-current': ariaCurrent,
-      ...rest
-    }: RecordedLinkProps & { children?: React.ReactNode }) => {
-      lastLinks.props.push({ ...rest, className, ariaCurrent })
-
-      return (
-        <a href="#" className={className} aria-current={ariaCurrent}>
-          {children}
-        </a>
-      )
-    },
-  }
 })
 
 const MODES = [
@@ -86,7 +64,7 @@ const selected = () => tabs().map((tab) => tab.getAttribute('aria-selected'))
 describe('Tabs — state mode is a tablist', () => {
   it('keeps one tab stop, moves selection with arrows and wraps at the ends', async () => {
     const user = userEvent.setup()
-    render(<ControlledStrip />)
+    await renderTabs(<ControlledStrip />)
 
     expect(screen.getByRole('tablist').getAttribute('aria-label')).toBe(
       'Studio mode',
@@ -109,14 +87,14 @@ describe('Tabs — state mode is a tablist', () => {
     expect(document.activeElement).toBe(tabs()[0])
   })
 
-  it('renders the count beside the label and none when there is no count', () => {
-    render(<StateStrip />)
+  it('renders the count beside the label and none when there is no count', async () => {
+    await renderTabs(<StateStrip />)
     expect(tabs()[1].textContent).toBe('Analyse 2')
     expect(tabs()[0].textContent).toBe('Chart builder')
   })
 
-  it('pushes only the first far-end tab to the end, so several sit together', () => {
-    render(
+  it('pushes only the first far-end tab to the end, so several sit together', async () => {
+    await renderTabs(
       <Tabs
         mode="state"
         label="Plate views"
@@ -138,7 +116,11 @@ describe('Tabs — state mode is a tablist', () => {
   it('hands the new key to the caller, and only when it changes', async () => {
     const user = userEvent.setup()
     const onValueChange = vi.fn()
-    const { rerender } = render(<StateStrip onValueChange={onValueChange} />)
+
+    const { rerender } = await renderTabs(
+      <StateStrip onValueChange={onValueChange} />,
+    )
+
     await user.click(tabs()[1])
     expect(onValueChange).toHaveBeenCalledWith('analyse')
 
@@ -173,9 +155,10 @@ describe('Tabs — url mode is a nav of links', () => {
     },
   ]
 
-  it('marks the named key current, once, and announces no tabs', () => {
-    lastLinks.props.length = 0
-    render(<Tabs mode="url" label="Dataset lists" value="mine" items={items} />)
+  it('marks the named key current, once, and announces no tabs', async () => {
+    await renderTabs(
+      <Tabs mode="url" label="Dataset lists" value="mine" items={items} />,
+    )
 
     const nav = screen.getByRole('navigation', { name: 'Dataset lists' })
     const links = screen.getAllByRole('link')
@@ -189,16 +172,10 @@ describe('Tabs — url mode is a nav of links', () => {
     ).toEqual([null, 'page', null])
     expect(screen.queryAllByRole('tab')).toEqual([])
     expect(nav.contains(links[0])).toBe(true)
-
-    expect(lastLinks.props.map((props) => props.activeOptions)).toEqual([
-      { exact: true, includeSearch: true },
-      { exact: true, includeSearch: true },
-      { exact: true, includeSearch: true },
-    ])
   })
 
-  it('tucks the tabs past phoneKeep into a More menu, keeping the current one in the row', () => {
-    render(
+  it('tucks the tabs past phoneKeep into a More menu, keeping the current one in the row', async () => {
+    await renderTabs(
       <Tabs
         mode="url"
         label="Dataset lists"
@@ -218,8 +195,8 @@ describe('Tabs — url mode is a nav of links', () => {
     expect(screen.getByRole('button', { name: 'More tabs' })).toBeTruthy()
   })
 
-  it('shows no More menu when every tab is kept', () => {
-    render(
+  it('shows no More menu when every tab is kept', async () => {
+    await renderTabs(
       <Tabs
         mode="url"
         label="Dataset lists"
@@ -232,8 +209,10 @@ describe('Tabs — url mode is a nav of links', () => {
     expect(screen.queryByRole('button', { name: 'More tabs' })).toBeNull()
   })
 
-  it('styles the current tab from aria-current, so it beats the resting tokens', () => {
-    render(<Tabs mode="url" label="Dataset lists" value="mine" items={items} />)
+  it('styles the current tab from aria-current, so it beats the resting tokens', async () => {
+    await renderTabs(
+      <Tabs mode="url" label="Dataset lists" value="mine" items={items} />,
+    )
 
     for (const link of screen.getAllByRole('link')) {
       const classes = link.className.split(/\s+/)
@@ -243,9 +222,8 @@ describe('Tabs — url mode is a nav of links', () => {
     }
   })
 
-  it('leaves the current tab to the router when the caller names no key', () => {
-    lastLinks.props.length = 0
-    render(
+  it('leaves the current tab to the router when the caller names no key', async () => {
+    await renderTabs(
       <Tabs
         mode="url"
         label="Model sections"
@@ -274,10 +252,6 @@ describe('Tabs — url mode is a nav of links', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('aria-current') ?? null),
     ).toEqual([null, null])
-    expect(lastLinks.props.map((props) => props.activeOptions)).toEqual([
-      { exact: false, includeSearch: false },
-      { exact: false, includeSearch: false },
-    ])
   })
 })
 

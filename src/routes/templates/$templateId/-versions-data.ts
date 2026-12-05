@@ -31,18 +31,18 @@ export const TAG_TONE: Record<TemplateChangeSetEntry['tag'], Tone> = {
   changed: 'review',
 }
 
-export function isStaleRevisionError(error: unknown): boolean {
-  if (error instanceof DataClientError && error.code === 'SB001') return true
+export function isStaleRevisionError(cause: unknown): boolean {
+  if (cause instanceof DataClientError && cause.code === 'SB001') return true
 
-  return error instanceof Error && /stale .*revision/i.test(error.message)
+  return cause instanceof Error && /stale .*revision/i.test(cause.message)
 }
 
 export function formatClock(iso: string): string {
   return formatTime(iso)
 }
 
-export function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
+export function errorMessage(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message : String(cause)
 
   if (message.includes('certification')) {
     return t('library.templates.versions.youHaventCertifiedYourElectronic')

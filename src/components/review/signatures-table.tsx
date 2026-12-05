@@ -13,7 +13,12 @@ import type { SignatureWire } from '#/lib/signatures'
 import { t } from '#/copy'
 import { signatureBindingNote } from './signature-binding'
 
-const revisionVersion = z.custom<number>((value) => typeof value === 'number')
+const revisionVersion = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
 
 export interface SignaturesTableProps {
   signatures: SignatureWire[]

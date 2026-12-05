@@ -511,8 +511,8 @@ export async function cancelBooking(
   })
 }
 
-export function describeCalendarError(error: unknown): string {
-  if (!(error instanceof DataClientError))
+export function describeCalendarError(cause: unknown): string {
+  if (!(cause instanceof DataClientError))
     return 'Could not complete the calendar operation. Try again.'
 
   const messages = new Map<string, string>([
@@ -543,7 +543,7 @@ export function describeCalendarError(error: unknown): string {
     ['42501', 'You do not have access to this calendar.'],
   ])
 
-  return messages.get(error.code) ?? error.message
+  return messages.get(cause.code) ?? cause.message
 }
 
 function datePartNumber(

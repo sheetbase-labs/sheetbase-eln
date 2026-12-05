@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { TableSkeleton } from '#/components/ui/page-skeleton'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
@@ -45,6 +46,7 @@ export function InboxHeader({
   onSelectTab,
   countsKnown,
   tabCount,
+  notificationSettingsLink,
 }: {
   hasNextPage: boolean
   markableCount: number
@@ -54,6 +56,7 @@ export function InboxHeader({
   onSelectTab: (tab: InboxTab) => void
   countsKnown: boolean
   tabCount: (name: InboxTab) => number
+  notificationSettingsLink?: React.ReactElement
 }): React.ReactElement {
   return (
     <ListHeader
@@ -62,7 +65,11 @@ export function InboxHeader({
         <>
           <Button
             nativeButton={false}
-            render={<Link to="/settings/account/notifications" />}
+            render={
+              notificationSettingsLink ?? (
+                <Link to="/settings/account/notifications" />
+              )
+            }
           >
             {t('projects.inbox.notificationSettings')}
           </Button>
@@ -211,12 +218,16 @@ export function InboxSections({
   queue: InboxQueue
 }): React.ReactElement {
   return (
-    <div role="list" aria-label={t('projects.inbox.items')}>
+    <ul
+      role="list"
+      aria-label={t('projects.inbox.items')}
+      className="m-0 list-none p-0"
+    >
       {sections.map(([g, rows, entries]) => {
         if (!rows.length) return null
 
         return (
-          <div key={g ?? 'all'}>
+          <Fragment key={g ?? 'all'}>
             <div
               role="presentation"
               className="flex h-8 items-center gap-2 border-b border-border-subtle bg-surface-muted px-4 text-label font-medium text-fg-muted md:px-6"
@@ -248,9 +259,9 @@ export function InboxSections({
                 </button>
               ) : null}
             </div>
-            {entries.map((entry, index) => (
+            {entries.map((entry) => (
               <InboxRow
-                key={`${rowKey(entry.item)}#${index}`}
+                key={`${rowKey(entry.item)}:${entry.group}:${entry.item.createdAt ?? ''}:${entry.item.state}`}
                 entry={entry}
                 selected={selected}
                 selection={selection}
@@ -262,10 +273,10 @@ export function InboxSections({
                 queue={g === 'reviews' ? queue : undefined}
               />
             ))}
-          </div>
+          </Fragment>
         )
       })}
-    </div>
+    </ul>
   )
 }
 
@@ -444,7 +455,6 @@ export function InboxRow({
 
   return (
     <li
-      role="listitem"
       className={cn(
         'flex items-center hover:bg-row-hover',
         (selected === i || selection.has(key)) &&

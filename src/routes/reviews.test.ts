@@ -1,5 +1,6 @@
 import { isRedirect } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { Route } from './reviews'
 
@@ -8,7 +9,15 @@ describe('/reviews', () => {
     let thrown: unknown
 
     try {
-      Route.options.beforeLoad?.({})
+      Route.options.beforeLoad?.(
+        z
+          .custom<
+            NonNullable<
+              Parameters<NonNullable<typeof Route.options.beforeLoad>>[0]
+            >
+          >()
+          .parse({}),
+      )
     } catch (error) {
       thrown = error
     }

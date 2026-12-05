@@ -120,7 +120,7 @@ const tabLabel: Record<DatasetTab, string> = {
 }
 
 export const Route = createFileRoute('/datasets')({
-  validateSearch: (search: Record<string, unknown>): DatasetsSearch => {
+  validateSearch: (search): DatasetsSearch => {
     const parsed = DATASETS_SEARCH.safeParse(search)
 
     return parsed.success ? parsed.data : {}

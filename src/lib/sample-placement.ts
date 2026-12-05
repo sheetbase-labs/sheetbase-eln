@@ -72,20 +72,22 @@ export async function placeInSequence(
     : 0
 
   const free = cells.slice(from).filter((cell) => cell.status === 'available')
-  let placed = 0
 
-  for (const [index, tube] of tubes.entries()) {
+  const placements = tubes.flatMap((tube, index) => {
     const cell = free.at(index)
 
-    if (!cell) break
+    return cell ? [{ tube, cell }] : []
+  })
 
-    await moveSampleToPosition(client, {
-      recordId: tube.id,
-      positionId: cell.id,
-      expectedMetadataVersion: tube.metadataVersion,
-    })
-    placed += 1
-  }
+  await Promise.all(
+    placements.map(({ tube, cell }) =>
+      moveSampleToPosition(client, {
+        recordId: tube.id,
+        positionId: cell.id,
+        expectedMetadataVersion: tube.metadataVersion,
+      }),
+    ),
+  )
 
-  return placed
+  return placements.length
 }

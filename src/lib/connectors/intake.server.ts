@@ -9,6 +9,7 @@ import {
 } from './enterprise/errors'
 import { isXlsxBytes, matrixToCsv, readXlsxMatrices } from '../import-parse'
 import { sha256Hex } from './digest'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import { ingestInstrumentPayload } from './instrument-ingestion'
 import { recordRunSampleResults, sampleResultsFromPayload } from './run-results'
 import { detectParserId } from './instrument-parsers'
@@ -301,7 +302,7 @@ export async function recordIntakeFailure(
         p_checksum: input.checksum,
         p_byte_size: input.byteSize,
         p_parser_key: input.parserKey,
-        p_target: input.target,
+        p_target: pipelineJsonValueSchema.parse(input.target),
         p_connector_run_id: input.runId,
       },
     )

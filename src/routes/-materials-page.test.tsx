@@ -1,7 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
-  render,
+  render as renderRaw,
   screen,
   waitFor,
   within,
@@ -10,13 +17,10 @@ import userEvent from '@testing-library/user-event'
 import { choose } from '../../tests/unit/picker'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  createReagent,
-  recordReagentMovement,
-  registerReplacementLot,
-} from '#/lib/reagent-data'
-import type * as ReagentData from '#/lib/reagent-data'
+import type { DataClient } from '#/lib/data-client'
 import type { Reagent } from '#/lib/reagent-data'
+import type { RecordWire } from '#/lib/notebook-data'
+import type { JsonObject } from '#/lib/workspace-admin'
 import { MaterialsRoute } from './-materials-page'
 import type { MaterialTab } from './-materials-page'
 
@@ -27,123 +31,15 @@ interface MaterialsSearch {
   new?: true
 }
 
-interface NavigateCall {
-  search?: MaterialsSearch | ((current: MaterialsSearch) => MaterialsSearch)
-}
-
-interface NavigateFunctionCall {
-  search: (current: MaterialsSearch) => MaterialsSearch
-}
-
-interface SearchState {
-  value: MaterialsSearch
-}
-
 const fixtures = vi.hoisted(() => {
   const reagents: Reagent[] = []
 
   return { reagents }
 })
 
-const search = vi.hoisted(() => {
-  const state: SearchState = { value: {} }
+let initialSearch: MaterialsSearch = {}
 
-  return state
-})
-
-const navigate = vi.hoisted(() => ({
-  fn: (_options: NavigateCall) => {},
-}))
-
-vi.mock('#/lib/use-capability', () => ({ useHasCapability: () => true }))
-
-vi.mock('@tanstack/react-router', () => ({
-  getRouteApi: () => ({
-    useSearch: () => search.value,
-    useNavigate: () => (options: NavigateCall) => navigate.fn(options),
-  }),
-  useSearch: () => search.value,
-  useNavigate: () => (options: NavigateCall) => navigate.fn(options),
-  redirect: <T,>(options: T): T => options,
-  useRouterState: <T,>({
-    select,
-  }: {
-    select: (state: { location: { pathname: string } }) => T
-  }) => select({ location: { pathname: '/materials' } }),
-  Outlet: () => null,
-  Link: ({
-    to,
-    children,
-    ...props
-  }: {
-    to: string
-    children?: React.ReactNode
-  } & Omit<React.ComponentProps<'a'>, 'href'>) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
-
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: {
-    list: async () => [
-      {
-        id: '00000000-0000-4000-8000-000000000321',
-        title: 'Project A',
-        project_id: '00000000-0000-4000-8000-000000000321',
-      },
-    ],
-    rpc: async () => [
-      {
-        project_id: '00000000-0000-4000-8000-000000000321',
-        access_level: 'editor',
-        can_view: true,
-        can_edit: true,
-        can_review: false,
-        client_portal: false,
-        can_manage: false,
-      },
-    ],
-  },
-}))
-
-vi.mock('#/lib/reagent-data', async (importOriginal) => {
-  const actual = await importOriginal<typeof ReagentData>()
-
-  return {
-    ...actual,
-    fetchReagentsPage: vi.fn(async () => fixtures.reagents),
-    fetchReagentsCount: vi.fn(async () => fixtures.reagents.length),
-    recordReagentMovement: vi.fn(async () => undefined),
-    registerReplacementLot: vi.fn(async () => undefined),
-    createReagent: vi.fn(),
-    fetchReagentUsage: vi.fn(async () => []),
-    fetchReplacementLot: vi.fn(async () => null),
-    fetchCertificateFile: vi.fn(async () => null),
-  }
-})
-
-vi.mock('@tanstack/react-virtual', () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        index,
-        key: index,
-        start: index * 33,
-        end: index * 33 + 33,
-        size: 33,
-      })),
-    getTotalSize: () => count * 33,
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}))
+const PROJECT_ID = '00000000-0000-4000-8000-000000000321'
 
 function makeReagent(overrides: Partial<Reagent> = {}): Reagent {
   return {
@@ -196,32 +92,185 @@ function makeReagent(overrides: Partial<Reagent> = {}): Reagent {
   }
 }
 
-function renderRoute() {
-  const Component = MaterialsRoute
+function wire(row: Reagent): RecordWire {
+  return {
+    id: row.id,
+    workspace_id: 'ws-1',
+    project_id: row.projectId,
+    folder_id: null,
+    kind: 'material',
+    identifier: row.identifier,
+    title: row.title,
+    status: row.status,
+    tags: row.tags,
+    structure_version: 1,
+    metadata_version: row.metadataVersion,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+    archived_at: row.archivedAt,
+    deleted_at: null,
+    created_by_user_id: 'u1',
+    updated_by_user_id: null,
+    properties: {
+      supplier: row.supplier,
+      catalog_no: row.catalogNo,
+      lot: row.lot,
+      expiry: row.expiry,
+      quantity: row.quantity,
+      unit: row.unit,
+      storage: row.storage,
+      low_stock_threshold: row.lowStockThreshold,
+      expiry_warning_days: row.expiryWarningDays,
+    },
+    custom_fields: {
+      initial_quantity: row.initialQuantity,
+      received: row.received,
+      released_by: row.releasedBy,
+      released_at: row.releasedAt,
+      certificate: row.certificate,
+    },
+    locked_at: null,
+    locked_by_revision_id: null,
+  }
+}
 
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <Component />
+interface RpcCall {
+  name: string
+  args: JsonObject
+}
+
+function asRows<T>(rows: unknown[]): T[] {
+  // SAFETY: the fixtures are the wire rows the production parsers accept.
+  return rows as T[]
+}
+
+function asValue<T>(read: () => object | null): T {
+  // SAFETY: each fake branch returns the shape its caller parses.
+  return read() as T
+}
+
+function fakeClient(): DataClient & { rpcs: RpcCall[] } {
+  const rpcs: RpcCall[] = []
+
+  const list = async <T,>(resource: string, query = ''): Promise<T[]> => {
+    if (resource === 'records')
+      return asRows<T>(
+        query.includes('status=eq.archived') ? [] : fixtures.reagents.map(wire),
+      )
+
+    if (resource === 'material_safety') return []
+
+    if (resource === 'projects')
+      return asRows<T>([
+        { id: PROJECT_ID, title: 'Project A', archived_at: null },
+      ])
+
+    return []
+  }
+
+  const rpc = async <T,>(name: string, args: JsonObject): Promise<T> => {
+    rpcs.push({ name, args })
+
+    if (name === 'my_project_permissions')
+      return asValue<T>(() => [
+        {
+          project_id: PROJECT_ID,
+          access_level: 'editor',
+          can_view: true,
+          can_edit: true,
+          can_review: false,
+          client_portal: false,
+          can_manage: false,
+        },
+      ])
+
+    if (name === 'workspace_members_list') return asValue<T>(() => [])
+
+    if (name === 'create_model_record')
+      return asValue<T>(() =>
+        wire(makeReagent({ id: 'mat-9', identifier: 'MAT-0009' })),
+      )
+
+    return asValue<T>(() => null)
+  }
+
+  return {
+    rpcs,
+    list,
+    rpc,
+    count: async () => 0,
+    insert: async <T,>() => asValue<T>(() => null),
+    patch: async <T,>() => asRows<T>([]),
+    remove: async () => [],
+  }
+}
+
+function rpcNamed(client: ReturnType<typeof fakeClient>, name: string) {
+  return client.rpcs.find((call) => call.name === name)
+}
+
+let activeClient: ReturnType<typeof fakeClient>
+
+function renderRoute() {
+  activeClient = fakeClient()
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(initialSearch)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const root = createRootRoute({
+    beforeLoad: () => ({
+      auth: {
+        workspace: { id: 'ws-1', role: 'owner' },
+        user: { id: 'u1', name: 'Gareth' },
+      },
+    }),
+  })
+
+  const materials = createRoute({
+    getParentRoute: () => root,
+    path: '/materials',
+    validateSearch: (search): MaterialsSearch => search,
+    component: () => (
+      <MaterialsRoute
+        client={activeClient}
+        projects={new Map([[PROJECT_ID, 'Project A']])}
+      />
+    ),
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([materials]),
+    history: createMemoryHistory({
+      initialEntries: [`/materials?${params.toString()}`],
+    }),
+  })
+
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+
+  renderRaw(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 afterEach(cleanup)
 
 beforeEach(() => {
-  vi.resetAllMocks()
-
-  search.value = { selected: 'mat-1' }
+  initialSearch = { selected: 'mat-1' }
   fixtures.reagents = [makeReagent()]
 })
 
 describe('materials inspector', () => {
   it('stays shut until a lot is picked', async () => {
-    search.value = {}
+    initialSearch = {}
     renderRoute()
 
     expect(await screen.findAllByText('MAT-0001')).not.toHaveLength(0)
@@ -291,7 +340,7 @@ describe('receive lot dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Receive stock' }))
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
-    expect(recordReagentMovement).not.toHaveBeenCalled()
+    expect(rpcNamed(activeClient, 'record_reagent_movement')).toBeUndefined()
     expect(
       screen.getByText('Enter the quantity received, greater than zero.'),
     ).toBeTruthy()
@@ -309,7 +358,7 @@ describe('receive lot dialog', () => {
     await user.type(screen.getByLabelText(/Quantity/), '0')
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
-    expect(recordReagentMovement).not.toHaveBeenCalled()
+    expect(rpcNamed(activeClient, 'record_reagent_movement')).toBeUndefined()
     expect(
       screen.getByText('Enter the quantity received, greater than zero.'),
     ).toBeTruthy()
@@ -325,10 +374,12 @@ describe('receive lot dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Receive' }))
 
     await waitFor(() =>
-      expect(recordReagentMovement).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ operation: 'receive', quantityDelta: 3 }),
-      ),
+      expect(
+        rpcNamed(activeClient, 'record_reagent_movement')?.args,
+      ).toMatchObject({
+        p_operation: 'receive',
+        p_quantity_delta: 3,
+      }),
     )
   })
 })
@@ -347,7 +398,7 @@ describe('replacement lot dialog', () => {
     await user.type(screen.getByLabelText(/Quantity/), '4')
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
-    expect(registerReplacementLot).not.toHaveBeenCalled()
+    expect(rpcNamed(activeClient, 'register_replacement_lot')).toBeUndefined()
     expect(screen.getByText('The expiry must be today or later.')).toBeTruthy()
     expect(screen.getByLabelText(/Expiry/).getAttribute('aria-invalid')).toBe(
       'true',
@@ -366,7 +417,7 @@ describe('replacement lot dialog', () => {
     await user.type(screen.getByLabelText(/Expiry/), '2099-01-01')
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
-    expect(registerReplacementLot).not.toHaveBeenCalled()
+    expect(rpcNamed(activeClient, 'register_replacement_lot')).toBeUndefined()
     expect(screen.getByText('Enter a quantity greater than zero.')).toBeTruthy()
   })
 
@@ -384,14 +435,13 @@ describe('replacement lot dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
     await waitFor(() =>
-      expect(registerReplacementLot).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          lot: 'LOT-B',
-          expiry: '2099-01-01',
-          quantity: 4,
-        }),
-      ),
+      expect(
+        rpcNamed(activeClient, 'register_replacement_lot')?.args,
+      ).toMatchObject({
+        p_lot: 'LOT-B',
+        p_expiry: '2099-01-01',
+        p_quantity: 4,
+      }),
     )
   })
 })
@@ -399,9 +449,6 @@ describe('replacement lot dialog', () => {
 describe('registering a first lot', () => {
   it('offers Register lot on an empty registry and creates the lot', async () => {
     fixtures.reagents = []
-    vi.mocked(createReagent).mockResolvedValue(
-      makeReagent({ id: 'mat-9', identifier: 'MAT-0009' }),
-    )
     const user = userEvent.setup()
     renderRoute()
 
@@ -417,13 +464,12 @@ describe('registering a first lot', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Register' }))
 
     await waitFor(() =>
-      expect(createReagent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          projectId: '00000000-0000-4000-8000-000000000321',
-          title: 'Sodium acetate',
-          properties: expect.objectContaining({ quantity: 250, unit: 'g' }),
-        }),
+      expect(rpcNamed(activeClient, 'create_model_record')?.args).toMatchObject(
+        {
+          p_project_id: PROJECT_ID,
+          p_title: 'Sodium acetate',
+          p_properties: expect.objectContaining({ quantity: 250, unit: 'g' }),
+        },
       ),
     )
   })
@@ -438,7 +484,7 @@ describe('registering a first lot', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Register' }))
 
-    expect(createReagent).not.toHaveBeenCalled()
+    expect(rpcNamed(activeClient, 'create_model_record')).toBeUndefined()
     expect(within(dialog).getByText('Enter the material name.')).toBeTruthy()
     expect(
       within(dialog).getByText('Enter a quantity greater than zero.'),
@@ -456,19 +502,14 @@ describe('?selected= across tabs', () => {
         status: 'quarantined',
       }),
     ]
-    search.value = { selected: 'mat-2' }
-    const calls: NavigateCall[] = []
-    navigate.fn = (options) => calls.push(options)
-    renderRoute()
+    initialSearch = { selected: 'mat-2' }
+    const router = renderRoute()
 
-    await waitFor(() => expect(calls).toHaveLength(1))
-
-    // SAFETY: the linked-lot move is the only navigate call this screen makes with a search up-date function, which is what the call above is recorded for.
-    const options = calls[0] as NavigateFunctionCall
-
-    expect(options.search({ selected: 'mat-2' })).toMatchObject({
-      tab: 'quarantine',
-      selected: 'mat-2',
-    })
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        tab: 'quarantine',
+        selected: 'mat-2',
+      }),
+    )
   })
 })

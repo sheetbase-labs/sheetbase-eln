@@ -244,12 +244,23 @@ function ChartDiagnostics({
     droppedPoints: number
   } | null
 }) {
+  const seen = new Map<string, number>()
+
+  const errors = (specCheck && !specCheck.ok ? specCheck.errors : [])
+    .slice(0, 5)
+    .map((message) => {
+      const count = seen.get(message) ?? 0
+      seen.set(message, count + 1)
+
+      return { key: count === 0 ? message : `${message}#${count}`, message }
+    })
+
   return (
     <div className="flex flex-col gap-1">
       {specCheck && !specCheck.ok ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
-          {specCheck.errors.slice(0, 5).map((message, i) => (
-            <li key={i} className="text-warning-text">
+          {errors.map(({ key, message }) => (
+            <li key={key} className="text-warning-text">
               {message}
             </li>
           ))}

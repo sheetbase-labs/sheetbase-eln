@@ -452,10 +452,19 @@ function RunPluginCheckButton({
 
   const run = useMutation({
     mutationFn: async () => {
+      const checks = conditions.filter(
+        (
+          condition,
+        ): condition is Extract<GateCondition, { kind: 'plugin_check' }> =>
+          condition.kind === 'plugin_check',
+      )
+
       const outcomes: string[] = []
 
-      for (const condition of conditions) {
-        if (condition.kind !== 'plugin_check') continue
+      const runNext = async (index: number): Promise<void> => {
+        const condition = checks.at(index)
+
+        if (!condition) return
 
         const outcome = await runPluginGateCheck({
           recordId,
@@ -466,7 +475,10 @@ function RunPluginCheckButton({
         })
 
         outcomes.push(outcome.status)
+        await runNext(index + 1)
       }
+
+      await runNext(0)
 
       return outcomes
     },

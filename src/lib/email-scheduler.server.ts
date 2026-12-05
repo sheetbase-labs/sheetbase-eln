@@ -68,9 +68,9 @@ export function startEmailScheduler(): void {
     }
   }
 
-  const onError = (error: unknown) => {
+  const onError = (cause: unknown) => {
     logger.warn('email sweep failed', {
-      error: error instanceof Error ? error.message : String(error),
+      error: cause instanceof Error ? cause.message : String(cause),
     })
   }
 

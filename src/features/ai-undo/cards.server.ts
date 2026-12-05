@@ -18,6 +18,7 @@ import {
   setRowSchema,
 } from './undo'
 import type { ChangeSetRow, UndoAction, UndoPreview } from './undo'
+import type { ToolArguments } from '../define.server'
 
 export type ChangesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -81,7 +82,7 @@ function summarise(preview: UndoPreview): string[] {
 export async function runChangesReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = recentChangesSchema.safeParse(args)
@@ -160,7 +161,7 @@ function changesFrom(preview: UndoPreview): ProposalChange[] {
 export async function buildChangesProposal(
   name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<ChangesOutcome> {
   if (name !== CHANGES_UNDO_TOOL) return { ok: false, message: 'Unknown tool.' }

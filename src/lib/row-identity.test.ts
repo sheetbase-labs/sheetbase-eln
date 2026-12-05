@@ -309,7 +309,7 @@ describe('stable row identity', () => {
     const inherited = {
       __proto__: { [sample]: 'α' },
       [timepoint]: 2,
-      get unrelated() {
+      get unrelated(): never {
         unrelatedReads++
         throw new Error('Unrelated scientific getter must not run.')
       },
@@ -346,7 +346,7 @@ describe('stable row identity', () => {
     const nativeKeys = {
       ['__proto__']: 'raw',
       constructor: false,
-      native: new Date('2024-02-29'),
+      native: new Date('2024-02-29').toISOString(),
     }
 
     expect(

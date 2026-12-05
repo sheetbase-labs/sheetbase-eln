@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
+import { z } from 'zod'
 
 import { getPool } from '#/db/pool.server'
 import { env } from '#/env.server'
@@ -324,7 +325,10 @@ export async function runBackup(
       ],
     )
   } catch (error) {
-    if ((error as { code?: string }).code === '23505') {
+    const code = z.object({ code: z.string().optional() }).safeParse(error)
+      .data?.code
+
+    if (code === '23505') {
       return { ok: false, reason: 'already_running' }
     }
 
@@ -419,17 +423,19 @@ export async function runBackup(
   }
 }
 
-function failureMessage(error: unknown): string {
-  const name = (error as { name?: string }).name
+function failureMessage<Failure>(error: Failure): string {
+  const name = z.object({ name: z.string().optional() }).safeParse(error)
+    .data?.name
 
   if (name === 'OversizeError') {
     return 'The workspace is larger than the backup limit.'
   }
 
-  const status =
-    // SAFETY: Only the service error's HTTP status is read, and only when it is a number.
-    (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-      ?.httpStatusCode
+  const status = z
+    .object({
+      $metadata: z.object({ httpStatusCode: z.number().optional() }).optional(),
+    })
+    .safeParse(error).data?.$metadata?.httpStatusCode
 
   if (error instanceof Error) {
     const described = describeTargetError(error, status)
@@ -437,7 +443,9 @@ function failureMessage(error: unknown): string {
     return described.replace(/\s+/g, ' ').slice(0, 300)
   }
 
-  return String(error).replace(/\s+/g, ' ').slice(0, 300)
+  const text = z.string().safeParse(error).data || JSON.stringify(error) || ''
+
+  return text.replace(/\s+/g, ' ').slice(0, 300)
 }
 
 const ALERT_REPEAT_MS = 24 * 60 * 60 * 1000

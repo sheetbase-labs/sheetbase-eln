@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { joinUrl, postProviderJson } from './http'
+import type { ProviderJson } from './http'
 import { AiProviderError } from './types'
 import type { ProviderDeps, ProviderProfile } from './types'
 
@@ -117,7 +118,7 @@ export function parseEmbeddingResponse(
   profile: ProviderProfile,
   texts: readonly string[],
 
-  json: unknown,
+  json: ProviderJson,
 ): EmbeddingResult {
   const payload = embeddingEnvelopeSchema.safeParse(json)
 

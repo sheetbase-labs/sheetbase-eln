@@ -12,7 +12,7 @@ interface ImportSearch extends CreateContextSearch {
 const IMPORT_SEARCH = z.object({ instrument: z.string().min(1).optional() })
 
 export const Route = createFileRoute('/import/')({
-  validateSearch: (search: Record<string, unknown>): ImportSearch => ({
+  validateSearch: (search): ImportSearch => ({
     ...parseCreateContext(search),
     instrument: IMPORT_SEARCH.catch({}).parse(search).instrument,
   }),

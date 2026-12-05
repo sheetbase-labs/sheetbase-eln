@@ -4,7 +4,7 @@ import {
   PROJECT_LIST_PAGE_SIZE,
   projectPageOffset,
 } from '#/components/projects/project-lists'
-import { getFileType } from '#/components/reui/file-type'
+import { getFileType } from '#/components/reui/file-type-data'
 import { t } from '#/copy'
 
 interface FileRecordWire {

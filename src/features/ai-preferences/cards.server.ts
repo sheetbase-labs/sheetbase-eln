@@ -20,6 +20,7 @@ import {
 } from './cards'
 import type { AiPreferenceAction, AiPreferenceProposeToolName } from './cards'
 import type { AiPreferenceRow } from './preferences.server'
+import type { ToolArguments } from '../define.server'
 
 export type AiPreferenceOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -128,7 +129,7 @@ async function managesAi(
 export async function buildAiPreferenceProposal(
   name: AiPreferenceProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<AiPreferenceOutcome> {
   const { client, workspaceId } = context

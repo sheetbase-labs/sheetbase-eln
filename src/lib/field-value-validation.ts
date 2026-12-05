@@ -60,10 +60,10 @@ export function fieldUnitSymbols(field: FieldDefinition): string[] {
   return field.quantity?.storageUnit ? [field.quantity.storageUnit] : []
 }
 
-export function fieldQuantityEntry(
+export function fieldQuantityEntry<Value>(
   field: FieldDefinition,
 
-  raw: unknown,
+  raw: Value,
 ): QuantityEntry | null {
   const [unit] = fieldUnitSymbols(field)
 
@@ -115,12 +115,11 @@ function stripUnitSuffix(trimmed: string, symbols: string[]): string {
   return trimmed
 }
 
-export function parseQuantityNumericValue(
+export function parseQuantityNumericValue<Value>(
   field: FieldDefinition,
 
-  raw: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- The uncoerced raw input is returned as it arrived (`raw` below); narrowing it would fabricate a value the caller did not supply.
-): unknown {
+  raw: Value,
+): Value | number | string {
   const numeric = scalarSchemas.decimal.safeParse(raw)
 
   if (numeric.success) return numeric.data
@@ -159,10 +158,10 @@ export function parseQuantityNumericValue(
   return raw
 }
 
-export function fieldScalarError(
+export function fieldScalarError<Value>(
   field: FieldDefinition,
 
-  value: unknown,
+  value: Value,
 ): string | null {
   switch (field.logicalType) {
     case 'category': {
@@ -292,10 +291,10 @@ export function fieldScalarError(
   }
 }
 
-function typedQuantityError(
+function typedQuantityError<Value>(
   field: FieldDefinition,
 
-  value: unknown,
+  value: Value,
 ): string | null | undefined {
   const entry = fieldQuantityEntry(field, value)
 
@@ -316,10 +315,10 @@ function outsideNumericRange(field: FieldDefinition, value: number): boolean {
   )
 }
 
-export function validateFieldValue(
+export function validateFieldValue<Value>(
   field: FieldDefinition,
 
-  value: unknown,
+  value: Value,
 ): string | null {
   if (value === null)
     return field.nullable || field.defaultValue !== null

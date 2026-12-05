@@ -13,6 +13,7 @@ import {
   createRunnerServer,
   environmentId,
   failureDetails,
+  isText,
   limitsOf,
   validateJob,
   validateRequirements,
@@ -243,7 +244,7 @@ export async function runDirectJob(job, image, _command, context = {}) {
 
     if (completed.code !== 0 || result.error)
       throw new RunnerError(
-        typeof result.error === 'string'
+        isText(result.error)
           ? result.error.slice(0, 2000)
           : 'Python execution failed.',
         422,

@@ -95,7 +95,9 @@ export function solveDilution(input: DilutionInput): CalcResult {
 
   if (!qs.every(valid)) return { ok: false, reason: 'invalid' }
 
+  // SAFETY: qs.every(valid) above has already rejected a missing or non-finite quantity for every read made here.
   const b = (k: DilutionTarget) => base(input[k] as Quantity)
+
   let baseValue: number
 
   switch (target) {

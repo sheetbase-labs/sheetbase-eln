@@ -438,31 +438,33 @@ async function writeFiles(
   columns: LakeColumn[],
   rows: unknown[][],
 ): Promise<LakeFileEntry[]> {
-  const files: LakeFileEntry[] = []
   const chunks: unknown[][][] = rows.length === 0 ? [[]] : []
 
   for (let i = 0; i < rows.length; i += LAKE_FILE_ROWS) {
     chunks.push(rows.slice(i, i + LAKE_FILE_ROWS))
   }
 
-  for (const chunk of chunks) {
-    const parquet = await writeLakeParquet(columns, chunk)
-    const name = `ducklake-${randomUUID()}.parquet`
-    await deps.storage.putStream(
-      lakeFileKey(workspaceId, tableName, name),
-      // SAFETY: `parquet.bytes` is a plain `Uint8Array` view of a Node buffer; a
+  const files = await Promise.all(
+    chunks.map(async (chunk) => {
+      const parquet = await writeLakeParquet(columns, chunk)
+      const name = `ducklake-${randomUUID()}.parquet`
 
-      new Blob([parquet.bytes as BlobPart]).stream(),
-      MAX_FILE_BYTES,
-    )
-    files.push({
-      path: name,
-      recordCount: parquet.recordCount,
-      fileSizeBytes: parquet.bytes.byteLength,
-      footerSize: parquet.footerSize,
-      stats: parquet.stats,
-    })
-  }
+      await deps.storage.putStream(
+        lakeFileKey(workspaceId, tableName, name),
+        // SAFETY: `parquet.bytes` is a plain `Uint8Array` view of a Node buffer; a
+        new Blob([parquet.bytes as BlobPart]).stream(),
+        MAX_FILE_BYTES,
+      )
+
+      return {
+        path: name,
+        recordCount: parquet.recordCount,
+        fileSizeBytes: parquet.bytes.byteLength,
+        footerSize: parquet.footerSize,
+        stats: parquet.stats,
+      }
+    }),
+  )
 
   return files
 }

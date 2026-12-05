@@ -5,6 +5,7 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 
 import { AGENTS_READ_TOOL } from './feature'
+import type { ToolArguments } from '../define.server'
 
 const AREAS = {
   agents:
@@ -100,7 +101,7 @@ export function isAgentsReadTool(name: string): boolean {
 export async function runAgentsReadTool(
   _name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = agentsReadSchema.safeParse(args)

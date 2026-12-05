@@ -1,5 +1,12 @@
 import { Pool } from 'pg'
-import type { PoolClient } from 'pg'
+import type {
+  PoolClient,
+  QueryConfig,
+  QueryConfigValues,
+  QueryResult,
+  QueryResultRow,
+  Submittable,
+} from 'pg'
 
 import { logger } from '#/lib/logger'
 
@@ -51,6 +58,14 @@ const SESSION_STATE =
 const TX_OPEN = /^\s*(begin|start\s+transaction)\b/i
 const TX_CLOSE = /^\s*(commit|rollback|end)\b/i
 
+type QueryCallback = (error: Error, result: QueryResult<QueryResultRow>) => void
+
+type QueryArguments = [
+  queryTextOrConfig: string | QueryConfig | Submittable,
+  valuesOrCallback?: QueryConfigValues<never[]> | QueryCallback,
+  callback?: QueryCallback,
+]
+
 export class PooledClient {
   private client: PoolClient | null = null
   private dirty = false
@@ -70,7 +85,7 @@ export class PooledClient {
 
   // SAFETY: The public query overloads constrain callers; the wrapper forwards
 
-  readonly query = ((...args: unknown[]) => {
+  readonly query = ((...args: QueryArguments) => {
     const client = this.client
 
     if (!client) return Promise.reject(new Error('Client is not connected'))
@@ -79,9 +94,7 @@ export class PooledClient {
     // SAFETY: Query overloads accept SQL strings or configs/Submittable
 
     const text =
-      typeof first === 'string'
-        ? first
-        : ((first as { text?: string } | undefined)?.text ?? '')
+      first instanceof Object ? ('text' in first ? first.text : '') : first
 
     if (SESSION_STATE.test(text) && !/set\s+local\b/i.test(text)) {
       this.dirty = true
@@ -90,9 +103,12 @@ export class PooledClient {
     if (TX_OPEN.test(text)) this.inTransaction = true
     else if (TX_CLOSE.test(text)) this.inTransaction = false
 
-    // SAFETY: The public PoolClient overloads constrain args, and forwarding
+    // SAFETY: The wrapper forwards the caller's own argument tuple to the same client, so PoolClient's overloads accept it unchanged.
+    const forward = client.query.bind(client) as (
+      ...forwarded: QueryArguments
+    ) => QueryResult<QueryResultRow> | void
 
-    return (client.query as (...a: unknown[]) => unknown)(...args)
+    return forward(...args)
   }) as PoolClient['query']
 
   async end(): Promise<void> {

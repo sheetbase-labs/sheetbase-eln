@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlockPreview } from './block-preview'
 import type { FrozenAnalysis } from '#/lib/analysis-block'
-import type { NotebookBlock } from '#/lib/notebook-data'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import { analysisDefinitionQueryKeys } from '#/lib/analysis-definitions-data'
 import type { AnalysisDefinitionWire } from '#/lib/analysis-definitions-data'
 import type { ResolvedDataset, fetchFrozenAnalysisRows } from '#/lib/chart-data'
@@ -47,7 +47,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function renderPreview(payload: NotebookBlock['payload']) {
+function renderPreview<Value>(payload: Value) {
   const parsed = analysisPayload.parse(payload)
 
   const client = new QueryClient({
@@ -92,7 +92,7 @@ function renderPreview(payload: NotebookBlock['payload']) {
             id: 'b1',
             recordId: 'r1',
             type: 'analysis',
-            payload,
+            payload: parseNotebookBlockPayload(payload),
             payloadSchemaVersion: 1,
             version: 1,
             order: 1,

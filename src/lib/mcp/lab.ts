@@ -122,8 +122,20 @@ interface ValidatedAction {
   args: z.output<ReturnType<typeof argumentSchema>>
 }
 
+function sendableArgs(
+  args: ValidatedAction['args'],
+): Record<string, z.core.util.JSONType> {
+  return z
+    .record(z.string(), z.json())
+    .parse(
+      Object.fromEntries(
+        Object.entries(args).filter(([, value]) => value !== undefined),
+      ),
+    )
+}
+
 async function checkLabAct(
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   scopes: readonly Scope[],
 ): Promise<ValidatedAction | Extract<LabActOutcome, { ok: false }>> {
   const parsed = labActSchema.safeParse(input)
@@ -163,7 +175,7 @@ async function checkLabAct(
 }
 
 export async function runLabAct(
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   scopes: readonly Scope[],
   client: DataClient,
 ): Promise<LabActOutcome> {
@@ -173,7 +185,10 @@ export async function runLabAct(
 
   const result = agentActionResult(
     checked.action,
-    await client.rpc<unknown>(checked.action, checked.args),
+    await client.rpc<z.core.util.JSONType>(
+      checked.action,
+      sendableArgs(checked.args),
+    ),
   )
 
   return { ok: true, action: checked.action, result }
@@ -188,7 +203,7 @@ export interface GuardedLabActContext {
 }
 
 export async function runGuardedLabAct(
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   context: GuardedLabActContext,
 ): Promise<LabActOutcome> {
   const checked = await checkLabAct(input, context.scopes)
@@ -201,7 +216,10 @@ export async function runGuardedLabAct(
     action === 'request_agent_action' ||
     action === 'finish_agent_action'
   ) {
-    const result = await context.client.rpc<unknown>(action, args)
+    const result = await context.client.rpc<z.core.util.JSONType>(
+      action,
+      sendableArgs(args),
+    )
 
     return { ok: true, action, result }
   }
@@ -236,7 +254,7 @@ export async function runGuardedLabAct(
   }>('request_agent_action', {
     p_workspace_id: context.workspaceId,
     p_action_key: action,
-    p_arguments: args,
+    p_arguments: sendableArgs(args),
     p_summary: `${rpc.summary}${summariseArguments(args)}`.slice(0, 500),
     p_provenance: {
       agentId: `mcp:${context.credentialId}`,
@@ -267,13 +285,16 @@ export async function runGuardedLabAct(
   try {
     const result = agentActionResult(
       action,
-      await context.client.rpc<unknown>(action, args),
+      await context.client.rpc<z.core.util.JSONType>(
+        action,
+        sendableArgs(args),
+      ),
     )
 
     await context.client.rpc('finish_agent_action', {
       p_request_id: request.id,
       p_ok: true,
-      p_result: result === undefined ? null : recordableResult(action, result),
+      p_result: recordableResult(action, result),
       p_error: null,
     })
 
@@ -300,15 +321,18 @@ const WAITING_MESSAGE =
   'This is waiting for a person to approve it in Sheetbase (it is in their Inbox). Nothing has changed yet. Check the request later with sheetbase.canonical.read on agent_action_requests.'
 
 export function summariseArguments(args: ValidatedAction['args']): string {
+  const scalar = z.union([z.string(), z.number(), z.boolean()])
+
   const parts = Object.entries(args)
     .filter(([, value]) => value !== null && value !== undefined)
     .slice(0, 6)
-    .map(
-      ([name, value]) =>
-        `${name.replace(/^p_/, '').replace(/_/g, ' ')} ${
-          typeof value === 'object' ? JSON.stringify(value) : String(value)
-        }`,
-    )
+    .map(([name, value]) => {
+      const text = scalar.safeParse(value)
+
+      return `${name.replace(/^p_/, '').replace(/_/g, ' ')} ${
+        text.success ? String(text.data) : JSON.stringify(value)
+      }`
+    })
 
   return parts.length > 0 ? ` (${parts.join(', ')})` : ''
 }

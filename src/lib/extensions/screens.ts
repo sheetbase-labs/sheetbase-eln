@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { isRecord } from './points'
+import type { ExtensionFields, ExtensionValue } from './points'
 
 export const SCREEN_TONES = [
   'neutral',
@@ -138,7 +139,7 @@ function text(
   path: string,
   name: string,
 
-  value: unknown,
+  value: ExtensionValue,
   max: number,
   min = 1,
 ): string | null {
@@ -168,10 +169,14 @@ function keys(
   return true
 }
 
+function readField(node: ExtensionFields, key: string): ExtensionValue {
+  return node[key]
+}
+
 function parseNode(
   walk: Walk,
 
-  inputNode: unknown,
+  inputNode: ExtensionValue,
   path: string,
   depth: number,
 ): ScreenNode | null {
@@ -395,7 +400,7 @@ function parseNode(
         .array(z.number())
         .min(2)
         .max(SCREEN_LIMITS.sparkline)
-        .safeParse(node.values)
+        .safeParse(readField(node, 'values'))
 
       if (!values.success)
         return walk.fail(at, `values are 2-${SCREEN_LIMITS.sparkline} numbers`)
@@ -703,7 +708,7 @@ function parseNode(
 function parseChildren(
   walk: Walk,
 
-  value: unknown,
+  value: ExtensionValue,
   path: string,
   depth: number,
 ): ScreenNode[] | null {
@@ -740,7 +745,7 @@ export function screenActions(node: ScreenNode): Set<string> {
 }
 
 export function parseScreenResult(
-  value: unknown,
+  value: ExtensionValue,
 ): { ok: true; result: ScreenResult } | { ok: false; errors: string[] } {
   const errors: string[] = []
 
@@ -808,7 +813,7 @@ export interface ActionResult {
 }
 
 export function parseActionResult(
-  value: unknown,
+  value: ExtensionValue,
 ): { ok: true; result: ActionResult } | { ok: false; errors: string[] } {
   const errors: string[] = []
 

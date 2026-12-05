@@ -25,7 +25,13 @@ import { fetchProjectFilesPage, toFileDisplayRows } from './-files-data'
 
 export const Route = createFileRoute('/projects/$projectId/files')({
   validateSearch: (search) => {
-    const page = parseProjectPage(search.page)
+    const value = z
+      .union([z.string(), z.number(), z.null()])
+      .optional()
+      .catch(undefined)
+      .parse(search.page)
+
+    const page = parseProjectPage(value)
 
     const view = z
       .enum(['folders', 'sheets'])

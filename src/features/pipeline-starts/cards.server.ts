@@ -19,6 +19,7 @@ import type {
   PipelineStartsAction,
   PipelineStartsProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
 export type StartRulesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -72,7 +73,7 @@ function lines(rules: StartRules): RuleLines {
 export async function buildStartRulesProposal(
   name: PipelineStartsProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<StartRulesOutcome> {
   const parsed = proposeStartRulesSchema.safeParse(args)

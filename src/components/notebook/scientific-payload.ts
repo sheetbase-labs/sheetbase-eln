@@ -79,7 +79,7 @@ export const chartSpec: z.ZodType<ChartSpec> = z.looseObject({
     facetRow: binding.nullish(),
     facetCol: binding.nullish(),
 
-    shape: binding.nullish(),
+    ['shape']: binding.nullish(),
     group: binding.nullish(),
     label: binding.nullish(),
   }),
@@ -131,7 +131,7 @@ export const chartSpec: z.ZodType<ChartSpec> = z.looseObject({
         lineWidth: z.number().optional(),
         pointSize: z.number().optional(),
 
-        shape: z.string().optional(),
+        ['shape']: z.string().optional(),
       }),
     ),
     legend: z

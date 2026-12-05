@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 import type { SheetbaseGridCellValue } from './sheetbase-grid'
@@ -91,13 +93,15 @@ export function benchInputText(
 
   if (value instanceof Date) return value.toISOString()
 
-  if (typeof value === 'number') {
-    const size = Math.abs(value)
+  const number = z.number().safeParse(value)
+
+  if (number.success) {
+    const size = Math.abs(number.data)
 
     return size !== 0 && (size >= 1e7 || size < 1e-4)
-      ? value.toExponential().replace('e+', 'e')
-      : String(value)
+      ? number.data.toExponential().replace('e+', 'e')
+      : String(number.data)
   }
 
-  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return value instanceof Object ? JSON.stringify(value) : String(value)
 }

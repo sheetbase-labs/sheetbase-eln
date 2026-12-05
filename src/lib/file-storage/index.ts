@@ -211,9 +211,11 @@ export class ChainedObjectStorage implements ObjectStorage {
   async delete(storageKey: string): Promise<void> {
     await this.primary.delete(storageKey)
 
-    for (const fallback of this.fallbacks) {
-      await fallback.delete(storageKey).catch(() => undefined)
-    }
+    await Promise.all(
+      this.fallbacks.map((fallback) =>
+        fallback.delete(storageKey).catch(() => undefined),
+      ),
+    )
   }
 }
 

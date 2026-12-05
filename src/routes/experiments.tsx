@@ -157,7 +157,7 @@ const tabEmptyTitle: Record<Tab, string> = {
 }
 
 export const Route = createFileRoute('/experiments')({
-  validateSearch: (search: Record<string, unknown>): ExperimentsSearch => ({
+  validateSearch: (search): ExperimentsSearch => ({
     tab: experimentsTabParam.safeParse(search.tab).data,
     q: experimentsSearchText.safeParse(search.q).data,
     project: experimentsProjectParam.safeParse(search.project).data,

@@ -48,11 +48,14 @@ const jsonObjectSchema = z.record(z.string(), z.json())
 
 const textSchema = z.coerce.string()
 
-function isJsonObject(value: unknown): value is JsonObject {
+function isJsonObject(value: JsonValue): value is JsonObject {
   return jsonObjectSchema.safeParse(value).success
 }
 
-export function agentActionResult(action: string, result: unknown): unknown {
+export function agentActionResult(
+  action: string,
+  result: JsonValue,
+): JsonValue {
   if (action === 'create_webhook_subscription' && isJsonObject(result)) {
     const { signing_secret: _secret, ...rest } = result
 
@@ -314,14 +317,14 @@ export interface AgentActionRequestRow {
   workspace_id: string
   action_key: string
 
-  arguments: Record<string, unknown>
+  arguments: JsonObject
   summary: string
   level: AgentActionLevel
   status: AgentActionRequestStatus
   requested_by_user_id: string | null
   requested_by_credential_id: string | null
 
-  provenance: Record<string, unknown>
+  provenance: JsonObject
   idempotency_key: string
   decided_by_user_id: string | null
   decided_at: string | null
@@ -398,13 +401,13 @@ const shownArgumentSchema = z.union([z.string(), z.number(), z.boolean()])
 export function describeAgentAction(
   actionKey: string,
 
-  args: Record<string, unknown>,
+  args: JsonObject,
 ): string {
   const entry = agentActionByKey(actionKey)
   const label = entry?.label ?? actionKey.replace(/_/g, ' ')
 
   const parts = Object.entries(args)
-    .filter(([, value]) => value !== null && value !== undefined)
+    .filter(([, value]) => value !== null)
     .map(([name, value]) => {
       const scalar = shownArgumentSchema.safeParse(value)
       const shown = scalar.success ? String(scalar.data) : JSON.stringify(value)
@@ -419,9 +422,7 @@ export function isExtensionActionKey(key: string): boolean {
   return key.startsWith('plugin.')
 }
 
-async function runExtensionRequest(
-  args: Record<string, unknown>,
-): Promise<JsonValue> {
+async function runExtensionRequest(args: JsonObject): Promise<JsonValue> {
   const { runPluginOperation } = await import('#/lib/extensions/run-client')
 
   const answer = await runPluginOperation<{ output?: JsonValue }>(
@@ -470,7 +471,7 @@ const SECRET_RESULT_KEYS = new Map<string, readonly string[]>([
   ['reissue_invitation', ['token']],
 ])
 
-export function recordableResult(action: string, result: unknown): unknown {
+export function recordableResult(action: string, result: JsonValue): JsonValue {
   const keys = SECRET_RESULT_KEYS.get(action)
 
   if (!keys || !isJsonObject(result)) return result
@@ -485,15 +486,20 @@ export async function runApprovedAgentAction(
   client: Pick<DataClient, 'rpc'>,
   request: Pick<AgentActionRequestRow, 'id' | 'action_key' | 'arguments'>,
 ): Promise<AgentActionRequestRow> {
-  let result: unknown = null
+  let result: JsonValue = null
 
   try {
-    result = isExtensionActionKey(request.action_key)
+    const answer = isExtensionActionKey(request.action_key)
       ? await runExtensionRequest(request.arguments)
-      : agentActionResult(
+      : await client.rpc<JsonValue | undefined>(
           request.action_key,
-          await client.rpc(request.action_key, request.arguments),
+          request.arguments,
         )
+
+    result =
+      answer === undefined
+        ? null
+        : agentActionResult(request.action_key, answer)
   } catch (error) {
     return client.rpc<AgentActionRequestRow>('finish_agent_action', {
       p_request_id: request.id,
@@ -506,10 +512,7 @@ export async function runApprovedAgentAction(
   return client.rpc<AgentActionRequestRow>('finish_agent_action', {
     p_request_id: request.id,
     p_ok: true,
-    p_result:
-      result === undefined
-        ? null
-        : recordableResult(request.action_key, result),
+    p_result: recordableResult(request.action_key, result),
     p_error: null,
   })
 }

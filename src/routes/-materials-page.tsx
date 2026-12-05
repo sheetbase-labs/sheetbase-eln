@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 
 import { Outlet, getRouteApi, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import type { DataClient } from '#/lib/data-client'
 
 import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { reagentPath } from '#/lib/navigation'
@@ -37,19 +38,35 @@ export type { MaterialTab } from './-materials-page-model'
 
 const Route = getRouteApi('/materials')
 
-export function MaterialsRoute() {
+export function MaterialsRoute({
+  client,
+  projects,
+}: {
+  client?: DataClient
+  projects?: Map<string, string>
+} = {}) {
   const isIndex = useRouterState({
     select: (state) => state.location.pathname === '/materials',
   })
 
-  return isIndex ? <MaterialsList /> : <Outlet />
+  return isIndex ? (
+    <MaterialsList client={client} projects={projects} />
+  ) : (
+    <Outlet />
+  )
 }
 
-function MaterialsList() {
+function MaterialsList({
+  client,
+  projects,
+}: {
+  client?: DataClient
+  projects?: Map<string, string>
+}) {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const queryClient = useQueryClient()
-  const reads = useMaterialsReads(search.tab)
+  const reads = useMaterialsReads(search.tab, client)
 
   const tab = materialsTab({
     requested: search.tab,
@@ -72,7 +89,7 @@ function MaterialsList() {
     (row) => row.name,
   )
 
-  const lotReads = useMaterialLotReads(model.sel)
+  const lotReads = useMaterialLotReads(model.sel, client)
 
   useEffect(() => {
     if (!search.new) return
@@ -101,6 +118,7 @@ function MaterialsList() {
 
   const actions = useMaterialLotActions({
     sel: model.sel,
+    client,
     queryClient,
     closeQuarantine: dialogs.closeQuarantine,
     closeReplacement: () => dialogs.setReplacementOpen(false),
@@ -197,7 +215,7 @@ function MaterialsList() {
       <MaterialsDialogs
         sel={model.sel}
         lots={model.rows.filter((row) => !row.tabs.includes('archived'))}
-        projects={reads.projects.data ?? new Map()}
+        projects={projects ?? reads.projects.data ?? new Map()}
         reorderOpen={dialogs.reorderOpen}
         onReorderOpenChange={dialogs.setReorderOpen}
         receiveOpen={dialogs.receiveOpen}

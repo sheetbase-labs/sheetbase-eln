@@ -2,6 +2,7 @@ import type { DataClient } from './data-client'
 import { DataClientError } from './data-client'
 import type { DatasetSchemaFieldInput } from './dataset-schema-definition-rpc'
 import { fieldWire } from './dataset-schema-definition-rpc'
+import type { z } from 'zod'
 
 export type EvolutionClass = 'compatible' | 'migration-requiring' | 'breaking'
 
@@ -58,7 +59,7 @@ export async function previewModelFieldEvolution(
     definitionId: string
     action: 'update' | 'retire'
 
-    patch?: Record<string, unknown>
+    patch?: Record<string, z.core.util.JSONType>
   },
 ): Promise<EvolutionPreview> {
   return client.rpc('preview_model_field_evolution', {
@@ -74,7 +75,7 @@ export async function applyModelFieldEvolution(
     definitionId: string
     action: 'update' | 'retire'
 
-    patch?: Record<string, unknown>
+    patch?: Record<string, z.core.util.JSONType>
     confirm?: boolean
   },
 ): Promise<EvolutionResult> {
@@ -224,7 +225,7 @@ export function applyColumnPromotion(
   })
 }
 
-export function describeColumnPromotionError(error: unknown): string {
+export function describeColumnPromotionError<Cause>(error: Cause): string {
   if (!(error instanceof DataClientError))
     return 'Could not request the promotion. Try again.'
 

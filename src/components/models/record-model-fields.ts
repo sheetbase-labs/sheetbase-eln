@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
 
 export type ModelVersionField = RecordModelVersionDefinition['fields'][number]
@@ -52,9 +54,9 @@ export function fieldTypeLabel(field: ModelVersionField): string {
 }
 
 export function fieldUnit(field: ModelVersionField): string | null {
-  const unit = field.unit
+  const unit = z.string().safeParse(field.unit).data
 
-  if (typeof unit === 'string' && unit) return unit
+  if (unit) return unit
   const stored = field.quantity?.storageUnit
 
   return stored || null

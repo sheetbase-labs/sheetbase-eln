@@ -266,6 +266,6 @@ export function openBreaches(points: readonly QcPointRow[]): QcPointRow[] {
   )
 }
 
-export function qcMessage(error: unknown): string {
+export function qcMessage<Cause>(error: Cause): string {
   return error instanceof Error ? error.message : String(error)
 }

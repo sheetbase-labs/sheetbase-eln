@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { createDataClient } from '../data-client'
 import type { ExtensionWire } from './client'
 import { parseExtensionManifest } from './manifest'
+import { buildPluginPackage } from './package'
 import type { HostBridge } from './operation-host.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
 import { handleExtensionRun } from './run-route.server'
@@ -23,29 +24,45 @@ vi.hoisted(() => {
   process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
 })
 
-vi.mock('./runtime.server', async () => ({
-  ExtensionRunError: class extends Error {},
-  invokeExtension: invoke,
-  openCallable: async () => ({
-    callable: { declaration: { access: 'write' } },
+const pkg = buildPluginPackage({
+  'plugin.json': JSON.stringify({
+    id: 'acme.chemistry',
+    name: 'Chemistry',
+    version: '1.0.0',
+    description: 'Chemistry operations.',
+    author: 'Acme',
+    provides: {
+      operations: [
+        {
+          id: 'add-lot',
+          title: 'Add lot',
+          description: 'Adds a lot.',
+          access: 'write',
+          inputs: [{ name: 'compound_id', type: 'text', required: true }],
+          outputs: [],
+          run: 'ops:add_lot',
+        },
+      ],
+    },
   }),
-  pluginLimits: async () => ({
-    callsPerMinute: null,
-    dataMb: 10,
-    rows: 1000,
-  }),
-  runExtensionAnalysis: vi.fn(),
-  runExtensionHook: vi.fn(),
-  defaultDeps: () => ({}),
-}))
+  'python/ops.py': 'def add_lot(input):\n    return {}\n',
+})
 
 const runtime: ExtensionRuntimeDeps = {
-  loadInstall: async () => null,
-  loadPackage: async () => null,
+  loadInstall: async () => ({
+    id: 'ext-1',
+    key: 'chemistry',
+    name: 'Chemistry',
+    status: 'enabled',
+    manifest: structuredClone(pkg.manifest),
+    disabledPoints: [],
+  }),
+  loadPackage: async () => pkg.files,
   listRuntime: async () => [],
   executePython: async () => {
     throw new Error('The plugin run is replaced in this harness.')
   },
+  invoke,
   audit: async () => undefined,
   now: () => 0,
 }

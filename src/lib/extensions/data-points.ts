@@ -13,6 +13,8 @@ import {
 } from './points'
 import type {
   ExtensionField,
+  ExtensionFields,
+  ExtensionValue,
   ExtensionRunner,
   ExtensionRunnerPoint,
 } from './points'
@@ -236,7 +238,7 @@ export interface ExtensionBarcodeFormatDeclaration {
   title: string
   description: string
 
-  shape: BarcodeDimension
+  dimension: BarcodeDimension
 
   runner: ExtensionRunner
 
@@ -286,7 +288,7 @@ export const EXTENSION_MIME_RE =
 function columns(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionResultColumn[] | null {
   if (
@@ -329,7 +331,7 @@ function strings(
   where: string,
   label: string,
 
-  value: unknown,
+  value: ExtensionValue,
   pattern: RegExp,
   errors: string[],
   hint: string,
@@ -360,7 +362,7 @@ function strings(
 function encoding(
   where: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionEncoding | null {
   if (value !== 'text' && value !== 'base64') {
@@ -385,7 +387,7 @@ function labelled<T extends ExtensionTableInput>(
   where: string,
   label: string,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
   schema: z.ZodType<T>,
   max: number,
@@ -422,11 +424,11 @@ type Parsed<T> = T[] | null
 function each<T>(
   point: ExtensionRunnerPoint,
 
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
   descriptionRequired: boolean,
   build: (
-    entry: Record<string, unknown>,
+    entry: ExtensionFields,
     where: string,
     identity: Pick<
       ExtensionCalculatorDeclaration,
@@ -459,7 +461,7 @@ function each<T>(
 }
 
 export function parsePipelineSteps(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPipelineStepDeclaration> {
   return each<ExtensionPipelineStepDeclaration>(
@@ -514,7 +516,7 @@ export function parsePipelineSteps(
 }
 
 export function parseCalculators(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionCalculatorDeclaration> {
   return each<ExtensionCalculatorDeclaration>(
@@ -541,7 +543,7 @@ export function parseCalculators(
 }
 
 export function parseChecks(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionCheckDeclaration> {
   return each<ExtensionCheckDeclaration>(
@@ -579,7 +581,7 @@ export function parseChecks(
 }
 
 export function parseSearchProviders(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionSearchProviderDeclaration> {
   return each<ExtensionSearchProviderDeclaration>(
@@ -621,7 +623,7 @@ export function parseSearchProviders(
 }
 
 function connectorBuilder(
-  entry: Record<string, unknown>,
+  entry: ExtensionFields,
   where: string,
   errors: string[],
   identity: Pick<ExtensionConnectorDeclaration, 'id' | 'title' | 'description'>,
@@ -661,7 +663,7 @@ function connectorBuilder(
 }
 
 export function parseConnectors(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionConnectorDeclaration> {
   return each<ExtensionConnectorDeclaration>(
@@ -675,7 +677,7 @@ export function parseConnectors(
 }
 
 export function parsePublishers(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPublisherDeclaration> {
   return each<ExtensionPublisherDeclaration>(
@@ -702,7 +704,7 @@ export function parsePublishers(
 }
 
 export function parseNotificationChannels(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionNotificationChannelDeclaration> {
   return each<ExtensionNotificationChannelDeclaration>(
@@ -773,7 +775,7 @@ export function parseNotificationChannels(
 }
 
 export function parseImporters(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionImporterDeclaration> {
   return each<ExtensionImporterDeclaration>(
@@ -802,7 +804,7 @@ export function parseImporters(
 }
 
 export function parseExporters(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionExporterDeclaration> {
   return each<ExtensionExporterDeclaration>(
@@ -856,7 +858,7 @@ export function parseExporters(
 }
 
 export function parsePreviews(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPreviewDeclaration> {
   return each<ExtensionPreviewDeclaration>(
@@ -885,7 +887,7 @@ export function parsePreviews(
 }
 
 export function parseSamenessKeys(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionSamenessKeyDeclaration> {
   return each<ExtensionSamenessKeyDeclaration>(
@@ -911,7 +913,7 @@ export function parseSamenessKeys(
 }
 
 export function parseEventHooks(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionEventHookDeclaration> {
   return each<ExtensionEventHookDeclaration>(
@@ -971,7 +973,7 @@ function unique(
   where: string,
   label: string,
 
-  value: unknown,
+  value: ExtensionValue,
   pattern: RegExp,
   errors: string[],
   hint: string,
@@ -995,7 +997,7 @@ function unique(
 }
 
 export function parseRecordHooks(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionRecordHookDeclaration> {
   return each<ExtensionRecordHookDeclaration>(
@@ -1096,7 +1098,7 @@ export const LABEL_KINDS = ['sample', 'material', 'record'] as const
 export const MAX_RECOGNISE_TEXTS = 5
 
 export function parseInstrumentParsers(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionInstrumentParserDeclaration> {
   return each<ExtensionInstrumentParserDeclaration>(
@@ -1164,7 +1166,7 @@ export function parseInstrumentParsers(
 }
 
 export function parseLabelFormats(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionLabelFormatDeclaration> {
   return each<ExtensionLabelFormatDeclaration>(
@@ -1192,7 +1194,7 @@ export function parseLabelFormats(
 }
 
 export function parseBarcodeFormats(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionBarcodeFormatDeclaration> {
   return each<ExtensionBarcodeFormatDeclaration>(
@@ -1221,7 +1223,7 @@ export function parseBarcodeFormats(
       const declaration: ExtensionBarcodeFormatDeclaration = {
         ...identity,
 
-        shape: dimension.data,
+        dimension: dimension.data,
         runner: run,
       }
 
@@ -1233,7 +1235,7 @@ export function parseBarcodeFormats(
 }
 
 export function parseStorageRules(
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionStorageRuleDeclaration> {
   return each<ExtensionStorageRuleDeclaration>(

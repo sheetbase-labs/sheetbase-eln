@@ -72,6 +72,40 @@ export interface DatasetCommitRow {
   plannedKey?: string
 }
 
+interface DatasetCommitRowPayload {
+  operation: DatasetCommitRow['operation']
+  rowId: string
+  values: DatasetRowValues
+  expectedRevision?: number
+  reason?: string
+  plannedKey?: string
+}
+
+const datasetCommitRowsSchema = z.array(z.json())
+
+function datasetCommitRowsPayload(
+  rows: DatasetCommitRow[],
+): z.core.util.JSONType[] {
+  return datasetCommitRowsSchema.parse(
+    rows.map((row) => {
+      const payload: DatasetCommitRowPayload = {
+        operation: row.operation,
+        rowId: row.rowId,
+        values: row.values,
+      }
+
+      if (row.expectedRevision !== undefined)
+        payload.expectedRevision = row.expectedRevision
+
+      if (row.reason !== undefined) payload.reason = row.reason
+
+      if (row.plannedKey !== undefined) payload.plannedKey = row.plannedKey
+
+      return payload
+    }),
+  )
+}
+
 export interface DatasetCommitResult {
   ok: boolean
   datasetId?: string
@@ -233,7 +267,7 @@ export async function validateDatasetRowBatch(
   return client.rpc('validate_dataset_row_batch', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
   })
 }
 
@@ -249,7 +283,7 @@ export async function commitDatasetRowBatch(
   return client.rpc('commit_dataset_row_batch', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
     p_idempotency_key: input.idempotencyKey,
   })
 }
@@ -266,7 +300,7 @@ export async function commitDatasetRowBatchAtomic(
   return client.rpc('commit_dataset_row_batch_atomic', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
     p_idempotency_key: input.idempotencyKey,
   })
 }

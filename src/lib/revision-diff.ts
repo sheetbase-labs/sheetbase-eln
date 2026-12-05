@@ -30,7 +30,9 @@ export type RevisionChangeArea =
   | 'formulas'
   | 'files'
 
-type RevisionEntity = Record<string, unknown>
+const revisionEntitySchema = z.record(z.string(), z.unknown())
+
+type RevisionEntity = z.infer<typeof revisionEntitySchema>
 
 export interface CanonicalRevisionEntity extends RevisionEntity {
   id: string
@@ -124,11 +126,23 @@ const TECHNICAL_FIELDS = new Set([
 const MISSING = Symbol('missing revision value')
 
 function isEntity(value: RevisionChange['before']): value is RevisionEntity {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return revisionEntitySchema.safeParse(value).success
+}
+
+const stringifiableInput = z.custom<{ toString: () => string }>(
+  (value) => value instanceof Object,
+)
+
+function coercedIdentity<Value>(value: Value): string | null {
+  const parsed = z
+    .union([z.string(), z.number(), z.boolean(), stringifiableInput])
+    .safeParse(value)
+
+  return parsed.success ? String(parsed.data) : null
 }
 
 function stableIdentity(value: RevisionEntity): string | null {
-  return typeof value.id === 'string' ? value.id : null
+  return z.string().safeParse(value.id).data ?? null
 }
 
 function exactEqual(
@@ -179,9 +193,9 @@ function displayName(entity: RevisionEntity, fallback: string): string {
     'identifier',
     'formula_text',
   ]) {
-    if (typeof entity[key] === 'string' && entity[key]) {
-      return String(entity[key])
-    }
+    const text = z.string().safeParse(entity[key]).data
+
+    if (text) return text
   }
 
   return fallback
@@ -283,7 +297,9 @@ function byIdentity(items: RevisionEntity[]): Map<string, RevisionEntity> {
 
 function orderValue(entity: RevisionEntity, fallback: number): number {
   for (const key of ['order', 'displayOrder', 'display_order']) {
-    if (typeof entity[key] === 'number') return entity[key]
+    const order = z.number().safeParse(entity[key]).data
+
+    if (order !== undefined) return order
   }
 
   return fallback
@@ -388,7 +404,7 @@ function compareEntityCollection({
 }
 
 function blockArea(type: RevisionEntity['type']): RevisionChangeArea {
-  const value = String(type ?? '').toLowerCase()
+  const value = (z.string().safeParse(type).data ?? '').toLowerCase()
 
   if (value.includes('checklist')) return 'checklists'
 
@@ -403,8 +419,7 @@ function richTextValue(payload: RevisionEntity): string | null {
   function nodeText(node: RevisionEntity['content']): string {
     if (!isEntity(node)) return ''
 
-    if (node.type === 'text')
-      return typeof node.text === 'string' ? node.text : ''
+    if (node.type === 'text') return z.string().safeParse(node.text).data ?? ''
 
     if (!Array.isArray(node.content)) return ''
 
@@ -431,11 +446,13 @@ function checklistItems(items: RevisionEntity[]): Map<string, RevisionEntity> {
 
       if (id) return [`id:${id}`, item]
 
-      if (typeof item.text === 'string') {
-        const occurrence = occurrences.get(item.text) ?? 0
-        occurrences.set(item.text, occurrence + 1)
+      const text = z.string().safeParse(item.text).data
 
-        return [`text:${item.text}:${occurrence}`, item]
+      if (text) {
+        const occurrence = occurrences.get(text) ?? 0
+        occurrences.set(text, occurrence + 1)
+
+        return [`text:${text}:${occurrence}`, item]
       }
 
       return [`index:${index}`, item]
@@ -617,14 +634,16 @@ function tableColumnName(column: RevisionEntity, id: string): string {
 
 function tableColumnKey(column: RevisionEntity): string | null {
   for (const key of ['apiName', 'api_name', 'field_name', 'name']) {
-    if (typeof column[key] === 'string') return column[key]
+    const name = z.string().safeParse(column[key]).data
+
+    if (name) return name
   }
 
   return null
 }
 
 function tableColumnUnit(column: RevisionEntity): string | undefined {
-  return typeof column.unit === 'string' ? column.unit : undefined
+  return z.string().safeParse(column.unit).data
 }
 
 function compareTables(
@@ -908,20 +927,19 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
       Array.isArray(grid.rows) &&
       grid.columns
     ) {
-      const rowKeys = grid.rowKeys
+      const rowKeys = z.array(z.string()).safeParse(grid.rowKeys)
       const rows = grid.rows
 
-      if (
-        rowKeys.length !== rows.length ||
-        rowKeys.some((key) => typeof key !== 'string')
-      ) {
+      if (!rowKeys.success || rowKeys.data.length !== rows.length) {
         throw new Error(
           'Frozen Sheet row identities do not match composed rows',
         )
       }
 
       const columns = grid.columns.map((column) => {
-        if (typeof column.id !== 'string')
+        const columnId = z.string().safeParse(column.id).data
+
+        if (!columnId)
           throw new Error('Frozen Sheet column identity is missing')
         const field = isEntity(column.field) ? column.field : column
         const quantity = isEntity(field.quantity) ? field.quantity : {}
@@ -929,8 +947,8 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
         return {
           ...field,
           ...column,
-          id: column.id,
-          field_name: column.id,
+          id: columnId,
+          field_name: columnId,
           unit: quantity.storageUnit,
         }
       })
@@ -950,7 +968,7 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
             ...Object.fromEntries(
               columns.map((column, position) => [column.id, cells[position]]),
             ),
-            id: rowKeys[index],
+            id: rowKeys.data[index],
           }
         }),
       }
@@ -1004,13 +1022,13 @@ export function diffRevisionEnvelopes(
 
   const unavailableSheetComparisons = [
     ...new Set(
-      [...(before.sheetEvidence ?? []), ...(after.sheetEvidence ?? [])]
-        .filter(
-          (sheet) =>
-            Array.isArray(sheet.composedGrid?.rows) &&
-            !Array.isArray(sheet.composedGrid.rowKeys),
-        )
-        .map((sheet) => sheet.blockId),
+      [...(before.sheetEvidence ?? []), ...(after.sheetEvidence ?? [])].flatMap(
+        (sheet) =>
+          Array.isArray(sheet.composedGrid?.rows) &&
+          !Array.isArray(sheet.composedGrid.rowKeys)
+            ? [sheet.blockId]
+            : [],
+      ),
     ),
   ]
 
@@ -1019,7 +1037,10 @@ export function diffRevisionEnvelopes(
   compareValue({
     area: 'metadata',
 
-    identity: String(after.record.id ?? before.record.id ?? 'record'),
+    identity:
+      coercedIdentity(after.record.id) ??
+      coercedIdentity(before.record.id) ??
+      'record',
     label: 'Record metadata',
     path: [],
     before: before.record,

@@ -691,24 +691,30 @@ function BoardCardView({
 
   return (
     <div
-      ref={setNodeRef}
-      data-testid="board-card"
-      data-record-id={card.id}
       className={cn(
         'group/card relative rounded-md',
-        canMove && 'cursor-grab touch-manipulation active:cursor-grabbing',
         isDragging && 'opacity-40',
       )}
-
-      onClick={(event) => onOpen(card, event)}
-      {...attributes}
-      tabIndex={0}
-      {...(canMove ? listeners : { onKeyDown: openOnEnter })}
-      aria-roledescription={
-        canMove ? t('features.recordBoard.card.dragHint') : undefined
-      }
     >
-      <CardFace card={card} linkKind={linkKind} pending={pending} />
+      <button
+        ref={setNodeRef}
+        type="button"
+        data-testid="board-card"
+        data-record-id={card.id}
+        className={cn(
+          'w-full rounded-md border-0 bg-transparent p-0 text-left',
+          canMove && 'cursor-grab touch-manipulation active:cursor-grabbing',
+        )}
+        onClick={(event) => onOpen(card, event)}
+        {...attributes}
+        aria-label={card.title}
+        {...(canMove ? listeners : { onKeyDown: openOnEnter })}
+        aria-roledescription={
+          canMove ? t('features.recordBoard.card.dragHint') : undefined
+        }
+      >
+        <CardFace card={card} linkKind={linkKind} pending={pending} />
+      </button>
       {canMove ? (
         <span
           className="absolute bottom-1 right-1 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-md:opacity-100"

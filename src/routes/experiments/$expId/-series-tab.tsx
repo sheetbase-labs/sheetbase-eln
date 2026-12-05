@@ -73,9 +73,9 @@ const experimentSearch = recordSearch(['Experiment'])
 
 type Job = () => Promise<void>
 
-function errorText(error: unknown): string {
-  return error instanceof Error
-    ? error.message
+function errorText(cause: unknown): string {
+  return cause instanceof Error
+    ? cause.message
     : t('projects.series.tab.failed')
 }
 

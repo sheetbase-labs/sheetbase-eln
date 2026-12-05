@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { ExperimentOverview } from '#/components/overview/overview-view'
 import type { OverviewExperimentRecord } from '#/components/overview/overview-view'
+import type { ReadinessBlock } from '#/components/overview/readiness'
 import { auditVerificationKeys } from '#/lib/audit-verification-status'
 import type { SignatureWire } from '#/lib/signatures'
 import { screenQueryClient, screenRoutes } from './screen-stories'
@@ -40,7 +41,7 @@ const heading = (text: string) => ({
   ],
 })
 
-const BLOCKS = [
+const BLOCKS: ReadinessBlock[] = [
   {
     id: 'b-objective',
     type: 'rich_text',

@@ -52,7 +52,11 @@ export const Route = createFileRoute('/materials/$lotId')({
   component: LotPage,
 })
 
-function LotPage() {
+export function LotPage({
+  resolveUserNames,
+}: {
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+} = {}) {
   const { lotId } = Route.useParams()
   const queryClient = useQueryClient()
   const [useOpen, setUseOpen] = useState(false)
@@ -76,14 +80,18 @@ function LotPage() {
     useStock,
     hold,
     replacement,
-  } = useLotPageData(lotId, {
-    onStockUsed: () => setUseOpen(false),
-    onLotHeld: () => {
-      setQuarantineOpen(false)
-      setQuarantineReason('')
+  } = useLotPageData(
+    lotId,
+    {
+      onStockUsed: () => setUseOpen(false),
+      onLotHeld: () => {
+        setQuarantineOpen(false)
+        setQuarantineReason('')
+      },
+      onReplacementRegistered: () => setReplacementOpen(false),
     },
-    onReplacementRegistered: () => setReplacementOpen(false),
-  })
+    { resolveUserNames },
+  )
 
   const canEdit = useHasCapability('record.create')
   const safety = useMaterialSafety(lotId)

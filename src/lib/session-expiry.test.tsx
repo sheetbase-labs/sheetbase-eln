@@ -5,7 +5,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { SessionExpiredBanner } from '#/components/shell/session-expired-banner'
 import { createDataClient } from './data-client'
@@ -14,15 +14,6 @@ import {
   signInHrefFor,
   useSessionExpired,
 } from './session-expiry'
-
-vi.mock('#/components/live/live-event-provider', () => ({
-  useLiveStatus: () => ({
-    status: 'offline',
-    lastAppliedSeq: 0,
-    workspaceId: null,
-    lastResetReason: null,
-  }),
-}))
 
 afterEach(() => {
   cleanup()

@@ -495,7 +495,7 @@ async function pickForm(
 function parse<T extends z.ZodType>(
   schema: T,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
 
@@ -599,7 +599,7 @@ async function resolveStoragePlace(
 export async function buildBenchProposal(
   name: BenchProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<BenchProposalOutcome> {
   const { client, workspaceId } = context

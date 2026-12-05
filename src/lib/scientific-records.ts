@@ -44,9 +44,9 @@ export interface RecordFieldDefinitionWire {
   nullable: boolean
   default_value: unknown
 
-  unit: Record<string, unknown> | null
+  unit: Record<string, z.core.util.JSONType> | null
 
-  validation: Record<string, unknown>
+  validation: Record<string, z.core.util.JSONType>
   lifecycle: string
   created_at: string
   updated_at: string
@@ -64,9 +64,9 @@ export interface RecordFieldDefinition {
   nullable: boolean
   defaultValue: unknown
 
-  unit: Record<string, unknown> | null
+  unit: Record<string, z.core.util.JSONType> | null
 
-  validation: Record<string, unknown>
+  validation: Record<string, z.core.util.JSONType>
   lifecycle: 'active' | 'retired'
 }
 
@@ -125,7 +125,7 @@ export interface PropertyValidationError {
 export function validateProperties(
   kind: ScientificRecordKind,
 
-  properties: Record<string, unknown>,
+  properties: NotebookRecord['properties'],
   definitions: RecordFieldDefinition[],
 ): PropertyValidationError[] {
   const errors: PropertyValidationError[] = []
@@ -169,10 +169,10 @@ const TIMESTAMP_VALUE = z
   .string()
   .refine((candidate) => !Number.isNaN(Date.parse(candidate)))
 
-function checkLogicalType(
+function checkLogicalType<Value>(
   def: RecordFieldDefinition,
 
-  value: unknown,
+  value: Value,
 ): string | null {
   switch (def.logicalType) {
     case 'text':
@@ -196,16 +196,14 @@ function checkLogicalType(
 
       if (!decoded.success) return `${def.label} must be text.`
 
-      const enumValues = Array.isArray(def.validation.enum)
-        ? def.validation.enum
-        : null
+      const enumValues = z.array(z.string()).safeParse(def.validation.enum)
 
       if (
-        enumValues &&
-        enumValues.length > 0 &&
-        !enumValues.includes(decoded.data)
+        enumValues.success &&
+        enumValues.data.length > 0 &&
+        !enumValues.data.includes(decoded.data)
       ) {
-        return `${def.label} must be one of: ${enumValues.join(', ')}.`
+        return `${def.label} must be one of: ${enumValues.data.join(', ')}.`
       }
 
       return null
@@ -273,7 +271,7 @@ const LINK_ERROR_FIELDS = z.looseObject({
   status: z.unknown().optional(),
 })
 
-function linkErrorFields(error: unknown) {
+function linkErrorFields<Cause>(error: Cause) {
   if (error instanceof Error) {
     // SAFETY: the transport throws its own error class, which carries an
 
@@ -285,7 +283,7 @@ function linkErrorFields(error: unknown) {
   return error
 }
 
-export function isDuplicateLinkError(error: unknown): boolean {
+export function isDuplicateLinkError<Cause>(error: Cause): boolean {
   const decoded = LINK_ERROR_FIELDS.safeParse(linkErrorFields(error))
 
   if (!decoded.success) return false
@@ -371,7 +369,7 @@ export interface PropertySummaryEntry {
   value: unknown
   logicalType: PropertyLogicalType
 
-  unit: Record<string, unknown> | null
+  unit: Record<string, z.core.util.JSONType> | null
 
   orphaned: boolean
 }
@@ -379,7 +377,7 @@ export interface PropertySummaryEntry {
 export function summariseProperties(
   kind: ScientificRecordKind,
 
-  properties: Record<string, unknown>,
+  properties: NotebookRecord['properties'],
   definitions: RecordFieldDefinition[],
 ): PropertySummaryEntry[] {
   const defs = definitions
@@ -430,7 +428,7 @@ export function formatPropertyValue(entry: PropertySummaryEntry): string {
 
 const PROPERTY_UNIT = z.object({ symbol: z.string() })
 
-function formatPropertyScalar(value: unknown): string {
+function formatPropertyScalar<Value>(value: Value): string {
   return String(value)
 }
 

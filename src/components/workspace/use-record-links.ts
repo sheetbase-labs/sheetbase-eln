@@ -47,6 +47,12 @@ export const PAGE_MIME = 'application/x-sheetbase-page'
 
 export const PANE_LINK_ATTRIBUTE = 'data-pane-link'
 
+function scheduleHold(callback: () => void): () => void {
+  const id = window.setTimeout(callback, LONG_PRESS_MS)
+
+  return () => window.clearTimeout(id)
+}
+
 export function useRecordLinks(
   root: React.RefObject<HTMLElement | null>,
   onLongPress?: (anchor: HTMLAnchorElement) => void,
@@ -58,14 +64,19 @@ export function useRecordLinks(
   }, [onLongPress])
 
   const hovered = useRef<HTMLAnchorElement | null>(null)
-  const timer = useRef<number | null>(null)
+  const hintSequence = useRef(0)
+
+  const [hintAnchor, setHintAnchor] = useState<{
+    anchor: HTMLAnchorElement
+    id: number
+  } | null>(null)
+
   const [hint, setHint] = useState<{ left: number; top: number } | null>(null)
   const [peek, setPeek] = useState<PeekTarget | null>(null)
   const [dragging, setDragging] = useState(false)
 
   const clearHint = useCallback(() => {
-    if (timer.current !== null) window.clearTimeout(timer.current)
-    timer.current = null
+    setHintAnchor(null)
     setHint(null)
   }, [])
 
@@ -85,15 +96,8 @@ export function useRecordLinks(
       const current = hovered.current
 
       if (!current) return
-      timer.current = window.setTimeout(() => {
-        const rect = current.getBoundingClientRect()
-
-        const above = rect.top - 30
-        setHint({
-          left: Math.max(4, Math.min(rect.left, window.innerWidth - 230)),
-          top: above >= 4 ? above : rect.bottom + 6,
-        })
-      }, 400)
+      hintSequence.current += 1
+      setHintAnchor({ anchor: current, id: hintSequence.current })
     }
 
     const onFocus = (event: FocusEvent) => {
@@ -133,17 +137,17 @@ export function useRecordLinks(
 
     const onDragEnd = () => setDragging(false)
 
-    let hold: number | null = null
+    let cancelHold: (() => void) | null = null
     let origin = { x: 0, y: 0 }
     let fired = false
 
-    const cancelHold = () => {
-      if (hold !== null) window.clearTimeout(hold)
-      hold = null
+    const clearHold = () => {
+      cancelHold?.()
+      cancelHold = null
     }
 
     const onTouchDown = (event: PointerEvent) => {
-      cancelHold()
+      clearHold()
       fired = false
 
       if (event.pointerType !== 'touch') return
@@ -151,19 +155,19 @@ export function useRecordLinks(
 
       if (!anchor || !inside(anchor)) return
       origin = { x: event.clientX, y: event.clientY }
-      hold = window.setTimeout(() => {
-        hold = null
+      cancelHold = scheduleHold(() => {
+        cancelHold = null
         fired = true
         longPress.current?.(anchor)
-      }, LONG_PRESS_MS)
+      })
     }
 
     const onTouchMove = (event: PointerEvent) => {
       if (
-        hold !== null &&
+        cancelHold !== null &&
         Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 8
       )
-        cancelHold()
+        clearHold()
     }
 
     const swallow = (event: Event) => {
@@ -178,7 +182,8 @@ export function useRecordLinks(
     }
 
     const onContextMenu = (event: Event) => {
-      if (fired || (hold !== null && recordAnchor(event.target))) swallow(event)
+      if (fired || (cancelHold !== null && recordAnchor(event.target)))
+        swallow(event)
 
       if (!fired && recordAnchor(event.target) && !canHover())
         event.preventDefault()
@@ -195,9 +200,9 @@ export function useRecordLinks(
     window.addEventListener('drop', onDragEnd, true)
     window.addEventListener('pointerdown', onTouchDown, true)
     window.addEventListener('pointermove', onTouchMove, true)
-    window.addEventListener('pointerup', cancelHold, true)
-    window.addEventListener('pointercancel', cancelHold, true)
-    window.addEventListener('scroll', cancelHold, true)
+    window.addEventListener('pointerup', clearHold, true)
+    window.addEventListener('pointercancel', clearHold, true)
+    window.addEventListener('scroll', clearHold, true)
     window.addEventListener('click', onClickAfterHold, true)
     window.addEventListener('contextmenu', onContextMenu, true)
 
@@ -213,15 +218,31 @@ export function useRecordLinks(
       window.removeEventListener('drop', onDragEnd, true)
       window.removeEventListener('pointerdown', onTouchDown, true)
       window.removeEventListener('pointermove', onTouchMove, true)
-      window.removeEventListener('pointerup', cancelHold, true)
-      window.removeEventListener('pointercancel', cancelHold, true)
-      window.removeEventListener('scroll', cancelHold, true)
+      window.removeEventListener('pointerup', clearHold, true)
+      window.removeEventListener('pointercancel', clearHold, true)
+      window.removeEventListener('scroll', clearHold, true)
       window.removeEventListener('click', onClickAfterHold, true)
       window.removeEventListener('contextmenu', onContextMenu, true)
-      cancelHold()
+      clearHold()
       clearHint()
     }
   }, [root, clearHint])
+
+  useEffect(() => {
+    if (!hintAnchor) return
+
+    const timer = window.setTimeout(() => {
+      const rect = hintAnchor.anchor.getBoundingClientRect()
+
+      const above = rect.top - 30
+      setHint({
+        left: Math.max(4, Math.min(rect.left, window.innerWidth - 230)),
+        top: above >= 4 ? above : rect.bottom + 6,
+      })
+    }, 400)
+
+    return () => window.clearTimeout(timer)
+  }, [hintAnchor])
 
   const peekHovered = useCallback(
     (

@@ -156,8 +156,22 @@ function strParam(params: ChartRow, key: string, fallback: string): string {
   return isInput(textInput, params[key]) ? params[key] : fallback
 }
 
+const stringifiableInput = z.custom<{ toString: () => string }>(
+  (value) => value instanceof Object,
+)
+
 function groupLabel(value: ChartValue): string {
-  return String(value)
+  if (value === null || value === undefined) return ''
+
+  const stringifiable = stringifiableInput.safeParse(value)
+
+  if (stringifiable.success) return String(stringifiable.data)
+
+  const primitive = z
+    .union([z.string(), z.number(), z.boolean()])
+    .safeParse(value)
+
+  return primitive.success ? String(primitive.data) : ''
 }
 
 function applyAggregate(

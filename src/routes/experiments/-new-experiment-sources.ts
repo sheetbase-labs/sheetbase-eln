@@ -7,6 +7,7 @@ import {
   fetchNotebookTemplates,
 } from '#/lib/notebook-template-data'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { DataClient } from '#/lib/data-client'
 import { fetchMyProjectAssignments } from '#/lib/workspace-access'
 
 export interface ProjectOption {
@@ -48,12 +49,13 @@ export function useNewExperimentSources({
   sampleId,
   seriesId,
   templateWanted,
-}: NewExperimentSources) {
+  client = notebookDataClient,
+}: NewExperimentSources & { client?: DataClient }) {
   const projects = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'projects'],
     queryFn: () =>
       withDeadline(
-        notebookDataClient.list<ProjectOption>(
+        client.list<ProjectOption>(
           'projects',
           '?select=id,title,archived_at,status,default_reviewer_user_id&order=title.asc',
         ),
@@ -68,7 +70,7 @@ export function useNewExperimentSources({
     queryKey: ['ui-port', 'experiments', 'new', 'project-access'],
     queryFn: () =>
       withDeadline(
-        fetchMyProjectAssignments(notebookDataClient),
+        fetchMyProjectAssignments(client),
         t('projects.newExperiment.permissionCheck'),
       ),
     staleTime: 0,
@@ -78,7 +80,7 @@ export function useNewExperimentSources({
   const members = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'members'],
     queryFn: () =>
-      notebookDataClient.rpc<{ user_id: string; name: string; role: string }[]>(
+      client.rpc<{ user_id: string; name: string; role: string }[]>(
         'workspace_members_list',
         {},
       ),
@@ -88,7 +90,7 @@ export function useNewExperimentSources({
   const protocols = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'protocols'],
     queryFn: () =>
-      notebookDataClient.list<{
+      client.list<{
         id: string
         identifier: string
         title: string
@@ -102,7 +104,7 @@ export function useNewExperimentSources({
   const protocolVersions = useQuery({
     queryKey: ['ui-port', 'experiments', 'new', 'protocol-versions'],
     queryFn: () =>
-      notebookDataClient.list<{
+      client.list<{
         id: string
         protocol_record_id: string
         version: number
@@ -118,8 +120,8 @@ export function useNewExperimentSources({
     enabled: templateWanted,
     queryFn: async () => {
       const [list, versions] = await Promise.all([
-        fetchNotebookTemplates(notebookDataClient, { limit: 200 }),
-        fetchAllNotebookTemplateVersions(notebookDataClient),
+        fetchNotebookTemplates(client, { limit: 200 }),
+        fetchAllNotebookTemplateVersions(client),
       ])
 
       return buildTemplateRows(list, versions, []).filter(
@@ -133,7 +135,7 @@ export function useNewExperimentSources({
     queryKey: ['ui-port', 'experiments', 'new', 'sample', sampleId],
     queryFn: async () =>
       (
-        await notebookDataClient.list<{
+        await client.list<{
           id: string
           identifier: string
           title: string
@@ -150,7 +152,7 @@ export function useNewExperimentSources({
     queryKey: ['ui-port', 'experiments', 'new', 'series', seriesId],
     queryFn: async () =>
       (
-        await notebookDataClient.list<{
+        await client.list<{
           id: string
           identifier: string
           title: string

@@ -40,6 +40,7 @@ import {
   moveBrowserSavedSearches,
 } from './search'
 import type { SearchResultWire, SearchFilters, SearchResult } from './search'
+import type { NotebookBlockPayload } from './notebook-data'
 import { createDataClient, DataClientError } from './data-client'
 
 const tiptapParagraph = {
@@ -56,7 +57,7 @@ const tiptapParagraph = {
   },
 }
 
-const tiptapHeadingsAndList = {
+const tiptapHeadingsAndList: NotebookBlockPayload = {
   doc: {
     type: 'doc',
     content: [
@@ -329,7 +330,7 @@ describe('extractAllStrings', () => {
 
         return NaN
       },
-      get unrelated() {
+      get unrelated(): string {
         throw new Error('Unrelated field must not be read')
       },
     }
@@ -346,7 +347,7 @@ describe('extractAllStrings', () => {
     ])
     expect(() =>
       extractBlockText('callout', {
-        get text() {
+        get text(): string {
           throw new Error('Unreadable field')
         },
       }),
@@ -359,15 +360,17 @@ describe('extractAllStrings', () => {
       const reads: string[] = []
       let identifierReads = 0
 
-      const value = {
-        toString() {
+      class NativeIdentifier extends Array<string> {
+        override toString(): string {
           reads.push('coerce')
 
           if (mode === 'throwing') throw new Error('Coercion refused')
 
           return 'Native identifier'
-        },
+        }
       }
+
+      const value = new NativeIdentifier()
 
       const item = {
         get identifier() {

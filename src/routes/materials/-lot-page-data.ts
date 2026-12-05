@@ -29,7 +29,15 @@ export interface LotPageAfterWrite {
   onReplacementRegistered: () => void
 }
 
-export function useLotPageData(lotId: string, after: LotPageAfterWrite) {
+export function useLotPageData(
+  lotId: string,
+  after: LotPageAfterWrite,
+  {
+    resolveUserNames,
+  }: {
+    resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+  } = {},
+) {
   const queryClient = useQueryClient()
 
   const lot = useQuery({
@@ -80,6 +88,8 @@ export function useLotPageData(lotId: string, after: LotPageAfterWrite) {
 
   const { userLabel } = useUserNames(
     (ledger.data ?? []).map((m) => m.actorUserId ?? '').filter(Boolean),
+    undefined,
+    resolveUserNames,
   )
 
   const refresh = () => {

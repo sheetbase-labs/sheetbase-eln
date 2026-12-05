@@ -2,6 +2,7 @@ import { db } from '#/db/client.server'
 import { env } from '#/env.server'
 import { getCurrentContext } from '#/lib/current-user'
 import { verifyExternalCredential, readBearerToken } from '#/lib/external-token'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { subscribeToChangeEvents } from '#/lib/sse-subscribe'
 import type {
   EventStreamDeps,
@@ -39,20 +40,22 @@ export const eventStreamDeps: EventStreamDeps = {
 
       if (!claims.scopes.includes('admin:read')) return 'forbidden'
 
+      const streamClaims =
+        claims.role === 'authenticated'
+          ? {
+              sub: claims.sub,
+              workspace_id: claims.workspace_id,
+              role: 'authenticated',
+            }
+          : {
+              workspace_id: claims.workspace_id,
+              credential_id: claims.credential_id,
+              role: 'api_client',
+            }
+
       return {
         workspaceId: claims.workspace_id,
-        claims:
-          claims.role === 'authenticated'
-            ? {
-                sub: claims.sub,
-                workspace_id: claims.workspace_id,
-                role: 'authenticated',
-              }
-            : {
-                workspace_id: claims.workspace_id,
-                credential_id: claims.credential_id,
-                role: 'api_client',
-              },
+        claims: pipelineJsonObjectSchema.parse(streamClaims),
       } satisfies StreamCaller
     } catch {
       return null

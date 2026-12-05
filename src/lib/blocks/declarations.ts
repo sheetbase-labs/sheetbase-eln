@@ -77,12 +77,21 @@ export function defineBlocks<const T extends readonly BlockDeclaration[]>(
 const summaryString = z.string()
 
 const nativeSummaryObject = z.custom<object>(
-  (value) => typeof value === 'object' && value !== null,
+  (value) => Object(value) === value && !(value instanceof Function),
 )
 
 function isSummaryString(value: unknown): value is string {
   return summaryString.safeParse(value).success
 }
+
+const summaryValueSchema = z.unknown()
+
+type SummaryValue = z.infer<typeof summaryValueSchema>
+
+const templateText = (value: SummaryValue): string =>
+  new String(value).toString()
+
+const stringText = (value: SummaryValue): string => String(value)
 
 function isSummaryObject(value: unknown): value is object {
   return nativeSummaryObject.safeParse(value).success
@@ -161,9 +170,11 @@ export const BLOCK_DECLARATIONS = defineBlocks([
     }),
 
     summary: (payload) =>
-      `${payload.linkType ?? 'general'}: ${payload.targetKind ?? ''} ${
-        payload.targetIdentifier ?? ''
-      }${payload.label ? ` — ${payload.label}` : ''}`,
+      `${templateText(payload.linkType ?? 'general')}: ${templateText(
+        payload.targetKind ?? '',
+      )} ${templateText(payload.targetIdentifier ?? '')}${
+        payload.label ? ` — ${templateText(payload.label)}` : ''
+      }`,
 
     validate: validateLinkedRecord,
   },
@@ -217,7 +228,9 @@ export const BLOCK_DECLARATIONS = defineBlocks([
     editable: true,
     defaultPayload: () => ({}),
     summary: (payload) =>
-      `${payload.title || t('notebook.blockRegistry.analysis')}${payload.frozen ? t('notebook.blockRegistry.frozenSuffix') : ''}`,
+      `${templateText(payload.title || t('notebook.blockRegistry.analysis'))}${
+        payload.frozen ? t('notebook.blockRegistry.frozenSuffix') : ''
+      }`,
     validate: validateAnalysis,
   },
   {
@@ -327,7 +340,7 @@ export const BLOCK_DECLARATIONS = defineBlocks([
       `${t('notebook.blockRegistry.pipelineOutputLabel')}${
         payload.runId
           ? t('notebook.blockRegistry.runId', {
-              runId: String(payload.runId).slice(0, 8),
+              runId: stringText(payload.runId).slice(0, 8),
             })
           : ''
       }`,

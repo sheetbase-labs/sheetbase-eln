@@ -24,6 +24,7 @@ import type {
   AutomationAdminKind,
   AutomationAdminProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
 const S = automationAdminSchemas
 const C = AUTOMATION_ADMIN_CARDS
@@ -782,7 +783,7 @@ export const automationAdminProposalDefs = () => cardDefs(specs)
 export const buildAutomationAdminProposal = (
   name: AutomationAdminProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ) =>
   buildCard<AutomationAdminProposeToolName, AutomationAdminKind>(

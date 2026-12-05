@@ -49,7 +49,8 @@ pre-commit:
         bunx node scripts/check-agent-text.mjs &&
         bunx tsx scripts/check-test-globals.mts &&
         node scripts/generate-docs-index.mjs --check &&
-        bunx node scripts/check-docs.mjs
+        bunx node scripts/check-docs.mjs &&
+        bunx node scripts/check-suppressions.mjs
 
     - name: react doctor
       glob: 'src/**/*.{ts,tsx}'

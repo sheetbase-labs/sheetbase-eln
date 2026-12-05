@@ -1,13 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { Route } from './versions'
 import { DataClientError } from '#/lib/data-client'
+import * as notebookTemplateData from '#/lib/notebook-template-data'
+import { notebookTemplateDataClient } from '#/lib/notebook-template-data'
 import type { notebookTemplateVersionWireSchema } from '#/lib/notebook-template-data'
-import type * as NotebookTemplateData from '#/lib/notebook-template-data'
+import * as userNames from '#/lib/user-names'
+
+import { Route } from './versions'
 
 interface VersionsSearch {
   state?: 'denied'
@@ -17,32 +27,11 @@ interface VersionsSearch {
 const router = vi.hoisted(() => {
   const search: VersionsSearch = {}
 
-  return { search, navigate: vi.fn() }
+  return { search }
 })
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: { component?: React.ComponentType }) => ({
-    options,
-    useParams: () => ({ templateId: 'tpl-1' }),
-    useSearch: () => router.search,
-    useNavigate: () => router.navigate,
-  }),
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-  useNavigate: () => router.navigate,
-}))
-
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({ userLabel: (id: string) => id, names: {} }),
-}))
 
 const client = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 const publish = vi.hoisted(() => vi.fn())
-
-vi.mock('#/lib/notebook-template-data', async (importOriginal) => ({
-  ...(await importOriginal<typeof NotebookTemplateData>()),
-  notebookTemplateDataClient: client,
-  publishNotebookTemplateVersion: publish,
-}))
 
 interface PlaceholderPlacement {
   id: string
@@ -162,7 +151,7 @@ function withData(versions: VersionWire[], records: RecordWire[] = []) {
   })
 }
 
-const routeComponent = z.custom<React.ComponentType>(
+const routeComponent = z.custom<NonNullable<typeof Route.options.component>>(
   (value) => z.function().safeParse(value).success,
 )
 
@@ -173,12 +162,50 @@ function renderRoute() {
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/templates/$templateId/versions',
+    validateSearch: Route.options.validateSearch,
+    component: Component,
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(router.search)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const suffix = params.size ? `?${params.toString()}` : ''
+
+  const instance = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/templates/${TPL}/versions${suffix}`],
+    }),
+    context: { context: { workspace: { id: 'ws-1', role: 'admin' } } },
+  })
+
   return render(
     <QueryClientProvider client={queryClient}>
-      <Component />
+      <RouterProvider router={instance} />
     </QueryClientProvider>,
   )
 }
+
+beforeEach(() => {
+  vi.spyOn(userNames, 'useUserNames').mockImplementation(() => ({
+    names: {},
+    userLabel: (id: string) => id,
+  }))
+  vi.spyOn(notebookTemplateDataClient, 'list').mockImplementation(client.list)
+  vi.spyOn(notebookTemplateDataClient, 'rpc').mockImplementation(client.rpc)
+  vi.spyOn(
+    notebookTemplateData,
+    'publishNotebookTemplateVersion',
+  ).mockImplementation(publish)
+})
 
 afterEach(() => {
   cleanup()
@@ -186,6 +213,7 @@ afterEach(() => {
   client.list.mockReset()
   client.rpc.mockReset()
   publish.mockReset()
+  vi.restoreAllMocks()
 })
 
 describe('Template versions', () => {

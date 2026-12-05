@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -26,7 +27,7 @@ export const qualityKeys = {
     ['quality', 'record-hold', recordId] as const,
 }
 
-export function messageOf(error: unknown, fallback: string): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
@@ -262,7 +263,7 @@ export interface IncidentEntry {
   kind: string
   status: string
 
-  custom_fields: Record<string, unknown> | null
+  custom_fields: Record<string, z.core.util.JSONType> | null
   created_at: string
   updated_at?: string | null
   created_by_user_id?: string | null
@@ -382,6 +383,12 @@ export const STARTER_INCIDENT_MODEL: StarterModel = {
   ],
 }
 
+const jsonFields = z.array(z.json())
+
+function fieldsPayload(fields: StarterModelField[]) {
+  return jsonFields.parse(toJson(fields))
+}
+
 export async function createStarterModel(
   client: DataClient,
   starter: StarterModel,
@@ -392,7 +399,7 @@ export async function createStarterModel(
     p_name: starter.name,
     p_prefix: starter.prefix,
     p_description: starter.description,
-    p_fields: starter.fields,
+    p_fields: fieldsPayload(starter.fields),
     p_incident_log: options.incidentLog,
   })
 }
@@ -416,7 +423,7 @@ function readableText(text: string): string {
   return trimmed
 }
 
-export function readableValue(raw: unknown): string {
+export function readableValue<Value>(raw: Value): string {
   const parsed = readableScalars.safeParse(raw)
 
   return parsed.success ? parsed.data : ''

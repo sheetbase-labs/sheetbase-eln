@@ -29,6 +29,19 @@ import {
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
 
+function itemKeys<T>(items: readonly T[]): string[] {
+  const seen = new Map<string, number>()
+
+  return items.map((item) => {
+    const base = JSON.stringify(item)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 export function NoCodeFormFields({
   kind,
   form,
@@ -138,6 +151,8 @@ function ConditionRows({
       ),
     })
 
+  const keys = itemKeys(form.conditions)
+
   return (
     <Row label={lead}>
       <div className="flex flex-col gap-1.5">
@@ -158,7 +173,10 @@ function ConditionRows({
           </BoardSelect>
         ) : null}
         {form.conditions.map((condition, index) => (
-          <div key={index} className="flex flex-wrap items-center gap-1.5">
+          <div
+            key={keys[index]}
+            className="flex flex-wrap items-center gap-1.5"
+          >
             <BoardInput
               list={listId}
               mono
@@ -280,6 +298,7 @@ function JoinFields({
   const withId = useId()
   const rightList = `${listId}-right`
   const known = inputColumns[form.with] ?? []
+  const keys = itemKeys(form.keys)
 
   return (
     <>
@@ -322,7 +341,10 @@ function JoinFields({
       <Row label={t('data.stepList.whereMatches')}>
         <div className="flex flex-col gap-1.5">
           {form.keys.map((key, index) => (
-            <div key={index} className="flex flex-wrap items-center gap-1.5">
+            <div
+              key={keys[index]}
+              className="flex flex-wrap items-center gap-1.5"
+            >
               <BoardInput
                 list={listId}
                 mono
@@ -428,6 +450,8 @@ function CalculateFields({
       terms: form.terms.map((term, i) => (i === index ? patch : term)),
     })
 
+  const keys = itemKeys(form.terms)
+
   return (
     <>
       <Row label={t('data.stepList.newColumn')} htmlFor={nameId}>
@@ -445,7 +469,7 @@ function CalculateFields({
           className="pb-expr"
         >
           {form.terms.map((term, index) => (
-            <Fragment key={index}>
+            <Fragment key={keys[index]}>
               {index > 0 ? (
                 <select
                   className="op"
@@ -574,6 +598,8 @@ function RangeFields({
       ranges: form.ranges.map((r, i) => (i === index ? next : r)),
     })
 
+  const keys = itemKeys(form.ranges)
+
   const limit = (text: string) =>
     text.trim() !== '' && Number.isFinite(Number(text))
       ? Number(text)
@@ -584,7 +610,10 @@ function RangeFields({
       <Row label={t('data.stepList.checkColumns')}>
         <div className="flex flex-col gap-1.5">
           {form.ranges.map((range, index) => (
-            <div key={index} className="flex flex-wrap items-center gap-1.5">
+            <div
+              key={keys[index]}
+              className="flex flex-wrap items-center gap-1.5"
+            >
               <BoardInput
                 list={listId}
                 mono

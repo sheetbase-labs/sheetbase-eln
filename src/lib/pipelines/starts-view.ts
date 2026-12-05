@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { nextRunAt, specBindings } from '#/lib/pipeline-schedule'
 import type { CronSpec, DailySpec, IntervalSpec } from '#/lib/pipeline-schedule'
 import { dateTimeFormat } from '#/lib/intl-cache'
@@ -27,10 +29,16 @@ type TimedSchedule = Pick<
 
 type TimedSpec = IntervalSpec | DailySpec | CronSpec
 
-function timedSpec(spec: PipelineScheduleWire['spec']): TimedSpec {
-  // SAFETY: `nextRunAt` validates the spec and returns null for one it cannot read.
+const timedSpecSchema = z.union([
+  z.object({ intervalMinutes: z.number() }),
+  z.object({ dailyAt: z.string(), timeZone: z.string().optional() }),
+  z.object({ cron: z.string(), timeZone: z.string().optional() }),
+])
 
-  return Object.assign({}, spec) as unknown as TimedSpec
+function timedSpec(spec: PipelineScheduleWire['spec']): TimedSpec | null {
+  const parsed = timedSpecSchema.safeParse(spec)
+
+  return parsed.success ? parsed.data : null
 }
 
 export function occurrences(
@@ -40,11 +48,14 @@ export function occurrences(
   limit = 400,
 ): Date[] {
   if (schedule.kind === 'event') return []
+  const spec = timedSpec(schedule.spec)
+
+  if (spec === null) return []
   const out: Date[] = []
   let cursor = from
 
   while (out.length < limit) {
-    const next = nextRunAt(schedule.kind, timedSpec(schedule.spec), cursor)
+    const next = nextRunAt(schedule.kind, spec, cursor)
 
     if (!next || next.getTime() > to.getTime()) break
     out.push(next)

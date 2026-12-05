@@ -1,12 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
+
 import { Route } from './compare'
 
-// SAFETY: `compare.tsx` registers its page as the route's component, so the factory below always supplies one.
-const CompareRoute = Route.options.component as React.ComponentType
+const CompareRoute = Route.options.component
+
+if (!CompareRoute) throw new Error('the compare route declares no component')
 
 type RpcArgument = string | number | boolean | null | undefined
 
@@ -19,25 +29,6 @@ const searchState = vi.hoisted<{
   current: { from?: string; to?: string }
 }>(() => ({
   current: { from: 'v-1', to: 'v-2' },
-}))
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: { component?: React.ComponentType }) => ({
-    useParams: () => ({ datasetId: 'ds-1' }),
-    useSearch: () => searchState.current,
-    useRouteContext: () => ({ context: {} }),
-    fullPath: '/datasets/$datasetId/compare',
-    options: config,
-  }),
-  Outlet: () => null,
-  redirect: (options: { to: string }) => options,
-  useNavigate: () => vi.fn(),
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-}))
-
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
 }))
 
 const TOTAL = 250
@@ -71,15 +62,40 @@ function renderRoute() {
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId/compare',
+    validateSearch: Route.options.validateSearch,
+    component: CompareRoute,
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(searchState.current)) {
+    params.set(key, value)
+  }
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/datasets/ds-1/compare?${params.toString()}`],
+    }),
+    context: {},
+  })
+
   return render(
     <QueryClientProvider client={client}>
-      <CompareRoute />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
   searchState.current = { from: 'v-1', to: 'v-2' }
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(dataClient.list)
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(dataClient.rpc)
   dataClient.rpc.mockImplementation(
     (name: string, args: Readonly<Record<string, RpcArgument>>) => {
       if (name === 'dataset_version_list') return Promise.resolve(versions)
@@ -96,6 +112,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('dataset compare route paging', () => {

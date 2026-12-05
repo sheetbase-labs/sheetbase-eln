@@ -523,10 +523,8 @@ function PortalMark() {
 }
 
 function usePortalSignOut({
-  navigate,
   router,
 }: {
-  navigate: ReturnType<typeof Route.useNavigate>
   router: ReturnType<typeof useRouter>
 }) {
   const [signingOut, setSigningOut] = useState(false)
@@ -543,7 +541,7 @@ function usePortalSignOut({
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
 
-      await navigate({ to: '/sign-in', search: { state: 'signed-out' } })
+      await router.navigate({ to: '/sign-in', search: { state: 'signed-out' } })
       await router.invalidate()
     } catch {
       setSignOutError(t('projects.clientPortal.signOutFailed'))
@@ -816,7 +814,6 @@ function ClientPortal() {
   const router = useRouter()
 
   const { signingOut, signOutError, signOut } = usePortalSignOut({
-    navigate,
     router,
   })
 

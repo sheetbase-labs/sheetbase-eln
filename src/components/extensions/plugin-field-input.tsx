@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { z } from 'zod'
+import type { JSONType } from 'zod'
 
 import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { PluginFrame } from './plugin-frame'
@@ -28,7 +29,7 @@ export function PluginFieldInput({
   onChange: (value: string) => void
 }) {
   const handle = React.useCallback(
-    (name: string, payload: unknown) => {
+    (name: string, payload: JSONType) => {
       const emitted = pluginValueSchema.safeParse(payload)
 
       if (name === 'value' && emitted.success) onChange(emitted.data ?? '')

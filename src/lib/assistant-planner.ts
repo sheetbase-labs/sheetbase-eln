@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { ExperimentPlan } from './planner/plan'
+import type { JsonObject } from './workspace-admin'
 
 export const PLAN_TOOL = 'sheetbase.planner.plan_experiment'
 
@@ -133,10 +134,14 @@ const looseArgs = z.looseObject({
 
 const STRAY_MARKUP = /<\/?(?:parameter|summary|invoke|function_calls?)\b/i
 
+type TidyPlanArgs = { [key: string]: string | undefined }
+
 export function tidyPlanArgs(
-  args: unknown,
-): { ok: true; args: unknown } | { ok: false; message: string } {
-  if (STRAY_MARKUP.test(JSON.stringify(args ?? null)))
+  args: JsonObject,
+):
+  | { ok: true; args: JsonObject | TidyPlanArgs }
+  | { ok: false; message: string } {
+  if (STRAY_MARKUP.test(JSON.stringify(args)))
     return {
       ok: false,
       message:

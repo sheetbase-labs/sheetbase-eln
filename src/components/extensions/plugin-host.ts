@@ -10,6 +10,7 @@ import type { HostCapabilityName } from '#/lib/extensions/host-capabilities'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { JsonObject } from '#/lib/workspace-admin'
+import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
 const hostInputSchema = z.record(z.string(), z.unknown())
@@ -87,8 +88,7 @@ export async function runHostRequest(
   name: HostCapabilityName,
   input: HostInput,
   env: HostEnvironment,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- A host request answers with the plugin's own JSON result, which the frame posts back unchanged; the capability, not this file, owns that shape.
-): Promise<unknown> {
+): Promise<z.core.util.JSONType> {
   switch (name) {
     case 'blocks.list': {
       const recordId = needRecord(env)
@@ -109,7 +109,7 @@ export async function runHostRequest(
         `?record_id=eq.${encodeURIComponent(recordId)}${type}&order=order.asc&select=id,type,payload`,
       )
 
-      return rows
+      return toJson(rows)
     }
 
     case 'blocks.insertBelow': {
@@ -195,18 +195,20 @@ export async function runHostRequest(
     }
 
     case 'registry.models':
-      return fetchRegistryModels(notebookDataClient)
+      return toJson(await fetchRegistryModels(notebookDataClient))
     case 'registry.findDuplicates': {
       const model = textOf(input, 'model', 'A registry')
 
       if (!KEY_RE.test(model))
         throw new HostRequestError('That is not a registry.')
 
-      return findDuplicates(notebookDataClient, {
-        kind: model,
-        title: requiredText.safeParse(input.title).data ?? '',
-        customFields: objectOf(input, 'customFields'),
-      })
+      return toJson(
+        await findDuplicates(notebookDataClient, {
+          kind: model,
+          title: requiredText.safeParse(input.title).data ?? '',
+          customFields: objectOf(input, 'customFields'),
+        }),
+      )
     }
 
     case 'registry.create': {
@@ -252,20 +254,24 @@ export async function runHostRequest(
 
       const parents = z.array(z.unknown()).safeParse(input.parents).data ?? []
 
-      for (const parent of parents) {
+      const links = parents.flatMap((parent) => {
         const link = z
           .looseObject({ recordId: z.string(), role: z.string().optional() })
           .safeParse(parent)
 
-        if (!link.success || !ID_RE.test(link.data.recordId)) continue
+        return link.success && ID_RE.test(link.data.recordId) ? [link.data] : []
+      })
 
-        await addParent(
-          notebookDataClient,
-          entry.id,
-          link.data.recordId,
-          asRole(link.data.role ?? 'insert'),
-        )
-      }
+      await Promise.all(
+        links.map((link) =>
+          addParent(
+            notebookDataClient,
+            entry.id,
+            link.recordId,
+            asRole(link.role ?? 'insert'),
+          ),
+        ),
+      )
 
       return {
         recordId: entry.id,

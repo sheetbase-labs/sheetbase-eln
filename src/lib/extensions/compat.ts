@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { ExtensionValue } from './points'
+
 export type ExtensionCompatState = 'compatible' | 'unknown' | 'incompatible'
 
 export interface ParsedSemver {
@@ -13,7 +15,7 @@ export interface ParsedSemver {
 const SEMVER_CORE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 
-export function parseSemver(version: unknown): ParsedSemver | null {
+export function parseSemver(version: ExtensionValue): ParsedSemver | null {
   const parsed = z.string().safeParse(version)
 
   if (!parsed.success) return null
@@ -82,7 +84,7 @@ interface CompatComparator {
 const RANGE_TOKEN =
   /^(>=|<=|>|<|=)?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/
 
-export function validateCompatRange(input: unknown): string[] {
+export function validateCompatRange(input: ExtensionValue): string[] {
   const parsed = z.string().safeParse(input)
 
   if (!parsed.success || parsed.data.trim().length === 0) {

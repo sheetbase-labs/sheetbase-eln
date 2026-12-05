@@ -58,59 +58,69 @@ export async function reindexPlugin(
         `?select=${SELECT}&deleted_at=is.null${filter}&order=created_at.asc&limit=${PAGE}&offset=${offset}`,
       )
 
-      let next = 0
-      await Promise.all(
-        Array.from({ length: Math.min(WORKERS, page.length) }, async () => {
-          while (next < page.length) {
-            const record = page[next++]
+      const reindexRecord = async (record: RecordSnapshot) => {
+        try {
+          const answer = await runExtensionRecordHook(
+            {
+              workspaceId: caller.workspaceId,
+              actorUserId: caller.actorUserId,
+              extensionKey,
+              hookId: hook.id,
+              timing: 'after',
+              input: {
+                when: 'edited',
+                record,
+                previous: null,
+                changed: [],
+                changes: {},
+                file: null,
+              },
+            },
+            deps.runtime,
+          )
 
-            try {
-              const answer = await runExtensionRecordHook(
-                {
-                  workspaceId: caller.workspaceId,
-                  actorUserId: caller.actorUserId,
-                  extensionKey,
-                  hookId: hook.id,
-                  timing: 'after',
-                  input: {
-                    when: 'edited',
-                    record,
-                    previous: null,
-                    changed: [],
-                    changes: {},
-                    file: null,
-                  },
-                },
-                deps.runtime,
-              )
+          if (!answer.index?.length || !record.id) {
+            result.skipped++
 
-              if (!answer.index?.length || !record.id) {
-                result.skipped++
-                continue
-              }
-
-              await applyHookAnswer(
-                deps.store,
-                {
-                  workspaceId: caller.workspaceId,
-                  actorUserId: caller.actorUserId,
-                  recordId: record.id,
-                  eventId: null,
-                  hook,
-                },
-                { index: answer.index },
-              )
-              result.indexed++
-            } catch (error) {
-              result.skipped++
-              logger.warn('plugin reindex skipped a record', {
-                plugin: extensionKey,
-                error: error instanceof Error ? error.message : String(error),
-              })
-            }
+            return
           }
-        }),
+
+          await applyHookAnswer(
+            deps.store,
+            {
+              workspaceId: caller.workspaceId,
+              actorUserId: caller.actorUserId,
+              recordId: record.id,
+              eventId: null,
+              hook,
+            },
+            { index: answer.index },
+          )
+          result.indexed++
+        } catch (error) {
+          result.skipped++
+          logger.warn('plugin reindex skipped a record', {
+            plugin: extensionKey,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      }
+
+      const workerBatches = Array.from(
+        { length: Math.ceil(page.length / WORKERS) },
+        (_, index) => page.slice(index * WORKERS, index * WORKERS + WORKERS),
       )
+
+      const runWorkerBatches = async (index: number): Promise<void> => {
+        const batch = workerBatches.at(index)
+
+        if (!batch) return
+
+        await Promise.all(batch.map(reindexRecord))
+        await runWorkerBatches(index + 1)
+      }
+
+      await runWorkerBatches(0)
 
       if (page.length < PAGE) break
     }

@@ -795,12 +795,12 @@ const bindingsSchema = z.custom<FormulaBinding[]>((value) => {
   return true
 })
 
-export function decodeFormulaBindings(value: unknown): FormulaBinding[] {
+export function decodeFormulaBindings<Value>(value: Value): FormulaBinding[] {
   return bindingsSchema.parse(value)
 }
 
-export function decodeFormulaNode(
-  value: unknown,
+export function decodeFormulaNode<Value>(
+  value: Value,
   bindingCount: number,
 ): FormulaNode {
   return formulaTreeSchema(bindingCount).parse(value).template
@@ -991,8 +991,8 @@ const artifactSchema = z.custom<PersistedFormulaArtifact>((value) => {
   return true
 })
 
-export function validatePersistedFormulaArtifact(
-  value: unknown,
+export function validatePersistedFormulaArtifact<Value>(
+  value: Value,
 ): PersistedFormulaArtifact {
   return artifactSchema.parse(value)
 }

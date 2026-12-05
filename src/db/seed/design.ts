@@ -2693,22 +2693,25 @@ function designFieldUnit<T>(
   return fallback ?? null
 }
 
-const DESIGN_CELL_BANK_FIELD_META: Partial<
-  Record<
-    string,
-    {
-      section: 'Identity' | 'Storage' | 'Release tests'
-      since: 1 | 2 | 3 | 4
-      unit?: string
-      source: string
-      requiredFor?: 'release'
-
-      validation?: ReadonlyArray<
-        readonly [1 | 2 | 3 | 4 | 5, { min?: number; max?: number }]
-      >
-    }
+interface DesignCellBankFieldMeta {
+  readonly section: 'Identity' | 'Storage' | 'Release tests'
+  readonly since: 1 | 2 | 3 | 4
+  readonly unit?: string
+  readonly source: string
+  readonly requiredFor?: 'release'
+  readonly validation?: ReadonlyArray<
+    readonly [
+      1 | 2 | 3 | 4 | 5,
+      { readonly min?: number; readonly max?: number },
+    ]
   >
-> = {
+}
+
+interface DesignCellBankFieldMetaIndex {
+  readonly [fieldName: string]: DesignCellBankFieldMeta | undefined
+}
+
+const DESIGN_CELL_BANK_FIELD_META: DesignCellBankFieldMetaIndex = {
   cell_line: { section: 'Identity', since: 1, source: 'By hand' },
   passage: {
     section: 'Identity',

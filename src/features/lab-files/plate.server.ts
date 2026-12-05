@@ -10,6 +10,7 @@ import type { AssignmentRole } from '#/lib/plate-map'
 
 import { PLATE_FROM_FILE_TOOL, proposePlateFromFileSchema } from './plate'
 import type { PlateFromFileAction } from './plate'
+import type { ToolArguments } from '../define.server'
 
 export type LabFilesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -109,7 +110,7 @@ function tsv(rows: string[][]): string {
 export async function buildLabFilesProposal(
   name: string,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<LabFilesOutcome> {
   if (name !== PLATE_FROM_FILE_TOOL) return fail('Unknown tool.')

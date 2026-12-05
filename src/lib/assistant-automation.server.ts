@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   AUTOMATION_PROPOSE_TOOL_NAMES,
   ROBOT_SEND_TOOL,
@@ -142,7 +144,7 @@ async function partCount(
 export async function buildAutomationProposal(
   name: AutomationProposeToolName,
 
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<AutomationOutcome> {
   switch (name) {

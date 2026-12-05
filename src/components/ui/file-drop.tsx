@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { z } from 'zod'
 
 import { useFileUpload } from '#/components/reui/use-file-upload'
 import type { FileWithPreview } from '#/components/reui/use-file-upload'
@@ -139,8 +140,7 @@ export function FileDrop({
   const busy = entries.some((entry) => entry.status === 'busy')
   const off = Boolean(disabled) || busy
 
-  const inputName =
-    inputLabel ?? (typeof label === 'string' ? label : undefined)
+  const inputName = inputLabel ?? z.string().safeParse(label).data
 
   return (
     <div className={cn('grid gap-2', className)}>

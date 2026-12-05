@@ -464,7 +464,7 @@ function isInput<Schema extends z.ZodType, Value>(
 }
 
 const objectInput = z.custom<object>(
-  (value) => typeof value === 'object' && value !== null,
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
 const embedInput = z.custom<{
@@ -526,7 +526,7 @@ const representationConfigInput = z.discriminatedUnion('kind', [
   }),
 ])
 
-export function validateRepresentationEmbed(input: unknown) {
+export function validateRepresentationEmbed<Value>(input: Value) {
   if (!isInput(embedInput, input)) {
     return { ok: false, errors: ['embed must be an object'] }
   }

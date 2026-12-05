@@ -5,16 +5,7 @@ import { z } from 'zod'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Button } from '#/components/ui/button'
-import {
-  ConfirmDialog,
-  ConfirmDialogAction,
-  ConfirmDialogCancel,
-  ConfirmDialogContent,
-  ConfirmDialogDescription,
-  ConfirmDialogFooter,
-  ConfirmDialogHeader,
-  ConfirmDialogTitle,
-} from '#/components/ui/confirm-dialog'
+import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogBody,
@@ -247,30 +238,16 @@ export function RobotSection({
           onClose={() => setAgentOpen(false)}
         />
       ) : null}
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- Robot removal and stocktake cancellation share dialog primitives, not workflow, copy or cache ownership. */}
-      <ConfirmDialog open={removing} onOpenChange={setRemoving}>
-        <ConfirmDialogContent>
-          <ConfirmDialogHeader>
-            <ConfirmDialogTitle>
-              {t('automation.robot.removeTitle')}
-            </ConfirmDialogTitle>
-            <ConfirmDialogDescription>
-              {t('automation.robot.removeBody')}
-            </ConfirmDialogDescription>
-          </ConfirmDialogHeader>
-          <ConfirmDialogFooter>
-            <ConfirmDialogCancel>
-              {t('common.actions.cancel')}
-            </ConfirmDialogCancel>
-            <ConfirmDialogAction
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              {t('automation.robot.remove')}
-            </ConfirmDialogAction>
-          </ConfirmDialogFooter>
-        </ConfirmDialogContent>
-      </ConfirmDialog>
+      <ConfirmRemoveDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={t('automation.robot.removeTitle')}
+        body={t('automation.robot.removeBody')}
+        cancelLabel={t('common.actions.cancel')}
+        confirmLabel={t('automation.robot.remove')}
+        confirming={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </Section>
   )
 }

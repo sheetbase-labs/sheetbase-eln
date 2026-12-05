@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
+import type { JSONType } from 'zod'
 
 import { toast } from '#/components/ui/sonner'
 import {
@@ -62,10 +63,10 @@ async function confirmOrDecline(
   return allowed ? null : { ok: false, error: channel.declined }
 }
 
-function failureReply(error: unknown): FrameReply {
+function failureReply(cause: unknown): FrameReply {
   return {
     ok: false,
-    error: error instanceof Error ? error.message : 'Failed.',
+    error: cause instanceof Error ? cause.message : 'Failed.',
   }
 }
 
@@ -240,9 +241,9 @@ export interface PluginFrameLinkOptions {
   scopes?: readonly string[]
   insertBelow?: HostEnvironment['insertBelow']
 
-  onState?: (state: unknown) => void
+  onState?: (state: JSONType) => void
 
-  onEmit?: (name: string, payload: unknown) => void
+  onEmit?: (name: string, payload: JSONType) => void
   persist?: string
 }
 

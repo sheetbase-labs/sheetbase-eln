@@ -111,8 +111,8 @@ function validateRowLoop(
     )
 }
 
-export function validatePipelineActions(
-  value: unknown,
+export function validatePipelineActions<Value>(
+  value: Value,
   available: readonly PipelineActionDefinition[] = PIPELINE_ACTIONS,
 ): string[] {
   const list = actionListSchema.safeParse(value)

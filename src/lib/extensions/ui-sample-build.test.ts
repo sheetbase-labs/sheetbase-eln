@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { execFileSync } from 'node:child_process'
 import {
   cpSync,
   existsSync,
@@ -30,13 +31,18 @@ describe('the sample is built from its source', () => {
           dereference: true,
         })
 
-        const {
-          buildPluginUi,
-        }: {
-          buildPluginUi: (options: { dir: string }) => Promise<void>
-        } = await import('../../../sdks/plugin-ui/build.mjs')
-
-        await buildPluginUi({ dir: work })
+        execFileSync(
+          process.execPath,
+          [
+            path.resolve(
+              __dirname,
+              '../../../sdks/plugin-ui/bin/sheetbase-plugin-ui.mjs',
+            ),
+            'build',
+            work,
+          ],
+          { stdio: 'pipe' },
+        )
         const built = readdirSync(path.join(work, 'ui')).sort()
         expect(built).toEqual(readdirSync(path.join(dir, 'ui')).sort())
 

@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
   cleanup,
   fireEvent,
   render,
@@ -7,16 +14,11 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { notebookDataClient } from '#/lib/notebook-data'
 
 import { Route } from './experiments'
-
-interface FileRouteOptions {
-  component?: React.ComponentType
-}
 
 interface ExperimentsSearch {
   tab?: string
@@ -30,64 +32,59 @@ const router = vi.hoisted<{ search: ExperimentsSearch }>(() => ({ search: {} }))
 
 const dataClient = { list: vi.fn(), count: vi.fn(), rpc: vi.fn() }
 
-const navigateSpy = vi.hoisted(() => vi.fn())
-
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    useSearch: () => router.search,
-    useRouteContext: () => ({
-      context: {
-        user: { id: 'user-gp', name: 'Gareth P.' },
-        workspace: { id: 'ws-1', role: 'admin' },
-      },
-    }),
-    options: config,
-  }),
-  useSearch: () => ({}),
-  useNavigate: () => navigateSpy,
-  useRouterState: (options: {
-    select: (state: { location: { pathname: string } }) => boolean
-  }) => options.select({ location: { pathname: '/experiments' } }),
-  Outlet: () => null,
-  redirect: (options: { to: string; search?: Record<string, string> }) =>
-    options,
-  Link: ({ children }: { children?: React.ReactNode }) => (
-    <a href="#">{children}</a>
-  ),
-}))
-
-vi.mock('@tanstack/react-virtual', () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        index,
-        key: index,
-        start: index * 33,
-        end: index * 33 + 33,
-        size: 33,
-      })),
-    getTotalSize: () => count * 33,
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}))
-
 function renderList() {
   const ExperimentsRoute = Route.options.component
 
   if (!ExperimentsRoute)
     throw new Error('the experiments route declares no component')
 
-  return render(
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/experiments',
+    validateSearch: Route.options.validateSearch,
+    component: ExperimentsRoute,
+  })
+
+  const record = createRoute({
+    getParentRoute: () => root,
+    path: '/experiments/$expId',
+    component: () => null,
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(router.search)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const suffix = params.size ? `?${params.toString()}` : ''
+
+  const instance = createRouter({
+    routeTree: root.addChildren([route, record]),
+    history: createMemoryHistory({
+      initialEntries: [`/experiments${suffix}`],
+    }),
+    context: {
+      context: {
+        user: { id: 'user-gp', name: 'Gareth P.' },
+        workspace: { id: 'ws-1', role: 'admin' },
+      },
+    },
+  })
+
+  render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      {React.createElement(ExperimentsRoute)}
+      <RouterProvider router={instance} />
     </QueryClientProvider>,
   )
+
+  return instance
 }
 
 beforeEach(() => {
@@ -136,7 +133,7 @@ describe('experiments list rows', () => {
       },
     ])
 
-    renderList()
+    const instance = renderList()
 
     const row = await waitFor(() => {
       const found = within(screen.getByRole('table', { name: 'Experiments' }))
@@ -150,10 +147,9 @@ describe('experiments list rows', () => {
 
     fireEvent.click(row!)
 
-    expect(navigateSpy).toHaveBeenCalledWith({
-      to: '/experiments/$expId',
-      params: { expId: 'exp-uuid-1' },
-    })
+    await waitFor(() =>
+      expect(instance.state.location.pathname).toBe('/experiments/exp-uuid-1'),
+    )
   })
 })
 

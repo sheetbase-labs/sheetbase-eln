@@ -22,6 +22,7 @@ import type { ExtensionWire } from './client'
 import { extensionAuditIdentity } from './contract'
 import type { ExtensionAuditIdentity } from './contract'
 import { parseExtensionManifest } from './manifest'
+import type { ExtensionValue } from './points'
 import { defaultDeps } from './runtime.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
 
@@ -30,19 +31,23 @@ const idPattern = /^[a-z][a-z0-9-]{0,48}$/
 const toolResultSchema = z.object({
   content: z.array(z.object({ text: z.string().optional() })).optional(),
   isError: z.boolean().optional(),
-  structuredContent: z.unknown().optional(),
+  structuredContent: z.json().optional(),
 })
 
 type ToolResult = z.infer<typeof toolResultSchema>
 
 const EMPTY_TOOL_RESULT: ToolResult = {}
 
+const hostArgumentsSchema = z.record(z.string(), z.unknown())
+
+type HostArguments = z.infer<typeof hostArgumentsSchema>
+
 const bodySchema = z.strictObject({
   extensionKey: z.string().regex(idPattern),
   point: z.string().regex(idPattern),
 
   name: z.string().regex(/^[a-zA-Z][a-zA-Z0-9._-]{0,99}$/),
-  arguments: z.record(z.string(), z.unknown()).default({}),
+  arguments: hostArgumentsSchema.default({}),
   confirmed: z.boolean().default(false),
 })
 
@@ -67,7 +72,7 @@ export async function handlePluginHost(
   if (!auth.ok)
     return requestErrorResponse(auth.status, auth.code, auth.message)
   const { context } = auth
-  let raw: unknown
+  let raw: ExtensionValue
 
   try {
     raw = await request.json()
@@ -167,7 +172,7 @@ export interface HostCall {
   point: string
   name: string
 
-  arguments: Record<string, unknown>
+  arguments: HostArguments
   confirmed: boolean
 }
 
@@ -197,7 +202,7 @@ export async function performHostCall(
   let writes = false
   let label = call.name
 
-  let run: () => Promise<unknown>
+  let run: () => Promise<ExtensionValue>
 
   if (call.name === LAB_ACT_TOOL_NAME) {
     const action = toolArguments.data.action
@@ -214,6 +219,18 @@ export async function performHostCall(
     writes = checked.writes
     label = `${call.name}:${checked.action}`
 
+    const args = z
+      .record(z.string(), z.json())
+      .parse(
+        Object.fromEntries(
+          Object.entries(checked.args).filter(
+            ([, value]) => value !== undefined,
+          ),
+        ),
+      )
+
+    run = () => call.client.rpc<ExtensionValue>(checked.action, args)
+
     if (writes && !call.confirmed)
       return fail(
         409,
@@ -221,7 +238,6 @@ export async function performHostCall(
         'This changes something, so the person has to confirm it first.',
         checked.rpc.summary,
       )
-    run = () => call.client.rpc<unknown>(checked.action, checked.args)
   } else {
     const mcp: McpContext = {
       workspaceId: call.workspaceId,

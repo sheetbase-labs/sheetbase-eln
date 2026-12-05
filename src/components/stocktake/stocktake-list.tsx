@@ -69,7 +69,7 @@ interface PlaceOption {
   label: string
 }
 
-export function placeOptions(tree: StorageTree): PlaceOption[] {
+function placeOptions(tree: StorageTree): PlaceOption[] {
   const hasBox = new Map<string, boolean>()
 
   const check = (id: string): boolean => {

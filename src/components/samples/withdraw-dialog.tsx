@@ -17,6 +17,7 @@ import { Select } from '#/components/ui/select'
 import { cn } from '#/lib/utils'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { SampleQuantityBalances } from '#/lib/samples'
+import type { DataClient } from '#/lib/data-client'
 import { t } from '#/copy'
 import { formatQuantityAmount, parseQuantityInput } from './quantity-input'
 import { useQuantityEntry, useSampleBalances } from './quantity-hooks'
@@ -103,6 +104,7 @@ export interface WithdrawDialogProps {
   experiments?: ExperimentOption[]
 
   balances?: SampleQuantityBalances | null
+  client?: DataClient
 }
 
 export function WithdrawDialog({
@@ -113,10 +115,11 @@ export function WithdrawDialog({
   onSubmit,
   experiments: experimentsProp,
   balances: balancesProp,
-}: WithdrawDialogProps) {
+  client = notebookDataClient,
+}: WithdrawDialogProps & { client?: DataClient }) {
   const queriedBalances = useSampleBalances(
     sample.id,
-    notebookDataClient,
+    client,
     balancesProp === undefined,
   )
 
@@ -172,6 +175,7 @@ export function WithdrawDialog({
               value={purpose}
               onChange={setPurpose}
               experiments={experimentsProp}
+              client={client}
               placeholder={t(
                 'library.samples.withdrawDialog.selectAnExperiment',
               )}

@@ -54,6 +54,7 @@ import {
 } from '#/lib/bio-registry'
 import type { RegistryEntry, RegistryModel } from '#/lib/bio-registry'
 import type { FilterNode } from '@sheetbase-labs/sheetbase-shared'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 import { COMPOUND_STARTER, createCompoundStarter } from '#/lib/compound-starter'
 import { entryStatus, entrySummary, entryText } from './registry-shared'
@@ -322,11 +323,13 @@ function useRegistryStarters() {
     mutationFn: async (starterKeys: string[]) => {
       const wanted = new Set(starterKeys)
 
-      for (const starter of STARTER_REGISTRIES) {
-        if (!wanted.has(starter.key)) continue
+      const starters = STARTER_REGISTRIES.filter((starter) =>
+        wanted.has(starter.key),
+      )
 
-        await createStarterRegistry(client, starter)
-      }
+      await Promise.all(
+        starters.map((starter) => createStarterRegistry(client, starter)),
+      )
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: registryKeys.all })
@@ -552,7 +555,9 @@ export function RegistryList({
       kind: e.kind,
       status: entryStatus(e),
       added: e.created_at,
-      ...customValueRecord(e.custom_fields),
+      ...customValueRecord(
+        pipelineJsonObjectSchema.parse(e.custom_fields ?? {}),
+      ),
     }),
     [],
   )

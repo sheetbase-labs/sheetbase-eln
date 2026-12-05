@@ -17,7 +17,7 @@ const PLATES_SEARCH = z.object({
 })
 
 export const Route = createFileRoute('/plates')({
-  validateSearch: (search: Record<string, unknown>): PlatesSearch =>
+  validateSearch: (search): PlatesSearch =>
     PLATES_SEARCH.catch({}).parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

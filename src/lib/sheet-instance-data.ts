@@ -1,3 +1,4 @@
+import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -12,8 +13,10 @@ import type {
   SheetDefinitionUpgradePreview,
 } from './sheet-definition-upgrade'
 import { rfc3339TimestampSchema } from './parameter'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 import { sheetInstanceStateSchema } from './sheet-instance'
 import type { SheetInstanceState } from './sheet-instance'
+import type { JsonValue } from './workspace-admin'
 
 const timestamp = rfc3339TimestampSchema
 const nullableUuid = uuid.nullable()
@@ -47,7 +50,7 @@ export const sheetInstanceWireSchema = z.strictObject({
 export type SheetInstanceWire = z.input<typeof sheetInstanceWireSchema>
 
 export type SheetParameterInput =
-  | { parameterId: string; kind: 'scalar'; value: unknown }
+  | { parameterId: string; kind: 'scalar'; value: JsonValue }
   | { parameterId: string; kind: 'record'; recordId: string }
   | { parameterId: string; kind: 'dataset'; datasetId: string }
   | {
@@ -77,7 +80,15 @@ export interface SheetInstance {
 
 export const sheetInstanceDataClient = createDataClient()
 
-export function sheetInstanceFromWire(wire: unknown): SheetInstance {
+function wireState(
+  state: Omit<SheetInstanceState, 'presentation'> & {
+    presentation?: SheetInstanceState['presentation']
+  },
+) {
+  return pipelineJsonObjectSchema.parse(toJson(state))
+}
+
+export function sheetInstanceFromWire<Value>(wire: Value): SheetInstance {
   const parsed = sheetInstanceWireSchema.parse(wire)
 
   return {
@@ -152,7 +163,7 @@ async function create(
     p_source_definition_version_id: sourceVersionId,
     p_project_id: input.projectId ?? null,
     p_notebook_record_id: input.notebookRecordId ?? null,
-    p_state: input.state,
+    p_state: wireState(input.state),
   })
 
   return sheetInstanceFromWire(row)
@@ -180,7 +191,7 @@ export function createSheetInstanceFromDefinition(
       p_source_definition_version_id: input.sourceDefinitionVersionId,
       p_project_id: input.projectId ?? null,
       p_notebook_record_id: input.notebookRecordId ?? null,
-      p_state: input.state,
+      p_state: wireState(input.state),
       p_parameter_inputs: input.parameterInputs,
     })
     .then(sheetInstanceFromWire)
@@ -195,7 +206,7 @@ export async function updateSheetInstance(
   const row = await client.rpc<unknown>('update_sheet_instance', {
     p_instance_id: id,
     p_expected_revision: expectedRevision,
-    p_state: state,
+    p_state: wireState(state),
   })
 
   return sheetInstanceFromWire(row)

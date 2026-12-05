@@ -642,6 +642,7 @@ export function filterRecordModelRecords(
   filters: RecordModelFilters,
 ): RecordModelRecord[] {
   const q = (filters.q ?? '').trim().toLowerCase()
+  const query = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : null
   const status = filters.status ?? ''
   const field = fields.find((f) => f.fieldName === filters.fieldName) ?? null
   const fieldValue = (filters.fieldValue ?? '').trim().toLowerCase()
@@ -658,7 +659,8 @@ export function filterRecordModelRecords(
       if (!shown.includes(fieldValue)) return false
     }
 
-    if (q && !buildRecordSearchText(record, fields).includes(q)) return false
+    if (query && !query.test(buildRecordSearchText(record, fields)))
+      return false
 
     return true
   })

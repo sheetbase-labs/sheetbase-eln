@@ -93,7 +93,7 @@ export type RepoFetch = (
   ok: boolean
   status: number
 
-  json: () => Promise<unknown>
+  json: () => Promise<z.core.util.JSONType>
   text: () => Promise<string>
 }>
 
@@ -101,7 +101,9 @@ export interface RepositoryDeps {
   fetch?: RepoFetch
 }
 
-type Json = Record<string, unknown>
+type Json = Record<string, z.core.util.JSONType>
+
+const jsonResponseSchema = z.record(z.string(), z.json())
 
 const repositoryString = z.string().min(1)
 
@@ -109,7 +111,8 @@ const nativeFetch: RepoFetch = (url, init) =>
   fetch(url, {
     ...init,
 
-    body: init?.body as BodyInit | undefined,
+    body:
+      init?.body instanceof Uint8Array ? new Uint8Array(init.body) : init?.body,
   })
 
 const joinUrl = (base: string, path: string) =>
@@ -148,18 +151,16 @@ async function call(
 
   const res = await fetcher(url, init)
   const raw = await res.text()
-  let body: unknown
+  let body: Json = {}
 
   try {
-    body = raw ? JSON.parse(raw) : null
+    body = jsonResponseSchema.parse(raw ? JSON.parse(raw) : {})
   } catch {
     // Invalid JSON has no parsed detail; the existing raw-body fallback remains below.
   }
 
   if (!res.ok) {
-    const detail =
-      (body as { message?: unknown; errors?: unknown; status?: unknown } | null)
-        ?.message ?? (body as { errors?: unknown } | null)?.errors
+    const detail = body.message ?? body.errors
 
     const message = z.string().safeParse(detail)
 
@@ -175,10 +176,19 @@ async function call(
     )
   }
 
-  return (body ?? {}) as Json
+  return body
 }
 
-const asString = (v: unknown): string | null =>
+const jsonField = (
+  value: z.core.util.JSONType | undefined,
+  key: string,
+): z.core.util.JSONType | undefined => {
+  const parsed = jsonResponseSchema.safeParse(value)
+
+  return parsed.success ? parsed.data[key] : undefined
+}
+
+const asString = (v: z.core.util.JSONType | undefined): string | null =>
   repositoryString.safeParse(v).data ?? null
 
 const bearer = (token: string) => ({
@@ -203,9 +213,9 @@ async function zenodoDraft(
     'Creating the Zenodo deposit',
   )
 
-  const id = String(created.id ?? '')
-
-  const bucket = asString((created.links as Json | undefined)?.bucket)
+  const createdId = z.union([z.string(), z.number()]).safeParse(created.id).data
+  const id = createdId === undefined ? '' : String(createdId)
+  const bucket = asString(jsonField(jsonField(created, 'links'), 'bucket'))
 
   if (!id || !bucket)
     throw new RepositoryError('Zenodo did not return a deposit to upload to.')
@@ -246,14 +256,16 @@ async function zenodoDraft(
   )
 
   const doi = asString(
-    ((updated.metadata as Json | undefined)?.prereserve_doi as Json | undefined)
-      ?.doi,
+    jsonField(
+      jsonField(jsonField(updated, 'metadata'), 'prereserve_doi'),
+      'doi',
+    ),
   )
 
   return {
     remoteId: id,
     draftUrl:
-      asString((updated.links as Json | undefined)?.html) ??
+      asString(jsonField(jsonField(updated, 'links'), 'html')) ??
       joinUrl(target.baseUrl, `/deposit/${id}`),
     doi,
   }
@@ -275,7 +287,8 @@ async function zenodoPublish(
   )
 
   const doi =
-    asString(done.doi) ?? asString((done.metadata as Json | undefined)?.doi)
+    asString(done.doi) ??
+    asString(jsonField(jsonField(done, 'metadata'), 'doi'))
 
   if (!doi)
     throw new RepositoryError('Zenodo published the record but gave no DOI.')
@@ -283,8 +296,8 @@ async function zenodoPublish(
   return {
     doi,
     recordUrl:
-      asString((done.links as Json | undefined)?.record_html) ??
-      asString((done.links as Json | undefined)?.html) ??
+      asString(jsonField(jsonField(done, 'links'), 'record_html')) ??
+      asString(jsonField(jsonField(done, 'links'), 'html')) ??
       `https://doi.org/${doi}`,
   }
 }
@@ -385,8 +398,7 @@ async function invenioDraft(
     )
 
     doi = asString(
-      ((reserved.pids as Json | undefined)?.doi as Json | undefined)
-        ?.identifier,
+      jsonField(jsonField(jsonField(reserved, 'pids'), 'doi'), 'identifier'),
     )
   } catch (error) {
     if (
@@ -417,7 +429,7 @@ async function invenioPublish(
   )
 
   const doi = asString(
-    ((done.pids as Json | undefined)?.doi as Json | undefined)?.identifier,
+    jsonField(jsonField(jsonField(done, 'pids'), 'doi'), 'identifier'),
   )
 
   if (!doi)
@@ -428,7 +440,7 @@ async function invenioPublish(
   return {
     doi,
     recordUrl:
-      asString((done.links as Json | undefined)?.self_html) ??
+      asString(jsonField(jsonField(done, 'links'), 'self_html')) ??
       joinUrl(target.baseUrl, `/records/${asString(done.id) ?? remoteId}`),
   }
 }
@@ -529,13 +541,15 @@ async function figshareDraft(
     'Planning the upload',
   )
 
-  for (const part of (plan.parts as
-    | Array<{
-        partNo: number
-        startOffset: number
-        endOffset: number
-      }>
-    | undefined) ?? []) {
+  const uploadPart = z.object({
+    partNo: z.number(),
+    startOffset: z.number(),
+    endOffset: z.number(),
+  })
+
+  const parts = z.array(uploadPart).safeParse(plan.parts).data ?? []
+
+  for (const part of parts) {
     await call(
       deps,
       `${uploadUrl}/${part.partNo}`,
@@ -597,13 +611,17 @@ async function fetchFigshareLicenses(
       res.status,
     )
 
-  const list = (await res.json()) as Array<{
-    value: number
-    name: string
-    url: string
-  }>
+  const list = z
+    .array(
+      z.object({
+        value: z.number(),
+        name: z.string(),
+        url: z.string(),
+      }),
+    )
+    .safeParse(await res.json()).data
 
-  return Array.isArray(list) ? list : []
+  return list ?? []
 }
 
 async function figsharePublish(
@@ -736,8 +754,9 @@ async function dataverseDraft(
     'Creating the Dataverse dataset',
   )
 
-  const data = created.data as Json | undefined
-  const persistentId = asString(data?.persistentId)
+  const persistentId = asString(
+    jsonField(jsonField(created, 'data'), 'persistentId'),
+  )
 
   if (!persistentId)
     throw new RepositoryError('Dataverse did not return a dataset identifier.')
@@ -745,7 +764,7 @@ async function dataverseDraft(
   form.append(
     'file',
 
-    new Blob([pkg.bytes as BlobPart], { type: 'application/zip' }),
+    new Blob([new Uint8Array(pkg.bytes)], { type: 'application/zip' }),
     pkg.name,
   )
   form.append(
@@ -799,7 +818,7 @@ async function dataversePublish(
   return {
     doi,
     recordUrl:
-      asString((done.data as Json | undefined)?.persistentUrl) ??
+      asString(jsonField(jsonField(done, 'data'), 'persistentUrl')) ??
       `https://doi.org/${doi}`,
   }
 }

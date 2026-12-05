@@ -21,8 +21,8 @@ import type {
   MaterialisedChart,
 } from '#/lib/chart-spec'
 import { createRepresentationHandle } from '#/lib/representations'
-import * as comparativeView from '#/lib/comparative-view'
 import {
+  buildComparativeView,
   COMPARATIVE_MATCH_MODES,
   COMPARATIVE_MATCH_MODE_LABELS,
   COMPARATIVE_VIEW_TYPES,
@@ -166,7 +166,7 @@ function useCompareView({
   const grouped = React.useMemo(
     () =>
       errors.length === 0
-        ? comparativeView.shapeComparativeView(rows, config)
+        ? buildComparativeView(rows, config)
         : {
             groups: [],
             emptyGroupKeys: [],

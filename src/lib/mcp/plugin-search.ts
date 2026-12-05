@@ -32,7 +32,7 @@ export function pluginSearchMcpTool() {
 }
 
 export async function runPluginSearch(
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: { client: DataClient; workspaceId: string; actorUserId?: string },
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = pluginSearchSchema.safeParse(args)

@@ -59,7 +59,7 @@ export interface EventSpec extends ScheduleSpecCommon {
   inputName?: string
 }
 
-export function normalizeTriggerEventName(name: unknown): string | null {
+export function normalizeTriggerEventName<Value>(name: Value): string | null {
   const parsed = z.string().min(1).safeParse(name)
 
   if (!parsed.success) return null
@@ -107,10 +107,10 @@ const objectContainer = z.custom<object>(
 const timeZoneSchema = z.string().refine(isIanaTimeZone).nullish()
 const uuidSchema = z.string().regex(UUID_RE)
 
-export function validateScheduleSpec(
+export function validateScheduleSpec<Value>(
   kind: PipelineScheduleKind,
 
-  spec: unknown,
+  spec: Value,
 ): ScheduleSpecError {
   const parsed = scheduleEnvelope.safeParse(spec)
 

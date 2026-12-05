@@ -154,7 +154,7 @@ export function ModelQualityDialog({
           (limits.data ?? []).map((l) => [l.fieldName, l] as const),
         )
 
-        for (const field of numberFields) {
+        const changed = numberFields.flatMap((field) => {
           const next = fromDraft(drafts[field.fieldName] ?? BLANK)
           const was = saved.get(field.fieldName) ?? NO_LIMITS
 
@@ -164,10 +164,14 @@ export function ModelQualityDialog({
             was.alertLower === next.alertLower &&
             was.alertUpper === next.alertUpper
 
-          if (!same) {
-            await saveFieldLimits(client, model.key, field.fieldName, next)
-          }
-        }
+          return same ? [] : [{ fieldName: field.fieldName, next }]
+        })
+
+        await Promise.all(
+          changed.map(({ fieldName, next }) =>
+            saveFieldLimits(client, model.key, fieldName, next),
+          ),
+        )
       }
     },
     onSuccess: () => {

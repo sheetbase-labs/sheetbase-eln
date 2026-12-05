@@ -3,10 +3,12 @@ import { z } from 'zod'
 
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 
+import type { PlanArguments } from './plan'
+
 export const buildStepSchema = z.strictObject({
   workspaceId: z.string().uuid(),
   tool: z.string().min(1).max(120),
-  arguments: z.record(z.string(), z.unknown()),
+  arguments: z.record(z.string(), z.json()),
 })
 
 export type PlanStepAnswer =
@@ -29,7 +31,7 @@ export async function buildPlanStep(input: {
   workspaceId: string
   tool: string
 
-  arguments: Record<string, unknown>
+  arguments: PlanArguments
 }): Promise<PlanStepBuild> {
   const answer = await buildPlanStepFn({ data: input })
 

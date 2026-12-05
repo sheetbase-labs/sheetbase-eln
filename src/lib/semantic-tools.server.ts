@@ -133,8 +133,8 @@ async function pluginResults(
   }
 }
 
-export async function runSemanticSearch(
-  args: unknown,
+export async function runSemanticSearch<Value>(
+  args: Value,
   context: { client: DataClient; workspaceId: string; actorUserId?: string },
 ): Promise<Result> {
   const parsed = semanticSearchSchema.safeParse(args)
@@ -210,8 +210,8 @@ export async function literatureAllowed(
   return Boolean(row?.ai_enabled && row.literature_search_enabled)
 }
 
-export async function runLiteratureSearch(
-  args: unknown,
+export async function runLiteratureSearch<Value>(
+  args: Value,
   context: {
     client: DataClient
     workspaceId: string

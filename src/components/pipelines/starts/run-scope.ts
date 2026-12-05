@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { JSONType } from 'zod'
 
 import { t } from '#/copy'
 import type { IconName } from '#/components/icons'
@@ -48,7 +49,7 @@ function readIds(schedules: readonly PipelineScheduleWire[]): string[] {
 }
 
 export function runScope(
-  configuration: unknown,
+  configuration: Record<string, JSONType> | null | undefined,
   schedules: readonly PipelineScheduleWire[],
   datasetNames: Map<string, string>,
 ): ScopeLine[] {

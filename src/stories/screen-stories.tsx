@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import type { JSONType } from 'zod'
 
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
@@ -104,7 +105,7 @@ export function infinitePage<T>(page: T, pageParams: unknown[] = [undefined]) {
 }
 
 export type ClientRead =
-  UnseededRead | readonly unknown[] | Record<string, unknown>
+  UnseededRead | readonly unknown[] | Record<string, JSONType>
 
 export function stubDataClient(
   reads: Record<string, ClientRead> = {},

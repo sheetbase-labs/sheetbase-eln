@@ -4,15 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AcceptInvitationSurface, Route } from './accept-invitation'
 
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  createFileRoute:
-    () =>
-    <TOptions,>(options: TOptions) => ({ options }),
-  redirect: <TValue,>(value: TValue) => value,
-  useRouter: () => ({}),
-}))
-
 afterEach(cleanup)
 
 function surface(
@@ -43,8 +34,10 @@ describe('/accept-invitation', () => {
     } as never
 
     await expect(Route.options.beforeLoad?.(routerArgs)).rejects.toMatchObject({
-      to: '/sign-in',
-      search: { next: '/accept-invitation?token=abc' },
+      options: {
+        to: '/sign-in',
+        search: { next: '/accept-invitation?token=abc' },
+      },
     })
   })
 

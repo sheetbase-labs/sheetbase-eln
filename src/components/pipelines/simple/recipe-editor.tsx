@@ -166,6 +166,30 @@ function ConditionLine({
   )
 }
 
+function itemKeys<T>(items: readonly T[]): string[] {
+  const seen = new Map<string, number>()
+
+  return items.map((item) => {
+    const base = JSON.stringify(item)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
+type ActionOf<Kind extends RecipeAction['kind']> = Extract<
+  RecipeAction,
+  { kind: Kind }
+>
+
+interface ActionProps<Kind extends RecipeAction['kind']> {
+  action: ActionOf<Kind>
+  columns: DatasetColumn[]
+  onChange: (next: RecipeAction) => void
+}
+
 function ActionLine({
   action,
   columns,
@@ -177,269 +201,334 @@ function ActionLine({
   people: Record<string, string>
   onChange: (next: RecipeAction) => void
 }) {
-  const targets = usePipelineOutputTargets()
-  const channels = useNotificationChannels()
-
-  const columnOptions = columns.map((c) => ({ value: c.key, label: c.label }))
-
   switch (action.kind) {
     case 'flag_rows':
       return (
-        <>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
-            <Icon name="warn" size={14} className="text-fg-muted" />
-            {r('flagRow')}
-          </span>
-          <span className="font-sans text-body text-fg">{r('flagOn')}</span>
-          <TokenSelect
-            label={r('pickColumn')}
-            value={action.column}
-            placeholder={r('pickColumn')}
-            options={columnOptions}
-            onChange={(column) =>
-              onChange({
-                ...action,
-                column,
-                fieldId: columns.find((c) => c.key === column)?.id ?? '',
-              })
-            }
-          />
-        </>
+        <FlagRowsAction action={action} columns={columns} onChange={onChange} />
       )
     case 'check_range':
       return (
-        <>
-          <span>{r('checkRange')}</span>
-          <TokenSelect
-            label={r('pickColumn')}
-            value={action.column}
-            placeholder={r('pickColumn')}
-            options={columnOptions}
-            onChange={(column) => onChange({ ...action, column })}
-          />
-          <span>{r('rangeBetween')}</span>
-          <TokenInput
-            label={r('rangeMin')}
-            type="number"
-            placeholder={r('rangeMin')}
-            value={action.min === undefined ? '' : String(action.min)}
-            onChange={(v) =>
-              onChange({ ...action, min: v === '' ? undefined : Number(v) })
-            }
-          />
-          <span>{r('joinAnd')}</span>
-          <TokenInput
-            label={r('rangeMax')}
-            type="number"
-            placeholder={r('rangeMax')}
-            value={action.max === undefined ? '' : String(action.max)}
-            onChange={(v) =>
-              onChange({ ...action, max: v === '' ? undefined : Number(v) })
-            }
-          />
-        </>
+        <CheckRangeAction
+          action={action}
+          columns={columns}
+          onChange={onChange}
+        />
       )
     case 'ask':
-      return (
-        <>
-          <TokenSelect
-            label={r('pickPerson')}
-            icon="user"
-            lead={r('ask')}
-            trail={action.mode === 'confirm' ? r('toConfirm') : r('toChoose')}
-            mark={(chosen) => (
-              <Avatar name={chosen.label} size="xs" tone="review" />
-            )}
-            value={action.userId}
-            placeholder={r('pickPerson')}
-            options={Object.entries(people).map(([id, name]) => ({
-              value: id,
-              label: name,
-            }))}
-            onChange={(userId) => onChange({ ...action, userId })}
-          />
-          {action.mode === 'choose' ? (
-            <TokenInput
-              label={r('options')}
-              placeholder={r('options')}
-              value={(action.options ?? []).join(', ')}
-              onChange={(text) =>
-                onChange({
-                  ...action,
-                  options: text
-                    .split(',')
-                    .map((option) => option.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-          ) : null}
-          <span className="ml-1 font-sans text-caption text-fg-muted">
-            {r('waitsNote', { hours: action.hours })}
-          </span>
-        </>
-      )
-    case 'notify': {
-      const list = (channels.data ?? []).filter(
-        (c) => c.channel === action.channel,
-      )
-
-      return (
-        <>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
-            <Icon
-              name={
-                action.channel === 'email'
-                  ? 'bell'
-                  : action.channel === 'teams'
-                    ? 'comment'
-                    : 'webhook'
-              }
-              size={14}
-              className="text-fg-muted"
-            />
-            {r(`notify.${action.channel}`)}
-          </span>
-          <TokenSelect
-            label={r('pickChannel')}
-            value={action.subscriptionId}
-            placeholder={r('pickChannel')}
-            options={list.map((c) => ({
-              value: c.id,
-              label: c.description || c.key,
-            }))}
-            onChange={(subscriptionId) =>
-              onChange({ ...action, subscriptionId })
-            }
-          />
-        </>
-      )
-    }
-
+      return <AskAction action={action} people={people} onChange={onChange} />
+    case 'notify':
+      return <NotifyAction action={action} onChange={onChange} />
     case 'eln_action':
       return (
         <ElnActionLine action={action} columns={columns} onChange={onChange} />
       )
     case 'inbox':
-      return (
-        <>
-          <TokenSelect
-            label={r('pickPerson')}
-            icon="user"
-            lead={action.mode === 'review' ? r('inboxReview') : r('inboxTask')}
-            trail={action.mode === 'review' ? r('inboxReviewTrail') : undefined}
-            mark={(chosen) => (
-              <Avatar name={chosen.label} size="xs" tone="review" />
-            )}
-            value={action.userId}
-            placeholder={r('pickPerson')}
-            options={Object.entries(people).map(([id, name]) => ({
-              value: id,
-              label: name,
-            }))}
-            onChange={(userId) => onChange({ ...action, userId })}
-          />
-          {action.mode === 'task' ? (
-            <TokenInput
-              label={r('inboxText')}
-              placeholder={r('inboxText')}
-              value={action.text}
-              onChange={(text) => onChange({ ...action, text })}
-            />
-          ) : null}
-        </>
-      )
+      return <InboxAction action={action} people={people} onChange={onChange} />
     case 'expiring':
       return (
-        <>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
-            <Icon name="tube" size={14} className="text-fg-muted" />
-            {r('expiring')}
-          </span>
-          <TokenSelect
-            label={r('pickPerson')}
-            icon="user"
-            mark={(chosen) => (
-              <Avatar name={chosen.label} size="xs" tone="review" />
-            )}
-            value={action.userId}
-            placeholder={r('pickPerson')}
-            options={Object.entries(people).map(([id, name]) => ({
-              value: id,
-              label: name,
-            }))}
-            onChange={(userId) => onChange({ ...action, userId })}
-          />
-          <span className="font-sans text-body text-fg">
-            {r('expiringWithin')}
-          </span>
-          <TokenInput
-            label={r('expiringDays')}
-            type="number"
-            value={String(action.days)}
-            suffix={r('dayUnit')}
-            onChange={(value) =>
-              onChange({
-                ...action,
-                days: Math.min(
-                  365,
-                  Math.max(1, Math.round(Number(value) || 1)),
-                ),
-              })
-            }
-          />
-        </>
+        <ExpiringAction action={action} people={people} onChange={onChange} />
       )
     case 'append':
-      return (
-        <>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
-            <Icon name="download" size={14} className="text-fg-muted" />
-            {r('append')}
-          </span>
-          <span>{r('to')}</span>
-          <TokenSelect
-            label={r('pickDataset')}
-            icon="database"
-            value={action.datasetId}
-            placeholder={r('pickDataset')}
-            options={(targets.data?.datasets ?? []).map((d) => ({
-              value: d.id,
-              label: d.displayId ? `${d.displayId} ${d.name}` : d.name,
-            }))}
-            onChange={(datasetId) => onChange({ ...action, datasetId })}
-          />
-        </>
-      )
+      return <AppendAction action={action} onChange={onChange} />
     case 'create':
-      return (
-        <>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
-            <Icon name="plus" size={14} className="text-fg-muted" />
-            {r('create')}
-          </span>
-          <span>{r('named')}</span>
-          <TokenInput
-            label={r('named')}
-            value={action.datasetName}
-            onChange={(datasetName) => onChange({ ...action, datasetName })}
-          />
-          <span>{r('from2')}</span>
-          <TokenSelect
-            label={r('pickSchema')}
-            value={action.schemaVersionId}
-            placeholder={r('pickSchema')}
-            options={(targets.data?.schemaVersions ?? []).map((s) => ({
-              value: s.id,
-              label: s.label,
-            }))}
-            onChange={(schemaVersionId) =>
-              onChange({ ...action, schemaVersionId })
-            }
-          />
-        </>
-      )
+      return <CreateAction action={action} onChange={onChange} />
   }
+}
+
+function FlagRowsAction({
+  action,
+  columns,
+  onChange,
+}: ActionProps<'flag_rows'>) {
+  const columnOptions = columns.map((c) => ({ value: c.key, label: c.label }))
+
+  return (
+    <>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
+        <Icon name="warn" size={14} className="text-fg-muted" />
+        {r('flagRow')}
+      </span>
+      <span className="font-sans text-body text-fg">{r('flagOn')}</span>
+      <TokenSelect
+        label={r('pickColumn')}
+        value={action.column}
+        placeholder={r('pickColumn')}
+        options={columnOptions}
+        onChange={(column) =>
+          onChange({
+            ...action,
+            column,
+            fieldId: columns.find((c) => c.key === column)?.id ?? '',
+          })
+        }
+      />
+    </>
+  )
+}
+
+function CheckRangeAction({
+  action,
+  columns,
+  onChange,
+}: ActionProps<'check_range'>) {
+  const columnOptions = columns.map((c) => ({ value: c.key, label: c.label }))
+
+  return (
+    <>
+      <span>{r('checkRange')}</span>
+      <TokenSelect
+        label={r('pickColumn')}
+        value={action.column}
+        placeholder={r('pickColumn')}
+        options={columnOptions}
+        onChange={(column) => onChange({ ...action, column })}
+      />
+      <span>{r('rangeBetween')}</span>
+      <TokenInput
+        label={r('rangeMin')}
+        type="number"
+        placeholder={r('rangeMin')}
+        value={action.min === undefined ? '' : String(action.min)}
+        onChange={(v) =>
+          onChange({ ...action, min: v === '' ? undefined : Number(v) })
+        }
+      />
+      <span>{r('joinAnd')}</span>
+      <TokenInput
+        label={r('rangeMax')}
+        type="number"
+        placeholder={r('rangeMax')}
+        value={action.max === undefined ? '' : String(action.max)}
+        onChange={(v) =>
+          onChange({ ...action, max: v === '' ? undefined : Number(v) })
+        }
+      />
+    </>
+  )
+}
+
+function AskAction({
+  action,
+  people,
+  onChange,
+}: Omit<ActionProps<'ask'>, 'columns'> & { people: Record<string, string> }) {
+  return (
+    <>
+      <TokenSelect
+        label={r('pickPerson')}
+        icon="user"
+        lead={r('ask')}
+        trail={action.mode === 'confirm' ? r('toConfirm') : r('toChoose')}
+        mark={(chosen) => (
+          <Avatar name={chosen.label} size="xs" tone="review" />
+        )}
+        value={action.userId}
+        placeholder={r('pickPerson')}
+        options={Object.entries(people).map(([id, name]) => ({
+          value: id,
+          label: name,
+        }))}
+        onChange={(userId) => onChange({ ...action, userId })}
+      />
+      {action.mode === 'choose' ? (
+        <TokenInput
+          label={r('options')}
+          placeholder={r('options')}
+          value={(action.options ?? []).join(', ')}
+          onChange={(text) =>
+            onChange({
+              ...action,
+              options: text
+                .split(',')
+                .map((option) => option.trim())
+                .filter(Boolean),
+            })
+          }
+        />
+      ) : null}
+      <span className="ml-1 font-sans text-caption text-fg-muted">
+        {r('waitsNote', { hours: action.hours })}
+      </span>
+    </>
+  )
+}
+
+function NotifyAction({
+  action,
+  onChange,
+}: Omit<ActionProps<'notify'>, 'columns'>) {
+  const channels = useNotificationChannels()
+
+  const list = (channels.data ?? []).filter((c) => c.channel === action.channel)
+
+  return (
+    <>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
+        <Icon
+          name={
+            action.channel === 'email'
+              ? 'bell'
+              : action.channel === 'teams'
+                ? 'comment'
+                : 'webhook'
+          }
+          size={14}
+          className="text-fg-muted"
+        />
+        {r(`notify.${action.channel}`)}
+      </span>
+      <TokenSelect
+        label={r('pickChannel')}
+        value={action.subscriptionId}
+        placeholder={r('pickChannel')}
+        options={list.map((c) => ({
+          value: c.id,
+          label: c.description || c.key,
+        }))}
+        onChange={(subscriptionId) => onChange({ ...action, subscriptionId })}
+      />
+    </>
+  )
+}
+
+function InboxAction({
+  action,
+  people,
+  onChange,
+}: Omit<ActionProps<'inbox'>, 'columns'> & { people: Record<string, string> }) {
+  return (
+    <>
+      <TokenSelect
+        label={r('pickPerson')}
+        icon="user"
+        lead={action.mode === 'review' ? r('inboxReview') : r('inboxTask')}
+        trail={action.mode === 'review' ? r('inboxReviewTrail') : undefined}
+        mark={(chosen) => (
+          <Avatar name={chosen.label} size="xs" tone="review" />
+        )}
+        value={action.userId}
+        placeholder={r('pickPerson')}
+        options={Object.entries(people).map(([id, name]) => ({
+          value: id,
+          label: name,
+        }))}
+        onChange={(userId) => onChange({ ...action, userId })}
+      />
+      {action.mode === 'task' ? (
+        <TokenInput
+          label={r('inboxText')}
+          placeholder={r('inboxText')}
+          value={action.text}
+          onChange={(text) => onChange({ ...action, text })}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function ExpiringAction({
+  action,
+  people,
+  onChange,
+}: Omit<ActionProps<'expiring'>, 'columns'> & {
+  people: Record<string, string>
+}) {
+  return (
+    <>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
+        <Icon name="tube" size={14} className="text-fg-muted" />
+        {r('expiring')}
+      </span>
+      <TokenSelect
+        label={r('pickPerson')}
+        icon="user"
+        mark={(chosen) => (
+          <Avatar name={chosen.label} size="xs" tone="review" />
+        )}
+        value={action.userId}
+        placeholder={r('pickPerson')}
+        options={Object.entries(people).map(([id, name]) => ({
+          value: id,
+          label: name,
+        }))}
+        onChange={(userId) => onChange({ ...action, userId })}
+      />
+      <span className="font-sans text-body text-fg">{r('expiringWithin')}</span>
+      <TokenInput
+        label={r('expiringDays')}
+        type="number"
+        value={String(action.days)}
+        suffix={r('dayUnit')}
+        onChange={(value) =>
+          onChange({
+            ...action,
+            days: Math.min(365, Math.max(1, Math.round(Number(value) || 1))),
+          })
+        }
+      />
+    </>
+  )
+}
+
+function AppendAction({
+  action,
+  onChange,
+}: Omit<ActionProps<'append'>, 'columns'>) {
+  const targets = usePipelineOutputTargets()
+
+  return (
+    <>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
+        <Icon name="download" size={14} className="text-fg-muted" />
+        {r('append')}
+      </span>
+      <span>{r('to')}</span>
+      <TokenSelect
+        label={r('pickDataset')}
+        icon="database"
+        value={action.datasetId}
+        placeholder={r('pickDataset')}
+        options={(targets.data?.datasets ?? []).map((d) => ({
+          value: d.id,
+          label: d.displayId ? `${d.displayId} ${d.name}` : d.name,
+        }))}
+        onChange={(datasetId) => onChange({ ...action, datasetId })}
+      />
+    </>
+  )
+}
+
+function CreateAction({
+  action,
+  onChange,
+}: Omit<ActionProps<'create'>, 'columns'>) {
+  const targets = usePipelineOutputTargets()
+
+  return (
+    <>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-body font-medium">
+        <Icon name="plus" size={14} className="text-fg-muted" />
+        {r('create')}
+      </span>
+      <span>{r('named')}</span>
+      <TokenInput
+        label={r('named')}
+        value={action.datasetName}
+        onChange={(datasetName) => onChange({ ...action, datasetName })}
+      />
+      <span>{r('from2')}</span>
+      <TokenSelect
+        label={r('pickSchema')}
+        value={action.schemaVersionId}
+        placeholder={r('pickSchema')}
+        options={(targets.data?.schemaVersions ?? []).map((s) => ({
+          value: s.id,
+          label: s.label,
+        }))}
+        onChange={(schemaVersionId) => onChange({ ...action, schemaVersionId })}
+      />
+    </>
+  )
 }
 
 function ElnActionLine({
@@ -533,6 +622,236 @@ function ElnActionLine({
   )
 }
 
+function RecipeConditions({
+  recipe,
+  onChange,
+  columns,
+}: {
+  recipe: PipelineRecipe
+  onChange: (next: PipelineRecipe) => void
+  columns: DatasetColumn[]
+}) {
+  const keys = itemKeys(recipe.conditions)
+
+  const add = () =>
+    onChange({
+      ...recipe,
+      conditions: [
+        ...recipe.conditions,
+        { column: '', operator: 'above', value: 0 },
+      ],
+    })
+
+  if (recipe.conditions.length === 0)
+    return (
+      <Row keyword={r('if')}>
+        <span className="font-sans text-body text-fg-muted">
+          {r('allRows')}
+        </span>
+        <TokenAdd aria-label={r('addConditionAria')} onClick={add}>
+          {r('addCondition')}
+        </TokenAdd>
+      </Row>
+    )
+
+  return (
+    <>
+      {recipe.conditions.map((condition, index) => (
+        <Row
+          key={keys[index]}
+          keyword={index === 0 ? r('if') : undefined}
+          onRemove={() =>
+            onChange({
+              ...recipe,
+              conditions: recipe.conditions.filter((_, i) => i !== index),
+            })
+          }
+        >
+          {index > 0 ? (
+            <TokenSelect
+              label={r('joinAnd')}
+              value={recipe.join}
+              placeholder=""
+              options={[
+                { value: 'and', label: joinWord('and') },
+                { value: 'or', label: joinWord('or') },
+              ]}
+              onChange={(join) =>
+                // SAFETY: the select offers only these two choices.
+                onChange({ ...recipe, join: join as 'and' | 'or' })
+              }
+            />
+          ) : null}
+          <ConditionLine
+            condition={condition}
+            columns={columns}
+            onChange={(next) =>
+              onChange({
+                ...recipe,
+                conditions: recipe.conditions.map((c, i) =>
+                  i === index ? next : c,
+                ),
+              })
+            }
+          />
+          {index === recipe.conditions.length - 1 &&
+          recipe.conditions.length < MAX_RECIPE_CONDITIONS ? (
+            <TokenAdd aria-label={r('addConditionAria')} onClick={add}>
+              {r('addCondition')}
+            </TokenAdd>
+          ) : null}
+        </Row>
+      ))}
+      <div className="h-1" aria-hidden />
+    </>
+  )
+}
+
+function RecipeActions({
+  recipe,
+  onChange,
+  columns,
+  people,
+  onConvert,
+}: {
+  recipe: PipelineRecipe
+  onChange: (next: PipelineRecipe) => void
+  columns: DatasetColumn[]
+  people: Record<string, string>
+  onConvert: () => void
+}) {
+  const keys = itemKeys(recipe.actions)
+
+  const keep = recipe.actions.find(
+    (a) => a.kind === 'append' || a.kind === 'create',
+  )
+
+  return (
+    <>
+      {recipe.actions.map((action, index) => (
+        <Row
+          key={keys[index]}
+          keyword={index === 0 ? r('thenDo') : r('and')}
+          onRemove={() =>
+            onChange({
+              ...recipe,
+              actions: recipe.actions.filter((_, i) => i !== index),
+            })
+          }
+        >
+          <ActionLine
+            action={action}
+            columns={columns}
+            people={people}
+            onChange={(next) =>
+              onChange({
+                ...recipe,
+                actions: recipe.actions.map((a, i) => (i === index ? next : a)),
+              })
+            }
+          />
+        </Row>
+      ))}
+      {recipe.actions.length < MAX_RECIPE_ACTIONS ? (
+        <Row keyword={recipe.actions.length === 0 ? r('thenDo') : undefined}>
+          <Popover>
+            <PopoverTrigger
+              render={
+                <TokenAdd aria-haspopup="dialog">
+                  <Icon name="plus" size={14} />
+                  {r('addAction')}
+                </TokenAdd>
+              }
+            />
+            <PopoverContent
+              align="start"
+              className="w-[484px] max-w-[calc(100vw-24px)] p-0"
+            >
+              <ActionMenu
+                hasKeep={Boolean(keep)}
+                withoutSnapshot={Boolean(recipe.when.event)}
+                context={{
+                  column: recipe.conditions.at(0)?.column ?? '',
+                  fieldIds: Object.fromEntries(
+                    columns.map((c) => [c.key, c.id]),
+                  ),
+                }}
+                onPick={(action) =>
+                  onChange({
+                    ...recipe,
+                    actions: [...recipe.actions, action],
+                  })
+                }
+                onConvert={onConvert}
+              />
+            </PopoverContent>
+          </Popover>
+        </Row>
+      ) : null}
+    </>
+  )
+}
+
+function RecipeFooter({
+  recipe,
+  datasets,
+  pipelineLabel,
+  ownerName,
+}: {
+  recipe: PipelineRecipe
+  datasets: Array<{ id: string; name: string; displayId?: string | null }>
+  pipelineLabel: string
+  ownerName: string | null
+}) {
+  const dataset = datasets.find((d) => d.id === recipe.when.datasetId)
+
+  const keep = recipe.actions.find(
+    (a) => a.kind === 'append' || a.kind === 'create',
+  )
+
+  const keepName = keep
+    ? keep.kind === 'append'
+      ? datasets.find((d) => d.id === keep.datasetId)?.name
+      : keep.datasetName
+    : null
+
+  const datasetText = dataset
+    ? dataset.displayId
+      ? `${dataset.displayId} ${dataset.name}`
+      : dataset.name
+    : '—'
+
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border-subtle px-4 py-2.5 text-caption text-fg-muted">
+      <span>
+        {t('features.pipelineSimple.recipe.foot.reads')}{' '}
+        <b className="font-medium text-fg">{datasetText}</b>{' '}
+        {t('features.pipelineSimple.recipe.foot.latest')}
+      </span>
+      <span>
+        {keepName ? (
+          <>
+            {t('features.pipelineSimple.recipe.foot.keeps')}{' '}
+            <b className="font-medium text-fg">{keepName}</b>
+          </>
+        ) : (
+          t('features.pipelineSimple.recipe.foot.nowhere')
+        )}
+      </span>
+      <span>
+        {t('features.pipelineSimple.recipe.foot.runsAs')}{' '}
+        <b className="font-medium text-fg">{pipelineLabel}</b>
+        {ownerName ? (
+          <>
+            , {t('features.pipelineSimple.recipe.foot.ownedBy')} {ownerName}
+          </>
+        ) : null}
+      </span>
+      <span>{t('features.pipelineSimple.recipe.foot.noCode')}</span>
+    </div>
+  )
+}
+
 export function RecipeEditor({
   recipe,
   onChange,
@@ -564,31 +883,6 @@ export function RecipeEditor({
         }
       : (members.data ?? {})
 
-  const keep = recipe.actions.find(
-    (a) => a.kind === 'append' || a.kind === 'create',
-  )
-
-  const keepName = keep
-    ? keep.kind === 'append'
-      ? datasets.find((d) => d.id === keep.datasetId)?.name
-      : keep.datasetName
-    : null
-
-  const setCondition = (index: number, next: RecipeCondition) =>
-    onChange({
-      ...recipe,
-      conditions: recipe.conditions.map((c, i) => (i === index ? next : c)),
-    })
-
-  const setAction = (index: number, next: RecipeAction) =>
-    onChange({
-      ...recipe,
-      actions: recipe.actions.map((a, i) => (i === index ? next : a)),
-    })
-
-  const datasetLabel = (d: (typeof datasets)[number]) =>
-    d.displayId ? `${d.displayId} ${d.name}` : d.name
-
   return (
     <section
       aria-labelledby="simple-recipe"
@@ -616,166 +910,26 @@ export function RecipeEditor({
         />
         <div className="h-1" aria-hidden />
         {recipe.when.event ? null : (
-          <>
-            {recipe.conditions.length === 0 ? (
-              <Row keyword={r('if')}>
-                <span className="font-sans text-body text-fg-muted">
-                  {r('allRows')}
-                </span>
-                <TokenAdd
-                  aria-label={r('addConditionAria')}
-                  onClick={() =>
-                    onChange({
-                      ...recipe,
-                      conditions: [{ column: '', operator: 'above', value: 0 }],
-                    })
-                  }
-                >
-                  {r('addCondition')}
-                </TokenAdd>
-              </Row>
-            ) : (
-              recipe.conditions.map((condition, index) => (
-                <Row
-                  key={index}
-                  keyword={index === 0 ? r('if') : undefined}
-                  onRemove={() =>
-                    onChange({
-                      ...recipe,
-                      conditions: recipe.conditions.filter(
-                        (_, i) => i !== index,
-                      ),
-                    })
-                  }
-                >
-                  {index > 0 ? (
-                    <TokenSelect
-                      label={r('joinAnd')}
-                      value={recipe.join}
-                      placeholder=""
-                      options={[
-                        { value: 'and', label: joinWord('and') },
-                        { value: 'or', label: joinWord('or') },
-                      ]}
-                      onChange={(join) =>
-                        // SAFETY: the select offers only these two choices.
-                        onChange({ ...recipe, join: join as 'and' | 'or' })
-                      }
-                    />
-                  ) : null}
-                  <ConditionLine
-                    condition={condition}
-                    columns={columnList}
-                    onChange={(next) => setCondition(index, next)}
-                  />
-                  {index === recipe.conditions.length - 1 &&
-                  recipe.conditions.length < MAX_RECIPE_CONDITIONS ? (
-                    <TokenAdd
-                      aria-label={r('addConditionAria')}
-                      onClick={() =>
-                        onChange({
-                          ...recipe,
-                          conditions: [
-                            ...recipe.conditions,
-                            { column: '', operator: 'above', value: 0 },
-                          ],
-                        })
-                      }
-                    >
-                      {r('addCondition')}
-                    </TokenAdd>
-                  ) : null}
-                </Row>
-              ))
-            )}
-            <div className="h-1" aria-hidden />
-          </>
+          <RecipeConditions
+            recipe={recipe}
+            onChange={onChange}
+            columns={columnList}
+          />
         )}
-        {recipe.actions.map((action, index) => (
-          <Row
-            key={index}
-            keyword={index === 0 ? r('thenDo') : r('and')}
-            onRemove={() =>
-              onChange({
-                ...recipe,
-                actions: recipe.actions.filter((_, i) => i !== index),
-              })
-            }
-          >
-            <ActionLine
-              action={action}
-              columns={columnList}
-              people={people}
-              onChange={(next) => setAction(index, next)}
-            />
-          </Row>
-        ))}
-        {recipe.actions.length < MAX_RECIPE_ACTIONS ? (
-          <Row keyword={recipe.actions.length === 0 ? r('thenDo') : undefined}>
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <TokenAdd aria-haspopup="dialog">
-                    <Icon name="plus" size={14} />
-                    {r('addAction')}
-                  </TokenAdd>
-                }
-              />
-              <PopoverContent
-                align="start"
-                className="w-[484px] max-w-[calc(100vw-24px)] p-0"
-              >
-                <ActionMenu
-                  hasKeep={Boolean(keep)}
-                  withoutSnapshot={Boolean(recipe.when.event)}
-                  context={{
-                    column: recipe.conditions.at(0)?.column ?? '',
-                    fieldIds: Object.fromEntries(
-                      columnList.map((c) => [c.key, c.id]),
-                    ),
-                  }}
-                  onPick={(action) =>
-                    onChange({
-                      ...recipe,
-                      actions: [...recipe.actions, action],
-                    })
-                  }
-                  onConvert={onConvert}
-                />
-              </PopoverContent>
-            </Popover>
-          </Row>
-        ) : null}
+        <RecipeActions
+          recipe={recipe}
+          onChange={onChange}
+          columns={columnList}
+          people={people}
+          onConvert={onConvert}
+        />
       </fieldset>
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border-subtle px-4 py-2.5 text-caption text-fg-muted">
-        <span>
-          {t('features.pipelineSimple.recipe.foot.reads')}{' '}
-          <b className="font-medium text-fg">
-            {dataset ? datasetLabel(dataset) : '—'}
-          </b>{' '}
-          {t('features.pipelineSimple.recipe.foot.latest')}
-        </span>
-        <span>
-          {keepName ? (
-            <>
-              {t('features.pipelineSimple.recipe.foot.keeps')}{' '}
-              <b className="font-medium text-fg">{keepName}</b>
-            </>
-          ) : (
-            t('features.pipelineSimple.recipe.foot.nowhere')
-          )}
-        </span>
-        <span>
-          {t('features.pipelineSimple.recipe.foot.runsAs')}{' '}
-          <b className="font-medium text-fg">{pipelineLabel}</b>
-          {ownerName ? (
-            <>
-              , {t('features.pipelineSimple.recipe.foot.ownedBy')} {ownerName}
-            </>
-          ) : null}
-        </span>
-        <span>{t('features.pipelineSimple.recipe.foot.noCode')}</span>
-      </div>
+      <RecipeFooter
+        recipe={recipe}
+        datasets={datasets}
+        pipelineLabel={pipelineLabel}
+        ownerName={ownerName}
+      />
     </section>
   )
 }

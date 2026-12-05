@@ -33,6 +33,16 @@ interface ListViewWire {
   hidden_columns: unknown
 }
 
+const objectEntryInput = z.custom<{ id?: unknown }>(
+  (value) => Object(value) === value,
+)
+
+const sortingEntryInput = z.custom<{ id: string; desc?: unknown }>((value) => {
+  const entry = objectEntryInput.safeParse(value)
+
+  return entry.success && z.string().safeParse(entry.data.id).success
+})
+
 export function toListViewChoice(
   row: ListViewWire | undefined,
 ): ListViewChoice {
@@ -40,17 +50,11 @@ export function toListViewChoice(
 
   const sorting = Array.isArray(row.sorting)
     ? row.sorting.flatMap((entry): SortingState => {
-        if (!entry || typeof entry !== 'object') return []
+        const candidate = sortingEntryInput.safeParse(entry)
 
-        // SAFETY: An object can be inspected through optional unknown properties; this promises neither their presence nor their value types.
-        const candidate = entry as { id?: unknown; desc?: unknown }
-        const parsed = z.string().safeParse(candidate.id)
+        if (!candidate.success) return []
 
-        if (!parsed.success) return []
-
-        const id = candidate.id as string
-
-        return [{ id, desc: candidate.desc === true }]
+        return [{ id: candidate.data.id, desc: candidate.data.desc === true }]
       })
     : []
 
@@ -111,8 +115,8 @@ export function useListView(
       .then(() =>
         client.rpc('set_list_view', {
           p_list_key: key,
-          p_sorting: choice.sorting,
-          p_hidden_columns: choice.hidden,
+          p_sorting: z.json().parse(choice.sorting),
+          p_hidden_columns: z.json().parse(choice.hidden),
         }),
       )
       .catch(() => undefined)

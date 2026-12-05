@@ -3,11 +3,12 @@ import { toBlock } from '#/lib/notebook-data'
 import type { BlockWire, NotebookBlock } from '#/lib/notebook-data'
 import { PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks/schema-version'
 import { isCanonicalSheetBlock } from '#/lib/sheet-block'
+import type { JsonObject } from '#/lib/workspace-admin'
 
 export interface UpdateBlockArgs {
   blockId: string
 
-  payload: Record<string, unknown>
+  payload: JsonObject
   expectedVersion: number
   payloadSchemaVersion?: number
 }
@@ -42,7 +43,7 @@ export interface InsertBlockArgs {
   recordId: string
   type: string
 
-  payload: Record<string, unknown>
+  payload: JsonObject
 
   afterBlockId?: string
 

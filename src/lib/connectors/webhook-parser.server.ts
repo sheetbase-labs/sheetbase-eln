@@ -138,10 +138,10 @@ export async function callWebhookParser(
 
   const text = await readLimited(response)
 
-  let body: unknown = null
+  let body: z.core.util.JSONType | null = null
 
   try {
-    body = text ? JSON.parse(text) : null
+    body = z.json().parse(text ? JSON.parse(text) : null)
   } catch {
     body = null
   }

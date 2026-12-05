@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { z } from 'zod'
 import type { Row, RowData } from '@tanstack/react-table'
 
 import { Icon } from '#/components/icons'
@@ -34,17 +35,60 @@ const MAX_GROUP_LABEL = 32
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/
 
-type Accessor<T> = (row: T, index: number) => unknown
+type CellText =
+  | string
+  | number
+  | boolean
+  | bigint
+  | Date
+  | null
+  | undefined
+  | readonly CellText[]
+
+type Accessor<T> = (row: T, index: number) => CellText
+
+function asCellText<T>(value: T): CellText {
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data
+
+  const number = z.number().safeParse(value)
+
+  if (number.success) return number.data
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return flag.data
+
+  const whole = z.bigint().safeParse(value)
+
+  if (whole.success) return whole.data
+
+  if (value instanceof Date) return value
+
+  const items = z.array(z.unknown()).safeParse(value)
+
+  if (items.success) return items.data.map(asCellText)
+
+  return undefined
+}
+
+function readKey<T extends RowData>(row: T, key: string): CellText {
+  const record = z.record(z.string(), z.unknown()).safeParse(row)
+
+  return asCellText(record.success ? record.data[key] : undefined)
+}
 
 function accessorOf<T extends RowData>(
   column: RegistryColumn<T>,
 ): Accessor<T> | undefined {
-  if ('accessorFn' in column) return column.accessorFn
+  if ('accessorFn' in column)
+    return (row, index) => asCellText(column.accessorFn(row, index))
 
   if ('accessorKey' in column) {
     const key = String(column.accessorKey)
 
-    return (row) => Reflect.get(Object(row), key)
+    return (row) => readKey(row, key)
   }
 
   return undefined
@@ -61,10 +105,11 @@ function headerOf<T extends RowData>(
   return column.meta?.headerTitle
 }
 
-function textOf(value: unknown): string | undefined {
+function textOf(value: CellText): string | undefined {
   if (value === null || value === undefined) return undefined
 
-  if (Array.isArray(value)) return textOf(value.map(String).join(', '))
+  if (value instanceof Array)
+    return textOf(value.map((item) => textOf(item) ?? '').join(', '))
 
   if (value instanceof Date) return value.toISOString()
 
@@ -73,10 +118,12 @@ function textOf(value: unknown): string | undefined {
   return text === '' ? undefined : text
 }
 
-function isMeasure(value: unknown): boolean {
+function isMeasure(value: CellText): boolean {
   if (value instanceof Date) return true
 
-  if (Number.isFinite(value)) return true
+  const number = z.number().safeParse(value)
+
+  if (number.success) return true
 
   const text = textOf(value)
 
@@ -130,18 +177,25 @@ function groupColumns<T extends RowData>(
   })
 }
 
+interface SortableRow<T> {
+  original: T
+  index: number
+  getValue: (columnId: string) => void
+}
+
 function sortRow<T extends RowData>(
   original: T,
   index: number,
   read: Accessor<T>,
 ): Row<DataGridFeatures, T> {
-  // SAFETY: A column's sortFn reads `original` and `getValue` of the rows it
-
-  return {
+  const partial: SortableRow<T> = {
     original,
     index,
-    getValue: () => read(original, index),
-  } as unknown as Row<DataGridFeatures, T>
+    getValue: (_columnId) => read(original, index),
+  }
+
+  // SAFETY: A column's sortFn reads only `original`, `index` and `getValue`.
+  return partial as Row<DataGridFeatures, T>
 }
 
 function comparer<T extends RowData>(

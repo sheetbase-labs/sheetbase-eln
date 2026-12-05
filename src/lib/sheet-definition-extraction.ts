@@ -108,10 +108,10 @@ export type SheetDefinitionExtractionPreview = z.output<
   typeof sheetDefinitionExtractionPreviewSchema
 >
 
-export function parseSheetDefinitionExtractionSelection(value: unknown) {
+export function parseSheetDefinitionExtractionSelection<Value>(value: Value) {
   return sheetDefinitionExtractionSelectionSchema.parse(value)
 }
 
-export function parseSheetDefinitionExtractionPreview(value: unknown) {
+export function parseSheetDefinitionExtractionPreview<Value>(value: Value) {
   return sheetDefinitionExtractionPreviewSchema.parse(value)
 }

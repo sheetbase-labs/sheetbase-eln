@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
+import type { DataClient } from '#/lib/data-client'
+import { notebookDataClient } from '#/lib/notebook-data'
 import { useAddedFieldDraft } from '#/components/models/added-fields'
 import type { PickerOption } from '#/components/record-picker/entity-picker'
 import type { CreateContextSearch } from '#/lib/create-context-search'
@@ -26,8 +28,12 @@ export type NewExperimentSearch = CreateContextSearch & {
   series?: string
 }
 
-export function useNewExperimentForm(search: NewExperimentSearch) {
+export function useNewExperimentForm(
+  search: NewExperimentSearch,
+  client: DataClient = notebookDataClient,
+) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [startFrom, setStartFrom] = useState<StartFrom>(
     search.template ? 'template' : search.protocol ? 'protocol' : 'blank',
@@ -37,6 +43,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
     sampleId: search.sample,
     seriesId: search.series,
     templateWanted: true,
+    client,
   })
 
   const { projects, assignments } = sources
@@ -126,27 +133,34 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const create = useMutation({
     mutationFn: () =>
-      runCreateExperiment({
-        projectId: project.effectiveProjectId,
-        title: title.trim(),
-        reviewerUserId: effectiveReviewerId,
-        plannedEnd,
-        startFrom,
-        templateVersionRow: start.templateVersion,
-        parameters: start.askedTemplateParameters,
-        parameterValues: templateValues,
-        acknowledgeProtocol: start.needsAcknowledgement,
-        protocolVersionId: start.effectiveProtocolVersionId,
-        protocolRecordId: start.protocolId,
-        copyFromRecordId: copyFromId,
-        sampleRecordId: sample.data?.id,
-        seriesId: series.data?.id,
-        startNow,
-        idempotencyKey,
-        addedFieldsTypeKey: addedFields.typeKey,
-        addedFieldsPayload: () => addedFields.payload(),
-      }),
+      runCreateExperiment(
+        {
+          projectId: project.effectiveProjectId,
+          title: title.trim(),
+          reviewerUserId: effectiveReviewerId,
+          plannedEnd,
+          startFrom,
+          templateVersionRow: start.templateVersion,
+          parameters: start.askedTemplateParameters,
+          parameterValues: templateValues,
+          acknowledgeProtocol: start.needsAcknowledgement,
+          protocolVersionId: start.effectiveProtocolVersionId,
+          protocolRecordId: start.protocolId,
+          copyFromRecordId: copyFromId,
+          sampleRecordId: sample.data?.id,
+          seriesId: series.data?.id,
+          startNow,
+          idempotencyKey,
+          addedFieldsTypeKey: addedFields.typeKey,
+          addedFieldsPayload: () => addedFields.payload(),
+        },
+        client,
+      ),
     onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'experiments'],
+      })
+
       if (result.seriesRefusal) toast.error(result.seriesRefusal)
       toast(createdTitle(result), { description: createdDescription(result) })
       void navigate({

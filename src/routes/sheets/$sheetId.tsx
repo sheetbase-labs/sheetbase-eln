@@ -16,7 +16,7 @@ interface ComposedSheetSearch {
 }
 
 export const Route = createFileRoute('/sheets/$sheetId')({
-  validateSearch: (search: Record<string, unknown>): ComposedSheetSearch => {
+  validateSearch: (search): ComposedSheetSearch => {
     const projectId = z.string().safeParse(search.projectId)
 
     return {

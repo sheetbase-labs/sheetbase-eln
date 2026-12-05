@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { t } from '#/copy'
 import { toast } from '#/components/ui/sonner'
 import { decodeAnalysisBlockDefinition } from '#/lib/analysis-definition'
@@ -156,37 +163,48 @@ export function useAnalysisSession({
     )
   }
 
+  const applyDefinition = useCallback((saved: AnalysisDefinitionWire) => {
+    const decoded = decodeAnalysisBlockDefinition(saved.definition)
+
+    if (!decoded.ok) {
+      toast(decoded.errors.map((error) => error.message).join('\n'))
+
+      return
+    }
+
+    if (decoded.definition.kind === 'chart') {
+      toast(t('data.analysisPanel.analysisChartOnlySo'))
+
+      return
+    }
+
+    const def = decoded.definition
+    setDraft({
+      editingId: saved.id,
+      name: saved.name,
+      definition: def,
+    })
+    setSelectedDatasetId(def.datasets[0]?.datasetId ?? '')
+    setSnapshotId(def.datasets[0]?.datasetVersionId ?? null)
+
+    return def.datasets[0]?.datasetId ?? ''
+  }, [])
+
+  const notifyDatasetChange = useEffectEvent((datasetId: string) =>
+    onDatasetChange?.(datasetId),
+  )
+
   const loadDefinition = useCallback(
     (saved: AnalysisDefinitionWire) => {
-      const decoded = decodeAnalysisBlockDefinition(saved.definition)
+      const datasetId = applyDefinition(saved)
 
-      if (!decoded.ok) {
-        toast(decoded.errors.map((error) => error.message).join('\n'))
-
-        return
-      }
-
-      if (decoded.definition.kind === 'chart') {
-        toast(t('data.analysisPanel.analysisChartOnlySo'))
-
-        return
-      }
-
-      const def = decoded.definition
-      setDraft({
-        editingId: saved.id,
-        name: saved.name,
-        definition: def,
-      })
-      setSelectedDatasetId(def.datasets[0]?.datasetId ?? '')
-      setSnapshotId(def.datasets[0]?.datasetVersionId ?? null)
-      onDatasetChange?.(def.datasets[0]?.datasetId ?? '')
+      if (datasetId !== undefined) onDatasetChange?.(datasetId)
     },
-    [onDatasetChange],
+    [applyDefinition, onDatasetChange],
   )
 
   const openedDefinition = useRef<string | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       !initialDefinitionId ||
       openedDefinition.current === initialDefinitionId
@@ -196,9 +214,10 @@ export function useAnalysisSession({
 
     if (!saved) return
     openedDefinition.current = initialDefinitionId
+    const datasetId = applyDefinition(saved)
 
-    loadDefinition(saved)
-  }, [initialDefinitionId, definitions, loadDefinition])
+    if (datasetId !== undefined) notifyDatasetChange(datasetId)
+  }, [initialDefinitionId, definitions, applyDefinition])
 
   function saveDefinition() {
     if (!draft.definition || !draft.name.trim()) return Promise.resolve(null)

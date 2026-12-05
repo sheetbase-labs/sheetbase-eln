@@ -248,9 +248,7 @@ describe('office file block', () => {
       expect(new FormData(form).get('access_token')).toBe('token')
       expect(new FormData(form).get('access_token_ttl')).toBe('1')
       expect(form.action).not.toContain('access_token')
-      expect(frame.getAttribute('sandbox')).toBe(
-        'allow-scripts allow-same-origin allow-forms',
-      )
+      expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms')
       expect(frame.getAttribute('allow')).toBe(
         'clipboard-read https://office.example; clipboard-write https://office.example',
       )
@@ -400,9 +398,7 @@ describe('office file block', () => {
 
         if (!(form instanceof HTMLFormElement))
           throw new Error('Missing WOPI form')
-        expect(frame.getAttribute('sandbox')).toBe(
-          'allow-scripts allow-same-origin allow-forms',
-        )
+        expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms')
         expect(frame.getAttribute('allow')).toBe(
           'clipboard-read http://127.0.0.1:9980; clipboard-write http://127.0.0.1:9980',
         )

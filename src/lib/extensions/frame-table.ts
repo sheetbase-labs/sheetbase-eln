@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { ExtensionValue } from './points'
 import { sanitizeSvg } from './screens'
 
 export interface FrameTableCell {
@@ -93,7 +94,7 @@ function checkCell(raw: z.infer<typeof cellInput>): FrameTableCell {
   return cell
 }
 
-export function checkFrameTable(raw: unknown): FrameTable | null {
+export function checkFrameTable(raw: ExtensionValue): FrameTable | null {
   const parsed = tableInput.safeParse(raw)
 
   if (!parsed.success) return null
@@ -162,9 +163,12 @@ export function sortFrameRows(
 
     if (y === null) return -1
 
+    const numericX = z.number().safeParse(x)
+    const numericY = z.number().safeParse(y)
+
     const order =
-      typeof x === 'number' && typeof y === 'number'
-        ? x - y
+      numericX.success && numericY.success
+        ? numericX.data - numericY.data
         : String(x).localeCompare(String(y), undefined, { numeric: true })
 
     return sort.descending ? -order : order

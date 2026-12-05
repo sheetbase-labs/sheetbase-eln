@@ -91,14 +91,16 @@ export function RolesAndPermissions({
       roles: string[]
       level: SettingsLevel
     }) => {
-      for (const role of input.roles) {
-        await dataClient.rpc('set_settings_access', {
-          p_workspace_id: workspaceId,
-          p_area: input.area,
-          p_role: role,
-          p_level: input.level,
-        })
-      }
+      await Promise.all(
+        input.roles.map((role) =>
+          dataClient.rpc('set_settings_access', {
+            p_workspace_id: workspaceId,
+            p_area: input.area,
+            p_role: role,
+            p_level: input.level,
+          }),
+        ),
+      )
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) }),

@@ -87,6 +87,8 @@ function TwoFactorControls({ data }: { data: TwoFactorStatus }) {
       })
       setPassword('')
     },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: twoFactorQueryKey }),
   })
 
   const confirm = useMutation({

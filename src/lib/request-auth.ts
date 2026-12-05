@@ -1,4 +1,5 @@
 import { pickActiveMembership } from '#/lib/active-membership'
+import type { z } from 'zod'
 import { db } from '#/db/client.server'
 import { verifyExternalCredential, readBearerToken } from '#/lib/external-token'
 import type { Scope } from '#/lib/api-credential-scopes'
@@ -242,6 +243,10 @@ async function postgrestRequest<T>(
   init: RequestInit,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   const response = await fetch(`${env.POSTGREST_URL}${path}`, init)
+
+  if (!response.ok)
+    return { status: response.status, body: { error: await response.text() } }
+
   const text = await response.text()
 
   if (!text) {
@@ -260,7 +265,7 @@ async function postgrestRequest<T>(
 export async function postgrestRpc<T = unknown>(
   name: string,
 
-  args: Record<string, unknown>,
+  args: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/rpc/${name}`, {
@@ -278,7 +283,7 @@ export async function postgrestRpc<T = unknown>(
 export async function postgrestInsert<T = unknown>(
   resource: string,
 
-  row: Record<string, unknown>,
+  row: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/${resource}`, {
@@ -311,7 +316,7 @@ export async function postgrestPatch<T = unknown>(
   resource: string,
   query: string,
 
-  patch: Record<string, unknown>,
+  patch: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/${resource}?${query}`, {

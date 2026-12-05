@@ -110,7 +110,13 @@ export function CircularMap({
       role="group"
       aria-label={describe(sequence)}
       className={cn('block h-auto w-full max-w-[500px]', className)}
+      tabIndex={0}
       onClick={() => onSelect(null)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        onSelect(null)
+      }}
     >
       <circle
         cx={c}
@@ -297,7 +303,13 @@ export function LinearMap({
       role="group"
       aria-label={describe(sequence)}
       className={cn('block h-auto w-full', className)}
+      tabIndex={0}
       onClick={() => onSelect(null)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        onSelect(null)
+      }}
     >
       <line
         x1={padX}

@@ -41,6 +41,7 @@ import {
 } from './cards'
 import type { AgentPolicyAction, AgentPolicyProposeToolName } from './cards'
 import { agentActionAlwaysAsk } from './feature'
+import type { ToolArguments } from '../define.server'
 
 export type AgentPolicyOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -230,7 +231,7 @@ async function findRequest(
 export async function buildAgentPolicyProposal(
   name: AgentPolicyProposeToolName,
 
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<AgentPolicyOutcome> {
   const { client, workspaceId } = context

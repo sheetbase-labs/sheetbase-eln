@@ -83,7 +83,7 @@ import {
   unavailableSections,
 } from './-home-first-run'
 import type { HomeQueryState } from './-home-first-run'
-import { formatLongDay } from '#/lib/format-date'
+import { formatLongDay, formatTime } from '#/lib/format-date'
 
 export const HOME_ACTIVITY_ROWS = 6
 export const HOME_ACTIVITY_READ = 24
@@ -863,9 +863,7 @@ export function homeGreeting(
 
   if (!first) return t('projects.home.title')
 
-  const hour = Number(
-    at.toLocaleString('en-GB', { timeZone, hour: '2-digit', hour12: false }),
-  )
+  const hour = Number(formatTime(at, { timeZone }).split(':')[0])
 
   return hour >= 5 && hour < 12
     ? t('projects.home.greeting.morning', { name: first })

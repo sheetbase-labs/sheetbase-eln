@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { toJson } from '#/lib/json'
 
 import { describe, expect, it } from 'vitest'
 
@@ -34,7 +35,7 @@ const KEY_CALL = /\b(?:t|rich)\(\s*`([^`]*)`/g
 
 describe('copy split', () => {
   it('keeps every section to plain data the build can copy', () => {
-    expect(JSON.parse(JSON.stringify(en))).toEqual(en)
+    expect(toJson(en)).toEqual(en)
   })
 
   it('names the section of every key built from parts', () => {

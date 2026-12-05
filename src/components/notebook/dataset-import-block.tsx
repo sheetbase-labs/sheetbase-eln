@@ -1,5 +1,5 @@
 import { t } from '#/copy'
-import { useCallback, useEffect, useLayoutEffect } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -31,12 +31,20 @@ const text = nonemptyText.parse.bind(nonemptyText)
 
 function draftSearch(search: ImportSearch) {
   const { step, parser, map, sheet, units, instrument } = search
+  const draft: Record<string, string> = {}
 
-  return Object.fromEntries(
-    Object.entries({ step, parser, map, sheet, units, instrument }).filter(
-      ([, value]) => value !== undefined,
-    ),
-  )
+  for (const [key, value] of Object.entries({
+    step,
+    parser,
+    map,
+    sheet,
+    units,
+    instrument,
+  })) {
+    if (value !== undefined) draft[key] = value
+  }
+
+  return draft
 }
 
 export function DatasetImportBlockEditor({
@@ -81,23 +89,31 @@ export function DatasetImportBlockEditor({
     z.record(z.string(), z.unknown()).safeParse(draft.search).data ?? {},
   )
 
+  const notifyStatus = useEffectEvent((next: typeof status) =>
+    onStatusChange?.(next),
+  )
+
   useLayoutEffect(() => {
-    onStatusChange?.(status)
-  }, [status, onStatusChange])
+    void Promise.resolve().then(() => notifyStatus(status))
+  }, [status])
 
   const attachReceipt = useCallback(
     (receipt: DatasetImportRecord) => {
-      setDraft((current) =>
-        current.importId === receipt.id
-          ? current
-          : {
-              fileId: current.fileId,
-              datasetId: current.datasetId,
-              importId: receipt.id,
-              datasetVersionId: receipt.snapshot_version_id,
-              sheetName: receipt.mapping?.sheetName,
-            },
-      )
+      setDraft((current) => {
+        if (current.importId === receipt.id) return current
+
+        const next: BlockEditorProps['block']['payload'] = {
+          fileId: current.fileId,
+          datasetId: current.datasetId,
+          importId: receipt.id,
+          datasetVersionId: receipt.snapshot_version_id,
+        }
+
+        if (receipt.mapping?.sheetName !== undefined)
+          next.sheetName = receipt.mapping.sheetName
+
+        return next
+      })
     },
     [setDraft],
   )
@@ -237,13 +253,16 @@ function ImportDraftFlow({
         returnTo,
         sheet: search.sheet ?? text(draft.sheetName),
       }}
-      onSearch={(next) =>
-        setDraft({
+      onSearch={(next) => {
+        const nextDraft: BlockEditorProps['block']['payload'] = {
           ...draft,
           search: draftSearch(next),
-          sheetName: next.sheet,
-        })
-      }
+        }
+
+        if (next.sheet !== undefined) nextDraft.sheetName = next.sheet
+
+        setDraft(nextDraft)
+      }}
       renderReceipt={(receipt) => (
         <AttachImportReceipt receipt={receipt} onAttach={onAttach} />
       )}
@@ -256,11 +275,14 @@ function ImportDraftFlow({
       initialProjectId={record.projectId ?? undefined}
       returnTo={returnTo}
       onUploaded={async (uploadedId, next) => {
-        setDraft({
+        const nextDraft: BlockEditorProps['block']['payload'] = {
           fileId: uploadedId,
-          datasetId: next.dataset,
           search: draftSearch(next),
-        })
+        }
+
+        if (next.dataset !== undefined) nextDraft.datasetId = next.dataset
+
+        setDraft(nextDraft)
       }}
     />
   )

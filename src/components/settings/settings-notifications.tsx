@@ -100,19 +100,18 @@ export function SettingsNotifications() {
 
   const save = useMutation({
     mutationFn: async (next: NotificationDraft) => {
-      for (const row of next.rows) {
-        const before = savedByEvent.get(row.eventType)
+      const changed = next.rows.filter(
+        (row) => !matchesPreference(savedByEvent.get(row.eventType), row),
+      )
 
-        if (matchesPreference(before, row)) continue
-
-        await saveNotificationPreference(row)
-      }
-
-      await saveNotificationTiming({
-        quietHoursStart: next.quietStart,
-        quietHoursEnd: next.quietEnd,
-        digestTime: next.digestTime,
-      })
+      await Promise.all([
+        ...changed.map((row) => saveNotificationPreference(row)),
+        saveNotificationTiming({
+          quietHoursStart: next.quietStart,
+          quietHoursEnd: next.quietEnd,
+          digestTime: next.digestTime,
+        }),
+      ])
     },
 
     onSuccess: () =>

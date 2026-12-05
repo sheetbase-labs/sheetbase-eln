@@ -1,9 +1,9 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
 import { createDataClient } from '../data-client'
-import type { SessionAuthDeps } from '../request-auth'
 import {
   CodeCellError,
   canonicalJson,
@@ -14,6 +14,13 @@ import {
   singleSelect,
 } from './run.server'
 import type { CodeCellDeps } from './run.server'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -77,31 +84,6 @@ describe('code cell Python input handoff', () => {
     },
   )
 })
-
-vi.mock('../request-auth', () => ({
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-  resolveSessionAuth: async (headers: Headers, deps: SessionAuthDeps) => {
-    const session = await deps.getSession(headers)
-
-    if (!session) {
-      return { ok: false, status: 401, code: 'unauthenticated', message: '' }
-    }
-
-    const workspace = await deps.getWorkspaceForUser(session.user.id)
-
-    return {
-      ok: true,
-      context: {
-        userId: session.user.id,
-        workspaceId: workspace!.id,
-        sessionId: session.session.id,
-        token: 'jwt',
-      },
-    }
-  },
-}))
 
 const RECORD = '11111111-1111-4111-8111-111111111111'
 const BLOCK = '22222222-2222-4222-8222-222222222222'

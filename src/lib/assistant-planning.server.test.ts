@@ -58,6 +58,7 @@ function fakeClient(
     signoffs?: Array<FixtureRow>
   } = {},
 ) {
+  // SAFETY: the readers under test use only list and rpc from this test double.
   const client = {
     list: (resource: string, query = '') => {
       switch (resource) {
@@ -159,7 +160,7 @@ function fakeClient(
 
       return Promise.resolve([])
     },
-  } as unknown as DataClient
+  } as DataClient
 
   return client
 }

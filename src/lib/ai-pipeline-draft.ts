@@ -88,7 +88,7 @@ const answerSchema = z.object({
       z.object({
         name: z.string(),
         type: z.string().nullish(),
-        default: z.unknown().optional(),
+        default: z.json().optional(),
         description: z.string().nullish(),
       }),
     )
@@ -197,7 +197,10 @@ function cleanSql(raw: string): string {
     .trim()
 }
 
-function coerceDefault(type: ParameterType, value: unknown) {
+function coerceDefault(
+  type: ParameterType,
+  value: z.core.util.JSONType | undefined,
+) {
   if (value === undefined || value === null || value === '') return undefined
 
   if (type === 'integer') {

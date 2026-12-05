@@ -1,6 +1,10 @@
+import type { z } from 'zod'
+
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
+
+export type ToolArguments = Record<string, z.core.util.JSONType>
 
 export type FeatureProposalOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -11,7 +15,7 @@ export interface FeatureAssistantServer {
   runReadTool?: (
     name: string,
 
-    args: unknown,
+    args: ToolArguments,
     context: LabToolContext,
   ) => Promise<{ text: string; isError: boolean }>
   proposalDefs?: () => ProviderToolDef[]
@@ -19,7 +23,7 @@ export interface FeatureAssistantServer {
   buildProposal?: (
     name: string,
 
-    args: unknown,
+    args: ToolArguments,
     context: LabToolContext,
   ) => Promise<FeatureProposalOutcome>
 }

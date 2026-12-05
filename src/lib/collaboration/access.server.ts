@@ -13,6 +13,8 @@ import {
 } from '#/lib/collaboration/permissions'
 import type { CollaborationAccessResult } from '#/lib/collaboration/permissions'
 
+export type RoomIdWire = string | number | null | undefined
+
 export interface CollaborationUserInfo {
   id: string
   name: string
@@ -103,7 +105,7 @@ export function isCollaborationEnabled(): boolean {
 export async function resolveRoomAccess(
   headers: Headers,
 
-  room: unknown,
+  room: RoomIdWire,
   deps: CollaborationAuthDeps = realCollaborationAuthDeps,
 ): Promise<RoomAccessResolution> {
   if (!isCollaborationEnabled()) {

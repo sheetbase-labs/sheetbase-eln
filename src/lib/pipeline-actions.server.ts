@@ -81,10 +81,10 @@ const actionArgumentSchema = z.preprocess((value) => {
   return value
 }, pipelineJsonValueSchema)
 
-export function resolvePipelineActionValue(
-  value: unknown,
+export function resolvePipelineActionValue<Value, Scope>(
+  value: Value,
 
-  context: unknown,
+  context: Scope,
   depth = 0,
 ) {
   const decoded = actionArgumentSchema.parse(value)
@@ -326,12 +326,12 @@ async function proposePipelineAction(
   return result.data
 }
 
-export async function executePipelineActions(
+export async function executePipelineActions<Value>(
   conn: ExecConnection,
   run: { workspaceId: string; runId: string },
   actions: PipelineAction[],
 
-  context: unknown,
+  context: Value,
 ) {
   const decodedContext = actionContextSchema.parse(context)
 

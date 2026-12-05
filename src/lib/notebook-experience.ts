@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import type { DataClient } from '#/lib/data-client'
@@ -14,6 +15,7 @@ import type {
   RevisionWire,
 } from '#/lib/notebook-data'
 import type { ReviewSubmissionWire } from '#/lib/reviews'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { toOverviewRevision } from '#/lib/overview'
 import { isCanonicalSheetBlock, sheetBlockInstanceId } from '#/lib/sheet-block'
 import {
@@ -398,7 +400,7 @@ export async function duplicateExperiment(
       p_title: title,
       p_status: 'draft',
       p_tags: input.source.tags,
-      p_blocks: pBlocks,
+      p_blocks: pipelineJsonValueSchema.parse(toJson(pBlocks)),
       p_properties: input.source.properties,
     },
   )

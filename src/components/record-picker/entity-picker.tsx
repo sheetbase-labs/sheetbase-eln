@@ -25,6 +25,7 @@ import type { Tone } from '#/components/ui/status'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { filterPickerOptions } from './entity-picker-filter'
 
 function articleFor(noun: string): string {
   return /^[aeiou]/i.test(noun) ? 'an' : 'a'
@@ -67,6 +68,10 @@ export interface PickerSearchResult {
 
 const RENDER_CAP = 100
 
+const NO_OPTIONS: PickerOption[] = []
+
+const norm = (s: string) => s.toLowerCase()
+
 const humanise = (key: string) => {
   const text = key.replace(/[_-]+/g, ' ').trim()
 
@@ -91,7 +96,7 @@ function ValueList({
   const [vq, setVq] = useState('')
   const chosen = new Set(selected)
 
-  const shown = field.values.filter(([v]) => norm(v).includes(norm(vq)))
+  const shown = field.values.filter(([v]) => norm(v).indexOf(norm(vq)) !== -1)
 
   return (
     <div className="flex w-[260px] max-w-[calc(100vw-32px)] flex-col">
@@ -251,40 +256,388 @@ function AddFilter({
   )
 }
 
-const norm = (s: string) => s.toLowerCase()
+function PickerFilterBar({
+  fields,
+  activeFields,
+  active,
+  anyFilter,
+  onToggle,
+  onClearField,
+  onClearAll,
+}: {
+  fields: FilterField[]
+  activeFields: FilterField[]
+  active: Record<string, string[]>
+  anyFilter: boolean
+  onToggle: (key: string, value: string) => void
+  onClearField: (key: string) => void
+  onClearAll: () => void
+}) {
+  if (!fields.length) return null
 
-export function filterPickerOptions(
-  options: PickerOption[],
-  query: string,
-  active: Record<string, string[]>,
-): PickerOption[] {
-  const terms = norm(query).split(/\s+/).filter(Boolean)
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-3.5 py-2">
+      {activeFields.map((field) => (
+        <FilterChip
+          key={field.key}
+          field={field}
+          selected={active[field.key]}
+          onToggle={(value) => onToggle(field.key, value)}
+          onRemove={() => onClearField(field.key)}
+        />
+      ))}
+      <AddFilter
+        fields={fields.filter((field) => !(field.key in active))}
+        hasActive={anyFilter}
+        onToggle={onToggle}
+      />
+      {anyFilter ? (
+        <button
+          type="button"
+          className="cursor-pointer text-label text-fg-muted hover:text-fg"
+          onClick={onClearAll}
+        >
+          {t('notebook.entityPicker.clearAll')}
+        </button>
+      ) : null}
+    </div>
+  )
+}
 
-  return options.filter((o) => {
-    for (const [key, values] of Object.entries(active)) {
-      const v = o.facets?.[key]
+function PickerItem({
+  option,
+  chosen,
+  multiple,
+  onChoose,
+}: {
+  option: PickerOption
+  chosen: boolean
+  multiple: boolean | undefined
+  onChoose: (option: PickerOption) => void
+}) {
+  return (
+    <CommandItem
+      value={option.id}
+      disabled={option.disabled}
+      onSelect={() => onChoose(option)}
+      data-option-id={option.id}
+      aria-checked={multiple ? chosen : undefined}
+      className={cn(
+        'grid items-start gap-x-2.5',
+        option.icon
+          ? 'grid-cols-[16px_minmax(0,1fr)_auto]'
+          : 'grid-cols-[minmax(0,1fr)_auto]',
+      )}
+    >
+      {option.icon ? (
+        <Icon name={option.icon} size={14} className="mt-0.5 text-fg-muted" />
+      ) : null}
+      <span className="min-w-0">
+        <span className="flex min-w-0 items-baseline gap-2">
+          {option.identifier ? (
+            <span className="mono shrink-0 text-fg-muted">
+              {option.identifier}
+            </span>
+          ) : null}
+          <span className="truncate">{option.label}</span>
+        </span>
+        {option.detail ? (
+          <span className="block truncate text-label text-fg-muted">
+            {option.detail}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex items-center gap-2 pt-px text-label">
+        {option.disabled && option.disabledReason ? (
+          <span className="text-fg-muted">{option.disabledReason}</span>
+        ) : option.status ? (
+          <Status tone={option.status.tone}>{option.status.label}</Status>
+        ) : null}
+        {multiple ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'inline-flex size-4 items-center justify-center rounded-[4px] border border-border-strong bg-surface',
+              chosen &&
+                'border-primary bg-primary text-on-accent [&_svg]:text-on-accent',
+            )}
+          >
+            {chosen ? <Icon name="check" size={12} strokeWidth={2} /> : null}
+          </span>
+        ) : chosen ? (
+          <Icon
+            name="check"
+            size={14}
+            strokeWidth={2}
+            aria-label={t('notebook.entityPicker.chosenAriaLabel')}
+          />
+        ) : null}
+      </span>
+    </CommandItem>
+  )
+}
 
-      if (!values.length) continue
+function PickerEmpty({
+  q,
+  anyFilter,
+  noun,
+  onClearFilters,
+}: {
+  q: string
+  anyFilter: boolean
+  noun: string
+  onClearFilters: () => void
+}) {
+  return (
+    <CommandEmpty>
+      {q || anyFilter ? (
+        <>
+          <span className="block font-medium text-fg">
+            {q
+              ? t('notebook.entityPicker.noMatchesForQuery', { noun, query: q })
+              : t('notebook.entityPicker.noMatchesForFilters', { noun })}
+          </span>
+          {anyFilter ? (
+            <button
+              type="button"
+              className="mt-1 cursor-pointer text-link underline"
+              onClick={onClearFilters}
+            >
+              {t('notebook.entityPicker.clearFilters')}
+            </button>
+          ) : (
+            t('notebook.entityPicker.tryAnIdOr')
+          )}
+        </>
+      ) : (
+        t('notebook.entityPicker.noNounSYet', { noun })
+      )}
+    </CommandEmpty>
+  )
+}
 
-      if (!v || !values.includes(v)) return false
-    }
+function PickerResults({
+  noun,
+  loading,
+  failed,
+  q,
+  anyFilter,
+  clearLabel,
+  value,
+  multiple,
+  picked,
+  groups,
+  footerOption,
+  onPick,
+  onChoose,
+  onClearFilters,
+}: {
+  noun: string
+  loading: boolean
+  failed: boolean
+  q: string
+  anyFilter: boolean
+  clearLabel: string | undefined
+  value: string | undefined
+  multiple: boolean | undefined
+  picked: Map<string, PickerOption | null>
+  groups: { key: string; items: PickerOption[] }[]
+  footerOption: PickerOption | undefined
+  onPick: (id: string, option: PickerOption | null) => void
+  onChoose: (option: PickerOption) => void
+  onClearFilters: () => void
+}) {
+  const renderItem = (option: PickerOption) => (
+    <PickerItem
+      key={option.id}
+      option={option}
+      chosen={multiple ? picked.has(option.id) : option.id === value}
+      multiple={multiple}
+      onChoose={onChoose}
+    />
+  )
 
-    if (!terms.length) return true
+  return (
+    <CommandList label={`${noun}s`} className="max-h-[420px] max-md:max-h-none">
+      <CommandLoading loading={loading} />
+      {!loading ? (
+        <>
+          {clearLabel && !q && !anyFilter ? (
+            <CommandGroup>
+              <CommandItem
+                value="__clear"
+                onSelect={() => onPick('', null)}
+                className={cn(value === '' && 'font-medium')}
+              >
+                <span className="flex-1">{clearLabel}</span>
+                {value === '' ? (
+                  <Icon name="check" size={14} strokeWidth={2} />
+                ) : null}
+              </CommandItem>
+            </CommandGroup>
+          ) : null}
+          {groups.map((group) => (
+            <CommandGroup
+              key={group.key || 'all'}
+              heading={group.key || undefined}
+            >
+              {group.items.map((option) => renderItem(option))}
+            </CommandGroup>
+          ))}
+          {footerOption ? renderItem(footerOption) : null}
+        </>
+      ) : null}
+      {failed && !loading ? (
+        <p role="alert" className="px-3.5 py-6 text-center text-fg-muted">
+          <span className="block font-medium text-fg">
+            {t('notebook.entityPicker.searchFailed')}
+          </span>
+          {t('notebook.entityPicker.checkYourConnectionAnd')}
+        </p>
+      ) : null}
+      {!failed ? (
+        <PickerEmpty
+          q={q}
+          anyFilter={anyFilter}
+          noun={noun}
+          onClearFilters={onClearFilters}
+        />
+      ) : null}
+    </CommandList>
+  )
+}
 
-    const hay = norm(
-      [
-        o.identifier,
-        o.label,
-        o.detail,
-        ...(o.keywords ?? []),
-        ...Object.values(o.facets ?? {}),
-      ]
-        .filter(Boolean)
-        .join(' '),
-    )
+function totalText({
+  total,
+  visibleCount,
+  recent,
+  search,
+  q,
+  noun,
+}: {
+  total: number
+  visibleCount: number
+  recent: boolean | undefined
+  search: boolean
+  q: string
+  noun: string
+}) {
+  if (recent && search && !q)
+    return t('notebook.entityPicker.recentTypeToSearch')
 
-    return terms.every((term) => hay.includes(term))
-  })
+  if (total > visibleCount)
+    return t('notebook.entityPicker.showingCountOfTotal', {
+      count: visibleCount,
+      total,
+    })
+
+  return t(
+    total === 1
+      ? 'notebook.entityPicker.totalOne'
+      : 'notebook.entityPicker.totalMany',
+    { total, noun },
+  )
+}
+
+function confirmText(
+  count: number,
+  confirmLabel: ((count: number) => string) | undefined,
+) {
+  if (confirmLabel) return confirmLabel(count)
+
+  if (count) return t('notebook.entityPicker.addSize', { size: count })
+
+  return t('common.actions.done')
+}
+
+function PickerPickSummary({
+  picked,
+  confirmLabel,
+  onCancel,
+  onPickMany,
+}: {
+  picked: Map<string, PickerOption | null>
+  confirmLabel: ((count: number) => string) | undefined
+  onCancel: (() => void) | undefined
+  onPickMany: ((ids: string[], options: PickerOption[]) => void) | undefined
+}) {
+  return (
+    <span className="ml-auto flex items-center gap-2 max-md:w-full">
+      <span className="num max-md:flex-1">
+        {picked.size
+          ? t('common.counts.selected', { count: picked.size })
+          : t('notebook.entityPicker.pickOneOrMore')}
+      </span>
+      {onCancel ? (
+        <Button size="sm" onClick={onCancel}>
+          {t('common.actions.cancel')}
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="primary"
+        onClick={() =>
+          onPickMany?.(
+            [...picked.keys()],
+            [...picked.values()].filter((option): option is PickerOption =>
+              Boolean(option),
+            ),
+          )
+        }
+      >
+        {confirmText(picked.size, confirmLabel)}
+      </Button>
+    </span>
+  )
+}
+
+function PickerFooter({
+  multiple,
+  picked,
+  total,
+  visibleCount,
+  recent,
+  search,
+  q,
+  noun,
+  confirmLabel,
+  onCancel,
+  onPickMany,
+}: {
+  multiple: boolean | undefined
+  picked: Map<string, PickerOption | null>
+  total: number
+  visibleCount: number
+  recent: boolean | undefined
+  search: ((query: string) => Promise<PickerSearchResult>) | undefined
+  q: string
+  noun: string
+  confirmLabel: ((count: number) => string) | undefined
+  onCancel: (() => void) | undefined
+  onPickMany: ((ids: string[], options: PickerOption[]) => void) | undefined
+}) {
+  return (
+    <CommandFooter>
+      <span className={cn('num', !multiple && 'ml-auto')}>
+        {totalText({
+          total,
+          visibleCount,
+          recent,
+          search: Boolean(search),
+          q,
+          noun,
+        })}
+      </span>
+      {multiple ? (
+        <PickerPickSummary
+          picked={picked}
+          confirmLabel={confirmLabel}
+          onCancel={onCancel}
+          onPickMany={onPickMany}
+        />
+      ) : null}
+    </CommandFooter>
+  )
 }
 
 function facetValues(options: PickerOption[], key: string) {
@@ -333,7 +686,7 @@ export function EntityPickerDialog({
   onOpenChange,
   title,
   noun,
-  options = [],
+  options = NO_OPTIONS,
   search,
   facets = [],
   value,
@@ -388,7 +741,7 @@ export function EntityPickerDialog({
 
 function EntityPicker({
   noun,
-  options: localOptions = [],
+  options: localOptions = NO_OPTIONS,
   search,
   facets = [],
   value,
@@ -449,7 +802,7 @@ function EntityPicker({
     }
   }, [q, search])
 
-  const pool = search ? (remote?.options ?? []) : localOptions
+  const pool = search ? (remote?.options ?? NO_OPTIONS) : localOptions
 
   const fieldKeys = [
     ...facets.map((f) => f.key),
@@ -540,72 +893,6 @@ function EntityPicker({
     })
   }
 
-  const renderItem = (o: PickerOption) => {
-    const chosen = multiple ? picked.has(o.id) : o.id === value
-
-    return (
-      <CommandItem
-        key={o.id}
-        value={o.id}
-        disabled={o.disabled}
-        onSelect={() => choose(o)}
-        data-option-id={o.id}
-        aria-checked={multiple ? chosen : undefined}
-        className={cn(
-          'grid items-start gap-x-2.5',
-          o.icon
-            ? 'grid-cols-[16px_minmax(0,1fr)_auto]'
-            : 'grid-cols-[minmax(0,1fr)_auto]',
-        )}
-      >
-        {o.icon ? (
-          <Icon name={o.icon} size={14} className="mt-0.5 text-fg-muted" />
-        ) : null}
-        <span className="min-w-0">
-          <span className="flex min-w-0 items-baseline gap-2">
-            {o.identifier ? (
-              <span className="mono shrink-0 text-fg-muted">
-                {o.identifier}
-              </span>
-            ) : null}
-            <span className="truncate">{o.label}</span>
-          </span>
-          {o.detail ? (
-            <span className="block truncate text-label text-fg-muted">
-              {o.detail}
-            </span>
-          ) : null}
-        </span>
-        <span className="flex items-center gap-2 pt-px text-label">
-          {o.disabled && o.disabledReason ? (
-            <span className="text-fg-muted">{o.disabledReason}</span>
-          ) : o.status ? (
-            <Status tone={o.status.tone}>{o.status.label}</Status>
-          ) : null}
-          {multiple ? (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'inline-flex size-4 items-center justify-center rounded-[4px] border border-border-strong bg-surface',
-                chosen &&
-                  'border-primary bg-primary text-on-accent [&_svg]:text-on-accent',
-              )}
-            >
-              {chosen ? <Icon name="check" size={12} strokeWidth={2} /> : null}
-            </span>
-          ) : chosen ? (
-            <Icon
-              name="check"
-              size={14}
-              strokeWidth={2}
-              aria-label={t('notebook.entityPicker.chosenAriaLabel')}
-            />
-          ) : null}
-        </span>
-      </CommandItem>
-    )
-  }
-
   return (
     <Command
       label={t('notebook.entityPicker.label', {
@@ -624,151 +911,44 @@ function EntityPicker({
         })}
         aria-label={t('notebook.entityPicker.searchNounSAriaLabel', { noun })}
       />
-      {fields.length ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-3.5 py-2">
-          {activeFields.map((field) => (
-            <FilterChip
-              key={field.key}
-              field={field}
-              selected={active[field.key]}
-              onToggle={(v) => toggle(field.key, v)}
-              onRemove={() => clearField(field.key)}
-            />
-          ))}
-          <AddFilter
-            fields={fields.filter((f) => !(f.key in active))}
-            hasActive={anyFilter}
-            onToggle={toggle}
-          />
-          {anyFilter ? (
-            <button
-              type="button"
-              className="cursor-pointer text-label text-fg-muted hover:text-fg"
-              onClick={() => setActive({})}
-            >
-              {t('notebook.entityPicker.clearAll')}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <CommandList
-        label={`${noun}s`}
-        className="max-h-[420px] max-md:max-h-none"
-      >
-        <CommandLoading loading={loading} />
-        {!loading ? (
-          <>
-            {clearLabel && !q && !anyFilter ? (
-              <CommandGroup>
-                <CommandItem
-                  value="__clear"
-                  onSelect={() => onPick('', null)}
-                  className={cn(value === '' && 'font-medium')}
-                >
-                  <span className="flex-1">{clearLabel}</span>
-                  {value === '' ? (
-                    <Icon name="check" size={14} strokeWidth={2} />
-                  ) : null}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {groups.map((g) => (
-              <CommandGroup key={g.key || 'all'} heading={g.key || undefined}>
-                {g.items.map(renderItem)}
-              </CommandGroup>
-            ))}
-            {footerOption ? (
-              <CommandGroup>{renderItem(footerOption)}</CommandGroup>
-            ) : null}
-          </>
-        ) : null}
-        {failed && !loading ? (
-          <p role="alert" className="px-3.5 py-6 text-center text-fg-muted">
-            <span className="block font-medium text-fg">
-              {t('notebook.entityPicker.searchFailed')}
-            </span>
-            {t('notebook.entityPicker.checkYourConnectionAnd')}
-          </p>
-        ) : null}
-        {!failed ? (
-          <CommandEmpty>
-            {q || anyFilter ? (
-              <>
-                <span className="block font-medium text-fg">
-                  {q
-                    ? t('notebook.entityPicker.noMatchesForQuery', {
-                        noun,
-                        query: q,
-                      })
-                    : t('notebook.entityPicker.noMatchesForFilters', { noun })}
-                </span>
-                {anyFilter ? (
-                  <button
-                    type="button"
-                    className="mt-1 cursor-pointer text-link underline"
-                    onClick={() => setActive({})}
-                  >
-                    {t('notebook.entityPicker.clearFilters')}
-                  </button>
-                ) : (
-                  t('notebook.entityPicker.tryAnIdOr')
-                )}
-              </>
-            ) : (
-              t('notebook.entityPicker.noNounSYet', { noun })
-            )}
-          </CommandEmpty>
-        ) : null}
-      </CommandList>
-      <CommandFooter>
-        <span className={cn('num', !multiple && 'ml-auto')}>
-          {remote?.recent && search && !q
-            ? t('notebook.entityPicker.recentTypeToSearch')
-            : total > visible.length
-              ? t('notebook.entityPicker.showingCountOfTotal', {
-                  count: visible.length,
-                  total,
-                })
-              : t(
-                  total === 1
-                    ? 'notebook.entityPicker.totalOne'
-                    : 'notebook.entityPicker.totalMany',
-                  { total, noun },
-                )}
-        </span>
-        {multiple ? (
-          <span className="ml-auto flex items-center gap-2 max-md:w-full">
-            <span className="num max-md:flex-1">
-              {picked.size
-                ? t('common.counts.selected', { count: picked.size })
-                : t('notebook.entityPicker.pickOneOrMore')}
-            </span>
-            {onCancel ? (
-              <Button size="sm" onClick={onCancel}>
-                {t('common.actions.cancel')}
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() =>
-                onPickMany?.(
-                  [...picked.keys()],
-                  [...picked.values()].filter((o): o is PickerOption =>
-                    Boolean(o),
-                  ),
-                )
-              }
-            >
-              {confirmLabel
-                ? confirmLabel(picked.size)
-                : picked.size
-                  ? t('notebook.entityPicker.addSize', { size: picked.size })
-                  : t('common.actions.done')}
-            </Button>
-          </span>
-        ) : null}
-      </CommandFooter>
+      <PickerFilterBar
+        fields={fields}
+        activeFields={activeFields}
+        active={active}
+        anyFilter={anyFilter}
+        onToggle={toggle}
+        onClearField={clearField}
+        onClearAll={() => setActive({})}
+      />
+      <PickerResults
+        noun={noun}
+        loading={loading}
+        failed={failed}
+        q={q}
+        anyFilter={anyFilter}
+        clearLabel={clearLabel}
+        value={value}
+        multiple={multiple}
+        picked={picked}
+        groups={groups}
+        footerOption={footerOption}
+        onPick={onPick}
+        onChoose={choose}
+        onClearFilters={() => setActive({})}
+      />
+      <PickerFooter
+        multiple={multiple}
+        picked={picked}
+        total={total}
+        visibleCount={visible.length}
+        recent={remote?.recent}
+        search={search}
+        q={q}
+        noun={noun}
+        confirmLabel={confirmLabel}
+        onCancel={onCancel}
+        onPickMany={onPickMany}
+      />
     </Command>
   )
 }

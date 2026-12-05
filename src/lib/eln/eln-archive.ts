@@ -100,7 +100,7 @@ export function safeName(name: string, fallback: string): string {
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/[^\x20-\x7e]/g, '')
 
-    .replace(/[\\/:*?"<>|\0-\x1f]/g, '-')
+    .replace(/[\\/:*?"<>|]/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^\.+/, '')
@@ -124,7 +124,7 @@ const documentNodeSchema = z.object({
 const documentTextSchema = z.string()
 const documentChildrenSchema = z.array(z.json())
 
-export function plainTextOf(payload: unknown): string {
+export function plainTextOf(payload: z.core.util.JSONType | undefined): string {
   const lines: string[] = []
 
   const walk = (node: z.infer<ReturnType<typeof z.json>>): string => {
@@ -349,7 +349,11 @@ export async function buildElnArchive(
 
     const text = exp.blocks
       .filter((b) => b.type === 'rich_text')
-      .map((b) => plainTextOf(b.payload))
+      .flatMap((b) => {
+        const payload = z.json().safeParse(b.payload)
+
+        return payload.success ? [plainTextOf(payload.data)] : []
+      })
       .filter(Boolean)
       .join('\n\n')
 

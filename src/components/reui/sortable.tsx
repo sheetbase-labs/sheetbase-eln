@@ -421,7 +421,7 @@ type SortableOverlayRender = (params: { value: UniqueIdentifier }) => ReactNode
 function isOverlayRender(
   children: NonNullable<SortableOverlayProps['children']>,
 ): children is SortableOverlayRender {
-  return typeof children === 'function'
+  return children instanceof Function
 }
 
 function SortableOverlay({

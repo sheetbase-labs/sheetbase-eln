@@ -1,10 +1,14 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render as renderRaw, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { useQuery } from '@tanstack/react-query'
-import type * as ReactQuery from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import {
   AnalysisStudioHeader,
   DataTableAlternative,
@@ -25,56 +29,26 @@ interface SpecSink {
   spec: ChartSpec | null
 }
 
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  createFileRoute: () => () => ({ useRouteContext: () => ({}) }),
-  getRouteApi: () => ({ useRouteContext: () => ({}) }),
-  redirect: <TOptions,>(options: TOptions) => options,
-  useNavigate: () => vi.fn(),
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
+async function render(ui: React.ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
 
-vi.mock('@tanstack/react-query', async () => {
-  const actual = await vi.importActual<typeof ReactQuery>(
-    '@tanstack/react-query',
-  )
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
 
-  return {
-    ...actual,
-    useQuery: vi.fn(),
-    useMutation: () => ({ mutate: vi.fn(), isPending: false }),
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  }
-})
+  await router.load()
 
-vi.mock('#/lib/use-page-ai', () => ({
-  usePageAi: () => ({ available: false, live: false, workspaceId: null }),
-}))
+  return renderRaw(<RouterProvider router={router} />)
+}
 
-vi.mock('#/lib/chart-data', () => ({
-  SCI_ANALYSIS_ROW_LIMIT: 100_000,
-  useLiveChartDataset: () => ({
-    datasetQuery: { data: null, isLoading: false },
-  }),
-  materialiseLiveChart: () => ({
-    state: { kind: 'missing_dataset' },
-    columns: [],
-    rows: [],
-    series: [],
-    xLabel: 'x',
-    yLabel: 'y',
-    xUnit: undefined,
-    droppedPoints: 0,
-    yUnit: undefined,
-  }),
-}))
-
-afterEach(() => {
-  cleanup()
-  vi.mocked(useQuery).mockReset()
-})
+afterEach(cleanup)
 
 function source(
   overrides: Partial<CanonicalDatasetSource> = {},
@@ -136,8 +110,8 @@ function spec(overrides: Partial<ChartSpec> = {}): ChartSpec {
 }
 
 describe('AnalysisStudioHeader', () => {
-  it('renders a skeleton while loading', () => {
-    render(
+  it('renders a skeleton while loading', async () => {
+    await render(
       <AnalysisStudioHeader
         datasets={[]}
         loading
@@ -150,8 +124,8 @@ describe('AnalysisStudioHeader', () => {
     expect(screen.queryByLabelText('Select data source')).toBeNull()
   })
 
-  it('renders an error badge on failure', () => {
-    render(
+  it('renders an error badge on failure', async () => {
+    await render(
       <AnalysisStudioHeader
         datasets={[]}
         loading={false}
@@ -163,10 +137,10 @@ describe('AnalysisStudioHeader', () => {
     expect(screen.getByText('Couldn’t load datasets')).toBeTruthy()
   })
 
-  it('renders a populated data-source selector', () => {
+  it('renders a populated data-source selector', async () => {
     const t = source()
     // SAFETY: the header reads only the id, name and lifecycle of each dataset; the rest of the wire row is unread here.
-    render(
+    await render(
       <AnalysisStudioHeader
         datasets={[
           {
@@ -187,8 +161,8 @@ describe('AnalysisStudioHeader', () => {
 })
 
 describe('ChartConfigurator', () => {
-  it('renders chart-type, axis, grouping and overlay controls', () => {
-    render(
+  it('renders chart-type, axis, grouping and overlay controls', async () => {
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec()}
@@ -210,8 +184,8 @@ describe('ChartConfigurator', () => {
     ).toBeNull()
   })
 
-  it('renders icon-only chart-type controls in the rail layout', () => {
-    render(
+  it('renders icon-only chart-type controls in the rail layout', async () => {
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec()}
@@ -227,7 +201,7 @@ describe('ChartConfigurator', () => {
 
   it('changes the chart type when a type button is clicked', async () => {
     const changed: SpecSink = { spec: null }
-    render(
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec()}
@@ -243,7 +217,7 @@ describe('ChartConfigurator', () => {
 
   it('adds an aggregation transformation', async () => {
     const changed: SpecSink = { spec: null }
-    render(
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec()}
@@ -263,7 +237,7 @@ describe('ChartConfigurator', () => {
 
   it('uses only an explicit uncertainty column for error bars', async () => {
     const changed: SpecSink = { spec: null }
-    render(
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec()}
@@ -283,7 +257,7 @@ describe('ChartConfigurator', () => {
 
   it('rebinds transformations when the Y-axis changes', async () => {
     const changed: SpecSink = { spec: null }
-    render(
+    await render(
       <ChartConfigurator
         source={source()}
         spec={spec({
@@ -333,8 +307,8 @@ function view(overrides: Partial<AnalysisViewWire> = {}): AnalysisViewWire {
 }
 
 describe('SavedViewsPanel', () => {
-  it('renders the empty state when there are no views', () => {
-    render(
+  it('renders the empty state when there are no views', async () => {
+    await render(
       <SavedViewsPanel
         views={[]}
         selectedViewId={null}
@@ -353,7 +327,7 @@ describe('SavedViewsPanel', () => {
   it('lists saved views and loads one on click', async () => {
     const v = view()
     let loaded: AnalysisViewWire | null = null
-    render(
+    await render(
       <SavedViewsPanel
         views={[v]}
         selectedViewId={null}
@@ -372,8 +346,8 @@ describe('SavedViewsPanel', () => {
     expect(loaded).not.toBeNull()
   })
 
-  it('disables save when the name is empty', () => {
-    render(
+  it('disables save when the name is empty', async () => {
+    await render(
       <SavedViewsPanel
         views={[]}
         selectedViewId={null}
@@ -393,16 +367,8 @@ describe('SavedViewsPanel', () => {
 })
 
 describe('ExportPanel', () => {
-  beforeEach(() => {
-    // SAFETY: the panel reads only `data` and `isLoading` from its query; the rest of the query result is unreachable in this render.
-    vi.mocked(useQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-    } as never)
-  })
-
-  it('renders format, theme, dimensions and provenance controls', () => {
-    render(
+  it('renders format, theme, dimensions and provenance controls', async () => {
+    await render(
       <ExportPanel
         chartRoot={{ current: null }}
         spec={spec()}
@@ -441,8 +407,8 @@ describe('ExportPanel', () => {
     ).toBe(false)
   })
 
-  it('states why export is unavailable outside the Chart builder', () => {
-    render(
+  it('states why export is unavailable outside the Chart builder', async () => {
+    await render(
       <ExportPanel
         chartRoot={{ current: null }}
         spec={spec()}
@@ -482,7 +448,7 @@ describe('ExportPanel', () => {
       .mockImplementation(() => {})
 
     const chartRoot = createRef<HTMLDivElement>()
-    render(
+    await render(
       <>
         <div data-analysis-chart>
           <svg xmlns="http://www.w3.org/2000/svg">
@@ -539,9 +505,9 @@ describe('ExportPanel', () => {
 })
 
 describe('DataTableAlternative', () => {
-  it('renders a loading skeleton while data loads', () => {
+  it('renders a loading skeleton while data loads', async () => {
     // SAFETY: a loading table renders its skeleton before it reads any materialised chart, so no value is needed here.
-    const { container } = render(
+    const { container } = await render(
       <DataTableAlternative
         materialised={null as never}
         loading
@@ -552,8 +518,8 @@ describe('DataTableAlternative', () => {
     expect(container.querySelector('.bg-skeleton')).toBeTruthy()
   })
 
-  it('renders a no-data message for a non-ok state', () => {
-    render(
+  it('renders a no-data message for a non-ok state', async () => {
+    await render(
       <DataTableAlternative
         materialised={{
           state: { kind: 'missing_field', fields: ['y'] },
@@ -575,8 +541,8 @@ describe('DataTableAlternative', () => {
     ).toBeTruthy()
   })
 
-  it('renders the data table with rows for an ok state', () => {
-    render(
+  it('renders the data table with rows for an ok state', async () => {
+    await render(
       <DataTableAlternative
         materialised={{
           state: { kind: 'ok' },
@@ -608,11 +574,11 @@ describe('DataTableAlternative', () => {
     expect(screen.getByLabelText('Chart data table')).toBeTruthy()
   })
 
-  it('links the preview to the dataset grid and downloads the shown rows', () => {
+  it('links the preview to the dataset grid and downloads the shown rows', async () => {
     const createObjectURL = vi.fn(() => 'blob:preview')
     const revokeObjectURL = vi.fn()
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
-    render(
+    await render(
       <DataTableAlternative
         materialised={{
           state: { kind: 'ok' },
@@ -630,7 +596,7 @@ describe('DataTableAlternative', () => {
       />,
     )
     const open = screen.getByText('Open in data table').closest('a')
-    expect(open?.getAttribute('href')).toBe('/datasets/$datasetId/rows')
+    expect(open?.getAttribute('href')).toBe('/datasets/d-1/rows')
     expect(createObjectURL).not.toHaveBeenCalled()
     screen.getByLabelText('Download data preview').click()
     expect(createObjectURL).toHaveBeenCalledTimes(1)
@@ -639,22 +605,24 @@ describe('DataTableAlternative', () => {
 })
 
 describe('EmptyAnalysisState', () => {
-  it('renders an error alert on failure', () => {
-    render(<EmptyAnalysisState loading={false} error={new Error('boom')} />)
+  it('renders an error alert on failure', async () => {
+    await render(
+      <EmptyAnalysisState loading={false} error={new Error('boom')} />,
+    )
     expect(screen.getByRole('alert')).toBeTruthy()
   })
 
-  it('renders a friendly empty message when idle', () => {
-    render(<EmptyAnalysisState loading={false} error={null} />)
+  it('renders a friendly empty message when idle', async () => {
+    await render(<EmptyAnalysisState loading={false} error={null} />)
     expect(screen.getByText(/Create a dataset first/i)).toBeTruthy()
   })
 })
 
 describe('AnalysisStudioHeader reflows at 400 % zoom (QA4-zoom-studio)', () => {
-  it('shrinks and wraps rather than holding its max-content width', () => {
+  it('shrinks and wraps rather than holding its max-content width', async () => {
     const t = source()
     // SAFETY: the header reads only the id, name and lifecycle of each dataset; the rest of the wire row is unread here.
-    render(
+    await render(
       <AnalysisStudioHeader
         datasets={[
           { id: t.datasetId, name: t.name, lifecycle: 'active' } as never,

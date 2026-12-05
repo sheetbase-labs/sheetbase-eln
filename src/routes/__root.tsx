@@ -26,7 +26,6 @@ import {
   JoinOfferMenuItem,
 } from '#/components/shell/join-offer-banner'
 import { WorkflowWordsSync } from '#/components/record-page/workflow-words-sync'
-import { WorkspaceHost } from '#/components/workspace/workspace-host'
 import { SessionExpiredBanner } from '#/components/shell/session-expired-banner'
 import { AccessBlocked } from '#/components/shell/access-blocked'
 import { Toaster } from '#/components/ui/sonner'
@@ -37,7 +36,6 @@ import { DevToolbar } from '#/components/dev-toolbar/dev-toolbar'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { CollaborationEnabledContext } from '#/lib/collaboration/collaboration-enabled'
 import { DemoSigningContext } from '#/lib/demo-signing'
-import { createServerFn } from '@tanstack/react-start'
 
 import appCss from '../styles.css?url'
 
@@ -48,12 +46,11 @@ import type { CurrentContext } from '#/lib/current-user'
 import type { ShellCounts } from '#/lib/shell-counts.server'
 import type { ShellPinned } from '#/lib/shell-chrome.server'
 import type { Notification } from '#/components/types'
-import { parseThemeCookie, themeScript } from '#/lib/theme-cookie'
+import { themeScript } from '#/lib/theme-cookie'
 import { FAVICON_LIGHT_UI, faviconScript } from '#/lib/favicon'
 import { earlyReadsScript } from '#/lib/early-reads'
 import type { ThemePref } from '#/lib/theme-cookie'
 import { clientPortalRedirect } from '#/lib/client-portal-only'
-import { capabilitiesFromEnv } from '#/lib/capabilities'
 import {
   ROOT_CONTEXT_QUERY_KEY,
   ROOT_CONTEXT_STALE_MS,
@@ -63,6 +60,14 @@ import { t } from '#/copy'
 
 export interface RouterContext {
   workspacePane?: boolean
+
+  workspaceHost?: React.ComponentType<{
+    context: RouterContext
+    children: React.ReactNode
+  }>
+  appShell?: typeof V3AppShell
+  legacyShell?: typeof ShellProvider
+  showDevtools?: boolean
   queryClient: QueryClient
   auth: CurrentContext | null
   shellCounts: ShellCounts
@@ -77,60 +82,11 @@ export interface RouterContext {
   capabilities: Capabilities
 }
 
-const getAuthContextFn = createServerFn({ method: 'GET' }).handler(async () => {
-  const { getRequestHeaders } = await import('@tanstack/react-start/server')
-  const headers = getRequestHeaders()
+const getAuthContext = async () => {
+  const { getAuthContextFn } = await import('#/lib/root-auth.server')
 
-  const themePref = parseThemeCookie(headers.get('cookie')) ?? 'system'
-
-  const [{ getCurrentContext }, { labLogoVersion }] = await Promise.all([
-    import('#/lib/current-user'),
-    import('#/lib/lab-logo.server'),
-  ])
-
-  const capabilities = capabilitiesFromEnv()
-  const context = await getCurrentContext(headers)
-
-  if (!context?.workspace)
-    return {
-      context,
-      capabilities,
-      counts: {},
-      pinned: [],
-      hiddenPages: [],
-      notifications: [],
-      themePref,
-      labLogo: await labLogoVersion(null),
-    }
-
-  const [
-    { getShellCounts },
-    { getShellPinned, getShellNotifications, getShellHiddenPages },
-  ] = await Promise.all([
-    import('#/lib/shell-counts.server'),
-    import('#/lib/shell-chrome.server'),
-  ])
-
-  const [counts, pinned, notifications, hiddenPages, labLogo] =
-    await Promise.all([
-      getShellCounts(context.workspace.id, context.user.id),
-      getShellPinned(context.workspace.id, context.user.id),
-      getShellNotifications(context.workspace.id, context.user.id),
-      getShellHiddenPages(context.workspace.id),
-      labLogoVersion(context.workspace.id),
-    ])
-
-  return {
-    context,
-    capabilities,
-    counts,
-    pinned,
-    hiddenPages,
-    notifications,
-    themePref,
-    labLogo,
-  }
-})
+  return getAuthContextFn()
+}
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
@@ -146,10 +102,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       themePref,
       labLogo,
     } = typeof window === 'undefined'
-      ? await getAuthContextFn()
+      ? await getAuthContext()
       : await context.queryClient.fetchQuery({
           queryKey: ROOT_CONTEXT_QUERY_KEY,
-          queryFn: () => getAuthContextFn(),
+          queryFn: () => getAuthContext(),
           staleTime: ROOT_CONTEXT_STALE_MS,
         })
 
@@ -300,6 +256,64 @@ function shellDataFor(
   }
 }
 
+const LazyWorkspaceHost = React.lazy(() =>
+  import('#/components/workspace/workspace-host').then((module) => ({
+    default: module.WorkspaceHost,
+  })),
+)
+
+function SuspendedWorkspace({
+  auth,
+}: {
+  auth: NonNullable<RouterContext['auth']>
+}) {
+  return (
+    <AccessBlocked
+      user={auth.user}
+      suspendedWorkspace={auth.workspace ? { name: auth.workspace.name } : null}
+      contacts={auth.accessContacts ?? []}
+      otherWorkspaces={auth.workspaces.filter(
+        (w) => w.id !== auth.workspace?.id && !w.suspended,
+      )}
+    />
+  )
+}
+
+function AppShellRoot({
+  auth,
+  appShellData,
+  rootContext,
+}: {
+  auth: RouterContext['auth']
+  appShellData: React.ComponentProps<typeof V3AppShell>['data']
+  rootContext: RouterContext
+}) {
+  const WorkspaceHost = rootContext.workspaceHost ?? LazyWorkspaceHost
+  const AppShell = rootContext.appShell ?? V3AppShell
+
+  return (
+    <AvatarPhotosProvider>
+      <AppShell
+        data={appShellData}
+        banner={auth && !auth.authFree ? <JoinOfferBanner /> : null}
+        workspaceMenuExtra={
+          auth && !auth.authFree ? <JoinOfferMenuItem /> : null
+        }
+      >
+        <React.Suspense fallback={null}>
+          <WorkspaceHost context={rootContext}>
+            <Outlet />
+          </WorkspaceHost>
+        </React.Suspense>
+        {auth ? <StepTimersHost /> : null}
+        {auth?.workspace ? (
+          <WorkflowWordsSync workspaceId={auth.workspace.id} />
+        ) : null}
+      </AppShell>
+    </AvatarPhotosProvider>
+  )
+}
+
 function AppRootBody({
   auth,
   bareRoute,
@@ -313,49 +327,28 @@ function AppRootBody({
   appShellData: React.ComponentProps<typeof V3AppShell>['data']
   rootContext: RouterContext
 }) {
+  const LegacyShell = rootContext.legacyShell ?? ShellProvider
+
   if (bareRoute) return <Outlet />
 
   if (auth && (!auth.workspace || auth.workspace.suspended)) {
-    return (
-      <AccessBlocked
-        user={auth.user}
-        suspendedWorkspace={
-          auth.workspace ? { name: auth.workspace.name } : null
-        }
-        contacts={auth.accessContacts ?? []}
-        otherWorkspaces={auth.workspaces.filter(
-          (w) => w.id !== auth.workspace?.id && !w.suspended,
-        )}
-      />
-    )
+    return <SuspendedWorkspace auth={auth} />
   }
 
   if (legacyShell) {
     return (
-      <ShellProvider>
+      <LegacyShell>
         <Outlet />
-      </ShellProvider>
+      </LegacyShell>
     )
   }
 
   return (
-    <AvatarPhotosProvider>
-      <V3AppShell
-        data={appShellData}
-        banner={auth && !auth.authFree ? <JoinOfferBanner /> : null}
-        workspaceMenuExtra={
-          auth && !auth.authFree ? <JoinOfferMenuItem /> : null
-        }
-      >
-        <WorkspaceHost context={rootContext}>
-          <Outlet />
-        </WorkspaceHost>
-        {auth ? <StepTimersHost /> : null}
-        {auth?.workspace ? (
-          <WorkflowWordsSync workspaceId={auth.workspace.id} />
-        ) : null}
-      </V3AppShell>
-    </AvatarPhotosProvider>
+    <AppShellRoot
+      auth={auth}
+      appShellData={appShellData}
+      rootContext={rootContext}
+    />
   )
 }
 
@@ -460,8 +453,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }
 
 function AppDocument({ children }: { children: React.ReactNode }) {
-  const { themePref, auth, queryClient, starterScript } =
+  const { themePref, auth, queryClient, starterScript, showDevtools } =
     Route.useRouteContext()
+
+  const showDevtoolsPanel =
+    showDevtools ?? (import.meta.env.DEV && !import.meta.env.VITE_PARITY)
 
   return (
     <html
@@ -508,7 +504,7 @@ function AppDocument({ children }: { children: React.ReactNode }) {
         <Toaster />
         <ChangeReasonDialog />
         <DevToolbar role={auth?.workspace?.role} queryClient={queryClient} />
-        {import.meta.env.DEV && !import.meta.env.VITE_PARITY ? (
+        {showDevtoolsPanel ? (
           <TanStackDevtools
             config={{ position: 'bottom-right' }}
             plugins={[

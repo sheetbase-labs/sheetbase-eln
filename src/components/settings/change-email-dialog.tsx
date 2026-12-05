@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
+import { myProfileQueryKey } from '#/lib/user-preferences'
+import { adminQueryKeys } from '#/lib/workspace-admin'
 import {
   Dialog,
   DialogBody,
@@ -47,6 +49,7 @@ export function ChangeEmailDialog({
 }) {
   const [value, setValue] = useState('')
   const forOther = Boolean(userId)
+  const queryClient = useQueryClient()
 
   const request = useMutation({
     mutationFn: () =>
@@ -56,6 +59,14 @@ export function ChangeEmailDialog({
     onSuccess: (result) => {
       if (result.status === 'sent') {
         toast(t('account.email.sentToast', { email: result.email }))
+      }
+
+      void queryClient.invalidateQueries({ queryKey: myProfileQueryKey })
+
+      if (workspaceId) {
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.members(workspaceId),
+        })
       }
     },
   })

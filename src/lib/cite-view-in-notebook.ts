@@ -9,6 +9,7 @@ import type { DataClient } from './data-client'
 import { plainTextToRichText } from './blocks/plain-text'
 import { fetchRecord } from './notebook-data'
 import { insertBlock, insertSheetInstanceBlock } from './notebook-mutations'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 import { writeGridToSheet } from './sheet-grid-write'
 
 export async function citeViewInNotebook(
@@ -53,7 +54,10 @@ export async function citeViewInNotebook(
     const inserted = await insertBlock(client, {
       ...place,
       type: 'chart',
-      payload: { title: caption, spec: view.charts[0] },
+      payload: pipelineJsonObjectSchema.parse({
+        title: caption,
+        spec: view.charts[0],
+      }),
     })
 
     await freezeChart(client, {
@@ -85,7 +89,9 @@ export async function addSummaryTableToNotebook(
     type: 'rich_text',
     afterBlockId: args.afterBlockId,
     expectedStructureVersion: target?.structureVersion,
-    payload: plainTextToRichText(`## ${args.heading}`),
+    payload: pipelineJsonObjectSchema.parse(
+      plainTextToRichText(`## ${args.heading}`),
+    ),
   })
 
   const sheet = await insertSheetInstanceBlock(client, {

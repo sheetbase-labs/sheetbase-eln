@@ -53,8 +53,7 @@ const inUseSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/templates/$templateId/in-use')({
-  validateSearch: (search: Record<string, unknown>): InUseSearch =>
-    inUseSearchSchema.parse(search),
+  validateSearch: (search): InUseSearch => inUseSearchSchema.parse(search),
   component: TemplateInUse,
 })
 
@@ -612,7 +611,11 @@ function TemplateInUse() {
       to: '/templates/$templateId/in-use',
       params: { templateId },
 
-      search: (s: Record<string, unknown>) => ({ ...s, ...patch }),
+      // SAFETY: the router applies this updater to the destination route's current search, which the union type cannot express.
+      search: ((s: Record<string, string | number | boolean | undefined>) => ({
+        ...s,
+        ...patch,
+      })) as never,
       replace: true,
     })
 

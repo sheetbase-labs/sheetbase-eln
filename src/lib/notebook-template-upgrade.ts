@@ -86,11 +86,11 @@ export type NotebookUpgradeDecision = z.infer<
   typeof notebookUpgradeDecisionSchema
 >
 
-export function parseNotebookTemplateUpgradePreview(value: unknown) {
+export function parseNotebookTemplateUpgradePreview<Value>(value: Value) {
   return notebookUpgradePreviewSchema.parse(value)
 }
 
-export function parseNotebookTemplateUpgradeDecisions(value: unknown) {
+export function parseNotebookTemplateUpgradeDecisions<Value>(value: Value) {
   const parsed = notebookUpgradeDecisionsSchema.parse(value)
 
   for (const decision of parsed) {
@@ -196,7 +196,9 @@ export function requiredTargetParameterIds(
     .filter((id): id is string => Boolean(id))
 }
 
-export function parseNotebookTemplateUpgradePreviewFromWire(value: unknown) {
+export function parseNotebookTemplateUpgradePreviewFromWire<Value>(
+  value: Value,
+) {
   const parsed = parseNotebookTemplateUpgradePreview(value)
 
   for (const conflict of parsed.conflicts) {

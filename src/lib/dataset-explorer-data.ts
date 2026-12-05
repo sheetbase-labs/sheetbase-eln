@@ -24,7 +24,6 @@ import { fetchDatasetSchemaFields } from './dataset-schema-data'
 import { CHART_SPEC_VERSION } from './chart-spec'
 import type { ChartSpec } from './chart-spec'
 import type { RegistryFilterValue } from './registry'
-import { pipelineJsonObjectSchema } from './pipelines/types'
 import {
   modelFieldUnitSchema,
   modelFieldValidationSchema,
@@ -389,7 +388,7 @@ export async function fetchDatasetRowPage(
     totalCount: number
   }>('query_dataset_rows', {
     p_dataset_id: table.id,
-    p_query: pipelineJsonObjectSchema.parse(toJson(rowQuery)),
+    p_query: toJson(rowQuery),
     p_limit: limit,
     p_offset: Math.max(0, query.pageIndex) * limit,
   })

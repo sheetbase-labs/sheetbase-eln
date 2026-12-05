@@ -48,7 +48,7 @@ beforeEach(async () => {
   await db.query('delete from api.webhook_deliveries')
 
   await db.query(
-    `update api.webhook_subscriptions set status='active', created_at=now(), event_types='[]'`,
+    `update api.webhook_subscriptions set status='active', created_at=now(), event_types='[]', reconciled_through_sequence=0`,
   )
   receiver.post.mockReset().mockResolvedValue(new Response('ok'))
 })
@@ -149,12 +149,16 @@ it('stops re-reading events no subscription wants once a sweep has settled them'
   )
   await event()
   await event()
-  const settled = new Set<string>()
-  expect(await reconcileWebhookDeliveries(migratorUrl(), settled)).toBe(2)
-  expect(settled.size).toBe(2)
-  expect(await reconcileWebhookDeliveries(migratorUrl(), settled)).toBe(0)
+  const last = await event()
+  expect(await reconcileWebhookDeliveries(migratorUrl())).toBe(3)
 
-  expect(await reconcileWebhookDeliveries(migratorUrl())).toBe(2)
+  const { rows } = await db.query(
+    'select reconciled_through_sequence::text as seq from api.webhook_subscriptions where workspace_id=$1',
+    [WS],
+  )
+
+  for (const row of rows) expect(row.seq).toBe(String(last.sequence))
+  expect(await reconcileWebhookDeliveries(migratorUrl())).toBe(0)
   expect(await count()).toBe(0)
 })
 
@@ -185,6 +189,44 @@ it('holds atomic ownership through HTTP and settlement across overlapping worker
   expect(receiver.post).toHaveBeenCalledTimes(1)
 })
 
+it('holds no transaction or subscription lock while the receiver is in flight', async () => {
+  await db.query(
+    `update api.webhook_subscriptions set status='disabled' where id=$1`,
+    [SUB2],
+  )
+  await processChangeEvent(await event(), migratorUrl())
+  const entered = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  receiver.post.mockImplementationOnce(async () => {
+    entered.resolve()
+    await release.promise
+    return new Response('ok')
+  })
+  const running = processRetries(migratorUrl())
+  await entered.promise
+  try {
+    await db.query('set lock_timeout = 1000')
+    await db.query(
+      `update api.webhook_subscriptions set description = 'updated during http' where id = $1`,
+      [SUB],
+    )
+    await db.query('reset lock_timeout')
+
+    const { rows } = await db.query(
+      `select count(*)::int as n from pg_stat_activity
+        where datname = current_database() and state like 'idle in transaction%'`,
+    )
+    expect(rows[0].n).toBe(0)
+  } finally {
+    release.resolve()
+  }
+  expect(await running).toBe(1)
+  await db.query(
+    `update api.webhook_subscriptions set description = null where id = $1`,
+    [SUB],
+  )
+})
+
 it('rolls back a lost settlement and reuses the event ID so a receiver can deduplicate', async () => {
   await db.query(
     `update api.webhook_subscriptions set status='disabled' where id=$1`,
@@ -207,7 +249,8 @@ it('rolls back a lost settlement and reuses the event ID so a receiver can dedup
   await db.query(`create function public.reject_webhook_settlement() returns trigger
     language plpgsql as $$ begin raise exception 'settlement unavailable'; end $$;
     create trigger reject_settlement before update on api.webhook_deliveries
-    for each row execute function public.reject_webhook_settlement()`)
+    for each row when (new.status is distinct from old.status)
+    execute function public.reject_webhook_settlement()`)
   try {
     await expect(processRetries(migratorUrl())).rejects.toThrow(
       'settlement unavailable',
@@ -218,6 +261,7 @@ it('rolls back a lost settlement and reuses the event ID so a receiver can dedup
       'drop trigger reject_settlement on api.webhook_deliveries; drop function public.reject_webhook_settlement()',
     )
   }
+  await db.query('update api.webhook_deliveries set next_attempt_at = now()')
   expect(await processRetries(migratorUrl())).toBe(1)
   expect(receiver.post).toHaveBeenCalledTimes(2)
   expect(effects).toBe(1)

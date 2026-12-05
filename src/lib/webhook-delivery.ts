@@ -522,24 +522,30 @@ export async function countRecentAttempts(
   excludeDeliveryId: string | null,
   includeSelf: boolean,
   connectionString: string = env.DATABASE_URL,
+  transaction?: PooledClient,
 ): Promise<number> {
-  const client = new PooledClient({ connectionString })
-  await client.connect()
+  const client = transaction ?? new PooledClient({ connectionString })
+
+  if (!transaction) await client.connect()
 
   try {
     const { rows } = await client.query<{ n: number }>(
       `SELECT count(*)::int AS n
          FROM api.webhook_deliveries
         WHERE subscription_id = $1
-          AND updated_at > now() - interval '1 minute'
-          AND (attempt > 0 OR status = 'delivered')
+          AND (
+            (updated_at > now() - interval '1 minute'
+              AND (attempt > 0 OR status = 'delivered'))
+            OR (claimed_at > now() - interval '1 minute'
+              AND status IN ('pending', 'retrying'))
+          )
           AND ($2 OR id <> $3)`,
       [subscriptionId, includeSelf, excludeDeliveryId],
     )
 
     return rows[0].n
   } finally {
-    await client.end()
+    if (!transaction) await client.end()
   }
 }
 
@@ -746,6 +752,96 @@ export async function processChangeEvent(
   return true
 }
 
+// Must exceed the worst-case duration of one attemptDelivery call: a 30s
+// timeout across the initial request plus up to 3 redirects is 120s.
+const CLAIM_LEASE_INTERVAL = '3 minutes'
+
+interface ClaimedDelivery {
+  id: string
+  workspace_id: string
+  change_event_id: string
+  body: string
+  signature: string
+  attempt: number
+  url: string
+  max_retries: number
+}
+
+async function claimDueDelivery(
+  client: PooledClient,
+  connectionString: string,
+): Promise<ClaimedDelivery | 'deferred' | null> {
+  await client.query('BEGIN')
+
+  try {
+    const { rows } = await client.query(
+      `SELECT d.id, d.workspace_id, d.subscription_id, d.change_event_id,
+              d.body, d.signature, d.attempt, d.status,
+              s.url, s.max_retries, s.rate_limit_per_minute
+         FROM api.webhook_deliveries d
+         JOIN api.webhook_subscriptions s ON s.id = d.subscription_id
+        WHERE d.status IN ('pending', 'retrying')
+          AND s.channel_type <> 'email'
+          AND d.next_attempt_at IS NOT NULL
+          AND d.next_attempt_at <= now()
+          AND s.status = 'active'
+        ORDER BY d.next_attempt_at ASC
+        LIMIT 1
+        FOR UPDATE OF d SKIP LOCKED`,
+    )
+
+    const row = rows[0]
+
+    if (!row) {
+      await client.query('COMMIT')
+
+      return null
+    }
+
+    if (row.rate_limit_per_minute) {
+      await client.query(
+        `SELECT pg_advisory_xact_lock(hashtext('webhook_rate_limit'), hashtext($1))`,
+        [row.subscription_id],
+      )
+
+      const recent = await countRecentAttempts(
+        row.subscription_id,
+        row.id,
+        row.status !== 'pending',
+        connectionString,
+        client,
+      )
+
+      if (recent >= row.rate_limit_per_minute) {
+        await client.query(
+          `UPDATE api.webhook_deliveries
+              SET next_attempt_at = now() + interval '1 minute', updated_at = now()
+            WHERE id = $1`,
+          [row.id],
+        )
+        await client.query('COMMIT')
+
+        return 'deferred'
+      }
+    }
+
+    await client.query(
+      `UPDATE api.webhook_deliveries
+          SET claimed_at = now(),
+              next_attempt_at = now() + interval '${CLAIM_LEASE_INTERVAL}',
+              updated_at = now()
+        WHERE id = $1`,
+      [row.id],
+    )
+    await client.query('COMMIT')
+
+    return row
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  }
+}
+
 export async function processRetries(
   connectionString: string = env.DATABASE_URL,
   batchSize: number = 50,
@@ -756,55 +852,13 @@ export async function processRetries(
 
   try {
     for (let selected = 0; selected < batchSize; selected++) {
-      await client.query('BEGIN')
+      const row = await claimDueDelivery(client, connectionString)
 
-      const { rows } = await client.query(
-        `SELECT d.id, d.workspace_id, d.subscription_id, d.change_event_id,
-              d.event_type, d.payload, d.body, d.signature, d.attempt,
-              d.status, d.next_attempt_at,
-              s.url, s.max_retries, s.failure_threshold, s.status AS sub_status,
-              s.rate_limit_per_minute
-         FROM api.webhook_deliveries d
-         JOIN api.webhook_subscriptions s ON s.id = d.subscription_id
-        WHERE d.status IN ('pending', 'retrying')
-          AND s.channel_type <> 'email'
-          AND d.next_attempt_at IS NOT NULL
-          AND d.next_attempt_at <= now()
-          AND s.status = 'active'
-          ORDER BY d.next_attempt_at ASC
-        LIMIT 1
-        FOR UPDATE OF d, s SKIP LOCKED`,
-      )
+      if (!row) break
 
-      const row = rows[0]
+      if (row === 'deferred') continue
 
-      if (!row) {
-        await client.query('COMMIT')
-        break
-      }
-
-      if (row.rate_limit_per_minute) {
-        const recent = await countRecentAttempts(
-          row.subscription_id,
-          row.id,
-          row.status !== 'pending',
-          connectionString,
-        )
-
-        if (recent >= row.rate_limit_per_minute) {
-          await client.query(
-            `UPDATE api.webhook_deliveries
-                SET next_attempt_at = now() + interval '1 minute', updated_at = now()
-              WHERE id = $1`,
-            [row.id],
-          )
-          await client.query('COMMIT')
-          continue
-        }
-      }
-
-      const attempt = row.attempt
-
+      // No transaction or row lock is held while the receiver responds.
       const result = await attemptDelivery(
         row.url,
         row.body,
@@ -814,21 +868,26 @@ export async function processRetries(
         row.change_event_id,
       )
 
-      await recordDeliveryResult(
-        row.workspace_id,
-        row.id,
-        result,
-        attempt,
-        row.max_retries,
-        connectionString,
-        client,
-      )
+      await client.query('BEGIN')
+
+      try {
+        await recordDeliveryResult(
+          row.workspace_id,
+          row.id,
+          result,
+          row.attempt,
+          row.max_retries,
+          connectionString,
+          client,
+        )
+        await client.query('COMMIT')
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {})
+        throw error
+      }
+
       processed++
-      await client.query('COMMIT')
     }
-  } catch (error) {
-    await client.query('ROLLBACK')
-    throw error
   } finally {
     await client.end()
   }
@@ -843,7 +902,6 @@ const RECONNECT_DELAY_MS = 5_000
 
 export async function reconcileWebhookDeliveries(
   connectionString: string = env.DATABASE_URL,
-  settled?: Set<string>,
 ): Promise<number> {
   const client = new PooledClient({ connectionString })
   await client.connect()
@@ -865,20 +923,51 @@ export async function reconcileWebhookDeliveries(
       'notebook_template_version',
     ]
 
-    let afterSequence = '0'
+    const { rows: activeSubs } = await client.query<{
+      id: string
+      workspace_id: string
+      reconciled_through_sequence: string
+    }>(
+      `SELECT id, workspace_id, reconciled_through_sequence::text
+         FROM api.webhook_subscriptions
+        WHERE status = 'active'`,
+    )
+
+    if (activeSubs.length === 0) return 0
+
+    const subsByWorkspace = new Map<string, string[]>()
+    let minCursor = BigInt(activeSubs[0].reconciled_through_sequence)
+
+    for (const sub of activeSubs) {
+      const ids = subsByWorkspace.get(sub.workspace_id) ?? []
+      ids.push(sub.id)
+      subsByWorkspace.set(sub.workspace_id, ids)
+
+      const cursor = BigInt(sub.reconciled_through_sequence)
+
+      if (cursor < minCursor) minCursor = cursor
+    }
+
+    const activeSubIds = activeSubs.map((sub) => sub.id)
+    const failedWorkspaces = new Set<string>()
+    const advancedSequence = new Map<string, bigint>()
+    let afterSequence = minCursor.toString()
     let afterId = '00000000-0000-0000-0000-000000000000'
 
     for (;;) {
       const { rows } = await client.query(
-        `SELECT ce.id, ce.workspace_id, ce.sequence, ce.entity_type, ce.operation
+        `SELECT ce.id, ce.workspace_id, ce.sequence::text AS sequence,
+                ce.entity_type, ce.operation
          FROM api.change_events ce
         WHERE (ce.sequence, ce.id) > ($1::bigint, $3::uuid)
           AND ce.entity_type = ANY($2::text[])
-          AND ce.id <> ALL($4::uuid[])
           AND EXISTS (
             SELECT 1 FROM api.webhook_subscriptions s
-             WHERE s.workspace_id = ce.workspace_id AND s.status = 'active'
+             WHERE s.id = ANY($4::uuid[])
+               AND s.workspace_id = ce.workspace_id
+               AND s.status = 'active'
                AND s.created_at <= ce.created_at
+               AND ce.sequence > s.reconciled_through_sequence
                AND NOT EXISTS (
                  SELECT 1 FROM api.webhook_deliveries wd
                   WHERE wd.change_event_id = ce.id AND wd.subscription_id = s.id
@@ -887,7 +976,7 @@ export async function reconcileWebhookDeliveries(
           )
         ORDER BY ce.sequence ASC, ce.id ASC
         LIMIT ${CATCHUP_BATCH_SIZE}`,
-        [afterSequence, entityTypes, afterId, [...(settled ?? [])]],
+        [afterSequence, entityTypes, afterId, activeSubIds],
       )
 
       if (rows.length === 0) break
@@ -896,7 +985,7 @@ export async function reconcileWebhookDeliveries(
 
       for (const row of rows) {
         try {
-          const delivered = await processChangeEvent(
+          await processChangeEvent(
             {
               workspace_id: row.workspace_id,
               sequence: Number(row.sequence),
@@ -907,15 +996,30 @@ export async function reconcileWebhookDeliveries(
             connectionString,
           )
 
-          if (!delivered) settled?.add(row.id)
+          if (!failedWorkspaces.has(row.workspace_id))
+            advancedSequence.set(row.workspace_id, BigInt(row.sequence))
           processed++
         } catch (err) {
+          failedWorkspaces.add(row.workspace_id)
           logger.error('webhook catch-up: error processing event', {
             eventId: row.id,
             error: err instanceof Error ? err.message : String(err),
           })
         }
       }
+    }
+
+    for (const [workspaceId, sequence] of advancedSequence) {
+      const subIds = subsByWorkspace.get(workspaceId)
+
+      if (!subIds?.length) continue
+      await client.query(
+        `UPDATE api.webhook_subscriptions
+            SET reconciled_through_sequence =
+                  GREATEST(reconciled_through_sequence, $2::bigint)
+          WHERE id = ANY($1::uuid[]) AND status = 'active'`,
+        [subIds, sequence.toString()],
+      )
     }
 
     if (processed > 0) {
@@ -954,14 +1058,12 @@ export function startWebhookDeliveryEngine(
   let draining: Promise<void> | null = null
   let notifications = 0
 
-  const settled = new Set<string>()
-
   async function drainPending(): Promise<void> {
     let observed: number
 
     do {
       observed = notifications
-      await reconcileWebhookDeliveries(connectionString, settled)
+      await reconcileWebhookDeliveries(connectionString)
 
       while (!stopped && (await processRetries(connectionString)) > 0) {
         // Drain all due batches, not just the first 50 rows.

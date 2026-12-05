@@ -5317,10 +5317,7 @@ export const changeEvents = api.table(
       sql`${table.operation} IN ('create', 'update', 'move', 'delete', 'archive', 'restore', 'link', 'unlink', 'quarantine', 'resolve', 'reopen', 'lock', 'amend', 'suspend', 'revoke')`,
     ),
 
-    index('idx_change_events_workspace_sequence').on(
-      table.workspaceId,
-      table.sequence,
-    ),
+    index('idx_change_events_sequence_id').on(table.sequence, table.id),
 
     index('idx_change_events_workspace_record').on(
       table.workspaceId,
@@ -8898,6 +8895,11 @@ export const webhookSubscriptions = api.table(
     status: text('status').notNull().default('active'),
 
     rateLimitPerMinute: integer('rate_limit_per_minute'),
+    reconciledThroughSequence: bigint('reconciled_through_sequence', {
+      mode: 'bigint',
+    })
+      .notNull()
+      .default(0n),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -8997,6 +8999,7 @@ export const webhookDeliveries = api.table(
       withTimezone: true,
       mode: 'date',
     }),
+    claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
     ...timestamps,
   },
   (table) => [
@@ -9019,6 +9022,9 @@ export const webhookDeliveries = api.table(
     ),
     index('idx_webhook_deliveries_pending')
       .on(table.workspaceId, table.nextAttemptAt)
+      .where(sql`status IN ('pending', 'retrying')`),
+    index('idx_webhook_deliveries_due')
+      .on(table.nextAttemptAt)
       .where(sql`status IN ('pending', 'retrying')`),
 
     uniqueIndex('uq_webhook_deliveries_subscription_event')

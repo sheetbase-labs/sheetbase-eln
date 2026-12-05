@@ -1,8 +1,12 @@
 // @vitest-environment node
+import { EventEmitter } from 'node:events'
+import type { IncomingMessage } from 'node:http'
+import type { RequestOptions } from 'node:https'
 import { describe, expect, it, vi } from 'vitest'
 import {
   isPublicWebhookAddress,
   resolveWebhookHost,
+  safeWebhookFetch,
 } from './webhook-http.server'
 
 const lookup = () =>
@@ -56,5 +60,68 @@ describe('webhook socket destination policy', () => {
       address: '1.1.1.1',
       family: 4,
     })
+  })
+})
+
+describe('safeWebhookFetch response bodies', () => {
+  const respond = async (status: number, chunkSizes: number[]) => {
+    const req = Object.assign(new EventEmitter(), {
+      end: vi.fn(),
+      destroy: vi.fn(),
+    })
+
+    const send = (
+      _url: URL,
+      _options: RequestOptions,
+      callback: (res: IncomingMessage) => void,
+    ) => {
+      const res = Object.assign(new EventEmitter(), {
+        statusCode: status,
+        headers: { 'content-type': 'text/plain' },
+      })
+
+      queueMicrotask(() => {
+        // SAFETY: the fake response implements the events and fields safeWebhookFetch reads.
+        callback(res as IncomingMessage)
+
+        for (const size of chunkSizes) res.emit('data', Buffer.alloc(size, 97))
+
+        if (req.destroy.mock.calls.length > 0) {
+          const error = new Error('socket hang up')
+          res.emit('error', error)
+          req.emit('error', error)
+        } else res.emit('end')
+      })
+
+      return req
+    }
+
+    const response = await safeWebhookFetch(
+      'https://8.8.8.8/hook',
+      { method: 'POST', body: '{}' },
+      send,
+    )
+
+    return { response, req }
+  }
+
+  it('truncates an oversized 200 response instead of failing', async () => {
+    const { response, req } = await respond(200, [5000, 5000, 5000])
+    expect(response.status).toBe(200)
+    expect(Buffer.byteLength(await response.text())).toBe(10_000)
+    expect(req.destroy).toHaveBeenCalledTimes(1)
+    expect(req.destroy).toHaveBeenCalledWith()
+  })
+
+  it('keeps an exact 10000 byte response without destroying the request', async () => {
+    const { response, req } = await respond(200, [5000, 5000])
+    expect(Buffer.byteLength(await response.text())).toBe(10_000)
+    expect(req.destroy).not.toHaveBeenCalled()
+  })
+
+  it('reports the real status for an oversized error response', async () => {
+    const { response } = await respond(500, [20_000])
+    expect(response.status).toBe(500)
+    expect(Buffer.byteLength(await response.text())).toBe(10_000)
   })
 })

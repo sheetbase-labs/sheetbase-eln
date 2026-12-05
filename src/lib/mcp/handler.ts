@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJsonObject } from '#/lib/json'
 
 import { AI_OBJECT_REF_KINDS, assembleAiContext } from '../ai-context'
 import type { AiContextActor, AiObjectRef } from '../ai-context'
@@ -370,7 +371,7 @@ interface ReadArguments {
 }
 
 function jsonArgs(args: ExtensionValue): Record<string, z.core.util.JSONType> {
-  return z.record(z.string(), z.json()).parse(structuredClone(args))
+  return toJsonObject(args)
 }
 
 function readToolArgs(name: string, data: ReadArguments) {

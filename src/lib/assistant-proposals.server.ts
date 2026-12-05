@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJsonObject } from '#/lib/json'
 import { PAYLOAD_SCHEMA_VERSION, validateBlock } from './blocks'
 import { plainTextToRichText } from './blocks/plain-text'
 import { isRichTextPayload, richTextToPlainText } from './blocks/rich-text-data'
@@ -358,7 +359,7 @@ export async function buildAssistantProposal(
             afterBlockId,
             block: {
               type: 'rich_text',
-              payload: z.record(z.string(), z.json()).parse(payload),
+              payload: toJsonObject(payload),
               payloadSchemaVersion: PAYLOAD_SCHEMA_VERSION,
             },
             expectedRevision: record.structureVersion,
@@ -404,7 +405,7 @@ export async function buildAssistantProposal(
             kind: 'notebook_block.update',
             blockId: block.id,
             expectedVersion: block.version,
-            payload: z.record(z.string(), z.json()).parse(payload),
+            payload: toJsonObject(payload),
             payloadSchemaVersion: block.payloadSchemaVersion,
           },
         },
@@ -436,7 +437,7 @@ export async function buildAssistantProposal(
             kind: 'record.custom_fields.update',
             recordId: record.id,
             expectedMetadataVersion: record.metadataVersion,
-            values: z.record(z.string(), z.json()).parse(values),
+            values: toJsonObject(values),
           },
         },
       }
@@ -509,7 +510,7 @@ export async function buildAssistantProposal(
             kind: 'sheet_instance.update',
             instanceId: instance.id,
             expectedRevision: instance.revision,
-            state: z.record(z.string(), z.json()).parse(checked.data),
+            state: toJsonObject(checked.data),
           },
         },
       }

@@ -1,16 +1,17 @@
 # PLAT-03 — security scanning.
 #
-# The dependency audit runs here for visibility on `main` (plus weekly); the
-# enforcing copy runs inside the deploy.yml verify job. CodeQL was removed:
+# The dependency audit runs here pre-merge on pull_request and merge_group, on
+# `main` pushes, and weekly; the release-time enforcing copy runs inside the
+# deploy.yml verify job. CodeQL was removed:
 # it failed on token scope in this account and SAST is not part of the merge
 # gate (see docs/operations/security.md). Re-add if that changes.
-#
-# Deliberately not triggered on pull_request: pre-merge PR auditing is
-# deferred until the account can run CI reliably (see docs/operations/security.md §4).
 
 name: Security
 
 on:
+  pull_request:
+    branches: [main]
+  merge_group:
   push:
     branches: [main]
   schedule:

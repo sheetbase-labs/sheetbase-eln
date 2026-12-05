@@ -70,21 +70,18 @@ Audited against the fully-migrated schema (and now continuously asserted in
 - **Dependency audit — enforced release gate:** the production tree must be
   free of high+ advisories. `pnpm audit --prod --audit-level=high` is a step
   in the `deploy.yml` verify job (its non-zero exit blocks the release) and
-  runs for visibility on `main` in `security.yml`. Current accepted
+  also runs pre-merge, on `main`, and weekly in `security.yml`. Current accepted
   exceptions (both **moderate**, both unreachable from untrusted input):
   `esbuild@0.18` (drizzle-kit local tooling; the advisory requires running
   its dev server) and `postcss` (build-time). Re-triaged whenever the audit
   output changes.
-- **Pre-merge PR auditing — deferred (explicit).** A PR-triggered audit was
-  implemented and then removed: the GitHub account currently cannot start
-  any CI job (billing block), and GitHub marks a job that cannot start as
-  **failed** with no "skipped" outcome available from the workflow — so a PR
-  check would report red purely for environmental reasons while adding no
-  signal the release gate does not already enforce. The contract is
-  therefore **release-time enforcement on `main`** (a vulnerable dependency
-  fails the deploy gate before serving traffic), documented rather than
-  misclaimed. Re-add a PR-triggered audit workflow (identical command) when
-  the account can run CI reliably.
+- **Pre-merge PR auditing — enabled.** `security.yml` runs the same
+  `pnpm audit --prod --audit-level=high` on `pull_request` (targeting `main`)
+  and `merge_group`, in addition to `push` on `main` and the weekly
+  `schedule`, so a vulnerable production dependency is flagged before merge.
+  The binding contract remains **release-time enforcement on `main`**: the
+  `deploy.yml` verify job still fails the release gate before serving
+  traffic.
 - **Overrides:** `js-yaml`, `nanoid` (and `jsdom` upgraded) so the tree is
   free of patched advisories rather than ignoring them.
 - **SAST:** CodeQL is not configured in the current workflow. It was removed

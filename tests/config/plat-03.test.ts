@@ -10,21 +10,20 @@ describe('PLAT-03 security pipeline', () => {
     jobs: Record<string, Record<string, unknown>>
   }
 
-  it('does not run CodeQL; audit visibility stays on main pushes and schedule', () => {
+  it('does not run CodeQL; the audit runs on PRs, merge groups, main pushes and schedule', () => {
     expect(Object.keys(workflow.on)).toEqual(
-      expect.arrayContaining(['push', 'schedule']),
+      expect.arrayContaining(['pull_request', 'merge_group', 'push', 'schedule']),
     )
-    expect(workflow.on.pull_request).toBeUndefined()
     expect(workflow.jobs.codeql).toBeUndefined()
     expect(workflow.jobs['dependency-audit']).toBeDefined()
   })
 
-  it('enforces the dependency audit as a release gate and defers pre-merge PR auditing', () => {
+  it('enforces the dependency audit as a release gate and audits pre-merge', () => {
     const deploy = readFileSync('.github/workflows/deploy.yml', 'utf8')
     expect(deploy).toContain('pnpm audit --prod --audit-level=high')
 
     expect(readFileSync('.github/workflows/security.yml', 'utf8')).toContain(
-      'Deliberately not triggered on pull_request',
+      'pnpm audit --prod --audit-level=high',
     )
     expect(readFileSync('docs/operations/security.md', 'utf8')).toContain(
       'release gate',

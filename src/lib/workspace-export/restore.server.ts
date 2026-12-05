@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createReadStream, createWriteStream, mkdirSync } from 'node:fs'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
@@ -15,6 +16,10 @@ import { ARCHIVE_FORMAT_VERSION } from './format'
 const INSERT_BATCH = 500
 
 const FILE_MAX_BYTES = 1024 * 1024 * 1024
+
+// Entries arrive one after another, so only a few writers are ever open; this
+// is a safety bound against file-descriptor exhaustion on a hostile archive.
+const MAX_CONCURRENT_WRITERS = 16
 
 export interface RestoreReport {
   workspaceId: string
@@ -64,8 +69,11 @@ export async function extractArchive(
   const root = resolve(directory)
   const unzip = new Unzip()
   unzip.register(UnzipInflate)
-  const writers: Promise<void>[] = []
-  const failures: RestoreError[] = []
+  const active = new Set<Promise<void>>()
+  const openStreams = new Set<ReturnType<typeof createWriteStream>>()
+  const pendingDrains: Promise<unknown>[] = []
+  const failures: Error[] = []
+
   unzip.onfile = (file) => {
     if (file.name.endsWith('/')) return
     const target = resolve(root, file.name)
@@ -76,41 +84,74 @@ export async function extractArchive(
       return
     }
 
-    const done = (async () => {
-      await mkdir(dirname(target), { recursive: true })
-      const out = createWriteStream(target, { flags: 'wx', mode: 0o600 })
-      await new Promise<void>((resolveFile, reject) => {
-        file.ondata = (error, chunk, final) => {
-          if (error) {
-            reject(error)
+    // Everything below runs synchronously inside `unzip.push`, so the entry's
+    // data callback is wired before fflate has a chance to buffer any of it.
+    mkdirSync(dirname(target), { recursive: true })
+    const out = createWriteStream(target, { flags: 'wx', mode: 0o600 })
+    openStreams.add(out)
 
-            return
-          }
-
-          out.write(chunk)
-
-          if (final) out.end(() => resolveFile())
-        }
-
-        out.on('error', reject)
-        file.start()
+    const done = new Promise<void>((resolveFile) => {
+      out.on('error', (error) => {
+        failures.push(error)
+        resolveFile()
       })
-    })()
 
-    writers.push(done)
+      out.on('close', () => {
+        openStreams.delete(out)
+        resolveFile()
+      })
+    }).finally(() => active.delete(done))
+
+    active.add(done)
+
+    file.ondata = (error, chunk, final) => {
+      if (error) {
+        failures.push(error)
+        out.destroy()
+
+        return
+      }
+
+      if (out.destroyed) return
+
+      if (!out.write(chunk)) {
+        // `drain` never fires once the stream is ending or destroyed, so a
+        // close also releases the wait.
+        pendingDrains.push(
+          Promise.race([once(out, 'drain').catch(() => undefined), done]),
+        )
+      }
+
+      if (final) out.end()
+    }
+
+    file.start()
   }
 
-  for await (const chunk of createReadStream(zipPath)) {
-    // SAFETY: A file read stream without an encoding yields Buffer chunks.
-    unzip.push(chunk as Uint8Array)
+  try {
+    for await (const chunk of createReadStream(zipPath)) {
+      // SAFETY: A file read stream without an encoding yields Buffer chunks.
+      unzip.push(chunk as Uint8Array)
+
+      if (failures.length > 0) throw failures[0]
+
+      if (pendingDrains.length > 0) {
+        await Promise.all(pendingDrains.splice(0))
+      }
+
+      if (active.size >= MAX_CONCURRENT_WRITERS) await Promise.race(active)
+
+      if (failures.length > 0) throw failures[0]
+    }
+
+    unzip.push(new Uint8Array(0), true)
+    await Promise.all(active)
 
     if (failures.length > 0) throw failures[0]
+  } catch (error) {
+    for (const out of openStreams) out.destroy()
+    throw error
   }
-
-  unzip.push(new Uint8Array(0), true)
-  await Promise.all(writers)
-
-  if (failures.length > 0) throw failures[0]
 }
 
 async function sha256Of(path: string): Promise<string> {

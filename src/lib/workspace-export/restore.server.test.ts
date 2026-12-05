@@ -1,5 +1,12 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
@@ -8,7 +15,11 @@ import type { z } from 'zod'
 
 import type { ObjectStorage } from '#/lib/file-storage/types'
 
-import { restoreWorkspaceArchive } from './restore.server'
+import {
+  RestoreError,
+  extractArchive,
+  restoreWorkspaceArchive,
+} from './restore.server'
 
 const unusedStorage: ObjectStorage = {
   async putStream() {
@@ -101,5 +112,88 @@ describe('workspace archive manifest', () => {
         files: [],
       }),
     ).rejects.toThrow()
+  })
+})
+
+async function withArchive(
+  entries: Record<string, Uint8Array>,
+  run: (paths: {
+    zipPath: string
+    out: string
+    parent: string
+  }) => Promise<void>,
+) {
+  const parent = await mkdtemp(join(tmpdir(), 'sheetbase-extract-test-'))
+
+  try {
+    const zipPath = join(parent, 'archive.zip')
+    const out = join(parent, 'out')
+    await writeFile(zipPath, zipSync(entries))
+    await run({ zipPath, out, parent })
+  } finally {
+    await rm(parent, { recursive: true, force: true })
+  }
+}
+
+describe('extractArchive', () => {
+  it('extracts nested entries byte for byte with private permissions', async () => {
+    const binary = Uint8Array.from({ length: 70_000 }, (_, i) => i % 251)
+
+    await withArchive(
+      {
+        'a/b/c.txt': strToU8('nested'),
+        'files/001.bin': binary,
+        'top.txt': strToU8('top'),
+      },
+      async ({ zipPath, out }) => {
+        await extractArchive(zipPath, out)
+
+        expect(await readFile(join(out, 'a/b/c.txt'), 'utf8')).toBe('nested')
+        expect(await readFile(join(out, 'top.txt'), 'utf8')).toBe('top')
+        expect(
+          Buffer.compare(
+            await readFile(join(out, 'files/001.bin')),
+            Buffer.from(binary),
+          ),
+        ).toBe(0)
+        expect((await stat(join(out, 'a/b/c.txt'))).mode & 0o777).toBe(0o600)
+      },
+    )
+  })
+
+  it('rejects a path that escapes the directory and writes nothing outside it', async () => {
+    await withArchive(
+      { 'ok.txt': strToU8('ok'), '../escape.txt': strToU8('bad') },
+      async ({ zipPath, out, parent }) => {
+        await expect(extractArchive(zipPath, out)).rejects.toBeInstanceOf(
+          RestoreError,
+        )
+
+        expect(await readdir(parent)).not.toContain('escape.txt')
+      },
+    )
+  })
+
+  it('extracts many nested files', async () => {
+    const entries: Record<string, Uint8Array> = {}
+
+    for (let index = 0; index < 50; index += 1) {
+      entries[`dir${index % 5}/sub/${index}.bin`] = new Uint8Array(20_000).fill(
+        index,
+      )
+    }
+
+    await withArchive(entries, async ({ zipPath, out }) => {
+      await extractArchive(zipPath, out)
+
+      for (let index = 0; index < 50; index += 1) {
+        const bytes = await readFile(
+          join(out, `dir${index % 5}/sub/${index}.bin`),
+        )
+
+        expect(bytes.byteLength).toBe(20_000)
+        expect(bytes[0]).toBe(index)
+      }
+    })
   })
 })

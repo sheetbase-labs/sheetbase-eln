@@ -23,6 +23,8 @@ export function isExportFormat(value: unknown): value is ExportFormat {
 }
 
 export const PARQUET_MAX_ROWS = 200_000
+export const XLSX_MAX_ROWS = 100_000
+export const PLUGIN_EXPORT_MAX_ROWS = 50_000
 
 export interface ExportMetaInput {
   kind:

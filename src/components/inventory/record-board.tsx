@@ -61,6 +61,8 @@ import {
 import { statusWord } from '#/lib/status-words'
 import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import { cn } from '#/lib/utils'
+import { invalidateRecordChange } from '#/lib/query-invalidation'
+import { requestKeys } from '#/lib/requests'
 
 export interface BoardCard {
   id: string
@@ -212,7 +214,13 @@ function useBoardMoves({
         ),
       )
       setAsking(null)
-      await queryClient.invalidateQueries()
+      await invalidateRecordChange(queryClient, {
+        recordId: card.id,
+        kind,
+      })
+
+      if (own)
+        await queryClient.invalidateQueries({ queryKey: requestKeys.all })
     } catch (error) {
       toast.error(
         error instanceof Error && error.message

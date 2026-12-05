@@ -28,6 +28,7 @@ import { isPlanAction } from '#/features/plans/plan'
 import type { PlanStepResult } from '#/features/plans/plan'
 import { PlanCard } from './plan-card'
 import { UndoPanel } from './undo-panel'
+import { invalidateAssistantChanges } from '#/lib/query-invalidation'
 
 type CardState =
   | { phase: 'idle' }
@@ -388,7 +389,11 @@ function SingleProposalCard({
 
     if (outcome.note) setNote(outcome.note)
     setState({ phase: 'applied' }, outcome.opened)
-    void queryClient.invalidateQueries()
+    void invalidateAssistantChanges(queryClient, [
+      proposal.operation?.kind,
+      proposal.action?.kind,
+      proposal.tool,
+    ])
     void router.invalidate()
   }
 

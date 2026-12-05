@@ -65,7 +65,7 @@ import type {
   WorkspaceState,
   WorkspaceTab,
 } from '#/lib/workspace-state'
-import { notebookDataClient } from '#/lib/notebook-data'
+import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
 import { hasCapability } from '#/lib/capability'
 import { saveTrailEvidence, trailEvidenceSteps } from '#/lib/trail-evidence'
 import {
@@ -1213,7 +1213,17 @@ export function useWorkspaceSession({
 
       if (!cited) throw new Error(t('projects.workspaceHost.objectNotFound'))
       await citeInNotebook(notebookDataClient, { recordId, cited })
-      await context.queryClient.invalidateQueries()
+      await Promise.all([
+        context.queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.record(recordId),
+        }),
+        context.queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.blocks(recordId),
+        }),
+        context.queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.links(recordId),
+        }),
+      ])
       toast.success(
         t('projects.workspaceHost.cited', {
           label: citationLabel(cited),

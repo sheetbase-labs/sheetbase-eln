@@ -54,12 +54,14 @@ import { modelFieldErrorMessage, modelFieldInputErrors } from './models-data'
 import {
   describeTypeError,
   useModelTypes,
+  modelTypeQueryKeys,
   usePickableTypes,
   useTypeFields,
 } from './model-subtype-data'
 import { t } from '#/copy'
 import { addedFieldGroups, addedFieldListQueryKey } from './added-field-values'
 import { addedFieldColumns } from './added-field-columns'
+import { invalidateRecordChange } from '#/lib/query-invalidation'
 
 function useAddedFieldsSource(modelKey: string, objectId: string) {
   const model = builtInModel(modelKey)
@@ -416,7 +418,17 @@ function ChangeTypeDialog({
         modelFieldValuesFromInput(fields, merged, true),
       ),
     onSuccess: ({ identifier }) => {
-      void queryClient.invalidateQueries()
+      void queryClient.invalidateQueries({
+        queryKey: builtInModelQueryKeys.values(model.key, objectId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: addedFieldListQueryKey(model.key),
+      })
+      void queryClient.invalidateQueries({ queryKey: modelTypeQueryKeys.all })
+      void invalidateRecordChange(queryClient, {
+        recordId: objectId,
+        kind: model.key,
+      })
       toast(
         identifier
           ? t('library.models.addedFields.typeChangedItsIdIs', { identifier })

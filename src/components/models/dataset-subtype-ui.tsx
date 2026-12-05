@@ -27,6 +27,7 @@ import {
   tableParentChoices,
   fetchInheritedColumns,
 } from './dataset-subtype-data'
+import { invalidateModelSchemaChange } from '#/lib/query-invalidation'
 
 export function useMeasurementTables() {
   return useQuery({
@@ -160,7 +161,7 @@ export function NewTableSubtypeDialog({
         },
       ),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries()
+      void invalidateModelSchemaChange(queryClient, 'dataset-schema')
       onOpenChange(false)
       toast(t('library.models.shared.nameCreated', { name: name.trim() }), {
         description: t('library.models.datasetSubtypeUi.itHasSColumnsAdd', {
@@ -289,7 +290,7 @@ export function TableBasedOnDialog({
         p_parent_id: choice || null,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries()
+      void invalidateModelSchemaChange(queryClient, 'dataset-schema')
       onOpenChange(false)
       toast(
         choice

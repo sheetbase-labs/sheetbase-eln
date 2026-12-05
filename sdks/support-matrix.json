@@ -1613,12 +1613,6 @@
       "typescript": "resource"
     },
     {
-      "name": "rotate_webhook_secret",
-      "resource": "webhooks",
-      "python": "resource",
-      "typescript": "resource"
-    },
-    {
       "name": "run_saved_search",
       "resource": "search",
       "python": "resource",

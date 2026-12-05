@@ -344,7 +344,9 @@ export async function handleProxyRequest(
   let upstream: string
 
   try {
-    upstream = buildUpstreamUrl(deps.upstreamBaseUrl, path, requestUrl.search)
+    upstream = buildUpstreamUrl(deps.upstreamBaseUrl, path, requestUrl.search, {
+      external: authorization !== null,
+    })
   } catch (error) {
     if (error instanceof InvalidPostgrestQueryError) {
       recordProxyRequest(request.method, 400, startedAt, 'validation_error')

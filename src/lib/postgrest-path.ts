@@ -23,12 +23,26 @@ export function parseProxyPath(raw: string): ProxyPath | null {
   return null
 }
 
-export function sanitizeQuery(search: string): string {
+export interface SanitizeQueryOptions {
+  /** External API tokens may not embed related resources via `select`. */
+  readonly external?: boolean
+}
+
+export function sanitizeQuery(
+  search: string,
+  options: SanitizeQueryOptions = {},
+): string {
   const incoming = new URLSearchParams(search)
   const safe = new URLSearchParams()
 
   for (const [key, value] of incoming) {
     if (!QUERY_KEY.test(key) || value.length > MAX_QUERY_VALUE_LENGTH) {
+      throw new InvalidPostgrestQueryError()
+    }
+
+    // PostgREST resource embedding (`select=*,other(*)`) joins tables that the
+    // token scope check on the top-level resource never sees. Fail closed.
+    if (options.external && key === 'select' && /[()]/.test(value)) {
       throw new InvalidPostgrestQueryError()
     }
 
@@ -70,9 +84,10 @@ export function buildUpstreamUrl(
   baseUrl: string,
   path: ProxyPath,
   search: string,
+  options: SanitizeQueryOptions = {},
 ): string {
   const suffix =
     path.kind === 'rpc' ? `/rpc/${path.resource}` : `/${path.resource}`
 
-  return `${baseUrl}${suffix}${sanitizeQuery(search)}`
+  return `${baseUrl}${suffix}${sanitizeQuery(search, options)}`
 }

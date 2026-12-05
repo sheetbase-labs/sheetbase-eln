@@ -89,7 +89,6 @@ export const ASSISTANT_COVERED = {
   request_lake_refresh: 'sheetbase.open_tables.refresh',
   request_project_edit_access: 'sheetbase.project.request_edit_access',
   request_signature_timestamp: 'sheetbase.timestamps.retry',
-  retry_publication: 'sheetbase.publication.retry',
   revoke_lake_credential: 'sheetbase.open_tables.revoke_login',
   revoke_user_session: 'sheetbase.session.revoke',
   save_publication_target: 'sheetbase.publication.save_target',
@@ -343,8 +342,6 @@ export const ASSISTANT_EXEMPT = {
     'Called by an instrument, connector or file watcher as data arrives, not by a person; the assistant can read the result and fix a failed intake with its own tools.',
   return_approval_request:
     'A decision on someone else’s work is an attestation: app-only by the integration rules.',
-  rotate_webhook_secret:
-    'Returns a one-time secret that must reach a person, so it is app-only by the integration rules.',
   save_assistant_conversation:
     'The assistant and agents own these themselves: their own chat history and the agent action path every card already goes through.',
   save_notification_preference:

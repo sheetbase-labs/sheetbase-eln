@@ -28,9 +28,7 @@ be undone, so it is not on the API.
 | -------------------------------------------- | ---------------- | -------------------------------------------------------- |
 | `POST /api/db/rpc/save_publication_target`   | `admin:write`    | Add or change a repository (the token is set in the app) |
 | `POST /api/db/rpc/delete_publication_target` | `admin:write`    | Remove one; published records keep their DOI             |
-| `POST /api/db/rpc/request_publication`       | `projects:write` | Prepare a draft of an `experiment` or `dataset_version`  |
 | `POST /api/db/rpc/discard_publication`       | `projects:write` | Throw a draft away                                       |
-| `POST /api/db/rpc/retry_publication`         | `projects:write` | Try a failed one again                                   |
 | `POST /api/db/rpc/ontology_settings`         | `admin:read`     | Whether ontology search is on                            |
 | `POST /api/db/rpc/set_ontology_settings`     | `admin:write`    | Allow or stop searching the EBI Ontology Lookup Service  |
 | `POST /api/db/rpc/link_ontology_term`        | `schema:write`   | Attach a term to a field or vocabulary term              |

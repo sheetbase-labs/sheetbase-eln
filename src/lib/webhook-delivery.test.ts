@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { channelBody } from './notification-channels'
-import { computeBackoff, attemptDelivery } from './webhook-delivery'
+import {
+  computeBackoff,
+  attemptDelivery,
+  rotateSealedWebhookSecret,
+} from './webhook-delivery'
+import { openSecret } from './connector-secrets.server'
+import { deriveWebhookSecretKey } from './webhook-signing'
 import type { WebhookTransport } from './webhook-delivery'
 
 vi.hoisted(() => {
@@ -150,5 +156,39 @@ describe('attemptDelivery', () => {
 
     expect(result.success).toBe(false)
     expect(result.errorCode).toBe('timeout')
+  })
+})
+
+describe('rotateSealedWebhookSecret', () => {
+  it('stores a sealed secret and returns the raw one', async () => {
+    process.env.BETTER_AUTH_SECRET ??= 'test-master-secret-test-master-secret'
+    const calls: unknown[][] = []
+
+    const client = {
+      query: async (_sql: string, params: unknown[]) => {
+        calls.push(params)
+
+        return { rows: [] }
+      },
+    }
+
+    const { signingSecret } = await rotateSealedWebhookSecret(
+      client,
+      'w-1',
+      's-1',
+    )
+
+    const stored = String(calls[0][2])
+
+    expect(stored.startsWith('v1.')).toBe(true)
+    expect(stored).not.toContain(signingSecret)
+    expect(signingSecret).toMatch(/^[0-9a-f]{64}$/)
+
+    expect(
+      openSecret(
+        stored,
+        deriveWebhookSecretKey(process.env.BETTER_AUTH_SECRET),
+      ),
+    ).toBe(signingSecret)
   })
 })

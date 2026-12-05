@@ -748,34 +748,9 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     properties: { p_id: uuid('Repository UUID.') },
     result: { description: 'No content.', type: 'null' },
   },
-  request_publication: {
-    summary: 'Ask to publish an experiment or dataset version',
-    description:
-      'Packages the object as an RO-Crate (with a Workflow Run Crate when a pipeline run produced it) and sends a draft to the repository, which reserves a DOI. Nothing is public until a person publishes it in the app.',
-    required: ['p_target_id', 'p_object_kind', 'p_object_id'],
-    properties: {
-      p_target_id: uuid('Repository UUID.'),
-      p_object_kind: text('`experiment` or `dataset_version`.'),
-      p_object_id: uuid('The experiment or dataset version UUID.'),
-      p_title: text('Title of the record. Defaults to the object’s name.', {
-        nullable: true,
-      }),
-      p_license: text('Licence id. Defaults to the repository’s.', {
-        nullable: true,
-      }),
-    },
-    result: pgrstRow(publicationRow, 'The publication, queued.'),
-  },
   discard_publication: {
     summary: 'Discard a publication draft',
     description: 'Only a draft that is not public can be discarded.',
-    required: ['p_id'],
-    properties: { p_id: uuid('Publication UUID.') },
-    result: pgrstRow(publicationRow, 'The publication.'),
-  },
-  retry_publication: {
-    summary: 'Try a failed publication again',
-    description: 'Queues a publication that gave up.',
     required: ['p_id'],
     properties: { p_id: uuid('Publication UUID.') },
     result: pgrstRow(publicationRow, 'The publication.'),
@@ -2276,18 +2251,6 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
       p_subscription_id: uuid('Subscription UUID.'),
     },
     result: pgrstRow(webhookSubscriptionRow, 'Archived subscription.'),
-  },
-  rotate_webhook_secret: {
-    summary: 'Rotate the webhook signing secret',
-    description:
-      'Generates a new signing secret and stores it. The new secret is returned exactly once.',
-    required: ['p_workspace_id', 'p_subscription_id'],
-    properties: {
-      p_workspace_id: uuid('Workspace UUID.'),
-      p_subscription_id: uuid('Subscription UUID.'),
-      p_new_secret: text('Optional new secret (auto-generated if omitted).'),
-    },
-    result: ref('WebhookSecretRotationResult'),
   },
   list_webhook_deliveries: {
     summary: 'List webhook delivery history',

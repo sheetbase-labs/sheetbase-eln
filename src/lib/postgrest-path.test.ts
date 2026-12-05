@@ -58,6 +58,30 @@ describe('sanitizeQuery', () => {
   })
 })
 
+describe('sanitizeQuery external embedding', () => {
+  const external = { external: true }
+
+  it('allows flat selects for external tokens', () => {
+    expect(sanitizeQuery('?select=id,name,created_at', external)).toBe(
+      '?select=id%2Cname%2Ccreated_at',
+    )
+  })
+
+  it.each([
+    '?select=id,datasets(*)',
+    '?select=*,signatures(*)',
+    '?select=id,alias:signatures(*)',
+    '?select=a(b(*))',
+    '?select=id,datasets!fk(id)',
+  ])('rejects embedding %s for external tokens', (query) => {
+    expect(() => sanitizeQuery(query, external)).toThrow()
+  })
+
+  it('still allows embedding for session callers', () => {
+    expect(() => sanitizeQuery('?select=id,datasets(*)')).not.toThrow()
+  })
+})
+
 describe('isValidScientificMutationQuery', () => {
   const id = '10000000-0000-4000-8000-000000000001'
 

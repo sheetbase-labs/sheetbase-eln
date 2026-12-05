@@ -3,16 +3,10 @@ allowBuilds:
   lightningcss: true
   unrs-resolver: true
 minimumReleaseAgeExclude:
-  - '@tanstack/react-start-rsc@0.1.29'
-  - '@tanstack/react-start@1.168.30'
-  - '@tanstack/router-cli@1.167.21'
-  - '@tanstack/router-generator@1.167.21'
-  - '@tanstack/router-plugin@1.168.22'
-  - '@tanstack/start-plugin-core@1.171.22'
-  - '@sheetbase-labs/sheetbase-advanced-search@0.6.0 || 0.7.0 || 0.8.0 || 0.12.3'
-  - '@sheetbase-labs/sheetbase-explorer@0.6.0 || 0.7.0 || 0.8.0 || 0.12.3'
-  - '@sheetbase-labs/sheetbase-shared@0.6.0 || 0.7.0 || 0.8.0 || 0.12.3'
-  - '@sheetbase-labs/sheetbase-table@0.6.0 || 0.7.0 || 0.8.0 || 0.12.3'
+  - '@sheetbase-labs/sheetbase-advanced-search@0.12.3'
+  - '@sheetbase-labs/sheetbase-explorer@0.12.3'
+  - '@sheetbase-labs/sheetbase-shared@0.12.3'
+  - '@sheetbase-labs/sheetbase-table@0.12.3'
   - '@oxlint/binding-android-arm-eabi@1.93.0'
   - '@oxlint/binding-android-arm64@1.93.0'
   - '@oxlint/binding-darwin-arm64@1.93.0'
@@ -36,7 +30,6 @@ minimumReleaseAgeExclude:
   - oxlint@1.93.0
 overrides:
   'cross-spawn@<7.1.0': ^7.1.0
-  'ws@>=8.0.0 <8.23.0': ^8.23.0
   'ws@>=7.0.0 <7.5.14': ^7.5.14
   'js-yaml@>=4.0.0 <4.3.1': '>=4.3.1'
   'browserslist@<=4.28.6': '>=4.28.7'
@@ -46,8 +39,6 @@ overrides:
   'shell-quote@<1.11.0': '>=1.11.0'
   'source-map-js@<1.2.2': '>=1.2.2'
   'prosemirror-view@<1.42.3': '>=1.42.3'
-  'vite@<8.1.6': '>=8.1.6'
-  '@tanstack/start-server-core@<1.169.39': '>=1.169.39'
   'esbuild@<=0.24.2': '^0.25.0'
   'postcss-selector-parser@<6.1.5': '^6.1.5'
   'terser@<5.51.3': '>=5.51.3'

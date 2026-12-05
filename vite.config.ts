@@ -234,11 +234,6 @@ const config = defineConfig({
               priority: 30,
             },
             {
-              name: 'reactflow',
-              test: /\/node_modules\/.*(@xyflow\/|@dagrejs\/|dagre)/,
-              priority: 30,
-            },
-            {
               // Left alone, every distinct set of screens that shares a
               // module gets its own file, and a cold notebook open fetched
               // more than 200 of them. Modules used by twelve or more

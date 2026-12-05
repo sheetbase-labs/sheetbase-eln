@@ -23,7 +23,6 @@ import {
 import { DataGridTableVirtual } from '#/components/reui/data-grid/data-grid-table-virtual'
 import { mergeDataGridI18n } from '#/components/reui/data-grid/data-grid-i18n'
 import type { DataGridI18nLabels } from '#/components/reui/data-grid/data-grid-i18n'
-import { Frame, FrameFooter, FramePanel } from '#/components/reui/frame'
 
 interface Row {
   id: string
@@ -150,8 +149,8 @@ function FixtureGrid({
   })
 
   return (
-    <Frame spacing="sm" className="w-[720px]">
-      <FramePanel className="p-0">
+    <div className="w-[720px] rounded-lg border border-border bg-surface-subtle p-1">
+      <div className="overflow-hidden rounded-md border border-border bg-surface">
         <DataGrid
           table={table}
           recordCount={rows.length}
@@ -183,11 +182,11 @@ function FixtureGrid({
           )}
           {withPagination ? <DataGridPagination /> : null}
         </DataGrid>
-      </FramePanel>
-      <FrameFooter>
+      </div>
+      <div className="px-3 py-2">
         <span className="num text-label text-fg-muted">{rows.length} rows</span>
-      </FrameFooter>
-    </Frame>
+      </div>
+    </div>
   )
 }
 

@@ -17,9 +17,7 @@ const VERSION_CLAUSE =
 const VERSIONS = `(?:\\s*${VERSION_CLAUSE}(?:\\s*,\\s*${VERSION_CLAUSE})*)?`
 const MARKER = '(?:\\s*;\\s*[A-Za-z0-9 _.\'"()<>=!~,-]+)?'
 
-const REQUIREMENT = new RegExp(
-  `^${NAME}${EXTRAS}(?:${VERSIONS}|\\s*@\\s*https://[^\\s;]+)${MARKER}$`,
-)
+const REQUIREMENT = new RegExp(`^${NAME}${EXTRAS}${VERSIONS}${MARKER}$`)
 
 export function requirementProblem(line: ExtensionValue): string | null {
   const parsed = z.string().safeParse(line)

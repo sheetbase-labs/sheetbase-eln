@@ -86,6 +86,7 @@ export type DockerCommand = (
     timeoutMs?: number
     maxBytes?: number
     timeoutMessage?: string
+    env?: Record<string, string>
   },
 ) => Promise<{ code: number; stdout: string; stderr: string }>
 

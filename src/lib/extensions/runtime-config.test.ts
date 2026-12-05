@@ -19,7 +19,6 @@ describe('requirementProblem', () => {
     'numpy>=1.26,<3',
     'pandas[performance]>=2',
     'scikit-learn~=1.5; python_version >= "3.10"',
-    'mytool @ https://example.org/mytool-1.0.tar.gz',
   ])('accepts %s', (line) => {
     expect(requirementProblem(line)).toBeNull()
   })
@@ -30,6 +29,7 @@ describe('requirementProblem', () => {
     'rdkit --hash=sha256:00',
     'not a package',
     'x @ git+https://example.org/x.git',
+    'mytool @ https://example.org/mytool-1.0.tar.gz',
     '',
     '   ',
   ])('refuses %j', (line) => {

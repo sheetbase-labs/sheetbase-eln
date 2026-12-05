@@ -111,8 +111,34 @@ describe('substituteParameters', () => {
     expect(result).toEqual({
       ok: true,
       statement:
-        "SELECT * FROM input WHERE n = 3 AND flag = true AND d > '2024-01-31'::date AND ts < '2024-01-31T10:00:00Z'::timestamptz",
+        "SELECT * FROM input WHERE n = 3 AND flag = true AND d > '2024-01-31'::date AND ts < '2024-01-31T10:00:00.000Z'::timestamptz",
     })
+  })
+
+  it('normalizes ISO timestamps with offsets and fractions', () => {
+    const run = (ts: string) =>
+      substituteParameters('SELECT {{ts}}', { ts }, types)
+
+    expect(run('2026-01-15T10:30:00Z')).toEqual({
+      ok: true,
+      statement: "SELECT '2026-01-15T10:30:00.000Z'::timestamptz",
+    })
+
+    expect(run('2026-01-15T10:30:00.123+02:00')).toEqual({
+      ok: true,
+      statement: "SELECT '2026-01-15T08:30:00.123Z'::timestamptz",
+    })
+  })
+
+  it.each([
+    "Mon, 01 Jan 2026 00:00:00 GMT (' OR 1=1 --)",
+    "2026-01-15T10:30:00Z'; DROP TABLE x; --",
+    "2026-01-15T10:30:00Z' OR '1'='1",
+    '2026-01-15T10:30:00Z; SELECT 1',
+    '2026-01-15T10:30:00Z (comment)',
+  ])('rejects non-ISO or injected timestamp %j', (ts) => {
+    const result = substituteParameters('SELECT {{ts}}', { ts }, types)
+    expect(result.ok).toBe(false)
   })
 
   it('rejects an undeclared placeholder', () => {

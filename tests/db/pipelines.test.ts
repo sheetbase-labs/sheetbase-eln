@@ -3622,3 +3622,105 @@ describe('Pipeline run manifests (PIPE-EXEC)', () => {
     await conn.end()
   })
 })
+
+describe('Pipeline input dataset access', () => {
+  const PROJECT = 'a0050000-0000-4000-8000-000000000001'
+  let restrictedVersionId: string
+
+  beforeAll(async () => {
+    await migrator.query(
+      `insert into api.projects(id, workspace_id, key, title, lead_user_id)
+       values ($1, $2, 'PIRLS', 'Restricted pipeline project', $3)`,
+      [PROJECT, WS, OWNER],
+    )
+    await migrator.query(
+      `insert into api.project_access(workspace_id, project_id, user_id, can_view, granted_by_user_id)
+       values ($1, $2, $3, true, $3) on conflict do nothing`,
+      [WS, PROJECT, OWNER],
+    )
+
+    const owner = await actor(OWNER, WS)
+
+    const restricted = await createInputDatasetVersion(
+      owner,
+      schemaVersionId,
+      'pipeline-test-input-restricted',
+      [
+        'a1111111-1111-4111-8111-111111111111',
+        'a2222222-2222-4222-8222-222222222222',
+        'a3333333-3333-4333-8333-333333333333',
+      ],
+    )
+
+    await migrator.query(
+      `update api.datasets set primary_project_id = $1 where id = $2`,
+      [PROJECT, restricted.datasetId],
+    )
+    restrictedVersionId = restricted.versionId
+  })
+
+  const draft = async (userId: string) => {
+    const { deps, close } = await makeExecDeps(userId)
+
+    const report = await tryPipelineDraft(
+      userId,
+      {
+        workspaceId: WS,
+        configuration: pipelineConfig(
+          'SELECT batch, value * {{factor}} AS scaled FROM measurements',
+        ),
+        inputVersions: { measurements: restrictedVersionId },
+        parameters: { factor: 2 },
+      },
+      deps,
+    )
+
+    await close()
+
+    return report
+  }
+
+  it('previews the restricted dataset for a user who can view its project', async () => {
+    const report = await draft(OWNER)
+    expect(report, JSON.stringify(report)).toMatchObject({ ok: true })
+
+    if (report.ok) expect(report.preview.rowCount).toBe(3)
+  })
+
+  it('refuses a draft preview to a writer without project access', async () => {
+    const report = await draft(MEMBER)
+    expect(report).toMatchObject({ ok: false, errorCode: 'input_not_found' })
+
+    if (!report.ok) expect(report.preview).toBeUndefined()
+  })
+
+  it('refuses a manual run to a writer without project access', async () => {
+    const member = await actor(MEMBER, WS)
+
+    const run = await rpc(member, 'start_pipeline_run', {
+      p_workspace_id: WS,
+      p_definition_version_id: pipelineVersionId,
+      p_trigger_kind: 'manual',
+      p_parameters: { factor: 2 },
+      p_input_versions: { measurements: restrictedVersionId },
+    })
+
+    const before = await migrator.query(
+      `select count(*)::int as n from api.dataset_versions where workspace_id = $1`,
+      [WS],
+    )
+
+    const { deps, close } = await makeExecDeps(MEMBER)
+    const report = await runPipelineExecution(MEMBER, run.id, deps)
+    await close()
+    expect(report.ok).toBe(false)
+    expect(report.errorCode).toBe('input_not_found')
+
+    const after = await migrator.query(
+      `select count(*)::int as n from api.dataset_versions where workspace_id = $1`,
+      [WS],
+    )
+
+    expect(after.rows[0].n).toBe(before.rows[0].n)
+  })
+})

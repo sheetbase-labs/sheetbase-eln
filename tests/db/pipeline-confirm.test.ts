@@ -36,6 +36,8 @@ let inputDatasetVersionId = ''
 let definitionId = ''
 let reaskVersionId = ''
 let applyVersionId = ''
+let twoPromptReaskVersionId = ''
+let twoPromptApplyVersionId = ''
 let failVersionId = ''
 
 function superuserTestUrl(): string {
@@ -167,6 +169,56 @@ function confirmConfig(
       schemaVersionId,
       datasetName: 'Confirmed measurements',
       datasetLabel: 'confirmed output',
+      fieldMapping: null,
+    },
+  }
+}
+
+function twoPromptConfig(
+  secondNoAnswer: 'reask' | 'apply',
+): Record<string, unknown> {
+  const ask = (
+    key: string,
+    noAnswer: 'reask' | 'apply',
+  ): Record<string, unknown> => ({
+    fields: [{ key, label: key, type: 'text', required: true }],
+    askedUserIds: [OWNER],
+    noAnswer,
+    expiresHours: 24,
+  })
+
+  return {
+    configVersion: 2,
+    mode: 'standard',
+    description: 'two sequential confirm prompts',
+    parameters: [{ name: 'factor', type: 'decimal', required: true }],
+    inputs: [{ name: 'measurements', required: true }],
+    steps: [
+      {
+        name: 'analysis',
+        kind: 'sql',
+        statement: 'SELECT batch, value FROM measurements',
+      },
+      { name: 'ask_1', kind: 'ask', ask: ask('factor', 'reask') },
+      {
+        name: 'apply_factor',
+        kind: 'sql',
+        statement:
+          "SELECT batch, value, value * (SELECT (answer->>'factor')::numeric FROM confirm_answer) AS scaled FROM measurements",
+      },
+      { name: 'ask_2', kind: 'ask', ask: ask('offset', secondNoAnswer) },
+      {
+        name: 'apply_offset',
+        kind: 'sql',
+        statement:
+          "SELECT batch, value, scaled::numeric + COALESCE((SELECT (answer->>'offset')::numeric FROM confirm_answer), 0) AS scaled FROM previous",
+      },
+    ],
+    output: {
+      mode: 'create',
+      schemaVersionId,
+      datasetName: 'Two prompt measurements',
+      datasetLabel: 'two prompt output',
       fieldMapping: null,
     },
   }
@@ -379,6 +431,16 @@ beforeAll(async () => {
   reaskVersionId = await publishVersion(owner, 'reask', confirmConfig('reask'))
   applyVersionId = await publishVersion(owner, 'apply', confirmConfig('apply'))
   failVersionId = await publishVersion(owner, 'fail', confirmConfig('fail'))
+  twoPromptReaskVersionId = await publishVersion(
+    owner,
+    'two_reask',
+    twoPromptConfig('reask'),
+  )
+  twoPromptApplyVersionId = await publishVersion(
+    owner,
+    'two_apply',
+    twoPromptConfig('apply'),
+  )
 })
 
 afterAll(async () => {
@@ -693,5 +755,80 @@ describe('PIPE-02.2 confirm steps', () => {
     ])
     expect(run.rows[0].status).toBe('failed')
     expect(run.rows[0].error_code).toBe('confirm_expired')
+  })
+  describe('multiple ask steps', () => {
+    const twoPromptRun = async (versionId: string): Promise<string> => {
+      const runId = await startRun(versionId, 0)
+      const { deps, close } = await makeExecDeps(OWNER)
+      const report = await runPipelineExecution(OWNER, runId, deps)
+      await close()
+      expect(report.run?.status).toBe('waiting')
+
+      return runId
+    }
+
+    const pendingStep = async (runId: string): Promise<string[]> => {
+      const { rows } = await migrator.query<{ step_id: string }>(
+        `select step_id from api.pipeline_run_prompts
+          where run_id = $1 and answer is null`,
+        [runId],
+      )
+
+      return rows.map((r) => r.step_id)
+    }
+
+    it('advances past the first prompt and refreshes the answer for the second', async () => {
+      const runId = await twoPromptRun(twoPromptReaskVersionId)
+      expect(await pendingStep(runId)).toEqual(['ask_1'])
+
+      const first = await answer(runId, {
+        decision: 'confirm',
+        values: { factor: '2' },
+      })
+
+      expect(first.run?.status).toBe('waiting')
+      expect(await pendingStep(runId)).toEqual(['ask_2'])
+
+      const second = await answer(runId, {
+        decision: 'confirm',
+        values: { offset: '10' },
+      })
+
+      expect(second.ok, JSON.stringify(second)).toBe(true)
+      expect(second.run?.status).toBe('succeeded')
+      const outputId = second.run?.result?.outputDatasetVersionId
+      expect(outputId).toBeTruthy()
+      expect(await outputScaled(outputId as string)).toEqual([14, 18, 26])
+    })
+
+    it('keeps the first answer when the second prompt expires and applies', async () => {
+      const runId = await twoPromptRun(twoPromptApplyVersionId)
+
+      const first = await answer(runId, {
+        decision: 'confirm',
+        values: { factor: '2' },
+      })
+
+      expect(first.run?.status).toBe('waiting')
+      await migrator.query(
+        `update api.pipeline_run_prompts set expires_at = now() - interval '1 hour' where run_id = $1`,
+        [runId],
+      )
+
+      const { deps, close } = await makeExecDeps(OWNER)
+      const report = await expirePipelinePrompts(deps, new Date())
+      await close()
+      expect(report.applied).toBe(1)
+
+      const run = await migrator.query<{
+        status: string
+        result: { outputDatasetVersionId: string }
+      }>(`select status, result from api.pipeline_runs where id = $1`, [runId])
+
+      expect(run.rows[0].status).toBe('succeeded')
+      expect(
+        await outputScaled(run.rows[0].result.outputDatasetVersionId),
+      ).toEqual([4, 8, 16])
+    })
   })
 })

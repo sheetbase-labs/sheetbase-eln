@@ -206,6 +206,43 @@ jobs:
           --with-editable . mypy --strict
           src/sheetbase/_generated src/sheetbase/_tables.py src/sheetbase/_unset.py
 
+  # The TypeScript SDK is otherwise built and tested only when a release is
+  # dispatched. Like the Python SDK, it needs the generated contract and
+  # event names, which the install action produces.
+  typescript-sdk:
+    name: TypeScript SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+      - name: The contract and the generated event names are in place
+        run: |
+          test -s docs/api/openapi/external-api-v0.json
+          test -s sdks/typescript/src/resources/event-names.gen.ts
+      - name: Install dependencies
+        working-directory: sdks/typescript
+        run: npm ci
+      - name: Typecheck
+        working-directory: sdks/typescript
+        run: npm run typecheck
+      - name: Test
+        working-directory: sdks/typescript
+        run: npm test
+      - name: Build standalone package
+        working-directory: sdks/typescript
+        run: npm run build
+      - name: Import built dist as a standalone consumer would
+        working-directory: sdks/typescript
+        run: |
+          node --input-type=module -e "
+            const m = await import('./dist/index.js');
+            if (!m.SheetbaseClient || !m.API_VERSION) {
+              throw new Error('built package does not export the public surface');
+            }
+            console.log('dist import OK, API_VERSION', m.API_VERSION);
+          "
+
   # The plugin author's SDK and command (`sheetbase-plugin`). It shares its
   # package rules with the app through sdks/plugin-python/tests/package_cases.json.
   plugin-sdk:
@@ -227,6 +264,8 @@ jobs:
         run: uv run --python 3.12 --with pytest python -m pytest -q plugins/protocols-io/tests plugins/ontology-lookup/tests
       - name: Results analysis plugin tests
         run: uv run --python 3.12 --with pytest --with numpy --with scipy --with matplotlib python -m pytest -q plugins/results-analysis/tests
+      - name: Sequence tools plugin tests
+        run: uv run --python 3.12 --with pytest python -m pytest -q plugins/sequence-tools/tests
 
   # The Python plugin sandbox on a real Docker daemon: the worker and runner
   # images build, a plugin's packages (RDKit) install into their own image, and
@@ -286,9 +325,9 @@ jobs:
             signing: true
           # PARKED, to be rewritten against the redesigned import and pipeline
           # editor screens (each fails today because its screens changed, not
-          # because the app is broken). They are named here, not in a job, so
-          # the coverage test in src/lib/browser-ci-coverage.test.ts still sees
-          # them:
+          # because the app is broken). They are not run by any job. The
+          # coverage test in src/lib/browser-ci-coverage.test.ts lists them
+          # as known-parked:
           #   tests/browser/import-flow.test.ts
           #   tests/browser/journeys/auto-more.test.ts
     env:
